@@ -25,6 +25,8 @@ public class SpeakingSubmission extends Auditable {
     public static final String FAILED = "FAILED";
     public static final String EXPIRED = "EXPIRED";
     /** Đã nộp và đang hoặc đã có điểm; UNCLEAR, FAILED không có kết quả nên bài giao cho nộp lại. */
+    /** Bản chưa bao giờ được nộp chấm. */
+    public static final java.util.List<String> ABANDONED = java.util.List.of(AWAITING_UPLOAD, EXPIRED);
     public static final java.util.List<String> SUBMITTED_OK = java.util.List.of(GRADING, GRADED);
 
     @Id

@@ -9,8 +9,9 @@ import { writingKey } from '../ai/answer'
 import { pillPrimary } from '../questions/ui'
 import { fetchReflex } from './api'
 
-// Bước 1 · Viết của Câu ngắn (D-158): nộp tối đa N lần, máy chủ chấm tự động rồi mới mở bước Nói. Không hiện điểm hay bản sửa (D-147).
-export function ReflexWrite({ attemptId, questionId, disabled }: { attemptId: number; questionId: number; disabled?: boolean }) {
+// Bước 1 · Viết của Câu ngắn (D-158): nộp tối đa N lần, máy chủ chấm tự động rồi mới mở bước Nói. Không hiện điểm (D-147);
+// ngoại lệ D-177: lần nộp cuối vẫn chưa đạt thì hiện bản sửa và cách luyện, học viên bấm tiếp để sang bước Nói.
+export function ReflexWrite({ attemptId, questionId, disabled, onContinue }: { attemptId: number; questionId: number; disabled?: boolean; onContinue?: () => void }) {
   const qc = useQueryClient()
   const key = ['attempt', attemptId, 'reflex', questionId]
   const p = useQuery({ queryKey: key, queryFn: () => fetchReflex(attemptId, questionId), retry: false, refetchInterval: (q) => (q.state.data?.writePending ? 3000 : false) })
@@ -53,6 +54,14 @@ export function ReflexWrite({ attemptId, questionId, disabled }: { attemptId: nu
         <button type="button" disabled={!canSend} onClick={() => void send()} className={pillPrimary}>Nộp câu viết</button>
       </div>
       {status && <p role="status" className="rounded-md bg-muted px-3.5 py-2 text-sm font-bold text-ink">{status}</p>}
+      {d?.writeHint && (
+        <section aria-label="Gợi ý sửa bài viết" className="flex flex-col gap-2 rounded-md bg-subtle p-3.5 text-sm font-semibold text-ink">
+          <p className="font-extrabold text-brand-strong">Bản sửa để bạn tham khảo trước khi nói</p>
+          <p>{d.writeHint.correctedAnswer}</p>
+          {d.writeHint.practiceTip && <p><span className="font-extrabold">Cách luyện: </span>{d.writeHint.practiceTip}</p>}
+          {onContinue && d.speakOpen && <button type="button" onClick={onContinue} className={`${pillPrimary} self-start`}>Sang bước nói</button>}
+        </section>
+      )}
       {notice && <p role="alert" className="rounded-md bg-danger-bg p-3 text-sm font-bold text-danger-fg">{notice}</p>}
     </section>
   )

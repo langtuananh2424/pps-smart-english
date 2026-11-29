@@ -22,7 +22,7 @@ public final class ProgressDtos {
             @NotNull(message = "Bắt buộc") @Min(value = 1, message = "Tối thiểu 1") @Max(value = 1000, message = "Quá lớn") Integer unitsBehind,
             @NotNull(message = "Bắt buộc") @Min(value = 0, message = "Từ 0") @Max(value = 100, message = "Tối đa 100") Integer minAvgPercent) {}
 
-    public record AssignmentCounts(int submitted, int late, int overdue, int pending) {}
+    public record AssignmentCounts(int submitted, int late, int overdue, int pending, int notPassed) {}
 
     /** rate: tỷ lệ chuyên cần (%) = (có mặt + đi muộn) / (có mặt + đi muộn + vắng), vắng có phép không tính; null khi chưa có buổi nào. */
     public record Attendance(int present, int late, int absent, int excused, Integer ratePercent) {}

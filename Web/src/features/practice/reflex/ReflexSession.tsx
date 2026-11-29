@@ -40,7 +40,8 @@ export function ReflexSession({ attemptId, group, questions, refs, disabled, onS
   const shortQ = q?.type === 'VIDEO_SHORT'
 
   const progress = useQuery({ queryKey: ['attempt', attemptId, 'reflex', q?.id], queryFn: () => fetchReflex(attemptId, q.id), enabled: started && !!q && shortQ && step === 'write', retry: false, refetchInterval: (s) => (s.state.data?.writePending ? 3000 : false) })
-  useEffect(() => { if (step === 'write' && progress.data?.speakOpen) setStep('speak') }, [step, progress.data?.speakOpen])
+  // D-177: có bản sửa thì dừng lại cho học viên đọc, họ tự bấm sang bước Nói
+  useEffect(() => { if (step === 'write' && progress.data?.speakOpen && !progress.data.writeHint) setStep('speak') }, [step, progress.data?.speakOpen, progress.data?.writeHint])
 
   const play = useCallback(() => api.current?.play(from, atOf(q)), [from, q])
   useEffect(() => { if (started && step === 'watch' && !finished) play() }, [started, step, idx, finished]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -83,7 +84,7 @@ export function ReflexSession({ attemptId, group, questions, refs, disabled, onS
           <QuestionMediaList question={q} />
           {shortQ && <p className="text-sm font-extrabold text-ink-secondary">{step === 'write' ? '1 · Viết › 2 · Nói' : '✓ Viết › 2 · Nói'}</p>}
           <button type="button" disabled={recording || replaying || disabled} onClick={replay} className={`${pillNeutral} self-start`}>Nghe lại đoạn câu hỏi</button>
-          {step === 'write' && <ReflexWrite attemptId={attemptId} questionId={q.id} disabled={disabled || replaying} />}
+          {step === 'write' && <ReflexWrite attemptId={attemptId} questionId={q.id} disabled={disabled || replaying} onContinue={() => setStep('speak')} />}
           {step === 'speak' && (
             <ReflexSpeak
               key={q.id} attemptId={attemptId} questionId={q.id} sent={isSent(refs[q.id])} replaying={replaying} last={idx + 1 >= questions.length}

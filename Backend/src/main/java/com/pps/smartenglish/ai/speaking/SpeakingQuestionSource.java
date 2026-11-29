@@ -27,7 +27,8 @@ public interface SpeakingQuestionSource {
     /**
      * maxSeconds đã áp mặc định theo part (D-43). cueCard rỗng nếu không phải part 2. Video phản xạ (D-158): maxRecordings > 0 là
      * số lần ghi tối đa mỗi câu mỗi lượt (0 = không giới hạn); writingFirst = phải qua bước Viết trước (VIDEO_SHORT).
+     * reflexType: tên QuestionType của câu Video phản xạ (D-177, chọn cách chấm), null với câu Nói thường.
      */
     record SpeakingQuestion(long id, int part, String prompt, List<String> cueCard, int maxSeconds, String courseTitle, Long courseId,
-                            int maxRecordings, boolean writingFirst) {}
+                            int maxRecordings, boolean writingFirst, String reflexType) {}
 }

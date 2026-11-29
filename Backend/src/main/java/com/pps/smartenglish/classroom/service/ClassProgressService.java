@@ -137,7 +137,7 @@ public class ClassProgressService {
             long done = lessonsDone.getOrDefault(id, 0L);
             out.add(new StudentProgress(id, names.get(id), lessonTotal == 0 ? 0 : (int) Math.min(100, done * 100 / lessonTotal),
                     pos.index() + 1, pos.total(), pos.topicId(), topicTitles.get(pos.topicId()),
-                    new AssignmentCounts(agg.submitted, agg.late, agg.overdue, agg.pending), avg,
+                    new AssignmentCounts(agg.submitted, agg.late, agg.overdue, agg.pending, agg.notPassed), avg,
                     chapter.getOrDefault(id, List.of()), att, !reasons.isEmpty(), reasons));
         }
         return new Built(new ProgressBoard(classId, courseId, th, median + 1, out), lessonTotal);
@@ -171,6 +171,7 @@ public class ClassProgressService {
         int late;
         int overdue;
         int pending;
+        int notPassed; // D-177: đã nộp bộ có Video mà chưa có lượt đạt, chưa tính là xong
         long percentSum;
         int scored;
 
@@ -179,6 +180,7 @@ public class ClassProgressService {
                 case AssignmentProgressService.SUBMITTED -> submitted++;
                 case AssignmentProgressService.LATE -> late++;
                 case AssignmentProgressService.OVERDUE -> overdue++;
+                case AssignmentProgressService.NOT_PASSED, AssignmentProgressService.LATE_NOT_PASSED -> notPassed++;
                 default -> pending++;
             }
             if (r.attemptId() != null && r.finalScore() != null && r.maxScore() != null && r.maxScore() > 0) {

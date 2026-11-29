@@ -2,6 +2,9 @@ package com.pps.smartenglish.ai.provider;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.pps.smartenglish.ai.dto.ReflexCriterion;
+import com.pps.smartenglish.ai.dto.ReflexSpeakingGrade;
+import com.pps.smartenglish.ai.dto.ReflexWritingGrade;
 import com.pps.smartenglish.ai.dto.RewriteGrades;
 import com.pps.smartenglish.ai.dto.ScaffoldDraft;
 import com.pps.smartenglish.ai.dto.ScaffoldFollowup;
@@ -99,6 +102,14 @@ public class FakeAiGradingProvider implements AiGradingProvider {
         }
         if (type == SpeakingGrade.class) {
             return new SpeakingGrade(6.5, 6.0, "Fake feedback.", List.of(new SpeakingGrade.Suggestion("very good", "excellent", "Từ chính xác hơn.")));
+        }
+        if (type == ReflexSpeakingGrade.class) { // GV 80%, DM 80%
+            var c = new ReflexCriterion(List.of(1.0, 1.0, 0.5, 1.0, 0.5), 100);
+            return new ReflexSpeakingGrade(c, c, List.of(), 0, "Fake feedback.");
+        }
+        if (type == ReflexWritingGrade.class) {
+            return new ReflexWritingGrade(new ReflexCriterion(List.of(1.0, 1.0, 1.0, 0.5, 0.5), 100), List.of(), 0, "Fake feedback.",
+                    delimited, "Fake tip.");
         }
         throw new IllegalArgumentException("Fake chưa hỗ trợ " + type);
     }

@@ -163,6 +163,10 @@ public class WritingService {
         if (s.getAttemptId() != null) {
             reflex.requireWriteSlot(s.getAttemptId(), q.id(), q.maxSubmits()); // D-158: bước Viết của VIDEO_SHORT tối đa N lần nộp
         }
+        if (q.maxSubmits() > 0) { // D-177: bước Viết của VIDEO_SHORT chấm GV; lần nộp cuối được sinh bản sửa nếu chưa đạt
+            in.put("reflexGv", true);
+            in.put("wantCorrection", s.getAttemptId() != null && reflex.writeUsed(s.getAttemptId(), q.id()) + 1 >= q.maxSubmits());
+        }
         Long jobId;
         if (s.getAssignmentId() == null && attemptLinks.isAssigned(s.getAttemptId())) {
             // D-130: phiên trong lượt của bài giao không trừ lượt AI, vẫn qua giới hạn tần suất và hàng đợi

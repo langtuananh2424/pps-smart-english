@@ -20,7 +20,7 @@ function Table({ classId, list }: { classId: number; list: TeachAssignment[] }) 
               <tr key={a.id} className="border-b border-line-brand last:border-b-0">
                 <td className={td}>{asgTitle(a)}</td>
                 <td className={td}>{fmtTime(a.dueAt)}</td>
-                <td className={td}>{a.submitted == null ? '—' : `${a.submitted}/${num(a.recipients)}`}</td>
+                <td className={td}>{a.submitted == null ? '—' : `${a.submitted}/${num(a.recipients)}`}{(a.notPassed ?? 0) > 0 && <span className="block text-xs font-extrabold text-danger-fg">{a.notPassed} chưa đạt</span>}</td>
                 <td className={td}><Pill danger={st.danger}>{st.label}</Pill></td>
                 <td className={td}>
                   <Link to={classPath(classId, `/bai-giao/${a.id}`)} aria-label={`Xem chi tiết ${asgTitle(a)}`} className="min-h-11 font-extrabold text-brand-strong underline">Xem chi tiết</Link>
