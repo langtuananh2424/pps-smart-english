@@ -5,21 +5,29 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.pps.smartenglish.classroom.service.ClassService;
-import jakarta.persistence.EntityManagerFactory;
 import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.util.Map;
-import org.hibernate.SessionFactory;
+import org.hibernate.resource.jdbc.spi.StatementInspector;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 import org.springframework.test.context.TestPropertySource;
 
 /** Tester D-180 (checklist P0/P2 N+1, dữ liệu lớn): số câu SQL của lịch gộp không tăng theo số lớp/buổi; khoảng 62 ngày tối đa vẫn nhanh. */
-@TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
+// Đếm theo luồng test: thống kê Hibernate là toàn cục nên các job @Scheduled (nhắc lịch, hết hạn đơn...) chạy song song từng làm số đếm nhảy 7 -> 43.
+@TestPropertySource(properties = "spring.jpa.properties.hibernate.session_factory.statement_inspector=com.pps.smartenglish.classroom.D180ScheduleQueryCountTesterTest$ThreadSqlCounter")
 class D180ScheduleQueryCountTesterTest extends ClassTestBase {
 
-    @Autowired EntityManagerFactory emf;
+    /** Đếm câu SQL Hibernate chuẩn bị trên luồng hiện tại (MockMvc chạy request ngay trên luồng test). */
+    public static class ThreadSqlCounter implements StatementInspector {
+        static final ThreadLocal<long[]> COUNT = ThreadLocal.withInitial(() -> new long[1]);
+
+        @Override
+        public String inspect(String sql) {
+            COUNT.get()[0]++;
+            return sql;
+        }
+    }
 
     private long[] measure(int classes, int perClass, boolean admin) throws Exception {
         var mgr = withRole("TRAINING_MANAGER");
@@ -45,13 +53,14 @@ class D180ScheduleQueryCountTesterTest extends ClassTestBase {
         String url = (admin ? "/api/admin/classes/schedule?courseId=" + course + "&" : "/api/me/schedule?") + "from=" + today + "&to=" + today.plusDays(29);
         var who = admin ? mgr : teacher;
         call(HttpMethod.GET, url, who.accessToken(), null).andExpect(status().isOk());
-        var stats = emf.unwrap(SessionFactory.class).getStatistics();
-        stats.clear();
+        ThreadSqlCounter.COUNT.get()[0] = 0;
         long t0 = System.nanoTime();
         var body = body(call(HttpMethod.GET, url, who.accessToken(), null).andExpect(status().isOk()));
         long ms = (System.nanoTime() - t0) / 1_000_000;
         assertEquals(classes * (perClass + (perClass + 1) / 2), body.size());
-        return new long[] {stats.getPrepareStatementCount(), ms};
+        long sql = ThreadSqlCounter.COUNT.get()[0];
+        assertTrue(sql > 0, "inspector phải đếm được câu SQL của request");
+        return new long[] {sql, ms};
     }
 
     @Test

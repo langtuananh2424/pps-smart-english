@@ -30,14 +30,14 @@ class D162TesterTest extends ListeningTestSupport {
     }
 
     private long classOf(World w) {
-        return insert("classes", Map.of("course_id", w.course(), "name", "Lớp", "starts_on", LocalDate.now().minusDays(1),
-                "ends_on", LocalDate.now().plusDays(60), "mode", "ONLINE", "capacity", 20));
+        return insert("classes", Map.of("course_id", w.course(), "name", "Lớp", "starts_on", LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).minusDays(1),
+                "ends_on", LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).plusDays(60), "mode", "ONLINE", "capacity", 20));
     }
 
     private Account staff(long cls) throws Exception {
         var teacher = withRole("TEACHER");
         jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'TEACHER', ?)", cls, teacher.id(),
-                LocalDate.now().minusDays(2));
+                LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).minusDays(2));
         return teacher;
     }
 

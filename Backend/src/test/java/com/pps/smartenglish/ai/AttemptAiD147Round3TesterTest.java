@@ -163,11 +163,11 @@ class AttemptAiD147Round3TesterTest extends AiTestSupport {
         long wq = writingQuestion(bank);
         long sq = question(bank, "SPEAKING", 2, "Describe a trip.", CUE, "{}");
         long cls = insert("classes", Map.of("course_id", c, "name", "Lớp " + UUID.randomUUID().toString().substring(0, 4),
-                "starts_on", LocalDate.now().minusDays(10), "ends_on", LocalDate.now().plusDays(60), "mode", "ONLINE", "capacity", 20));
+                "starts_on", LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).minusDays(10), "ends_on", LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).plusDays(60), "mode", "ONLINE", "capacity", 20));
         var teacher = register(newEmail(), PASSWORD);
         jdbc.update("insert into user_roles (user_id, role_id) select ?, id from roles where code = 'TEACHER'", teacher.id());
         teacher = login(teacher.email(), PASSWORD);
-        jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'TEACHER', ?)", cls, teacher.id(), LocalDate.now().minusDays(10));
+        jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'TEACHER', ?)", cls, teacher.id(), LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).minusDays(10));
         var s = student(quota);
         jdbc.update("insert into user_course_enrollments (user_id, course_id, status, starts_at, expires_at) values (?, ?, 'ACTIVE', TIMESTAMP '2020-01-01 00:00:00', TIMESTAMP '2099-01-01 00:00:00')",
                 s.id(), c);

@@ -1,5 +1,6 @@
 package com.pps.smartenglish.classroom;
 
+import com.pps.smartenglish.classroom.service.ClassService;
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -50,9 +51,9 @@ class AssignableTesterTest extends AiTestSupport {
         long qW = writingQuestion(b);
         long qS = question(b, "SPEAKING", 2, "Describe a trip.", "{\"part\":1,\"prompt\":\"Describe a trip.\"}", "{}");
         long cls = insert("classes", Map.of("course_id", c, "name", "Lớp " + UUID.randomUUID().toString().substring(0, 4),
-                "starts_on", LocalDate.now().minusDays(10), "ends_on", LocalDate.now().plusDays(60), "mode", "ONLINE", "capacity", 20));
+                "starts_on", LocalDate.now(ClassService.VN).minusDays(10), "ends_on", LocalDate.now(ClassService.VN).plusDays(60), "mode", "ONLINE", "capacity", 20));
         var teacher = withRole("TEACHER");
-        jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'TEACHER', ?)", cls, teacher.id(), LocalDate.now().minusDays(10));
+        jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'TEACHER', ?)", cls, teacher.id(), LocalDate.now(ClassService.VN).minusDays(10));
         return new Fx(c, lv, t, b, qW, qS, cls, teacher);
     }
 
@@ -227,16 +228,16 @@ class AssignableTesterTest extends AiTestSupport {
         String url = "/api/classes/" + f.classId() + "/assignable";
         var expired = withRole("ASSISTANT");
         jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from, assigned_to) values (?, ?, 'ASSISTANT', ?, ?)",
-                f.classId(), expired.id(), LocalDate.now().minusDays(10), LocalDate.now().minusDays(1));
+                f.classId(), expired.id(), LocalDate.now(ClassService.VN).minusDays(10), LocalDate.now(ClassService.VN).minusDays(1));
         var future = withRole("ASSISTANT");
         jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'ASSISTANT', ?)",
-                f.classId(), future.id(), LocalDate.now().plusDays(1));
+                f.classId(), future.id(), LocalDate.now(ClassService.VN).plusDays(1));
         var revoked = withRole("ASSISTANT");
         jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from, revoked_at) values (?, ?, 'ASSISTANT', ?, CURRENT_TIMESTAMP)",
-                f.classId(), revoked.id(), LocalDate.now().minusDays(10));
+                f.classId(), revoked.id(), LocalDate.now(ClassService.VN).minusDays(10));
         var live = withRole("ASSISTANT");
         jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'ASSISTANT', ?)",
-                f.classId(), live.id(), LocalDate.now().minusDays(1));
+                f.classId(), live.id(), LocalDate.now(ClassService.VN).minusDays(1));
         var completed = member(f);
         jdbc.update("update class_members set status = 'COMPLETED' where class_id = ? and user_id = ?", f.classId(), completed.id());
         for (var who : List.of(expired, future, revoked, completed, withRole("ACCOUNTANT"), withRole("TEACHER"))) {

@@ -89,6 +89,10 @@ export interface Thresholds {
   unitsBehind: number
   minAvgPercent: number
 }
+export interface ReminderSettings {
+  reminderMinutes: number
+  assignmentReminderHours: number
+}
 export interface ClassBody {
   courseId?: number
   name: string
@@ -156,4 +160,6 @@ export const useSetTeacher = (id: number) => useWrite((b: StaffBody) => put(`${A
 export const useAddAssistant = (id: number) => useWrite((b: StaffBody) => postJson(`${A}/${id}/assistants`, b))
 export const useRevokeStaff = (id: number) => useWrite((assignmentId: number) => del(`${A}/${id}/staff/${assignmentId}`))
 export const useTutoring = (id: number) => useWrite((b: TutoringBody) => postJson(`${A}/${id}/tutoring`, b))
+export const useReminderSettings = () => useQuery({ queryKey: ['admin', 'gv-settings'], queryFn: () => api<ReminderSettings>(`${A}/settings`) })
+export const useSaveReminderSettings = () => useWrite((b: ReminderSettings) => put<ReminderSettings>(`${A}/settings`, b))
 export const useSaveThresholds = (courseId: number) => useWrite((b: Thresholds) => put<Thresholds>(`${A}/courses/${courseId}/lag-thresholds`, b))

@@ -2,6 +2,7 @@ import { NavLink, Outlet, useLocation } from 'react-router'
 import logo from '../../assets/logo-pps.png'
 import classes from '../../assets/icons/nav-courses.svg'
 import report from '../../assets/icons/nav-exercises.svg'
+import settings from '../../assets/icons/bell.svg'
 import schedule from '../../assets/icons/play.svg'
 import teachers from '../../assets/icons/nav-profile.svg'
 import waiting from '../../assets/icons/user.svg'
@@ -15,6 +16,7 @@ const items = [
   { to: `${GV}/lich`, label: 'Lịch', icon: schedule, match: (p: string) => p.startsWith(`${GV}/lich`) || p.endsWith('/kem') },
   { to: `${GV}/giao-vien`, label: 'Giáo viên', icon: teachers, match: (p: string) => p.startsWith(`${GV}/giao-vien`) || p.endsWith('/phan-cong') },
   { to: '/quan-tri/buoi-day', label: 'Báo cáo', icon: report, match: (p: string) => p.startsWith(`${GV}/nguong`) },
+  { to: `${GV}/cai-dat`, label: 'Cài đặt', icon: settings, match: (p: string) => p.startsWith(`${GV}/cai-dat`) },
 ]
 
 export function GiaoVuShell() {

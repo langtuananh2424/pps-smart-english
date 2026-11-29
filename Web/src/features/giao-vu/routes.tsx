@@ -6,6 +6,7 @@ import { ClassesPage } from './ClassesPage'
 import { GiaoVuShell } from './GiaoVuShell'
 import { HistoryPage } from './HistoryPage'
 import { LagPage } from './LagPage'
+import { SettingsPage } from './SettingsPage'
 import { SchedulePage } from './SchedulePage'
 import { StaffPage } from './StaffPage'
 import { TeachersPage } from './TeachersPage'
@@ -31,6 +32,7 @@ export const giaoVuRoutes: RouteObject = {
         { path: 'lich', element: <SchedulePage /> },
         { path: 'giao-vien', element: <TeachersPage /> },
         { path: 'nguong', element: <LagPage /> },
+        { path: 'cai-dat', element: <SettingsPage /> },
       ],
     },
   ],

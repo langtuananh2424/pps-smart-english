@@ -11,6 +11,7 @@ import com.pps.smartenglish.shared.web.Cursors;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -86,25 +87,31 @@ public class NotificationService {
     /** Giáo vụ xếp học viên vào lớp (FR-CLS-03), dedupe theo bản ghi thành viên. */
     public void classAssigned(long userId, long classId, long memberId) {
         notifyOnce(userId, Notification.Type.CLASS_ASSIGNED, "Bạn đã được xếp lớp", "Mở để xem thông tin lớp học.",
-                "/lop/" + classId, "CLASS_ASSIGNED:" + memberId, WRITING_TTL);
+                "/lop-cua-toi", "CLASS_ASSIGNED:" + memberId, WRITING_TTL);
     }
 
     /** Giáo vụ chuyển học viên sang lớp khác (FR-CLS-03). */
     public void classTransferred(long userId, long classId, long memberId) {
         notifyOnce(userId, Notification.Type.CLASS_TRANSFERRED, "Bạn đã được chuyển lớp", "Mở để xem lớp mới.",
-                "/lop/" + classId, "CLASS_TRANSFERRED:" + memberId, WRITING_TTL);
+                "/lop-cua-toi", "CLASS_TRANSFERRED:" + memberId, WRITING_TTL);
     }
 
     /** Buổi học đổi giờ/link hoặc bị hủy (FR-SES-03). Mỗi lần đổi là một thông báo riêng (khóa theo thời điểm). */
     public void sessionChanged(long userId, long classId, long sessionId, boolean cancelled) {
         notifyOnce(userId, Notification.Type.SESSION_CHANGED, cancelled ? "Buổi học đã hủy" : "Buổi học đã đổi lịch",
-                "Mở để xem lịch học mới.", "/lop/" + classId, "SESSION_CHANGED:" + sessionId + ":" + Instant.now(clock).toEpochMilli(), WRITING_TTL);
+                "Mở để xem lịch học mới.", "/lop-cua-toi/lich", "SESSION_CHANGED:" + sessionId + ":" + Instant.now(clock).toEpochMilli(), WRITING_TTL);
     }
 
     /** Nhắc buổi học sắp diễn ra (FR-SES-03), một lần cho mỗi buổi và mỗi lần đổi giờ. */
     public void sessionReminder(long userId, long classId, long sessionId, long startsAtMillis) {
         notifyOnce(userId, Notification.Type.SESSION_REMINDER, "Sắp đến giờ học", "Mở để xem giờ và link buổi học.",
-                "/lop/" + classId, "SESSION_REMINDER:" + sessionId + ":" + startsAtMillis, WRITING_TTL);
+                "/lop-cua-toi/lich", "SESSION_REMINDER:" + sessionId + ":" + startsAtMillis, WRITING_TTL);
+    }
+
+    /** Nhắc người dạy trước buổi (FR-SES-03, D-181); cùng khóa chống trùng với học viên, khóa theo từng người nhận. */
+    public void sessionReminderStaff(long userId, long classId, long sessionId, long startsAtMillis, String body) {
+        notifyOnce(userId, Notification.Type.SESSION_REMINDER, "Sắp đến giờ dạy", body,
+                "/giang-day/lich?lop=" + classId + "&ngay=" + Instant.ofEpochMilli(startsAtMillis).atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toLocalDate(), "SESSION_REMINDER:" + sessionId + ":" + startsAtMillis, WRITING_TTL);
     }
 
     /** Giáo viên giao bài mới (FR-ASG-01), dedupe theo bài và người nhận. */

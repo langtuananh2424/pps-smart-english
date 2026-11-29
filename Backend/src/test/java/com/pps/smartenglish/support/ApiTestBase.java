@@ -49,6 +49,15 @@ public abstract class ApiTestBase {
         when(redis.delete(Mockito.anyString())).thenThrow(new RedisConnectionFailureException("down"));
     }
 
+    /** Tham số json: H2 cần FORMAT JSON (nếu không thành chuỗi JSON), PostgreSQL cần ép về jsonb. */
+    protected String jsonParam() {
+        return isH2() ? "? format json" : "cast(? as jsonb)";
+    }
+
+    protected boolean isH2() {
+        return jdbc.execute((java.sql.Connection c) -> c.getMetaData().getDatabaseProductName()).startsWith("H2");
+    }
+
     protected static String newEmail() {
         return "user-" + UUID.randomUUID() + "@example.com";
     }
