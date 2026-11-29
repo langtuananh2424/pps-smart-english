@@ -226,6 +226,74 @@ test('ngưỡng tụt lại: nhãn theo đơn vị, lưu gửi PUT', async () =>
   await waitFor(() => expect(puts).toEqual(['{"overdueAssignments":3,"absences":4,"unitsBehind":1,"minAvgPercent":60}']))
 })
 
+const settingsApi = (puts: string[], reply?: () => Response) => ({
+  ...base(),
+  '/api/admin/classes/settings': (b: unknown, init?: RequestInit) => {
+    if (init?.method === 'PUT') {
+      puts.push(JSON.stringify(b))
+      return reply ? reply() : json(200, b)
+    }
+    return json(200, { reminderMinutes: 120, assignmentReminderHours: 24 })
+  },
+})
+
+test('cài đặt nhắc: tải giá trị, đổi giờ sang phút gửi đúng số', async () => {
+  const puts: string[] = []
+  mockApi(settingsApi(puts))
+  renderAt('/giao-vu/cai-dat')
+  const v = await screen.findByLabelText('Nhắc buổi học trước')
+  expect(v).toHaveValue(2)
+  expect(screen.getByLabelText('Đơn vị')).toHaveValue('h')
+  expect(screen.getByLabelText('Nhắc hạn nộp bài giao trước (giờ)')).toHaveValue(24)
+  await userEvent.clear(v)
+  await userEvent.type(v, '3')
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu cài đặt' }))
+  expect(await screen.findByText('Đã lưu cài đặt.')).toBeInTheDocument()
+  expect(puts).toEqual(['{"reminderMinutes":180,"assignmentReminderHours":24}'])
+  await userEvent.selectOptions(screen.getByLabelText('Đơn vị'), 'm')
+  await userEvent.clear(v)
+  await userEvent.type(v, '45')
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu cài đặt' }))
+  await waitFor(() => expect(puts[1]).toBe('{"reminderMinutes":45,"assignmentReminderHours":24}'))
+})
+
+test('cài đặt nhắc: chặn ngoài giới hạn, không gọi PUT', async () => {
+  const puts: string[] = []
+  mockApi(settingsApi(puts))
+  renderAt('/giao-vu/cai-dat')
+  const v = await screen.findByLabelText('Nhắc buổi học trước')
+  await userEvent.clear(v)
+  await userEvent.type(v, '169') // 169 giờ > 7 ngày
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu cài đặt' }))
+  expect(await screen.findByText('Nhắc buổi học từ 5 phút đến 7 ngày')).toBeInTheDocument()
+  await userEvent.selectOptions(screen.getByLabelText('Đơn vị'), 'm')
+  await userEvent.clear(v)
+  await userEvent.type(v, '4')
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu cài đặt' }))
+  await screen.findByText('Nhắc buổi học từ 5 phút đến 7 ngày')
+  await userEvent.clear(screen.getByLabelText('Nhắc hạn nộp bài giao trước (giờ)'))
+  await userEvent.type(screen.getByLabelText('Nhắc hạn nộp bài giao trước (giờ)'), '721')
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu cài đặt' }))
+  expect(await screen.findByText('Giờ từ 1 đến 720')).toBeInTheDocument()
+  expect(puts).toEqual([])
+})
+
+test('cài đặt nhắc: lỗi validation_failed của backend hiện dưới ô', async () => {
+  const puts: string[] = []
+  mockApi(settingsApi(puts, () => apiError(400, 'Dữ liệu không hợp lệ', { reminderMinutes: 'Tối thiểu 5 phút' })))
+  renderAt('/giao-vu/cai-dat')
+  await screen.findByLabelText('Nhắc buổi học trước')
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu cài đặt' }))
+  expect(await screen.findByText('Tối thiểu 5 phút')).toBeInTheDocument()
+})
+
+test('cài đặt nhắc: thiếu class.manage bị chặn, không gọi API', async () => {
+  const calls = mockApi(base(['order.view']))
+  renderAt('/giao-vu/cai-dat')
+  expect(await screen.findByRole('heading', { name: 'Không có quyền truy cập' })).toBeInTheDocument()
+  expect(calls.some((c) => c.includes('/settings'))).toBe(false)
+})
+
 test('lịch: tham số URL sai định dạng được bỏ, không gửi NaN lên máy chủ', async () => {
   const calls = mockApi({ ...base(), '/api/admin/classes?status=OPEN&limit=100': () => page([]) })
   const f = globalThis.fetch
