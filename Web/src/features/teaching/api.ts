@@ -26,6 +26,7 @@ export interface StaffMember {
   userId: number
   displayName: string
   role: string
+  active?: boolean
 }
 export interface ClassDetail {
   info: TeachClass
@@ -160,7 +161,7 @@ export const useGrades = (classId: number, id: number, attemptId: number) =>
   })
 
 // Ghi xong thì làm mới mọi dữ liệu giảng dạy: bảng tiến độ, đếm nộp bài và lịch sử chấm cùng đổi.
-function useTeachWrite<V, R>(call: (v: V) => Promise<R>) {
+export function useTeachWrite<V, R>(call: (v: V) => Promise<R>) {
   const qc = useQueryClient()
   return useMutation({ mutationFn: call, onSuccess: () => qc.invalidateQueries({ queryKey: [KEY] }) })
 }
