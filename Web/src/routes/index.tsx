@@ -31,6 +31,8 @@ import { WritingPage } from '../features/writing/WritingPage'
 import { QaPage } from '../features/qa/QaPage'
 import { adminRoutes } from '../features/admin/routes'
 import { teachingRoutes } from '../features/teaching/routes'
+import { myClassRoutes } from '../features/classes/routes'
+import { giaoVuRoutes } from '../features/giao-vu/routes'
 import { AdaptiveShell } from '../layout/AdaptiveShell'
 import { AppShell } from '../layout/AppShell'
 import { ErrorPage, NotFoundPage } from './ErrorPages'
@@ -84,6 +86,7 @@ export const routes: RouteObject[] = [
               { path: '/bai-tap/khoa/:courseId', element: <ExerciseListPage /> },
               { path: '/bai-tap/khoa/:courseId/luyen-them', element: <ExtraPracticePage /> },
               { path: '/bai-giao', element: <AssignmentsPage /> },
+              ...myClassRoutes,
               { path: '/lop/:classId/bai-giao/:assignmentId', element: <AssignmentPage /> },
               { path: '/ho-so', element: <ProfilePage /> },
               { path: '/ho-so/nang-luc', element: <LearningProfilePage /> },
@@ -104,6 +107,8 @@ export const routes: RouteObject[] = [
       { element: <RequireAuth />, children: [adminRoutes] },
       // Khu giảng dạy (#61, #62): shell riêng, quyền theo lớp kiểm ở API.
       { element: <RequireAuth />, children: [teachingRoutes] },
+      // Khu giáo vụ (#59, #60): shell riêng, quyền class.manage.
+      { element: <RequireAuth />, children: [giaoVuRoutes] },
       // Màn làm bài tập trung, có header riêng nên nằm ngoài AppShell.
       {
         element: <RequireAuth />,

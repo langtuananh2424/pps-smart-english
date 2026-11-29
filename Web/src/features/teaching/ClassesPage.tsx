@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { PageHead, Section } from '../admin/ui'
 import { useTeachingClasses } from './api'
-import { classPath, CLASS_STATUS, KICKER, MODE_LABEL } from './format'
+import { base, classPath, CLASS_STATUS, KICKER, MODE_LABEL } from './format'
 import { Gate, Pill, td, th } from './ui'
 
 // Mobile: mỗi dòng thành một thẻ (thead ẩn, ô xếp dọc); từ md trở lên là bảng.
@@ -49,6 +49,9 @@ export function ClassesPage() {
                       <td className={cell}>
                         <Link to={classPath(c.id)} aria-label={`Xem tiến độ lớp ${c.name}`} className="inline-flex min-h-11 items-center font-extrabold text-brand-strong underline">
                           Xem tiến độ
+                        </Link>
+                        <Link to={`${base}/lich?lop=${c.id}`} aria-label={`Xem lịch lớp ${c.name}`} className="ml-3 inline-flex min-h-11 items-center font-extrabold text-brand-strong underline">
+                          Lịch lớp
                         </Link>
                       </td>
                     </tr>

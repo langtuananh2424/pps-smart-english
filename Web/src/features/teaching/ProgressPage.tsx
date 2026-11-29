@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { PageHead, Section, inputCls, labelCls } from '../admin/ui'
 import { useBoard, useClassDetail, type StudentProgress } from './api'
-import { classPath, KICKER, LAG_LABEL, num } from './format'
+import { base, classPath, KICKER, LAG_LABEL, num } from './format'
 import { Gate, NavLinkBtn, Pill, td, th, tableWrap, useNum } from './ui'
 
 const rate = (s: StudentProgress) => (s.attendance.ratePercent == null ? '—' : `${s.attendance.ratePercent}%${s.attendance.absent ? ` · vắng ${s.attendance.absent}` : ''}`)
@@ -105,6 +105,7 @@ export function ProgressPage() {
         </NavLinkBtn>
         <NavLinkBtn to={classPath(classId, '/mo-unit')}>Mở sớm Unit</NavLinkBtn>
         <NavLinkBtn to={classPath(classId, '/bai-giao')}>Bài đã giao của lớp</NavLinkBtn>
+        <NavLinkBtn to={`${base}/lich?lop=${classId}`}>Lịch của lớp</NavLinkBtn>
       </div>
     </>
   )

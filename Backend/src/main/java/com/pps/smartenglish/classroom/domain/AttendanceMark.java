@@ -33,14 +33,17 @@ public class AttendanceMark extends Auditable {
     @Column(name = "marked_at", nullable = false)
     private Instant markedAt;
 
+    private String note;
+
     protected AttendanceMark() {}
 
-    public AttendanceMark(Long sessionId, Long userId, String status, Long markedBy, Instant markedAt) {
+    public AttendanceMark(Long sessionId, Long userId, String status, Long markedBy, Instant markedAt, String note) {
         this.sessionId = sessionId;
         this.userId = userId;
         this.status = status;
         this.markedBy = markedBy;
         this.markedAt = markedAt;
+        this.note = note;
     }
 
     public Long getSessionId() { return sessionId; }
@@ -48,9 +51,11 @@ public class AttendanceMark extends Auditable {
     public String getStatus() { return status; }
     public Long getMarkedBy() { return markedBy; }
     public Instant getMarkedAt() { return markedAt; }
+    public String getNote() { return note; }
 
-    public void edit(String status, Long by, Instant at) {
+    public void edit(String status, String note, Long by, Instant at) {
         this.status = status;
+        this.note = note;
         this.markedBy = by;
         this.markedAt = at;
     }

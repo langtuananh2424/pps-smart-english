@@ -1,9 +1,12 @@
 import type { RouteObject } from 'react-router'
 import { AssignPage } from './AssignPage'
+import { AttendancePage } from './AttendancePage'
 import { AllAssignmentsPage, ClassAssignmentsPage } from './AssignmentsPage'
 import { ClassesPage } from './ClassesPage'
 import { GradePage } from './GradePage'
 import { ProgressPage } from './ProgressPage'
+import { SchedulePage } from './SchedulePage'
+import { SessionFormPage } from './SessionFormPage'
 import { StudentProfilePage } from './StudentProfilePage'
 import { SubmissionsPage } from './SubmissionsPage'
 import { TeachingShell } from './TeachingShell'
@@ -15,6 +18,10 @@ export const teachingRoutes: RouteObject = {
   element: <TeachingShell />,
   children: [
     { index: true, element: <ClassesPage /> },
+    { path: 'lich', element: <SchedulePage /> },
+    { path: 'lich/tao', element: <SessionFormPage /> },
+    { path: 'lich/:classId/:sessionId/sua', element: <SessionFormPage /> },
+    { path: 'lich/:classId/:sessionId/diem-danh', element: <AttendancePage /> },
     { path: 'bai-giao', element: <AllAssignmentsPage /> },
     { path: 'lop/:classId', element: <ProgressPage /> },
     { path: 'lop/:classId/hoc-vien/:userId', element: <StudentProfilePage /> },

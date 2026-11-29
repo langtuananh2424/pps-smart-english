@@ -2,6 +2,7 @@ package com.pps.smartenglish.classroom.service;
 
 import com.pps.smartenglish.classroom.dto.ClassDtos.ClassDetail;
 import com.pps.smartenglish.classroom.dto.ClassDtos.ClassView;
+import com.pps.smartenglish.classroom.dto.ClassDtos.MyWaiting;
 import com.pps.smartenglish.classroom.repository.ClassRepository;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -45,6 +46,12 @@ public class ClassReadService {
     @Transactional(readOnly = true)
     public List<ClassView> attending(long userId) {
         return classService.views(classes.attendedBy(userId));
+    }
+
+    /** B4: khóa có lớp đã mua mà chưa được xếp lớp. */
+    @Transactional(readOnly = true)
+    public List<MyWaiting> waiting(long userId) {
+        return members.waitingOf(userId);
     }
 
     /** Học viên của lớp thấy thông tin lớp và nhân sự, không thấy danh sách bạn học. */

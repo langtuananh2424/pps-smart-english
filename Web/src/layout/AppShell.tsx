@@ -4,14 +4,15 @@ import { VerifyEmailBanner } from '../auth/VerifyEmailBanner'
 import { Icon } from '../components/Icon'
 import { GradedBubble } from '../features/notifications/GradedBubble'
 import { useMyPermissions } from '../features/admin/api'
-import { inPath, navItems, teachItem } from './navItems'
+import { inPath, manageItem, navItems, teachItem } from './navItems'
 
 // Desktop: sidebar trái; mobile: thanh tab dưới cùng.
 export function AppShell() {
   // Q&A gợi ý khóa (Figma mobile) không có thanh tab dưới.
   const qa = !!useMatch('/goi-y-khoa')
   const { pathname } = useLocation()
-  const items = useMyPermissions().data?.has('class.teach') ? [...navItems, teachItem] : navItems
+  const perms = useMyPermissions().data
+  const items = [...navItems, ...(perms?.has('class.teach') ? [teachItem] : []), ...(perms?.has('class.manage') ? [manageItem] : [])]
   return (
     <div className="min-h-dvh bg-page md:flex md:p-4">
       <nav

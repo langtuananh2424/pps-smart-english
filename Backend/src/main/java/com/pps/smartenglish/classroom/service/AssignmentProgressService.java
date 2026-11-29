@@ -202,7 +202,7 @@ public class AssignmentProgressService {
         if (req.score() != null && !a.isAiQuestion()) { // D-166: điểm sửa thành điểm của lượt, Đạt/Chưa tính lại lúc đọc
             attempts.applyTeacherScore(attemptId, req.score());
         }
-        notifications.assignmentGraded(sub.userId(), classId, assignmentId, row.getId());
+        AfterCommit.run(() -> notifications.assignmentGraded(sub.userId(), classId, assignmentId, row.getId()));
         var view = view(row);
         audit.record("ASSIGNMENT_GRADE", "CLASS", classId, null, view);
         return view;

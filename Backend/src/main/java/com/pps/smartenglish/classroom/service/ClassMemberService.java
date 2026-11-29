@@ -4,6 +4,7 @@ import com.pps.smartenglish.classroom.domain.ClassMember;
 import com.pps.smartenglish.classroom.domain.ClassRoom;
 import com.pps.smartenglish.classroom.dto.ClassDtos.HistoryRow;
 import com.pps.smartenglish.classroom.dto.ClassDtos.MemberView;
+import com.pps.smartenglish.classroom.dto.ClassDtos.MyWaiting;
 import com.pps.smartenglish.classroom.dto.ClassDtos.WaitingRow;
 import com.pps.smartenglish.classroom.repository.ClassMemberRepository;
 import com.pps.smartenglish.classroom.repository.ClassRepository;
@@ -16,7 +17,10 @@ import com.pps.smartenglish.shared.web.CursorPage;
 import com.pps.smartenglish.shared.web.Cursors;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -54,29 +58,55 @@ public class ClassMemberService {
     @Transactional(readOnly = true)
     public CursorPage<WaitingRow> waiting(Long courseId, String limit, String cursor) {
         int size = Cursors.size(limit, ClassService.DEFAULT_LIMIT, ClassService.MAX_LIMIT);
-        var rows = members.waiting(courseId == null ? 0 : courseId, classes.now(), Cursors.decode(cursor), size + 1);
+        Object[] after = decodeWaiting(cursor);
+        var rows = members.waiting(courseId == null ? 0 : courseId, classes.now(), (Instant) after[0], (Long) after[1], size + 1);
         boolean more = rows.size() > size;
         var page = (more ? rows.subList(0, size) : rows).stream().map(ClassMemberService::waitingRow).toList();
-        return new CursorPage<>(page, more ? Cursors.encode(page.get(size - 1).enrollmentId()) : null);
+        return new CursorPage<>(page, more ? encodeWaiting(page.get(size - 1)) : null);
+    }
+
+    /** Khóa con trỏ: (ngày mua theo micro giây, id đăng ký) vì danh sách chờ sắp theo ngày mua tăng dần. */
+    private static String encodeWaiting(WaitingRow r) {
+        long micros = ChronoUnit.MICROS.between(Instant.EPOCH, r.purchasedAt());
+        return Base64.getUrlEncoder().withoutPadding().encodeToString((micros + ":" + r.enrollmentId()).getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static Object[] decodeWaiting(String cursor) {
+        if (cursor == null || cursor.isBlank()) {
+            return new Object[] {Instant.EPOCH.minus(1, ChronoUnit.DAYS), -1L};
+        }
+        try {
+            String[] p = new String(Base64.getUrlDecoder().decode(cursor), StandardCharsets.UTF_8).split(":");
+            return new Object[] {Instant.EPOCH.plus(Long.parseLong(p[0]), ChronoUnit.MICROS), Long.parseLong(p[1])};
+        } catch (RuntimeException e) {
+            throw ApiException.validation("cursor", "Con trỏ không hợp lệ");
+        }
+    }
+
+    /** Khóa có lớp học viên đã mua còn hạn mà chưa có lớp, mua sớm nhất trước (B4). */
+    @Transactional(readOnly = true)
+    public List<MyWaiting> waitingOf(long userId) {
+        return members.waitingOf(userId, classes.now()).stream()
+                .map(r -> new MyWaiting(((Number) r[0]).longValue(), (String) r[1], instant(r[2]))).toList();
     }
 
     @Transactional
-    public MemberView assign(long classId, long userId) {
+    public MemberView assign(long callerId, long classId, long userId) {
         ClassRoom room = classes.lock(classId);
         ClassService.requireOpen(room);
         requireStudent(userId);
         requireEligible(userId, room.getCourseId());
         requireRoom(room);
-        var member = writes.save(members, new ClassMember(classId, room.getCourseId(), userId, classes.now()),
+        var member = writes.save(members, new ClassMember(classId, room.getCourseId(), userId, classes.now(), callerId),
                 "already_in_class", "Học viên đã có lớp đang học trong khóa này");
-        notifications.classAssigned(userId, classId, member.getId());
+        AfterCommit.run(() -> notifications.classAssigned(userId, classId, member.getId()));
         audit.record("CLASS_MEMBER_ASSIGN", "CLASS", classId, null, Map.of("userId", userId));
         return view(member);
     }
 
     /** Chuyển sang lớp khác cùng khóa: dòng cũ thành TRANSFERRED (flush trước để nhả live_key), tạo dòng mới ACTIVE. */
     @Transactional
-    public MemberView transfer(long fromClassId, long userId, long toClassId) {
+    public MemberView transfer(long callerId, long fromClassId, long userId, long toClassId) {
         if (fromClassId == toClassId) {
             throw ApiException.validation("toClassId", "Lớp đích phải khác lớp hiện tại");
         }
@@ -92,21 +122,21 @@ public class ClassMemberService {
         ClassService.requireOpen(to);
         requireEligible(userId, to.getCourseId());
         requireRoom(to);
-        old.leave(ClassMember.TRANSFERRED, classes.now());
+        old.leave(ClassMember.TRANSFERRED, classes.now(), callerId);
         members.saveAndFlush(old);
-        var member = writes.save(members, new ClassMember(toClassId, to.getCourseId(), userId, classes.now()),
+        var member = writes.save(members, new ClassMember(toClassId, to.getCourseId(), userId, classes.now(), callerId),
                 "already_in_class", "Học viên đã có lớp đang học trong khóa này");
-        notifications.classTransferred(userId, toClassId, member.getId());
+        AfterCommit.run(() -> notifications.classTransferred(userId, toClassId, member.getId()));
         audit.record("CLASS_MEMBER_TRANSFER", "CLASS", fromClassId, Map.of("classId", fromClassId), Map.of("classId", toClassId, "userId", userId));
         return view(member);
     }
 
     @Transactional
-    public MemberView withdraw(long classId, long userId) {
+    public MemberView withdraw(long callerId, long classId, long userId) {
         classes.lock(classId);
         ClassMember member = members.findByClassIdAndUserIdAndStatus(classId, userId, ClassMember.ACTIVE)
                 .orElseThrow(ClassMemberService::notMember);
-        member.leave(ClassMember.WITHDRAWN, classes.now());
+        member.leave(ClassMember.WITHDRAWN, classes.now(), callerId);
         members.saveAndFlush(member);
         audit.record("CLASS_MEMBER_WITHDRAW", "CLASS", classId, Map.of("userId", userId), null);
         return view(member);
@@ -126,7 +156,15 @@ public class ClassMemberService {
         var rows = members.findByUserIdOrderByIdDesc(userId);
         Map<Long, String> names = new HashMap<>();
         classRepo.findAllById(rows.stream().map(ClassMember::getClassId).distinct().toList()).forEach(c -> names.put(c.getId(), c.getName()));
-        return rows.stream().map(m -> new HistoryRow(m.getClassId(), names.get(m.getClassId()), m.getStatus(), m.getJoinedAt(), m.getLeftAt())).toList();
+        var actors = people(rows.stream().flatMap(m -> java.util.stream.Stream.of(m.getJoinedBy(), m.getLeftBy()))
+                .filter(java.util.Objects::nonNull).distinct().toList());
+        return rows.stream().map(m -> new HistoryRow(m.getClassId(), names.get(m.getClassId()), m.getStatus(), m.getJoinedAt(), m.getLeftAt(),
+                actorName(actors, m.getJoinedBy()), actorName(actors, m.getLeftBy()))).toList();
+    }
+
+    private static String actorName(Map<Long, String[]> people, Long id) {
+        String[] p = id == null ? null : people.get(id);
+        return p == null ? null : p[0];
     }
 
     private void requireStudent(long userId) {

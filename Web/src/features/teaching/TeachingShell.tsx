@@ -2,6 +2,7 @@ import { NavLink, Outlet, useLocation } from 'react-router'
 import logo from '../../assets/logo-pps.png'
 import exercises from '../../assets/icons/nav-exercises.svg'
 import user from '../../assets/icons/user.svg'
+import play from '../../assets/icons/play.svg'
 import { Icon } from '../../components/Icon'
 import { base } from './format'
 
@@ -9,8 +10,10 @@ import { base } from './format'
 export function TeachingShell() {
   const { pathname } = useLocation()
   const given = pathname.includes('/bai-giao')
+  const cal = pathname.startsWith(`${base}/lich`)
   const items = [
-    { to: base, label: 'Lớp của tôi', icon: user, active: !given },
+    { to: base, label: 'Lớp của tôi', icon: user, active: !given && !cal },
+    { to: `${base}/lich`, label: 'Lịch dạy', icon: play, active: cal },
     { to: `${base}/bai-giao`, label: 'Bài đã giao', icon: exercises, active: given },
   ]
   return (

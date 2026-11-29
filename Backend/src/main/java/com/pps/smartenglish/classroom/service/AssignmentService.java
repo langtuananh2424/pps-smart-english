@@ -135,7 +135,8 @@ public class AssignmentService {
             forcedRules.createForAssignment(a.getId(), bankId, req.forcedListening() != null ? req.forcedListening()
                     : new com.pps.smartenglish.exercise.listening.ListeningDtos.RuleInput(null, null, null, null, null));
         }
-        (chosen.isEmpty() ? active : chosen).forEach(u -> notifications.assignmentNew(u, classId, a.getId()));
+        var receivers = chosen.isEmpty() ? active : chosen;
+        AfterCommit.run(() -> receivers.forEach(u -> notifications.assignmentNew(u, classId, a.getId())));
         var view = views(List.of(a), 0).get(0);
         audit.record("ASSIGNMENT_CREATE", "CLASS", classId, null, view);
         return view;

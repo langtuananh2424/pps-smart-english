@@ -59,5 +59,13 @@ public final class ClassDtos {
     public record WaitingRow(Long enrollmentId, Long userId, String displayName, String email, Long courseId, String courseTitle,
                              Instant purchasedAt) {}
 
-    public record HistoryRow(Long classId, String className, String status, Instant joinedAt, Instant leftAt) {}
+    /** joinedByName: người xếp/chuyển vào; leftByName: người chuyển đi/rút (null nếu còn học, đóng lớp hoặc bản ghi cũ). */
+    public record HistoryRow(Long classId, String className, String status, Instant joinedAt, Instant leftAt, String joinedByName,
+                             String leftByName) {}
+
+    public record CourseOption(Long id, String title, String slug, String status) {}
+
+    public record StaffCandidate(Long userId, String displayName, String email) {}
+
+    public record MyWaiting(Long courseId, String courseTitle, Instant purchasedAt) {}
 }
