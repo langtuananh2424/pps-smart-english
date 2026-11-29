@@ -29,6 +29,12 @@ public class AttendanceChange {
     @Column(name = "new_status", nullable = false, updatable = false)
     private String newStatus;
 
+    @Column(name = "old_note", updatable = false)
+    private String oldNote;
+
+    @Column(name = "new_note", updatable = false)
+    private String newNote;
+
     @Column(name = "changed_by", nullable = false, updatable = false)
     private Long changedBy;
 
@@ -37,11 +43,14 @@ public class AttendanceChange {
 
     protected AttendanceChange() {}
 
-    public AttendanceChange(Long sessionId, Long userId, String oldStatus, String newStatus, Long changedBy, Instant changedAt) {
+    public AttendanceChange(Long sessionId, Long userId, String oldStatus, String newStatus, String oldNote, String newNote,
+                            Long changedBy, Instant changedAt) {
         this.sessionId = sessionId;
         this.userId = userId;
         this.oldStatus = oldStatus;
         this.newStatus = newStatus;
+        this.oldNote = oldNote;
+        this.newNote = newNote;
         this.changedBy = changedBy;
         this.changedAt = changedAt;
     }
@@ -49,6 +58,8 @@ public class AttendanceChange {
     public Long getUserId() { return userId; }
     public String getOldStatus() { return oldStatus; }
     public String getNewStatus() { return newStatus; }
+    public String getOldNote() { return oldNote; }
+    public String getNewNote() { return newNote; }
     public Long getChangedBy() { return changedBy; }
     public Instant getChangedAt() { return changedAt; }
 }

@@ -61,6 +61,35 @@ public interface ClassRepository extends JpaRepository<ClassRoom, Long> {
             """)
     List<Object[]> teachers(@Param("ids") Collection<Long> ids, @Param("today") LocalDate today);
 
+    /** [id, tiêu đề, slug, trạng thái] các khóa có lớp. */
+    @Query(nativeQuery = true, value = """
+            SELECT c.id, c.title, c.slug, c.status FROM courses c WHERE c.delivery_mode = 'CLASS_BASED' ORDER BY c.title, c.id
+            """)
+    List<Object[]> classCourses();
+
+    /** [id, tên hiển thị, email] người đang hoạt động có vai role, sắp theo tên. */
+    @Query(nativeQuery = true, value = """
+            SELECT u.id, p.display_name, u.email FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id
+            WHERE u.status = 'ACTIVE' AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+                                                  WHERE ur.user_id = u.id AND r.code = :role)
+            ORDER BY LOWER(COALESCE(p.display_name, u.email)), u.id
+            """)
+    List<Object[]> staffCandidates(@Param("role") String role);
+
+    /** Khóa dòng users theo thứ tự id tăng dần: tuần tự hóa kiểm trùng giờ của cùng một người (hai luồng không cùng qua được). */
+    @Query(nativeQuery = true, value = "SELECT u.id FROM users u WHERE u.id IN (:ids) ORDER BY u.id FOR NO KEY UPDATE")
+    List<Long> lockUsersNoKey(@Param("ids") Collection<Long> ids);
+
+    /** Bản cho H2 (không có FOR NO KEY UPDATE). */
+    @Query(nativeQuery = true, value = "SELECT u.id FROM users u WHERE u.id IN (:ids) ORDER BY u.id FOR UPDATE")
+    List<Long> lockUsers(@Param("ids") Collection<Long> ids);
+
+    /** Id các lớp OPEN, lọc theo khóa và lớp (0 = không lọc). */
+    @Query(nativeQuery = true, value = """
+            SELECT c.id FROM classes c WHERE c.status = 'OPEN' AND (:courseId = 0 OR c.course_id = :courseId) AND (:classId = 0 OR c.id = :classId)
+            """)
+    List<Long> openIds(@Param("courseId") long courseId, @Param("classId") long classId);
+
     /** [id, tên khóa]. */
     @Query(nativeQuery = true, value = "SELECT c.id, c.title FROM courses c WHERE c.id IN (:ids)")
     List<Object[]> courseTitles(@Param("ids") Collection<Long> ids);

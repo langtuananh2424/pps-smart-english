@@ -11,7 +11,6 @@ import com.pps.smartenglish.classroom.dto.SessionDtos.PatchSession;
 import com.pps.smartenglish.classroom.dto.SessionDtos.SessionView;
 import com.pps.smartenglish.classroom.repository.AttendanceRepository;
 import com.pps.smartenglish.classroom.repository.ClassMemberRepository;
-import com.pps.smartenglish.classroom.repository.ClassRepository;
 import com.pps.smartenglish.classroom.repository.ClassSessionRepository;
 import com.pps.smartenglish.classroom.repository.ClassStaffRepository;
 import com.pps.smartenglish.retention.service.NotificationService;
@@ -23,7 +22,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -46,7 +44,8 @@ public class ClassSessionService {
     private final AttendanceRepository attendance;
     private final ClassAccess access;
     private final ClassService classes;
-    private final ClassRepository classRepo;
+    private final SessionViews views;
+    private final SessionOverlapGuard overlap;
     private final ClassStaffRepository staff;
     private final ClassMemberRepository members;
     private final NotificationService notifications;
@@ -54,13 +53,14 @@ public class ClassSessionService {
     private final AuditRecorder audit;
 
     ClassSessionService(ClassSessionRepository sessions, AttendanceRepository attendance, ClassAccess access, ClassService classes,
-                        ClassRepository classRepo, ClassStaffRepository staff, ClassMemberRepository members,
+                        SessionViews views, SessionOverlapGuard overlap, ClassStaffRepository staff, ClassMemberRepository members,
                         NotificationService notifications, CmsWrites writes, AuditRecorder audit) {
         this.sessions = sessions;
         this.attendance = attendance;
         this.access = access;
         this.classes = classes;
-        this.classRepo = classRepo;
+        this.views = views;
+        this.overlap = overlap;
         this.staff = staff;
         this.members = members;
         this.notifications = notifications;
@@ -91,13 +91,14 @@ public class ClassSessionService {
                 throw ApiException.validation("repeatUntil", "Tạo tối đa " + MAX_OCCURRENCES + " buổi một lần");
             }
             requireTimes(room, s, e);
-            created.add(new ClassSession(classId, ClassSession.GROUP, null, req.mode(), s, e, url, teacher, callerId));
+            overlap.check(callerId, teacher, null, classId, s, e, 0); // cả đợt bị từ chối nếu một buổi lặp trùng giờ
+            created.add(new ClassSession(classId, ClassSession.GROUP, null, req.mode(), s, e, url, teacher, callerId, note(req.note())));
             s = s.plus(7, ChronoUnit.DAYS); // giờ Việt Nam không có giờ mùa hè nên cộng 7 ngày giữ nguyên giờ trong ngày
             e = e.plus(7, ChronoUnit.DAYS);
         }
         var saved = sessions.saveAllAndFlush(created);
         audit.record("SESSION_CREATE", "CLASS", classId, null, Map.of("count", saved.size(), "firstStartsAt", req.startsAt().toString()));
-        return views(saved, 0);
+        return views.build(saved, 0);
     }
 
     /** Buổi kèm 1-1 (giáo vụ xếp): học viên đang học lớp, trợ giảng đang phụ trách lớp. */
@@ -112,9 +113,11 @@ public class ClassSessionService {
             throw ApiException.validation("assistantId", "Người này không phải trợ giảng của lớp");
         }
         requireTimes(room, req.startsAt(), req.endsAt());
+        overlap.check(callerId, req.assistantId(), req.studentId(), null, req.startsAt(), req.endsAt(), 0);
         var s = writes.save(sessions, new ClassSession(classId, ClassSession.TUTORING, req.studentId(), req.mode(), req.startsAt(),
-                req.endsAt(), meetingUrl(req.mode(), req.meetingUrl()), req.assistantId(), callerId), "session_conflict", "Không lưu được buổi học");
-        var view = views(List.of(s), 0).get(0);
+                req.endsAt(), meetingUrl(req.mode(), req.meetingUrl()), req.assistantId(), callerId, note(req.note())),
+                "session_conflict", "Không lưu được buổi học");
+        var view = views.build(List.of(s), 0).get(0);
         audit.record("SESSION_CREATE", "CLASS", classId, null, view);
         return view;
     }
@@ -123,15 +126,18 @@ public class ClassSessionService {
     public SessionView update(long callerId, long classId, long sessionId, PatchSession req) {
         ClassRoom room = access.requireStaff(callerId, classId);
         ClassSession s = editable(room, sessionId);
-        var before = views(List.of(s), 0).get(0);
+        var before = views.build(List.of(s), 0).get(0);
         String mode = req.mode() != null ? req.mode() : s.getMode();
         String urlIn = req.meetingUrl() != null ? req.meetingUrl() : s.getMeetingUrl();
         Instant start = req.startsAt() != null ? req.startsAt() : s.getStartsAt();
         Instant end = req.endsAt() != null ? req.endsAt() : s.getEndsAt();
         requireTimes(room, start, end);
-        s.change(start, end, mode, meetingUrl(mode, urlIn));
+        if (!start.equals(s.getStartsAt()) || !end.equals(s.getEndsAt())) {
+            overlap.check(callerId, s.getTaughtBy(), s.getStudentId(), s.isTutoring() ? null : classId, start, end, s.getId()); // loại trừ chính buổi đang sửa
+        }
+        s.change(start, end, mode, meetingUrl(mode, urlIn), req.note() == null ? s.getNote() : note(req.note()));
         sessions.saveAndFlush(s);
-        var after = views(List.of(s), 0).get(0);
+        var after = views.build(List.of(s), 0).get(0);
         notifyParticipants(s, false);
         audit.record("SESSION_UPDATE", "CLASS", classId, before, after);
         return after;
@@ -141,11 +147,11 @@ public class ClassSessionService {
     public SessionView cancel(long callerId, long classId, long sessionId) {
         ClassRoom room = access.requireStaff(callerId, classId);
         ClassSession s = editable(room, sessionId);
-        var before = views(List.of(s), 0).get(0);
+        var before = views.build(List.of(s), 0).get(0);
         s.cancel();
         sessions.saveAndFlush(s);
         notifyParticipants(s, true);
-        var after = views(List.of(s), 0).get(0);
+        var after = views.build(List.of(s), 0).get(0);
         audit.record("SESSION_CANCEL", "CLASS", classId, before, after);
         return after;
     }
@@ -163,7 +169,7 @@ public class ClassSessionService {
         boolean student = relation == ClassAccess.Relation.STUDENT;
         var rows = sessions.range(classId, f.atStartOfDay(ClassService.VN).toInstant(), t.plusDays(1).atStartOfDay(ClassService.VN).toInstant(),
                 student ? callerId : 0);
-        return views(rows, student ? callerId : 0);
+        return views.build(rows, student ? callerId : 0);
     }
 
     /** Buổi thuộc lớp; sai lớp hoặc không có thì 404 (không lộ buổi của lớp khác). */
@@ -193,7 +199,8 @@ public class ClassSessionService {
     }
 
     private void notifyParticipants(ClassSession s, boolean cancelled) {
-        participants(s).forEach(uid -> notifications.sessionChanged(uid, s.getClassId(), s.getId(), cancelled));
+        var ids = participants(s);
+        AfterCommit.run(() -> ids.forEach(uid -> notifications.sessionChanged(uid, s.getClassId(), s.getId(), cancelled)));
     }
 
     /** Giờ kết thúc sau giờ bắt đầu; cả hai nằm trong ngày của lớp (giờ Việt Nam). */
@@ -232,24 +239,8 @@ public class ClassSessionService {
         return i.atZone(ClassService.VN).toLocalDate();
     }
 
-    /** viewerId > 0: điền myStatus theo điểm danh của người đó. */
-    private List<SessionView> views(List<ClassSession> rows, long viewerId) {
-        if (rows.isEmpty()) {
-            return List.of();
-        }
-        List<Long> ids = rows.stream().map(ClassSession::getId).toList();
-        Map<Long, String> mine = new HashMap<>();
-        if (viewerId > 0) {
-            attendance.ofUser(viewerId, ids).forEach(m -> mine.put(m.getSessionId(), m.getStatus()));
-        }
-        Map<Long, Boolean> marked = new HashMap<>();
-        if (viewerId == 0) {
-            attendance.findBySessionIdIn(ids).forEach(m -> marked.put(m.getSessionId(), true));
-        }
-        Map<Long, String> names = new HashMap<>();
-        classRepo.people(rows.stream().map(ClassSession::getTaughtBy).distinct().toList()).forEach(r -> names.put(((Number) r[0]).longValue(), (String) r[1]));
-        return rows.stream().map(s -> new SessionView(s.getId(), s.getClassId(), s.getKind(), s.getStudentId(), s.getMode(), s.getStartsAt(),
-                s.getEndsAt(), s.getMeetingUrl(), s.getTaughtBy(), names.get(s.getTaughtBy()), s.getStatus(),
-                marked.containsKey(s.getId()) || mine.containsKey(s.getId()), mine.get(s.getId()))).toList();
+    /** Ghi chú rỗng thành null. */
+    private static String note(String raw) {
+        return raw == null || raw.isBlank() ? null : raw.strip();
     }
 }

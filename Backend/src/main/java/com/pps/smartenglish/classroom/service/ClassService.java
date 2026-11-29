@@ -115,7 +115,7 @@ public class ClassService {
         if (room.isOpen()) {
             room.close();
             Instant now = now();
-            members.findByClassIdAndStatus(id, ClassMember.ACTIVE).forEach(m -> m.leave(ClassMember.COMPLETED, now));
+            members.findByClassIdAndStatus(id, ClassMember.ACTIVE).forEach(m -> m.leave(ClassMember.COMPLETED, now, null));
             classes.saveAndFlush(room);
             members.flush();
             audit.record("CLASS_CLOSE", "CLASS", id, before, view(room));

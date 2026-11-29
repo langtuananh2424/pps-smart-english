@@ -49,6 +49,12 @@ public class ClassAccess {
         throw ClassService.notFound();
     }
 
+    /** Giáo vụ hoặc nhân sự đang phụ trách lớp (không ném 404): quyết định có được thấy tên lớp trong lỗi trùng giờ. */
+    @Transactional(readOnly = true)
+    public boolean isManagerOrStaff(long userId, long classId) {
+        return permissions.has(userId, MANAGE) || staff.isStaff(classId, userId, classes.today());
+    }
+
     /** Chỉ giáo vụ hoặc nhân sự đang phụ trách đúng lớp này; học viên và giáo viên lớp khác bị 404. */
     @Transactional(readOnly = true)
     public ClassRoom requireStaff(long userId, long classId) {

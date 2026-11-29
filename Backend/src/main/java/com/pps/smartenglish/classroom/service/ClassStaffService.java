@@ -80,7 +80,7 @@ public class ClassStaffService {
     /** Thu hồi trợ giảng ngay. Giáo viên chính chỉ đổi bằng cách gán người mới, để lớp không bao giờ thiếu giáo viên chính. */
     @Transactional
     public StaffView revoke(long classId, long assignmentId) {
-        classes.lock(classId);
+        ClassService.requireOpen(classes.lock(classId));
         ClassStaff row = staff.findByIdAndClassId(assignmentId, classId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "assignment_not_found", "Không tìm thấy phân công"));
         if (ClassStaff.TEACHER.equals(row.getRole())) {

@@ -15,6 +15,11 @@ public interface AttendanceRepository extends JpaRepository<AttendanceMark, Long
 
     List<AttendanceMark> findBySessionIdIn(Collection<Long> sessionIds);
 
+    /** [trạng thái, số buổi] điểm danh của một người trong các buổi của một lớp. */
+    @Query("select m.status, count(m) from AttendanceMark m, ClassSession s where s.id = m.sessionId and s.classId = :classId "
+            + "and m.userId = :userId group by m.status")
+    List<Object[]> statusCounts(@Param("classId") Long classId, @Param("userId") Long userId);
+
     /** Điểm danh của một người trong các buổi cho trước. */
     @Query("select m from AttendanceMark m where m.userId = :userId and m.sessionId in :sessionIds")
     List<AttendanceMark> ofUser(@Param("userId") Long userId, @Param("sessionIds") Collection<Long> sessionIds);
