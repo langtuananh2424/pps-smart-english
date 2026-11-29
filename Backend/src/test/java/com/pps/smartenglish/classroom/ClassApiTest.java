@@ -119,7 +119,7 @@ class ClassApiTest extends ApiTestBase {
         call(HttpMethod.POST, "/api/admin/classes/" + classB + "/members", mgr.accessToken(), Map.of("userId", noBuy.id()))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("not_enrolled"));
         var expired = register(newEmail(), PASSWORD);
-        enroll(expired, course, "ACTIVE", "TIMESTAMPADD(DAY, -1, CURRENT_TIMESTAMP)");
+        enroll(expired, course, "ACTIVE", "CURRENT_TIMESTAMP + INTERVAL '-1' DAY");
         call(HttpMethod.POST, "/api/admin/classes/" + classB + "/members", mgr.accessToken(), Map.of("userId", expired.id()))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("not_enrolled"));
         call(HttpMethod.POST, "/api/admin/classes/" + classB + "/close", mgr.accessToken(), null).andExpect(status().isOk());

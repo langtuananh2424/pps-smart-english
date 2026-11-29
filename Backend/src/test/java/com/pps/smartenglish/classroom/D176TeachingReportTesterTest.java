@@ -282,7 +282,8 @@ class D176TeachingReportTesterTest extends ApiTestBase {
     /** Mốc theo bộ lọc: xuất theo vai chỉ đóng mốc buổi của vai đó; xuất khoảng ngày khác không đóng; xuất toàn bộ đóng mọi buổi; sửa sau mốc hiện lại. */
     @Test
     void exportMarkFollowsFilterOfEachExport() throws Exception {
-        LocalDate today = LocalDate.now(VN);
+        // ngày cố định riêng (như TeachingReportFilterTest): mốc xuất theo khoảng ngày dùng chung DB, lần xuất của test khác không được phủ tới
+        LocalDate today = LocalDate.of(2021, 9, 20);
         long course = course();
         long cls = clazz(course, "D176 mốc " + UUID.randomUUID());
         var t = withRole("TEACHER");

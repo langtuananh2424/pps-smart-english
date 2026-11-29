@@ -157,7 +157,7 @@ class D177TesterTest extends VideoReflexTestSupport {
         long sub = record(u, q, attempt);
         assertEquals(1, runner.runDueNow());
         postJson("/api/attempts/" + attempt + "/submit", u, Map.of("answers", List.of())).andExpect(status().isOk());
-        jdbc.update("update speaking_submissions set result = ? where id = ?",
+        jdbc.update("update speaking_submissions set result = " + jsonParam() + " where id = ?",
                 "{\"status\":\"GRADED\",\"transcript\":\"x\",\"bands\":{\"pronunciation\":7,\"fluency\":7,\"lexical\":7,\"grammar\":7},\"overall\":7.0}", sub);
         getJson("/api/attempts/" + attempt, u).andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].reflex.criteria").isArray())

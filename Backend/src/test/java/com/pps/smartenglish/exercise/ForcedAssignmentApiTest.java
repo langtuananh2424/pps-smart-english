@@ -121,8 +121,8 @@ class ForcedAssignmentApiTest extends ListeningTestSupport {
         long a1 = startAssigned(f, asg, s);
         submitAttempt(f, a1, s, false, false, false, false);
         // hạn dời về quá khứ sau lượt đầu: lượt đầu vẫn đúng hạn, lượt làm lại sau hạn không làm bài thành trễ
-        jdbc.update("update assignments set due_at = TIMESTAMPADD(HOUR, -1, CURRENT_TIMESTAMP) where id = ?", asg);
-        jdbc.update("update student_exercise_attempts set submitted_at = TIMESTAMPADD(HOUR, -3, CURRENT_TIMESTAMP) where id = ?", a1);
+        jdbc.update("update assignments set due_at = CURRENT_TIMESTAMP + INTERVAL '-1' HOUR where id = ?", asg);
+        jdbc.update("update student_exercise_attempts set submitted_at = CURRENT_TIMESTAMP + INTERVAL '-3' HOUR where id = ?", a1);
         long a2 = startAssigned(f, asg, s);
         submitAttempt(f, a2, s, true, true, true, true);
 

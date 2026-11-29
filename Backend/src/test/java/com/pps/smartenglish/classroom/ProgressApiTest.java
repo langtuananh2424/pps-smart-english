@@ -131,7 +131,7 @@ class ProgressApiTest extends ApiTestBase {
         jdbc.update("insert into attendance_marks (session_id, user_id, status, marked_by, marked_at) values (?, ?, 'EXCUSED', ?, CURRENT_TIMESTAMP)", session, onTrack.id(), f.teacher().id());
         long asg = insert("assignments", Map.of("class_id", f.classId(), "bank_id", f.practiceA(), "due_at", java.sql.Timestamp.from(java.time.Instant.now().minusSeconds(3600)),
                 "created_by", f.teacher().id()));
-        jdbc.update("insert into student_exercise_attempts (user_id, bank_id, assignment_id, submitted_at, score, max_score) values (?, ?, ?, TIMESTAMPADD(HOUR, -2, CURRENT_TIMESTAMP), 1, 1)",
+        jdbc.update("insert into student_exercise_attempts (user_id, bank_id, assignment_id, submitted_at, score, max_score) values (?, ?, ?, CURRENT_TIMESTAMP + INTERVAL '-2' HOUR, 1, 1)",
                 onTrack.id(), f.practiceA(), asg);
 
         String body = call(HttpMethod.GET, "/api/classes/" + f.classId() + "/progress", f.teacher().accessToken(), null).andExpect(status().isOk())
@@ -278,7 +278,7 @@ class ProgressApiTest extends ApiTestBase {
         call(HttpMethod.GET, "/api/admin/reports/teaching", accountant.accessToken(), null).andExpect(status().isBadRequest());
 
         // sửa điểm danh: hiện trong báo cáo cho tới khi được xuất
-        jdbc.update("insert into attendance_changes (session_id, user_id, old_status, new_status, changed_by, changed_at) values (?, ?, 'ABSENT', 'PRESENT', ?, TIMESTAMPADD(MINUTE, -1, CURRENT_TIMESTAMP))",
+        jdbc.update("insert into attendance_changes (session_id, user_id, old_status, new_status, changed_by, changed_at) values (?, ?, 'ABSENT', 'PRESENT', ?, CURRENT_TIMESTAMP + INTERVAL '-1' MINUTE)",
                 group, s.id(), f.teacher().id());
         call(HttpMethod.GET, "/api/admin/reports/teaching" + range, accountant.accessToken(), null)
                 .andExpect(jsonPath("$.editedSessions[*].sessionId", hasItem((int) group)));
@@ -288,7 +288,7 @@ class ProgressApiTest extends ApiTestBase {
         call(HttpMethod.GET, "/api/admin/reports/teaching" + range, accountant.accessToken(), null)
                 .andExpect(jsonPath("$.editedSessions").isEmpty()).andExpect(jsonPath("$.lastExportAt").isNotEmpty());
         // sửa thêm sau lần xuất: hiện lại
-        jdbc.update("insert into attendance_changes (session_id, user_id, old_status, new_status, changed_by, changed_at) values (?, ?, 'PRESENT', 'LATE', ?, TIMESTAMPADD(SECOND, 5, CURRENT_TIMESTAMP))",
+        jdbc.update("insert into attendance_changes (session_id, user_id, old_status, new_status, changed_by, changed_at) values (?, ?, 'PRESENT', 'LATE', ?, CURRENT_TIMESTAMP + INTERVAL '5' SECOND)",
                 group, s.id(), f.teacher().id());
         call(HttpMethod.GET, "/api/admin/reports/teaching" + range, accountant.accessToken(), null)
                 .andExpect(jsonPath("$.editedSessions", hasSize(1))).andExpect(jsonPath("$.editedSessions[0].sessionId").value((int) group))

@@ -75,7 +75,7 @@ class AssignmentApiTest extends ApiTestBase {
         var rewrite = new HashMap<String, Object>(Map.of("bank_id", bankR, "type", "CONNECTIVE_REWRITE", "prompt", "Viết lại"));
         rewrite.put("payload", "{\"sentence\":\"It was hard. We won.\",\"requiredWord\":\"although\"}");
         long qR = insert("questions", rewrite);
-        jdbc.update("update questions set payload = ? where id = ?", rewrite.get("payload"), qR);
+        jdbc.update("update questions set payload = " + jsonParam() + " where id = ?", rewrite.get("payload"), qR);
         long cls = newClass(c);
         var teacher = withRole("TEACHER");
         jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'TEACHER', ?)", cls, teacher.id(), LocalDate.now().minusDays(10));
@@ -189,10 +189,10 @@ class AssignmentApiTest extends ApiTestBase {
         long asg = create(f, f.bankA(), inHours(48), null);
         long onTimeAttempt = start(f, asg, onTime);
         submitBlank(onTimeAttempt, onTime);
-        jdbc.update("update student_exercise_attempts set submitted_at = TIMESTAMPADD(HOUR, -2, CURRENT_TIMESTAMP) where id = ?", onTimeAttempt);
+        jdbc.update("update student_exercise_attempts set submitted_at = CURRENT_TIMESTAMP + INTERVAL '-2' HOUR where id = ?", onTimeAttempt);
         // đưa hạn về quá khứ rồi mới nộp: nộp trễ vẫn được chấm và đánh dấu trễ (D-121)
         long lateAttempt = start(f, asg, late);
-        jdbc.update("update assignments set due_at = TIMESTAMPADD(HOUR, -1, CURRENT_TIMESTAMP) where id = ?", asg);
+        jdbc.update("update assignments set due_at = CURRENT_TIMESTAMP + INTERVAL '-1' HOUR where id = ?", asg);
         submitBlank(lateAttempt, late);
         var t = f.teacher().accessToken();
 
