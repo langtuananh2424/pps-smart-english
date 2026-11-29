@@ -32,10 +32,10 @@ public final class AssignmentDtos {
     /** D-155: đổi chế độ bài giao; mode null = theo chế độ của bộ. */
     public record UpdateAssignment(String mode) {}
 
-    /** mode: chế độ hiệu lực (bài giao, không thì bộ); null với bài giao câu Viết/Nói. questionId, questionType (WRITING, SPEAKING): bài giao câu Viết/Nói, null khi giao cả bộ. myStatus chỉ điền khi người xem là học viên. */
+    /** mode: chế độ hiệu lực (bài giao, không thì bộ); null với bài giao câu Viết/Nói. questionId, questionType (WRITING, SPEAKING): bài giao câu Viết/Nói, null khi giao cả bộ. myStatus chỉ điền khi người xem là học viên. D-177: bài của bộ có Video, submitted chỉ đếm người đã xong (có lượt đạt), notPassed là số người đã nộp mà chưa đạt (nhân sự xem); myRetriesLeft là số lần làm lại còn lại của học viên khi myStatus là NOT_PASSED hoặc LATE_NOT_PASSED. */
     public record AssignmentView(Long id, Long classId, Long bankId, String bankTitle, Long questionId, String questionType, Instant dueAt,
                                  String status, boolean wholeClass, String myStatus,
-                                 String mode, Integer recipients, Integer submitted) {}
+                                 String mode, Integer recipients, Integer submitted, Integer notPassed, Integer myRetriesLeft) {}
 
     /** FR-ASG-01: nội dung đã xuất bản của khóa lớp mà giáo viên chọn để giao (cùng tập POST /assignments chấp nhận). kind = chế độ bộ PRACTICE|EXAM. */
     public record AssignableTree(Long courseId, List<AssignableTopic> topics) {}
@@ -48,7 +48,7 @@ public final class AssignmentDtos {
     public record AssignableQuestion(Long questionId, String type, String title) {}
 
     /**
-     * status: NOT_SUBMITTED, SUBMITTED, LATE (nộp sau hạn), OVERDUE (quá hạn chưa nộp). finalScore = điểm giáo viên sửa mới nhất, không có thì điểm AI.
+     * status: NOT_SUBMITTED, SUBMITTED, LATE (nộp sau hạn), OVERDUE (quá hạn chưa nộp), NOT_PASSED và LATE_NOT_PASSED (D-177: bộ có Video đã nộp, sau hạn thì LATE_NOT_PASSED, mà chưa có lượt đạt; tiến độ lấy lượt đạt, không có thì lượt mới nhất). finalScore = điểm giáo viên sửa mới nhất, không có thì điểm AI.
      * Bài giao Nghe ép (D-143): status, attemptId, submittedAt theo lượt nộp ĐẦU TIÊN (trễ hạn theo lượt đó), không có điểm (D-142); forced
      * có lượt mới nhất (số câu đúng, đạt chưa), số lần làm, đã có lượt nào đạt.
      * attemptId: id lượt làm bài; với bài giao câu Viết là id phiên viết, câu Nói là id lượt nói. Thang điểm bài Viết 100, bài Nói 9 band.
@@ -66,7 +66,7 @@ public final class AssignmentDtos {
 
     /** Kết quả của chính học viên cho một bài giao; điểm AI hiện ngay, điểm giáo viên sửa thay thế khi có (D-113). */
     public record MyResult(Long assignmentId, String status, Long attemptId, Instant submittedAt, BigDecimal aiScore, Integer maxScore,
-                           BigDecimal finalScore, String teacherComment) {}
+                           BigDecimal finalScore, String teacherComment, Integer retriesLeft) {}
 
     /**
      * D-141: bài nộp câu Viết/Nói cho giáo viên. Đúng một trong hai: writing (phiên viết như học viên tự xem) hoặc speaking (lượt nói,

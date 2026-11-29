@@ -166,6 +166,7 @@ app:
     max-recordings: 3
     max-write-submits: 3
     write-pass-pct: 70
+    question-pass-pct: 70
     short-seconds: 30
     other-seconds: 60
 
@@ -184,6 +185,10 @@ app:
     max-entry-bytes: 20971520
     min-inflate-ratio: 0.01
     max-hash-fill: 2000
+  # bài giao (D-177): số lần làm lại bài giao có Video khi lượt nộp chưa đạt (không tính lượt đầu)
+  assignment:
+    video-retry-max: 3
+
   # video từ nối (D-159): mọi con số là cấu hình, đây là giá trị mặc định
   video-quiz:
     tolerance-sec: 10        # dung sai khi cộng phần đã xem (chống tua)

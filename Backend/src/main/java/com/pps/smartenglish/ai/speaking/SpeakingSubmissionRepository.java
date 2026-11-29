@@ -34,6 +34,9 @@ public interface SpeakingSubmissionRepository extends JpaRepository<SpeakingSubm
 
     Optional<SpeakingSubmission> findFirstByAttemptIdAndQuestionIdOrderByIdDesc(Long attemptId, Long questionId);
 
+    /** Bản mới nhất không phải bản bỏ dở (AWAITING_UPLOAD, EXPIRED): bản bỏ dở không đè bản đã nộp chấm trước đó (D-177). */
+    Optional<SpeakingSubmission> findFirstByAttemptIdAndQuestionIdAndStatusNotInOrderByIdDesc(Long attemptId, Long questionId, java.util.Collection<String> statuses);
+
     List<SpeakingSubmission> findByAssignmentIdAndStatusIn(Long assignmentId, java.util.Collection<String> statuses);
 
     List<SpeakingSubmission> findByAssignmentIdAndUserIdAndStatusIn(Long assignmentId, Long userId, java.util.Collection<String> statuses);

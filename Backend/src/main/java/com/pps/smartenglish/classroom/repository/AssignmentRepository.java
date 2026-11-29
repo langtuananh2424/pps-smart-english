@@ -168,4 +168,30 @@ public interface AssignmentRepository extends JpaRepository<Assignment, Long> {
             WHERE a.assignment_id = :id AND a.user_id = :userId AND a.submitted_at IS NOT NULL ORDER BY a.submitted_at ASC, a.id ASC LIMIT 1
             """)
     List<Object[]> latestSubmitted(@Param("id") Long id, @Param("userId") Long userId);
+
+    /** [assignment id, user id, attempt id, nộp lúc, điểm, điểm tối đa] mọi lượt đã nộp của các bài, cũ đến mới (D-177: bài giao có Video làm lại được). */
+    @Query(nativeQuery = true, value = """
+            SELECT a.assignment_id, a.user_id, a.id, a.submitted_at, a.score, a.max_score FROM student_exercise_attempts a
+            WHERE a.assignment_id IN (:ids) AND a.submitted_at IS NOT NULL ORDER BY a.submitted_at ASC, a.id ASC
+            """)
+    List<Object[]> submittedAttempts(@Param("ids") Collection<Long> ids);
+
+    /** Như submittedAttempts nhưng chỉ của một học viên. */
+    @Query(nativeQuery = true, value = """
+            SELECT a.assignment_id, a.user_id, a.id, a.submitted_at, a.score, a.max_score FROM student_exercise_attempts a
+            WHERE a.assignment_id IN (:ids) AND a.user_id = :userId AND a.submitted_at IS NOT NULL ORDER BY a.submitted_at ASC, a.id ASC
+            """)
+    List<Object[]> submittedAttemptsOfUser(@Param("ids") Collection<Long> ids, @Param("userId") Long userId);
+
+    /** Như submittedAttempts nhưng chỉ của người nhận còn hiệu lực (tính như recipientCounts). */
+    @Query(nativeQuery = true, value = """
+            SELECT a.assignment_id, a.user_id, a.id, a.submitted_at, a.score, a.max_score FROM student_exercise_attempts a
+            WHERE a.assignment_id IN (:ids) AND a.submitted_at IS NOT NULL AND (
+                EXISTS (SELECT 1 FROM assignment_targets t WHERE t.assignment_id = a.assignment_id AND t.user_id = a.user_id)
+                OR (NOT EXISTS (SELECT 1 FROM assignment_targets t2 WHERE t2.assignment_id = a.assignment_id)
+                    AND EXISTS (SELECT 1 FROM class_members m JOIN assignments s ON s.class_id = m.class_id
+                                WHERE s.id = a.assignment_id AND m.user_id = a.user_id AND m.status = 'ACTIVE')))
+            ORDER BY a.submitted_at ASC, a.id ASC
+            """)
+    List<Object[]> recipientSubmittedAttempts(@Param("ids") Collection<Long> ids);
 }

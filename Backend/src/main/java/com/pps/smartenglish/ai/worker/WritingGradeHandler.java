@@ -22,8 +22,11 @@ class WritingGradeHandler implements AiJobHandler {
     private final PromptBuilder builder;
     private final WritingPostCheck postCheck;
     private final AttemptAiScores scores;
+    private final ReflexWritingGrader reflexGrader;
 
-    WritingGradeHandler(AiGradingProvider provider, Prompts prompts, PromptBuilder builder, WritingPostCheck postCheck, AttemptAiScores scores) {
+    WritingGradeHandler(AiGradingProvider provider, Prompts prompts, PromptBuilder builder, WritingPostCheck postCheck, AttemptAiScores scores,
+                        ReflexWritingGrader reflexGrader) {
+        this.reflexGrader = reflexGrader;
         this.scores = scores;
         this.provider = provider;
         this.prompts = prompts;
@@ -39,6 +42,9 @@ class WritingGradeHandler implements AiJobHandler {
     @Override
     public Completion execute(AiJob job) throws AiCallException {
         var in = job.getInput();
+        if (in.path("reflexGv").asBoolean()) {
+            return reflexGrader.execute(job); // D-177: bước Viết của Video phản xạ chấm GV, không chấm 4 tiêu chí IELTS
+        }
         String text = in.path("text").asText();
         int words = in.path("wordCount").asInt();
         // đầu ra gồm bài đánh dấu + bản sửa (mỗi thứ cỡ bài) cộng phần phân tích

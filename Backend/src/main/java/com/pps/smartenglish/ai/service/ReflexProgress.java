@@ -10,6 +10,8 @@ import com.pps.smartenglish.ai.speaking.SpeakingQuestionSource.SpeakingQuestion;
 import com.pps.smartenglish.ai.speaking.SpeakingSubmission;
 import com.pps.smartenglish.ai.speaking.SpeakingSubmissionRepository;
 import com.pps.smartenglish.shared.error.ApiException;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.databind.JsonNode;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -17,7 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * D-158 (FR-AI-03): tiến độ một câu Video phản xạ trong lượt. Máy chủ là nơi quyết định bước Nói của VIDEO_SHORT đã mở chưa và
- * còn mấy lần ghi; web chỉ hiện. Không lộ điểm hay bản sửa (D-147): chỉ cờ đạt và số lần.
+ * còn mấy lần ghi; web chỉ hiện. Không lộ điểm (D-147): chỉ cờ đạt và số lần. Ngoại lệ có chủ đích (D-177) chỉ cho bước Viết của
+ * Video phản xạ: lần nộp cuối vẫn chưa đạt thì trả bản sửa và cách luyện (writeHint) để học viên xem trước khi nói.
  */
 @Service
 public class ReflexProgress {
@@ -25,8 +28,12 @@ public class ReflexProgress {
     /** Mỗi câu chỉ tính bản ghi đã nộp chấm; bản chấm lỗi hệ thống (FAILED) đã hoàn lượt nên không tốn lần ghi. */
     private static final List<String> COUNTED = List.of(SpeakingSubmission.GRADING, SpeakingSubmission.GRADED, SpeakingSubmission.UNCLEAR);
 
+    /** Bản sửa của bài viết lần cuối chưa đạt và cách luyện ngắn; không có điểm. */
+    public record WriteHint(String correctedAnswer, String practiceTip) {}
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     public record View(boolean writingFirst, int writeUsed, int writeMax, boolean writePassed, boolean writePending, boolean speakOpen,
-                       int recordUsed, int recordMax, int maxSeconds) {}
+                       int recordUsed, int recordMax, int maxSeconds, WriteHint writeHint) {}
 
     private final AttemptLinks attempts;
     private final SpeakingQuestionSource questions;
@@ -55,7 +62,9 @@ public class ReflexProgress {
         }
         var w = writeState(attemptId, questionId);
         int used = recordings(attemptId, questionId);
-        return new View(q.writingFirst(), w.used, props.maxWriteSubmits(), w.passed, w.pending, speakOpen(q, w), used, q.maxRecordings(), q.maxSeconds());
+        boolean exhausted = w.used >= props.maxWriteSubmits() && !w.passed && !w.pending;
+        return new View(q.writingFirst(), w.used, props.maxWriteSubmits(), w.passed, w.pending, speakOpen(q, w), used, q.maxRecordings(), q.maxSeconds(),
+                exhausted ? w.hint : null);
     }
 
     /** Gọi lúc xin quyền tải bản ghi: bước Viết (nếu có) phải xong và còn lần ghi. */
@@ -65,6 +74,12 @@ public class ReflexProgress {
             throw new ApiException(HttpStatus.CONFLICT, "writing_step_required", "Hãy hoàn thành bước Viết trước khi nói");
         }
         requireRecordingSlot(attemptId, q);
+    }
+
+    /** Số lần nộp bước Viết đã tính của câu (không tính bản chấm lỗi hệ thống). */
+    @Transactional(readOnly = true)
+    public int writeUsed(long attemptId, long questionId) {
+        return writeState(attemptId, questionId).used;
     }
 
     /** Chặn lần ghi thứ maxRecordings + 1. Gọi lại trong transaction nộp bản ghi (đã khóa dòng lượt) nên không vượt khi gửi đồng thời. */
@@ -91,12 +106,13 @@ public class ReflexProgress {
         return !q.writingFirst() || w.passed || (w.used >= props.maxWriteSubmits() && !w.pending);
     }
 
-    private record WriteState(int used, boolean passed, boolean pending) {}
+    private record WriteState(int used, boolean passed, boolean pending, WriteHint hint) {}
 
     private WriteState writeState(long attemptId, long questionId) {
         int used = 0;
         boolean passed = false;
         boolean pending = false;
+        WriteHint hint = null;
         for (var s : writing.findByAttemptIdOrderByIdAsc(attemptId)) {
             if (s.getQuestionId() != questionId || !WritingSession.SUBMITTED.equals(s.getStatus())) {
                 continue;
@@ -108,10 +124,17 @@ public class ReflexProgress {
             used++;
             if (AiJob.DONE.equals(job.getStatus())) {
                 passed |= job.getOutput() != null && job.getOutput().path("scorePercent").asInt(0) >= props.writePassPct();
+                hint = hintOf(job.getOutput());
             } else {
                 pending = true;
             }
         }
-        return new WriteState(used, passed, pending);
+        return new WriteState(used, passed, pending, hint);
+    }
+
+    /** Lần chấm mới nhất có bản sửa thì lấy; không có thì null. */
+    private static WriteHint hintOf(JsonNode out) {
+        String fixed = out == null ? "" : out.path("correctedAnswer").asText("");
+        return fixed.isBlank() ? null : new WriteHint(fixed, out.path("practiceTip").asText(""));
     }
 }

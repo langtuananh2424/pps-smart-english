@@ -56,6 +56,10 @@ class SpeakingEnqueuer {
         in.put("part", q.part());
         in.put("prompt", q.prompt());
         in.put("courseTitle", q.courseTitle());
+        in.put("maxSeconds", q.maxSeconds());
+        if (q.reflexType() != null) {
+            in.put("reflexType", q.reflexType()); // D-177: chọn nhánh chấm GV, DM, P
+        }
         var cue = in.putArray("cueCard");
         q.cueCard().forEach(cue::add);
         // D-130: bài giáo viên giao không trừ lượt, vẫn qua giới hạn tần suất và hàng đợi
