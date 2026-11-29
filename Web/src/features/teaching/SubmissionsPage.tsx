@@ -63,7 +63,7 @@ export function SubmissionsPage() {
                   {rs.map((r) => (
                     <tr key={r.userId} className="border-b border-line-brand last:border-b-0">
                       <td className={td}>{r.displayName}</td>
-                      <td className={td}><Pill danger={r.status === 'LATE' || r.status === 'OVERDUE'}>{PROGRESS_LABEL[r.status]}</Pill></td>
+                      <td className={td}><Pill danger={r.status === 'LATE' || r.status === 'OVERDUE' || r.status === 'NOT_PASSED' || r.status === 'LATE_NOT_PASSED'}>{PROGRESS_LABEL[r.status]}</Pill></td>
                       <td className={td}>{camScore(r)}</td>
                       <td className={td}>{score(r.finalScore, r.maxScore)}</td>
                       <td className={td}>

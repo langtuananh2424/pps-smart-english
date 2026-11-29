@@ -2,6 +2,8 @@ import { Link } from 'react-router'
 import { pillNeutral, pillPrimary } from '../practice/questions/ui'
 import type { Assignment, MyResult } from './types'
 import { aiPath, CANCELLED_NOTE, isCancelled } from './view'
+
+const NOT_PASSED_LABEL = { NOT_PASSED: 'Đã nộp, chưa đạt', LATE_NOT_PASSED: 'Nộp trễ, chưa đạt' } as const
 import { useStart } from './useStart'
 
 const card = 'rounded-xl border border-line-brand p-4'
@@ -17,6 +19,8 @@ export function AssignmentResult({ a, r }: { a: Assignment; r: MyResult }) {
   // Giáo viên đã sửa điểm hoặc nhận xét: máy chủ chỉ trả finalScore khác aiScore hoặc có nhận xét.
   const graded = r.teacherComment != null || (scored && r.finalScore !== r.aiScore)
   const grading = !scored && r.maxScore != null // D-147: còn câu AI chưa chốt thì ẩn điểm
+  const notPassed = r.status === 'NOT_PASSED' || r.status === 'LATE_NOT_PASSED'
+  const retries = notPassed ? (r.retriesLeft ?? 0) : 0
   const view = a.questionType ? aiPath(a) : r.attemptId ? `/bai-tap/${a.bankId}/ket-qua/${r.attemptId}` : null
   return (
     <div className="flex flex-col gap-4">
@@ -37,7 +41,10 @@ export function AssignmentResult({ a, r }: { a: Assignment; r: MyResult }) {
               <h2 className={`${cardTitle} text-ink-secondary`}>{scored ? 'Điểm cuối' : 'Điểm Cam chấm'}</h2>
               <p className="font-semibold text-ink-secondary">{scored ? fmt(a, r.finalScore!, r.maxScore) : grading ? 'Đang chấm…' : 'Bài này không tính điểm.'}</p>
             </section>
-            <section className={`${card} bg-success-bg`}><h2 className={`${cardTitle} text-success-fg`}>Trạng thái</h2><p className="font-semibold text-ink-secondary">{r.status === 'LATE' ? 'Nộp trễ' : 'Đã nộp'}</p></section>
+            <section className={`${card} ${notPassed ? 'bg-amber-100' : 'bg-success-bg'}`}>
+              <h2 className={`${cardTitle} ${notPassed ? 'text-ink' : 'text-success-fg'}`}>Trạng thái</h2>
+              <p className="font-semibold text-ink-secondary">{notPassed ? NOT_PASSED_LABEL[r.status as keyof typeof NOT_PASSED_LABEL] : r.status === 'LATE' ? 'Nộp trễ' : 'Đã nộp'}</p>
+            </section>
           </>
         )}
       </div>
@@ -48,6 +55,7 @@ export function AssignmentResult({ a, r }: { a: Assignment; r: MyResult }) {
       {error && <p role="alert" className="text-sm font-bold text-danger">{error}</p>}
       <div className="flex flex-wrap gap-3">
         {view && <Link to={view} className={pillPrimary}>Xem bài đã nộp</Link>}
+        {retries > 0 && !isCancelled(a) && <button type="button" disabled={busy} onClick={() => void start()} className={pillPrimary}>Làm lại (còn {retries} lần)</button>}
         {!scored && !grading && !a.questionType && !isCancelled(a) && <button type="button" disabled={busy} onClick={() => void start()} className={pillNeutral}>Làm lại</button>}
         <Link to="/bai-giao" className={pillNeutral}>Về bài được giao</Link>
       </div>

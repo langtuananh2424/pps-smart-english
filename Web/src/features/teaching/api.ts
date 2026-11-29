@@ -38,6 +38,7 @@ export interface AssignmentCounts {
   late: number
   overdue: number
   pending: number
+  notPassed?: number // D-177
 }
 export interface StudentProgress {
   userId: number
@@ -106,11 +107,12 @@ export interface TeachAssignment {
   mode: AsgMode | null
   recipients: number | null
   submitted: number | null
+  notPassed?: number | null // D-177: bộ có Video, người đã nộp mà chưa đạt (submitted chỉ đếm người đã xong)
 }
 export interface AsgProgressRow {
   userId: number
   displayName: string
-  status: 'NOT_SUBMITTED' | 'SUBMITTED' | 'LATE' | 'OVERDUE'
+  status: 'NOT_SUBMITTED' | 'SUBMITTED' | 'LATE' | 'OVERDUE' | 'NOT_PASSED' | 'LATE_NOT_PASSED' // D-177: đã nộp bộ có Video mà chưa có lượt đạt (LATE_: nộp trễ)
   attemptId: number | null
   submittedAt: string | null
   aiScore: number | null

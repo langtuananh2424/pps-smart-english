@@ -16,6 +16,8 @@ export const PROGRESS_LABEL: Record<AsgProgressRow['status'], string> = {
   LATE: 'Nộp trễ',
   OVERDUE: 'Quá hạn',
   NOT_SUBMITTED: 'Chưa nộp',
+  NOT_PASSED: 'Đã nộp, chưa đạt',
+  LATE_NOT_PASSED: 'Nộp trễ, chưa đạt',
 }
 export const CLASS_STATUS: Record<string, string> = { OPEN: 'Đang mở', CLOSED: 'Đã đóng' }
 export const MODE_LABEL = { ONLINE: 'Trực tuyến', OFFLINE: 'Tại lớp' } as const

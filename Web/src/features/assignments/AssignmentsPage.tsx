@@ -4,7 +4,7 @@ import { BlockError, Skeleton } from '../home/BlockState'
 import { pillNeutral, pillPrimary } from '../practice/questions/ui'
 import { useMyAssignments } from './api'
 import type { Assignment } from './types'
-import { detailPath, formatDue, isTodo, statusOf, titleOf, typeOf } from './view'
+import { detailPath, formatDue, needsAction, statusOf, titleOf, typeOf } from './view'
 
 type Tab = 'todo' | 'done'
 const tabCls = (on: boolean) =>
@@ -19,7 +19,7 @@ function StatusText({ a }: { a: Assignment }) {
 export function AssignmentsPage() {
   const q = useMyAssignments()
   const [tab, setTab] = useState<Tab>('todo')
-  const rows = (q.data ?? []).filter((a) => isTodo(a.myStatus) === (tab === 'todo')).sort((a, b) => a.dueAt.localeCompare(b.dueAt))
+  const rows = (q.data ?? []).filter((a) => needsAction(a) === (tab === 'todo')).sort((a, b) => a.dueAt.localeCompare(b.dueAt))
   const open = (a: Assignment, i: number) => (
     <Link to={detailPath(a)} className={`${tab === 'todo' && i === 0 ? pillPrimary : pillNeutral} !h-10 !px-5 text-sm`}>Mở bài</Link>
   )

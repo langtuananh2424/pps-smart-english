@@ -16,11 +16,17 @@ export const CANCELLED_NOTE = 'Bài này đã được giáo viên hủy'
 
 export const isTodo = (s: MyStatus) => s === 'NOT_SUBMITTED' || s === 'OVERDUE'
 
+// D-177: bài có Video đã nộp mà chưa đạt, còn lần làm lại thì vẫn là việc cần làm ở danh sách.
+export const canRetry = (a: Pick<Assignment, 'myStatus' | 'myRetriesLeft'>) => (a.myStatus === 'NOT_PASSED' || a.myStatus === 'LATE_NOT_PASSED') && (a.myRetriesLeft ?? 0) > 0
+export const needsAction = (a: Assignment) => isTodo(a.myStatus) || canRetry(a)
+
 export function statusOf(a: Assignment, now = Date.now()): StatusView {
   switch (a.myStatus) {
     case 'OVERDUE': return { label: 'Quá hạn', tone: 'danger' }
     case 'SUBMITTED': return { label: 'Đã nộp', tone: 'plain' }
     case 'LATE': return { label: 'Nộp trễ', tone: 'danger' }
+    case 'NOT_PASSED': return { label: 'Đã nộp, chưa đạt', tone: 'danger' }
+    case 'LATE_NOT_PASSED': return { label: 'Nộp trễ, chưa đạt', tone: 'danger' }
     default: return { label: new Date(a.dueAt).getTime() - now < DUE_SOON_MS ? 'Sắp đến hạn' : 'Chưa làm', tone: 'plain' }
   }
 }

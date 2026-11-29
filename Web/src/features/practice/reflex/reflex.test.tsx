@@ -4,8 +4,9 @@ import userEvent from '@testing-library/user-event'
 import { createRef } from 'react'
 import { vi } from 'vitest'
 import * as writingApi from '../../writing/api'
-import type { BankGroup, Question, ReflexProgress } from '../types'
+import type { BankGroup, Question } from '../types'
 import * as reflexApi from './api'
+import type { ReflexView } from './api'
 import { ReflexSession } from './ReflexSession'
 import { ReflexVideo, type ReflexApi } from './ReflexVideo'
 import { isQuiet } from './volume'
@@ -21,7 +22,7 @@ const qs = (type: string): Question[] => [
   { id: 1, type, prompt: 'Câu 1', payload: { at: 45, prompt: 'What did you do after school?' }, groupId: 9 },
   { id: 2, type, prompt: 'Câu 2', payload: { at: 90, prompt: 'Why?' }, groupId: 9 },
 ]
-const progress = (o: Partial<ReflexProgress> = {}): ReflexProgress => ({ writingFirst: false, writeUsed: 0, writeMax: 3, writePassed: false, writePending: false, speakOpen: true, recordUsed: 0, recordMax: 3, maxSeconds: 60, ...o })
+const progress = (o: Partial<ReflexView> = {}): ReflexView => ({ writingFirst: false, writeUsed: 0, writeMax: 3, writePassed: false, writePending: false, speakOpen: true, recordUsed: 0, recordMax: 3, maxSeconds: 60, ...o })
 
 let video: HTMLVideoElement
 const reachMark = (sec: number) => {
@@ -122,6 +123,30 @@ test('Câu ngắn: bước Nói chỉ mở sau khi viết đạt; chữ giao di�
   expect(await screen.findByRole('button', { name: 'Bắt đầu ghi âm' }, { timeout: 4000 })).toBeEnabled()
   expect(document.body.textContent).not.toMatch(/\bAI\b/)
 }, 15000)
+
+test('Câu ngắn: lần viết cuối chưa đạt hiện bản sửa và cách luyện, học viên tự bấm sang bước Nói (D-177)', async () => {
+  const hint = { correctedAnswer: 'I went home after school and did my homework.', practiceTip: 'Luyện chia động từ quá khứ ở went, did.' }
+  vi.spyOn(reflexApi, 'fetchReflex').mockResolvedValue(progress({ writingFirst: true, speakOpen: true, writeUsed: 3, writeHint: hint }))
+  mount('VIDEO_SHORT')
+  await start()
+  reachMark(45)
+  const box = await screen.findByLabelText('Gợi ý sửa bài viết')
+  expect(box).toHaveTextContent(hint.correctedAnswer)
+  expect(box).toHaveTextContent('Cách luyện: ' + hint.practiceTip)
+  expect(screen.queryByRole('button', { name: 'Bắt đầu ghi âm' })).not.toBeInTheDocument() // chưa tự nhảy sang Nói
+  expect(document.body.textContent).not.toMatch(/\bAI\b/)
+  await userEvent.click(screen.getByRole('button', { name: 'Sang bước nói' }))
+  expect(await screen.findByRole('button', { name: 'Bắt đầu ghi âm' })).toBeEnabled()
+})
+
+test('Câu ngắn: chưa tới lần viết cuối thì không có gợi ý sửa, vẫn tự sang bước Nói khi mở', async () => {
+  vi.spyOn(reflexApi, 'fetchReflex').mockResolvedValue(progress({ writingFirst: true, speakOpen: true, writePassed: true, writeUsed: 1 }))
+  mount('VIDEO_SHORT')
+  await start()
+  reachMark(45)
+  expect(await screen.findByRole('button', { name: 'Bắt đầu ghi âm' })).toBeEnabled()
+  expect(screen.queryByLabelText('Gợi ý sửa bài viết')).not.toBeInTheDocument()
+})
 
 test('cảnh báo âm lượng: bản ghi rất nhỏ bị coi là nhỏ, bản ghi to thì không', async () => {
   const wav = (peak: number) => {

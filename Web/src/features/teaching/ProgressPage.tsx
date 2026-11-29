@@ -28,7 +28,7 @@ function Row({ s, classId }: { s: StudentProgress; classId: number }) {
         {s.currentTopicTitle ?? 'Đã xong'} ({Math.min(s.unitIndex, s.totalUnits)}/{s.totalUnits})
       </td>
       <td className={td}>
-        {a.submitted} nộp · {a.late} trễ · {a.overdue} quá hạn · {a.pending} chưa
+        {a.submitted} nộp · {a.late} trễ · {a.overdue} quá hạn · {a.pending} chưa{(a.notPassed ?? 0) > 0 && ` · ${a.notPassed} chưa đạt`}
       </td>
       <td className={td}>{s.avgPercent == null ? '—' : `${s.avgPercent}%`}</td>
       <td className={td}>{s.chapterTests.length ? s.chapterTests.map((t) => num(t.percent) + (t.percent == null ? '' : '%')).join(', ') : '—'}</td>
