@@ -217,9 +217,9 @@ class LearningStatsApiTest extends AiTestSupport {
 
     private long classWithTeacher(long course, Account teacher) {
         long cls = insert("classes", Map.of("course_id", course, "name", "Lớp " + UUID.randomUUID().toString().substring(0, 4),
-                "starts_on", LocalDate.now().minusDays(10), "ends_on", LocalDate.now().plusDays(60), "mode", "ONLINE", "capacity", 20));
+                "starts_on", LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).minusDays(10), "ends_on", LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).plusDays(60), "mode", "ONLINE", "capacity", 20));
         jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'TEACHER', ?)", cls, teacher.id(),
-                LocalDate.now().minusDays(10));
+                LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).minusDays(10));
         return cls;
     }
 

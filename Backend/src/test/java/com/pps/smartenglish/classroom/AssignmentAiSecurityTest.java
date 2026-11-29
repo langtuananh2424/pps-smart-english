@@ -1,5 +1,6 @@
 package com.pps.smartenglish.classroom;
 
+import com.pps.smartenglish.classroom.service.ClassService;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -72,9 +73,9 @@ class AssignmentAiSecurityTest extends AiTestSupport {
         long qA = writingQuestion(bankA);
         long sA = question(bankA, "SPEAKING", 2, "Describe a trip.", "{\"part\":1,\"prompt\":\"Describe a trip.\"}", "{}");
         long cls = insert("classes", Map.of("course_id", c, "name", "Lớp " + UUID.randomUUID().toString().substring(0, 4),
-                "starts_on", LocalDate.now().minusDays(10), "ends_on", LocalDate.now().plusDays(60), "mode", "ONLINE", "capacity", 20));
+                "starts_on", LocalDate.now(ClassService.VN).minusDays(10), "ends_on", LocalDate.now(ClassService.VN).plusDays(60), "mode", "ONLINE", "capacity", 20));
         var t = withRole("TEACHER");
-        jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'TEACHER', ?)", cls, t.id(), LocalDate.now().minusDays(10));
+        jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'TEACHER', ?)", cls, t.id(), LocalDate.now(ClassService.VN).minusDays(10));
         return new Fx(c, cls, qA, sA, ta, t);
     }
 

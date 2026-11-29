@@ -47,13 +47,13 @@ class LearningProfileAssignmentSessionsTesterTest extends AiTestSupport {
     private Account teacherOf(long cls) throws Exception {
         var u = register(newEmail(), PASSWORD);
         jdbc.update("insert into user_roles (user_id, role_id) select ?, id from roles where code = 'TEACHER'", u.id());
-        jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'TEACHER', ?)", cls, u.id(), LocalDate.now().minusDays(10));
+        jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'TEACHER', ?)", cls, u.id(), LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).minusDays(10));
         return login(u.email(), PASSWORD);
     }
 
     private long newClass(long course) {
         return insert("classes", Map.of("course_id", course, "name", "Lớp " + UUID.randomUUID().toString().substring(0, 4),
-                "starts_on", LocalDate.now().minusDays(10), "ends_on", LocalDate.now().plusDays(60), "mode", "ONLINE", "capacity", 20));
+                "starts_on", LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).minusDays(10), "ends_on", LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).plusDays(60), "mode", "ONLINE", "capacity", 20));
     }
 
     private Fx fixture() throws Exception {

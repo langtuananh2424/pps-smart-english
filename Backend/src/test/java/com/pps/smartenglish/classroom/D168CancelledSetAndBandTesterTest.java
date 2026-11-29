@@ -1,5 +1,6 @@
 package com.pps.smartenglish.classroom;
 
+import com.pps.smartenglish.classroom.service.ClassService;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -63,10 +64,10 @@ class D168CancelledSetAndBandTesterTest extends AiTestSupport {
         long bank2 = insert("question_banks", Map.of("topic_id", t, "title", "Bộ nói", "is_trial", false, "status", "PUBLISHED", "mode", "PRACTICE"));
         long sp = question(bank2, "SPEAKING", 2, "Describe a trip.", "{\"part\":1,\"prompt\":\"Describe a trip.\"}", "{}");
         long cls = insert("classes", Map.of("course_id", c, "name", "Lớp " + UUID.randomUUID().toString().substring(0, 4),
-                "starts_on", LocalDate.now().minusDays(10), "ends_on", LocalDate.now().plusDays(60), "mode", "ONLINE", "capacity", 20));
+                "starts_on", LocalDate.now(ClassService.VN).minusDays(10), "ends_on", LocalDate.now(ClassService.VN).plusDays(60), "mode", "ONLINE", "capacity", 20));
         var u = register(newEmail(), PASSWORD);
         jdbc.update("insert into user_roles (user_id, role_id) select ?, id from roles where code = 'TEACHER'", u.id());
-        jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'TEACHER', ?)", cls, u.id(), LocalDate.now().minusDays(10));
+        jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'TEACHER', ?)", cls, u.id(), LocalDate.now(ClassService.VN).minusDays(10));
         return new Fx(c, cls, bank, mcq, right, sp, login(u.email(), PASSWORD));
     }
 

@@ -1,5 +1,6 @@
 package com.pps.smartenglish.classroom;
 
+import com.pps.smartenglish.classroom.service.ClassService;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
@@ -72,12 +73,12 @@ class TeachingReportFilterTest extends ApiTestBase {
     }
 
     private long clazz(long course, String name) {
-        return insert("classes", Map.of("course_id", course, "name", name, "starts_on", LocalDate.now().minusDays(10),
-                "ends_on", LocalDate.now().plusDays(60), "mode", "ONLINE", "capacity", 50));
+        return insert("classes", Map.of("course_id", course, "name", name, "starts_on", LocalDate.now(ClassService.VN).minusDays(10),
+                "ends_on", LocalDate.now(ClassService.VN).plusDays(60), "mode", "ONLINE", "capacity", 50));
     }
 
     private void staff(long cls, Account u, String role) {
-        jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, ?, ?)", cls, u.id(), role, LocalDate.now().minusDays(10));
+        jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, ?, ?)", cls, u.id(), role, LocalDate.now(ClassService.VN).minusDays(10));
     }
 
     private Account member(long cls, long course) throws Exception {
@@ -242,7 +243,7 @@ class TeachingReportFilterTest extends ApiTestBase {
     @Test
     void reportRangeIsAtMost366DaysInclusiveAndClassesListIsPermissioned() throws Exception {
         var acc = withRole("ACCOUNTANT");
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(ClassService.VN);
         get("/api/admin/reports/teaching?from=" + today.minusDays(365) + "&to=" + today, acc.accessToken()).andExpect(status().isOk()); // 366 ngày
         get("/api/admin/reports/teaching?from=" + today.minusDays(366) + "&to=" + today, acc.accessToken()).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.details.to").exists()); // 367 ngày

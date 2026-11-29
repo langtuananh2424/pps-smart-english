@@ -1,5 +1,6 @@
 package com.pps.smartenglish.classroom;
 
+import com.pps.smartenglish.classroom.service.ClassService;
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -58,7 +59,7 @@ class AssignmentApiTest extends ApiTestBase {
 
     private long newClass(long course) {
         return insert("classes", Map.of("course_id", course, "name", "Lớp " + UUID.randomUUID().toString().substring(0, 4),
-                "starts_on", LocalDate.now().minusDays(10), "ends_on", LocalDate.now().plusDays(60), "mode", "ONLINE", "capacity", 20));
+                "starts_on", LocalDate.now(ClassService.VN).minusDays(10), "ends_on", LocalDate.now(ClassService.VN).plusDays(60), "mode", "ONLINE", "capacity", 20));
     }
 
     private Fx fixture() throws Exception {
@@ -78,7 +79,7 @@ class AssignmentApiTest extends ApiTestBase {
         jdbc.update("update questions set payload = " + jsonParam() + " where id = ?", rewrite.get("payload"), qR);
         long cls = newClass(c);
         var teacher = withRole("TEACHER");
-        jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'TEACHER', ?)", cls, teacher.id(), LocalDate.now().minusDays(10));
+        jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'TEACHER', ?)", cls, teacher.id(), LocalDate.now(ClassService.VN).minusDays(10));
         return new Fx(c, cls, bankA, bankB, bankR, qB, teacher);
     }
 
@@ -235,7 +236,7 @@ class AssignmentApiTest extends ApiTestBase {
         call(HttpMethod.PUT, url + "/grade", classmate.accessToken(), Map.of("score", 1)).andExpect(status().isNotFound());
         var otherTeacher = withRole("TEACHER");
         var otherClass = newClass(f.course());
-        jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'TEACHER', ?)", otherClass, otherTeacher.id(), LocalDate.now().minusDays(1));
+        jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'TEACHER', ?)", otherClass, otherTeacher.id(), LocalDate.now(ClassService.VN).minusDays(1));
         call(HttpMethod.PUT, url + "/grade", otherTeacher.accessToken(), Map.of("score", 1)).andExpect(status().isNotFound());
         call(HttpMethod.PUT, "/api/classes/" + otherClass + "/assignments/" + asg + "/attempts/" + attempt + "/grade", otherTeacher.accessToken(), Map.of("score", 1))
                 .andExpect(status().isNotFound());

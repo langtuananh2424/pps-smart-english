@@ -1,5 +1,6 @@
 package com.pps.smartenglish.classroom;
 
+import com.pps.smartenglish.classroom.service.ClassService;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -58,13 +59,13 @@ class D168TeacherAiScoreEdgeTest extends AiTestSupport {
 
     private Account staffOf(long cls) throws Exception {
         var t = withRole("TEACHER");
-        jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'TEACHER', ?)", cls, t.id(), LocalDate.now().minusDays(10));
+        jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'TEACHER', ?)", cls, t.id(), LocalDate.now(ClassService.VN).minusDays(10));
         return t;
     }
 
     private long newClass(long course) {
         return insert("classes", Map.of("course_id", course, "name", "Lớp " + UUID.randomUUID().toString().substring(0, 4),
-                "starts_on", LocalDate.now().minusDays(10), "ends_on", LocalDate.now().plusDays(60), "mode", "ONLINE", "capacity", 20));
+                "starts_on", LocalDate.now(ClassService.VN).minusDays(10), "ends_on", LocalDate.now(ClassService.VN).plusDays(60), "mode", "ONLINE", "capacity", 20));
     }
 
     private Fx fixture() throws Exception {
@@ -203,11 +204,11 @@ class D168TeacherAiScoreEdgeTest extends AiTestSupport {
         var s = member(f);
         long asg = assign(f, f.writing());
         long session = submitWriting(f, s, asg);
-        var expired = staffOf(f.cls(), "ASSISTANT", LocalDate.now().minusDays(10), LocalDate.now().minusDays(1));
-        var future = staffOf(f.cls(), "ASSISTANT", LocalDate.now().plusDays(1), null);
-        var revoked = staffOf(f.cls(), "ASSISTANT", LocalDate.now().minusDays(10), null);
+        var expired = staffOf(f.cls(), "ASSISTANT", LocalDate.now(ClassService.VN).minusDays(10), LocalDate.now(ClassService.VN).minusDays(1));
+        var future = staffOf(f.cls(), "ASSISTANT", LocalDate.now(ClassService.VN).plusDays(1), null);
+        var revoked = staffOf(f.cls(), "ASSISTANT", LocalDate.now(ClassService.VN).minusDays(10), null);
         jdbc.update("update class_staff set revoked_at = CURRENT_TIMESTAMP where user_id = ?", revoked.id());
-        var active = staffOf(f.cls(), "ASSISTANT", LocalDate.now().minusDays(1), LocalDate.now());
+        var active = staffOf(f.cls(), "ASSISTANT", LocalDate.now(ClassService.VN).minusDays(1), LocalDate.now(ClassService.VN));
 
         for (var who : new Account[] {expired, future, revoked}) {
             call(HttpMethod.PUT, gradeUrl(f, asg, session), who, Map.of("score", 40)).andExpect(status().isNotFound());

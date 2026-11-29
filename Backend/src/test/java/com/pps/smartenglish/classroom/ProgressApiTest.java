@@ -1,5 +1,6 @@
 package com.pps.smartenglish.classroom;
 
+import com.pps.smartenglish.classroom.service.ClassService;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
@@ -76,9 +77,9 @@ class ProgressApiTest extends ApiTestBase {
         long test = bank(ta, "EXAM");
         jdbc.update("update topics set chapter_test_bank_id = ? where id = ?", test, ta);
         long cls = insert("classes", Map.of("course_id", c, "name", "Lớp " + UUID.randomUUID().toString().substring(0, 4),
-                "starts_on", LocalDate.now().minusDays(10), "ends_on", LocalDate.now().plusDays(60), "mode", "ONLINE", "capacity", 20));
+                "starts_on", LocalDate.now(ClassService.VN).minusDays(10), "ends_on", LocalDate.now(ClassService.VN).plusDays(60), "mode", "ONLINE", "capacity", 20));
         var teacher = withRole("TEACHER");
-        jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'TEACHER', ?)", cls, teacher.id(), LocalDate.now().minusDays(10));
+        jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'TEACHER', ?)", cls, teacher.id(), LocalDate.now(ClassService.VN).minusDays(10));
         return new Fx(c, cls, ta, tb, tc, lesson(ta), lesson(tb), lesson(tc), practice, test, teacher);
     }
 
@@ -237,7 +238,7 @@ class ProgressApiTest extends ApiTestBase {
     void teachingReportCountsOnlyMarkedSessionsAndTracksEditsSinceLastExport() throws Exception {
         var f = fixture(true);
         var assistant = withRole("ASSISTANT");
-        jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'ASSISTANT', ?)", f.classId(), assistant.id(), LocalDate.now().minusDays(10));
+        jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'ASSISTANT', ?)", f.classId(), assistant.id(), LocalDate.now(ClassService.VN).minusDays(10));
         var s = student(f);
         var now = java.time.Instant.now();
         java.util.function.BiFunction<Long, String, Long> session = (taught, kind) -> {
@@ -254,7 +255,7 @@ class ProgressApiTest extends ApiTestBase {
             jdbc.update("insert into attendance_marks (session_id, user_id, status, marked_by, marked_at) values (?, ?, 'PRESENT', ?, CURRENT_TIMESTAMP)", id, s.id(), f.teacher().id());
         }
         jdbc.update("update class_sessions set status = 'CANCELLED' where id = ?", cancelled);
-        String range = "?from=" + LocalDate.now().minusDays(2) + "&to=" + LocalDate.now().plusDays(1);
+        String range = "?from=" + LocalDate.now(ClassService.VN).minusDays(2) + "&to=" + LocalDate.now(ClassService.VN).plusDays(1);
 
         var accountant = withRole("ACCOUNTANT");
         String body = call(HttpMethod.GET, "/api/admin/reports/teaching" + range, accountant.accessToken(), null).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();

@@ -169,11 +169,11 @@ class D163RevealTesterTest extends ListeningTestSupport {
     private Fx klass() throws Exception {
         var w = practice();
         jdbc.update("update courses set delivery_mode = 'CLASS_BASED' where id = ?", w.course());
-        long cls = insert("classes", Map.of("course_id", w.course(), "name", "Lớp", "starts_on", LocalDate.now().minusDays(1),
-                "ends_on", LocalDate.now().plusDays(60), "mode", "ONLINE", "capacity", 20));
+        long cls = insert("classes", Map.of("course_id", w.course(), "name", "Lớp", "starts_on", LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).minusDays(1),
+                "ends_on", LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).plusDays(60), "mode", "ONLINE", "capacity", 20));
         var teacher = withRole("TEACHER");
         jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'TEACHER', ?)", cls, teacher.id(),
-                LocalDate.now().minusDays(2));
+                LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).minusDays(2));
         var s = student(0);
         jdbc.update("insert into user_course_enrollments (user_id, course_id, status, starts_at, expires_at) values (?, ?, 'ACTIVE', "
                 + "TIMESTAMP '2020-01-01 00:00:00', TIMESTAMP '2099-01-01 00:00:00')", s.id(), w.course());

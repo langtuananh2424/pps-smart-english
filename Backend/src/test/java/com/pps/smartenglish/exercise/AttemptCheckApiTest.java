@@ -166,11 +166,11 @@ class AttemptCheckApiTest extends ApiTestBase {
                 + "join course_levels l on l.id = t.level_id join courses c on c.id = l.course_id where qb.id = ?", Long.class, b.id());
         jdbc.update("update courses set delivery_mode = 'CLASS_BASED', sequential = false where id = ?", course);
         long cls = insert("classes", Map.of("course_id", course, "name", "Lớp " + UUID.randomUUID().toString().substring(0, 4),
-                "starts_on", java.time.LocalDate.now().minusDays(10), "ends_on", java.time.LocalDate.now().plusDays(60), "mode", "ONLINE", "capacity", 20));
+                "starts_on", java.time.LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).minusDays(10), "ends_on", java.time.LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).plusDays(60), "mode", "ONLINE", "capacity", 20));
         var teacher = register(newEmail(), PASSWORD);
         jdbc.update("insert into user_roles (user_id, role_id) select ?, id from roles where code = 'TEACHER'", teacher.id());
         var teacherToken = login(teacher.email(), PASSWORD).accessToken();
-        jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'TEACHER', ?)", cls, teacher.id(), java.time.LocalDate.now().minusDays(10));
+        jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'TEACHER', ?)", cls, teacher.id(), java.time.LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).minusDays(10));
         var s = register(newEmail(), PASSWORD);
         jdbc.update("insert into user_course_enrollments (user_id, course_id, status, starts_at, expires_at) values (?, ?, 'ACTIVE', "
                 + "TIMESTAMP '2020-01-01 00:00:00', TIMESTAMP '2099-01-01 00:00:00')", s.id(), course);

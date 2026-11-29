@@ -32,11 +32,11 @@ class ForcedListeningReviewTest extends ListeningTestSupport {
     private Fx fixture(String playback) throws Exception {
         var w = world(playback, null);
         jdbc.update("update courses set delivery_mode = 'CLASS_BASED' where id = ?", w.course());
-        long cls = insert("classes", Map.of("course_id", w.course(), "name", "Lớp nghe", "starts_on", LocalDate.now().minusDays(1),
-                "ends_on", LocalDate.now().plusDays(60), "mode", "ONLINE", "capacity", 20));
+        long cls = insert("classes", Map.of("course_id", w.course(), "name", "Lớp nghe", "starts_on", LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).minusDays(1),
+                "ends_on", LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).plusDays(60), "mode", "ONLINE", "capacity", 20));
         var teacher = withRole("TEACHER");
         jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'TEACHER', ?)", cls, teacher.id(),
-                LocalDate.now().minusDays(2));
+                LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).minusDays(2));
         return new Fx(w, cls, teacher);
     }
 

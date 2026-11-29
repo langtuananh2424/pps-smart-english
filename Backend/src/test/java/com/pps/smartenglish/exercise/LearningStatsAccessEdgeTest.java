@@ -52,7 +52,7 @@ class LearningStatsAccessEdgeTest extends AiTestSupport {
 
     private long newClass(long course) {
         return insert("classes", Map.of("course_id", course, "name", "Lớp " + UUID.randomUUID().toString().substring(0, 4),
-                "starts_on", LocalDate.now().minusDays(30), "ends_on", LocalDate.now().plusDays(60), "mode", "ONLINE", "capacity", 20));
+                "starts_on", LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).minusDays(30), "ends_on", LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).plusDays(60), "mode", "ONLINE", "capacity", 20));
     }
 
     private void staff(long cls, Account teacher, LocalDate from, LocalDate to) {
@@ -84,9 +84,9 @@ class LearningStatsAccessEdgeTest extends AiTestSupport {
         var current = withRole("TEACHER");
         var expired = withRole("TEACHER");
         var future = withRole("TEACHER");
-        staff(cls, current, LocalDate.now().minusDays(30), null);
-        staff(cls, expired, LocalDate.now().minusDays(30), LocalDate.now().minusDays(1));
-        staff(cls, future, LocalDate.now().plusDays(5), null);
+        staff(cls, current, LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).minusDays(30), null);
+        staff(cls, expired, LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).minusDays(30), LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).minusDays(1));
+        staff(cls, future, LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).plusDays(5), null);
         var active = student(0);
         var completed = student(0);
         var withdrawn = student(0);

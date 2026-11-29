@@ -197,11 +197,11 @@ class ExtraPracticeTesterTest extends AiTestSupport {
         postJson("/api/banks/" + anchor + "/attempts", u, Map.of()).andExpect(status().isNotFound());
         assertEquals(0, count("select count(*) from student_exercise_attempts where user_id = ?", u.id()));
         // giáo viên không giao được bộ neo
-        long cls = insert("classes", Map.of("course_id", course, "name", "Lớp X", "starts_on", java.time.LocalDate.now().minusDays(1),
-                "ends_on", java.time.LocalDate.now().plusDays(30), "mode", "ONLINE", "capacity", 20));
+        long cls = insert("classes", Map.of("course_id", course, "name", "Lớp X", "starts_on", java.time.LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).minusDays(1),
+                "ends_on", java.time.LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).plusDays(30), "mode", "ONLINE", "capacity", 20));
         var teacher = withRole("TEACHER");
         jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'TEACHER', ?)", cls, teacher.id(),
-                java.time.LocalDate.now().minusDays(1));
+                java.time.LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).minusDays(1));
         postJson("/api/classes/" + cls + "/assignments", teacher, Map.of("bankId", anchor,
                 "dueAt", java.time.Instant.now().plusSeconds(86400).toString())).andExpect(status().isBadRequest());
         // CMS liệt kê theo topic không có bộ neo

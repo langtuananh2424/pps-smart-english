@@ -1,5 +1,6 @@
 package com.pps.smartenglish.classroom;
 
+import com.pps.smartenglish.classroom.service.ClassService;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -47,7 +48,7 @@ class D174AttemptResultTest extends AiTestSupport {
         var u = register(newEmail(), PASSWORD);
         jdbc.update("insert into user_roles (user_id, role_id) select ?, id from roles where code = 'TEACHER'", u.id());
         jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from, assigned_to) values (?, ?, ?, ?, ?)",
-                cls, u.id(), role, LocalDate.now().minusDays(10), to);
+                cls, u.id(), role, LocalDate.now(ClassService.VN).minusDays(10), to);
         return login(u.email(), PASSWORD);
     }
 
@@ -67,7 +68,7 @@ class D174AttemptResultTest extends AiTestSupport {
 
     private long classOf(long course) {
         return insert("classes", Map.of("course_id", course, "name", "Lớp " + UUID.randomUUID().toString().substring(0, 4),
-                "starts_on", LocalDate.now().minusDays(10), "ends_on", LocalDate.now().plusDays(60), "mode", "ONLINE", "capacity", 20));
+                "starts_on", LocalDate.now(ClassService.VN).minusDays(10), "ends_on", LocalDate.now(ClassService.VN).plusDays(60), "mode", "ONLINE", "capacity", 20));
     }
 
     private Fx fixture(int questions) throws Exception {
@@ -172,7 +173,7 @@ class D174AttemptResultTest extends AiTestSupport {
 
         var other = fixture(1);
         var otherStudent = member(other);
-        var expired = staff(f.cls(), "ASSISTANT", LocalDate.now().minusDays(1));
+        var expired = staff(f.cls(), "ASSISTANT", LocalDate.now(ClassService.VN).minusDays(1));
         for (var who : List.of(other.teacher(), otherStudent, s, expired)) {
             call(HttpMethod.GET, ok, who, null).andExpect(status().isNotFound());
         }
