@@ -1,5 +1,6 @@
-import { screen } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { onTestFinished } from 'vitest'
 import { setAccessToken } from '../../lib/api'
 import { apiError, auth, json, mockApi, renderAt } from '../../testUtils'
 import type { Bank, CheckState, Progress } from './types'
@@ -15,9 +16,24 @@ const bank = (mode: 'PRACTICE' | 'EXAM' = 'PRACTICE', hints = true): Bank => ({
 })
 const retry = (checks: CheckState[] = []): Progress => ({ attemptId: 9, paused: false, retry: { maxRetries: 2, hintAfterWrong: 2, checks } })
 
+function observeMotion(reduced: boolean) {
+  const animate = vi.fn(() => ({ cancel: vi.fn() }))
+  const existing = Object.getOwnPropertyDescriptor(Element.prototype, 'animate')
+  Object.defineProperty(Element.prototype, 'animate', { value: animate, configurable: true })
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: reduced && query.includes('prefers-reduced-motion') }))
+  onTestFinished(() => {
+    if (existing) Object.defineProperty(Element.prototype, 'animate', existing)
+    else Reflect.deleteProperty(Element.prototype, 'animate')
+    hidden.mockRestore()
+    vi.unstubAllGlobals()
+  })
+  return animate
+}
+
 describe('thử lại kèm gợi ý', () => {
   beforeEach(() => setAccessToken('t'))
-  const wire = (progress: Progress, check: CheckState | Response, b = bank()) => {
+  const wire = (progress: Progress, check: CheckState | Response | ((call: number) => CheckState), b = bank()) => {
     const calls: unknown[] = []
     mockApi({
       '/api/auth/refresh': () => json(200, auth),
@@ -26,22 +42,41 @@ describe('thử lại kèm gợi ý', () => {
       '/api/attempts/9/progress': () => json(200, progress),
       '/api/attempts/9/questions/1/check': (body) => {
         calls.push(body)
-        return check instanceof Response ? check : json(200, check)
+        return check instanceof Response ? check : json(200, typeof check === 'function' ? check(calls.length) : check)
       },
     })
     return calls
   }
 
-  test('sai lần đầu: chỉ báo Cần sửa, thử lại nhé, Cam không tự mở, chưa lộ đáp án', async () => {
-    const calls = wire(retry(), { questionId: 1, correct: false, checksLeft: 2, wrongCount: 1 })
+  test('thanh số câu chỉ đổi màu theo kết quả kiểm tra, kể cả khi sửa từ sai thành đúng', async () => {
+    const calls = wire(retry(), (call) => ({ questionId: 1, correct: call === 2, checksLeft: 2, wrongCount: 1 }))
     renderAt('/bai-tap/7')
     await userEvent.click(await screen.findByRole('radio', { name: /But/ }))
+    const navigation = within(screen.getByRole('navigation', { name: 'Điều hướng câu hỏi' }))
+    const number = navigation.getByRole('button', { name: /^Câu 1\b/ })
+    const numberFace = within(number).getByText('1')
+    expect(number).toHaveAccessibleName('Câu 1, đã làm')
+    expect(numberFace).not.toHaveClass('bg-success-bg')
+    expect(numberFace).not.toHaveClass('bg-danger-bg')
     await userEvent.click(screen.getByRole('button', { name: 'Kiểm tra' }))
-    expect(await screen.findByText('Cần sửa, thử lại nhé')).toBeInTheDocument()
+    const question = screen.getByRole('article', { name: 'Câu 1' })
+    expect(await within(question).findByText('Cần sửa, thử lại nhé')).toHaveClass('sr-only')
+    expect(question).toHaveAttribute('data-check-result', 'incorrect')
+    expect(number).toHaveAccessibleName('Câu 1, sai')
+    expect(numberFace).toHaveClass('bg-danger-bg')
+    expect(within(question).queryByText(/^[×✕]$/)).not.toBeInTheDocument()
     expect(calls).toEqual([{ answer: { choiceId: 6 } }])
     expect(screen.queryByRole('region', { name: 'Gợi ý của Cam' })).not.toBeInTheDocument()
     expect(screen.queryByText('Đáp án đúng:')).not.toBeInTheDocument()
     expect(screen.getByRole('radio', { name: /So/ })).toBeEnabled()
+    await userEvent.click(screen.getByRole('radio', { name: /So/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Kiểm tra' }))
+    expect(await within(question).findByText('Đúng rồi!')).toHaveClass('sr-only')
+    expect(question).toHaveAttribute('data-check-result', 'correct')
+    expect(number).toHaveAccessibleName('Câu 1, đúng')
+    expect(numberFace).toHaveClass('bg-success-bg')
+    expect(numberFace).not.toHaveClass('bg-danger-bg')
+    expect(calls).toEqual([{ answer: { choiceId: 6 } }, { answer: { choiceId: 5 } }])
   })
 
   test('sai lần thứ 2 còn lượt: Cam tự mở với gợi ý', async () => {
@@ -53,23 +88,74 @@ describe('thử lại kèm gợi ý', () => {
     await userEvent.click(check)
     expect(calls).toEqual([{ answer: { choiceId: 6 } }])
     const cam = await screen.findByRole('region', { name: 'Gợi ý của Cam' })
-    expect(cam).toHaveTextContent('Cần sửa, thử lại nhé')
+    expect(cam).toHaveTextContent('Chưa đúng, thử lại nhé (còn 1 lượt).')
     expect(cam).toHaveTextContent('Nghĩ về quan hệ nguyên nhân')
     expect(screen.getByRole('radio', { name: /So/ })).toBeEnabled() // còn lượt: sửa được
   })
 
-  test('hết lượt mà vẫn sai: khóa câu, hiện đáp án đúng và giải thích, Cam không tự mở', async () => {
+  test('hết lượt mà vẫn sai: khóa câu, hiện đáp án đúng và giải thích ở Cam (không làm resize card)', async () => {
     wire(retry(), { questionId: 1, correct: false, checksLeft: 0, wrongCount: 3, correctAnswer: { choiceId: 5 }, explanation: 'Vì quan hệ nhân quả' })
     renderAt('/bai-tap/7')
     await userEvent.click(await screen.findByRole('radio', { name: /But/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Kiểm tra' }))
-    expect(await screen.findByText('Đáp án đúng:')).toBeInTheDocument()
-    expect(screen.getByText('A. So')).toBeInTheDocument()
-    expect(screen.getByText('Vì quan hệ nhân quả')).toBeInTheDocument()
+    const cam = await screen.findByRole('region', { name: 'Gợi ý của Cam' })
+    expect(within(cam).getByText('Đáp án đúng:')).toBeInTheDocument()
+    expect(within(cam).getByText('A. So')).toBeInTheDocument()
+    expect(within(cam).getByText('Vì quan hệ nhân quả')).toBeInTheDocument()
+    expect(within(screen.getByRole('article', { name: 'Câu 1' })).queryByText('Đáp án đúng:')).not.toBeInTheDocument()
     expect(screen.queryByText(/màn kết quả/)).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Kiểm tra' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Gợi ý của Cam' })).not.toBeInTheDocument() // không tự mở
     expect(screen.getByRole('radio', { name: /So/ })).toBeDisabled()
+  })
+
+  test('MATCH: giữ cặp trung tính khi còn lượt, phân biệt từng cặp sau khi lộ đáp án', async () => {
+    const answer = { pairs: { l1: 'r3', l2: 'r2', l3: 'r1' } }
+    const correctAnswer = { pairs: { l1: 'r1', l2: 'r2', l3: 'r3' } }
+    const b: Bank = {
+      ...bank(),
+      questions: [{
+        id: 1, type: 'CONNECTIVE_MATCH', prompt: 'Ghép mỗi từ với nghĩa phù hợp trong bài.',
+        payload: {
+          left: [{ id: 'l1', text: 'name' }, { id: 'l2', text: 'student' }, { id: 'l3', text: 'meet' }],
+          right: [{ id: 'r3', text: 'gặp gỡ' }, { id: 'r1', text: 'tên' }, { id: 'r2', text: 'học sinh, sinh viên' }],
+        },
+      }],
+    }
+    const calls = wire({ ...retry(), answers: [{ questionId: 1, answer }] }, (call) => ({
+      questionId: 1, correct: false, wrongCount: call, checksLeft: 3 - call,
+      ...(call === 3 ? { correctAnswer } : {}),
+    }), b)
+    renderAt('/bai-tap/7')
+    const article = await screen.findByRole('article', { name: 'Câu 1' })
+    const question = within(article)
+    const student = question.getByRole('button', { name: 'student' })
+    const check = question.getByRole('button', { name: 'Kiểm tra' })
+    await userEvent.click(check)
+
+    const nav = within(screen.getByRole('navigation', { name: 'Điều hướng câu hỏi' }))
+    expect(within(await nav.findByRole('button', { name: 'Câu 1, sai' })).getByText('1')).toHaveClass('bg-danger-bg')
+    expect(question.queryByText('Đáp án đúng:')).not.toBeInTheDocument()
+    expect(student).toHaveAccessibleDescription(/^Đã nối với học sinh, sinh viên\.?$/)
+    expect(article.querySelectorAll('svg path.stroke-brand-strong')).toHaveLength(3)
+    expect(article.querySelectorAll('[data-match-dot].bg-brand-strong')).toHaveLength(6)
+
+    await userEvent.click(check)
+    await screen.findByRole('region', { name: 'Gợi ý của Cam' })
+    await userEvent.click(check)
+    const cam = await screen.findByRole('region', { name: 'Gợi ý của Cam' })
+    expect(within(cam).getByText('Đáp án đúng:')).toBeInTheDocument()
+    expect(question.queryByText('Đáp án đúng:')).not.toBeInTheDocument()
+    expect(student).toHaveAccessibleDescription('Đã nối với học sinh, sinh viên. Cặp này đúng.')
+    expect(question.getByRole('button', { name: 'học sinh, sinh viên' })).toHaveAccessibleDescription('Đã nối với student. Cặp này đúng.')
+    expect(question.getByRole('button', { name: 'name' })).toHaveAccessibleDescription('Đã nối với gặp gỡ. Cặp này sai.')
+    expect(question.getByRole('button', { name: 'gặp gỡ' })).toHaveAccessibleDescription('Đã nối với name. Cặp này sai.')
+    expect(article.querySelectorAll('svg path.stroke-success-fg')).toHaveLength(1)
+    expect(article.querySelectorAll('svg path.stroke-danger-fg')).toHaveLength(2)
+    expect(article.querySelector('[data-match-dot="left:l2"]')).toHaveClass('bg-success-fg')
+    expect(article.querySelector('[data-match-dot="right:r2"]')).toHaveClass('bg-success-fg')
+    expect(article.querySelectorAll('[data-match-dot].bg-danger-fg')).toHaveLength(4)
+    expect(student).toBeDisabled()
+    expect(calls).toEqual([{ answer }, { answer }, { answer }])
   })
 
   test('câu không có gợi ý soạn sẵn: Cam vẫn mở và nói chưa đúng', async () => {
@@ -77,22 +163,43 @@ describe('thử lại kèm gợi ý', () => {
     renderAt('/bai-tap/7')
     await userEvent.click(await screen.findByRole('radio', { name: /But/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Kiểm tra' }))
-    expect(await screen.findByRole('region', { name: 'Gợi ý của Cam' })).toHaveTextContent('Cần sửa, thử lại nhé')
+    expect(await screen.findByRole('region', { name: 'Gợi ý của Cam' })).toHaveTextContent('Chưa đúng, thử lại nhé (còn 1 lượt).')
   })
 
-  test('tải lại trang: câu đã khóa sai vẫn thấy đáp án và giải thích từ progress', async () => {
+  test('tải lại trang: câu đã khóa sai vẫn thấy đáp án và giải thích khi mở Cam', async () => {
+    const animate = observeMotion(false)
     wire(retry([{ questionId: 1, correct: false, checksLeft: 0, wrongCount: 3, correctAnswer: { choiceId: 6 }, explanation: 'Vì nhưng' }]), { questionId: 1, correct: false, checksLeft: 0, wrongCount: 3 })
     renderAt('/bai-tap/7')
+    expect(await screen.findByRole('article', { name: 'Câu 1' })).toHaveAttribute('data-check-result', 'incorrect')
+    await userEvent.click(screen.getByRole('button', { name: 'Hỏi Cam' }))
     expect(await screen.findByText('B. But')).toBeInTheDocument()
     expect(screen.getByText('Vì nhưng')).toBeInTheDocument()
+    await act(async () => {})
+    expect(animate).toHaveBeenCalled()
   })
 
   test('mở lại lượt: câu đã đúng hoặc hết lượt khôi phục trạng thái khóa', async () => {
     wire(retry([{ questionId: 1, correct: true, checksLeft: 1, wrongCount: 1 }]), { questionId: 1, correct: true, checksLeft: 1, wrongCount: 1 })
     renderAt('/bai-tap/7')
-    expect(await screen.findByText('Đúng rồi!')).toBeInTheDocument()
+    const question = await screen.findByRole('article', { name: 'Câu 1' })
+    expect(within(question).getByRole('status')).toHaveTextContent('Đúng rồi!')
+    expect(within(question).getByRole('status')).toHaveClass('sr-only')
+    expect(question).toHaveAttribute('data-check-result', 'correct')
     expect(screen.queryByRole('button', { name: 'Kiểm tra' })).not.toBeInTheDocument()
     expect(screen.getByRole('radio', { name: /So/ })).toBeDisabled()
+  })
+
+  test.each([false, true])('phản hồi sai mới giữ màu khi tùy chọn giảm chuyển động là %s', async (reduced) => {
+    const animate = observeMotion(reduced)
+    wire(retry(), { questionId: 1, correct: false, checksLeft: 2, wrongCount: 1 })
+    renderAt('/bai-tap/7')
+    await userEvent.click(await screen.findByRole('radio', { name: /But/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Kiểm tra' }))
+    expect(await screen.findByText('Cần sửa, thử lại nhé')).toHaveClass('sr-only')
+    expect(screen.getByRole('article', { name: 'Câu 1' })).toHaveAttribute('data-check-result', 'incorrect')
+    await act(async () => {})
+    if (reduced) expect(animate).not.toHaveBeenCalled()
+    else expect(animate).toHaveBeenCalled()
   })
 
   test('máy chủ báo hết lượt thì khóa câu và hiện lỗi', async () => {

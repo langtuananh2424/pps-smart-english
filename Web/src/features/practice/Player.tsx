@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ApiError } from '../../lib/api'
 import { pillPrimary } from './questions/ui'
 import { isAiType, isReflexType, labelOf } from '../exercises/format'
@@ -9,8 +9,9 @@ import { isSent, writingKey, type SendAction } from './ai/answer'
 import { useAiRefs } from './ai/useAiRefs'
 import { fetchProgress, fromItems, pauseAttempt, resumeAttempt, submitOrFetch } from './api'
 import { BottomBar } from './BottomBar'
-import { CheckBar } from './CheckBar'
-import { CamHint } from './CamHint'
+import { CheckBar, RevealedAnswer } from './CheckBar'
+import { CamHint, CamNoticeContext } from './CamHint'
+import type { CamMood } from './CamMascot'
 import { ConfirmDialog } from './ConfirmDialog'
 import { GroupPassage } from './GroupPassage'
 import { GroupVideo } from './GroupVideo'
@@ -18,9 +19,11 @@ import { VideoQuizGroup } from './video/VideoQuizGroup'
 import { GroupAudio } from './listening/GroupAudio'
 import { PlayHeader } from './PlayHeader'
 import { QuestionStem } from './QuestionStem'
+import { preloadPracticeMotion, QuestionFeedbackMotion, readyPracticeMotion } from './QuestionFeedback'
+import { SfxContext } from './sfx'
 import { ErrorCard } from './StatusCard'
 import { GroupLayoutView, isHeadLayout, isInlineLayout, LayoutHead, type LayoutItem } from './layout'
-import { isAnswerable, isAnswered, rendererOf } from './questions/registry'
+import { canCheckAnswer, isAnswerable, isAnswered, rendererOf } from './questions/registry'
 import type { Answer, Answers, AttemptResult, Bank, Progress } from './types'
 import { clearStoredText } from '../writing/useStoredText'
 import { useCheck, isCheckable, isLocked } from './useCheck'
@@ -52,13 +55,37 @@ function Session({ bank, attemptId, onDone, progress, syncedAt }: Props & { prog
   const qc = useQueryClient()
   const [answers, setAnswers] = useState<Answers>(() => fromItems(progress.answers))
   const [index, setIndex] = useState(0)
+  const article = useRef<HTMLElement>(null)
+  const previousIndex = useRef(index)
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
   const [send, setSend] = useState<SendAction | null>(null) // "Gửi chấm" của câu Viết/Nói đang mở
   const [error, setError] = useState<string | null>(null)
+  const [camError, setCamError] = useState<{ questionId: number; text: string; n: number } | null>(null)
+  const [camCloseKey, setCamCloseKey] = useState(0)
+  const [streak, setStreak] = useState(0)
+  const [celebrate, setCelebrate] = useState(false)
+  const [camMood, setCamMood] = useState<CamMood>('idle')
+  const [praise, setPraise] = useState<string | null>(null)
+  const [edited, setEdited] = useState<Record<number, boolean>>({})
+  const lastReactedCheckId = useRef<number | null>(null)
   const submitting = useRef(false)
   const uploads = useRef(new Set<AbortController>())
   const [uploading, setUploading] = useState(false)
+  useEffect(preloadPracticeMotion, [])
+  useLayoutEffect(() => {
+    const previous = previousIndex.current
+    previousIndex.current = index
+    const animate = readyPracticeMotion()
+    if (previous === index || !article.current || !animate) return
+    const distance = index > previous ? 6 : -6
+    const playback = animate(article.current, {
+      opacity: [0.85, 1],
+      transform: [`translateX(${distance}px)`, 'none'],
+    }, { duration: 0.18, ease: 'easeOut' })
+    return () => playback.cancel()
+  }, [index])
+
   const track = useCallback((ctl: AbortController) => {
     uploads.current.add(ctl)
     setUploading(true)
@@ -95,8 +122,12 @@ function Session({ bank, attemptId, onDone, progress, syncedAt }: Props & { prog
   const checkState = retry.checks[question.id]
   const checkable = retry.enabled && isCheckable(question.type)
   const locked = checkable && isLocked(checkState)
+  const feedback = checkable ? checkState : undefined
+  const checkEvent = !paused && !busy && retry.lastCheck?.questionId === question.id ? retry.lastCheck : undefined
   const runCheck = async () => {
     setError(null)
+    setCamError(null)
+    setEdited((e) => (e[question.id] ? { ...e, [question.id]: false } : e))
     const msg = await retry.check(question.id, answers[question.id] ?? {})
     if (msg) setError(msg)
   }
@@ -114,6 +145,9 @@ function Session({ bank, attemptId, onDone, progress, syncedAt }: Props & { prog
 
   // D-147: câu Viết/Nói chỉ tính là đã làm khi đã gửi chấm; bản mở mà chưa gửi (NOT_SUBMITTED, AWAITING_UPLOAD) hay chấm lỗi tính 0 điểm.
   const answered = bank.questions.map((x) => (isAiType(x.type) ? isSent(ai.refs[x.id]) : isAnswered(x.type, answers[x.id])))
+  const checked = retry.enabled && (progress.mode ?? bank.mode) === 'PRACTICE'
+    ? bank.questions.map((x) => isCheckable(x.type) ? (retry.checks[x.id]?.correct ?? null) : undefined)
+    : undefined
   const pending = bank.questions.flatMap((x, i) => (!answered[i] && (isAiType(x.type) || isAnswerable(x.type)) ? [i] : []))
   const zeroAi = pending.filter((i) => isAiType(bank.questions[i].type)).length
   const grading = Object.values(ai.refs).filter((s) => s.status === 'GRADING').length
@@ -123,27 +157,74 @@ function Session({ bank, attemptId, onDone, progress, syncedAt }: Props & { prog
   const last = index === bank.questions.length - 1
   const { Component } = rendererOf(question.type)
   const group = question.groupId != null ? bank.groups?.find((g) => g.id === question.groupId) : undefined
+  const centerCard = checkable && !group && !question.media?.length && !aiQ && !isReflex && !isVideoQuiz
   const twoCol = !!group?.passageHtml // Figma 10.15: bài đọc bên trái, thẻ câu bên phải từ md
+  const allowSfx = bank.mode === 'PRACTICE' && !group?.hasAudio && !isReflex && !isVideoQuiz && question.type !== 'SPEAKING'
   const openConfirm = () => {
     ai.refresh() // số câu đang chấm theo trạng thái mới nhất
     setConfirm(true)
   }
-  const onChange = (v: Answer | undefined) => setAnswers((a) => ({ ...a, [question.id]: v }))
+  const onChange = (v: Answer | undefined) => {
+    setAnswers((a) => ({ ...a, [question.id]: v }))
+    setEdited((e) => (e[question.id] ? e : { ...e, [question.id]: true }))
+  }
+  const go = (n: number) => { retry.clearLastCheck(); setCamError(null); setCamCloseKey((k) => k + 1); setPraise(null); setCamMood('idle'); setIndex(n) }
+  const setCamNotice = useCallback((text: string | null) => {
+    setCamError((prev) => (text ? { questionId: question.id, text, n: (prev?.n ?? 0) + 1 } : null))
+  }, [question.id])
+  useEffect(() => {
+    if (!checkEvent || lastReactedCheckId.current === checkEvent.id) return
+    lastReactedCheckId.current = checkEvent.id
+    if (checkEvent.correct) {
+      setCamCloseKey((k) => k + 1)
+      const wrongCount = checkState?.wrongCount ?? 0
+      const nextStreak = wrongCount === 0 ? streak + 1 : streak
+      setStreak(nextStreak)
+      const comeback = wrongCount >= 2
+      const milestone = nextStreak >= 3 && nextStreak % 3 === 0
+      const big = comeback || milestone || bank.questions.length === 1
+      setCelebrate(big)
+      setCamMood(big ? 'celebrate' : 'happy')
+      const lines = ['Chuẩn rồi!', 'Chính xác!', 'Quá mượt!']
+      setPraise(comeback ? 'Vượt qua rồi, đỉnh quá!' : nextStreak >= 2 ? `🔥 ${nextStreak} câu liên tiếp!` : lines[question.id % lines.length])
+      const t = setTimeout(() => { setCamMood('idle'); setPraise(null) }, 2000)
+      return () => clearTimeout(t)
+    }
+    setStreak(0)
+    setCelebrate(false)
+    setCamMood('oops')
+    setPraise(null)
+    const t = setTimeout(() => setCamMood('idle'), 1600)
+    return () => clearTimeout(t)
+  }, [bank.questions.length, checkEvent, checkState?.wrongCount, question.id, streak])
   // D-154: bố cục nhóm (phiếu, bảng...) hiện cả nhóm trên một màn, mỗi ô là một câu của bộ.
   const layout = group?.layout
   const inline = !aiQ && isInlineLayout(layout) ? layout : null
   const layoutItems: LayoutItem[] = inline
-    ? bank.questions.flatMap((x, i) => (x.groupId === group!.id ? [{ question: x, n: i + 1, disabled: paused || busy || (retry.enabled && isCheckable(x.type) && isLocked(retry.checks[x.id])) }] : []))
+    ? bank.questions.flatMap((x, i) => x.groupId === group!.id ? [{
+        question: x, n: i + 1,
+        disabled: paused || busy || (retry.enabled && isCheckable(x.type) && (retry.pending || isLocked(retry.checks[x.id]))),
+        checkState: retry.enabled ? retry.checks[x.id] : undefined,
+        checkEvent: checkEvent?.questionId === x.id ? checkEvent : undefined,
+        celebrate,
+      }] : [])
     : []
+  const answer = <Component key={question.id} layout={layout} question={question} value={answers[question.id]} onChange={onChange} checkState={feedback} disabled={paused || busy || locked || (checkable && retry.pending)} />
 
   return (
-    <div className="min-h-dvh bg-page pb-[124px] md:pb-[72px]">
-      <PlayHeader title={bank.title} secondsLeft={secondsLeft} draft={draft.status} canPause={canPause} paused={paused} onPause={() => toggle(pauseAttempt)} />
-      <main className={`relative mx-auto px-4 py-3 md:py-3 ${twoCol ? 'max-w-[1200px]' : 'max-w-[900px]'}`}>
+    <SfxContext.Provider value={allowSfx}>
+    <CamNoticeContext.Provider value={setCamNotice}>
+    <div className={`min-h-dvh bg-page pb-[124px] md:pb-[72px] ${centerCard ? 'flex flex-col' : ''}`}>
+      <PlayHeader title={bank.title} secondsLeft={secondsLeft} draft={draft.status} canPause={canPause} paused={paused} onPause={() => toggle(pauseAttempt)} showSfx={allowSfx} />
+      <main className={`relative mx-auto px-4 py-3 ${twoCol ? 'max-w-[1200px]' : 'max-w-[900px]'} ${centerCard ? 'flex w-full flex-1 flex-col' : ''}`}>
         <h2 className="mb-2.5 text-lg font-black leading-6 text-ink md:hidden">{bank.title}</h2>
         {error && !confirm && <p role="alert" className="mb-3 rounded-md bg-danger-bg px-4 py-2 text-sm font-bold text-danger">{error}</p>}
-        <div className={twoCol || aiQ ? 'grid items-start gap-3 md:grid-cols-2' : 'flex flex-col gap-3'}>
-          {group && twoCol && <GroupPassage group={group} />}
+        <div className={twoCol || aiQ ? 'grid items-start gap-3 md:grid-cols-2' : `flex flex-col gap-3 ${centerCard ? 'my-auto' : ''}`}>
+          {group && twoCol && (
+            <div className="md:sticky md:top-[88px] md:max-h-[calc(100dvh-180px)] md:overflow-y-auto">
+              <GroupPassage group={group} />
+            </div>
+          )}
           <div className="flex flex-col gap-3">
             {group && !twoCol && <GroupPassage group={group} />}
             {group && !isVideoQuiz && !isReflex && <GroupVideo group={group} />}
@@ -157,7 +238,7 @@ function Session({ bank, attemptId, onDone, progress, syncedAt }: Props & { prog
         ) : isVideoQuiz && group ? (
           <VideoQuizGroup attemptId={attemptId} group={group} questions={bank.questions.filter((x) => x.groupId === group.id)} answers={answers} onChange={(id, v) => setAnswers((a) => ({ ...a, [id]: v }))} disabled={paused || busy} />
         ) : (
-        <article aria-label={`Câu ${index + 1}`} className="flex flex-col gap-3 rounded-lg border-[1.5px] border-line bg-surface p-4 md:p-6">
+        <article ref={article} aria-label={`Câu ${index + 1}`} data-check-result={feedback && (locked || !edited[question.id]) ? (feedback.correct ? 'correct' : 'incorrect') : undefined} data-check-locked={locked || undefined} className="group/question flex flex-col gap-3 rounded-lg border-[1.5px] border-line bg-surface p-4 md:p-6">
           <p className="text-[13px] font-extrabold leading-[18px] text-brand-strong">
             Câu {index + 1}/{bank.questions.length} · {question.instruction ?? labelOf(question.type)}
           </p>
@@ -166,8 +247,13 @@ function Session({ bank, attemptId, onDone, progress, syncedAt }: Props & { prog
           ) : (
             <QuestionStem question={question} className="text-lg font-black leading-6 text-ink md:text-2xl md:leading-[30px]" />
           )}
-          {!aiQ && !inline && <Component key={question.id} layout={layout} question={question} value={answers[question.id]} onChange={onChange} disabled={paused || busy || locked} />}
-          {checkable && <CheckBar state={checkState} question={question} layout={layout} canCheck={!paused && !busy && isAnswered(question.type, answers[question.id])} pending={retry.pending} onCheck={() => void runCheck()} />}
+          {!aiQ && !inline && (checkable ? (
+            <div className="relative">
+              {answer}
+              <QuestionFeedbackMotion event={checkEvent} celebrate={celebrate} />
+            </div>
+          ) : answer)}
+          {checkable && <CheckBar state={checkState} question={question} layout={layout} canCheck={!paused && !busy && canCheckAnswer(question, answers[question.id])} pending={retry.pending} showReveal={false} onCheck={() => void runCheck()} onNext={!last ? () => go(index + 1) : undefined} />}
         </article>
         )}
           </div>
@@ -176,7 +262,7 @@ function Session({ bank, attemptId, onDone, progress, syncedAt }: Props & { prog
               <AiAnswer
                 key={question.id} question={question} attemptId={attemptId} session={ai.refs[question.id]} loaded={ai.ready} disabled={paused || busy}
                 onRef={(id, status) => ai.set(question.id, id, question.type === 'WRITING' ? 'WRITING' : 'SPEAKING', status)} onSend={setSend} track={track}
-                onSkip={() => (last ? openConfirm() : setIndex(index + 1))}
+                onSkip={() => (last ? openConfirm() : go(index + 1))}
               />
             </div>
           )}
@@ -192,9 +278,40 @@ function Session({ bank, attemptId, onDone, progress, syncedAt }: Props & { prog
           </div>
         )}
       </main>
-      <CamHint faqBankId={bank.mode === 'PRACTICE' ? bank.id : undefined} hints={paused ? [] : (question.hints ?? [])} notice={checkable && !locked && retry.wrong?.questionId === question.id ? 'Cần sửa, thử lại nhé' : null} openKey={retry.wrong?.questionId === question.id ? retry.wrong.n : undefined} />
-      <BottomBar count={bank.questions.length} index={index} answered={answered} onGo={setIndex} onSubmit={openConfirm} disabled={paused || busy} submitDisabled={uploading} send={aiQ ? send : null} />
-      {confirm && <ConfirmDialog pending={pending} zeroAi={zeroAi} grading={grading} busy={busy} error={error} onGo={(i) => { setIndex(i); setConfirm(false) }} onConfirm={() => void submit()} onCancel={() => setConfirm(false)} />}
+      <CamHint
+        hints={paused ? [] : (question.hints ?? [])}
+        notice={
+          paused
+            ? null
+            : camError?.questionId === question.id
+              ? camError.text
+              : checkable && checkState && !checkState.correct
+                ? !locked
+                  ? `Chưa đúng, thử lại nhé (còn ${checkState.checksLeft} lượt).`
+                  : 'Hết lượt thử lại. Xem đáp án đúng và giải thích bên dưới nhé.'
+                : null
+        }
+        reveal={
+          !paused && checkable && checkState && !checkState.correct && locked
+            ? <RevealedAnswer state={checkState} question={question} layout={layout} />
+            : undefined
+        }
+        openKey={
+          camError?.questionId === question.id
+            ? camError.n + 10_000
+            : retry.wrong?.questionId === question.id
+              ? retry.wrong.n
+              : undefined
+        }
+        closeKey={camCloseKey}
+        mood={camMood}
+        praise={paused ? null : praise}
+        showMascot={bank.mode === 'PRACTICE' && !isReflex && !isVideoQuiz}
+      />
+      <BottomBar count={bank.questions.length} index={index} answered={answered} checked={checked} onGo={go} onSubmit={openConfirm} disabled={paused || busy} submitDisabled={uploading} send={aiQ ? send : null} />
+      {confirm && <ConfirmDialog pending={pending} zeroAi={zeroAi} grading={grading} busy={busy} error={error} onGo={(i) => { go(i); setConfirm(false) }} onConfirm={() => void submit()} onCancel={() => setConfirm(false)} />}
     </div>
+    </CamNoticeContext.Provider>
+    </SfxContext.Provider>
   )
 }

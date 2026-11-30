@@ -1,14 +1,17 @@
 import type { ReactNode } from 'react'
+import { useSearchParams } from 'react-router'
 import { PlayHeader } from '../practice/PlayHeader'
 import type { RootQuestion } from './types'
 
 const noop = () => {}
 
 // Khung màn Viết (Figma 10.26), dùng chung cho màn Nói: thanh đầu, hai cột đề | trả lời (xếp dọc trên mobile), thanh thao tác dưới.
-export function Frame({ left, children, actions, title = 'Viết tự luận' }: { left?: ReactNode; children: ReactNode; actions?: ReactNode; title?: string }) {
+export function Frame({ left, children, actions, title = 'Viết tự luận', back }: { left?: ReactNode; children: ReactNode; actions?: ReactNode; title?: string; back?: { to: string; label: string } }) {
+  const hasAssignment = Boolean(useSearchParams()[0].get('assignmentId'))
+  const fallbackBack = back ?? (hasAssignment ? { to: '/bai-giao', label: 'Về danh sách bài giao' } : { to: '/bai-tap', label: 'Về danh sách bài tập' })
   return (
     <div className="min-h-dvh bg-page pb-[88px]">
-      <PlayHeader title={title} secondsLeft={null} draft="idle" canPause={false} paused={false} onPause={noop} />
+      <PlayHeader title={title} secondsLeft={null} draft="idle" canPause={false} paused={false} onPause={noop} back={fallbackBack} />
       <main className={`mx-auto grid max-w-[1384px] items-start gap-5 px-4 py-3 md:px-7 ${left ? 'lg:grid-cols-2' : 'max-w-[900px]'}`}>
         {left}
         <div className="flex flex-col gap-4">{children}</div>

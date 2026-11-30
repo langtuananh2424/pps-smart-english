@@ -5,6 +5,7 @@ interface Props {
   count: number
   index: number
   answered: boolean[]
+  checked?: (boolean | null | undefined)[] // null: chờ kiểm tra; undefined: dùng tiến độ cũ
   onGo: (i: number) => void
   onSubmit: () => void
   disabled?: boolean
@@ -13,30 +14,37 @@ interface Props {
 }
 
 // Thanh dưới (Figma): ô số câu; "Câu trước", "Câu tiếp"/"Nộp bài" và "Gửi chấm". Mobile xếp hai hàng.
-export function BottomBar({ count, index, answered, onGo, onSubmit, disabled, submitDisabled, send }: Props) {
+export function BottomBar({ count, index, answered, checked, onGo, onSubmit, disabled, submitDisabled, send }: Props) {
   const last = index === count - 1
   const next = send ? pillNeutral : pillPrimary // có "Gửi chấm" thì nó là nút chính
   return (
     <nav aria-label="Điều hướng câu hỏi" className="fixed inset-x-0 bottom-0 z-20 flex flex-col gap-1 border-t border-line bg-surface px-4 py-2 md:h-[72px] md:flex-row md:items-center md:justify-between md:gap-3 md:px-7 md:py-0">
       <ol className="flex min-w-0 gap-1 overflow-x-auto">
-        {Array.from({ length: count }, (_, i) => (
-          <li key={i}>
-            <button
-              type="button"
-              disabled={disabled}
-              aria-label={`Câu ${i + 1}${answered[i] ? ', đã làm' : ''}`}
-              aria-current={i === index ? 'step' : undefined}
-              onClick={() => onGo(i)}
-              className="grid size-11 shrink-0 place-items-center"
-            >
-              <span className={`grid size-9 place-items-center rounded-[10px] border text-[15px] font-extrabold ${
-                answered[i] ? 'border-success bg-success-bg text-success-fg' : i === index ? 'border-brand bg-page text-brand-strong' : 'border-line bg-muted text-ink-secondary'
-              }`}>
-                {i + 1}
-              </span>
-            </button>
-          </li>
-        ))}
+        {Array.from({ length: count }, (_, i) => {
+          const correct = checked?.[i]
+          const label = correct === true ? ', đúng' : correct === false ? ', sai' : answered[i] ? ', đã làm' : ''
+          let color = i === index ? 'border-brand bg-page text-brand-strong' : 'border-line bg-muted text-ink-secondary'
+          if (correct === true || (correct === undefined && answered[i])) color = 'border-success bg-success-bg text-success-fg'
+          else if (correct === false) color = 'border-danger bg-danger-bg text-danger-fg'
+          else if (answered[i]) color = 'border-ink-muted bg-surface text-ink'
+
+          return (
+            <li key={i}>
+              <button
+                type="button"
+                disabled={disabled}
+                aria-label={`Câu ${i + 1}${label}`}
+                aria-current={i === index ? 'step' : undefined}
+                onClick={() => onGo(i)}
+                className="grid size-11 shrink-0 place-items-center"
+              >
+                <span className={`grid size-9 place-items-center rounded-[10px] border text-[15px] font-extrabold ${color}`}>
+                  {i + 1}
+                </span>
+              </button>
+            </li>
+          )
+        })}
       </ol>
       <div className="flex shrink-0 justify-end gap-1.5 md:gap-2">
         <button type="button" disabled={disabled || index === 0} onClick={() => onGo(index - 1)} className={pillNeutral}>

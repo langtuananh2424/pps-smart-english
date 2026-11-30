@@ -6,12 +6,16 @@ import { setAccessToken } from '../../lib/api'
 import { makeQueryClient } from '../../lib/queryClient'
 import { apiError, auth, json, mockApi, renderAt } from '../../testUtils'
 import { describeAnswer } from './describe'
-import { rendererOf, isAnswered } from './questions/registry'
+import { canCheckAnswer, isAnswered, rendererOf } from './questions/registry'
 import { ResultView, formatScore } from './ResultView'
 import type { Answer, AttemptResult, Bank, Question } from './types'
 import { formatClock, useCountdown } from './useCountdown'
 
 const q = (type: string, payload: unknown, extra: Partial<Question> = {}): Question => ({ id: 1, type, prompt: 'P', payload, ...extra })
+const matchQuestion = q('CONNECTIVE_MATCH', {
+  left: [{ id: 'a', text: 'Rain' }, { id: 'b', text: 'Wind' }, { id: 3, text: 'Sun' }],
+  right: [{ id: 'x', text: 'so' }, { id: 'y', text: 'but' }, { id: 6, text: 'and' }],
+})
 
 // Dựng một renderer, trả mảng các giá trị onChange đã phát ra.
 const elements = [
@@ -21,12 +25,12 @@ const elements = [
 ]
 const withClient = (ui: React.ReactElement) => <MemoryRouter><QueryClientProvider client={makeQueryClient()}>{ui}</QueryClientProvider></MemoryRouter>
 
-function mount(question: Question, initial?: Answer) {
+function mount(question: Question, initial?: Answer, disabled = false) {
   mockApi({ '/api/grammar-elements': () => json(200, elements) })
   const out: (Answer | undefined)[] = []
   const { Component } = rendererOf(question.type)
   let value = initial
-  const ui = () => <Component question={question} value={value} onChange={(v) => { value = v; out.push(v); view.rerender(withClient(ui())) }} />
+  const ui = () => <Component question={question} value={value} disabled={disabled} onChange={(v) => { value = v; out.push(v); view.rerender(withClient(ui())) }} />
   const view = render(withClient(ui()))
   return out
 }
@@ -37,12 +41,71 @@ describe('renderer tạo đúng answer', () => {
     await userEvent.click(screen.getByRole('radio', { name: /Because/ }))
     expect(out.at(-1)).toEqual({ choiceId: 6 })
   })
-  test('MATCH: chọn vế còn lại, bỏ chọn thì xóa cặp', async () => {
-    const out = mount(q('CONNECTIVE_MATCH', { left: [{ id: 'a', text: 'Rain' }], right: [{ id: 'x', text: 'so' }, { id: 'y', text: 'but' }] }))
-    await userEvent.selectOptions(screen.getByLabelText(/Vế còn lại/), 'but')
-    expect(out.at(-1)).toEqual({ pairs: { a: 'y' } })
-    await userEvent.selectOptions(screen.getByLabelText(/Vế còn lại/), '')
+  test('MATCH: nối và bỏ cặp bằng bàn phím, câu trả lời dở vẫn được ghi nhận', async () => {
+    const out = mount(matchQuestion)
+    const user = userEvent.setup()
+    const rain = screen.getByRole('button', { name: 'Rain' })
+    const so = screen.getByRole('button', { name: 'so' })
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Cột(?:\s|$)/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/0\/3/)).not.toBeInTheDocument()
+    expect(canCheckAnswer(matchQuestion, undefined)).toBe(false)
+
+    await user.tab()
+    expect(rain).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(rain).toHaveAttribute('aria-pressed', 'true')
+    await user.tab()
+    await user.tab()
+    await user.tab()
+    expect(so).toHaveFocus()
+    await user.keyboard(' ')
+    expect(out.at(-1)).toEqual({ pairs: { a: 'x' } })
+    expect(rain).toHaveAccessibleDescription('Đã nối với so')
+    expect(so).toHaveAccessibleDescription('Đã nối với Rain')
+    expect(isAnswered('CONNECTIVE_MATCH', out.at(-1))).toBe(true)
+    expect(canCheckAnswer(matchQuestion, out.at(-1))).toBe(false)
+
+    await user.keyboard('{Enter}')
+    await user.tab({ shift: true })
+    await user.tab({ shift: true })
+    await user.tab({ shift: true })
+    expect(rain).toHaveFocus()
+    await user.keyboard('{Enter}')
     expect(out.at(-1)).toBeUndefined()
+    expect(screen.getByRole('status')).toHaveTextContent('Đã bỏ nối')
+  })
+  test('MATCH: nối đè cặp cũ thì tự bỏ đường nối cũ, chỉ cho kiểm tra sau khi nối đủ', async () => {
+    const out = mount(matchQuestion, { pairs: { a: 'x' } })
+    const user = userEvent.setup()
+    const click = async (name: string) => user.click(screen.getByRole('button', { name }))
+
+    await click('Wind')
+    await click('so')
+    expect(out.at(-1)).toEqual({ pairs: { b: 'x' } })
+    expect(screen.getByRole('status')).toHaveTextContent('Đã nối “Wind” với “so”')
+    expect(screen.getByRole('button', { name: 'so' })).toHaveAccessibleDescription('Đã nối với Wind')
+    await click('Rain')
+    await click('but')
+    expect(out.at(-1)).toEqual({ pairs: { b: 'x', a: 'y' } })
+    expect(canCheckAnswer(matchQuestion, out.at(-1))).toBe(false)
+    await click('and')
+    await click('Sun')
+    expect(out.at(-1)).toEqual({ pairs: { b: 'x', a: 'y', 3: 6 } })
+    expect(canCheckAnswer(matchQuestion, out.at(-1))).toBe(true)
+    expect(screen.queryByText('Đã nối 3/3 cặp')).not.toBeInTheDocument()
+    expect(canCheckAnswer(matchQuestion, { pairs: { a: 'x', b: 'x', 3: 6 } })).toBe(false)
+  })
+  test('MATCH: hiển thị các cặp đã lưu khi khóa câu trả lời', async () => {
+    const out = mount(matchQuestion, { pairs: { a: 'x', 3: 6 } }, true)
+    const rain = screen.getByRole('button', { name: 'Rain' })
+    const and = screen.getByRole('button', { name: 'and' })
+    expect(rain).toHaveAccessibleDescription('Đã nối với so')
+    expect(and).toHaveAccessibleDescription('Đã nối với Sun')
+    for (const option of screen.getAllByRole('button')) expect(option).toBeDisabled()
+    await userEvent.click(rain)
+    await userEvent.click(and)
+    expect(out).toHaveLength(0)
   })
   test('CLOZE', async () => {
     const out = mount(q('CONNECTIVE_CLOZE', { text: 'It rained {1} we stayed.', blanks: ['1'] }))
@@ -230,6 +293,37 @@ describe('trang làm bài', () => {
     renderAt('/bai-tap/7')
     expect(await screen.findByRole('radio', { name: /So/ })).toHaveAttribute('aria-checked', 'true')
     expect(calls).not.toContain('/api/banks/7/attempts')
+  })
+
+  test('chuyển câu bằng bàn phím giữ focus và nháp của các câu đã làm', async () => {
+    const drafts: unknown[] = []
+    wire({
+      '/api/me/attempts?bankId=7&open=true&limit=1': () => json(200, { data: [{ id: 9, bankId: 7, startedAt: 'x' }] }),
+      '/api/attempts/9/draft': (body) => {
+        drafts.push(body)
+        return json(200, { attemptId: 9, paused: false })
+      },
+    })
+    renderAt('/bai-tap/7')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('radio', { name: /So/ }))
+    const nav = within(screen.getByRole('navigation', { name: 'Điều hướng câu hỏi' }))
+    const second = nav.getByRole('button', { name: 'Câu 2' })
+    second.focus()
+    await user.keyboard('{Enter}')
+    expect(second).toHaveFocus()
+    expect(second).toHaveAttribute('aria-current', 'step')
+    await user.type(screen.getByRole('textbox', { name: 'Câu trả lời của bạn' }), 'Bản nháp')
+    const first = nav.getByRole('button', { name: 'Câu 1, đã làm' })
+    first.focus()
+    await user.keyboard('{Enter}')
+    expect(first).toHaveFocus()
+    expect(screen.getByRole('radio', { name: /So/ })).toHaveAttribute('aria-checked', 'true')
+
+    await act(async () => { window.dispatchEvent(new Event('online')) })
+    expect(drafts.at(-1)).toEqual({
+      answers: [{ questionId: 1, answer: { choiceId: 5 } }, { questionId: 2, answer: { text: 'Bản nháp' } }],
+    })
   })
 
   test('D-146: tải lại bộ bài sau khi bắt đầu lượt và sau khi Làm lại', async () => {

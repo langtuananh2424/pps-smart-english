@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import cam from '../../assets/exercises/cam-kinh-lup.webp'
 import { useGrammarElements } from '../practice/elements'
 import { pillNeutral, pillPrimary } from '../practice/questions/ui'
@@ -25,12 +25,14 @@ export interface RewriteState { busy: boolean; error: string | null; cancelled?:
 export function WritingResult({ s, onRewrite, rewrite }: { s: SessionView; onRewrite: () => void; rewrite?: RewriteState }) {
   const g = s.grade as WritingGrade
   const navigate = useNavigate()
+  const hasAssignment = Boolean(useSearchParams()[0].get('assignmentId'))
+  const finish = () => (window.history.length > 1 ? navigate(-1) : navigate(hasAssignment ? '/bai-giao' : '/bai-tap'))
   const actions = (
     <>
       {rewrite?.cancelled
         ? <p role="status" className="font-bold text-ink-secondary">{CANCELLED_NOTE}</p> // D-153: bài đã hủy chỉ xem
         : <button type="button" onClick={onRewrite} disabled={rewrite?.busy} className={pillNeutral}>{rewrite?.busy ? 'Đang tạo…' : 'Viết lại'}</button>}
-      <button type="button" onClick={() => navigate(-1)} className={`${pillPrimary} w-[220px]`}>Hoàn thành →</button>
+      <button type="button" onClick={finish} className={`${pillPrimary} w-[220px]`}>Hoàn thành →</button>
     </>
   )
   return (

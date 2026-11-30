@@ -15,15 +15,22 @@ import { useTrial, type Trial } from './useTrial'
 
 const centerCard = `${cardCls} mx-auto w-full max-w-xl items-center text-center`
 
-function Missing({ error }: { error?: unknown }) {
+function Missing({ error, onRetry }: { error?: unknown; onRetry?: () => void }) {
   const gone = error instanceof ApiError && error.status === 404
   return (
     <section role="alert" className={centerCard}>
       <h1 className="text-2xl font-black text-ink">{gone || !error ? 'Không tìm thấy khóa học' : 'Không tải được khóa học'}</h1>
       <p className="font-semibold text-ink-secondary">{gone ? 'Khóa học không tồn tại hoặc đã ngừng bán.' : 'Kiểm tra kết nối rồi thử lại.'}</p>
-      <Link to="/khoa-hoc" className={btnNeutral}>
-        Về khóa học
-      </Link>
+      <div className="flex flex-wrap justify-center gap-3">
+        {!gone && onRetry && (
+          <button type="button" onClick={onRetry} className={btnPrimary}>
+            Thử lại
+          </button>
+        )}
+        <Link to="/khoa-hoc" className={btnNeutral}>
+          Về khóa học
+        </Link>
+      </div>
     </section>
   )
 }
@@ -130,6 +137,12 @@ function Header({ course, access }: { course: CourseDetail; access: Access }) {
 }
 
 function Tabs({ tab, onTab }: { tab: TabId; onTab: (t: TabId) => void }) {
+  const idx = tabsAll.findIndex((t) => t.id === tab)
+  const move = (next: number) => {
+    const target = tabsAll[(next + tabsAll.length) % tabsAll.length]
+    onTab(target.id)
+    document.getElementById(`tab-${target.id}`)?.focus()
+  }
   return (
     <div role="tablist" aria-label="Nội dung khóa học" className="flex gap-2 overflow-x-auto pb-1">
       {tabsAll.map((t) => (
@@ -138,9 +151,16 @@ function Tabs({ tab, onTab }: { tab: TabId; onTab: (t: TabId) => void }) {
           type="button"
           role="tab"
           id={`tab-${t.id}`}
+          tabIndex={tab === t.id ? 0 : -1}
           aria-selected={tab === t.id}
           aria-controls="tab-panel"
           onClick={() => onTab(t.id)}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowRight') { e.preventDefault(); move(idx + 1) }
+            else if (e.key === 'ArrowLeft') { e.preventDefault(); move(idx - 1) }
+            else if (e.key === 'Home') { e.preventDefault(); move(0) }
+            else if (e.key === 'End') { e.preventDefault(); move(tabsAll.length - 1) }
+          }}
           className={`min-h-11 shrink-0 rounded-full border-2 px-4 text-sm font-extrabold ${tab === t.id ? 'border-brand bg-[#fff8f1] text-brand-strong' : 'border-line bg-surface text-ink-secondary'}`}
         >
           {t.label}
@@ -206,7 +226,7 @@ export function CourseDetailPage() {
   const detail = useCatalogDetail(slug, true)
   const mine = useMyCourses(!!user)
 
-  if (detail.isError) return <Missing error={detail.error} />
+  if (detail.isError) return <Missing error={detail.error} onRetry={() => void detail.refetch()} />
   if (detail.isPending || (user && mine.isPending)) return <Skeleton className="h-72 w-full" />
   const entry = mine.data?.find((c) => c.slug === detail.data.slug)
   return <Body key={detail.data.slug} course={detail.data} mine={entry} access={mine.isError ? 'UNKNOWN' : accessOf(!!user, entry)} />

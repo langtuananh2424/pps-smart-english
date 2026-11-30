@@ -51,7 +51,7 @@ export function WritingPage() {
         {error != null && <p role="alert" className="text-sm font-bold text-danger">{inlineMessage(error)}</p>}
         <div className="mt-2 flex flex-wrap justify-center gap-3">
           <button type="button" onClick={() => void start()} disabled={starting} className={pillPrimary}>{starting ? 'Đang tạo…' : 'Bắt đầu viết'}</button>
-          <Link to="/bai-tap" className={pillNeutral}>Về danh sách</Link>
+          <Link to={assignmentId ? '/bai-giao' : '/bai-tap'} className={pillNeutral}>Về danh sách</Link>
         </div>
       </section>
     </div>

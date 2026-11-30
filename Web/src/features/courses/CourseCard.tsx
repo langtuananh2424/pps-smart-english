@@ -54,7 +54,7 @@ export function CourseCardView({ course, view }: { course: CourseSummary; view: 
         {badge && <span className={`self-start rounded-full px-2 py-0.5 text-[11px] font-black lg:px-2.5 lg:py-[3px] lg:text-xs lg:font-extrabold ${badgeTone[tone]}`}>{badge.text}</span>}
         <h3 className="text-base font-black leading-[21px] text-ink lg:text-lg lg:leading-6">{course.title}</h3>
         <p className="line-clamp-2 text-sm font-semibold leading-5 text-ink-secondary lg:line-clamp-none">{course.description}</p>
-        {course.priceFromVnd != null && <p className="hidden text-sm font-extrabold text-ink lg:block">{formatPrice(course.priceFromVnd)}</p>}
+        {course.priceFromVnd != null && <p className="text-sm font-extrabold text-ink">{formatPrice(course.priceFromVnd)}</p>}
         {percent != null && (
           <div className="flex items-center gap-2.5">
             <div

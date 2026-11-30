@@ -71,7 +71,7 @@ export function Practice({ question, notice, attemptId, assignmentId, onSubmitte
       {notice && <p role="note" className="rounded-md bg-reward-bg p-4 text-sm font-bold text-reward-fg">{notice}</p>}
       <Prompt question={question}>
         <Recorder
-          maxSeconds={question.maxSeconds} audio={audio} converting={converting} recording={rec.recording} elapsed={rec.elapsed}
+          maxSeconds={question.maxSeconds} audio={audio} converting={converting} recording={rec.recording} elapsed={rec.elapsed} level={rec.level}
           recorderError={rec.error} disabled={uploading} onStart={() => void rec.start()} onStop={rec.stop}
           onPick={(f) => void convert(f)} onReset={() => { permit.current = null; setAudio(null); setError(null) }}
         />

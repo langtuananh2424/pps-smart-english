@@ -21,7 +21,7 @@ export function ExtraRunPage() {
   const err = bank.error ?? attempt.error
   if (err) return <ErrorCard error={err} onRetry={() => void (bank.isError ? bank.refetch() : attempt.refetch())} />
   if (!bank.data || !attempt.data) return <Loading />
-  const back = () => navigate('/bai-tap')
+  const back = () => (window.history.length > 1 ? navigate(-1) : navigate('/bai-tap'))
   if (done) return <ResultView bank={bank.data} initial={done.result} answers={done.answers} onRetry={back} />
   if (attempt.data.submittedAt) return <ResultView bank={bank.data} initial={attempt.data} onRetry={back} />
   return <Player key={attemptId} bank={bank.data} attemptId={attemptId} onDone={(result, answers) => setDone({ result, answers })} />
