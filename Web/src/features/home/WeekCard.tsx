@@ -30,7 +30,7 @@ export function WeekCard() {
         {stats.isError && <BlockError onRetry={() => stats.refetch()} />}
         {stats.isPending && <Skeleton className="mt-1 h-5 w-3/4" />}
       </div>
-      <ul className="flex justify-between gap-[14px]" aria-label="Các ngày trong tuần">
+      <ul data-home-entrance={stats.isSuccess ? 2 : undefined} className="flex justify-between gap-[14px]" aria-label="Các ngày trong tuần">
         {days.map(({ label, date }) => {
           const done = studied.has(date)
           const isToday = date === today
