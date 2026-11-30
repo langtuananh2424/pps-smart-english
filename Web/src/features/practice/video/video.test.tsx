@@ -115,6 +115,28 @@ describe('khóa trình phát lần xem đầu', () => {
     expect(play).toHaveBeenCalled()
   })
 
+  test('mp4: tự gọi play khi dựng; play bị từ chối thì hiện nút Phát video', async () => {
+    vi.spyOn(api, 'reportVideo').mockResolvedValue({ groupId: 9, watchedSec: 0, watched: false })
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValueOnce(new Error('NotAllowedError')).mockResolvedValue(undefined)
+    render(<WatchPlayer attemptId={5} group={group} startAt={0} locked onProgress={() => {}} />)
+    expect(play).toHaveBeenCalledTimes(1)
+    await userEvent.click(await screen.findByRole('button', { name: 'Phát video' }))
+    expect(play).toHaveBeenCalledTimes(2)
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Phát video' })).not.toBeInTheDocument())
+  })
+
+  test('mp4 bị chặn tự phát: bấm vào video (ngoài nút) cho phát thì nút Phát video ẩn', async () => {
+    vi.spyOn(api, 'reportVideo').mockResolvedValue({ groupId: 9, watchedSec: 0, watched: false })
+    vi.spyOn(HTMLMediaElement.prototype, 'paused', 'get').mockReturnValue(true)
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValueOnce(new Error('NotAllowedError')).mockResolvedValue(undefined)
+    render(<WatchPlayer attemptId={5} group={group} startAt={0} locked onProgress={() => {}} />)
+    await screen.findByRole('button', { name: 'Phát video' })
+    const video = screen.getByLabelText('Video đề')
+    await userEvent.click(video)
+    act(() => { video.dispatchEvent(new Event('play')) }) // trình duyệt thật phát sự kiện play khi phát được
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Phát video' })).not.toBeInTheDocument())
+  })
+
   test('xem đủ thì trình phát tự do', () => {
     render(<WatchPlayer attemptId={5} group={group} startAt={0} locked={false} onProgress={() => {}} />)
     expect((screen.getByLabelText('Video đề') as HTMLVideoElement).controls).toBe(true)

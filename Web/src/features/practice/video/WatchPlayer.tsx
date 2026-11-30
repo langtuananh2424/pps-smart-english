@@ -49,11 +49,16 @@ export function WatchPlayer({ attemptId, group, startAt, locked, onProgress }: P
   const [failed, setFailed] = useState(false)
   const el = useRef<HTMLVideoElement>(null)
   const furthest = useRef(startAt)
+  const [blocked, setBlocked] = useState(false) // trình duyệt từ chối tự phát
+  const tryPlay = () => el.current?.play()?.then(() => setBlocked(false), () => setBlocked(true))
+  // Dựng ngay sau khi bấm "Bắt đầu xem" nên còn quyền tự phát của thao tác người dùng.
+  useEffect(() => { void tryPlay() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (group.videoUrl) {
     const v = () => el.current
     positionRef.current = () => v()?.currentTime ?? 0
     return (
+      <div className="relative">
       <video
         ref={el}
         aria-label="Video đề"
@@ -82,7 +87,10 @@ export function WatchPlayer({ attemptId, group, startAt, locked, onProgress }: P
           const x = e.currentTarget
           if (locked && x.paused) void x.play()
         }}
-        onPlay={report.start}
+        onPlay={() => {
+          setBlocked(false)
+          report.start()
+        }}
         onPause={(e) => {
           report.end()
           const x = e.currentTarget
@@ -92,6 +100,12 @@ export function WatchPlayer({ attemptId, group, startAt, locked, onProgress }: P
         onError={() => setFailed(true)}
         className="aspect-video w-full overflow-hidden rounded-lg bg-ink"
       />
+      {blocked && (
+        <button type="button" aria-label="Phát video" onClick={() => void tryPlay()} className="absolute inset-0 m-auto grid size-16 place-items-center rounded-full bg-brand text-2xl font-black text-white">
+          ▶
+        </button>
+      )}
+      </div>
     )
   }
   if (failed || !group.videoYoutubeId)
