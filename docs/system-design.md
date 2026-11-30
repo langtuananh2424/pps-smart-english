@@ -705,8 +705,8 @@ Mỗi bước chạy được end-to-end trước khi sang bước sau.
 | Q-13 | Mobile lưu refresh token trong secure storage thay cookie — chấp nhận? | FR-AUTH-02 | Mobile (giai đoạn 2) |
 | Q-14 | (Đã trả lời: media lưu trên server qua MinIO riêng của dự án, thay Cloudflare R2, gồm cả file ghi âm; lệch SRS. Các mục còn ghi R2 sẽ sửa khi làm `ObjectStorage`. Video dùng MP4 faststart, H.264 + AAC.) Xem Q-29. | NFR-PERF-02 | Pipeline video |
 | Q-15 | (Đã trả lời: chỉ trừ khi chấm bài. Dạng viết lại câu trừ 1 lượt mỗi lần nộp bộ, chỉ khi còn câu cần AI; câu khớp đáp án mẫu hoặc thiếu từ bắt buộc chấm bằng luật, không trừ lượt; các câu cần AI gộp vào một lời gọi.) | FR-AI-01, 04 | Quota |
-| Q-16 | Giới hạn thời lượng / dung lượng file ghi âm? | FR-AI-03 | Upload |
-| Q-17 | Rubric speaking (trọng số phát âm, trôi chảy, phản xạ) và cách đo thời gian phản xạ? | FR-AI-03 | Chấm nói |
+| Q-16 | (Đã trả lời: D-43. Ghi âm tối đa 3 phút mỗi part, 1 phút mỗi câu ngắn; file giữ 30 ngày.) | FR-AI-03 | Upload |
+| Q-17 | (Đã trả lời tạm 2026-11-23, sẽ chỉnh dần: 4 tiêu chí kiểu IELTS mỗi tiêu chí 25% (phát âm, trôi chảy, từ vựng, ngữ pháp); phản xạ đo từ lúc câu hỏi hiển thị xong đến lúc bắt đầu nói, chỉ hiện như chỉ số thông tin, không vào band tổng; ngưỡng khởi điểm 2 s và 4 s, xem #28.) | FR-AI-03 | Chấm nói |
 | Q-18 | (Đã trả lời: theo SRS, mọi người dùng tính ngày theo Asia/Ho_Chi_Minh. Ngày có học = xem xong 1 bài học hoặc nộp xong 1 bộ bài tập, không xét điểm. Lỡ 1 ngày thì chuỗi về 0, không có ân hạn.) | FR-RET-01 | Streak |
 | Q-19 | (Đã trả lời, số tạm trong cấu hình: xong bài học +10, nộp bộ bài tập +10, đạt từ 80% điểm thêm +10, mỗi bài chỉ cộng một lần. Tập sự từ 0, Tự tin từ 500, Chuyên gia từ 2000 XP.) | FR-RET-02 | XP |
 | Q-20 | (Đã trả lời: 20:00 giờ Việt Nam, mỗi ngày 1 lần, chỉ gửi người có chuỗi > 0 và hôm nay chưa học. MVP chỉ Web Push, 2 loại: nhắc streak và bài viết chấm xong; chưa làm FCM, nhắc hằng ngày, ưu đãi.) | FR-RET-03 | Thông báo |
