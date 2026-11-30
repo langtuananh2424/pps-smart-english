@@ -1,43 +1,121 @@
+import { useLayoutEffect, useRef, useState } from 'react'
+import { popBounce, slidePop } from '../motionFx'
+import { useSfx } from '../sfx'
 import type { Answer, QuestionProps } from '../types'
-import { field, fieldLabel, token } from './ui'
+import { answerResultRing, panel, panelTitle } from './ui'
 
 type Blanks = Record<string, string>
 const blanksOf = (v: Answer | undefined) => (v?.blanks ?? {}) as Blanks
 
 export const wordBankAnswered = (v: Answer | undefined) => Object.values(blanksOf(v)).some((s) => s)
 
-// Hộp từ ở trên, mỗi chỗ trống một ô chọn; allowReuse=false thì từ đã dùng ở chỗ khác bị khóa.
+const chip = 'inline-flex min-h-10 items-center rounded-[12px] px-4 py-1.5 text-[15px] font-bold text-ink motion-safe:transition-[transform,colors,opacity] motion-safe:active:scale-95 disabled:opacity-60'
+
+// Đoạn văn có chỗ trống inline: chạm chỗ trống để chọn vị trí (mặc định là ô trống đầu tiên), chạm từ ở Hộp từ để điền, chạm từ đã điền để gỡ.
 export function WordBank({ question, value, onChange, disabled }: QuestionProps) {
-  const { text, blanks: ids, words, allowReuse } = question.payload as { text: string; blanks: string[]; words: string[]; allowReuse?: boolean }
+  const sfx = useSfx()
+  const { text, blanks: ids, words, allowReuse } = question.payload as {
+    text: string; blanks: string[]; words: string[]; allowReuse?: boolean
+  }
   const blanks = blanksOf(value)
   const used = new Set(Object.values(blanks).filter(Boolean))
-  // Mỗi chỗ trống lấy câu chứa nó làm nhãn.
-  const lines = new Map<string, string>()
-  for (const s of String(text).split(/\n|(?<=[.!?])\s+/)) {
-    for (const m of s.matchAll(/\{([^}]+)\}/g)) lines.set(m[1], s.replace(/\{[^}]+\}/g, '____'))
-  }
-  const set = (id: string, v: string) => {
-    const next = { ...blanks, [id]: v }
+  const firstEmpty = ids.find((id) => !blanks[id]) ?? ids[0]
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const activeId = selectedId && ids.includes(selectedId) ? selectedId : firstEmpty
+
+  const slotRefs = useRef<Record<string, HTMLButtonElement | null>>({})
+  const lastFilled = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    if (lastFilled.current) {
+      slidePop(slotRefs.current[lastFilled.current], 6)
+      lastFilled.current = null
+    }
+  }, [value])
+
+  const emit = (next: Blanks) => {
+    sfx('pop')
     onChange(Object.values(next).some((s) => s) ? { blanks: next } : undefined)
   }
+
+  const pickWord = (w: string) => {
+    const target = activeId
+    if (!target) return
+    lastFilled.current = target
+    const next = { ...blanks, [target]: w }
+    const nextEmpty = ids.find((id) => id !== target && !next[id])
+    setSelectedId(nextEmpty ?? null)
+    emit(next)
+  }
+
+  const clearBlank = (id: string) => {
+    const next = { ...blanks }
+    delete next[id]
+    setSelectedId(id)
+    emit(next)
+  }
+
+  const parts = String(text ?? '').split(/(\{[^}]+\})/g)
+
   return (
     <div className="flex flex-col gap-4">
-      <div aria-label="Hộp từ" className="flex flex-wrap gap-2 rounded-md bg-subtle p-3">
-        {words.map((w) => (
-          <span key={w} className={`${token(used.has(w))} grid place-items-center text-lg ${!allowReuse && used.has(w) ? 'opacity-50' : ''}`}>{w}</span>
-        ))}
-      </div>
-      {ids.map((id, i) => (
-        <label key={id} className={`${fieldLabel} flex flex-col gap-1.5`}>
-          {i + 1}. {lines.get(id) ?? `Chỗ trống ${id}`}
-          <select value={blanks[id] ?? ''} disabled={disabled} onChange={(e) => set(id, e.target.value)} className={field}>
-            <option value="">Chọn từ…</option>
-            {words.map((w) => (
-              <option key={w} value={w} disabled={!allowReuse && used.has(w) && blanks[id] !== w}>{w}</option>
-            ))}
-          </select>
-        </label>
-      ))}
+      <section aria-label="Đoạn văn cần điền" className={panel}>
+        <p className="text-lg font-semibold leading-[2.6] text-ink whitespace-pre-wrap">
+          {parts.map((part, i) => {
+            const m = /^\{([^}]+)\}$/.exec(part)
+            if (!m) return <span key={`t-${i}`}>{part}</span>
+            const id = m[1]
+            const val = blanks[id]
+            const isActive = !disabled && !val && activeId === id
+            return val ? (
+              <button
+                key={`b-${id}-${i}`}
+                ref={(el) => { slotRefs.current[id] = el }}
+                type="button"
+                disabled={disabled}
+                aria-label={`Bỏ từ ${val} ở chỗ trống ${id}`}
+                onClick={() => clearBlank(id)}
+                className={`${chip} mx-1 my-0.5 min-w-[108px] justify-center border-[1.5px] border-line-brand bg-surface align-baseline shadow-sm ${answerResultRing}`}
+              >
+                {val}
+              </button>
+            ) : (
+              <button
+                key={`b-${id}-${i}`}
+                type="button"
+                disabled={disabled}
+                aria-label={`Chỗ trống ${id}`}
+                aria-pressed={isActive}
+                onClick={() => { sfx('pop'); setSelectedId(id) }}
+                className={`mx-1 my-0.5 inline-flex h-10 min-w-[108px] items-center justify-center rounded-[12px] border-2 border-dashed px-3 align-baseline text-sm font-bold transition-colors ${
+                  isActive ? 'border-brand bg-brand-soft/40 text-brand-strong ring-2 ring-brand/20' : 'border-line-input bg-muted/80 text-ink-muted hover:border-line-brand'
+                }`}
+              >
+                {isActive ? 'Chọn từ…' : ' '}
+              </button>
+            )
+          })}
+        </p>
+        <p className="text-sm text-ink-secondary">Chạm từ bên dưới để điền, chạm từ đã điền để gỡ.</p>
+      </section>
+      <section aria-label="Hộp từ" className={panel}>
+        <h3 className={panelTitle}>Hộp từ</h3>
+        <div className="flex flex-wrap gap-2.5">
+          {words.map((w) => {
+            const locked = !allowReuse && used.has(w)
+            return (
+              <button
+                key={w}
+                type="button"
+                disabled={disabled || locked}
+                onClick={(e) => { popBounce(e.currentTarget); pickWord(w) }}
+                className={`${chip} ${locked ? 'border-[1.5px] border-dashed border-line bg-muted/60 text-transparent shadow-none !opacity-45 select-none' : 'border-[1.5px] border-line bg-surface shadow-sm hover:border-brand'}`}
+              >
+                {w}
+              </button>
+            )
+          })}
+        </div>
+      </section>
     </div>
   )
 }

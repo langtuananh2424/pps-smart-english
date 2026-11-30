@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -91,6 +92,8 @@ public class RoadmapService {
                 ids(lss, Lesson::getId)).stream().collect(Collectors.toMap(LessonProgress::getLessonId, Function.identity()));
         BankIndex bankIndex = indexBanks(tps, lss);
         Map<Long, Long> xp = xpByTopic(userId, lss, bankIndex.topicOfBank());
+        List<Predicate<PlayableLesson>> accessChecks = tps.isEmpty() ? List.of()
+                : policies.stream().map(policy -> policy.forCourse(userId, courseId)).toList();
         Map<String, Boolean> lockMemo = new HashMap<>();
 
         List<LevelNode> tree = new ArrayList<>();
@@ -101,7 +104,7 @@ public class RoadmapService {
                     continue;
                 }
                 boolean paywall = lockMemo.computeIfAbsent(lv.getId() + ":" + t.isFreeTrial(),
-                        k -> !allowed(userId, t.isFreeTrial(), lv.getId()));
+                        k -> !allowed(accessChecks, t.isFreeTrial(), lv.getId(), courseId));
                 boolean sequential = !paywall && !t.isFreeTrial() && sequentialLocked.contains(t.getId());
                 boolean locked = paywall || sequential;
                 String lockReason = paywall ? "PAYWALL" : sequential ? "SEQUENTIAL" : null;
@@ -117,9 +120,10 @@ public class RoadmapService {
         return new Roadmap(tree, resume(tree));
     }
 
-    private boolean allowed(long userId, boolean freeTrial, Long levelId) {
-        var probe = new PlayableLesson(null, null, null, null, null, null, freeTrial, levelId, null, null, null, null, null);
-        return policies.stream().anyMatch(p -> p.allows(userId, probe));
+    private static boolean allowed(List<Predicate<PlayableLesson>> accessChecks, boolean freeTrial, Long levelId,
+                                   long courseId) {
+        var probe = new PlayableLesson(null, null, null, null, null, null, freeTrial, levelId, courseId, null, null, null, null);
+        return accessChecks.stream().anyMatch(check -> check.test(probe));
     }
 
     private static List<LessonNode> lessonNodes(List<Lesson> topicLessons, Map<Long, LessonProgress> done) {

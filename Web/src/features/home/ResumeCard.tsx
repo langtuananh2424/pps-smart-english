@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import cam from '../../assets/home/cam-he-dau.png'
 import illustration from '../../assets/home/minh-hoa.webp'
@@ -11,12 +12,35 @@ const shell = 'relative overflow-hidden rounded-lg border border-line bg-brand-s
 const pill = 'inline-block self-start rounded-full bg-surface/90 px-3 py-[5px] text-xs font-extrabold leading-4 text-brand-ink'
 const secondaryBtn = 'inline-flex min-h-[52px] items-center justify-center gap-[10px] rounded-full bg-surface px-7 text-lg font-black text-brand-strong shadow-edge-card'
 
+function ResumeDecoration() {
+  const [visible, setVisible] = useState(false)
+
+  useEffect(() => {
+    // Let the lesson text and links paint before starting decorative image requests.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => setVisible(true))
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [])
+
+  if (!visible) return null
+
+  return (
+    <>
+      <img src={illustration} alt="" fetchPriority="low" decoding="async" className="pointer-events-none absolute right-0 top-0 h-[118px] w-[154px] object-cover md:h-full md:w-[351px]" />
+      <div className="pointer-events-none absolute right-0 top-0 h-[118px] w-[154px] bg-gradient-to-r from-[#fff1e3] via-[#fff1e3]/40 to-transparent md:h-full md:w-[351px]" />
+      <img src={cam} alt="" fetchPriority="low" decoding="async" className="pointer-events-none absolute right-5 top-5 size-24 object-contain md:right-28 md:top-14 md:size-[175px]" />
+    </>
+  )
+}
+
 // Thẻ lớn đầu trang: học tiếp, đã xong khóa, hoặc mời bắt đầu.
 export function ResumeCard() {
   const courses = useMyCourses()
   const course = currentCourse(courses.data)
   const roadmap = useRoadmap(course?.courseId)
   const resume = roadmap.data?.resume
+  const ready = courses.isSuccess && (!course || roadmap.isSuccess)
 
   let body
   if (courses.isError) body = <BlockError onRetry={() => courses.refetch()} />
@@ -80,9 +104,7 @@ export function ResumeCard() {
 
   return (
     <section aria-label="Tiếp tục học" className={shell}>
-      <img src={illustration} alt="" className="pointer-events-none absolute right-0 top-0 h-[118px] w-[154px] object-cover md:h-full md:w-[351px]" />
-      <div className="pointer-events-none absolute right-0 top-0 h-[118px] w-[154px] bg-gradient-to-r from-[#fff1e3] via-[#fff1e3]/40 to-transparent md:h-full md:w-[351px]" />
-      <img src={cam} alt="" className="pointer-events-none absolute right-5 top-5 size-24 object-contain md:right-28 md:top-14 md:size-[175px]" />
+      {ready && <ResumeDecoration />}
       <div className="relative flex flex-col items-start gap-3 p-5 md:max-w-[60%] md:gap-[14px] md:px-7 md:py-7">{body}</div>
     </section>
   )

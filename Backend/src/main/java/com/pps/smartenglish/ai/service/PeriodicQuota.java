@@ -8,12 +8,22 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /** Lượt định kỳ theo khóa (D-31, D-47): không có job nạp lại, kỳ mới là dòng usage mới; còn lại = quota hiện tại - used. */
 @Component
 class PeriodicQuota {
+
+    record CourseUsage(Course course, int used, Instant resetsAt) {
+        int remaining() {
+            return remainingQuota(course, used);
+        }
+    }
 
     private final AiPeriodUsageRepository usage;
     private final Clock clock;
@@ -34,17 +44,43 @@ class PeriodicQuota {
         return periodOf(c).start(LocalDate.ofInstant(Instant.now(clock), zone));
     }
 
-    Instant resetsAt(Course c) {
-        return periodOf(c).next(currentStart(c)).atStartOfDay(zone).toInstant();
+    List<CourseUsage> currentUsages(long userId, List<Course> courses, Instant now) {
+        if (courses.isEmpty()) {
+            return List.of();
+        }
+
+        LocalDate today = LocalDate.ofInstant(now, zone);
+        Map<Long, LocalDate> startByCourse = new HashMap<>();
+        for (Course course : courses) {
+            startByCourse.put(course.getId(), periodOf(course).start(today));
+        }
+
+        Map<Long, Integer> usedByCourse = new HashMap<>();
+        for (var row : usage.findUsageRows(userId, startByCourse.keySet(), new HashSet<>(startByCourse.values()))) {
+            // A course's old period can match another course's current start.
+            if (row.getPeriodStart().equals(startByCourse.get(row.getCourseId()))) {
+                usedByCourse.put(row.getCourseId(), row.getUsed());
+            }
+        }
+
+        return courses.stream().map(course -> {
+            LocalDate start = startByCourse.get(course.getId());
+            Instant reset = periodOf(course).next(start).atStartOfDay(zone).toInstant();
+            return new CourseUsage(course, usedByCourse.getOrDefault(course.getId(), 0), reset);
+        }).toList();
     }
 
-    int used(long userId, Course c) {
+    private int used(long userId, Course c) {
         return usage.findUsed(userId, c.getId(), currentStart(c)).orElse(0);
     }
 
     /** Đổi quota giữa kỳ áp dụng ngay: max(0, quota mới - used). */
     int remaining(long userId, Course c) {
-        return Math.max(0, c.getAiPeriodQuota() - used(userId, c));
+        return remainingQuota(c, used(userId, c));
+    }
+
+    private static int remainingQuota(Course course, int used) {
+        return Math.max(0, course.getAiPeriodQuota() - used);
     }
 
     /** Trừ n lượt của kỳ start nếu còn đủ. Gọi khi đã khóa dòng user nên tạo dòng usage không bị trùng. */

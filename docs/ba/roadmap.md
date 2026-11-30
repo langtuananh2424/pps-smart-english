@@ -55,19 +55,21 @@ Cập nhật lần cuối: 2026-11-19 · Người cập nhật: chủ dự án �
 
 ## 3. Cột mốc (theo D-126)
 
-Mục tiêu của chủ dự án (D-126): hoàn thiện toàn bộ web, gồm khóa tự học và khóa có lớp, trong khoảng 1 tháng (20/11 đến khoảng 19/12/2026). Ngày chỉ là hạn làm xong, ước tính chưa kiểm chứng nguồn lực; thời điểm đưa vào sử dụng do cấp trên quyết định (D-123). Mốc ngày thay các ngày của D-103 và D-123. App mobile (M6) làm sau web, chưa gắn ngày.
+Mục tiêu của chủ dự án (D-126): hoàn thiện toàn bộ web, gồm khóa tự học và khóa có lớp, vào 30/11/2026 để lên staging (chủ dự án cập nhật 23/11; trước đó là khoảng 20/11 đến 19/12). Ngày chỉ là hạn làm xong, ước tính chưa kiểm chứng nguồn lực; thời điểm đưa vào sử dụng do cấp trên quyết định (D-123). Mốc ngày thay các ngày của D-103 và D-123. App mobile (M6) làm sau web, chưa gắn ngày.
 
 | Mốc | Nội dung | Gồm hạng mục | Ngày dự kiến (hạn) | Trạng thái |
 |---|---|---|---|---|
-| M1 | Nền quản trị: role, sản phẩm, lượt theo khóa, nhân viên | 1, 2, 3, 9 | 04/12/2026 | Đang làm |
-| M2 | Nội dung: CMS đủ để Phòng Đào tạo nhập khóa, câu hỏi, đề | 4, 5, 11, 20 | 08/12/2026 | Đang làm |
-| M3 | Học viên web: từ đăng ký tới làm bài tập, thời gian, tạm dừng | 6, 7, 8, 35 | 04/12/2026 | Đang làm |
-| M4 | IELTS và thi: luyện tập R/L/W, thi khóa, học tuần tự, kiểm tra chương | 12, 13, 14, 34 | 11/12/2026 | Đang làm |
-| M5 | Nói, hỗ trợ, mua thêm: chấm nói, ticket, gói lượt, Luyện thêm, phụ đề | 15–19, 21 | 11/12/2026 | Đang làm |
+| MS | Staging: chuẩn bị server, deploy bản web đầy đủ tính năng lên `main` (chủ dự án đặt, 23/11) | — | 30/11/2026 | Chưa bắt đầu |
+| M1 | Nền quản trị: role, sản phẩm, lượt theo khóa, nhân viên | 1, 2, 3, 9 | 30/11/2026 | Đang làm |
+| M2 | Nội dung: CMS đủ để Phòng Đào tạo nhập khóa, câu hỏi, đề | 4, 5, 11, 20 | 30/11/2026 | Đang làm |
+| M3 | Học viên web: từ đăng ký tới làm bài tập, thời gian, tạm dừng | 6, 7, 8, 35 | 30/11/2026 | Đang làm |
+| M4 | IELTS và thi: luyện tập R/L/W, thi khóa, học tuần tự, kiểm tra chương | 12, 13, 14, 34 | 30/11/2026 | Đang làm |
+| M5 | Nói, hỗ trợ, mua thêm: chấm nói, ticket, gói lượt, Luyện thêm, phụ đề | 15–19, 21 | 30/11/2026 | Đang làm |
 | M6 | App Flutter đủ tính năng học viên (làm sau web, D-123) | 10 + màn học viên | chưa gắn ngày | Đang làm khung |
-| M7 | Sẵn sàng ra mắt: load test, backup, giám sát, staging, P2 | 22–27 | 26/12/2026 | Chưa bắt đầu |
+| M7 | Sẵn sàng ra mắt: dashboard, load test, backup, giám sát | 22, 23 | 10/12/2026 | Chưa bắt đầu |
+| M10 | P2 web: IELTS Speaking luyện tập và thi, chatbox Cam + FAQ, trợ lý AI, Reading ngang (chủ dự án đưa vào bản 30/11, cập nhật 23/11) | 24–27 | 30/11/2026 | Chưa bắt đầu |
 | M8 | Cổng thanh toán thật, phát âm từng từ | 28, 29 | chưa gắn ngày | Chờ quyết định |
-| M9 | Khóa có lớp (LMS): lớp, buổi học, điểm danh, giao bài, báo cáo giảng dạy | 30–33 | 19/12/2026 | Chưa bắt đầu |
+| M9 | Khóa có lớp (LMS): lớp, buổi học, điểm danh, giao bài, báo cáo giảng dạy | 30–33 | 30/11/2026 | Chưa bắt đầu |
 
 Điều kiện: Figma các màn còn thiếu (#58) xong trong tuần đầu; BQ-02, 03, 07, 12, 17, 19 được trả lời sớm; Phòng Đào tạo soạn nội dung sớm theo. Ngày bắt đầu và hạn từng issue nằm ở trường Start date và Target date của GitHub Project (view Roadmap).
 

@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import cam from '../../assets/cam-chao.png'
-import { FaqList, useBankFaqs } from '../practice/CamFaqs'
 import { Modal } from '../practice/Modal'
 import { pillNeutral } from '../practice/questions/ui'
 import { fetchHints } from './api'
@@ -18,15 +17,14 @@ export function IeltsCam({ bankId, attemptId, questionId, hidden, notice, openKe
   const [collapsed, setCollapsed] = useState(() => typeof window.matchMedia === 'function' && window.matchMedia(LAND).matches)
   const [popup, setPopup] = useState(false)
   const q = useQuery({ queryKey: ['attempt', attemptId, 'hints'], queryFn: () => fetchHints(attemptId), retry: false, staleTime: Infinity })
-  const faqs = useBankFaqs(bankId) // D-160; component chỉ dựng ở lượt Luyện tập
   useEffect(() => {
     if (openKey) setCollapsed(false)
   }, [openKey])
   const hints = q.data?.find((h) => h.questionId === questionId)?.hints ?? []
-  if (hidden || (hints.length === 0 && !notice && faqs.length === 0)) return null
+  if (hidden || (hints.length === 0 && !notice)) return null
   const detail = hints.filter((h) => h.detail)
   return (
-    <aside aria-label="Cam gợi ý" className="fixed bottom-[88px] land:bottom-14 right-3 z-10 flex max-w-[calc(100vw-1.5rem)] flex-col items-end gap-2 md:right-7">
+    <aside aria-label="Cam gợi ý" className="fixed bottom-[124px] right-3 z-10 flex max-w-[calc(100vw-1.5rem)] flex-col items-end gap-2 md:bottom-[88px] md:right-7 land:bottom-14">
       {!collapsed && (
         <section aria-label="Gợi ý của Cam" className="w-[282px] rounded-[20px] border border-line bg-surface p-3.5 shadow-edge-card md:w-[326px] max-h-[60dvh] overflow-y-auto land:w-[260px]">
           <div className="flex items-center justify-between">
@@ -37,7 +35,6 @@ export function IeltsCam({ bankId, attemptId, questionId, hidden, notice, openKe
           <ul className="flex flex-col gap-2 text-sm font-semibold text-ink">
             {hints.map((h) => <li key={h.id}>{h.content}</li>)}
           </ul>
-          <FaqList faqs={faqs} />
           {detail.length > 0 && <button type="button" onClick={() => setPopup(true)} className="mt-2 min-h-11 text-sm font-extrabold text-brand-strong">Xem chi tiết</button>}
         </section>
       )}

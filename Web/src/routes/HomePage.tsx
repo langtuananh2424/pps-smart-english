@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { AiSuggestCard } from '../features/home/AiSuggestCard'
 import { CamBubble } from '../features/home/CamBubble'
@@ -14,10 +15,34 @@ export function HomePage() {
   const { user } = useAuth()
   const me = useQuery({ queryKey: ['me'], queryFn: () => api<{ displayName: string }>('/me') })
   const name = me.data?.displayName ?? user?.displayName ?? ''
+  const cards = useRef<HTMLDivElement>(null)
+  const [entrance, setEntrance] = useState<{
+    Motion: typeof import('../features/home/HomeEntrance').HomeEntrance
+    startedAt: number
+  }>()
+
+  useLayoutEffect(() => {
+    const connection = (navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string }
+    }).connection
+    if (!Element.prototype.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      || connection?.saveData || (connection?.effectiveType && connection.effectiveType !== '4g')) return
+
+    const startedAt = performance.now()
+    let active = true
+    void import('../features/home/HomeEntrance').then(
+      ({ HomeEntrance }) => {
+        if (active) setEntrance({ Motion: HomeEntrance, startedAt })
+      },
+      () => { /* The cards remain visible if the optional chunk fails to load. */ },
+    )
+    return () => { active = false }
+  }, [])
+
   return (
     <div className="flex flex-col gap-4 xl:gap-6">
       <HomeHeader name={name} />
-      <div className="flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_384px] xl:items-start xl:gap-6">
+      <div ref={cards} className="flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_384px] xl:items-start xl:gap-6">
         <div className="contents xl:flex xl:flex-col xl:gap-6">
           <div className="order-1 xl:order-none">
             <ResumeCard />
@@ -38,6 +63,7 @@ export function HomePage() {
           </div>
         </div>
       </div>
+      {entrance && <entrance.Motion cards={cards} startedAt={entrance.startedAt} />}
       <CamBubble />
     </div>
   )

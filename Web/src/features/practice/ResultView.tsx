@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import cam from '../../assets/exercises/cam-kinh-lup.webp'
+import { allowsMotion } from './QuestionFeedback'
+import { playSfx } from './sfx'
 import { chip } from '../lectures/ui'
 import { labelOf } from '../exercises/format'
 import { fetchAttempt } from './api'
@@ -64,6 +66,36 @@ export function ResultView({ bank, initial, answers, onRetry }: Props) {
   const reflex = bank.questions.filter((x) => isReflexType(x.type)) // D-158: tổng "Đã hoàn thành n/n câu"
   // Điểm từng câu Viết/Nói chỉ mở khi cả bộ đã chấm xong (D-147).
   const ai = useAiOutcomes(r.id, hasAi && !hidden)
+  const celebrated = useRef<number | null>(null)
+  const [shownScore, setShownScore] = useState<number | null>(() => (r.score != null && !allowsMotion() ? r.score : null))
+  useEffect(() => {
+    if (hidden || r.score == null) return
+    if (!allowsMotion()) {
+      setShownScore(r.score)
+      return
+    }
+    const target = r.score
+    const start = performance.now()
+    const duration = 450
+    let raf = 0
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / duration)
+      const eased = 1 - Math.pow(1 - t, 3)
+      setShownScore(target * eased)
+      if (t < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [hidden, r.score])
+  useEffect(() => {
+    if (hidden || r.passed !== true || r.forced || celebrated.current === r.id) return
+    celebrated.current = r.id
+    if (!hasAi) playSfx('complete')
+    if (!allowsMotion()) return
+    void import('canvas-confetti').then(({ default: confetti }) => {
+      void confetti({ particleCount: 55, spread: 68, origin: { y: 0.58 }, disableForReducedMotion: true })
+    }).catch(() => {})
+  }, [hasAi, hidden, r.forced, r.id, r.passed])
   if (r.forced) return <ForcedResultView bank={bank} attemptId={r.id} forced={r.forced} onRetry={onRetry} />
   const byQuestion = new Map((r.results ?? []).map((x) => [x.questionId, x]))
   const quotaNotice = r.aiQuotaRequired && (
@@ -95,8 +127,8 @@ export function ResultView({ bank, initial, answers, onRetry }: Props) {
           <img src={cam} alt="" width={120} height={120} />
           {/* D-145 hướng b: chấm xong hết câu AI mới hiện điểm, Đạt/Chưa đạt và nhận xét. */}
           {!hidden && (
-            <p className="text-5xl font-black text-brand-strong">
-              {r.score != null ? formatScore(r.score) : '—'}
+            <p className="text-5xl font-black text-brand-strong tabular-nums">
+              {r.score != null ? formatScore(shownScore ?? r.score) : '—'}
               <span className="text-2xl text-ink-muted">/{r.maxScore ?? '—'}</span>
             </p>
           )}

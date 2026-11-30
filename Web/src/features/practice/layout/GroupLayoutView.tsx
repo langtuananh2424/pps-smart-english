@@ -1,6 +1,8 @@
-import type { ReactNode } from 'react'
-import type { Answer, Answers, GroupLayout } from '../types'
+import { useState, type ReactNode } from 'react'
+import { popBounce } from '../motionFx'
 import { panel, panelTitle } from '../questions/ui'
+import { useSfx } from '../sfx'
+import type { Answer, Answers, GroupLayout } from '../types'
 import { SlotCell, slotOf, type LayoutItem } from './controls'
 import { ImageStage } from './ImageStage'
 import { HtmlWithSlots, SlotText, slotsIn } from './slots'
@@ -34,30 +36,89 @@ function layoutSlots(l: Inline): string[] {
 
 // D-154: dựng bảng, ghi chú, sơ đồ khối, phiếu, đoạn tóm tắt, sơ đồ có ô nhập đặt đúng chỗ {slot}; mỗi ô gắn một câu qua payload.slot.
 export function GroupLayoutView({ layout, items, ...rest }: Props) {
+  const sfx = useSfx()
+  const [selectedId, setSelectedId] = useState<number | null>(null)
+  const firstEmpty = items.find((i) => !i.disabled && !rest.answers[i.question.id]?.word)?.question.id ?? items.find((i) => !i.disabled)?.question.id
+  const activeId = selectedId && items.some((i) => i.question.id === selectedId && !i.disabled) ? selectedId : firstEmpty
+  const usedWords = new Set(items.map((i) => rest.answers[i.question.id]?.word as string | undefined).filter((w): w is string => !!w))
+
+  const pickWord = (wordId: string) => {
+    if (activeId == null) return
+    sfx('pop')
+    rest.onChange(activeId, { word: wordId })
+    rest.onFocus?.(activeId)
+    const nextEmpty = items.find((i) => i.question.id !== activeId && !i.disabled && !rest.answers[i.question.id]?.word)?.question.id
+    setSelectedId(nextEmpty ?? null)
+  }
+
   const bySlot = new Map(items.map((i) => [slotOf(i.question), i]))
   const cell = (slot: string): ReactNode => {
     const item = bySlot.get(slot)
-    return item ? <SlotCell item={item} layout={layout} answers={rest.answers} onChange={rest.onChange} onFocus={rest.onFocus} anchor={rest.anchor} /> : null
+    return item ? (
+      <SlotCell
+        item={item}
+        layout={layout}
+        answers={rest.answers}
+        onChange={rest.onChange}
+        onFocus={rest.onFocus}
+        anchor={rest.anchor}
+        activeSlot={layout.kind === 'TEXT_BANK' && !item.disabled && !rest.answers[item.question.id]?.word && activeId === item.question.id}
+        onSelectSlot={(id) => setSelectedId(id)}
+      />
+    ) : null
   }
   const placed = new Set(layoutSlots(layout))
   const orphans = layout.kind === 'DIAGRAM' ? [] : items.filter((i) => !placed.has(slotOf(i.question)))
   const max = [...new Set(items.map((i) => i.question.payload?.maxWords as number | undefined))]
   const title = 'title' in layout ? layout.title : undefined
+  const maxBadge = max.length === 1 && max[0] != null
+    ? <span className="rounded-full bg-subtle px-3 py-1 text-xs font-extrabold text-brand-ink">Tối đa {max[0]} từ cho mỗi chỗ trống.</span>
+    : null
   return (
     <section aria-label={title ?? 'Bố cục câu hỏi'} className={panel}>
-      {title && <h3 className={panelTitle}>{title}</h3>}
-      {layout.kind === 'TEXT_BANK' && <WordBox words={layout.words} />}
-      {max.length === 1 && max[0] != null && <p className="text-sm font-semibold text-ink-secondary">Tối đa {max[0]} từ cho mỗi chỗ trống.</p>}
+      {(title || maxBadge) && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {title && <h3 className={panelTitle}>{title}</h3>}
+          {maxBadge}
+        </div>
+      )}
+      {layout.kind === 'TEXT_BANK' && (
+        <WordBox
+          words={layout.words}
+          used={usedWords}
+          allowReuse={layout.reuse}
+          disabled={items.every((i) => i.disabled)}
+          onPick={pickWord}
+        />
+      )}
       <Body layout={layout} cell={cell} items={items} />
       {orphans.length > 0 && <div className="flex flex-col gap-2">{orphans.map((i) => <div key={i.question.id}><SlotCell item={i} layout={layout} {...rest} /></div>)}</div>}
     </section>
   )
 }
 
-function WordBox({ words }: { words: { id: string; text: string }[] }) {
+function WordBox({ words, used, allowReuse, disabled, onPick }: {
+  words: { id: string; text: string }[]; used: Set<string>; allowReuse?: boolean; disabled: boolean; onPick: (id: string) => void
+}) {
   return (
-    <ul aria-label="Hộp từ" className="flex flex-wrap gap-2 rounded-md bg-muted p-2">
-      {words.map((w) => <li key={w.id} className="rounded-sm bg-surface px-2.5 py-1 text-[15px] font-bold text-ink">{w.text}</li>)}
+    <ul aria-label="Hộp từ" className="flex flex-wrap gap-2 rounded-md bg-muted p-2.5">
+      {words.map((w) => {
+        const locked = allowReuse === false && used.has(w.id)
+        return (
+          <li key={w.id}>
+            <button
+              type="button"
+              disabled={disabled || locked}
+              onClick={(e) => { popBounce(e.currentTarget); onPick(w.id) }}
+              className={`inline-flex min-h-9 items-center rounded-[10px] border-[1.5px] px-3.5 py-1 text-[15px] font-bold text-ink motion-safe:transition-[transform,colors,opacity] motion-safe:active:scale-95 ${
+                locked ? 'border-dashed border-line bg-muted/60 text-transparent shadow-none !opacity-45 select-none' : 'border-line bg-surface shadow-sm hover:border-brand'
+              }`}
+            >
+              {w.text}
+            </button>
+          </li>
+        )
+      })}
     </ul>
   )
 }
@@ -71,14 +132,14 @@ function Body({ layout, cell, items }: { layout: Inline; cell: (slot: string) =>
       return <ul className="flex flex-col gap-1">{layout.lines.map((l, i) => <li key={i}><HtmlWithSlots html={l.html} className={html} cell={cell} /></li>)}</ul>
     case 'TABLE':
       return (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-base text-ink">
-            <thead>
-              <tr>{layout.header.map((h, i) => <th key={i} scope="col" className="border border-line bg-muted px-3 py-2 font-extrabold"><SlotText text={h} cell={cell} /></th>)}</tr>
+        <div className="overflow-x-auto md:overflow-visible rounded-[12px] border border-line bg-surface">
+          <table className="w-full border-separate border-spacing-0 text-left text-base text-ink">
+            <thead className="bg-subtle/80 text-sm font-extrabold text-ink">
+              <tr>{layout.header.map((h, i) => <th key={i} scope="col" className="border-b border-r border-line px-4 py-3 first:rounded-tl-[11px] last:rounded-tr-[11px] last:border-r-0"><SlotText text={h} cell={cell} /></th>)}</tr>
             </thead>
             <tbody>
               {layout.rows.map((row, r) => (
-                <tr key={r}>{row.map((c, i) => <td key={i} className="border border-line px-3 py-2 align-middle font-semibold"><SlotText text={c} cell={cell} /></td>)}</tr>
+                <tr key={r} className="even:bg-page/50">{row.map((c, i) => <td key={i} className={`border-r border-line px-4 py-3 align-middle font-semibold last:border-r-0 ${r > 0 ? 'border-t border-line' : ''}`}><SlotText text={c} cell={cell} /></td>)}</tr>
               ))}
             </tbody>
           </table>

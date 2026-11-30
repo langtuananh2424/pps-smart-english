@@ -1,5 +1,5 @@
 import type { Answer, QuestionProps } from '../types'
-import { field, fieldLabel } from './ui'
+import { answerResult, field, fieldLabel } from './ui'
 import { wordCount } from './FillText'
 
 const textOf = (v: Answer | undefined) => String(v?.text ?? '')
@@ -18,7 +18,7 @@ export function Dictation({ question, value, onChange, disabled }: QuestionProps
   return (
     <label className={`${fieldLabel} flex flex-col gap-1.5`}>
       Chép lại những gì bạn nghe được
-      <textarea value={text} rows={4} maxLength={1000} disabled={disabled} onChange={(e) => emit(onChange, e.target.value)} className={`${field} resize-y`} />
+      <textarea value={text} rows={4} maxLength={1000} disabled={disabled} onChange={(e) => emit(onChange, e.target.value)} className={`${field} resize-y ${text.trim() ? answerResult : ''}`} />
       <Limit max={question.payload?.maxWords} text={text} />
     </label>
   )
@@ -32,7 +32,7 @@ export function Sentence({ question, value, onChange, disabled }: QuestionProps)
     <div className="flex flex-col gap-1.5">
       <p className="flex flex-wrap items-center gap-2 text-base font-semibold leading-8 text-ink">
         {before}
-        <input aria-label="Câu trả lời" value={text} maxLength={200} disabled={disabled} onChange={(e) => emit(onChange, e.target.value)} className="h-10 w-44 max-w-full rounded-sm border-[1.5px] border-line-input bg-input px-2 font-semibold outline-none focus:border-brand disabled:opacity-60" />
+        <input aria-label="Câu trả lời" value={text} maxLength={200} disabled={disabled} onChange={(e) => emit(onChange, e.target.value)} className={`h-10 w-44 max-w-full rounded-sm border-[1.5px] border-line-input bg-input px-2 font-semibold outline-none focus:border-brand disabled:opacity-60 ${text.trim() ? answerResult : ''}`} />
         {after}
       </p>
       <Limit max={maxWords} text={text} />

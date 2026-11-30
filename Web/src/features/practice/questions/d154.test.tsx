@@ -70,18 +70,18 @@ describe('D-154 kiểu IELTS', () => {
     expect(a.at(-1)).toEqual({ value: 'YES' })
   })
 
-  test('MATCH_HEADINGS: danh sách ở đầu nhóm, mỗi câu một dropdown trả {option}', async () => {
+  test('MATCH_HEADINGS: danh sách ở đầu nhóm, mỗi câu chọn nút trả {option}', async () => {
     const layout: GroupLayout = { kind: 'OPTIONS', title: 'List of headings', options: [{ id: 'i', text: 'Origins' }, { id: 'ii', text: 'Decline' }] }
     render(<LayoutHead layout={layout} />)
     expect(screen.getByRole('heading', { name: 'List of headings' })).toBeInTheDocument()
     const out = mount(q(1, 'IELTS_MATCH_HEADINGS', { paragraph: 'B' }), layout)
-    await userEvent.selectOptions(screen.getByLabelText('Chọn đáp án'), 'ii')
+    await userEvent.click(screen.getByRole('radio', { name: 'ii. Decline' }))
     expect(out.at(-1)).toEqual({ option: 'ii' })
-    await userEvent.selectOptions(screen.getByLabelText('Chọn đáp án'), '')
+    await userEvent.click(screen.getByRole('radio', { name: 'ii. Decline' }))
     expect(out.at(-1)).toBeUndefined()
   })
 
-  test('MATCH_INFO/FEATURES/ENDINGS/MATCHING/MAP dùng dropdown {option}', async () => {
+  test('MATCH_INFO/FEATURES/ENDINGS/MATCHING/MAP dùng nút chọn {option}', async () => {
     for (const [type, layout] of [
       ['IELTS_MATCH_INFO', { kind: 'OPTIONS', options: [{ id: 'A', text: 'x' }] }],
       ['IELTS_MATCH_FEATURES', { kind: 'OPTIONS', options: [{ id: 'A', text: 'x' }] }],
@@ -90,7 +90,7 @@ describe('D-154 kiểu IELTS', () => {
       ['IELTS_MAP', { kind: 'MAP', options: [{ id: 'A', x: 1, y: 2 }] }],
     ] as [string, GroupLayout][]) {
       const out = mount(q(1, type, {}), layout)
-      await userEvent.selectOptions(screen.getByLabelText('Chọn đáp án'), 'A')
+      await userEvent.click(screen.getByRole('radio', { name: /^A/ }))
       expect(out.at(-1)).toEqual({ option: 'A' })
       expect(isAnswered(type, { option: 'A' })).toBe(true)
       document.body.innerHTML = ''
@@ -144,7 +144,7 @@ describe('D-154 kiểu IELTS', () => {
     const layout: GroupLayout = { kind: 'TEXT_BANK', html: '<p>A {w1} day</p>', words: [{ id: 'w-sun', text: 'sunny' }, { id: 'w-rain', text: 'rainy' }] }
     const get = mountLayout(layout, [q(1, 'IELTS_SUMMARY_BANK', { slot: 'w1' })])
     expect(screen.getByRole('list', { name: 'Hộp từ' })).toBeInTheDocument()
-    await userEvent.selectOptions(screen.getByLabelText('Câu 1'), 'w-rain')
+    await userEvent.click(screen.getByRole('button', { name: 'rainy' }))
     expect(get()[1]).toEqual({ word: 'w-rain' })
     expect(isAnswered('IELTS_SUMMARY_BANK', { word: 'w-rain' })).toBe(true)
   })

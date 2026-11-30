@@ -73,7 +73,7 @@ export function TodayTasks() {
       ) : today.isPending ? (
         <Skeleton className="h-[126px] w-full" />
       ) : (
-        <ul className="flex flex-col gap-[14px]">
+        <ul data-home-entrance={today.isSuccess ? 0 : undefined} className="flex flex-col gap-[14px]">
           {tasks.map((t, i) => (
             <TaskCard key={`${t.kind}-${i}`} task={t} first={i === firstOpen} />
           ))}

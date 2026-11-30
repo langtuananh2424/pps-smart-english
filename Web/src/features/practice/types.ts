@@ -122,5 +122,6 @@ export interface QuestionProps {
   value: Answer | undefined
   onChange: (v: Answer | undefined) => void
   disabled?: boolean
+  checkState?: CheckState
   layout?: GroupLayout | null // bố cục của nhóm chứa câu (danh sách lựa chọn, hộp từ)
 }

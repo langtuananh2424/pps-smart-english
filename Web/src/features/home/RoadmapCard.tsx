@@ -59,7 +59,11 @@ export function RoadmapCard() {
   else if (!level) body = <Skeleton className="h-48 w-full" />
   else
     body = (
-      <ol aria-label={`Các chủ đề của ${level.title}`} className="relative flex flex-col gap-4 lg:gap-[14px]">
+      <ol
+        aria-label={`Các chủ đề của ${level.title}`}
+        data-home-entrance={courses.isSuccess && roadmap.isSuccess ? 1 : undefined}
+        className="relative flex flex-col gap-4 lg:gap-[14px]"
+      >
         <span aria-hidden="true" className="absolute inset-y-9 left-1/2 hidden border-l border-dashed border-brand-strong/40 lg:block" />
         {level.topics.map((t, i) => (
           <TopicItem key={t.id} topic={t} index={i} />

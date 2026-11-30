@@ -6,7 +6,7 @@ import java.time.Instant;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Cổng công khai để lms và exercise hỏi quyền học theo Level mà không biết bảng enrollment. */
+/** Cổng công khai để lms và exercise hỏi quyền học mà không biết bảng enrollment. */
 @Service
 public class EnrollmentAccess {
 
@@ -22,5 +22,10 @@ public class EnrollmentAccess {
     @Transactional(readOnly = true)
     public boolean hasAccess(Long userId, Long levelId) {
         return userId != null && levelId != null && enrollments.existsActive(userId, levelId, Instant.now(clock));
+    }
+
+    @Transactional(readOnly = true)
+    public boolean hasCourseAccess(Long userId, long courseId) {
+        return userId != null && enrollments.existsActiveForCourse(userId, courseId, Instant.now(clock));
     }
 }

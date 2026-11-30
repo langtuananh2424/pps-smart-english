@@ -7,7 +7,7 @@ export default defineConfig({
   envDir: '..', // dùng .env gốc repo; Vite chỉ lộ biến VITE_*
   server: {
     port: 5173,
-    proxy: { '/api': 'http://localhost:8080' },
+    proxy: { '/api': process.env.VITE_API_TARGET ?? 'http://localhost:8080' },
   },
   test: {
     globals: true,

@@ -58,31 +58,62 @@ describe('5 kiểu chấm mới', () => {
   test('WORD_BANK khóa từ đã dùng khi không cho trùng', async () => {
     const payload = { text: 'A {1}. B {2}.', blanks: ['1', '2'], words: ['because', 'however'], allowReuse: false }
     const out = mount(q('WORD_BANK', payload))
-    await userEvent.selectOptions(screen.getByLabelText(/1\. A/), 'because')
+    await userEvent.click(screen.getByRole('button', { name: 'because' }))
     expect(out.at(-1)).toEqual({ blanks: { 1: 'because' } })
-    const second = screen.getByLabelText(/2\. B/)
-    expect(second.querySelector('option[value="because"]')).toBeDisabled()
-    expect(second.querySelector('option[value="however"]')).toBeEnabled()
-    await userEvent.selectOptions(screen.getByLabelText(/1\. A/), '')
+    expect(screen.getByRole('button', { name: 'because' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'however' })).toBeEnabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Bỏ từ because ở chỗ trống 1' }))
     expect(out.at(-1)).toBeUndefined()
+    expect(screen.getByRole('button', { name: 'because' })).toBeEnabled()
   })
 
   test('WORD_BANK allowReuse cho trùng từ', async () => {
-    mount(q('WORD_BANK', { text: 'A {1}. B {2}.', blanks: ['1', '2'], words: ['so'], allowReuse: true }))
-    await userEvent.selectOptions(screen.getByLabelText(/1\. A/), 'so')
-    expect(screen.getByLabelText(/2\. B/).querySelector('option[value="so"]')).toBeEnabled()
+    const out = mount(q('WORD_BANK', { text: 'A {1}. B {2}.', blanks: ['1', '2'], words: ['so'], allowReuse: true }))
+    await userEvent.click(screen.getByRole('button', { name: 'so' }))
+    expect(screen.getByRole('button', { name: 'so' })).toBeEnabled()
+    await userEvent.click(screen.getByRole('button', { name: 'so' }))
+    expect(out.at(-1)).toEqual({ blanks: { 1: 'so', 2: 'so' } })
     expect(isAnswered('WORD_BANK', { blanks: { 1: '' } })).toBe(false)
   })
 
   test('MATCH_OPTIONS chọn và bỏ chọn', async () => {
     const payload = { items: [{ id: 'i1', text: 'Para 1' }], options: [{ id: 'o1', text: 'More jobs' }, { id: 'o2', text: 'Less rain' }] }
     const out = mount(q('MATCH_OPTIONS', payload))
-    await userEvent.selectOptions(screen.getByLabelText(/1\. Para 1/), 'o2')
+    await userEvent.click(screen.getByRole('radio', { name: 'B. Less rain' }))
     expect(out.at(-1)).toEqual({ matches: { i1: 'o2' } })
     expect(screen.getByRole('list', { name: 'Ngân hàng đáp án' })).toHaveTextContent('More jobs')
-    await userEvent.selectOptions(screen.getByLabelText(/1\. Para 1/), '')
+    await userEvent.click(screen.getByRole('radio', { name: 'B. Less rain' }))
     expect(out.at(-1)).toBeUndefined()
     expect(isAnswered('MATCH_OPTIONS', { matches: { i1: 'o1' } })).toBe(true)
+  })
+
+  test('MATCH_OPTIONS làm xám đáp án đã chọn ở câu khác và chuyển như công tắc', async () => {
+    const payload = {
+      items: [
+        { id: 'i1', text: 'Desc 1' },
+        { id: 'i2', text: 'Desc 2' },
+        { id: 'i3', text: 'Desc 3' },
+      ],
+      options: [
+        { id: 'o1', text: 'station' },
+        { id: 'o2', text: 'fare' },
+      ],
+    }
+    const out = mount(q('MATCH_OPTIONS', payload))
+    const radiosB = screen.getAllByRole('radio', { name: 'B. fare' })
+    await userEvent.click(radiosB[0])
+    expect(out.at(-1)).toEqual({ matches: { i1: 'o2' } })
+    expect(radiosB[0]).toHaveAttribute('aria-checked', 'true')
+    expect(radiosB[1]).toHaveClass('bg-muted', 'text-ink-muted')
+    expect(radiosB[2]).toHaveClass('bg-muted', 'text-ink-muted')
+    expect(radiosB[2]).toBeEnabled()
+
+    await userEvent.click(radiosB[2])
+    expect(out.at(-1)).toEqual({ matches: { i3: 'o2' } })
+    expect(radiosB[0]).toHaveAttribute('aria-checked', 'false')
+    expect(radiosB[0]).toHaveClass('bg-muted', 'text-ink-muted')
+    expect(radiosB[2]).toHaveAttribute('aria-checked', 'true')
+    expect(radiosB[2]).toHaveClass('border-brand', 'bg-subtle')
   })
 
   test('disabled khóa tương tác', () => {

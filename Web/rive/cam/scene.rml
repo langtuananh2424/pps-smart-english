@@ -1,0 +1,162 @@
+<Rive version="1" kind="fragment">
+    <ImageAsset file="../../src/assets/cam-chao.png" name="camChao" id="0:200"/>
+    <ImageAsset file="../../src/assets/checkout/cam-nhay-mung.png" name="camNhayMung" id="0:201"/>
+    <ImageAsset file="../../src/assets/profile/cam-huy-hieu.png" name="camHuyHieu" id="0:202"/>
+    <ImageAsset file="../../src/assets/home/cam-he-dau.png" name="camHeDau" id="0:203"/>
+
+    <Artboard defaultStateMachineId="0:7" width="500" height="500" name="Cam" id="0:2">
+        <StateMachine name="CamState" id="0:7">
+            <StateMachineNumber name="mood" value="0" id="0:80"/>
+            <StateMachineLayer name="Layer 1" id="0:8">
+                <AnyState x="200" y="-120" id="0:9">
+                    <StateTransition stateToId="0:12" duration="120">
+                        <TransitionNumberCondition inputId="0:80" opValue="equal" value="0"/>
+                    </StateTransition>
+                    <StateTransition stateToId="0:13" duration="120">
+                        <TransitionNumberCondition inputId="0:80" opValue="equal" value="1"/>
+                    </StateTransition>
+                    <StateTransition stateToId="0:14" duration="120">
+                        <TransitionNumberCondition inputId="0:80" opValue="equal" value="2"/>
+                    </StateTransition>
+                    <StateTransition stateToId="0:15" duration="120">
+                        <TransitionNumberCondition inputId="0:80" opValue="equal" value="3"/>
+                    </StateTransition>
+                </AnyState>
+                <ExitState x="600" y="-120"/>
+                <EntryState>
+                    <StateTransition stateToId="0:12"/>
+                </EntryState>
+                <AnimationState x="160" y="0" animationId="0:100" id="0:12"/>
+                <AnimationState x="320" y="0" animationId="0:101" id="0:13"/>
+                <AnimationState x="480" y="0" animationId="0:102" id="0:14"/>
+                <AnimationState x="640" y="0" animationId="0:103" id="0:15"/>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <Node x="250" y="242" name="CamRoot" id="0:10">
+            <Image assetId="0:200" x="0" y="0" scaleX="1.16" scaleY="1.16" opacity="1" name="ImgIdle" id="0:30"/>
+            <Image assetId="0:201" x="0" y="0" scaleX="1.16" scaleY="1.16" opacity="0" name="ImgHappy" id="0:31"/>
+            <Image assetId="0:202" x="0" y="0" scaleX="1.16" scaleY="1.16" opacity="0" name="ImgCelebrate" id="0:32"/>
+            <Image assetId="0:203" x="0" y="0" scaleX="1.16" scaleY="1.16" opacity="0" name="ImgOops" id="0:33"/>
+        </Node>
+
+        <!-- 0: Idle (thở nhẹ + nghiêng nhẹ) -->
+        <LinearAnimation loopValue="loop" duration="180" name="Idle" id="0:100">
+            <KeyedObject objectId="0:10">
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.03" interpolationType="cubic" frame="90"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="1" interpolationType="linear" frame="180"/>
+                </KeyedProperty>
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="-0.025" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.025" interpolationType="cubic" frame="90"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.025" interpolationType="linear" frame="180"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:30">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="1" interpolationType="hold" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:31">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0" interpolationType="hold" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:32">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0" interpolationType="hold" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:33">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0" interpolationType="hold" frame="0"/></KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- 1: Happy (nhảy mừng + squash & stretch) -->
+        <LinearAnimation loopValue="loop" duration="48" name="Happy" id="0:101">
+            <KeyedObject objectId="0:10">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="246" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="222" interpolationType="cubic" frame="24"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="246" interpolationType="linear" frame="48"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="1.04" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.97" interpolationType="cubic" frame="24"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.04" interpolationType="linear" frame="48"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="0.96" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.04" interpolationType="cubic" frame="24"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.96" interpolationType="linear" frame="48"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:30">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0" interpolationType="hold" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:31">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="1" interpolationType="hold" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:32">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0" interpolationType="hold" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:33">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0" interpolationType="hold" frame="0"/></KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- 2: Celebrate (bật cao + lắc vui) -->
+        <LinearAnimation loopValue="loop" duration="40" name="Celebrate" id="0:102">
+            <KeyedObject objectId="0:10">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="246" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="212" interpolationType="cubic" frame="20"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="246" interpolationType="linear" frame="40"/>
+                </KeyedProperty>
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="-0.07" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.07" interpolationType="cubic" frame="20"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.07" interpolationType="linear" frame="40"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:30">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0" interpolationType="hold" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:31">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0" interpolationType="hold" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:32">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="1" interpolationType="hold" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:33">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0" interpolationType="hold" frame="0"/></KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- 3: Oops (lắc đầu nhẹ) -->
+        <LinearAnimation loopValue="loop" duration="48" name="Oops" id="0:103">
+            <KeyedObject objectId="0:10">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="250" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="238" interpolationType="cubic" frame="12"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="262" interpolationType="cubic" frame="24"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="244" interpolationType="cubic" frame="36"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="250" interpolationType="linear" frame="48"/>
+                </KeyedProperty>
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="-0.05" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.05" interpolationType="cubic" frame="24"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.05" interpolationType="linear" frame="48"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:30">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0" interpolationType="hold" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:31">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0" interpolationType="hold" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:32">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0" interpolationType="hold" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:33">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="1" interpolationType="hold" frame="0"/></KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+</Rive>
