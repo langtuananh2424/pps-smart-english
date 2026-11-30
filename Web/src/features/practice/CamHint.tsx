@@ -7,7 +7,7 @@ import type { Hint } from './types'
 export const CamNoticeContext = createContext<(msg: string | null) => void>(() => {})
 export const useCamNotice = () => useContext(CamNoticeContext)
 
-// Cam nổi góc dưới (Figma 10.01): phụ trách gợi ý, thông báo lỗi, giải thích kết quả và động viên.
+// Cam nổi góc dưới (Figma 10.01), mobile thu nhỏ, đặt ngay trên thanh dưới, kèm khoảng trống cuối trang; phụ trách gợi ý, thông báo lỗi, giải thích kết quả và động viên.
 export function CamHint({ hints, notice, openKey, closeKey, faqBankId, reveal, mood = 'idle', praise, showMascot = false }: {
   hints: Hint[]
   notice?: string | null
@@ -39,7 +39,10 @@ export function CamHint({ hints, notice, openKey, closeKey, faqBankId, reveal, m
   const hasContent = hints.length > 0 || !!notice || !!reveal || faqs.length > 0
   if (!hasContent && !praise && !showMascot) return null
   return (
-    <div className="fixed bottom-[124px] right-4 z-10 flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2 md:bottom-[88px] md:right-7">
+    <>
+    {/* Chừa chỗ để Cam nổi không đè đáp án cuối khi cuộn tới đáy (mobile) */}
+    <div aria-hidden="true" className="h-16 shrink-0 md:hidden" />
+    <div className="fixed bottom-[124px] right-3 z-10 flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2 md:bottom-[88px] md:right-7">
       {!open && praise && (
         <p role="status" className="rounded-full border border-success bg-success-bg px-3.5 py-1.5 text-sm font-black text-success-fg shadow-edge-card">
           {praise}
@@ -70,11 +73,11 @@ export function CamHint({ hints, notice, openKey, closeKey, faqBankId, reveal, m
         </section>
       )}
       <div className="flex items-center gap-2">
-        {!open && <span aria-hidden="true" className="flex h-11 items-center rounded-full border border-line bg-surface px-3 text-[15px] font-extrabold text-brand-strong md:hidden">Hỏi Cam</span>}
-        <button ref={trigger} type="button" aria-expanded={open} aria-label="Hỏi Cam" onClick={() => setOpen((v) => !v)} className="grid size-[72px] shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-surface p-0.5 shadow-edge-card md:size-[96px] md:p-1">
+        <button ref={trigger} type="button" aria-expanded={open} aria-label="Hỏi Cam" onClick={() => setOpen((v) => !v)} className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-surface p-0.5 shadow-edge-card md:size-[96px] md:p-1">
           <CamMascot mood={mood} />
         </button>
       </div>
     </div>
+    </>
   )
 }
