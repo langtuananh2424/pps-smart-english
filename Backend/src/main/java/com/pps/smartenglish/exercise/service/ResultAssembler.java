@@ -2,6 +2,7 @@ package com.pps.smartenglish.exercise.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.pps.smartenglish.ai.service.ReflexOutcomes;
 import com.pps.smartenglish.commerce.dto.ProductView;
 import com.pps.smartenglish.exercise.domain.AnswerGrading;
 import com.pps.smartenglish.exercise.domain.Question;
@@ -37,8 +38,11 @@ class ResultAssembler {
 
     private final QuestionBankRepository banks;
     private final VideoQuizService videoQuiz;
+    private final ReflexOutcomes reflexOutcomes;
 
-    ResultAssembler(GraderRegistry graders, ObjectMapper mapper, ResultShapers shapers, QuestionBankRepository banks, VideoQuizService videoQuiz) {
+    ResultAssembler(GraderRegistry graders, ObjectMapper mapper, ResultShapers shapers, QuestionBankRepository banks, VideoQuizService videoQuiz,
+                    ReflexOutcomes reflexOutcomes) {
+        this.reflexOutcomes = reflexOutcomes;
         this.videoQuiz = videoQuiz;
         this.banks = banks;
         this.shapers = shapers;
@@ -54,7 +58,8 @@ class ResultAssembler {
                 .collect(Collectors.toMap(StudentAnswer::getQuestionId, Function.identity()));
         Map<Long, JsonNode> gradingByAnswer = gradings.stream()
                 .collect(Collectors.toMap(AnswerGrading::getAnswerId, AnswerGrading::getResult, (a, b) -> a));
-        var results = set.questions().stream().map(q -> result(q, set, byQuestion.get(q.getId()), gradingByAnswer)).toList();
+        var reflex = reflexOutcomes(attempt.getId(), set); // D-177: Đạt/Chưa đạt từng câu Video phản xạ
+        var results = set.questions().stream().map(q -> result(q, set, byQuestion.get(q.getId()), gradingByAnswer, reflex.get(q.getId()))).toList();
         // D-145: một chỗ chung cho nộp bài và GET; đề đầu vào không có đạt/chưa, Nghe ép bị shaper bỏ trường này
         var bank = banks.findById(attempt.getBankId()).filter(b -> !b.isPlacement() && !b.isExtra()).orElse(null);
         Integer passPct = bank == null ? null : bank.getPassPct();
@@ -69,6 +74,11 @@ class ResultAssembler {
                     null, pendingJobs, shaped.aiQuotaRequired(), shaped.products(), null, shaped.forced(), null, shaped.passPct(), null);
         }
         return shaped;
+    }
+
+    private Map<Long, ReflexOutcomes.Outcome> reflexOutcomes(long attemptId, QuestionSet set) {
+        var ids = set.questions().stream().filter(q -> q.getType().isVideoReflex()).map(Question::getId).toList();
+        return ids.isEmpty() ? Map.of() : reflexOutcomes.byQuestion(attemptId, ids);
     }
 
     /**
@@ -97,7 +107,8 @@ class ResultAssembler {
         return score.multiply(BigDecimal.valueOf(100)).compareTo(BigDecimal.valueOf((long) passPct * maxScore)) >= 0;
     }
 
-    private QuestionResult result(Question q, QuestionSet set, StudentAnswer stored, Map<Long, JsonNode> gradingByAnswer) {
+    private QuestionResult result(Question q, QuestionSet set, StudentAnswer stored, Map<Long, JsonNode> gradingByAnswer,
+                                  ReflexOutcomes.Outcome reflex) {
         Boolean correct = stored == null ? null : stored.getCorrect();
         if (REWRITE_TYPES.contains(q.getType())) {
             // câu viết lại: đáp án mẫu chỉ có khi đã chấm xong (luật hoặc AI), kèm nhận xét
@@ -106,11 +117,11 @@ class ResultAssembler {
             String feedback = g == null ? null : g.path("feedback").asText(null);
             return new QuestionResult(q.getId(), correct, corrected == null ? null : mapper.createObjectNode().put("text", corrected),
                     q.getExplanation(), feedback, stored == null ? null : stored.getAiFailReason(),
-                    stored == null || stored.getAiFailReason() == null ? null : stored.isAiFailRefunded(), null);
+                    stored == null || stored.getAiFailReason() == null ? null : stored.isAiFailRefunded(), null, null);
         }
         boolean auto = graders.isAutoGraded(q.getType());
         return new QuestionResult(q.getId(), correct, auto ? graders.correctAnswer(q.getType(), set.inputOf(q)) : null,
                 q.getExplanation(), null, stored == null ? null : stored.getAiFailReason(),
-                stored == null || stored.getAiFailReason() == null ? null : stored.isAiFailRefunded(), set.choiceNotes(q));
+                stored == null || stored.getAiFailReason() == null ? null : stored.isAiFailRefunded(), set.choiceNotes(q), reflex);
     }
 }

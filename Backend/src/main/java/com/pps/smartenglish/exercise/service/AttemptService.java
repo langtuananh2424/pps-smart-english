@@ -93,9 +93,9 @@ public class AttemptService {
      * (BankGate mở riêng bộ này, FR-ASG-01) và các luật thi lại của bài thi thường. Mỗi bài giao chỉ nộp một lần.
      */
     @Transactional
-    public AttemptStarted startAssigned(Long bankId, long userId, long assignmentId, boolean forcedAssignment, String assignmentMode) {
+    public AttemptStarted startAssigned(Long bankId, long userId, long assignmentId, boolean forcedAssignment, String assignmentMode, boolean retry) {
         // D-143: bài giao Nghe ép (chốt lúc giao) làm lại không giới hạn; bài giao thường vẫn nộp một lần (FR-ASG-02)
-        if (attempts.existsByAssignmentIdAndUserIdAndSubmittedAtIsNotNull(assignmentId, userId) && !forcedAssignment) {
+        if (attempts.existsByAssignmentIdAndUserIdAndSubmittedAtIsNotNull(assignmentId, userId) && !forcedAssignment && !retry) { // D-177: retry = lượt nộp trước chưa đạt, còn hạn và còn lần làm lại (người gọi đã kiểm)
             throw new ApiException(HttpStatus.CONFLICT, "assignment_submitted", "Bạn đã nộp bài được giao này");
         }
         attempts.lockUser(userId); // cùng khóa với start: hai request đồng thời không tạo hai lượt mở

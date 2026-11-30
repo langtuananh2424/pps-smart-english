@@ -2,6 +2,7 @@ package com.pps.smartenglish.classroom.service;
 
 import com.pps.smartenglish.classroom.dto.ClassDtos.ClassDetail;
 import com.pps.smartenglish.classroom.dto.ClassDtos.ClassView;
+import com.pps.smartenglish.classroom.dto.ClassDtos.MyWaiting;
 import com.pps.smartenglish.classroom.repository.ClassRepository;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -16,26 +17,41 @@ public class ClassReadService {
     private final ClassAccess access;
     private final ClassStaffService staff;
     private final ClassMemberService members;
+    private final ClassProgressService progress;
 
     ClassReadService(ClassRepository classes, ClassService classService, ClassAccess access, ClassStaffService staff,
-                     ClassMemberService members) {
+                     ClassMemberService members, ClassProgressService progress) {
         this.classes = classes;
         this.classService = classService;
         this.access = access;
         this.staff = staff;
         this.members = members;
+        this.progress = progress;
     }
 
     /** Lớp người này đang phụ trách (giáo viên chính hoặc trợ giảng). */
     @Transactional(readOnly = true)
     public List<ClassView> teaching(long userId) {
-        return classService.views(classes.taughtBy(userId, classService.today()));
+        var rooms = classes.taughtBy(userId, classService.today());
+        var views = classService.views(rooms);
+        List<ClassView> out = new java.util.ArrayList<>();
+        for (int i = 0; i < rooms.size(); i++) {
+            var sum = progress.summary(rooms.get(i)); // chỉ lớp của chính giáo viên (taughtBy)
+            out.add(views.get(i).withProgress(sum.avgLessonPercent(), sum.laggingCount()));
+        }
+        return out;
     }
 
     /** Lớp học viên đang học hoặc đã hoàn thành. */
     @Transactional(readOnly = true)
     public List<ClassView> attending(long userId) {
         return classService.views(classes.attendedBy(userId));
+    }
+
+    /** B4: khóa có lớp đã mua mà chưa được xếp lớp. */
+    @Transactional(readOnly = true)
+    public List<MyWaiting> waiting(long userId) {
+        return members.waitingOf(userId);
     }
 
     /** Học viên của lớp thấy thông tin lớp và nhân sự, không thấy danh sách bạn học. */

@@ -60,11 +60,14 @@ public class AssignmentService {
     private final CmsWrites writes;
     private final AuditRecorder audit;
     private final ForcedRules forcedRules;
+    private final VideoAssignmentPass videoPass;
 
     AssignmentService(AssignmentRepository assignments, AssignmentTargetRepository targets, ClassAccess access, ClassService classes,
                       ClassMemberRepository members, QuestionBankRepository banks, QuestionRepository questions,
                       AiAssignmentSubmissions aiSubmissions, AttemptService attempts,
-                      NotificationService notifications, CmsWrites writes, AuditRecorder audit, ForcedRules forcedRules) {
+                      NotificationService notifications, CmsWrites writes, AuditRecorder audit, ForcedRules forcedRules,
+                      VideoAssignmentPass videoPass) {
+        this.videoPass = videoPass;
         this.forcedRules = forcedRules;
         this.assignments = assignments;
         this.targets = targets;
@@ -132,7 +135,8 @@ public class AssignmentService {
             forcedRules.createForAssignment(a.getId(), bankId, req.forcedListening() != null ? req.forcedListening()
                     : new com.pps.smartenglish.exercise.listening.ListeningDtos.RuleInput(null, null, null, null, null));
         }
-        (chosen.isEmpty() ? active : chosen).forEach(u -> notifications.assignmentNew(u, classId, a.getId()));
+        var receivers = chosen.isEmpty() ? active : chosen;
+        AfterCommit.run(() -> receivers.forEach(u -> notifications.assignmentNew(u, classId, a.getId())));
         var view = views(List.of(a), 0).get(0);
         audit.record("ASSIGNMENT_CREATE", "CLASS", classId, null, view);
         return view;
@@ -205,7 +209,7 @@ public class AssignmentService {
         if (relation == ClassAccess.Relation.STUDENT) {
             return views(assignments.forStudentInClass(classId, callerId, PageRequest.of(0, LIST_LIMIT)), callerId);
         }
-        return views(assignments.findByClassIdOrderByIdDesc(classId, PageRequest.of(0, LIST_LIMIT)), 0);
+        return views(assignments.findByClassIdOrderByIdDesc(classId, PageRequest.of(0, LIST_LIMIT)), 0, true);
     }
 
     /** Mọi bài chưa nộp còn hiệu lực + tối đa MINE_SUBMITTED_LIMIT bài đã nộp gần nhất theo hạn; hạn gần nhất trước. */
@@ -247,7 +251,9 @@ public class AssignmentService {
         if (a.isAiQuestion()) {
             throw new ApiException(HttpStatus.CONFLICT, "assignment_not_attemptable", "Bài Viết/Nói làm ở màn Viết/Nói, gửi kèm assignmentId");
         }
-        return attempts.startAssigned(a.getBankId(), userId, assignmentId, a.isForcedListening(), a.getMode());
+        // D-177: bộ có Video, lượt nộp chưa đạt thì làm lại được trong hạn, tối đa app.assignment.video-retry-max lần làm lại
+        boolean retry = videoPass.tracked(a) && videoPass.of(a, userId).map(p -> p.notPassed() && videoPass.retriesLeft(p, a, classes.now()) > 0).orElse(false);
+        return attempts.startAssigned(a.getBankId(), userId, assignmentId, a.isForcedListening(), a.getMode(), retry);
     }
 
     Assignment require(long classId, long assignmentId) {
@@ -260,6 +266,11 @@ public class AssignmentService {
 
     /** viewerId > 0: điền trạng thái của học viên đó. */
     private List<AssignmentView> views(List<Assignment> rows, long viewerId) {
+        return views(rows, viewerId, false);
+    }
+
+    /** withCounts: nhân sự xem, điền recipients và submitted bằng một truy vấn gộp. */
+    private List<AssignmentView> views(List<Assignment> rows, long viewerId, boolean withCounts) {
         if (rows.isEmpty()) {
             return List.of();
         }
@@ -272,20 +283,48 @@ public class AssignmentService {
         });
         Set<Long> withTargets = new HashSet<>();
         targets.findByAssignmentIdIn(ids).forEach(t -> withTargets.add(t.getAssignmentId()));
+        Map<Long, Object[]> counts = new HashMap<>();
+        if (withCounts) {
+            assignments.recipientCounts(ids).forEach(r -> counts.put(((Number) r[0]).longValue(), r));
+        }
         Instant now = classes.now();
+        Map<Long, Mine> mine = viewerId > 0 ? myStatuses(rows, viewerId, now) : Map.of();
+        // D-177: bộ có Video, "đã nộp" của nhân sự chỉ đếm người đã xong; người chưa đạt đếm riêng
+        Map<Long, Integer> notPassed = withCounts ? videoPass.notPassedCounts(videoPass.tracked(rows).stream().map(Assignment::getId).toList()) : Map.of();
         return rows.stream().map(a -> new AssignmentView(a.getId(), a.getClassId(), a.getBankId(), titles.get(a.getBankId()), a.getQuestionId(),
-                a.getQuestionType(), a.getDueAt(), a.getStatus(), !withTargets.contains(a.getId()), viewerId > 0 ? myStatus(a, viewerId, now) : null,
-                a.isAiQuestion() ? null : (a.getMode() != null ? a.getMode() : bankModes.get(a.getBankId())))).toList();
+                a.getQuestionType(), a.getDueAt(), a.getStatus(), !withTargets.contains(a.getId()), mine.containsKey(a.getId()) ? mine.get(a.getId()).status() : null,
+                a.isAiQuestion() ? null : (a.getMode() != null ? a.getMode() : bankModes.get(a.getBankId())),
+                withCounts ? count(counts.get(a.getId()), 1) : null,
+                withCounts ? Math.max(0, count(counts.get(a.getId()), 2) - notPassed.getOrDefault(a.getId(), 0)) : null,
+                withCounts ? notPassed.getOrDefault(a.getId(), 0) : null, mine.containsKey(a.getId()) ? mine.get(a.getId()).retriesLeft() : null)).toList();
     }
 
-    private String myStatus(Assignment a, long userId, Instant now) {
-        Instant submittedAt;
-        if (a.isAiQuestion()) {
-            submittedAt = aiSubmissions.latestOf(a, userId).map(AssignmentSubmission::submittedAt).orElse(null);
-        } else {
-            var row = assignments.latestSubmitted(a.getId(), userId);
-            submittedAt = row.isEmpty() ? null : SqlTimes.instant(row.get(0)[1]);
+    private static int count(Object[] row, int col) {
+        return row == null ? 0 : ((Number) row[col]).intValue();
+    }
+
+    private record Mine(String status, Integer retriesLeft) {}
+
+    /**
+     * Trạng thái của học viên cho từng bài. Bài của bộ có Video từ nối hoặc Video phản xạ (D-177) lấy lượt đạt (hoặc lượt mới nhất):
+     * đã nộp mà chưa đạt là NOT_PASSED (LATE_NOT_PASSED nếu nộp sau hạn), kèm số lần làm lại còn lại; một truy vấn gộp cho các bài đó.
+     */
+    private Map<Long, Mine> myStatuses(List<Assignment> rows, long userId, Instant now) {
+        Map<Long, VideoAssignmentPass.Pick> picks = videoPass.byAssignment(videoPass.tracked(rows), userId);
+        Map<Long, Mine> out = new HashMap<>();
+        for (Assignment a : rows) {
+            var pick = picks.get(a.getId());
+            Instant submittedAt;
+            if (pick != null) {
+                submittedAt = pick.submittedAt();
+            } else if (a.isAiQuestion()) {
+                submittedAt = aiSubmissions.latestOf(a, userId).map(AssignmentSubmission::submittedAt).orElse(null);
+            } else {
+                submittedAt = assignments.latestSubmitted(a.getId(), userId).stream().findFirst().map(r -> SqlTimes.instant(r[1])).orElse(null);
+            }
+            out.put(a.getId(), new Mine(AssignmentProgressService.status(a.getDueAt(), submittedAt, now, pick != null && pick.notPassed()),
+                    pick == null ? null : videoPass.retriesLeft(pick, a, now)));
         }
-        return AssignmentProgressService.status(a.getDueAt(), submittedAt, now);
+        return out;
     }
 }

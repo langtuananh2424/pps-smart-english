@@ -52,7 +52,7 @@ class SpeakingQuestionProvider implements SpeakingQuestionSource {
         p.path("cueCard").forEach(c -> cue.add(c.asText()));
         return new SpeakingQuestion(q.getId(), part, p.path("prompt").asText(), cue, max,
                 banks.findCourseTitle(q.getBankId()).orElse(""), banks.findCourseId(q.getBankId()).orElse(null),
-                video ? reflex.maxRecordings() : 0, q.getType() == QuestionType.VIDEO_SHORT);
+                video ? reflex.maxRecordings() : 0, q.getType() == QuestionType.VIDEO_SHORT, video ? q.getType().name() : null);
     }
 
     @Override

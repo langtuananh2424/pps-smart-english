@@ -139,14 +139,14 @@ class LearningStatsApiTest extends AiTestSupport {
         answer(att, w.q()[0], true);
         long ai = answer(att, wq, null);
         answer(att, w.q()[1], null); // chờ chấm, chưa có điểm AI
-        jdbc.update("insert into student_answer_grading (answer_id, grader, score) values (?, 'AI', 6)", ai);
+        jdbc.update("update student_answers set credit = 0.6 where id = ?", ai);
 
         var p = get("/api/me/learning-profile", u, 200);
         var writing = metric(p.get("byType"), "WRITING");
         assertEquals(0, writing.get("answered").asInt());
         assertTrue(writing.get("accuracy").isNull());
         assertEquals(1, writing.get("aiGraded").asInt());
-        assertEquals(6.0, writing.get("aiAverageScore").asDouble());
+        assertEquals(60.0, writing.get("aiAverageScore").asDouble()); // D-167: % 0..100
         assertEquals(1, p.get("answered").asInt()); // chỉ q1 vào tỉ lệ
         assertEquals(100, p.get("accuracy").asInt());
         assertEquals(1, metric(p.get("byType"), "CONNECTIVE_MCQ").get("ungraded").asInt());
@@ -217,9 +217,9 @@ class LearningStatsApiTest extends AiTestSupport {
 
     private long classWithTeacher(long course, Account teacher) {
         long cls = insert("classes", Map.of("course_id", course, "name", "Lớp " + UUID.randomUUID().toString().substring(0, 4),
-                "starts_on", LocalDate.now().minusDays(10), "ends_on", LocalDate.now().plusDays(60), "mode", "ONLINE", "capacity", 20));
+                "starts_on", LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).minusDays(10), "ends_on", LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).plusDays(60), "mode", "ONLINE", "capacity", 20));
         jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'TEACHER', ?)", cls, teacher.id(),
-                LocalDate.now().minusDays(10));
+                LocalDate.now(com.pps.smartenglish.classroom.service.ClassService.VN).minusDays(10));
         return cls;
     }
 

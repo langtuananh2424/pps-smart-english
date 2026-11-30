@@ -57,10 +57,21 @@ public class ClassSession extends Auditable {
     @Column(name = "created_by", nullable = false, updatable = false)
     private Long createdBy;
 
+    private String note;
+
+    /** D-180: giờ, link hoặc hình thức đã đổi sau khi tạo; prev_* giữ giờ ngay trước lần đổi giờ gần nhất. */
+    private boolean changed;
+
+    @Column(name = "prev_starts_at")
+    private Instant prevStartsAt;
+
+    @Column(name = "prev_ends_at")
+    private Instant prevEndsAt;
+
     protected ClassSession() {}
 
     public ClassSession(Long classId, String kind, Long studentId, String mode, Instant startsAt, Instant endsAt,
-                        String meetingUrl, Long taughtBy, Long createdBy) {
+                        String meetingUrl, Long taughtBy, Long createdBy, String note) {
         this.classId = classId;
         this.kind = kind;
         this.studentId = studentId;
@@ -70,6 +81,7 @@ public class ClassSession extends Auditable {
         this.meetingUrl = meetingUrl;
         this.taughtBy = taughtBy;
         this.createdBy = createdBy;
+        this.note = note;
     }
 
     public Long getId() { return id; }
@@ -82,14 +94,25 @@ public class ClassSession extends Auditable {
     public String getMeetingUrl() { return meetingUrl; }
     public Long getTaughtBy() { return taughtBy; }
     public String getStatus() { return status; }
+    public String getNote() { return note; }
+    public boolean isChanged() { return changed; }
+    public Instant getPrevStartsAt() { return prevStartsAt; }
+    public Instant getPrevEndsAt() { return prevEndsAt; }
     public boolean isTutoring() { return TUTORING.equals(kind); }
     public boolean isCancelled() { return CANCELLED.equals(status); }
 
-    /** Đổi giờ, hình thức, link; đổi giờ thì buổi được nhắc lại. */
-    public void change(Instant startsAt, Instant endsAt, String mode, String meetingUrl) {
-        if (!this.startsAt.equals(startsAt) || !this.endsAt.equals(endsAt)) {
+    /** Đổi giờ, hình thức, link, ghi chú; đổi giờ thì buổi được nhắc lại và giữ giờ cũ. Ghi chú không làm buổi thành "đã đổi". */
+    public void change(Instant startsAt, Instant endsAt, String mode, String meetingUrl, String note) {
+        boolean timeChanged = !this.startsAt.equals(startsAt) || !this.endsAt.equals(endsAt);
+        if (timeChanged) {
             this.remindedAt = null;
+            this.prevStartsAt = this.startsAt;
+            this.prevEndsAt = this.endsAt;
         }
+        if (timeChanged || !this.mode.equals(mode) || !java.util.Objects.equals(this.meetingUrl, meetingUrl)) {
+            this.changed = true;
+        }
+        this.note = note;
         this.startsAt = startsAt;
         this.endsAt = endsAt;
         this.mode = mode;

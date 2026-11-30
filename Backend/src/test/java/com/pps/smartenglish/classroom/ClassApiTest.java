@@ -1,5 +1,6 @@
 package com.pps.smartenglish.classroom;
 
+import com.pps.smartenglish.classroom.service.ClassService;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
@@ -56,8 +57,8 @@ class ClassApiTest extends ApiTestBase {
         var m = new LinkedHashMap<String, Object>();
         m.put("courseId", courseId);
         m.put("name", "Lớp " + UUID.randomUUID().toString().substring(0, 4));
-        m.put("startsOn", LocalDate.now().toString());
-        m.put("endsOn", LocalDate.now().plusMonths(3).toString());
+        m.put("startsOn", LocalDate.now(ClassService.VN).toString());
+        m.put("endsOn", LocalDate.now(ClassService.VN).plusMonths(3).toString());
         m.put("mode", "ONLINE");
         m.put("capacity", capacity);
         return m;
@@ -84,7 +85,7 @@ class ClassApiTest extends ApiTestBase {
 
         long cls = course("CLASS_BASED");
         var bad = classBody(cls, 10);
-        bad.put("endsOn", LocalDate.now().minusDays(1).toString());
+        bad.put("endsOn", LocalDate.now(ClassService.VN).minusDays(1).toString());
         call(HttpMethod.POST, "/api/admin/classes", mgr.accessToken(), bad)
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.details.endsOn").exists());
         call(HttpMethod.POST, "/api/admin/classes", mgr.accessToken(), classBody(cls, 0))
@@ -119,7 +120,7 @@ class ClassApiTest extends ApiTestBase {
         call(HttpMethod.POST, "/api/admin/classes/" + classB + "/members", mgr.accessToken(), Map.of("userId", noBuy.id()))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("not_enrolled"));
         var expired = register(newEmail(), PASSWORD);
-        enroll(expired, course, "ACTIVE", "TIMESTAMPADD(DAY, -1, CURRENT_TIMESTAMP)");
+        enroll(expired, course, "ACTIVE", "CURRENT_TIMESTAMP + INTERVAL '-1' DAY");
         call(HttpMethod.POST, "/api/admin/classes/" + classB + "/members", mgr.accessToken(), Map.of("userId", expired.id()))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("not_enrolled"));
         call(HttpMethod.POST, "/api/admin/classes/" + classB + "/close", mgr.accessToken(), null).andExpect(status().isOk());
@@ -232,7 +233,7 @@ class ClassApiTest extends ApiTestBase {
         var s = enrolledStudent(course);
         call(HttpMethod.POST, "/api/admin/classes/" + a + "/members", mgr.accessToken(), Map.of("userId", s.id())).andExpect(status().isCreated());
         call(HttpMethod.PATCH, "/api/admin/classes/" + a, mgr.accessToken(), Map.of("capacity", 1)).andExpect(status().isOk());
-        call(HttpMethod.PATCH, "/api/admin/classes/" + a, mgr.accessToken(), Map.of("startsOn", LocalDate.now().plusYears(1).toString()))
+        call(HttpMethod.PATCH, "/api/admin/classes/" + a, mgr.accessToken(), Map.of("startsOn", LocalDate.now(ClassService.VN).plusYears(1).toString()))
                 .andExpect(status().isBadRequest());
 
         call(HttpMethod.POST, "/api/admin/classes/" + a + "/close", mgr.accessToken(), null)

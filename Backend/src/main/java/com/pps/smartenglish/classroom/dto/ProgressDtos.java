@@ -22,7 +22,7 @@ public final class ProgressDtos {
             @NotNull(message = "Bắt buộc") @Min(value = 1, message = "Tối thiểu 1") @Max(value = 1000, message = "Quá lớn") Integer unitsBehind,
             @NotNull(message = "Bắt buộc") @Min(value = 0, message = "Từ 0") @Max(value = 100, message = "Tối đa 100") Integer minAvgPercent) {}
 
-    public record AssignmentCounts(int submitted, int late, int overdue, int pending) {}
+    public record AssignmentCounts(int submitted, int late, int overdue, int pending, int notPassed) {}
 
     /** rate: tỷ lệ chuyên cần (%) = (có mặt + đi muộn) / (có mặt + đi muộn + vắng), vắng có phép không tính; null khi chưa có buổi nào. */
     public record Attendance(int present, int late, int absent, int excused, Integer ratePercent) {}
@@ -42,10 +42,13 @@ public final class ProgressDtos {
             @NotNull(message = "Unit là bắt buộc") Long topicId,
             @Size(max = 200, message = "Tối đa 200 học viên") List<Long> studentIds) {}
 
-    public record UnlockView(Long id, Long classId, Long topicId, Long userId, Long grantedBy, Instant grantedAt, Instant revokedAt) {}
+    public record UnlockView(Long id, Long classId, Long topicId, Long userId, Long grantedBy, String grantedByName, Instant grantedAt, Instant revokedAt) {}
 
-    public record TeacherRow(Long userId, String displayName, int groupSessions, BigDecimal groupHours, int tutoringSessions,
+    public record TeacherRow(Long userId, String displayName, String role, int groupSessions, BigDecimal groupHours, int tutoringSessions,
                              BigDecimal tutoringHours, int totalSessions, BigDecimal totalHours) {}
+
+    /** Lớp để chọn ở bộ lọc báo cáo. */
+    public record ReportClass(Long id, String name, String courseTitle, String status) {}
 
     public record EditedSession(Long sessionId, Long classId, String className, Long teacherId, String teacherName, Instant startsAt,
                                 int edits, Instant lastEditedAt) {}

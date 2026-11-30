@@ -59,6 +59,9 @@ public class AttemptAiScores {
             }
         }
         for (var s : speaking.findByAttemptIdOrderByIdAsc(attemptId)) {
+            if (SpeakingSubmission.ABANDONED.contains(s.getStatus()) && out.containsKey(s.getQuestionId())) {
+                continue; // D-177: lần ghi bỏ dở không đè bản đã nộp chấm trước đó
+            }
             out.put(s.getQuestionId(), speakingLinked(s));
         }
         return out;
@@ -112,7 +115,8 @@ public class AttemptAiScores {
     }
 
     private boolean latestSpeaking(SpeakingSubmission s) {
-        return speaking.findFirstByAttemptIdAndQuestionIdOrderByIdDesc(s.getAttemptId(), s.getQuestionId())
+        return speaking.findFirstByAttemptIdAndQuestionIdAndStatusNotInOrderByIdDesc(s.getAttemptId(), s.getQuestionId(), SpeakingSubmission.ABANDONED)
+                .or(() -> speaking.findFirstByAttemptIdAndQuestionIdOrderByIdDesc(s.getAttemptId(), s.getQuestionId()))
                 .map(l -> l.getId().equals(s.getId())).orElse(false);
     }
 

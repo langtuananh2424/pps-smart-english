@@ -3,21 +3,26 @@ package com.pps.smartenglish.classroom.controller;
 import com.pps.smartenglish.classroom.dto.ClassDtos.AssignMember;
 import com.pps.smartenglish.classroom.dto.ClassDtos.AssignStaff;
 import com.pps.smartenglish.classroom.dto.ClassDtos.ClassView;
+import com.pps.smartenglish.classroom.dto.ClassDtos.CourseOption;
 import com.pps.smartenglish.classroom.dto.ClassDtos.CreateClass;
 import com.pps.smartenglish.classroom.dto.ClassDtos.HistoryRow;
 import com.pps.smartenglish.classroom.dto.ClassDtos.MemberView;
 import com.pps.smartenglish.classroom.dto.ClassDtos.PatchClass;
+import com.pps.smartenglish.classroom.dto.ClassDtos.StaffCandidate;
 import com.pps.smartenglish.classroom.dto.ClassDtos.StaffView;
 import com.pps.smartenglish.classroom.dto.ClassDtos.TransferMember;
 import com.pps.smartenglish.classroom.dto.ClassDtos.WaitingRow;
+import com.pps.smartenglish.classroom.service.ClassLookupService;
 import com.pps.smartenglish.classroom.service.ClassMemberService;
 import com.pps.smartenglish.classroom.service.ClassService;
 import com.pps.smartenglish.classroom.service.ClassStaffService;
+import com.pps.smartenglish.shared.security.CurrentUser;
 import com.pps.smartenglish.shared.web.CursorPage;
 import com.pps.smartenglish.shared.web.PathId;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -43,11 +48,23 @@ class AdminClassController {
     private final ClassService classes;
     private final ClassMemberService members;
     private final ClassStaffService staff;
+    private final ClassLookupService lookup;
 
-    AdminClassController(ClassService classes, ClassMemberService members, ClassStaffService staff) {
+    AdminClassController(ClassService classes, ClassMemberService members, ClassStaffService staff, ClassLookupService lookup) {
         this.classes = classes;
         this.members = members;
         this.staff = staff;
+        this.lookup = lookup;
+    }
+
+    @GetMapping("/courses")
+    List<CourseOption> courses() {
+        return lookup.courses();
+    }
+
+    @GetMapping("/staff-candidates")
+    List<StaffCandidate> staffCandidates(@RequestParam String role) {
+        return lookup.staffCandidates(role);
     }
 
     @GetMapping
@@ -80,19 +97,19 @@ class AdminClassController {
 
     @PostMapping("/{id}/members")
     @ResponseStatus(HttpStatus.CREATED)
-    MemberView assign(@PathVariable String id, @Valid @RequestBody AssignMember req) {
-        return members.assign(PathId.parse(id, CLASS_NF, CLASS_NF_MSG), req.userId());
+    MemberView assign(Authentication auth, @PathVariable String id, @Valid @RequestBody AssignMember req) {
+        return members.assign(CurrentUser.id(auth), PathId.parse(id, CLASS_NF, CLASS_NF_MSG), req.userId());
     }
 
     @PostMapping("/{id}/members/{userId}/transfer")
-    MemberView transfer(@PathVariable String id, @PathVariable String userId, @Valid @RequestBody TransferMember req) {
-        return members.transfer(PathId.parse(id, CLASS_NF, CLASS_NF_MSG), PathId.parse(userId, STUDENT_NF, STUDENT_NF_MSG),
+    MemberView transfer(Authentication auth, @PathVariable String id, @PathVariable String userId, @Valid @RequestBody TransferMember req) {
+        return members.transfer(CurrentUser.id(auth), PathId.parse(id, CLASS_NF, CLASS_NF_MSG), PathId.parse(userId, STUDENT_NF, STUDENT_NF_MSG),
                 req.toClassId());
     }
 
     @DeleteMapping("/{id}/members/{userId}")
-    MemberView withdraw(@PathVariable String id, @PathVariable String userId) {
-        return members.withdraw(PathId.parse(id, CLASS_NF, CLASS_NF_MSG), PathId.parse(userId, STUDENT_NF, STUDENT_NF_MSG));
+    MemberView withdraw(Authentication auth, @PathVariable String id, @PathVariable String userId) {
+        return members.withdraw(CurrentUser.id(auth), PathId.parse(id, CLASS_NF, CLASS_NF_MSG), PathId.parse(userId, STUDENT_NF, STUDENT_NF_MSG));
     }
 
     @GetMapping("/students/{userId}/history")

@@ -23,6 +23,16 @@ docker compose up --build
 
 Docker Compose dev mặc định nạp học liệu demo từ Begin đến IELTS Foundation. Sau khi backend và MinIO khởi động, chạy `pwsh -File Backend/seed-demo-media.ps1` từ thư mục gốc để nạp âm thanh, hình ảnh và video bài tập vào MinIO dev. Có thể chạy lại lệnh này khi tạo mới volume MinIO.
 
+## Nhập từ điển Wiktionary (D-175)
+
+Gợi ý nghĩa cho glossary bài giảng lấy từ bảng `dictionary_entries`. Nạp một lần từ file wiktextract JSONL (`.jsonl` hoặc `.jsonl.gz`, tải ở kaikki.org), chạy xong ứng dụng tự thoát; chạy lại thì xóa và nạp lại:
+
+```bash
+cd Backend && mvn spring-boot:run -Dspring-boot.run.arguments="--app.dictionary.import-file=/duong/dan/file.jsonl.gz --app.dictionary.import-edition=vi"
+```
+
+`import-edition`: `vi` (vi.wiktionary, nghĩa tiếng Việt trong glosses, mặc định) hoặc `en` (en.wiktionary, lấy bản dịch sang tiếng Việt, không có ví dụ).
+
 ## Chạy từng phần khi phát triển
 
 ```bash

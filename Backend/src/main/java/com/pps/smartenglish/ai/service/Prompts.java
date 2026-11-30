@@ -15,12 +15,16 @@ public class Prompts {
     private final String scaffoldDraft = load("scaffold-draft.md");
     private final String rewriteGrading = load("rewrite-grading.md");
     private final String speakingRubric = load("speaking-rubric-ielts.md");
+    private final String reflexSpeakingRubric = load("reflex-speaking-rubric.md");
+    private final String reflexWritingRubric = load("reflex-writing-gv.md");
 
     public String writingRubric() { return writingRubric; }
     public String scaffoldFollowup() { return scaffoldFollowup; }
     public String scaffoldDraft() { return scaffoldDraft; }
     public String rewriteGrading() { return rewriteGrading; }
     public String speakingRubric() { return speakingRubric; }
+    public String reflexSpeakingRubric() { return reflexSpeakingRubric; }
+    public String reflexWritingRubric() { return reflexWritingRubric; }
 
     private static String load(String name) {
         try {

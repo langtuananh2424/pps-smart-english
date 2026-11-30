@@ -1,0 +1,165 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { api, postJson } from '../../lib/api'
+import { useCursorList } from '../admin/api'
+
+// Hợp đồng đợt #59/#60 (D-180); phần cũ khớp ClassDtos của backend.
+export interface Course {
+  id: number
+  title: string
+  slug: string
+  status: string
+}
+export interface Candidate {
+  userId: number
+  displayName: string
+  email: string
+}
+export interface WaitingRow {
+  enrollmentId: number
+  userId: number
+  displayName: string
+  email: string
+  courseId: number
+  courseTitle: string
+  purchasedAt: string
+}
+export interface ClassRow {
+  id: number
+  courseId: number
+  courseTitle: string
+  name: string
+  startsOn: string
+  endsOn: string
+  mode: 'ONLINE' | 'OFFLINE'
+  capacity: number
+  status: string
+  activeMembers: number
+  teacher: { userId: number; displayName: string } | null
+}
+export interface StaffRow {
+  id: number
+  userId: number
+  displayName: string
+  role: 'TEACHER' | 'ASSISTANT'
+  assignedFrom: string
+  assignedTo: string | null
+  active: boolean
+}
+export interface MemberRow {
+  userId: number
+  displayName: string
+  email: string
+  status: string
+}
+export interface Detail {
+  info: ClassRow
+  staff: StaffRow[]
+  members: MemberRow[] | null
+}
+export interface HistoryRow {
+  classId: number
+  className: string
+  status: string
+  joinedAt: string
+  leftAt: string | null
+  joinedByName?: string | null // B7: người xếp/chuyển vào
+  leftByName?: string | null // người chuyển đi/rút; null nếu còn học, đóng lớp hoặc bản ghi cũ
+}
+export interface ScheduleItem {
+  id: number
+  classId: number
+  className: string
+  courseTitle: string
+  kind: 'GROUP' | 'TUTORING'
+  mode: 'ONLINE' | 'OFFLINE'
+  startsAt: string
+  endsAt: string
+  meetingUrl: string | null
+  taughtByName: string | null
+  status: string
+  marked: boolean
+  note?: string | null
+  changed?: boolean
+  previousStartsAt?: string | null
+  previousEndsAt?: string | null
+}
+export interface Thresholds {
+  overdueAssignments: number
+  absences: number
+  unitsBehind: number
+  minAvgPercent: number
+}
+export interface ReminderSettings {
+  reminderMinutes: number
+  assignmentReminderHours: number
+}
+export interface ClassBody {
+  courseId?: number
+  name: string
+  startsOn: string
+  endsOn: string
+  mode: string
+  capacity: number
+}
+export interface StaffBody {
+  userId: number
+  from?: string
+  to?: string
+}
+export interface TutoringBody {
+  studentId: number
+  assistantId: number
+  startsAt: string
+  endsAt: string
+  mode: string
+  meetingUrl?: string
+  note?: string
+}
+
+const A = '/admin/classes'
+const qs = (p: Record<string, string>) => new URLSearchParams(Object.entries(p).filter(([, v]) => v)).toString()
+
+export const useCourses = () => useQuery({ queryKey: ['admin', 'gv-courses'], queryFn: () => api<Course[]>(`${A}/courses`) })
+export const useCandidates = (role: 'TEACHER' | 'ASSISTANT') =>
+  useQuery({ queryKey: ['admin', 'gv-staff-candidates', role], queryFn: () => api<Candidate[]>(`${A}/staff-candidates?role=${role}`) })
+export const useWaiting = (courseId: string) => useCursorList<WaitingRow>('gv-waiting', `${A}/waiting`, { courseId }, 20)
+export const useClassList = (p: { status: string; courseId: string }) => useCursorList<ClassRow>('gv-classes', A, p, 20)
+// Một trang 100 lớp mở của khóa đủ cho màn chọn lớp.
+// Lớp đã đóng cùng khóa, chỉ để hiện "Lớp không thể chọn" (tối đa 20).
+export const useClosedClasses = (courseId: string) => useCursorList<ClassRow>('gv-closed', A, { status: 'CLOSED', courseId }, 20)
+export const useOpenClasses = (courseId: string) => useCursorList<ClassRow>('gv-open', A, { status: 'OPEN', courseId }, 100)
+export const useDetail = (id: number) => useQuery({ queryKey: ['admin', 'gv-class', id], queryFn: () => api<Detail>(`/classes/${id}`) })
+export const useHistory = (userId: number) =>
+  useQuery({ queryKey: ['admin', 'gv-history', userId], queryFn: () => api<HistoryRow[]>(`${A}/students/${userId}/history`) })
+export const useSchedule = (p: Record<string, string>) =>
+  useQuery({ queryKey: ['admin', 'gv-schedule', p], queryFn: () => api<ScheduleItem[]>(`${A}/schedule?${qs(p)}`) })
+export const useThresholds = (courseId: number) =>
+  useQuery({ queryKey: ['admin', 'gv-lag', courseId], queryFn: () => api<Thresholds>(`${A}/courses/${courseId}/lag-thresholds`), enabled: courseId > 0 })
+
+// Ghi xong làm mới mọi dữ liệu quản trị lớp và khu giảng dạy.
+function useWrite<V, R = unknown>(call: (v: V) => Promise<R>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: call,
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin'] }), qc.invalidateQueries({ queryKey: ['teaching'] })]),
+  })
+}
+const put = <T,>(path: string, body: unknown) => api<T>(path, { method: 'PUT', body: JSON.stringify(body) })
+const del = <T,>(path: string) => api<T>(path, { method: 'DELETE' })
+
+// Có fromClassId thì chuyển lớp, không thì xếp lớp lần đầu.
+export const useMoveMember = () =>
+  useWrite(({ userId, toClassId, fromClassId }: { userId: number; toClassId: number; fromClassId?: number }) =>
+    fromClassId ? postJson(`${A}/${fromClassId}/members/${userId}/transfer`, { toClassId }) : postJson(`${A}/${toClassId}/members`, { userId }),
+  )
+export const useWithdraw = (classId: number) => useWrite((userId: number) => del(`${A}/${classId}/members/${userId}`))
+export const useCreateClass = () => useWrite((b: ClassBody) => postJson<ClassRow>(A, b))
+export const usePatchClass = (id: number) => useWrite((b: ClassBody) => api<ClassRow>(`${A}/${id}`, { method: 'PATCH', body: JSON.stringify(b) }))
+export const useCloseClass = (id: number) => useWrite(() => postJson(`${A}/${id}/close`, {}))
+export const useSetTeacher = (id: number) => useWrite((b: StaffBody) => put(`${A}/${id}/teacher`, b))
+export const useAddAssistant = (id: number) => useWrite((b: StaffBody) => postJson(`${A}/${id}/assistants`, b))
+export const useRevokeStaff = (id: number) => useWrite((assignmentId: number) => del(`${A}/${id}/staff/${assignmentId}`))
+export const useTutoring = (id: number) => useWrite((b: TutoringBody) => postJson(`${A}/${id}/tutoring`, b))
+export const useReminderSettings = () => useQuery({ queryKey: ['admin', 'gv-settings'], queryFn: () => api<ReminderSettings>(`${A}/settings`) })
+export const useSaveReminderSettings = () => useWrite((b: ReminderSettings) => put<ReminderSettings>(`${A}/settings`, b))
+export const useSaveThresholds = (courseId: number) => useWrite((b: Thresholds) => put<Thresholds>(`${A}/courses/${courseId}/lag-thresholds`, b))

@@ -51,7 +51,7 @@ class ExerciseTest extends ApiTestBase {
         var kh = new GeneratedKeyHolder();
         jdbc.update(con -> {
             var ps = con.prepareStatement("insert into questions (bank_id, type, prompt, payload, answer_key, explanation, sort_order)"
-                    + " values (?, ?, ?, ? format json, ? format json, ?, ?)", new String[] {"id"});
+                    + " values (?, ?, ?, " + jsonParam() + ", " + jsonParam() + ", ?, ?)", new String[] {"id"});
             ps.setLong(1, bankId);
             ps.setString(2, type);
             ps.setString(3, "Đề " + type);

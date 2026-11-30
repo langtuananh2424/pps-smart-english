@@ -3,6 +3,7 @@ import searchIcon from '../../assets/courses/search.svg'
 import { useAuth } from '../../auth/AuthContext'
 import { BlockError, Skeleton } from '../home/BlockState'
 import { useMyCourses } from '../home/api'
+import { MyClassesLink } from '../classes/MyClassesLink'
 import { useMyQa } from '../qa/api'
 import { readLocalQa } from '../qa/storage'
 import { useCatalog, useGuestSuggestions, useMySuggestions } from './api'
@@ -90,6 +91,8 @@ export function CoursesPage() {
           className={`min-h-11 w-full rounded-md border-2 border-line-input bg-surface px-4 py-3 text-sm font-semibold text-ink placeholder:text-ink-muted lg:block lg:w-[300px] ${searchOpen ? 'block' : 'hidden'}`}
         />
       </header>
+
+      <MyClassesLink loggedIn={!!user} />
 
       {qa.loading ? (
         <Skeleton className="h-60 w-full" />

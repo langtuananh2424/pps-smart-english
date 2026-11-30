@@ -14,6 +14,9 @@ public interface ClassStaffRepository extends JpaRepository<ClassStaff, Long> {
 
     List<ClassStaff> findByClassIdOrderByIdDesc(Long classId);
 
+    /** Phân công chưa thu hồi của nhiều lớp, một truy vấn (lọc ngày hiệu lực ở service). */
+    List<ClassStaff> findByClassIdInAndRevokedAtIsNull(java.util.Collection<Long> classIds);
+
     Optional<ClassStaff> findByIdAndClassId(Long id, Long classId);
 
     /** Người này đã có phân công chưa thu hồi và chưa hết hạn cùng vai trò trong lớp. */

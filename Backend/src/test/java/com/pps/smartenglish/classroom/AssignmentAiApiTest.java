@@ -1,5 +1,6 @@
 package com.pps.smartenglish.classroom;
 
+import com.pps.smartenglish.classroom.service.ClassService;
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -69,12 +70,12 @@ class AssignmentAiApiTest extends AiTestSupport {
 
     private long newClass(long course) {
         return insert("classes", Map.of("course_id", course, "name", "Lớp " + UUID.randomUUID().toString().substring(0, 4),
-                "starts_on", LocalDate.now().minusDays(10), "ends_on", LocalDate.now().plusDays(60), "mode", "ONLINE", "capacity", 20));
+                "starts_on", LocalDate.now(ClassService.VN).minusDays(10), "ends_on", LocalDate.now(ClassService.VN).plusDays(60), "mode", "ONLINE", "capacity", 20));
     }
 
     private Account teacherOf(long classId) throws Exception {
         var t = withRole("TEACHER");
-        jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'TEACHER', ?)", classId, t.id(), LocalDate.now().minusDays(10));
+        jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'TEACHER', ?)", classId, t.id(), LocalDate.now(ClassService.VN).minusDays(10));
         return t;
     }
 
@@ -295,10 +296,10 @@ class AssignmentAiApiTest extends AiTestSupport {
         long asg = assignOk(f, f.qA(), inHours(48), null);
         writeAssigned(onTime, f.qA(), asg);
         long lateSession = idOf(startWriting(late, f.qA(), asg).andExpect(status().isCreated()), "sessionId");
-        jdbc.update("update assignments set due_at = TIMESTAMPADD(HOUR, -1, CURRENT_TIMESTAMP) where id = ?", asg);
+        jdbc.update("update assignments set due_at = CURRENT_TIMESTAMP + INTERVAL '-1' HOUR where id = ?", asg);
         submitWriting(late, lateSession).andExpect(status().isAccepted()); // quá hạn vẫn nộp được (D-121)
         assertEquals(1, count("select count(*) from ai_jobs where session_id = ?", lateSession));
-        jdbc.update("update writing_sessions set submitted_at = TIMESTAMPADD(HOUR, -2, CURRENT_TIMESTAMP) where assignment_id = ? and user_id = ?", asg, onTime.id());
+        jdbc.update("update writing_sessions set submitted_at = CURRENT_TIMESTAMP + INTERVAL '-2' HOUR where assignment_id = ? and user_id = ?", asg, onTime.id());
         runner.runDueNow();
 
         assertEquals("SUBMITTED", progressOf(f, asg, onTime, "status"));
@@ -673,7 +674,7 @@ class AssignmentAiApiTest extends AiTestSupport {
         completeSpeaking(s, speak).andExpect(status().isAccepted());
         runner.runDueNow();
         runner.runDueNow();
-        jdbc.update("update user_course_enrollments set expires_at = TIMESTAMPADD(DAY, -1, CURRENT_TIMESTAMP) where user_id = ?", s.id());
+        jdbc.update("update user_course_enrollments set expires_at = CURRENT_TIMESTAMP + INTERVAL '-1' DAY where user_id = ?", s.id());
 
         submissionOf(f, f.teacher(), asgW, session).andExpect(status().isOk()).andExpect(jsonPath("$.writing.question.id").value(f.qA()))
                 .andExpect(jsonPath("$.writing.finalText").value(ESSAY));

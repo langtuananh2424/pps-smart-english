@@ -45,13 +45,21 @@ public class ClassMember extends Auditable {
     @Column(name = "left_at")
     private Instant leftAt;
 
+    /** Người thực hiện xếp lớp, rời lớp (null với bản ghi cũ hoặc khi đóng lớp). */
+    @Column(name = "joined_by", updatable = false)
+    private Long joinedBy;
+
+    @Column(name = "left_by")
+    private Long leftBy;
+
     protected ClassMember() {}
 
-    public ClassMember(Long classId, Long courseId, Long userId, Instant joinedAt) {
+    public ClassMember(Long classId, Long courseId, Long userId, Instant joinedAt, Long joinedBy) {
         this.classId = classId;
         this.courseId = courseId;
         this.userId = userId;
         this.joinedAt = joinedAt;
+        this.joinedBy = joinedBy;
         this.liveKey = courseId + ":" + userId;
     }
 
@@ -62,10 +70,13 @@ public class ClassMember extends Auditable {
     public String getStatus() { return status; }
     public Instant getJoinedAt() { return joinedAt; }
     public Instant getLeftAt() { return leftAt; }
+    public Long getJoinedBy() { return joinedBy; }
+    public Long getLeftBy() { return leftBy; }
 
     /** Rời lớp với trạng thái mới (TRANSFERRED, WITHDRAWN, COMPLETED). */
-    public void leave(String newStatus, Instant at) {
+    public void leave(String newStatus, Instant at, Long by) {
         this.status = newStatus;
+        this.leftBy = by;
         this.leftAt = at;
         this.liveKey = null;
     }
