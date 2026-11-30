@@ -1,4 +1,4 @@
-# Nạp các tệp của R__demo_assets.sql vào bucket MinIO của Docker Compose dev.
+﻿# Nạp các tệp của R__demo_assets.sql vào bucket MinIO của Docker Compose dev.
 $ErrorActionPreference = 'Stop'
 $compose = Join-Path (Split-Path $PSScriptRoot -Parent) 'docker-compose.yml'
 $source = Join-Path $PSScriptRoot 'demo-media'
