@@ -14,9 +14,11 @@ import { AiStage } from './AiStage'
 import { EndConfirm } from './EndConfirm'
 import { ExamHeader } from './ExamHeader'
 import { IeltsCam } from './IeltsCam'
-import { aiStageOf, buildParts, flatParts, navState, type NavState } from './parts'
+import { aiStageOf, buildParts, flatParts, navState, skillTitle, type NavState } from './parts'
 import { PartNav } from './PartNav'
-import { PassagePane } from './PassagePane'
+import { GroupPassage } from '../practice/GroupPassage'
+import { labelOf } from '../exercises/format'
+import { ListenAudio } from './ListenAudio'
 import { QuestionsPane } from './QuestionsPane'
 import { ReviewScreen } from './ReviewScreen'
 import type { IeltsMode } from './types'
@@ -58,6 +60,7 @@ function Session({ bank, attemptId, onDone, progress, syncedAt, ai }: Props & { 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [font, setFont] = useState(0)
+  const [tab, setTab] = useState<'passage' | 'questions'>('questions') // mobile dọc: Bài đọc | Câu hỏi (Figma 283:931)
   const { flags, toggle, clear } = useFlags(attemptId)
   const submitting = useRef(false)
   const answersRef = useRef(answers)
@@ -127,6 +130,7 @@ function Session({ bank, attemptId, onDone, progress, syncedAt, ai }: Props & { 
   const go = (id: number) => {
     clearCheckMotion()
     setCurrentId(id)
+    setTab('questions')
     setView('exam')
     requestAnimationFrame(() => document.getElementById(`ielts-q-${id}`)?.scrollIntoView?.({ block: 'center' }))
   }
@@ -147,28 +151,56 @@ function Session({ bank, attemptId, onDone, progress, syncedAt, ai }: Props & { 
     )
   }
   const lock = paused || busy || !!ai?.uploading
-  const hasLeft = !stage && !!part.group && (!!part.group.passageHtml || !!part.group.title || part.group.hasAudio)
+  // Listening: không có cột bài đọc, audio là thanh ngang đầu trang, câu hỏi một cột giữa (Figma 283:3438)
+  const hasLeft = !stage && bank.skill !== 'LISTENING' && !!part.group && (!!part.group.passageHtml || !!part.group.title)
+  const audio = !stage && part.group?.hasAudio ? <ListenAudio bank={bank} group={part.group} attemptId={attemptId} disabled={paused || busy} exam={mode === 'EXAM'} partNo={partIdx + 1} /> : null
   const lastCheck = !lock && retry.lastCheck && motionQuestionIds.includes(retry.lastCheck.questionId) ? retry.lastCheck : undefined
   const lastChecks = !lock ? Object.fromEntries(Object.entries(retry.lastChecks).filter(([id]) => motionQuestionIds.includes(Number(id)))) : undefined
   return (
-    <div className="min-h-dvh bg-page pb-[88px] land:flex land:h-dvh land:flex-col land:overflow-hidden land:pb-0">
+    <div className="min-h-dvh bg-page pb-[120px] land:flex land:h-dvh land:flex-col land:overflow-hidden land:pb-0">
       <ExamHeader title={bank.title} mode={mode} secondsLeft={secondsLeft} canPause={canPause} paused={paused} onPause={() => void toggleRun(pauseAttempt)} onFont={() => setFont((f) => (f + 1) % FONTS.length)} />
       <main className={`relative mx-auto w-full max-w-[1440px] px-4 py-4 md:px-7 land:min-h-0 land:flex-1 land:overflow-y-auto land:py-2 ${FONTS[font]}`}>
         {error && !confirm && <p role="alert" className="mb-3 rounded-md bg-danger-bg px-4 py-2 text-sm font-bold text-danger">{error}</p>}
         {stage && ai ? (
           <AiStage kind={stage} bank={bank} attemptId={attemptId} currentId={currentId} ai={ai} disabled={paused || busy} onFocus={setCurrentId} onSkip={(id) => { const n = ordered[ordered.findIndex((x) => x.id === id) + 1]; if (n) go(n.id); else setView('review') }} />
         ) : (
-        <div className={hasLeft ? 'grid items-start gap-4 md:grid-cols-2 land:h-full land:grid-cols-2 land:items-stretch' : 'mx-auto max-w-[900px]'}>
+        <>
+        <div className="mb-3 land:hidden">
+          <p className="text-xs font-extrabold uppercase tracking-wide text-brand-strong">IELTS {(bank.skill && skillTitle[bank.skill]) ?? bank.skill}</p>
+          <h2 className="text-xl font-black text-ink md:text-2xl">{labelOf(part.questions[0].type)}</h2>
+        </div>
+        {audio && <div className="mb-4">{audio}</div>}
+        {hasLeft && (
+          <div
+            role="tablist"
+            aria-label="Bài đọc và câu hỏi"
+            onKeyDown={(e) => {
+              if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+              const next = tab === 'passage' ? 'questions' : 'passage'
+              setTab(next)
+              document.getElementById(`ielts-tab-${next}`)?.focus()
+            }}
+            className="mb-3 flex gap-2 md:hidden land:hidden"
+          >
+            {(['passage', 'questions'] as const).map((t) => (
+              <button key={t} type="button" role="tab" id={`ielts-tab-${t}`} aria-selected={tab === t} aria-controls={`ielts-panel-${t}`} tabIndex={tab === t ? 0 : -1} onClick={() => setTab(t)} className={`min-h-11 rounded-full border-[1.5px] px-5 text-sm font-extrabold ${tab === t ? 'border-brand bg-surface text-brand-strong' : 'border-line bg-surface text-ink-secondary'}`}>
+                {t === 'passage' ? 'Bài đọc' : 'Câu hỏi'}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className={hasLeft ? 'grid items-start gap-4 md:grid-cols-2 land:h-full land:grid-cols-2 land:items-stretch' : bank.skill === 'LISTENING' ? 'mx-auto max-w-[800px]' : 'mx-auto max-w-[900px]'}>
           {hasLeft && part.group && (
-            <div className="md:sticky md:top-[88px] md:max-h-[calc(100dvh-184px)] md:overflow-y-auto land:static land:max-h-none land:min-h-0 land:overflow-y-auto">
-              <PassagePane key={part.key} bank={bank} group={part.group} attemptId={attemptId} disabled={paused || busy} exam={mode === 'EXAM'} />
+            <div id="ielts-panel-passage" role="tabpanel" aria-labelledby="ielts-tab-passage" className={`${tab === 'passage' ? '' : 'hidden'} md:sticky md:top-[88px] md:block md:max-h-[calc(100dvh-184px)] md:overflow-y-auto land:static land:block land:max-h-none land:min-h-0 land:overflow-y-auto`}>
+              <GroupPassage key={part.key} group={part.group} variant="ielts" label={`Reading Passage ${partIdx + 1}`} />
             </div>
           )}
-          <div className="land:min-h-0 land:overflow-y-auto land:pb-14">
+          <div id="ielts-panel-questions" role={hasLeft ? 'tabpanel' : undefined} aria-labelledby={hasLeft ? 'ielts-tab-questions' : undefined} className={`${tab === 'questions' || !hasLeft ? '' : 'hidden'} md:block land:block land:min-h-0 land:overflow-y-auto land:pb-14`}>
             <QuestionsPane part={part} answers={answers} flagged={flags} currentId={currentId} disabled={paused || busy} onChange={onChange} onFocus={focusQuestion}
               retry={mode === 'PRACTICE' && retry.enabled ? { checks: retry.checks, pending: retry.pending, onCheck: (id) => void runCheck(id), onCheckMany: (ids) => void runCheckMany(ids), lastCheck, lastChecks, totalQuestions: ordered.length } : undefined} />
           </div>
         </div>
+        </>
         )}
         {paused && (
           <div className="absolute inset-0 z-10 grid place-items-center bg-page/95 px-4 backdrop-blur-sm">

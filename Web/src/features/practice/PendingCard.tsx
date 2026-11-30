@@ -1,9 +1,8 @@
-import { useState } from 'react'
 import { Link } from 'react-router'
 import cam from '../../assets/exercises/cam-kinh-lup.webp'
-import camChao from '../../assets/cam-chao.png'
 import { chip } from '../lectures/ui'
 import { pillPrimary } from './questions/ui'
+import { ResultCamBubble } from './ResultCamBubble'
 
 interface Props {
   title: string
@@ -16,7 +15,6 @@ interface Props {
 
 // Màn "Đã nộp · Chờ chấm" (Figma 608-17733): còn câu Viết/Nói chưa chốt thì chưa có điểm (D-147).
 export function PendingCard({ title, pending, total, gaveUp, onReload, notice }: Props) {
-  const [bubble, setBubble] = useState(true)
   const all = Math.max(total, pending)
   return (
     <div className="min-h-dvh bg-page px-4 py-4 pb-[104px]">
@@ -54,18 +52,7 @@ export function PendingCard({ title, pending, total, gaveUp, onReload, notice }:
           <Link to="/bai-tap" className={`${pillPrimary} w-full md:w-[332px]`}>Về danh mục →</Link>
         </div>
       </main>
-      {bubble && (
-        <aside aria-label="Cam" className="fixed bottom-[88px] right-4 z-10 flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2 md:bottom-[96px] md:right-7">
-          <div className="flex w-[282px] flex-col gap-1 rounded-[20px] border border-line bg-surface p-3.5 shadow-edge-card">
-            <div className="flex items-center justify-between">
-              <h2 className="text-[15px] font-extrabold text-brand-strong">Cam</h2>
-              <button type="button" aria-label="Đóng" onClick={() => setBubble(false)} className="grid size-9 place-items-center rounded-[10px] bg-input text-[13px] font-extrabold text-ink">×</button>
-            </div>
-            <p className="text-sm font-semibold text-ink">Có kết quả mình sẽ báo bạn nhé!</p>
-          </div>
-          <img src={camChao} alt="" className="size-[60px] rounded-full border border-line bg-surface p-0.5 md:size-[76px]" />
-        </aside>
-      )}
+      <ResultCamBubble message="Có kết quả mình sẽ báo bạn nhé!" />
     </div>
   )
 }

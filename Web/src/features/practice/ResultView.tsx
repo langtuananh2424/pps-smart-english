@@ -21,7 +21,8 @@ import { ResultList } from './ResultList'
 import { useAiOutcomes } from './useAiOutcomes'
 import { ForcedResultView } from './listening/ForcedResultView'
 import { ResultBreakdown } from './ResultBreakdown'
-import { pillNeutral, pillPrimary } from './questions/ui'
+import { ResultCamBubble } from './ResultCamBubble'
+import { pillPrimary } from './questions/ui'
 import type { Answers, AttemptResult, Bank, GroupLayout, Question, QuestionResult } from './types'
 
 export const POLL_MS = 3000
@@ -36,7 +37,7 @@ interface Props {
   onRetry: () => void
 }
 
-// Màn kết quả theo khung Figma 12: tiêu đề có nút quay lại, Cam và điểm ở giữa, thanh thao tác bên dưới.
+// Màn kết quả theo Figma 608-17885 / 294-38468: tiêu đề có nút quay lại, tóm tắt (+ danh sách câu), nút Làm lại cố định cuối trang.
 export function ResultView({ bank, initial, answers, onRetry }: Props) {
   const [gaveUp, setGaveUp] = useState(false)
   const [review, setReview] = useState<number | null>(null)
@@ -110,9 +111,34 @@ export function ResultView({ bank, initial, answers, onRetry }: Props) {
     return <PendingCard title={bank.title} pending={r.pendingJobs?.length ?? 0} total={total} gaveUp={gaveUp} onReload={() => { setGaveUp(false); void q.refetch() }} notice={quotaNotice} />
   }
   if (review != null) return <AiReview bank={bank} questionId={review} outcomes={ai.outcomes} onGo={setReview} onBack={() => setReview(null)} />
+  // Có câu Viết/Nói: hai cột theo Figma 608-17885 (tóm tắt trái, "Kết quả từng câu" phải); còn lại một cột giữa (Figma 294-38468).
+  const split = hasAi && !hidden
+  const summary = (
+    <section aria-label="Điểm" className={split ? 'flex items-center gap-4 rounded-lg border-[1.5px] border-line bg-surface p-4 md:sticky md:top-4 md:flex-col md:p-6 md:text-center' : 'flex flex-col items-center gap-2.5 p-6 text-center'}>
+      <img src={cam} alt="" width={120} height={120} className={split ? 'size-[76px] shrink-0 md:size-[135px]' : undefined} />
+      <div className="flex min-w-0 flex-col items-start gap-2 md:items-center">
+        {/* D-145 hướng b: chấm xong hết câu AI mới hiện điểm, Đạt/Chưa đạt và nhận xét. */}
+        {!hidden && (
+          <p className="text-5xl font-black text-brand-strong tabular-nums">
+            {r.score != null ? formatScore(shownScore ?? r.score) : '—'}
+            <span className="text-2xl text-ink-muted">/{r.maxScore ?? '—'}</span>
+          </p>
+        )}
+        {!hidden && r.passed != null && (
+          <p className={`text-lg font-black ${r.passed ? 'text-success-fg' : 'text-danger-fg'}`}>
+            {r.passed ? 'Đạt yêu cầu' : 'Chưa đạt yêu cầu'}
+            {r.passPct != null && <span className="text-sm font-bold text-ink-secondary"> · Ngưỡng đạt {r.passPct}%</span>}
+          </p>
+        )}
+        {!hidden && r.passed === false && <p className="text-base font-semibold text-ink-secondary">Thử lại câu cần xem nhé.</p>}
+        {failed > 0 && <p className="text-base font-semibold text-ink-secondary">{failed} câu không chấm được, đã tính 0 điểm.</p>}
+        {quotaNotice}
+      </div>
+    </section>
+  )
   return (
-    <div className="min-h-dvh bg-page px-4 py-4 md:px-4">
-      <main className="mx-auto flex max-w-[900px] flex-col gap-[18px]">
+    <div className="min-h-dvh bg-page px-4 py-4 pb-[104px] md:px-4">
+      <main className={`mx-auto flex flex-col gap-[18px] ${split ? 'max-w-[1216px]' : 'max-w-[900px]'}`}>
         <header className="flex items-center gap-3">
           <Link to="/bai-tap" aria-label="Về danh sách bài tập" className="grid size-12 shrink-0 place-items-center rounded-md border-[1.5px] border-line bg-surface text-[28px] font-black leading-5 text-brand-strong">
             ‹
@@ -123,25 +149,12 @@ export function ResultView({ bank, initial, answers, onRetry }: Props) {
           </div>
         </header>
 
-        <section aria-label="Điểm" className="flex flex-col items-center gap-2.5 p-6 text-center">
-          <img src={cam} alt="" width={120} height={120} />
-          {/* D-145 hướng b: chấm xong hết câu AI mới hiện điểm, Đạt/Chưa đạt và nhận xét. */}
-          {!hidden && (
-            <p className="text-5xl font-black text-brand-strong tabular-nums">
-              {r.score != null ? formatScore(shownScore ?? r.score) : '—'}
-              <span className="text-2xl text-ink-muted">/{r.maxScore ?? '—'}</span>
-            </p>
-          )}
-          {!hidden && r.passed != null && (
-            <p className={`text-lg font-black ${r.passed ? 'text-success-fg' : 'text-danger-fg'}`}>
-              {r.passed ? 'Đạt yêu cầu' : 'Chưa đạt yêu cầu'}
-              {r.passPct != null && <span className="text-sm font-bold text-ink-secondary"> · Ngưỡng đạt {r.passPct}%</span>}
-            </p>
-          )}
-          {!hidden && r.passed === false && <p className="text-base font-semibold text-ink-secondary">Thử lại câu cần xem nhé.</p>}
-          {failed > 0 && <p className="text-base font-semibold text-ink-secondary">{failed} câu không chấm được, đã tính 0 điểm.</p>}
-          {quotaNotice}
-        </section>
+        {split ? (
+          <div className="grid items-start gap-[18px] md:grid-cols-[344px_minmax(0,1fr)] md:gap-5">
+            {summary}
+            <ResultList bank={bank} results={r.results ?? []} outcomes={ai.outcomes} ready={ai.ready} onReview={setReview} />
+          </div>
+        ) : summary}
 
         {!hidden && bank.questions.some((x) => x.type === 'VIDEO_CONNECTIVE') && <VideoResult attemptId={r.id} />}
 
@@ -153,23 +166,19 @@ export function ResultView({ bank, initial, answers, onRetry }: Props) {
 
         {!hidden && <ResultBreakdown breakdown={r.breakdown} bank={bank} elementName={elements.name} />}
 
-        {!hidden && hasAi && <ResultList bank={bank} results={r.results ?? []} outcomes={ai.outcomes} ready={ai.ready} onReview={setReview} />}
-
         {!hidden && <ol className="flex flex-col gap-4">
           {bank.questions.map((question, i) => (isAiType(question.type) ? null : (
             <Row key={question.id} index={i} question={question} result={byQuestion.get(question.id)} mine={answers?.[question.id]} showMine={answers !== undefined} layout={bank.groups?.find((g) => g.id === question.groupId)?.layout} pending={pending} elementName={elements.name} />
           )))}
         </ol>}
 
-        <div className="flex flex-wrap justify-center gap-3 pb-4">
+        <div className="fixed inset-x-0 bottom-0 flex justify-center bg-page px-4 pb-4 pt-2">
           <button type="button" onClick={onRetry} className={`${pillPrimary} w-full md:w-[332px]`}>
             Làm lại
           </button>
-          <Link to="/bai-tap" className={`${pillNeutral} w-full md:w-auto`}>
-            Về danh sách bài tập
-          </Link>
         </div>
       </main>
+      {!hidden && <ResultCamBubble message={r.passed ? 'Sẵn sàng cho bài tiếp theo chưa?' : 'Xem lại câu sai rồi thử lại nhé!'} />}
     </div>
   )
 }

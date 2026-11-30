@@ -35,6 +35,9 @@ export function buildParts(bank: Bank): { parts: Part[]; ordered: Question[] } {
   return { parts, ordered: parts.flatMap((p) => p.questions) }
 }
 
+// Tên kỹ năng trên giao diện (không in mã enum thô).
+export const skillTitle: Record<string, string> = { READING: 'Reading', LISTENING: 'Listening', WRITING: 'Writing', SPEAKING: 'Speaking' }
+
 export const partLabel = (skill: Bank['skill'], n: number) => `${skill === 'LISTENING' ? 'Part' : 'Passage'} ${n}`
 
 export type NavState = 'answered' | 'flagged' | 'empty'
