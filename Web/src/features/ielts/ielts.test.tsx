@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { setAccessToken } from '../../lib/api'
 import { auth, json, mockApi, renderAt } from '../../testUtils'
@@ -91,27 +91,81 @@ describe('khung thi IELTS', () => {
     wire('PRACTICE')
     renderAt('/ielts/7')
     await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu' }))
-    expect(await screen.findByText('Tìm từ khóa')).toBeInTheDocument()
+    await screen.findByRole('article', { name: 'Câu 1' })
+    expect(screen.queryByText('Tìm từ khóa')).not.toBeInTheDocument() // D-163: Cam không tự mở
     expect(screen.getByRole('button', { name: 'Tạm dừng' })).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Hỏi Cam' }))
+    expect(screen.getByText('Tìm từ khóa')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Xem chi tiết' }))
     expect(within(screen.getByRole('alertdialog')).getByText('Chi tiết dài')).toBeInTheDocument()
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Đóng' }))
     await userEvent.click(screen.getByRole('button', { name: 'Thu gọn Cam' }))
     expect(screen.queryByText('Tìm từ khóa')).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Câu 3' })) // câu 3 không có gợi ý
+    await userEvent.click(screen.getByRole('button', { name: 'Phần sau' })) // sang câu 3, không có gợi ý
     expect(screen.queryByRole('complementary', { name: 'Cam gợi ý' })).not.toBeInTheDocument()
   })
 
-  test('bố cục ngang điện thoại: hai cột cuộn riêng, ẩn nút Xem bài đọc, thanh gọn (US-508)', async () => {
+  test('bố cục ngang điện thoại: hai cột cuộn riêng, thanh gọn, không có tab và nút Xem bài đọc (US-508)', async () => {
     wire('PRACTICE')
     renderAt('/ielts/7')
     await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu' }))
     const q = await screen.findByRole('article', { name: 'Câu 1' })
-    expect(screen.getByRole('button', { name: 'Xem bài đọc' })).toHaveClass('land:hidden')
+    expect(screen.queryByRole('button', { name: 'Xem bài đọc' })).not.toBeInTheDocument()
+    expect(screen.getByRole('tablist', { name: 'Bài đọc và câu hỏi' })).toHaveClass('land:hidden')
     expect(q.closest('div[class*="land:overflow-y-auto"]')).not.toBeNull()
     expect(q.closest('.grid')).toHaveClass('land:grid-cols-2')
     expect(screen.getByRole('navigation', { name: 'Điều hướng câu' })).toHaveClass('land:static')
     expect(screen.getByRole('banner')).toHaveClass('land:h-12')
+  })
+
+  test('mobile dọc: hai tab Bài đọc | Câu hỏi đổi cột hiện, không còn nút Xem bài đọc (Figma 283:931)', async () => {
+    wire('PRACTICE')
+    renderAt('/ielts/7')
+    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu' }))
+    const questions = (await screen.findByRole('article', { name: 'Câu 1' })).closest('#ielts-panel-questions')!
+    const passage = screen.getByText('Nội dung một').closest('#ielts-panel-passage')!
+    expect(screen.queryByRole('button', { name: 'Xem bài đọc' })).not.toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Câu hỏi' })).toHaveAttribute('aria-selected', 'true')
+    expect(passage).toHaveClass('hidden')
+    await userEvent.click(screen.getByRole('tab', { name: 'Bài đọc' }))
+    expect(passage).not.toHaveClass('hidden')
+    expect(questions).toHaveClass('hidden')
+    expect(screen.getByRole('heading', { name: 'Trắc nghiệm từ nối' })).toBeInTheDocument()
+  })
+
+  test('điện thoại ngang: Xem lại trước khi nộp là popup Làm tiếp / Nộp bài (Figma 283:5899)', async () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-height: 500px'), addEventListener() {}, removeEventListener() {} }))
+    wire('PRACTICE')
+    renderAt('/ielts/7')
+    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Xem lại' }))
+    const dlg = await screen.findByRole('dialog', { name: 'Xem lại trước khi nộp' })
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Làm tiếp' }))
+    expect(await screen.findByRole('article', { name: 'Câu 1' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Xem lại' }))
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Nộp bài' }))
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument()
+    vi.unstubAllGlobals()
+  })
+
+  test('Xem lại toàn trang đưa focus vào tiêu đề; popup ngang giữ Tab trong hộp, Esc đóng và trả focus', async () => {
+    wire('PRACTICE')
+    renderAt('/ielts/7')
+    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Nộp bài' }))
+    expect(await screen.findByRole('heading', { name: 'Xem lại trước khi nộp' })).toHaveFocus()
+    await userEvent.click(screen.getByRole('button', { name: '‹ Quay lại bài' }))
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-height: 500px'), addEventListener() {}, removeEventListener() {} }))
+    await userEvent.click(await screen.findByRole('button', { name: /Nộp bài|Xem lại/ }))
+    const dlg = await screen.findByRole('dialog', { name: 'Xem lại trước khi nộp' })
+    expect(within(dlg).getByRole('button', { name: 'Đóng' })).toHaveFocus()
+    await userEvent.tab({ shift: true })
+    expect(within(dlg).getByRole('button', { name: 'Nộp bài' })).toHaveFocus() // vòng về cuối, không thoát hộp
+    await userEvent.tab()
+    expect(within(dlg).getByRole('button', { name: 'Đóng' })).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Xem lại' })).toHaveFocus())
+    vi.unstubAllGlobals()
   })
 
   test('Mô phỏng thi: không tạm dừng, không gọi gợi ý', async () => {
@@ -155,11 +209,16 @@ describe('khung thi IELTS', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu' }))
     expect(await screen.findByText('Nội dung một')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('radio', { name: /Đúng 1/ }))
-    await userEvent.click(screen.getByRole('button', { name: 'Câu 3' }))
+    expect(screen.queryByRole('button', { name: 'Câu 3' })).not.toBeInTheDocument() // thanh chỉ có số câu của Passage đang làm
+    await userEvent.click(screen.getByRole('button', { name: 'Phần sau' }))
     expect(await screen.findByText('Nội dung hai')).toBeInTheDocument() // sang Passage 2
     expect(screen.getByRole('article', { name: 'Câu 3' })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Đánh dấu xem lại' }))
-    expect(screen.getByRole('button', { name: 'Câu đã đánh dấu' })).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(screen.getByRole('button', { name: 'Câu đã đánh dấu' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Đánh dấu câu 3' }))
+    expect(screen.getByRole('button', { name: 'Bỏ đánh dấu câu 3' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Đến câu 3' })).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('group', { name: 'Danh sách câu đã đánh dấu' })).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Nộp bài' }))
     expect(await screen.findByRole('heading', { name: 'Xem lại trước khi nộp' })).toBeInTheDocument()

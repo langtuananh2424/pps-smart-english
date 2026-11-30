@@ -1,8 +1,61 @@
+import { useMemo } from 'react'
 import type { BankGroup } from './types'
 
+interface Props {
+  group: BankGroup
+  // ielts: thẻ trắng, nhãn bài đọc, chữ cái đoạn ở cột riêng (Figma 283:822); mặc định như khung PPS
+  variant?: 'default' | 'ielts'
+  label?: string
+}
+
+interface Block { letter?: string; html: string }
+
+const LETTER = /^\s*([A-H])\s*[.·:)]\s*/
+
+// Tách chữ cái đầu đoạn ("A · ...", "A. ...") khi các đoạn đánh A, B, C... liên tiếp; không nhận ra thì trả null và giữ nguyên HTML.
+export function splitLettered(html: string): Block[] | null {
+  const body = new DOMParser().parseFromString(html, 'text/html').body
+  if (body.childNodes.length !== body.children.length && [...body.childNodes].some((n) => n.nodeType === 3 && n.textContent?.trim())) return null
+  const blocks = [...body.children].map((el): Block => {
+    const m = el.tagName === 'P' ? LETTER.exec(el.textContent ?? '') : null
+    if (!m) return { html: el.outerHTML }
+    let left = m[0].length
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+    for (let n = walker.nextNode() as Text | null; n && left > 0; n = walker.nextNode() as Text | null) {
+      const k = Math.min(left, n.data.length)
+      n.data = n.data.slice(k)
+      left -= k
+    }
+    el.querySelectorAll('strong,b').forEach((s) => { if (!s.textContent) s.remove() })
+    return { letter: m[1], html: el.innerHTML }
+  })
+  const letters = blocks.filter((b) => b.letter)
+  return letters.length >= 2 && letters.every((b, i) => b.letter === String.fromCharCode(65 + i)) ? blocks : null
+}
+
 // Bài đọc dùng chung của nhóm câu (Figma 10.15).
-export function GroupPassage({ group }: { group: BankGroup }) {
+export function GroupPassage({ group, variant = 'default', label }: Props) {
+  const blocks = useMemo(() => (variant === 'ielts' && group.passageHtml ? splitLettered(group.passageHtml) : null), [variant, group.passageHtml])
   if (!group.passageHtml && !group.title) return null
+  if (variant === 'ielts') {
+    return (
+      <section className="flex flex-col gap-3 rounded-lg border-[1.5px] border-line bg-surface p-5 md:p-6">
+        {label && <p className="text-xs font-extrabold uppercase tracking-wide text-brand-strong">{label}</p>}
+        {group.title && <h2 className="text-2xl font-black text-ink">{group.title}</h2>}
+        {/* passageHtml do máy chủ đã làm sạch */}
+        {blocks ? (
+          blocks.map((b, i) => (
+            <div key={i} className={b.letter ? 'flex gap-3' : undefined}>
+              {b.letter && <span className="w-5 shrink-0 font-extrabold leading-7 text-brand-strong">{b.letter}</span>}
+              <div className="min-w-0 flex-1 text-base leading-7 text-ink" dangerouslySetInnerHTML={{ __html: b.html }} />
+            </div>
+          ))
+        ) : (
+          group.passageHtml && <div className="text-base leading-7 text-ink" dangerouslySetInnerHTML={{ __html: group.passageHtml }} />
+        )}
+      </section>
+    )
+  }
   return (
     <section className="flex flex-col gap-2 rounded-md bg-subtle p-4">
       <h2 className="text-xs font-extrabold uppercase tracking-wide text-brand-strong">{group.title ?? 'Đoạn đọc dùng chung'}</h2>

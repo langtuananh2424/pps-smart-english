@@ -55,6 +55,17 @@ describe('IELTS Listening, lượt Mô phỏng thi trên bộ playbackMode FREE 
     expect(screen.queryByLabelText('Tua audio')).not.toBeInTheDocument()
   })
 
+  test('bố cục Listening: audio đầu trang, một cột giữa, không có cột bài đọc, tab hay Xem bài đọc (Figma 283:3438)', async () => {
+    wire('EXAM', {}, { '/api/attempts/9/groups/1/play': examGrant }, listening())
+    renderAt('/ielts/7')
+    const q = await screen.findByRole('article', { name: 'Câu 1' })
+    await screen.findByRole('region', { name: 'Audio' })
+    expect(document.getElementById('ielts-panel-passage')).toBeNull()
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Xem bài đọc' })).not.toBeInTheDocument()
+    expect(q.closest('#ielts-panel-questions')?.parentElement).toHaveClass('mx-auto')
+  })
+
   test('phát hết thì báo máy chủ (complete) để máy chủ đếm đúng lượt nghe', async () => {
     const calls = wire('EXAM', {}, {
       '/api/attempts/9/groups/1/play': examGrant,
