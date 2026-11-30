@@ -136,9 +136,14 @@ public class AiQuotaService {
     /** /api/me/quota: pool và lượt định kỳ của từng khóa còn hạn. */
     @Transactional(readOnly = true)
     public Overview overview(long userId) {
-        var rows = courses.findActiveCourses(userId, Instant.now(clock)).stream()
-                .map(c -> new CourseQuota(c.getId(), c.getTitle(), c.getAiPeriod(), c.getAiPeriodQuota(), periodic.used(userId, c),
-                        periodic.remaining(userId, c), periodic.resetsAt(c)))
+        Instant now = Instant.now(clock);
+        var activeCourses = courses.findActiveCourses(userId, now);
+        var rows = periodic.currentUsages(userId, activeCourses, now).stream()
+                .map(quota -> {
+                    Course course = quota.course();
+                    return new CourseQuota(course.getId(), course.getTitle(), course.getAiPeriod(), course.getAiPeriodQuota(),
+                            quota.used(), quota.remaining(), quota.resetsAt());
+                })
                 .toList();
         return new Overview(pool(userId), rows);
     }
