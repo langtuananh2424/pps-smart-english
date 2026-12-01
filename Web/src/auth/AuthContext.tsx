@@ -6,11 +6,14 @@ interface AuthState {
   user: SessionUser | null
   loading: boolean
   login: (email: string, password: string) => Promise<void>
-  register: (email: string, password: string, displayName: string) => Promise<void>
-  loginWithGoogle: (idToken: string) => Promise<void>
+  register: (email: string, password: string, displayName: string, consent: Consent) => Promise<void>
+  loginWithGoogle: (idToken: string, consent?: Consent) => Promise<void>
   logout: () => Promise<void>
   setDisplayName: (name: string) => void
 }
+
+// Phần chấp thuận gửi kèm khi tạo tài khoản (consentPayload).
+type Consent = { dateOfBirth: string; termsAccepted?: boolean; guardianConsent?: boolean }
 
 const AuthContext = createContext<AuthState | null>(null)
 
@@ -36,10 +39,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
   const login = useCallback((email: string, password: string) => start('/auth/login', { identifier: email, password }), [start])
   const register = useCallback(
-    (email: string, password: string, displayName: string) => start('/auth/register', { email, password, displayName }),
+    (email: string, password: string, displayName: string, consent: Consent) =>
+      start('/auth/register', { email, password, displayName, ...consent }),
     [start],
   )
-  const loginWithGoogle = useCallback((idToken: string) => start('/auth/oauth/google', { idToken }), [start])
+  const loginWithGoogle = useCallback((idToken: string, consent?: Consent) => start('/auth/oauth/google', { idToken, ...consent }), [start])
 
   const logout = useCallback(async () => {
     // Dù server lỗi vẫn xóa phiên phía client.

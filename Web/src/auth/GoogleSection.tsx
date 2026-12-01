@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ApiError } from '../lib/api'
 import { useAuth } from './AuthContext'
 import { NETWORK_ERROR } from './formErrors'
+import { GoogleConsentStep } from './GoogleConsentStep'
 
 // Google Identity Services, nạp động; không thêm thư viện npm.
 interface Gsi {
@@ -41,6 +42,8 @@ export function GoogleSection({ onError }: { onError: (msg: string) => void }) {
   const clientId: string = import.meta.env.VITE_GOOGLE_CLIENT_ID ?? ''
   const { loginWithGoogle } = useAuth()
   const host = useRef<HTMLDivElement>(null)
+  // Token chờ bổ sung ngày sinh + điều khoản (backend chỉ hỏi khi tạo tài khoản mới).
+  const [pendingToken, setPendingToken] = useState('')
   // Callback luôn gọi bản mới nhất, không phải khởi tạo lại GIS mỗi lần render.
   const handler = useRef<(idToken: string) => void>(() => {})
   handler.current = async (idToken) => {
@@ -48,7 +51,8 @@ export function GoogleSection({ onError }: { onError: (msg: string) => void }) {
     try {
       await loginWithGoogle(idToken)
     } catch (e) {
-      onError(e instanceof ApiError ? e.message : NETWORK_ERROR)
+      if (e instanceof ApiError && e.details && typeof e.details === 'object' && 'dateOfBirth' in e.details) setPendingToken(idToken)
+      else onError(e instanceof ApiError ? e.message : NETWORK_ERROR)
     }
   }
   const errorRef = useRef(onError)
@@ -88,6 +92,9 @@ export function GoogleSection({ onError }: { onError: (msg: string) => void }) {
         <span className="h-0.5 flex-1 bg-line" />
       </div>
       <div ref={host} data-testid="google-button" className="flex min-h-14 items-center justify-center" />
+      {pendingToken && (
+        <GoogleConsentStep onSubmit={(c) => loginWithGoogle(pendingToken, c)} onCancel={() => setPendingToken('')} />
+      )}
     </>
   )
 }

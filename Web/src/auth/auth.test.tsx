@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { setAccessToken } from '../lib/api'
 import { apiError, auth, json, mockApi, renderAt } from '../testUtils'
@@ -10,11 +10,15 @@ afterEach(() => {
   delete window.google
 })
 
-async function fillRegister(user: ReturnType<typeof userEvent.setup>, confirm = 'matkhau123') {
+async function fillRegister(user: ReturnType<typeof userEvent.setup>, confirm = 'matkhau123', dob = '2000-01-01') {
   await user.type(await screen.findByLabelText('Tên hiển thị'), 'Lan')
   await user.type(screen.getByLabelText('Email'), 'lan@example.com')
   await user.type(screen.getByLabelText('Mật khẩu'), 'matkhau123')
   await user.type(screen.getByLabelText('Nhập lại mật khẩu'), confirm)
+  if (dob) {
+    fireEvent.change(screen.getByLabelText('Ngày sinh'), { target: { value: dob } })
+    await user.click(await screen.findByRole('checkbox'))
+  }
   await user.click(screen.getByRole('button', { name: 'Đăng ký' }))
 }
 
@@ -27,7 +31,7 @@ test('đăng ký thành công vào trang chủ', async () => {
   renderAt('/dang-ky')
   await fillRegister(userEvent.setup())
   expect(await screen.findByRole('heading', { name: 'Xin chào, Lan!' })).toBeInTheDocument()
-  expect(body).toEqual({ email: 'lan@example.com', password: 'matkhau123', displayName: 'Lan' })
+  expect(body).toEqual({ email: 'lan@example.com', password: 'matkhau123', displayName: 'Lan', dateOfBirth: '2000-01-01', termsAccepted: true })
 })
 
 test('email trùng hiện message của backend', async () => {
@@ -153,4 +157,77 @@ test('callback Google gọi /oauth/google rồi vào app', async () => {
   cb({ credential: 'id-token' })
   expect(await screen.findByRole('heading', { name: 'Xin chào, Lan!' })).toBeInTheDocument()
   expect(body).toEqual({ idToken: 'id-token' })
+})
+
+const tomorrow = () => {
+  const d = new Date(Date.now() + 864e5)
+  return d.toISOString().slice(0, 10)
+}
+
+test('dưới 18 tuổi hiện khối phụ huynh và gửi guardianConsent', async () => {
+  let body: unknown
+  mockApi({
+    '/api/auth/register': (b) => ((body = b), json(201, auth)),
+    '/api/me': () => json(200, { displayName: 'Lan', emailVerified: true }),
+  })
+  renderAt('/dang-ky')
+  const kid = String(new Date().getFullYear() - 10) + '-01-01'
+  await fillRegister(userEvent.setup(), 'matkhau123', kid)
+  expect(await screen.findByRole('heading', { name: 'Xin chào, Lan!' })).toBeInTheDocument()
+  expect(body).toMatchObject({ dateOfBirth: kid, guardianConsent: true })
+  expect(body).not.toHaveProperty('termsAccepted')
+})
+
+test('ngày sinh tương lai báo lỗi tại ô và không gọi API', async () => {
+  const calls = mockApi({})
+  renderAt('/dang-ky')
+  const user = userEvent.setup()
+  await fillRegister(user, 'matkhau123', '')
+  fireEvent.change(await screen.findByLabelText('Ngày sinh'), { target: { value: tomorrow() } })
+  await user.click(screen.getByRole('button', { name: 'Đăng ký' }))
+  expect(await screen.findByText('Ngày sinh không thể ở tương lai')).toHaveAttribute('id', 'dateOfBirth-err')
+  expect(calls).not.toContain('/api/auth/register')
+})
+
+test('thiếu tick điều khoản thì báo lỗi', async () => {
+  const calls = mockApi({})
+  renderAt('/dang-ky')
+  const user = userEvent.setup()
+  await fillRegister(user, 'matkhau123', '')
+  fireEvent.change(await screen.findByLabelText('Ngày sinh'), { target: { value: '2000-01-01' } })
+  await user.click(screen.getByRole('button', { name: 'Đăng ký' }))
+  expect(await screen.findByText('Cần đồng ý điều khoản sử dụng')).toBeInTheDocument()
+  expect(calls).not.toContain('/api/auth/register')
+})
+
+test('lỗi ngày sinh từ backend gắn vào ô ngày sinh', async () => {
+  mockApi({ '/api/auth/register': () => apiError(400, 'Dữ liệu không hợp lệ', { dateOfBirth: 'Ngày sinh không hợp lệ' }) })
+  renderAt('/dang-ky')
+  await fillRegister(userEvent.setup())
+  expect(await screen.findByText('Ngày sinh không hợp lệ')).toHaveAttribute('id', 'dateOfBirth-err')
+})
+
+test('Google tài khoản mới: hỏi ngày sinh rồi gửi lại kèm chấp thuận', async () => {
+  vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'cid.apps.googleusercontent.com')
+  let cb: (r: { credential: string }) => void = () => {}
+  const renderButton = vi.fn()
+  window.google = { accounts: { id: { initialize: (c) => (cb = c.callback), renderButton } } }
+  const bodies: unknown[] = []
+  mockApi({
+    '/api/auth/oauth/google': (b) => {
+      bodies.push(b)
+      return (b as { dateOfBirth?: string }).dateOfBirth ? json(200, auth) : apiError(400, 'Dữ liệu không hợp lệ', { dateOfBirth: 'Ngày sinh là bắt buộc' })
+    },
+    '/api/me': () => json(200, { displayName: 'Lan', emailVerified: true }),
+  })
+  renderAt('/dang-ky')
+  await waitFor(() => expect(renderButton).toHaveBeenCalled())
+  cb({ credential: 'id-token' })
+  expect(await screen.findByRole('heading', { name: 'Bổ sung thông tin' })).toBeInTheDocument()
+  const user = userEvent.setup()
+  fireEvent.change(within(screen.getByRole('dialog')).getByLabelText('Ngày sinh'), { target: { value: '2000-01-01' } })
+  await user.click(within(screen.getByRole('dialog')).getByRole('checkbox'))
+  await user.click(screen.getByRole('button', { name: 'Hoàn tất đăng ký' }))
+  expect(await screen.findByRole('heading', { name: 'Xin chào, Lan!' })).toBeInTheDocument()
+  expect(bodies).toEqual([{ idToken: 'id-token' }, { idToken: 'id-token', dateOfBirth: '2000-01-01', termsAccepted: true }])
 })

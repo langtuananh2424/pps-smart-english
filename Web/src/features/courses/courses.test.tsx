@@ -107,7 +107,7 @@ test('nhãn/nút theo trạng thái ghi danh và lọc 3 chip', async () => {
   expect(await screen.findByRole('link', { name: 'Học tiếp' })).toHaveAttribute('href', '/bai-giang/55')
   expect(screen.getByRole('progressbar', { name: /Academic English 1/ })).toHaveAttribute('aria-valuenow', '40')
   expect(screen.getByText('Hết hạn')).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Gia hạn' })).toHaveAttribute('href', '/thanh-toan?khoa=ae2')
+  expect(screen.getByRole('link', { name: 'Gia hạn' })).toHaveAttribute('href', '/gia-han/ae2')
   expect(screen.getByText('Học thử miễn phí 3 bài')).toBeInTheDocument() // Pre IELTS
   expect(screen.getByRole('link', { name: 'Xem khóa học' })).toHaveAttribute('href', '/khoa-hoc/found')
 
