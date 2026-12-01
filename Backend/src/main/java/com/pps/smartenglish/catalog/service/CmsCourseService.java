@@ -19,6 +19,7 @@ import com.pps.smartenglish.catalog.repository.TopicRepository;
 import com.pps.smartenglish.exercise.domain.QuestionBank;
 import com.pps.smartenglish.exercise.repository.QuestionBankRepository;
 import com.pps.smartenglish.media.config.MediaProperties;
+import com.pps.smartenglish.media.service.MediaService;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.storage.ObjectStorage;
 import com.pps.smartenglish.shared.error.ApiException;
@@ -54,12 +55,15 @@ public class CmsCourseService {
     private final LessonSubtitleService subtitles;
     private final ObjectStorage storage;
     private final MediaProperties media;
+    private final MediaService images;
 
     CmsCourseService(CourseRepository courses, CourseLevelRepository levels, TopicRepository topics, LessonRepository lessons,
                      QuestionBankRepository banks, CmsWrites writes, ClassRepository classRooms,
-                     AuditRecorder audit, LessonSubtitleService subtitles, ObjectStorage storage, MediaProperties media) {
+                     AuditRecorder audit, LessonSubtitleService subtitles, ObjectStorage storage, MediaProperties media,
+                     MediaService images) {
         this.storage = storage;
         this.media = media;
+        this.images = images;
         this.subtitles = subtitles;
         this.courses = courses;
         this.levels = levels;
@@ -77,7 +81,8 @@ public class CmsCourseService {
         List<Course> rows = courses.findPage(Cursors.decode(cursor), PageRequest.of(0, size + 1));
         boolean more = rows.size() > size;
         List<Course> page = more ? rows.subList(0, size) : rows;
-        return new CursorPage<>(page.stream().map(CmsCourseService::view).toList(),
+        var thumbs = images.files(page.stream().map(Course::getThumbnailAssetId).filter(java.util.Objects::nonNull).toList());
+        return new CursorPage<>(page.stream().map(c -> view(c, thumbs)).toList(),
                 more ? Cursors.encode(page.get(size - 1).getId()) : null);
     }
 
@@ -171,6 +176,15 @@ public class CmsCourseService {
         if (req.examRetakes() != null) {
             course.setExamRetakes(req.examRetakes());
         }
+        if (Boolean.TRUE.equals(req.clearThumbnail())) {
+            if (req.thumbnailAssetId() != null) {
+                throw ApiException.validation("clearThumbnail", "Không dùng cùng thumbnailAssetId");
+            }
+            course.setThumbnailAssetId(null);
+        } else if (req.thumbnailAssetId() != null) {
+            images.requireImages(List.of(req.thumbnailAssetId()));
+            course.setThumbnailAssetId(req.thumbnailAssetId());
+        }
         applyBand(course, req);
         var after = view(writes.save(courses, course, SLUG_TAKEN, "Slug đã được dùng"));
         audit.record("UPDATE", "COURSE", id, before, after);
@@ -245,10 +259,17 @@ public class CmsCourseService {
         return new ApiException(HttpStatus.CONFLICT, SLUG_TAKEN, "Slug đã được dùng");
     }
 
-    static CourseView view(Course c) {
+    private CourseView view(Course c) {
+        var thumbs = c.getThumbnailAssetId() == null ? Map.<Long, com.pps.smartenglish.media.dto.MediaDtos.MediaFile>of()
+                : images.files(List.of(c.getThumbnailAssetId()));
+        return view(c, thumbs);
+    }
+
+    private static CourseView view(Course c, Map<Long, com.pps.smartenglish.media.dto.MediaDtos.MediaFile> thumbs) {
+        var thumb = c.getThumbnailAssetId() == null ? null : thumbs.get(c.getThumbnailAssetId());
         return new CourseView(c.getId(), c.getSlug(), c.getTitle(), c.getDescription(), c.getTargetType(), c.getStatus(),
                 c.getAiPeriod(), c.getAiPeriodQuota(), c.getExamBankId(), c.getExamUnlockPercent(), c.getExamRetakes(),
                 c.getBandFrom(), c.getBandTo(), c.isSequential(), c.getLessonCompletePercent(),
-                c.getDeliveryMode(), c.isIelts());
+                c.getDeliveryMode(), c.isIelts(), c.getThumbnailAssetId(), thumb == null ? null : thumb.url());
     }
 }

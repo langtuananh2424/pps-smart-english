@@ -48,7 +48,9 @@ public final class CmsDtos {
             Boolean sequential,
             Boolean ielts,
             @Min(1) @Max(100) Integer lessonCompletePercent,
-            @Pattern(regexp = "SELF_PACED|CLASS_BASED", message = "Chỉ nhận SELF_PACED hoặc CLASS_BASED") String deliveryMode) {}
+            @Pattern(regexp = "SELF_PACED|CLASS_BASED", message = "Chỉ nhận SELF_PACED hoặc CLASS_BASED") String deliveryMode,
+            Long thumbnailAssetId,
+            Boolean clearThumbnail) {}
 
     public record CreateLevel(
             @NotBlank @Size(max = 20) String code,
@@ -96,7 +98,8 @@ public final class CmsDtos {
     public record CourseView(Long id, String slug, String title, String description, String targetType, String status,
                              String aiPeriod, int aiPeriodQuota, Long examBankId, int examUnlockPercent, int examRetakes,
                              BigDecimal bandFrom, BigDecimal bandTo, boolean sequential,
-                             int lessonCompletePercent, String deliveryMode, boolean ielts) {}
+                             int lessonCompletePercent, String deliveryMode, boolean ielts,
+                             Long thumbnailAssetId, String thumbnailUrl) {}
 
     public record LevelView(Long id, Long courseId, String code, String title, int sortOrder, String status) {}
 
