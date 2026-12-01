@@ -1,0 +1,17 @@
+name: Backup scripts CI
+
+on:
+  push:
+    branches: [develop, main, production, "feat/**", "claude/**", "hotfix/**"]
+    paths: ["ops/backup/**", ".github/workflows/backup-ci.yml"]
+  pull_request:
+    paths: ["ops/backup/**", ".github/workflows/backup-ci.yml"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq age
+      - run: bash ops/backup/test.sh
