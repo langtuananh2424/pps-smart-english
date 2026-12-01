@@ -34,7 +34,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** FR-COM-01 (tạo đơn, chốt giá) và FR-COM-02 (xem đơn). */
+/** FR-COM-01 (tạo đơn, chốt giá), FR-COM-02 (xem đơn), FR-COM-06 (chặn gia hạn khóa vô thời hạn). */
 @Service
 public class OrderService {
 
@@ -95,14 +95,21 @@ public class OrderService {
      */
     private OrderCreated place(long userId, List<Long> ids, PaymentGateway gateway) {
         enrollments.lockUser(userId);
+        List<Product> chosen = products.findWithLevels(ids);
+        if (chosen.size() != ids.size() || chosen.stream().anyMatch(p -> !p.isActive())) {
+            throw ApiException.validation("productIds", "Sản phẩm không tồn tại hoặc đã ngừng bán");
+        }
+        var levelIds = chosen.stream().filter(p -> !"AI_ADDON".equals(p.getType()))
+                .flatMap(p -> p.getLevelIds().stream()).toList();
+        if (!levelIds.isEmpty() && enrollments.existsUnlimited(userId, levelIds)) {
+            throw new ApiException(HttpStatus.CONFLICT, "course_unlimited",
+                    "Bạn đang học khóa này không giới hạn thời gian, không cần gia hạn");
+        }
+        // Dùng lại đơn chờ sau khi kiểm: đơn tạo trước khi có quyền vô thời hạn không được trả lại
         var reusable = findReusable(userId, new HashSet<>(ids));
         if (reusable != null) {
             return new OrderCreated(reusable.getCode(), reusable.getStatus(), reusable.getTotalVnd(),
                     new PaymentInfo(reusable.getQrContent(), reusable.getExpiresAt(), simulatable));
-        }
-        List<Product> chosen = products.findWithLevels(ids);
-        if (chosen.size() != ids.size() || chosen.stream().anyMatch(p -> !p.isActive())) {
-            throw ApiException.validation("productIds", "Sản phẩm không tồn tại hoặc đã ngừng bán");
         }
         long total = chosen.stream().mapToLong(Product::getPriceVnd).sum();
         // cắt về micro giây như cột DB để lần mở lại đơn trả đúng giá trị cũ
