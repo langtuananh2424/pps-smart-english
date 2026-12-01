@@ -26,6 +26,7 @@ test('mở lại bài đã xem xong thấy thẻ làm bài tập khi video kết
   await page.locator('video').dispatchEvent('play')
   await page.locator('video').dispatchEvent('ended')
   const card = page.getByRole('region', { name: 'Xem xong bài' })
-  await expect(card.getByRole('link', { name: /Làm bài tập Bài 1/ })).toHaveAttribute('href', '/bai-tap/7')
+  // Đã đăng nhập: làm bài ngay trong trang bài giảng (nút), không chuyển trang
+  await expect(card.getByRole('button', { name: /Làm bài tập Bài 1/ })).toBeVisible()
   await expect.poll(() => posted.length).toBeGreaterThan(0)
 })
