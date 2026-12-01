@@ -116,15 +116,17 @@ describe('màn hình', () => {
       '/api/catalog/courses/k-2': () => json(200, { deliveryMode: 'SELF_PACED', levels: [], products: [] }),
     })
     renderAt('/bai-tap')
-    expect(await screen.findByRole('heading', { name: 'Bài tập được giao' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Xem bài giao →' })).toHaveAttribute('href', '/bai-giao')
+    // Hub 4 thẻ: Bài được giao (chỉ khóa có lớp), Ôn theo bài, Luyện tập, Kiểm tra.
+    expect(await screen.findByRole('heading', { name: 'Bài được giao' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /^Bài được giao/ })).toHaveAttribute('href', '/bai-giao')
     expect(screen.getByText('Độ chính xác · 72%')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Bắt đầu luyện →' })).toHaveAttribute('href', '/bai-tap/khoa/1')
-    expect(screen.getByRole('link', { name: 'Vào kiểm tra →' })).toHaveAttribute('href', '/bai-tap/khoa/1/kiem-tra')
+    expect(screen.getByRole('link', { name: /^Ôn theo bài/ })).toHaveAttribute('href', '/bai-tap/khoa/1/on-theo-bai')
+    expect(screen.getByRole('link', { name: /^Luyện tập/ })).toHaveAttribute('href', '/bai-tap/khoa/1/luyen-tap')
+    expect(screen.getByRole('link', { name: /^Kiểm tra/ })).toHaveAttribute('href', '/bai-tap/khoa/1/kiem-tra')
 
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Chọn khóa học' }), '2')
-    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Bài tập được giao' })).not.toBeInTheDocument())
-    expect(screen.getByRole('link', { name: 'Bắt đầu luyện →' })).toHaveAttribute('href', '/bai-tap/khoa/2')
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Bài được giao' })).not.toBeInTheDocument())
+    expect(screen.getByRole('link', { name: /^Luyện tập/ })).toHaveAttribute('href', '/bai-tap/khoa/2/luyen-tap')
   })
 
   const lesson = (id: number, title: string, order: number, extra = {}) => ({ id, title, type: 'VIDEO', durationSec: 600, order, completed: false, watchedSec: 0, maxPositionSec: 0, lastWatchedAt: null, ...extra })
