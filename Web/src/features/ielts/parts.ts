@@ -1,6 +1,6 @@
-import type { Bank, Question } from '../practice/types'
+import type { Bank, BankGroup, Question } from '../practice/types'
 import { isAiType, isReflexType } from '../exercises/format'
-import type { Part } from './types'
+import type { Part, Section } from './types'
 
 // D-161: bộ thuộc khóa có cờ "Khóa IELTS" mở khung thi (kỹ năng theo topic); bộ video/phản xạ giữ Player riêng.
 // Điều kiện nhận biết bộ IELTS nằm MỘT chỗ này.
@@ -17,21 +17,45 @@ export const aiStageOf = (b: Pick<Bank, 'questions'>): 'WRITING' | 'SPEAKING' | 
 }
 
 // Khung Viết/Nói: mỗi câu là một task/câu độc lập, không chia theo nhóm.
-export const flatParts = (bank: Bank): { parts: Part[]; ordered: Question[] } => ({ parts: [{ key: 'all', questions: bank.questions, first: 0 }], ordered: bank.questions })
+export const flatParts = (bank: Bank): { parts: Part[]; ordered: Question[] } => ({ parts: [{ key: 'all', questions: bank.questions, sections: [{ questions: bank.questions, first: 0 }], first: 0 }], ordered: bank.questions })
 
-// Chia câu theo nhóm (đoạn đọc/audio) theo sortOrder; câu không thuộc nhóm nào gom thành một phần cuối.
+// Chia câu theo Phần (nhóm cấp trên: đoạn đọc/audio) theo sortOrder; câu không thuộc nhóm nào gom thành một phần cuối.
+// D-182: nhóm con (partId) nằm trong section của Phần; partId trỏ tới nhóm không tồn tại thì coi như cấp trên.
 export function buildParts(bank: Bank): { parts: Part[]; ordered: Question[] } {
   const groups = [...(bank.groups ?? [])].sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id)
+  const known = new Set(groups.map((g) => g.id))
+  const byId = new Map(groups.map((g) => [g.id, g]))
+  // Đi ngược partId tới cấp trên; dữ liệu lồng sâu hoặc vòng lặp thì về gốc gần nhất / chính nó để không mất câu.
+  const rootOf = (g: BankGroup): number => {
+    const seen = new Set([g.id])
+    let cur = g
+    while (cur.partId != null && byId.has(cur.partId)) {
+      if (seen.has(cur.partId)) return g.id
+      seen.add(cur.partId)
+      cur = byId.get(cur.partId)!
+    }
+    return cur.id
+  }
+  const isTop = (g: BankGroup) => rootOf(g) === g.id
   const parts: Part[] = []
   let first = 0
-  const push = (key: string, questions: Question[], group?: Part['group']) => {
-    if (questions.length === 0) return
-    parts.push({ key, group, questions, first })
-    first += questions.length
+  const push = (key: string, secs: { group?: BankGroup; questions: Question[] }[], group?: BankGroup) => {
+    const sections: Section[] = []
+    let at = first
+    for (const s of secs) {
+      if (s.questions.length === 0) continue
+      sections.push({ ...s, first: at })
+      at += s.questions.length
+    }
+    if (sections.length === 0) return
+    parts.push({ key, group, sections, questions: sections.flatMap((s) => s.questions), first })
+    first = at
   }
-  for (const g of groups) push(`g${g.id}`, bank.questions.filter((q) => q.groupId === g.id), g)
-  const known = new Set(groups.map((g) => g.id))
-  push('rest', bank.questions.filter((q) => q.groupId == null || !known.has(q.groupId)))
+  for (const g of groups.filter(isTop)) {
+    const subs = groups.filter((c) => c.id !== g.id && rootOf(c) === g.id)
+    push(`g${g.id}`, [g, ...subs].map((x) => ({ group: x, questions: bank.questions.filter((q) => q.groupId === x.id) })), g)
+  }
+  push('rest', [{ questions: bank.questions.filter((q) => q.groupId == null || !known.has(q.groupId)) }])
   return { parts, ordered: parts.flatMap((p) => p.questions) }
 }
 

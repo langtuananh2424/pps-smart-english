@@ -40,7 +40,7 @@ test('Mcq hiện contentHtml, thiếu thì dùng content', () => {
 
 test('IELTS QuestionsPane hiện promptHtml và ảnh', () => {
   const question = q({ promptHtml: '<p>Look at <u>this</u></p>', media: [img()] })
-  const part = { first: 0, questions: [question], group: null } as never
+  const part = { first: 0, questions: [question], sections: [{ questions: [question], first: 0 }], group: null } as never
   const { container } = render(<QuestionsPane part={part} answers={{}} flagged={new Set()} currentId={1} disabled={false} onChange={() => {}} onFocus={() => {}} />)
   expect(container.querySelector('u')?.textContent).toBe('this')
   expect(screen.getByRole('img', { name: 'Sơ đồ' })).toBeInTheDocument()
