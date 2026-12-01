@@ -130,7 +130,8 @@ describe('người không phải nhân sự', () => {
     mockApi({ '/api/auth/refresh': () => json(200, auth), '/api/me/permissions': () => err(code, 'forbidden', 'x'), '/api/me': () => json(200, { displayName: 'Lan' }) })
     renderAt('/ho-so')
     const nav = await screen.findByRole('navigation', { name: 'Điều hướng chính' })
-    expect(within(nav).getAllByRole('link').length).toBe(5)
+    // 6 mục học viên: Trang chủ, Khóa học, Bài giảng, Bài tập, Hồ sơ, Cài đặt
+    expect(within(nav).getAllByRole('link').length).toBe(6)
     expect(nav.querySelector('a[href="/giang-day"]')).toBeNull()
   })
 
