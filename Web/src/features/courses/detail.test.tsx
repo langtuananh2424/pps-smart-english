@@ -124,7 +124,7 @@ test('đang học, còn ≤30 ngày: banner và Gia hạn vào thanh toán', asy
   mockApi(member(mine('ACTIVE', inDays(10))))
   renderAt('/khoa-hoc/ae1')
   expect(await screen.findByText('Khóa sắp hết hạn – Bạn có thể gia hạn khi còn 30 ngày hoặc ít hơn')).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Gia hạn' })).toHaveAttribute('href', '/thanh-toan?khoa=ae1')
+  expect(screen.getByRole('link', { name: 'Gia hạn' })).toHaveAttribute('href', '/gia-han/ae1')
 })
 
 test('hết hạn: thẻ hết hạn, Gia hạn và Xem lịch sử', async () => {
@@ -133,7 +133,7 @@ test('hết hạn: thẻ hết hạn, Gia hạn và Xem lịch sử', async () =
   expect(await screen.findByText('Khóa đã hết hạn')).toBeInTheDocument()
   expect(screen.getByText('Thời hạn học đã kết thúc.')).toBeInTheDocument()
   expect(screen.getByText('Bạn có thể xem lịch sử và kết quả đã có. Gia hạn để học tiếp.')).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Gia hạn' })).toHaveAttribute('href', '/thanh-toan?khoa=ae1')
+  expect(screen.getByRole('link', { name: 'Gia hạn' })).toHaveAttribute('href', '/gia-han/ae1')
   expect(screen.getByRole('link', { name: 'Xem lịch sử' })).toHaveAttribute('href', '/bai-tap/khoa/7')
   expect(screen.queryByRole('link', { name: 'Mua khóa' })).not.toBeInTheDocument()
 })
