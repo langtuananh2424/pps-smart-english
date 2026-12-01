@@ -36,6 +36,10 @@ import { QaPage } from '../features/qa/QaPage'
 import { ActivationPage } from '../features/activation/ActivationPage'
 import { NotificationsPage } from '../features/notifications/NotificationsPage'
 import { NotificationSettingsPage } from '../features/notifications/SettingsPage'
+import { GuestSupportPage } from '../features/support/GuestSupportPage'
+import { SupportPage } from '../features/support/SupportPage'
+import { TicketPage } from '../features/support/TicketPage'
+import { TicketsPage } from '../features/support/TicketsPage'
 import { adminRoutes } from '../features/admin/routes'
 import { teachingRoutes } from '../features/teaching/routes'
 import { myClassRoutes } from '../features/classes/routes'
@@ -73,6 +77,7 @@ export const routes: RouteObject[] = [
         children: [
           { path: '/khoa-hoc', element: <CoursesPage /> },
           { path: '/goi-y-khoa', element: <QaPage /> },
+          { path: '/ho-tro', element: <GuestSupportPage /> },
           { path: '/khoa-hoc/:slug', element: <CourseDetailPage /> },
           // Công khai để khách xem bài học thử (server quyết định 401/403).
           { path: '/bai-giang/:lessonId', element: <LessonPage /> },
@@ -100,6 +105,8 @@ export const routes: RouteObject[] = [
               { path: '/lop/:classId/bai-giao/:assignmentId', element: <AssignmentPage /> },
               { path: '/ho-so', element: <ProfilePage /> },
               { path: '/ho-so/nang-luc', element: <LearningProfilePage /> },
+              { path: '/ho-so/ticket', element: <TicketsPage /> },
+              { path: '/ho-so/ticket/:id', element: <TicketPage /> },
               { path: '/chuoi-hoc', element: <StreakPage /> },
               { path: '/muc-tieu', element: <GoalPage /> },
               { path: '/thanh-toan', element: <ConfirmPage /> },
@@ -111,7 +118,7 @@ export const routes: RouteObject[] = [
               { path: '/don-hang/:code', element: <OrderPage /> },
               { path: '/thong-bao', element: <NotificationsPage /> },
               { path: '/thong-bao/cai-dat', element: <NotificationSettingsPage /> },
-              { path: '/tro-ly-cam', element: todo('Trợ lý Cam') },
+              { path: '/tro-ly-cam', element: <SupportPage /> },
               { path: '/tro-ly-ai', element: <Navigate to="/tro-ly-cam" replace /> }, // link cũ
             ],
           },
