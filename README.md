@@ -85,3 +85,27 @@ Chuẩn bị máy chủ (dùng chung với pps-education, không có IP tĩnh n�
    (staging: `APP_ENV=staging`, `WEB_PORT=8091`, `TAG=staging-latest`; production: `APP_ENV=production`, `WEB_PORT=8090`, `TAG=prod-latest`).
 3. Trỏ hostname của cloudflared vào `127.0.0.1:WEB_PORT` của từng môi trường.
 4. Tạo GitHub Environment `staging` và `production`, rồi đặt repository variable `DEPLOY_ENABLED=true`.
+
+## Sao lưu CSDL (NFR-AVAIL-02, thiết kế: docs/system-design.md mục 8.2)
+
+Script ở `ops/backup/`, chạy bằng cron trên máy chủ (compose prod chỉ được chép riêng file compose nên không đặt script vào đó). Mỗi đêm: `pg_dump -Fc` trong container `db`, mã hóa bằng `age` ngay trên đường ống (không có file thô trên đĩa), lưu `/mnt/pps-backup/pps-YYYYmmdd-HHMMSS.dump.age`, giữ 7 ngày + 4 tuần gần nhất.
+
+Cài đặt (một lần, trên máy chủ):
+1. `apt install age util-linux` (cần `flock`, `timeout`, Docker). Sinh cặp khóa ở máy cá nhân: `age-keygen -o key.txt`; chỉ đưa **khóa công khai** (`age1...`) lên server, cất `key.txt` ngoài server.
+2. Chép `ops/backup` vào `/opt/pps-smart-english/ops/backup`, tạo `/opt/pps-smart-english/backup.env` (quyền 600):
+   ```
+   BACKUP_AGE_RECIPIENT=age1...
+   COMPOSE_DIR=/opt/pps-smart-english/production
+   # tùy chọn: BACKUP_DIR (mặc định /mnt/pps-backup), BACKUP_TIMEOUT (3600 giây), BACKUP_MAX_AGE_HOURS (26)
+   BACKUP_R2_ENABLED=false   # true khi chủ dự án cho phép (Q-26); cần thêm aws cli và
+   # BACKUP_R2_BUCKET, BACKUP_R2_ENDPOINT, BACKUP_R2_ACCESS_KEY_ID, BACKUP_R2_SECRET_ACCESS_KEY (khóa chỉ có quyền ghi)
+   ```
+3. Chép `ops/backup/pps-backup.cron` vào `/etc/cron.d/pps-backup`. Thiếu `BACKUP_AGE_RECIPIENT` thì job dừng lỗi, không tạo file.
+
+Theo dõi: `check.sh` trả mã 1 khi quá 26 giờ chưa có bản mới (kênh cảnh báo chờ Q-23; hiện chỉ có exit code và `/var/log/pps-backup.log`). R2: bản tải lên không tự xóa; đặt quy tắc vòng đời cho bucket (ví dụ xóa sau 35 ngày) trong Cloudflare.
+
+Khôi phục: `age -d -i key.txt pps-....dump.age | docker compose exec -T db pg_restore -U pps -d pps --clean --if-exists --no-owner` (dừng backend trước).
+
+Thử khôi phục hằng tháng: đưa tạm `key.txt` lên máy, chạy `BACKUP_AGE_IDENTITY=/path/key.txt ops/backup/restore-test.sh` (dựng PostgreSQL 17 tạm, nạp bản mới nhất, in số bản ghi các bảng chính, xóa container), rồi xóa `key.txt`.
+
+Tự kiểm: `ops/backup/test.sh` (cần age, docker); CI chạy ở `.github/workflows/backup-ci.yml`.
