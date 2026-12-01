@@ -1,5 +1,7 @@
 import { NavLink, Outlet, type RouteObject } from 'react-router'
 import { PlaceholderPage } from '../../routes/PlaceholderPage'
+import { AccountConfirmPage } from './AccountConfirmPage'
+import { AccountsPage } from './AccountsPage'
 import { AdminIndex, AdminShell } from './AdminShell'
 import { AuditPage } from './AuditPage'
 import { OrderDetailPage } from './OrderDetailPage'
@@ -90,6 +92,11 @@ export const adminRoutes: RouteObject = {
               { path: 'vai-tro/:id', element: <RoleDetailPage /> },
               { path: 'nhan-su', element: <StaffPage /> },
               { path: 'nhan-su/:id', element: <StaffAccessPage /> },
+            ]),
+            guarded('user.lock', [
+              { path: 'tai-khoan', element: <AccountsPage /> },
+              { path: 'tai-khoan/:id/khoa', element: <AccountConfirmPage mode="lock" /> },
+              { path: 'tai-khoan/:id/mo-khoa', element: <AccountConfirmPage mode="unlock" /> },
             ]),
             guarded('audit.view', [{ path: 'nhat-ky', element: <AuditPage /> }]),
           ],

@@ -26,6 +26,10 @@ class SecurityErrorHandlers implements AuthenticationEntryPoint, AccessDeniedHan
 
     @Override
     public void commence(HttpServletRequest req, HttpServletResponse res, AuthenticationException e) throws IOException {
+        if (e.getCause() instanceof ActiveUserJwtDecoder.AccountLockedException) {
+            write(res, HttpStatus.UNAUTHORIZED, "account_locked", "Tài khoản đã bị khóa");
+            return;
+        }
         write(res, HttpStatus.UNAUTHORIZED, "unauthenticated", "Bạn cần đăng nhập");
     }
 

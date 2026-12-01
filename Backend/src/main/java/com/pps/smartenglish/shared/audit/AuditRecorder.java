@@ -37,14 +37,19 @@ public class AuditRecorder {
     }
 
     /** before null khi tạo mới; after null khi xóa. */
-    @Transactional
     public void record(String action, String targetType, Object targetId, Object before, Object after) {
+        record(action, targetType, targetId, before, after, currentReason());
+    }
+
+    /** Lý do do chính API nhận trong body (FR-ADM-07) thay vì header. */
+    @Transactional
+    public void record(String action, String targetType, Object targetId, Object before, Object after, String reason) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) {
             throw new IllegalStateException("Thiếu người thao tác cho nhật ký: " + action);
         }
         logs.save(new AuditLog(CurrentUser.id(auth), action, targetType, String.valueOf(targetId), toJson(before),
-                toJson(after), currentReason(), Instant.now(clock)));
+                toJson(after), reason, Instant.now(clock)));
     }
 
     /** Lý do của request hiện tại; ngoài HTTP request (job) hoặc không có header thì null. Quá 500 ký tự thì 400. */

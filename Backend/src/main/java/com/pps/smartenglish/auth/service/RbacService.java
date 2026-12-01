@@ -254,7 +254,7 @@ public class RbacService {
     }
 
     /** Chặn thay đổi làm không còn ai có quyền rbac.manage (rollback cùng transaction). */
-    private void requireSomeoneCanManageRbac() {
+    void requireSomeoneCanManageRbac() {
         access.lockAdminRole(); // vì sao: hai transaction đồng thời không được cùng thấy "còn một người"
         if (access.countUsersWithPermission(RBAC, Instant.now(clock)).longValue() == 0) {
             throw new ApiException(HttpStatus.CONFLICT, "last_admin",

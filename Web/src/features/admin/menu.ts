@@ -24,6 +24,7 @@ export interface AdminItem {
 export const STAFF_TABS: AdminTab[] = [
   { to: '/quan-tri/vai-tro', label: 'Vai trò', perm: 'rbac.manage' },
   { to: '/quan-tri/nhan-su', label: 'Nhân sự', perm: 'rbac.manage' },
+  { to: '/quan-tri/tai-khoan', label: 'Tài khoản', perm: 'user.lock' }, // FR-ADM-07
   { to: '/quan-tri/nhat-ky', label: 'Nhật ký', perm: 'audit.view' },
 ]
 

@@ -11,7 +11,11 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import java.util.List;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
@@ -23,13 +27,20 @@ public class SecurityConfig {
         "/api/auth/logout", "/api/auth/verify-email", "/api/auth/forgot-password", "/api/auth/reset-password"
     };
 
+    /** Đăng nhập/refresh... không cần token: token cũ hoặc của tài khoản vừa bị khóa không được làm hỏng các luồng này. */
+    private static BearerTokenResolver publicPostsIgnoreBearer() {
+        var delegate = new DefaultBearerTokenResolver();
+        return req -> "POST".equals(req.getMethod()) && List.of(PUBLIC_POST).contains(req.getRequestURI()) ? null : delegate.resolve(req);
+    }
+
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder(12); // NFR-SEC-01
     }
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http, JwtDecoder decoder, SecurityErrorHandlers errors, PermissionGuard guard)
+    SecurityFilterChain filterChain(HttpSecurity http, JwtDecoder decoder, SecurityErrorHandlers errors, PermissionGuard guard,
+                                   JdbcTemplate jdbc)
             throws Exception {
         // CSRF tắt: xác thực bằng Bearer; cookie refresh là SameSite=Strict và chỉ gửi tới /api/auth.
         return http
@@ -63,6 +74,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/classes", "/api/admin/classes/**").access(guard.require("class.manage"))
                         .requestMatchers("/api/admin/ai-weights", "/api/admin/products/**", "/api/admin/products")
                         .access(guard.require("product.manage"))
+                        .requestMatchers("/api/admin/accounts", "/api/admin/users/*/lock", "/api/admin/users/*/unlock")
+                        .access(guard.require("user.lock")) // FR-ADM-07: trước luật users/** của rbac.manage
                         .requestMatchers("/api/admin/roles/**", "/api/admin/permissions", "/api/admin/users/**")
                         .access(guard.require("rbac.manage"))
                         .requestMatchers("/api/admin/**").denyAll()
@@ -71,7 +84,8 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health/**").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o
-                        .jwt(j -> j.decoder(decoder))
+                        .bearerTokenResolver(publicPostsIgnoreBearer())
+                        .jwt(j -> j.decoder(new ActiveUserJwtDecoder(decoder, jdbc))) // khóa tài khoản có hiệu lực ngay
                         .authenticationEntryPoint(errors)
                         .accessDeniedHandler(errors))
                 .exceptionHandling(e -> e.authenticationEntryPoint(errors).accessDeniedHandler(errors))
