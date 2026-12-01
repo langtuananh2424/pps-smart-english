@@ -50,6 +50,18 @@ describe('parts', () => {
     expect(parts.map((p) => [p.key, p.first, p.questions.length])).toEqual([['g1', 0, 2], ['g2', 2, 1], ['rest', 3, 1]])
     expect(ordered.map((q) => q.id)).toEqual([1, 2, 3, 4])
   })
+  test('Phần: nhóm con gom vào Phần theo sortOrder, câu trực tiếp trước; partId lạc thành cấp trên (D-182)', () => {
+    const g = (id: number, sortOrder: number, partId?: number) => ({ id, title: null, instruction: null, passageHtml: null, sortOrder, hasAudio: false, audioDurationMs: null, partId })
+    const { parts, ordered } = buildParts(bank({
+      questions: [mcq(1, 'a', 11), mcq(2, 'b', 10), mcq(3, 'c', 12), mcq(4, 'd', 13)],
+      groups: [g(11, 2, 10), g(10, 0), g(12, 1, 10), g(13, 3, 99)],
+    }))
+    expect(parts.map((p) => [p.key, p.first, p.sections.map((s) => [s.group?.id, s.first, s.questions.length])])).toEqual([
+      ['g10', 0, [[10, 0, 1], [12, 1, 1], [11, 2, 1]]],
+      ['g13', 3, [[13, 3, 1]]],
+    ])
+    expect(ordered.map((q) => q.id)).toEqual([2, 3, 1, 4])
+  })
   test('khung IELTS chỉ cho bộ thuộc khóa IELTS (D-161) có skill đọc/nghe/viết/nói', () => {
     for (const skill of ['READING', 'LISTENING', 'WRITING', 'SPEAKING'] as const) expect(isIeltsBank({ skill, ielts: true })).toBe(true)
     expect(isIeltsBank({ skill: 'READING' })).toBe(false) // khóa không có cờ

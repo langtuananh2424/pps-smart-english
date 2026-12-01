@@ -8,7 +8,7 @@ import type { Question, QuestionMedia } from './types'
 const q = (extra: Partial<Question> = {}): Question => ({ id: 1, type: 'CONNECTIVE_MCQ', prompt: 'Plain prompt', payload: {}, ...extra })
 const img = (extra: Partial<QuestionMedia> = {}): QuestionMedia => ({ assetId: 7, url: 'http://img/7', width: 10, height: 10, role: 'INLINE', displaySize: 'MD', altText: 'Ảnh 7', ...extra })
 const pane = (question: Question) =>
-  render(<QuestionsPane part={{ first: 0, questions: [question], group: null } as never} answers={{}} flagged={new Set()} currentId={1} disabled={false} onChange={() => {}} onFocus={() => {}} />)
+  render(<QuestionsPane part={{ first: 0, questions: [question], sections: [{ questions: [question], first: 0 }], group: null } as never} answers={{}} flagged={new Set()} currentId={1} disabled={false} onChange={() => {}} onFocus={() => {}} />)
 
 describe('QuestionStem: biên', () => {
   test('promptHtml rỗng hoặc null thì hiện prompt chữ', () => {

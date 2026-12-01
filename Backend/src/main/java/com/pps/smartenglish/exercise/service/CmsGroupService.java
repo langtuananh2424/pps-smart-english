@@ -29,6 +29,7 @@ public class CmsGroupService {
     private static final String AUDIT_TYPE = "QUESTION_GROUP";
 
     private final QuestionGroupRepository groups;
+    private final com.pps.smartenglish.exercise.listening.GroupThresholdRepository thresholds;
     private final QuestionBankRepository banks;
     private final QuestionRepository questions;
     private final RichText rich;
@@ -41,7 +42,7 @@ public class CmsGroupService {
     private final LayoutRenderer layoutRenderer;
     private final com.pps.smartenglish.exercise.config.VideoQuizProperties videoProps;
 
-    CmsGroupService(QuestionGroupRepository groups, QuestionBankRepository banks, QuestionRepository questions, RichText rich,
+    CmsGroupService(QuestionGroupRepository groups, com.pps.smartenglish.exercise.listening.GroupThresholdRepository thresholds, QuestionBankRepository banks, QuestionRepository questions, RichText rich,
                     CmsWrites writes, AuditRecorder audit, AudioMediaService audio, VideoMediaService video,
                     LayoutValidator layoutValidator, GroupLayoutCheck layoutCheck, LayoutRenderer layoutRenderer,
                     com.pps.smartenglish.exercise.config.VideoQuizProperties videoProps) {
@@ -52,6 +53,7 @@ public class CmsGroupService {
         this.audio = audio;
         this.video = video;
         this.groups = groups;
+        this.thresholds = thresholds;
         this.banks = banks;
         this.questions = questions;
         this.rich = rich;
@@ -73,6 +75,9 @@ public class CmsGroupService {
         group.setVideoDurationSec(group.getVideoYoutubeId() == null ? null : durationSec(req.videoDurationSec()));
         requireOneVideo(group);
         group.setLayout(layoutOf(req.layout()));
+        group.setPlayLimit(req.playLimit());
+        attach(group, req.partId());
+        requireChildEmpty(group);
         var after = view(writes.save(groups, group, "conflict", "Không lưu được nhóm câu hỏi"));
         audit.record("CREATE", AUDIT_TYPE, after.id(), null, after);
         return after;
@@ -104,7 +109,7 @@ public class CmsGroupService {
             g.setVideoYoutubeId(req.videoYoutube().isNull() ? null : youtubeId(req.videoYoutube().asText()));
         }
         if (req.videoDurationSec() != null) {
-            g.setVideoDurationSec(req.videoDurationSec().isNull() ? null : durationSec(longOf(req.videoDurationSec(), "videoDurationSec").intValue()));
+            g.setVideoDurationSec(req.videoDurationSec().isNull() ? null : durationSec(intOf(req.videoDurationSec(), "videoDurationSec")));
         }
         if (g.getVideoYoutubeId() == null) {
             g.setVideoDurationSec(null); // chỉ video YouTube có thời lượng nhập tay
@@ -113,9 +118,16 @@ public class CmsGroupService {
         if (req.layout() != null) {
             g.setLayout(layoutOf(req.layout()));
         }
+        if (req.partId() != null) {
+            attach(g, req.partId().isNull() ? null : longOf(req.partId(), "partId"));
+        }
+        if (req.playLimit() != null) {
+            g.setPlayLimit(req.playLimit().isNull() ? null : intOf(req.playLimit(), "playLimit"));
+        }
+        requireChildEmpty(g);
         if (req.layout() != null || req.audioAssetId() != null || req.videoAssetId() != null || req.videoYoutube() != null
-                || req.videoDurationSec() != null) {
-            layoutCheck.checkGroup(g); // câu đang dùng nhóm vẫn phải khớp layout và audio mới
+                || req.videoDurationSec() != null || req.partId() != null) {
+            layoutCheck.checkGroup(g); // sau khi áp partId: câu đang dùng nhóm vẫn phải khớp layout và audio mới
         }
         if (req.sortOrder() != null) {
             g.setSortOrder(req.sortOrder());
@@ -132,6 +144,9 @@ public class CmsGroupService {
         if (questions.existsByGroupId(id)) {
             throw CmsWrites.inUse();
         }
+        if (groups.existsByPartId(id)) {
+            throw new ApiException(HttpStatus.CONFLICT, "group_has_children", "Phần còn nhóm con, hãy xóa hoặc tách nhóm con trước");
+        }
         audit.record("DELETE", AUDIT_TYPE, id, view(g), null);
         writes.delete(groups, g);
     }
@@ -140,6 +155,39 @@ public class CmsGroupService {
     @Transactional(readOnly = true)
     public List<GroupView> ofBank(long bankId) {
         return views(groups.findByBankIdOrderBySortOrderAscIdAsc(bankId));
+    }
+
+    /** D-182: gắn vào Phần (null = tách). Phần cùng bộ, một cấp: Phần không có cha, nhóm đã có con không thành nhóm con. */
+    private void attach(QuestionGroup g, Long partId) {
+        if (partId != null) {
+            // Khóa Phần đích và nhóm đang gắn để hai PATCH đồng thời không tạo lồng hai cấp; kiểm sau khi khóa.
+            QuestionGroup part = groups.lockById(partId)
+                    .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "group_not_found", "Không tìm thấy Phần"));
+            if (!part.getBankId().equals(g.getBankId())) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "part_other_bank", "Phần phải cùng bộ câu hỏi");
+            }
+            if (g.getId() != null) {
+                groups.lockById(g.getId());
+            }
+            if (g.getId() != null && g.getPartId() == null && thresholds.existsByGroupId(g.getId())) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "group_has_threshold", "Nhóm đang có ngưỡng Nghe ép, hãy gỡ ngưỡng trước khi gắn vào Phần");
+            }
+            if (part.getPartId() != null || partId.equals(g.getId()) || (g.getId() != null && groups.existsByPartId(g.getId()))) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "part_nested", "Chỉ một cấp: Phần không nằm trong Phần khác");
+            }
+        }
+        g.setPartId(partId);
+    }
+
+    /** D-182: nhóm con dùng bài đọc, audio, script, video, số lần nghe của Phần cha, không mang riêng. */
+    private static void requireChildEmpty(QuestionGroup g) {
+        if (g.getPartId() != null && (g.getPassageHtml() != null || g.getAudioAssetId() != null || g.getTranscriptHtml() != null
+                || g.getVideoAssetId() != null || g.getVideoYoutubeId() != null)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "group_child_content", "Nhóm con không có bài đọc, audio, script hay video riêng");
+        }
+        if (g.getPartId() != null && g.getPlayLimit() != null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "group_child_play_limit", "Số lần nghe chỉ đặt cho Phần, không đặt cho nhóm con");
+        }
     }
 
     /** null hoặc JSON null = không có layout; còn lại phải qua LayoutValidator. */
@@ -187,6 +235,15 @@ public class CmsGroupService {
         }
     }
 
+    /** Như longOf nhưng chặn số vượt int, tránh bị cắt âm thầm. */
+    private static int intOf(com.fasterxml.jackson.databind.JsonNode n, String field) {
+        long v = longOf(n, field);
+        if (v > Integer.MAX_VALUE) {
+            throw ApiException.validation(field, "Quá lớn");
+        }
+        return (int) v;
+    }
+
     private static Long longOf(com.fasterxml.jackson.databind.JsonNode n, String field) {
         if (!n.isIntegralNumber() || n.asLong() <= 0) {
             throw ApiException.validation(field, "Phải là số nguyên dương hoặc null");
@@ -206,7 +263,7 @@ public class CmsGroupService {
                 g.getPassageHtml() == null ? null : html.get(g.getPassageHtml()), g.getAudioAssetId(),
                 g.getAudioAssetId() == null ? null : durations.getOrDefault(g.getAudioAssetId(), java.util.Optional.empty()).orElse(null),
                 g.getTranscriptHtml() == null ? null : html.get(g.getTranscriptHtml()), g.getVideoAssetId(), g.getVideoYoutubeId(),
-                g.getVideoDurationSec(), layouts.get(g.getId()))).toList();
+                g.getVideoDurationSec(), layouts.get(g.getId()), g.getPartId(), g.getPlayLimit())).toList();
     }
 
     private QuestionGroup find(long id) {

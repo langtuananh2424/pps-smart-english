@@ -51,13 +51,17 @@ function Editor({ detail }: { detail: BankDetail }) {
       {bank.playbackMode === 'LOCKED' && <ForcedListeningPanel bankId={bank.id} groups={groups} />}
 
       <div className="grid items-start gap-4 lg:grid-cols-[240px_minmax(0,1fr)_320px]">
-        <QuestionList questions={questions} groups={groups} sel={sel} onSelect={select} />
+        <QuestionList questions={questions} groups={groups} ielts={!!bank.ielts} sel={sel} onSelect={select} />
         {sel.k === 'g' || sel.k === 'newG' ? (
           <GroupForm
             key={`g${sel.k === 'g' ? sel.id : nonce}`}
             bankId={bank.id}
             group={group ?? null}
             nextSortOrder={groups.length}
+            groups={groups}
+            ielts={!!bank.ielts}
+            listening={bank.skill === 'LISTENING'}
+            defaultPartId={sel.k === 'newG' ? (sel.partId ?? null) : null}
             onSaved={(id) => select({ k: 'g', id })}
             onDeleted={() => select({ k: 'newQ' })}
           />

@@ -158,16 +158,16 @@ public class ForcedRules {
         return new Values(playLimit, pick(in.passPctTotal(), base.passPctTotal()), hintEveryN, wrong);
     }
 
-    /** Thay toàn bộ ngưỡng part; mọi part phải thuộc đúng bộ và không trùng. */
+    /** Thay toàn bộ ngưỡng part; mọi part phải thuộc đúng bộ, là nhóm cấp trên (D-182) và không trùng. */
     private void saveThresholds(Long ruleId, long bankId, List<ThresholdInput> wanted) {
         Set<Long> ids = wanted.stream().map(ThresholdInput::groupId).collect(Collectors.toSet());
         if (ids.size() != wanted.size()) {
             throw ApiException.validation("groupThresholds", "Một part chỉ có một ngưỡng");
         }
-        Set<Long> owned = groups.findAllById(ids).stream().filter(g -> Objects.equals(g.getBankId(), bankId))
+        Set<Long> owned = groups.findAllById(ids).stream().filter(g -> Objects.equals(g.getBankId(), bankId) && g.getPartId() == null)
                 .map(QuestionGroup::getId).collect(Collectors.toSet());
         if (!owned.containsAll(ids)) {
-            throw ApiException.validation("groupThresholds", "Có part không thuộc bộ câu hỏi này");
+            throw ApiException.validation("groupThresholds", "Có part không thuộc bộ câu hỏi này hoặc không phải Phần cấp trên");
         }
         thresholds.deleteByRuleId(ruleId);
         thresholds.saveAll(wanted.stream().map(t -> new GroupThreshold(ruleId, t.groupId(), t.passPct())).toList());

@@ -10,6 +10,8 @@ public interface GroupThresholdRepository extends JpaRepository<GroupThreshold, 
 
     List<GroupThreshold> findByRuleId(Long ruleId);
 
+    boolean existsByGroupId(Long groupId);
+
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from GroupThreshold t where t.ruleId = :ruleId")
     void deleteByRuleId(@Param("ruleId") Long ruleId);

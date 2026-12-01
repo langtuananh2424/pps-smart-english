@@ -17,7 +17,11 @@ public final class QuestionGroupDtos {
                               /** D-159: thời lượng video YouTube (giây), bắt buộc khi nhóm có câu VIDEO_CONNECTIVE. */
                               Integer videoDurationSec,
                               /** D-154: bố cục dùng chung của dạng câu; xem LayoutValidator. */
-                              JsonNode layout) {}
+                              JsonNode layout,
+                              /** D-182: gắn vào Phần (cùng bộ, một cấp); null = nhóm cấp trên. */
+                              Long partId,
+                              /** D-182: số lần nghe riêng của Phần (> 0); null = theo bộ. */
+                              @Min(1) Integer playLimit) {}
 
     /** null = giữ nguyên; chuỗi rỗng/chỉ khoảng trắng = xóa trường (title, instruction, passageHtml). */
     public record PatchGroup(@Size(max = 200) String title, @Size(max = 300) String instruction,
@@ -29,9 +33,14 @@ public final class QuestionGroupDtos {
                              /** Cùng quy ước: vắng = giữ, null = xóa, số = đặt. */
                              JsonNode videoDurationSec,
                              /** Vắng mặt = giữ; JSON null = gỡ layout (không được khi còn câu dùng layout); object = đặt lại. */
-                             JsonNode layout) {}
+                             JsonNode layout,
+                             /** D-182, cùng quy ước: vắng = giữ, null = tách khỏi Phần, số = gắn vào Phần. */
+                             JsonNode partId,
+                             /** D-182, cùng quy ước: vắng = giữ, null = theo bộ, số > 0 = đặt. */
+                             JsonNode playLimit) {}
 
     public record GroupView(Long id, Long bankId, int sortOrder, String title, String instruction, String passageHtml,
                             Long audioAssetId, Integer audioDurationMs, String transcriptHtml,
-                            Long videoAssetId, String videoYoutubeId, Integer videoDurationSec, JsonNode layout) {}
+                            Long videoAssetId, String videoYoutubeId, Integer videoDurationSec, JsonNode layout,
+                            Long partId, Integer playLimit) {}
 }

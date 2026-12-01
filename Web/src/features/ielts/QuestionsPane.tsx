@@ -7,7 +7,7 @@ import { canCheckAnswer, rendererOf } from '../practice/questions/registry'
 import { pillPrimary } from '../practice/questions/ui'
 import type { Answer, Answers, CheckState } from '../practice/types'
 import { isCheckable, isLocked } from '../practice/useCheck'
-import type { Part } from './types'
+import type { Part, Section } from './types'
 
 interface Props {
   part: Part
@@ -30,7 +30,12 @@ interface Props {
 
 // Cột câu hỏi (Figma 01.01): cả nhóm câu của phần đang mở, mỗi câu có số thứ tự toàn bài và renderer dùng chung với màn luyện tập.
 // D-154: nhóm có bố cục (bảng, ghi chú, phiếu...) dựng một lần với ô nhập đúng chỗ; danh sách lựa chọn/bản đồ hiện ở đầu nhóm.
-export function QuestionsPane({ part, answers, flagged, currentId, disabled, onChange, onFocus, retry }: Props) {
+// D-182: Phần có nhiều section (câu trực tiếp, rồi từng nhóm con), mỗi section có chỉ dẫn và bố cục riêng.
+export function QuestionsPane({ part, ...rest }: Props) {
+  return <>{part.sections.map((s, i) => <SectionPane key={s.group?.id ?? `s${i}`} section={s} {...rest} />)}</>
+}
+
+function SectionPane({ section: part, answers, flagged, currentId, disabled, onChange, onFocus, retry }: Omit<Props, 'part'> & { section: Section }) {
   const last = part.first + part.questions.length
   const layout = part.group?.layout
   const inline = isInlineLayout(layout) ? layout : null
@@ -55,7 +60,7 @@ export function QuestionsPane({ part, answers, flagged, currentId, disabled, onC
   return (
     <section aria-label="Câu hỏi" className="flex flex-col gap-4 rounded-lg border-[1.5px] border-line bg-surface p-4 md:p-6">
       <div>
-        <p className="text-xs font-extrabold uppercase text-brand-strong">Questions {part.first + 1}–{last}</p>
+        <p className="text-xs font-extrabold uppercase text-brand-strong">{part.questions.length === 1 ? `Question ${last}` : `Questions ${part.first + 1}–${last}`}</p>
         {part.group?.instruction && <p className="mt-1 text-lg font-black text-ink">{part.group.instruction}</p>}
       </div>
       {isHeadLayout(layout) && <LayoutHead layout={layout} />}
