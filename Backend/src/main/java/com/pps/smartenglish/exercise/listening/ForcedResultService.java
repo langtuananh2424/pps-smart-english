@@ -51,8 +51,14 @@ public class ForcedResultService {
         Map<Long, QuestionGroup> titles = groups.findAllById(questions.stream().map(Question::getGroupId)
                 .filter(java.util.Objects::nonNull).collect(Collectors.toSet())).stream()
                 .collect(Collectors.toMap(QuestionGroup::getId, Function.identity()));
+        // D-182: gom theo Phần hiệu lực; nạp thêm Phần cha để lấy tiêu đề
+        Set<Long> parentIds = titles.values().stream().map(QuestionGroup::getPartId).filter(java.util.Objects::nonNull)
+                .filter(id -> !titles.containsKey(id)).collect(Collectors.toSet());
+        Map<Long, QuestionGroup> all = new java.util.HashMap<>(titles);
+        groups.findAllById(parentIds).forEach(g -> all.put(g.getId(), g));
         Map<Long, List<Question>> byGroup = new LinkedHashMap<>();
-        questions.stream().filter(q -> q.getGroupId() != null).forEach(q -> byGroup.computeIfAbsent(q.getGroupId(), k -> new ArrayList<>()).add(q));
+        questions.stream().filter(q -> q.getGroupId() != null)
+                .forEach(q -> byGroup.computeIfAbsent(Parts.effectiveId(titles.get(q.getGroupId())), k -> new ArrayList<>()).add(q));
         boolean byPart = rule.byPart();
         List<PartResult> parts = new ArrayList<>();
         Map<Long, ForcedPass.Part> partCounts = new java.util.HashMap<>();
@@ -62,7 +68,7 @@ public class ForcedResultService {
             Integer pct = byPart ? rule.thresholdOf(e.getKey()) : null;
             Boolean partPassed = pct == null ? null : ForcedPass.atLeast(partRight, partTotal, pct);
             partCounts.put(e.getKey(), new ForcedPass.Part(partRight, partTotal));
-            parts.add(new PartResult(e.getKey(), titles.get(e.getKey()).getTitle(), partRight, partTotal, pct, partPassed));
+            parts.add(new PartResult(e.getKey(), all.get(e.getKey()).getTitle(), partRight, partTotal, pct, partPassed));
         }
         boolean passed = ForcedPass.passed(rule, correct, total, partCounts); // D-142: chọn một, ngưỡng kia bị bỏ qua
         int attemptNo = stats.submittedCount(a.getUserId(), a.getBankId(), a.getAssignmentId(), a.getId());

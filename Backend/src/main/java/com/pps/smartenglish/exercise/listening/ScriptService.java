@@ -79,6 +79,9 @@ public class ScriptService {
             return new ScriptView(q.getId(), q.getTranscriptExcerpt(), null);
         }
         QuestionGroup g = q.getGroupId() == null ? null : groups.findById(q.getGroupId()).orElse(null);
+        if (g != null && g.getPartId() != null) { // D-182: nhóm con không mang script riêng, lấy của Phần
+            g = groups.findById(g.getPartId()).orElse(null);
+        }
         if (g == null || g.getTranscriptHtml() == null) {
             throw new ApiException(HttpStatus.NOT_FOUND, "script_not_found", "Câu này chưa có script");
         }

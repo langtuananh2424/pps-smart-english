@@ -112,7 +112,7 @@ public class BankService {
                         rendered(html, g.getPassageHtml()), g.getSortOrder(), g.getAudioAssetId() != null && durations.containsKey(g.getAudioAssetId()),
                         g.getAudioAssetId() == null ? null : durations.getOrDefault(g.getAudioAssetId(), java.util.Optional.empty()).orElse(null),
                         g.getVideoAssetId() == null ? null : videoUrls.get(g.getVideoAssetId()), g.getVideoYoutubeId(),
-                        layoutByGroup.get(g.getId()))).toList(),
+                        layoutByGroup.get(g.getId()), g.getPartId(), g.getPlayLimit())).toList(),
                 playback.getPlaybackMode(), audioPlays.limitOf(playback), banks.findSkill(bankId).orElse(null),
                 banks.findIelts(bankId).orElse(false));
     }

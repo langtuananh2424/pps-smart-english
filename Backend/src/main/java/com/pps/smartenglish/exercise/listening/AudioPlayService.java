@@ -58,12 +58,13 @@ public class AudioPlayService {
     @Transactional
     public PlayGrant play(long userId, long attemptId, long groupId) {
         var attempt = openAttempt(userId, attemptId);
-        var group = groupOf(attempt, groupId);
+        var group = partOf(attempt, groupId);
+        groupId = group.getId(); // lượt nghe tính theo Phần (D-182)
         MediaAsset media = audio.ready(group.getAudioAssetId() == null ? -1 : group.getAudioAssetId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "audio_not_found", "Part này không có audio"));
         QuestionBank bank = banks.findById(attempt.getBankId()).orElseThrow(AudioPlayService::attemptNotFound);
         var policy = policyFor(attempt, bank);
-        Integer limit = policy.limit(bank, () -> rules.forAttempt(attempt));
+        Integer limit = partLimit(policy.limit(bank, () -> rules.forAttempt(attempt)), group);
         Instant now = Instant.now(clock);
         Duration ttl = ttlFor(media);
         if (limit == null) { // FREE: không đếm
@@ -93,13 +94,14 @@ public class AudioPlayService {
     @Transactional
     public PlayState complete(long userId, long attemptId, long groupId) {
         var attempt = openAttempt(userId, attemptId);
-        groupOf(attempt, groupId);
+        var part = partOf(attempt, groupId);
+        groupId = part.getId();
         var last = plays.findFirstByAttemptIdAndGroupIdOrderByPlayNoDesc(attemptId, groupId)
                 .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "play_not_started", "Part này chưa có lượt nghe nào"));
         last.complete(Instant.now(clock));
         plays.save(last);
         QuestionBank bank = banks.findById(attempt.getBankId()).orElseThrow(AudioPlayService::attemptNotFound);
-        Integer limit = policyFor(attempt, bank).limit(bank, () -> rules.forAttempt(attempt));
+        Integer limit = partLimit(policyFor(attempt, bank).limit(bank, () -> rules.forAttempt(attempt)), part);
         return new PlayState(last.getPlayNo(), true, limit, limit == null ? null : Math.max(0, limit - last.getPlayNo()));
     }
 
@@ -138,7 +140,17 @@ public class AudioPlayService {
         return a;
     }
 
-    /** Part phải thuộc đúng bộ của lượt: part của bộ khác là 404. */
+    /** Part riêng đặt số lần nghe thì thắng số của bộ; bộ không đếm (null) thì giữ không đếm. */
+    private static Integer partLimit(Integer bankLimit, QuestionGroup part) {
+        return bankLimit == null || part.getPlayLimit() == null ? bankLimit : part.getPlayLimit();
+    }
+
+    /** Nhóm con trỏ về Phần của nó (D-182); Phần phải thuộc đúng bộ của lượt: part của bộ khác là 404. */
+    private QuestionGroup partOf(StudentAttempt attempt, long groupId) {
+        var g = groupOf(attempt, groupId);
+        return g.getPartId() == null ? g : groupOf(attempt, g.getPartId());
+    }
+
     private QuestionGroup groupOf(StudentAttempt attempt, long groupId) {
         return groups.findById(groupId).filter(g -> attempt.getBankId().equals(g.getBankId()))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "group_not_found", "Không tìm thấy part"));
