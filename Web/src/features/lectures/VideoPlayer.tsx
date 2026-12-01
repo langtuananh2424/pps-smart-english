@@ -23,7 +23,7 @@ export interface PlayerProps {
   controlRef?: RefObject<PlayerControl | null>
 }
 
-const frame = 'relative aspect-video w-full overflow-hidden rounded-lg bg-ink'
+const frame = 'relative aspect-video w-full max-h-[calc(100dvh-220px)] overflow-hidden rounded-lg bg-ink'
 
 function StoragePlayer({ video, startAt, positionRef, onPlay, onPause, onEnded, onDuration, onMediaError, onTime, controlRef }: PlayerProps) {
   const el = useRef<HTMLVideoElement>(null)

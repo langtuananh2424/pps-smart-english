@@ -114,21 +114,32 @@ test('resume null: báo đã học xong khóa', async () => {
   expect(await screen.findByText('Bạn đã học xong khóa này.')).toBeInTheDocument()
 })
 
-test('Cam: hiện tin, đổi tin, link action, đóng và nhớ trong phiên', async () => {
+test('Cam: tin có action có nút đóng và nhớ trong phiên; không có thanh chuyển', async () => {
   mockApi(full)
   const user = userEvent.setup({ advanceTimers: () => {} })
   renderAt('/')
   const bubble = await screen.findByRole('region', { name: 'Gợi ý từ Cam' })
   expect(within(bubble).getByText('Giữ chuỗi nhé!')).toBeInTheDocument()
   expect(within(bubble).getByRole('link', { name: 'Học ngay' })).toHaveAttribute('href', '/bai-giang/11')
-  await user.click(within(bubble).getByRole('button', { name: 'Tin sau' }))
-  expect(within(bubble).getByText('Chào bạn')).toBeInTheDocument()
+  expect(within(bubble).queryByRole('button', { name: 'Tin sau' })).not.toBeInTheDocument()
+  expect(within(bubble).queryByRole('button', { name: 'Tin trước' })).not.toBeInTheDocument()
   await user.click(within(bubble).getByRole('button', { name: 'Đóng gợi ý của Cam' }))
   expect(screen.queryByRole('region', { name: 'Gợi ý từ Cam' })).not.toBeInTheDocument()
   expect(sessionStorage.getItem('cam-bubble-dismissed')).toBe('1')
   await user.click(screen.getByRole('button', { name: 'Mở gợi ý của Cam' }))
   expect(screen.getByRole('region', { name: 'Gợi ý từ Cam' })).toBeInTheDocument()
 })
+
+test('Cam: tin nhắc nhở không có nút đóng, tự đóng rồi hiện tin tiếp theo', async () => {
+  const reminders = { messages: [{ kind: 'GREETING', text: 'Tin nhắc 1', action: null }, { kind: 'TIP', text: 'Tin nhắc 2', action: null }] }
+  mockApi({ ...full, '/api/me/cam-messages': () => json(200, reminders) })
+  renderAt('/')
+  const bubble = await screen.findByRole('region', { name: 'Gợi ý từ Cam' })
+  expect(within(bubble).getByText('Tin nhắc 1')).toBeInTheDocument()
+  expect(within(bubble).queryByRole('button', { name: 'Đóng gợi ý của Cam' })).not.toBeInTheDocument()
+  await waitFor(() => expect(screen.getByText('Tin nhắc 2')).toBeInTheDocument(), { timeout: 6000 })
+  await waitFor(() => expect(screen.queryByRole('region', { name: 'Gợi ý từ Cam' })).not.toBeInTheDocument(), { timeout: 6000 })
+}, 15000)
 
 test('Cam đã đóng trong phiên thì không tự bật lại', async () => {
   sessionStorage.setItem('cam-bubble-dismissed', '1')

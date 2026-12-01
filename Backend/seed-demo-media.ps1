@@ -1,4 +1,4 @@
-# Nạp các tệp của R__demo_assets.sql vào bucket MinIO của Docker Compose dev.
+﻿# Nạp các tệp của R__demo_assets.sql vào bucket MinIO của Docker Compose dev.
 $ErrorActionPreference = 'Stop'
 $compose = Join-Path (Split-Path $PSScriptRoot -Parent) 'docker-compose.yml'
 $source = Join-Path $PSScriptRoot 'demo-media'
@@ -22,6 +22,14 @@ for file in /tmp/demo-media/*.webp /tmp/demo-media/*.mp3 /tmp/demo-media/*.mp4; 
   dest="seed/$1/demo/pps-curriculum/${file##*/}"
   if ! mc stat "$dest" >/dev/null 2>&1; then
     mc cp --attr "Content-Type=$mime" "$file" "$dest"
+  fi
+  mc stat "$dest" >/dev/null
+done
+# Ảnh của R__demo_z_begin_full.sql nằm ở demo/begin/.
+for file in /tmp/demo-media/begin/*.webp; do
+  dest="seed/$1/demo/begin/${file##*/}"
+  if ! mc stat "$dest" >/dev/null 2>&1; then
+    mc cp --attr "Content-Type=image/webp" "$file" "$dest"
   fi
   mc stat "$dest" >/dev/null
 done

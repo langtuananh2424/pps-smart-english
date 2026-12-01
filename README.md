@@ -21,7 +21,7 @@ docker compose up --build
 - PostgreSQL: localhost:5432
 - Redis: 127.0.0.1:6379 (bộ đếm rate limit; Redis lỗi thì backend vẫn chạy, giới hạn chuyển sang bộ nhớ)
 
-Docker Compose dev mặc định nạp học liệu demo từ Begin đến IELTS Foundation. Sau khi backend và MinIO khởi động, chạy `pwsh -File Backend/seed-demo-media.ps1` từ thư mục gốc để nạp âm thanh, hình ảnh và video bài tập vào MinIO dev. Có thể chạy lại lệnh này khi tạo mới volume MinIO.
+Docker Compose dev mặc định nạp học liệu demo từ Begin đến IELTS Foundation. Sau khi backend và MinIO khởi động, chạy `powershell -File Backend/seed-demo-media.ps1` (hoặc `pwsh -File ...`) từ thư mục gốc để nạp âm thanh, hình ảnh và video bài tập vào MinIO dev. Có thể chạy lại lệnh này khi tạo mới volume MinIO.
 
 ## Nhập từ điển Wiktionary (D-175)
 

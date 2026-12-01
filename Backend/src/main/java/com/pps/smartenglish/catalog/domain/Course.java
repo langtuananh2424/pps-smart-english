@@ -69,6 +69,9 @@ public class Course extends Auditable {
     @Column(name = "band_to")
     private BigDecimal bandTo;
 
+    @Column(name = "thumbnail_asset_id")
+    private Long thumbnailAssetId;
+
     protected Course() {}
 
     public Course(String slug, String title, String description, String targetType) {
@@ -117,4 +120,6 @@ public class Course extends Auditable {
     public void setStatus(String status) { this.status = status; }
     public void setAiPeriod(String aiPeriod) { this.aiPeriod = aiPeriod; }
     public void setAiPeriodQuota(int aiPeriodQuota) { this.aiPeriodQuota = aiPeriodQuota; }
+    public Long getThumbnailAssetId() { return thumbnailAssetId; }
+    public void setThumbnailAssetId(Long thumbnailAssetId) { this.thumbnailAssetId = thumbnailAssetId; }
 }

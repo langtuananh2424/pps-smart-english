@@ -26,6 +26,7 @@ import { GroupLayoutView, isHeadLayout, isInlineLayout, LayoutHead, type LayoutI
 import { canCheckAnswer, isAnswerable, isAnswered, rendererOf } from './questions/registry'
 import type { Answer, Answers, AttemptResult, Bank, Progress } from './types'
 import { clearStoredText } from '../writing/useStoredText'
+import { useUiSettings } from '../settings/settingsStore'
 import { useCheck, isCheckable, isLocked } from './useCheck'
 import { useCountdown } from './useCountdown'
 import { useDraft } from './useDraft'
@@ -34,6 +35,8 @@ interface Props {
   bank: Bank
   attemptId: number
   onDone: (result: AttemptResult, answers: Answers) => void
+  back?: { to: string; label: string; onClick?: () => void }
+  embedded?: boolean
 }
 
 const SYNC_MS = 60_000
@@ -51,7 +54,7 @@ export function Player(props: Props) {
   return <Session {...props} progress={q.data} syncedAt={q.dataUpdatedAt} />
 }
 
-function Session({ bank, attemptId, onDone, progress, syncedAt }: Props & { progress: Progress; syncedAt: number }) {
+function Session({ bank, attemptId, onDone, back, embedded = false, progress, syncedAt }: Props & { progress: Progress; syncedAt: number }) {
   const qc = useQueryClient()
   const [answers, setAnswers] = useState<Answers>(() => fromItems(progress.answers))
   const [index, setIndex] = useState(0)
@@ -159,7 +162,8 @@ function Session({ bank, attemptId, onDone, progress, syncedAt }: Props & { prog
   const group = question.groupId != null ? bank.groups?.find((g) => g.id === question.groupId) : undefined
   const centerCard = checkable && !group && !question.media?.length && !aiQ && !isReflex && !isVideoQuiz
   const twoCol = !!group?.passageHtml // Figma 10.15: bài đọc bên trái, thẻ câu bên phải từ md
-  const allowSfx = bank.mode === 'PRACTICE' && !group?.hasAudio && !isReflex && !isVideoQuiz && question.type !== 'SPEAKING'
+  const { soundEnabled } = useUiSettings()
+  const allowSfx = soundEnabled && bank.mode === 'PRACTICE' && !group?.hasAudio && !isReflex && !isVideoQuiz && question.type !== 'SPEAKING'
   const openConfirm = () => {
     ai.refresh() // số câu đang chấm theo trạng thái mới nhất
     setConfirm(true)
@@ -214,10 +218,10 @@ function Session({ bank, attemptId, onDone, progress, syncedAt }: Props & { prog
   return (
     <SfxContext.Provider value={allowSfx}>
     <CamNoticeContext.Provider value={setCamNotice}>
-    <div className={`min-h-dvh bg-page pb-[124px] md:pb-[72px] ${centerCard ? 'flex flex-col' : ''}`}>
-      <PlayHeader title={bank.title} secondsLeft={secondsLeft} draft={draft.status} canPause={canPause} paused={paused} onPause={() => toggle(pauseAttempt)} showSfx={allowSfx} />
-      <main className={`relative mx-auto px-4 py-3 ${twoCol ? 'max-w-[1200px]' : 'max-w-[900px]'} ${centerCard ? 'flex w-full flex-1 flex-col' : ''}`}>
-        <h2 className="mb-2.5 text-lg font-black leading-6 text-ink md:hidden">{bank.title}</h2>
+    <div className={embedded ? 'flex flex-1 flex-col justify-between rounded-[20px] border border-line bg-page p-4' : `min-h-dvh bg-page pb-[124px] md:pb-[72px] ${centerCard ? 'flex flex-col' : ''}`}>
+      {!embedded && <PlayHeader title={bank.title} secondsLeft={secondsLeft} draft={draft.status} canPause={canPause} paused={paused} onPause={() => toggle(pauseAttempt)} back={back} showSfx={allowSfx} />}
+      <main className={embedded ? 'relative mx-auto flex w-full flex-1 flex-col' : `relative mx-auto px-4 py-3 ${twoCol ? 'max-w-[1200px]' : 'max-w-[900px]'} ${centerCard ? 'flex w-full flex-1 flex-col' : ''}`}>
+        {!embedded && <h2 className="mb-2.5 text-lg font-black leading-6 text-ink md:hidden">{bank.title}</h2>}
         {error && !confirm && <p role="alert" className="mb-3 rounded-md bg-danger-bg px-4 py-2 text-sm font-bold text-danger">{error}</p>}
         <div className={twoCol || aiQ ? 'grid items-start gap-3 md:grid-cols-2' : `flex flex-col gap-3 ${centerCard ? 'my-auto' : ''}`}>
           {group && twoCol && (
@@ -307,8 +311,9 @@ function Session({ bank, attemptId, onDone, progress, syncedAt }: Props & { prog
         mood={camMood}
         praise={paused ? null : praise}
         showMascot={bank.mode === 'PRACTICE' && !isReflex && !isVideoQuiz}
+        embedded={embedded}
       />
-      <BottomBar count={bank.questions.length} index={index} answered={answered} checked={checked} onGo={go} onSubmit={openConfirm} disabled={paused || busy} submitDisabled={uploading} send={aiQ ? send : null} />
+      <BottomBar embedded={embedded} count={bank.questions.length} index={index} answered={answered} checked={checked} onGo={go} onSubmit={openConfirm} disabled={paused || busy} submitDisabled={uploading} send={aiQ ? send : null} />
       {confirm && <ConfirmDialog pending={pending} zeroAi={zeroAi} grading={grading} busy={busy} error={error} onGo={(i) => { go(i); setConfirm(false) }} onConfirm={() => void submit()} onCancel={() => setConfirm(false)} />}
     </div>
     </CamNoticeContext.Provider>

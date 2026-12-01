@@ -7,6 +7,7 @@ import { applyApiError } from '../../../auth/formErrors'
 import { ApiError } from '../../../lib/api'
 import { FieldText, Loading, PageHead, RetryError, Section } from '../ui'
 import { cmsWrites, useCmsWrite, useCourseTree, type CourseView } from './api'
+import { uploadImage } from './questions/upload'
 import { courseUrl, pillOutline, pillPrimary, writeMessage } from './ui'
 
 const int = (min: number, max: number, label: string) =>
@@ -125,6 +126,56 @@ function SettingsForm({ course }: { course: CourseView }) {
   )
 }
 
+function ThumbnailSection({ course }: { course: CourseView }) {
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const write = useCmsWrite((b: object) => cmsWrites.patchCourse(course.id, b))
+  const pick = async (f?: File) => {
+    if (!f) return
+    setErr('')
+    setBusy(true)
+    try {
+      const img = await uploadImage(f)
+      await write.mutateAsync({ thumbnailAssetId: img.id })
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : writeMessage(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  const clear = async () => {
+    setErr('')
+    try {
+      await write.mutateAsync({ clearThumbnail: true })
+    } catch (e) {
+      setErr(writeMessage(e))
+    }
+  }
+  return (
+    <Section title="Ảnh bìa khóa học">
+      <div className="flex flex-wrap items-center gap-4">
+        {course.thumbnailUrl ? (
+          <img src={course.thumbnailUrl} alt={course.title} className="h-24 w-40 rounded-md border border-line object-cover" />
+        ) : (
+          <div className="grid h-24 w-40 place-items-center rounded-md border border-dashed border-line bg-input text-xs font-bold text-ink-muted">Chưa có ảnh bìa</div>
+        )}
+        <div className="flex flex-col gap-2">
+          <label className={`${pillOutline} cursor-pointer ${busy ? 'pointer-events-none opacity-60' : ''}`}>
+            {busy ? 'Đang tải...' : course.thumbnailUrl ? 'Đổi ảnh bìa' : 'Tải ảnh bìa'}
+            <input type="file" accept="image/jpeg,image/png,image/gif" className="sr-only" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = '' }} />
+          </label>
+          {course.thumbnailUrl && (
+            <button type="button" disabled={write.isPending} onClick={() => void clear()} className="text-left text-sm font-extrabold text-danger-fg hover:underline">
+              Xóa ảnh bìa
+            </button>
+          )}
+        </div>
+      </div>
+      {err && <p role="alert" className="font-bold text-danger-fg">{err}</p>}
+    </Section>
+  )
+}
+
 // FR-LMS-04 / FR-EXAM-02: loại khóa, học tuần tự, tỷ lệ xem bài, ngưỡng và số lần thi lại cuối khóa (PATCH course). Figma 482:17563.
 export function CourseSettingsPage() {
   const { courseId = '' } = useParams()
@@ -134,6 +185,7 @@ export function CourseSettingsPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHead title="Cấu hình học và kiểm tra" sub={q.data.course.title} />
+      <ThumbnailSection course={q.data.course} />
       <SettingsForm course={q.data.course} />
     </div>
   )

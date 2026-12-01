@@ -1,4 +1,4 @@
-import { labelOf, percent } from '../exercises/format'
+import { skillName, typeLabel, percent } from '../exercises/format'
 import type { Bank, Breakdown, Metric } from './types'
 
 interface Props {
@@ -13,8 +13,8 @@ const short = (s: string) => (s.length > 60 ? `${s.slice(0, 60)}…` : s)
 export function ResultBreakdown({ breakdown: b, bank, elementName }: Props) {
   if (!b) return null
   const groups: [string, Metric[], (m: Metric) => string][] = [
-    ['Theo kỹ năng', b.bySkill, (m) => m.label || m.key],
-    ['Theo dạng câu', b.byType, (m) => m.label || labelOf(m.key)],
+    ['Theo kỹ năng', b.bySkill, (m) => skillName[m.key] ?? (m.label || m.key)],
+    ['Theo dạng câu', b.byType, (m) => typeLabel[m.key] ?? (m.label || m.key)],
     ['Theo yếu tố ngữ pháp', b.byGrammar, (m) => m.label || elementName(m.key)],
   ]
   const order = new Map(bank.questions.map((q, i) => [q.id, i]))

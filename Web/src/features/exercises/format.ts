@@ -45,6 +45,8 @@ export const typeLabel: Record<string, string> = {
   WRITING: 'Viết tự luận',
   SPEAKING: 'Luyện nói',
 }
+// Tên kỹ năng (khớp SKILL_LABEL của CMS đề thi và skillLabel của bài giảng).
+export const skillName: Record<string, string> = { LISTENING: 'Nghe', READING: 'Đọc', GRAMMAR: 'Ngữ pháp', GRAMMAR_VOCAB: 'Ngữ pháp & Từ vựng', WRITING: 'Viết', SPEAKING: 'Nói' }
 export const labelOf = (type: string) => typeLabel[type] ?? type
 
 export type Family = 'CONNECTIVE' | 'GRAMMAR' | 'WRITING' | 'SPEAKING'

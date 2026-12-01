@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import banner from '../../assets/courses/banner-ielts.webp'
 import chipCheck from '../../assets/courses/chip-check.svg'
 import redo from '../../assets/courses/redo.svg'
+import camQa from '../../assets/qa/cam-gioi-thieu.webp'
 import { BlockError, Skeleton } from '../home/BlockState'
 import { GOAL_LABEL } from '../qa/content'
 import type { QaAnswers } from '../qa/schema'
@@ -35,17 +36,38 @@ interface Props {
   error: boolean
   onRetry: () => void
   trial: Trial
+  enrolled?: Map<string, unknown>
 }
 
-// Khối "Gợi ý dành riêng cho bạn" (D-54, D-56).
-export function SuggestionBlock({ answers, suggestions: s, error, onRetry, trial }: Props) {
+// Khối "Gợi ý dành riêng cho bạn" (D-54, D-56). Ẩn thẻ "Phù hợp nhất" nếu học viên đã đăng ký khóa đó.
+export function SuggestionBlock({ answers, suggestions: s, error, onRetry, trial, enrolled }: Props) {
   const primary = s?.primary
+  const alreadyEnrolled = !!primary && !!enrolled?.has(primary.slug)
+  const showPrimaryCard = error || !s || !alreadyEnrolled
   const to = s && s.targetBand != null ? s.targetBand : answers.targetBand
   const current = s?.currentBand
   return (
-    <section aria-label="Gợi ý khóa học" className="relative flex flex-col gap-3 overflow-hidden rounded-lg border border-line bg-[#fff1e3] p-4 lg:block lg:p-0 lg:px-8 lg:py-7">
-      <img src={banner} alt="" className="absolute right-0 top-0 h-[120px] w-[135px] max-w-none object-cover lg:h-[246px] lg:w-[620px]" />
-      <div aria-hidden="true" className="absolute right-[113px] top-0 h-[120px] w-[61px] bg-gradient-to-r from-[#fff1e3] via-[#fff1e3] via-[28%] to-transparent lg:right-[285px] lg:h-[246px] lg:w-[335px]" />
+    <section aria-label="Gợi ý khóa học" className="relative flex flex-col gap-3 overflow-hidden rounded-lg border border-line bg-brand-soft p-4 lg:block lg:p-0 lg:px-8 lg:py-7">
+      <img
+        src={banner}
+        alt=""
+        className={`pointer-events-none absolute top-0 h-[120px] w-[150px] max-w-none object-cover opacity-80 lg:h-full ${
+          showPrimaryCard ? 'right-0 lg:right-[410px] lg:w-[340px]' : 'right-0 lg:w-[460px]'
+        }`}
+      />
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute top-0 h-[120px] w-[150px] bg-gradient-to-r from-[var(--pps-brand-soft,#fff1e6)] via-[var(--pps-brand-soft,#fff1e6)]/60 to-transparent lg:h-full ${
+          showPrimaryCard ? 'right-0 lg:right-[410px] lg:w-[340px]' : 'right-0 lg:w-[460px]'
+        }`}
+      />
+      <img
+        src={camQa}
+        alt=""
+        className={`pointer-events-none absolute bottom-0 hidden object-contain lg:block lg:h-[188px] lg:w-[188px] ${
+          showPrimaryCard ? 'lg:right-[430px]' : 'lg:right-10'
+        }`}
+      />
       <div className="relative flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-8">
         <div className="flex flex-1 flex-col items-start gap-3 lg:gap-3.5">
           <div className="flex w-full items-center justify-between">
@@ -72,6 +94,7 @@ export function SuggestionBlock({ answers, suggestions: s, error, onRetry, trial
             Làm lại Q&A
           </Link>
         </div>
+        {showPrimaryCard && (
         <div className="flex w-full flex-col gap-2 rounded-[22px] bg-surface p-3 lg:w-[400px] lg:gap-2.5 lg:rounded-lg lg:px-6 lg:py-5">
           {error ? (
             <BlockError onRetry={onRetry} />
@@ -115,6 +138,7 @@ export function SuggestionBlock({ answers, suggestions: s, error, onRetry, trial
             </p>
           )}
         </div>
+        )}
       </div>
     </section>
   )

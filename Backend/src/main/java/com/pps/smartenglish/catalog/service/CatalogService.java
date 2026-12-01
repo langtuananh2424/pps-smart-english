@@ -14,10 +14,13 @@ import com.pps.smartenglish.catalog.repository.CourseRepository;
 import com.pps.smartenglish.catalog.repository.LessonRepository;
 import com.pps.smartenglish.catalog.repository.TopicRepository;
 import com.pps.smartenglish.catalog.service.CourseStatsService.Stats;
+import com.pps.smartenglish.media.dto.MediaDtos.MediaFile;
+import com.pps.smartenglish.media.service.MediaService;
 import com.pps.smartenglish.shared.error.ApiException;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -33,10 +36,12 @@ public class CatalogService {
     private final TopicRepository topics;
     private final LessonRepository lessons;
     private final CourseStatsService stats;
+    private final MediaService media;
 
     CatalogService(CourseRepository courses, CourseLevelRepository levels, TopicRepository topics, LessonRepository lessons,
-                   CourseStatsService stats) {
+                   CourseStatsService stats, MediaService media) {
         this.stats = stats;
+        this.media = media;
         this.courses = courses;
         this.levels = levels;
         this.topics = topics;
@@ -51,12 +56,15 @@ public class CatalogService {
                         .thenComparing(Course::getId))
                 .toList();
         var all = stats.of(list.stream().map(Course::getId).toList());
-        return list.stream().map(c -> summary(c, CourseStatsService.of(c.getId(), all))).toList();
+        var thumbs = media.files(list.stream().map(Course::getThumbnailAssetId).filter(Objects::nonNull).toList());
+        return list.stream().map(c -> summary(c, CourseStatsService.of(c.getId(), all), thumbs)).toList();
     }
 
-    private static CourseSummary summary(Course c, Stats s) {
+    private static CourseSummary summary(Course c, Stats s, Map<Long, MediaFile> thumbs) {
+        var thumb = c.getThumbnailAssetId() == null ? null : thumbs.get(c.getThumbnailAssetId());
         return new CourseSummary(c.getSlug(), c.getTitle(), c.getDescription(), c.getTargetType(), c.getBandFrom(),
-                c.getBandTo(), s.trialLessonCount(), s.priceFromVnd(), s.levelCount(), s.lessonCount());
+                c.getBandTo(), s.trialLessonCount(), s.priceFromVnd(), s.levelCount(), s.lessonCount(),
+                thumb == null ? null : thumb.url());
     }
 
     /** Dựng cây bằng 4 truy vấn cố định (course, levels, topics, lessons), không N+1. */
@@ -81,9 +89,10 @@ public class CatalogService {
                 .map(l -> new LevelNode(l.getId(), l.getCode(), l.getTitle(), topicsByLevel.getOrDefault(l.getId(), List.of())))
                 .toList();
         Stats s = CourseStatsService.of(course.getId(), stats.of(List.of(course.getId())));
+        var thumb = course.getThumbnailAssetId() == null ? null : media.files(List.of(course.getThumbnailAssetId())).get(course.getThumbnailAssetId());
         return new CourseDetail(course.getSlug(), course.getTitle(), course.getDescription(), course.getTargetType(),
                 course.getBandFrom(), course.getBandTo(), s.trialLessonCount(), s.priceFromVnd(), s.levelCount(),
                 s.lessonCount(), s.products(), tree, course.getId(), course.getDeliveryMode(), course.isSequential(),
-                course.getLessonCompletePercent());
+                course.getLessonCompletePercent(), thumb == null ? null : thumb.url());
     }
 }

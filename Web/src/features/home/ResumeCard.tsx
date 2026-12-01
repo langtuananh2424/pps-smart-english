@@ -8,7 +8,7 @@ import { currentCourse } from './format'
 import { useMyCourses, useRoadmap } from './api'
 import { BlockError, Skeleton } from './BlockState'
 
-const shell = 'relative overflow-hidden rounded-lg border border-line bg-brand-soft shadow-edge-primary'
+const shell = 'relative overflow-hidden rounded-lg border border-line border-b-4 border-b-brand bg-brand-soft shadow-edge-card'
 const pill = 'inline-block self-start rounded-full bg-surface/90 px-3 py-[5px] text-xs font-extrabold leading-4 text-brand-ink'
 const secondaryBtn = 'inline-flex min-h-[52px] items-center justify-center gap-[10px] rounded-full bg-surface px-7 text-lg font-black text-brand-strong shadow-edge-card'
 
@@ -28,7 +28,7 @@ function ResumeDecoration() {
   return (
     <>
       <img src={illustration} alt="" fetchPriority="low" decoding="async" className="pointer-events-none absolute right-0 top-0 h-[118px] w-[154px] object-cover md:h-full md:w-[351px]" />
-      <div className="pointer-events-none absolute right-0 top-0 h-[118px] w-[154px] bg-gradient-to-r from-[#fff1e3] via-[#fff1e3]/40 to-transparent md:h-full md:w-[351px]" />
+      <div className="pointer-events-none absolute right-0 top-0 h-[118px] w-[154px] bg-gradient-to-r from-brand-soft via-brand-soft/30 to-transparent md:h-full md:w-[351px]" />
       <img src={cam} alt="" fetchPriority="low" decoding="async" className="pointer-events-none absolute right-5 top-5 size-24 object-contain md:right-28 md:top-14 md:size-[175px]" />
     </>
   )

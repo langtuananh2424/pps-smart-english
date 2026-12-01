@@ -105,6 +105,7 @@ export function CoursesPage() {
           error={qa.suggestionsError}
           onRetry={() => void qa.refetchSuggestions()}
           trial={trial}
+          enrolled={enrolled}
         />
       ) : (
         <QaInvite />

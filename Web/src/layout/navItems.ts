@@ -5,6 +5,7 @@ import lectures from '../assets/icons/nav-lectures.svg'
 import teaching from '../assets/icons/nav-teaching.svg'
 import staff from '../assets/icons/user.svg'
 import profile from '../assets/icons/nav-profile.svg'
+import settings from '../assets/icons/nav-settings.svg'
 
 // `also`: trang con nằm ngoài tiền tố của `to` nhưng thuộc mục này.
 export interface NavItem { to: string; label: string; mobileLabel?: string; icon: string; also?: string[] }
@@ -15,6 +16,7 @@ export const navItems: NavItem[] = [
   { to: '/bai-giang', label: 'Bài giảng', icon: lectures },
   { to: '/bai-tap', label: 'Bài tập', icon: exercises, also: ['/bai-giao', '/lop'] },
   { to: '/ho-so', label: 'Hồ sơ', icon: profile, also: ['/chuoi-hoc', '/muc-tieu', '/don-hang', '/tro-ly-cam'] },
+  { to: '/cai-dat', label: 'Cài đặt', icon: settings },
 ]
 
 // Chỉ hiện khi có quyền class.teach (D-112); quyền theo lớp vẫn do API kiểm.

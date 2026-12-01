@@ -176,7 +176,7 @@ describe('màn hình', () => {
     expect(within(skills).getAllByRole('button').map((b) => b.textContent)).toEqual(['Mọi kỹ năng', 'Writing', 'Speaking'])
     expect(screen.getByRole('link', { name: 'Mua khóa học' })).toHaveAttribute('href', '/thanh-toan?khoa=khoa-1')
     // topic đang học mở sẵn, thẻ bài có nút bài tập khớp lessonId
-    expect(screen.getByRole('link', { name: 'Làm bài tập →' })).toHaveAttribute('href', '/bai-tap/7')
+    expect(screen.getByRole('link', { name: 'Làm bài tập →' })).toHaveAttribute('href', '/bai-giang/101?baiTap=7')
     expect(screen.getAllByText('Đã xem').length).toBeGreaterThan(0)
 
     await userEvent.type(screen.getByRole('searchbox', { name: 'Tìm bài giảng' }), 'mo bai')
@@ -215,7 +215,7 @@ describe('màn hình', () => {
     fireEvent.play(video)
     fireEvent.ended(video)
     const card = await screen.findByRole('region', { name: 'Xem xong bài' })
-    expect(within(card).getByRole('link', { name: /Làm bài tập Bài 1/ })).toHaveAttribute('href', '/bai-tap/7')
+    expect(within(card).getByRole('button', { name: /Làm bài tập Bài 1/ })).toBeInTheDocument()
     expect(within(card).getByRole('link', { name: 'Danh sách bài' })).toHaveAttribute('href', '/bai-giang/khoa/1')
     await waitFor(() => expect(posted.length).toBeGreaterThan(0))
   })

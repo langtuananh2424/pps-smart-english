@@ -72,7 +72,7 @@ export function LectureList({ roadmap, query }: { roadmap: Roadmap; query: strin
               </div>
               <Link to={`/bai-tap/${bank.id}`} aria-label={`Làm bài tập Bài ${lesson.order}`} className={`${btnNeutral} min-h-0 px-3 lg:min-h-11 lg:px-4`}>
                 <span className="lg:hidden">Làm bài</span>
-                <span className="max-lg:hidden">Làm bài tập →</span>
+                <span className="hidden lg:inline">Làm bài tập →</span>
               </Link>
             </li>
           )
