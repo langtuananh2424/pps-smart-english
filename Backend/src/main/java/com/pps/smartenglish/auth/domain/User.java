@@ -99,6 +99,15 @@ public class User extends Auditable {
         return status;
     }
 
+    /** Trả false nếu tài khoản đã bị khóa. */
+    public boolean lock() {
+        if (status == Status.LOCKED) {
+            return false;
+        }
+        status = Status.LOCKED;
+        return true;
+    }
+
     /** Trả false nếu tài khoản không bị khóa. */
     public boolean unlock() {
         if (status != Status.LOCKED) {
