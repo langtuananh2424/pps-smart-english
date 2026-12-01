@@ -110,6 +110,7 @@ export function Overview({ me, saved, onEdit, onLogout }: Props) {
       <div className="flex flex-col gap-2 lg:flex-row">
         <button type="button" onClick={onLogout} className={`${outline} rounded-[14px] text-danger`}>Đăng xuất</button>
         <Link to="/don-hang" className={outline}>Đơn hàng</Link>
+        <Link to="/ho-so/ticket" className={outline}>Ticket của tôi</Link>
       </div>
     </div>
   )
