@@ -315,6 +315,101 @@ class CommerceTest extends ApiTestBase {
                 .andExpect(jsonPath("$.paidAt").isNotEmpty()).andExpect(jsonPath("$.payment").doesNotExist());
     }
 
+    /** Chèn enrollment trực tiếp; expires null = vô thời hạn. */
+    private void enroll(Account u, long courseId, String expiresAt) {
+        jdbc.update("insert into user_course_enrollments (user_id, course_id, status, starts_at, expires_at) values (?, ?, 'ACTIVE', ?, ?)",
+                u.id(), courseId, OffsetDateTime.parse("2000-01-01T00:00:00Z"), expiresAt == null ? null : OffsetDateTime.parse(expiresAt));
+    }
+
+    @Test
+    void renewIsBlockedOnlyForUnlimitedEnrollment() throws Exception {
+        var c = content();
+        long a = product("LEVEL", 1000, 30, 0, "ACTIVE", c.levelId);
+        long addon = addon20();
+        var u = buyer();
+        enroll(u, c.courseId, null);
+        placeOrder(u.accessToken(), UUID.randomUUID().toString(), List.of(a)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("course_unlimited"));
+        assertEquals(0, count("select count(*) from orders where user_id = ?", u.id()));
+        placeOrder(u.accessToken(), UUID.randomUUID().toString(), List.of(addon)).andExpect(status().isCreated());
+
+        for (String exp : new String[] {"2099-01-01T00:00:00Z", "2000-01-01T00:00:00Z"}) { // còn hạn, hết hạn
+            var v = buyer();
+            enroll(v, c.courseId, exp);
+            placeOrder(v.accessToken(), UUID.randomUUID().toString(), List.of(a)).andExpect(status().isCreated());
+        }
+    }
+
+    private String code(ResultActions r) throws Exception {
+        return json.readTree(r.andReturn().getResponse().getContentAsString()).path("code").asText(null);
+    }
+
+    @Test
+    void pendingOrderMadeBeforeUnlimitedGrantIsNotReused() throws Exception {
+        var c = content();
+        long a = product("LEVEL", 1000, 30, 0, "ACTIVE", c.levelId);
+        var u = buyer();
+        String key = UUID.randomUUID().toString();
+        String old = code(placeOrder(u.accessToken(), key, List.of(a)).andExpect(status().isCreated()));
+        enroll(u, c.courseId, null);
+        var blocked = placeOrder(u.accessToken(), UUID.randomUUID().toString(), List.of(a)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("course_unlimited"));
+        assertEquals(null, code(blocked));
+        assertEquals(1, count("select count(*) from orders where user_id = ?", u.id()));
+        // cùng key cũ là phát lại phản hồi đã lưu (idempotency), không phải tạo đơn mới
+        placeOrder(u.accessToken(), key, List.of(a)).andExpect(status().isCreated()).andExpect(jsonPath("$.code").value(old));
+        // đơn cũ vẫn trả tiền được nhưng không thu hẹp quyền vô thời hạn
+        pay(old, 1000).andExpect(status().isOk());
+        assertEquals(1, count("select count(*) from user_course_enrollments where user_id = ? and expires_at is null", u.id()));
+    }
+
+    @Test
+    void conflictIsNotCachedUnderIdempotencyKey() throws Exception {
+        var c = content();
+        long a = product("LEVEL", 1000, 30, 0, "ACTIVE", c.levelId);
+        var u = buyer();
+        enroll(u, c.courseId, null);
+        String key = UUID.randomUUID().toString();
+        for (int i = 0; i < 2; i++) {
+            placeOrder(u.accessToken(), key, List.of(a)).andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.error.code").value("course_unlimited"));
+        }
+        assertEquals(0, count("select count(*) from idempotency_keys where user_id = ?", u.id()));
+        // hết vô thời hạn thì cùng key tạo được đơn: 409 trước đó không bị lưu lại
+        jdbc.update("update user_course_enrollments set expires_at = ? where user_id = ?", OffsetDateTime.parse("2099-01-01T00:00:00Z"), u.id());
+        placeOrder(u.accessToken(), key, List.of(a)).andExpect(status().isCreated());
+    }
+
+    @Test
+    void productSpanningTwoCoursesIsBlockedWhenAnyIsUnlimited() throws Exception {
+        var c1 = content();
+        var c2 = content();
+        long both = product("LEVEL", 1000, 30, 0, "ACTIVE", c1.levelId, c2.levelId);
+        long addon = addon20();
+        var u = buyer();
+        enroll(u, c1.courseId, "2099-01-01T00:00:00Z");
+        enroll(u, c2.courseId, null);
+        placeOrder(u.accessToken(), UUID.randomUUID().toString(), List.of(both)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("course_unlimited"));
+        placeOrder(u.accessToken(), UUID.randomUUID().toString(), List.of(both, addon)).andExpect(status().isConflict());
+        assertEquals(0, count("select count(*) from orders where user_id = ?", u.id()));
+    }
+
+    @Test
+    void unlimitedGuardIgnoresNonActiveRowsAndOtherUsers() throws Exception {
+        var c = content();
+        long a = product("LEVEL", 1000, 30, 0, "ACTIVE", c.levelId);
+        var other = buyer();
+        enroll(other, c.courseId, null);
+        var u = buyer();
+        placeOrder(u.accessToken(), UUID.randomUUID().toString(), List.of(a)).andExpect(status().isCreated());
+
+        var w = buyer();
+        jdbc.update("insert into user_course_enrollments (user_id, course_id, status, starts_at, expires_at) values (?, ?, 'EXPIRED', ?, null)",
+                w.id(), c.courseId, OffsetDateTime.parse("2000-01-01T00:00:00Z"));
+        placeOrder(w.accessToken(), UUID.randomUUID().toString(), List.of(a)).andExpect(status().isCreated());
+    }
+
     @Test
     void paidContentOpensAfterPurchaseAndLocksAgainWhenExpired() throws Exception {
         var c = content();
