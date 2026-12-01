@@ -97,6 +97,21 @@ test('có khóa: header, thẻ học tiếp, lộ trình, tuần, việc hôm na
   expect(screen.getByRole('link', { name: /Hỏi Cam/ })).toHaveAttribute('href', '/viet/9')
 })
 
+const lowQuota = (remaining: number) => ({ pool: 0, courses: [{ courseId: 7, courseTitle: 'IELTS', period: 'MONTH', quota: 10, used: 10 - remaining, remaining, resetsAt: '2026-12-01T00:00:00Z' }] })
+
+test('thẻ gợi ý: dưới 20% hạn mức hiện link mua thêm', async () => {
+  mockApi({ ...full, '/api/me/quota': () => json(200, lowQuota(1)) })
+  renderAt('/')
+  expect(await screen.findByRole('link', { name: 'Mua thêm lượt' })).toHaveAttribute('href', '/vi-luot/mua-them')
+})
+
+test('thẻ gợi ý: còn từ 20% hạn mức thì ẩn link mua thêm', async () => {
+  mockApi({ ...full, '/api/me/quota': () => json(200, lowQuota(2)) })
+  renderAt('/')
+  await screen.findByText(/còn 2 lượt/)
+  expect(screen.queryByRole('link', { name: 'Mua thêm lượt' })).not.toBeInTheDocument()
+})
+
 test('chưa có khóa: thẻ mời, ẩn lộ trình, việc hôm nay và thẻ AI', async () => {
   mockApi({ ...full, '/api/me/courses': () => json(200, []) })
   renderAt('/')
