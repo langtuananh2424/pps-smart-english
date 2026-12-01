@@ -43,6 +43,10 @@ public class AiQuotaLedgerEntry {
     @Column(name = "course_id")
     private Long courseId;
 
+    // Cột có DEFAULT trong DB; chỉ đọc để hiện lịch sử.
+    @Column(name = "created_at", insertable = false, updatable = false)
+    private java.time.Instant createdAt;
+
     protected AiQuotaLedgerEntry() {}
 
     public AiQuotaLedgerEntry(Long userId, int delta, Reason reason, Long refId, Source source, Long courseId) {
@@ -53,4 +57,12 @@ public class AiQuotaLedgerEntry {
         this.source = source;
         this.courseId = courseId;
     }
+
+    public Long getId() { return id; }
+    public int getDelta() { return delta; }
+    public Reason getReason() { return reason; }
+    public Long getRefId() { return refId; }
+    public Source getSource() { return source; }
+    public Long getCourseId() { return courseId; }
+    public java.time.Instant getCreatedAt() { return createdAt; }
 }
