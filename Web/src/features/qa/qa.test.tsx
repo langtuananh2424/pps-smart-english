@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { setAccessToken } from '../../lib/api'
 import { auth, json, mockApi, renderAt } from '../../testUtils'
@@ -75,6 +75,8 @@ async function register(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText('Email'), 'lan@example.com')
   await user.type(screen.getByLabelText('Mật khẩu'), 'matkhau123')
   await user.type(screen.getByLabelText('Nhập lại mật khẩu'), 'matkhau123')
+  fireEvent.change(screen.getByLabelText('Ngày sinh'), { target: { value: '2000-01-01' } })
+  await user.click(await screen.findByRole('checkbox'))
   await user.click(screen.getByRole('button', { name: 'Đăng ký' }))
 }
 
