@@ -54,7 +54,7 @@ public class GroupLayoutCheck {
                 taken.add(q.getPayload().path("slot").asText());
             }
         }
-        one(type, payload, key, g, taken);
+        one(type, payload, key, g, hasAudio(g), taken);
         if (type.isVideoReflex()) {
             List<Mark> marks = new ArrayList<>(reflexMarks(g, selfId));
             marks.add(new Mark(payload.path("at").asInt(), sortOrder == null ? Integer.MAX_VALUE : sortOrder, true));
@@ -64,9 +64,22 @@ public class GroupLayoutCheck {
 
     /** Lưu nhóm đã có id: mọi câu còn hiệu lực trong nhóm vẫn phải khớp layout và audio mới. */
     public void checkGroup(QuestionGroup g) {
+        checkOwn(g, hasAudio(g));
+        for (QuestionGroup child : groups.findByPartId(g.getId())) { // D-182: đổi audio của Phần phải kiểm cả nhóm con
+            checkOwn(child, g.getAudioAssetId() != null);
+        }
+    }
+
+    /** D-182: audio của nhóm, hoặc của Phần cha nếu là nhóm con. */
+    private boolean hasAudio(QuestionGroup g) {
+        return g.getAudioAssetId() != null
+                || (g.getPartId() != null && groups.findById(g.getPartId()).map(p -> p.getAudioAssetId() != null).orElse(false));
+    }
+
+    private void checkOwn(QuestionGroup g, boolean hasAudio) {
         Set<String> taken = new HashSet<>();
         for (Question q : questions.findByGroupIdAndArchivedAtIsNull(g.getId())) {
-            one(q.getType(), q.getPayload(), q.getAnswerKey(), g, taken);
+            one(q.getType(), q.getPayload(), q.getAnswerKey(), g, hasAudio, taken);
         }
         requireIncreasing(g, reflexMarks(g, null)); // đổi video/thời lượng không được làm mốc cũ vượt hết video
     }
@@ -101,8 +114,8 @@ public class GroupLayoutCheck {
         }
     }
 
-    private static void one(QuestionType type, JsonNode payload, JsonNode key, QuestionGroup g, Set<String> taken) {
-        if (type.needsAudio() && g.getAudioAssetId() == null) {
+    private static void one(QuestionType type, JsonNode payload, JsonNode key, QuestionGroup g, boolean hasAudio, Set<String> taken) {
+        if (type.needsAudio() && !hasAudio) {
             throw ApiException.validation("groupId", "Dạng " + type + " cần nhóm có audio");
         }
         if (type.needsGroupVideo() && g.getVideoAssetId() == null && g.getVideoYoutubeId() == null) {

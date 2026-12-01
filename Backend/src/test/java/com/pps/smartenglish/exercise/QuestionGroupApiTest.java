@@ -233,6 +233,33 @@ class QuestionGroupApiTest extends ApiTestBase {
         jdbc.update("delete from media_assets where id = ?", pending.get("assetId").asLong()); // không để lại lượt tải dở cho test khác
     }
 
+    /** D-182: Phần một cấp, cùng bộ; nhóm con không mang bài đọc; Phần còn con không xóa. */
+    @Test
+    void partsRules() throws Exception {
+        var admin = withRole("ADMIN");
+        long bank = newBank(admin);
+        long part = createGroup(admin, bank);
+        call(patch(CMS + "/groups/" + part), admin, Map.of("playLimit", 2)).andExpect(jsonPath("$.playLimit").value(2));
+        call(patch(CMS + "/groups/" + part), admin, "{\"playLimit\":0}").andExpect(status().isBadRequest());
+        long child = body(call(post(CMS + "/banks/" + bank + "/groups"), admin, Map.of("title", "Q1-5", "partId", part))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.partId").value(part))).get("id").asLong();
+        call(post(CMS + "/banks/" + bank + "/groups"), admin, Map.of("partId", child)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("part_nested"));
+        call(post(CMS + "/banks/" + bank + "/groups"), admin, Map.of("partId", part, "passageHtml", "<p>x</p>"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.code").value("group_child_content"));
+        call(patch(CMS + "/groups/" + part), admin, Map.of("partId", part)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("part_nested"));
+        call(patch(CMS + "/groups/" + part), admin, Map.of("partId", child)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("part_nested")); // Phần đã có con không thành nhóm con
+        long other = newBank(admin);
+        call(patch(CMS + "/groups/" + child), admin, Map.of("partId", createGroup(admin, other))).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("part_other_bank"));
+        call(delete(CMS + "/groups/" + part), admin, null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("group_has_children"));
+        call(patch(CMS + "/groups/" + child), admin, "{\"partId\":null}").andExpect(jsonPath("$.partId").value(nullValue()));
+        call(delete(CMS + "/groups/" + part), admin, null).andExpect(status().isNoContent());
+    }
+
     @Test
     void studentsCannotUseGroupEndpoints() throws Exception {
         var admin = withRole("ADMIN");

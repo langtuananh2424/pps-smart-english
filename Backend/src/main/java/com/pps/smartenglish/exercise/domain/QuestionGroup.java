@@ -55,6 +55,14 @@ public class QuestionGroup extends Auditable {
     @JdbcTypeCode(SqlTypes.JSON)
     private JsonNode layout;
 
+    /** D-182: Phần cha (một cấp, cùng bộ); null = nhóm này là Phần hoặc bộ cũ không chia Phần. */
+    @Column(name = "part_id")
+    private Long partId;
+
+    /** D-182: số lần nghe riêng của Phần; null = theo play_limit của bộ. */
+    @Column(name = "play_limit")
+    private Integer playLimit;
+
     protected QuestionGroup() {}
 
     public QuestionGroup(Long bankId, int sortOrder, String title, String instruction, String passageHtml) {
@@ -72,6 +80,10 @@ public class QuestionGroup extends Auditable {
     public String getInstruction() { return instruction; }
     public String getPassageHtml() { return passageHtml; }
 
+    public Long getPartId() { return partId; }
+    public void setPartId(Long partId) { this.partId = partId; }
+    public Integer getPlayLimit() { return playLimit; }
+    public void setPlayLimit(Integer playLimit) { this.playLimit = playLimit; }
     public JsonNode getLayout() { return layout; }
     public void setLayout(JsonNode layout) { this.layout = layout; }
     public Long getAudioAssetId() { return audioAssetId; }
