@@ -5,6 +5,7 @@ import overview from '../../assets/icons/nav-home.svg'
 import links from '../../assets/icons/play.svg'
 import staff from '../../assets/icons/nav-profile.svg'
 import teaching from '../../assets/icons/nav-teaching.svg'
+import ticket from '../../assets/icons/chat.svg'
 import students from '../../assets/icons/user.svg'
 
 export interface AdminTab {
@@ -32,6 +33,7 @@ export const adminMenu: AdminItem[] = [
   { label: 'Gói bán', icon: products, to: '/quan-tri/goi-ban', any: ['product.manage'] },
   { label: 'Link kích hoạt', icon: links, to: '/quan-tri/link-kich-hoat', any: ['activation.manage'] },
   { label: 'Đơn hàng', icon: orders, to: '/quan-tri/don-hang', any: ['order.view'] },
+  { label: 'Ticket', icon: ticket, to: '/quan-tri/ticket', any: ['ticket.manage'] },
   { label: 'Học viên', icon: students, to: '/quan-tri/hoc-vien', any: ['student.view'] },
   { label: 'Buổi dạy', icon: teaching, to: '/quan-tri/buoi-day', any: ['report.teaching'] },
   { label: 'CMS', icon: cms, to: '/quan-tri/cms', any: ['cms.content'] },

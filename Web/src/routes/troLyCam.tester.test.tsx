@@ -27,6 +27,6 @@ test('link cũ /tro-ly-ai chuyển sang /tro-ly-cam (đã đăng nhập), không
     </QueryClientProvider>,
   )
   await waitFor(() => expect(router.state.location.pathname).toBe('/tro-ly-cam'))
-  await waitFor(() => expect(container.textContent).toContain('Trợ lý Cam'))
+  await waitFor(() => expect(container.textContent).toContain('Gặp nhân viên hỗ trợ'))
   expect(container.textContent).not.toMatch(/\bAI\b/)
 })

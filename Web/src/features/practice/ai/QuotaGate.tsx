@@ -5,8 +5,8 @@ import { useQuota } from '../../home/api'
 import { VN_TZ } from '../../home/format'
 import { pillNeutral, pillPrimary } from '../questions/ui'
 
-// Chưa có màn Ví lượt chấm riêng (docs/ba/figma-missing-screens A5): tạm mở Đơn hàng. Đổi ở đây khi màn ví có route.
-export const WALLET_PATH = '/don-hang'
+// Màn mua thêm lượt (A5); từ đó xem ví/lịch sử.
+export const WALLET_PATH = '/vi-luot/mua-them'
 
 // Hết lượt: máy chủ trả 402, hoặc /me/quota cho thấy pool và mọi ví khóa đều 0. Lấy lại số liệu (đổi tab về) thì bỏ cờ 402 cũ.
 export function useQuotaGate() {

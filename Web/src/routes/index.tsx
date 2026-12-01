@@ -3,6 +3,10 @@ import { PublicOnly, RequireAuth } from '../auth/guards'
 import { ConfirmPage } from '../features/checkout/ConfirmPage'
 import { OrderPage } from '../features/checkout/OrderPage'
 import { OrdersPage } from '../features/checkout/OrdersPage'
+import { WalletPage } from '../features/wallet/WalletPage'
+import { BuyPage } from '../features/wallet/BuyPage'
+import { HistoryPage } from '../features/wallet/HistoryPage'
+import { RenewPage } from '../features/courses/RenewPage'
 import { GoalPage } from '../features/goals/GoalPage'
 import { StreakPage } from '../features/goals/StreakPage'
 import { CoursesPage } from '../features/courses/CoursesPage'
@@ -33,6 +37,13 @@ import { PlacementPage } from '../features/placement/PlacementPage'
 import { SpeakingPage } from '../features/speaking/SpeakingPage'
 import { WritingPage } from '../features/writing/WritingPage'
 import { QaPage } from '../features/qa/QaPage'
+import { ActivationPage } from '../features/activation/ActivationPage'
+import { NotificationsPage } from '../features/notifications/NotificationsPage'
+import { NotificationSettingsPage } from '../features/notifications/SettingsPage'
+import { GuestSupportPage } from '../features/support/GuestSupportPage'
+import { SupportPage } from '../features/support/SupportPage'
+import { TicketPage } from '../features/support/TicketPage'
+import { TicketsPage } from '../features/support/TicketsPage'
 import { adminRoutes } from '../features/admin/routes'
 import { teachingRoutes } from '../features/teaching/routes'
 import { myClassRoutes } from '../features/classes/routes'
@@ -60,6 +71,7 @@ export const routes: RouteObject[] = [
         ],
       },
       { path: '/quen-mat-khau', element: <ForgotPasswordPage /> },
+      { path: '/dieu-khoan', element: todo('Điều khoản sử dụng') }, // nội dung chờ pháp chế
       // Đường dẫn tiếng Anh vì link trong email do backend tạo (MailTemplate).
       { path: '/reset-password', element: <ResetPasswordPage /> },
       { path: '/verify-email', element: <VerifyEmailPage /> },
@@ -69,9 +81,12 @@ export const routes: RouteObject[] = [
         children: [
           { path: '/khoa-hoc', element: <CoursesPage /> },
           { path: '/goi-y-khoa', element: <QaPage /> },
+          { path: '/ho-tro', element: <GuestSupportPage /> },
           { path: '/khoa-hoc/:slug', element: <CourseDetailPage /> },
           // Công khai để khách xem bài học thử (server quyết định 401/403).
           { path: '/bai-giang/:lessonId', element: <LessonPage /> },
+          // Link kích hoạt: khách xem trước được, kích hoạt cần đăng nhập (FR-COM-04).
+          { path: '/activate/:token', element: <ActivationPage /> },
         ],
       },
       {
@@ -98,14 +113,20 @@ export const routes: RouteObject[] = [
               { path: '/ho-so', element: <ProfilePage /> },
               { path: '/cai-dat', element: <SettingsPage /> },
               { path: '/ho-so/nang-luc', element: <LearningProfilePage /> },
+              { path: '/ho-so/ticket', element: <TicketsPage /> },
+              { path: '/ho-so/ticket/:id', element: <TicketPage /> },
               { path: '/chuoi-hoc', element: <StreakPage /> },
               { path: '/muc-tieu', element: <GoalPage /> },
               { path: '/thanh-toan', element: <ConfirmPage /> },
               { path: '/don-hang', element: <OrdersPage /> },
+              { path: '/vi-luot', element: <WalletPage /> },
+              { path: '/vi-luot/mua-them', element: <BuyPage /> },
+              { path: '/vi-luot/lich-su', element: <HistoryPage /> },
+              { path: '/gia-han/:slug', element: <RenewPage /> },
               { path: '/don-hang/:code', element: <OrderPage /> },
-              // Màn đích của trang chủ, chưa dựng.
-              { path: '/thong-bao', element: todo('Thông báo') },
-              { path: '/tro-ly-cam', element: todo('Trợ lý Cam') },
+              { path: '/thong-bao', element: <NotificationsPage /> },
+              { path: '/thong-bao/cai-dat', element: <NotificationSettingsPage /> },
+              { path: '/tro-ly-cam', element: <SupportPage /> },
               { path: '/tro-ly-ai', element: <Navigate to="/tro-ly-cam" replace /> }, // link cũ
             ],
           },

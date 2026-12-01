@@ -19,6 +19,8 @@ import { StaffAccessPage } from './StaffAccessPage'
 import { StaffPage } from './StaffPage'
 import { StudentProfilePage } from './StudentProfilePage'
 import { StudentsPage } from './StudentsPage'
+import { TicketDetailPage } from './support/TicketDetailPage'
+import { TicketInboxPage } from './support/TicketInboxPage'
 import { TeachingReportPage } from './TeachingReportPage'
 
 // Tab của nhóm Nhân sự, chỉ hiện tab người dùng có quyền.
@@ -63,6 +65,11 @@ export const adminRoutes: RouteObject = {
     guarded('student.view', [
       { path: 'hoc-vien', element: <StudentsPage /> },
       { path: 'hoc-vien/:id', element: <StudentProfilePage /> },
+    ]),
+    // Hộp thư ticket (#30, FR-SUP-02).
+    guarded('ticket.manage', [
+      { path: 'ticket', element: <TicketInboxPage /> },
+      { path: 'ticket/:id', element: <TicketDetailPage /> },
     ]),
     // Báo cáo số buổi dạy (#62, D-176).
     guarded('report.teaching', [{ path: 'buoi-day', element: <TeachingReportPage /> }]),

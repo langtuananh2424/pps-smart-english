@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useCallback, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { FormProvider, useForm } from 'react-hook-form'
 import { Link, useSearchParams } from 'react-router'
 import { z } from 'zod'
 import arrow from '../assets/icons/arrow-right.svg'
@@ -8,9 +8,9 @@ import lock from '../assets/icons/lock.svg'
 import user from '../assets/icons/user.svg'
 import { useAuth } from '../auth/AuthContext'
 import { AuthHeading, AuthShell, cardClass, primaryBtn, ServerError } from '../auth/AuthShell'
-import { applyApiError } from '../auth/formErrors'
 import { GoogleSection } from '../auth/GoogleSection'
 import { withNext } from '../auth/guards'
+import { checkConsent, consentApiError, ConsentFields, consentFields, consentPayload } from '../auth/consent'
 import { confirmMatches, emailSchema, passwordSchema } from '../auth/schemas'
 import { TextField } from '../auth/TextField'
 import { Icon } from '../components/Icon'
@@ -21,33 +21,42 @@ const schema = z
     email: emailSchema,
     password: passwordSchema,
     confirm: z.string().min(1, 'Vui lòng nhập lại mật khẩu'),
+    ...consentFields,
   })
-  .superRefine(confirmMatches)
+  .superRefine((v, ctx) => {
+    confirmMatches(v, ctx)
+    checkConsent(v, ctx)
+  })
 type Values = z.infer<typeof schema>
 
 export function RegisterPage() {
   const { register: signUp } = useAuth()
   const [params] = useSearchParams()
   const [serverError, setServerError] = useState('')
+  const form = useForm<Values>({
+    resolver: zodResolver(schema),
+    defaultValues: { dateOfBirth: '', termsAccepted: false, guardianConsent: false },
+  })
   const {
     register,
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<Values>({ resolver: zodResolver(schema) })
+  } = form
 
   const onSubmit = async (v: Values) => {
     setServerError('')
     try {
-      await signUp(v.email, v.password, v.displayName) // PublicOnly tự chuyển trang khi có phiên
+      await signUp(v.email, v.password, v.displayName, consentPayload(v)) // PublicOnly tự chuyển trang khi có phiên
     } catch (e) {
-      setServerError(applyApiError(e, setError, ['email', 'password', 'displayName']))
+      setServerError(consentApiError(e, setError, v.dateOfBirth, ['email', 'password', 'displayName']))
     }
   }
   const onGoogleError = useCallback((m: string) => setServerError(m), [])
 
   return (
     <AuthShell>
+      <FormProvider {...form}>
       <form onSubmit={handleSubmit(onSubmit)} noValidate className={cardClass}>
         <AuthHeading title="Tạo tài khoản">Bắt đầu hành trình học tiếng Anh cùng Cam.</AuthHeading>
 
@@ -91,6 +100,8 @@ export function RegisterPage() {
           {...register('confirm')}
         />
 
+        <ConsentFields />
+
         <ServerError text={serverError} />
 
         <button type="submit" disabled={isSubmitting} className={primaryBtn}>
@@ -105,6 +116,7 @@ export function RegisterPage() {
           <Link to={withNext('/dang-nhap', params)} className="font-black text-brand-strong">Đăng nhập</Link>
         </p>
       </form>
+      </FormProvider>
     </AuthShell>
   )
 }

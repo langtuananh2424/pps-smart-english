@@ -44,7 +44,7 @@ test.describe('điện thoại ngang 844x390', () => {
 
   test('hai cột cuộn riêng, không có nút Xem bài đọc, thanh dưới nằm trong màn hình', async ({ page }) => {
     await open(page)
-    await expect(page.getByRole('button', { name: 'Xem bài đọc' })).toBeHidden()
+    await expect(page.getByRole('tablist')).toBeHidden()
     const passage = page.getByText('Paragraph 1.', { exact: false })
     const question = page.getByRole('article', { name: 'Câu 1' })
     await expect(passage).toBeVisible()
@@ -64,18 +64,18 @@ test.describe('điện thoại ngang 844x390', () => {
     await page.mouse.wheel(0, 600)
     await expect(page.getByText('Paragraph 1.', { exact: false })).not.toBeInViewport()
     expect((await box(page, question)).y).toBe(qBefore)
-    await expect(page.getByRole('button', { name: 'Nộp bài' })).toBeInViewport()
+    await expect(page.getByRole('button', { name: 'Xem lại' })).toBeInViewport()
     await page.screenshot({ path: 'C:/Users/LangAnh/AppData/Local/Temp/claude/1e48dda6f3666599/827a31d1-cbb7-4f1e-978b-9da13f64a812/scratchpad/ielts-land-844x390.png' })
   })
 
-  test('Cam nổi không che Đánh dấu xem lại, Nộp bài và các ô số câu', async ({ page }) => {
+  test('Cam nổi không che Câu đã đánh dấu, Xem lại và các ô số câu', async ({ page }) => {
     await open(page)
     await page.getByRole('radio', { name: /True/ }).first().click()
     const cam = page.getByRole('complementary', { name: 'Cam gợi ý' })
     await expect(cam).toBeVisible()
     await page.screenshot({ path: 'C:/Users/LangAnh/AppData/Local/Temp/claude/1e48dda6f3666599/827a31d1-cbb7-4f1e-978b-9da13f64a812/scratchpad/ielts-land-cam.png' })
     const c = await box(page, cam)
-    for (const name of ['Đánh dấu xem lại', 'Nộp bài', 'Câu 8']) {
+    for (const name of ['Câu đã đánh dấu', 'Xem lại', 'Câu 2']) {
       const b = await box(page, page.getByRole('button', { name, exact: true }))
       expect(overlap(c, b), name).toBe(false)
     }
@@ -109,11 +109,13 @@ test.describe('điện thoại ngang 844x390', () => {
 })
 
 test.describe('không đổi ở dọc và desktop', () => {
-  test('điện thoại dọc 390x844: có nút Xem bài đọc, thanh dưới cố định', async ({ page }) => {
+  test('điện thoại dọc 390x844: hai tab Bài đọc | Câu hỏi, thanh dưới cố định', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await open(page)
-    await expect(page.getByRole('button', { name: 'Xem bài đọc' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Bài đọc' })).toBeVisible()
     await expect(page.getByText('Paragraph 1.', { exact: false })).toBeHidden()
+    await page.getByRole('tab', { name: 'Bài đọc' }).click()
+    await expect(page.getByText('Paragraph 1.', { exact: false })).toBeVisible()
     expect(await page.getByRole('navigation', { name: 'Điều hướng câu' }).evaluate((n) => getComputedStyle(n).position)).toBe('fixed')
     expect((await box(page, page.getByRole('banner'))).height).toBe(80)
     await page.screenshot({ path: 'C:/Users/LangAnh/AppData/Local/Temp/claude/1e48dda6f3666599/827a31d1-cbb7-4f1e-978b-9da13f64a812/scratchpad/ielts-portrait-390x844.png' })
@@ -122,7 +124,7 @@ test.describe('không đổi ở dọc và desktop', () => {
   test('desktop 1440x900: hai cột, thanh dưới cố định, header 80px', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await open(page)
-    await expect(page.getByRole('button', { name: 'Xem bài đọc' })).toBeHidden()
+    await expect(page.getByRole('tablist')).toBeHidden()
     const p = await box(page, page.getByText('Paragraph 1.', { exact: false }))
     const q = await box(page, page.getByRole('article', { name: 'Câu 1' }))
     expect(p.x + p.width).toBeLessThanOrEqual(q.x + 1)
