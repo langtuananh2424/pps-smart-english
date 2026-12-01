@@ -29,5 +29,5 @@ export const useStudentSearch = (q: string) =>
     retry: false,
   })
 
-export const useStudent = (id: string) =>
-  useQuery({ queryKey: ['admin', 'student', id], queryFn: () => api<StudentDetail>(`/admin/support/students/${encodeURIComponent(id)}`), retry: false })
+export const useStudent = (id: string, enabled = true) =>
+  useQuery({ queryKey: ['admin', 'student', id], queryFn: () => api<StudentDetail>(`/admin/support/students/${encodeURIComponent(id)}`), retry: false, enabled })

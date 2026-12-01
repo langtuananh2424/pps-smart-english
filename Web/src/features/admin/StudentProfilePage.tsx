@@ -4,13 +4,14 @@ import { formatVnd } from '../checkout/format'
 import { Field, StatusBadge } from '../checkout/ui'
 import { fmtTime } from './OrdersPage'
 import { useStudent } from './studentsApi'
+import { StudentActions } from './support/StudentActions'
 import { Loading, PageHead, RetryError, Section } from './ui'
 
 const ACCOUNT: Record<string, string> = { ACTIVE: 'Đang hoạt động', LOCKED: 'Bị khóa' }
 const ENROLL: Record<string, string> = { ACTIVE: 'Còn hiệu lực', EXPIRED: 'Hết hạn', REVOKED: 'Đã thu hồi' }
 const row = 'grid gap-1 border-b border-line-brand p-2.5 last:border-b-0 md:grid-cols-3 md:items-center md:gap-4'
 
-// FR-SUP-03: hồ sơ học viên, chỉ xem. Các thao tác hỗ trợ (kích hoạt, cộng lượt bù, mở khóa, gửi lại email) là màn riêng.
+// FR-SUP-03: hồ sơ học viên; thao tác hỗ trợ (cần student.support) ở StudentActions.
 export function StudentProfilePage() {
   const { id = '' } = useParams()
   const q = useStudent(id)
@@ -21,7 +22,7 @@ export function StudentProfilePage() {
       <Link to="/quan-tri/hoc-vien" className="inline-flex min-h-11 items-center self-start font-extrabold text-brand-strong underline">
         Tra cứu học viên
       </Link>
-      <PageHead kicker="Nhân viên hỗ trợ" title="Hồ sơ học viên" sub="Tra cứu quyền học, lượt AI, đơn hàng và ticket." />
+      <PageHead kicker="Nhân viên hỗ trợ" title="Hồ sơ học viên" sub="Tra cứu quyền học, lượt chấm, đơn hàng và ticket." />
       {q.isPending ? (
         <Loading text="Đang tải hồ sơ…" />
       ) : q.error instanceof ApiError && q.error.status === 404 ? (
@@ -75,7 +76,7 @@ export function StudentProfilePage() {
               </ul>
             )}
           </Section>
-          <Section title="Ví lượt AI">
+          <Section title="Ví lượt chấm">
             <p className="font-extrabold text-ink">Lượt mua thêm còn lại: {d.quota.pool}</p>
             {d.quota.courses.length === 0 ? (
               <p className="font-semibold text-ink-secondary">Chưa có hạn mức theo khóa.</p>
@@ -93,6 +94,7 @@ export function StudentProfilePage() {
               </ul>
             )}
           </Section>
+          <StudentActions student={d} />
         </>
       )}
     </>
