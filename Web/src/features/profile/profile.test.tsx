@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { setAccessToken } from '../../lib/api'
 import { apiError, auth, json, mockApi, renderAt } from '../../testUtils'
@@ -16,6 +16,7 @@ const base = {
   '/api/me/courses': () => json(200, [course]),
   '/api/me/qa': () => json(200, qa),
   '/api/me/goals': () => json(200, []),
+  '/api/me/quota': () => json(200, { pool: 2, courses: [{ courseId: 1, courseTitle: 'IELTS', period: 'MONTH', quota: 10, used: 4, remaining: 6, resetsAt: '2026-12-01T00:00:00Z' }] }),
 }
 
 beforeEach(() => setAccessToken(null))
@@ -41,6 +42,25 @@ test('tổng quan hiện đủ dữ liệu và link đích', async () => {
   expect(screen.getByRole('link', { name: 'Xem chuỗi học' })).toHaveAttribute('href', '/chuoi-hoc')
   expect(screen.getByRole('link', { name: 'Xem hồ sơ năng lực' })).toHaveAttribute('href', '/ho-so/nang-luc')
   expect(screen.getByRole('link', { name: 'Đơn hàng' })).toHaveAttribute('href', '/don-hang')
+})
+
+test('thẻ ví lượt chấm: tổng lượt, link ví, mua thêm, lịch sử', async () => {
+  mockApi(base)
+  renderAt('/ho-so')
+  const card = await screen.findByRole('region', { name: 'Ví lượt chấm' })
+  expect(await within(card).findByText('2')).toBeInTheDocument()
+  expect(within(card).getByText('Lượt định kỳ: còn 6/10')).toBeInTheDocument()
+  expect(within(card).getByRole('link', { name: 'Ví lượt chấm' })).toHaveAttribute('href', '/vi-luot')
+  expect(within(card).getByRole('link', { name: 'Mua thêm' })).toHaveAttribute('href', '/vi-luot/mua-them')
+  expect(within(card).getByRole('link', { name: 'Lịch sử' })).toHaveAttribute('href', '/vi-luot/lich-su')
+})
+
+test('thẻ ví lượt chấm: lỗi chỉ hiện trong thẻ, có Thử lại', async () => {
+  mockApi({ ...base, '/api/me/quota': () => apiError(404, 'x') })
+  renderAt('/ho-so')
+  const card = await screen.findByRole('region', { name: 'Ví lượt chấm' })
+  expect(await within(card).findByRole('button', { name: 'Thử lại' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Hồ sơ', level: 1 })).toBeInTheDocument()
 })
 
 test('chưa có khóa và chưa làm Q&A; stats lỗi chỉ thẻ đó hiện —', async () => {

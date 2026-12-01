@@ -6,6 +6,9 @@ import { currentCourse } from './format'
 import { useMyCourses, useQuota, useRoadmap, useToday } from './api'
 import { BlockError } from './BlockState'
 
+// Còn dưới 20% hạn mức thì gợi ý mua thêm lượt.
+export const LOW_QUOTA_RATIO = 0.2
+
 // Gợi ý luyện viết và lượt chấm AI của khóa đang học.
 export function AiSuggestCard() {
   const courses = useMyCourses()
@@ -55,6 +58,11 @@ export function AiSuggestCard() {
             <p className="mt-1 text-xs font-bold text-ai-edge">
               Đã dùng {q.used}/{q.quota}
             </p>
+            {q.remaining + pool < q.quota * LOW_QUOTA_RATIO && (
+              <Link to="/vi-luot/mua-them" className="mt-1 inline-flex min-h-11 items-center text-sm font-extrabold text-ai-edge underline">
+                Mua thêm lượt
+              </Link>
+            )}
           </div>
         )}
         {quota.isError && <BlockError onRetry={() => quota.refetch()} />}

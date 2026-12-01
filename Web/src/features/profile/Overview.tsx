@@ -5,6 +5,7 @@ import { useMeStats } from '../home/api'
 import { formatDate, useGoalTarget } from '../goals/api'
 import { levelLabel, type Me } from './api'
 import { GoalCourse } from './GoalCourse'
+import { WalletCard } from './WalletCard'
 
 const outline = 'flex h-12 items-center justify-center rounded-sm border border-line bg-surface px-4 text-[15px] font-extrabold text-brand-strong'
 const card = 'flex min-w-0 flex-1 flex-col gap-2.5 rounded-[22px] border border-line bg-surface p-4 lg:rounded-lg lg:p-6'
@@ -107,6 +108,7 @@ export function Overview({ me, saved, onEdit, onLogout }: Props) {
         <GoalCard me={me} />
         <ProgressCard />
       </div>
+      <WalletCard />
       <div className="flex flex-col gap-2 lg:flex-row">
         <button type="button" onClick={onLogout} className={`${outline} rounded-[14px] text-danger`}>Đăng xuất</button>
         <Link to="/don-hang" className={outline}>Đơn hàng</Link>
