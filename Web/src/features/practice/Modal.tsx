@@ -10,8 +10,8 @@ export function Modal({ title, locked, onClose, children }: { title: string; loc
     return () => window.removeEventListener('keydown', esc)
   }, [locked, onClose])
   return (
-    <div className="fixed inset-0 z-30 grid place-items-center bg-ink/50 p-4">
-      <div ref={ref} tabIndex={-1} role="alertdialog" aria-modal="true" aria-labelledby="modal-title" className="w-full max-w-[456px] rounded-lg bg-surface p-6 outline-none">
+    <div className="fixed inset-0 z-30 grid place-items-center bg-black/50 p-4">
+      <div ref={ref} tabIndex={-1} role="alertdialog" aria-modal="true" aria-labelledby="modal-title" className="w-full max-w-[456px] rounded-lg border border-line bg-surface p-6 shadow-2xl outline-none">
         <h2 id="modal-title" className="text-2xl font-black text-ink">{title}</h2>
         {children}
       </div>

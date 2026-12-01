@@ -8,7 +8,7 @@ import type { ExerciseStats, TypeStat } from './types'
 
 const familyIcon: Record<Family, Skill> = { CONNECTIVE: 'READING', GRAMMAR: 'GRAMMAR_VOCAB', WRITING: 'WRITING', SPEAKING: 'SPEAKING' }
 
-function TypeCard({ t, weakest }: { t: TypeStat; weakest: boolean }) {
+export function TypeCard({ t, weakest }: { t: TypeStat; weakest: boolean }) {
   const meta = skillMeta[familyIcon[familyOf(t.type) ?? 'CONNECTIVE']]
   const ai = isAiType(t.type)
   return (

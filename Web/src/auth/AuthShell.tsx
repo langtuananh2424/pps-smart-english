@@ -14,7 +14,7 @@ export const primaryBtn =
 
 export function AuthShell({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-dvh bg-page lg:flex lg:items-center lg:justify-center lg:gap-24 lg:px-14">
+    <div className="min-h-dvh overflow-x-hidden bg-page lg:flex lg:items-center lg:justify-center lg:gap-24 lg:px-14">
       <DesktopHero />
       <MobileHero />
       <div className="mx-auto w-full max-w-[460px] px-3 pb-3 lg:mx-0 lg:p-0">{children}</div>

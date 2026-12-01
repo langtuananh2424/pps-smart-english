@@ -8,7 +8,7 @@ export const CamNoticeContext = createContext<(msg: string | null) => void>(() =
 export const useCamNotice = () => useContext(CamNoticeContext)
 
 // Cam nổi góc dưới (Figma 10.01): phụ trách gợi ý, thông báo lỗi, giải thích kết quả và động viên.
-export function CamHint({ hints, notice, openKey, closeKey, faqBankId, reveal, mood = 'idle', praise, showMascot = false }: {
+export function CamHint({ hints, notice, openKey, closeKey, faqBankId, reveal, mood = 'idle', praise, showMascot = false, embedded = false }: {
   hints: Hint[]
   notice?: string | null
   openKey?: number
@@ -18,6 +18,7 @@ export function CamHint({ hints, notice, openKey, closeKey, faqBankId, reveal, m
   mood?: CamMood
   praise?: string | null
   showMascot?: boolean
+  embedded?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const panel = useRef<HTMLElement>(null)
@@ -39,7 +40,7 @@ export function CamHint({ hints, notice, openKey, closeKey, faqBankId, reveal, m
   const hasContent = hints.length > 0 || !!notice || !!reveal || faqs.length > 0
   if (!hasContent && !praise && !showMascot) return null
   return (
-    <div className="fixed bottom-[124px] right-4 z-10 flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2 md:bottom-[88px] md:right-7">
+    <div className={`fixed z-30 flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2 ${embedded ? 'bottom-4 right-4 md:bottom-5 md:right-6' : 'bottom-[124px] right-4 md:bottom-[88px] md:right-7'}`}>
       {!open && praise && (
         <p role="status" className="rounded-full border border-success bg-success-bg px-3.5 py-1.5 text-sm font-black text-success-fg shadow-edge-card">
           {praise}

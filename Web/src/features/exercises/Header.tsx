@@ -44,7 +44,7 @@ export function Header({ courseTitle, answered, accuracy, query, onQuery }: Prop
           <p className="truncate text-xs font-extrabold leading-4 text-ink-muted lg:hidden">{courseTitle}</p>
           <h1 className="text-2xl font-black leading-[30px] text-ink lg:text-[30px] lg:leading-[38px]">
             <span className="lg:hidden">Bài tập</span>
-            <span className="max-lg:hidden">Hệ thống bài tập</span>
+            <span className="hidden lg:inline">Hệ thống bài tập</span>
           </h1>
         </div>
         <button

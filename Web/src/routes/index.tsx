@@ -14,6 +14,9 @@ import { CourseDetailPage } from '../features/courses/DetailPage'
 import { CourseTestResult } from '../features/exercises/CourseTestResult'
 import { CourseTestsPage } from '../features/exercises/CourseTestsPage'
 import { ExerciseListPage } from '../features/exercises/ListPage'
+import { LecturePracticePage } from '../features/exercises/LecturePracticePage'
+import { PracticeGroupPage } from '../features/exercises/PracticeGroupPage'
+import { PracticeSkillsPage } from '../features/exercises/PracticeSkillsPage'
 import { AssignmentPage } from '../features/assignments/AssignmentPage'
 import { AssignmentRunPage } from '../features/assignments/AssignmentRunPage'
 import { AssignmentsPage } from '../features/assignments/AssignmentsPage'
@@ -22,6 +25,7 @@ import { ExtraRunPage } from '../features/extra/ExtraRunPage'
 import { ExercisePickerPage } from '../features/exercises/PickerPage'
 import { LearningProfilePage } from '../features/profile/LearningProfilePage'
 import { ProfilePage } from '../features/profile/ProfilePage'
+import { SettingsPage } from '../features/settings/SettingsPage'
 import { AttemptResultPage } from '../features/practice/AttemptResultPage'
 import { IeltsPage } from '../features/ielts/IeltsPage'
 import { PracticePage } from '../features/practice/PracticePage'
@@ -84,11 +88,15 @@ export const routes: RouteObject[] = [
               { path: '/bai-tap/khoa/:courseId/kiem-tra/:attemptId/ket-qua', element: <CourseTestResult /> },
               { path: '/bai-tap', element: <ExercisePickerPage /> },
               { path: '/bai-tap/khoa/:courseId', element: <ExerciseListPage /> },
+              { path: '/bai-tap/khoa/:courseId/on-theo-bai', element: <LecturePracticePage /> },
+              { path: '/bai-tap/khoa/:courseId/luyen-tap', element: <PracticeSkillsPage /> },
+              { path: '/bai-tap/khoa/:courseId/luyen-tap/:family', element: <PracticeGroupPage /> },
               { path: '/bai-tap/khoa/:courseId/luyen-them', element: <ExtraPracticePage /> },
               { path: '/bai-giao', element: <AssignmentsPage /> },
               ...myClassRoutes,
               { path: '/lop/:classId/bai-giao/:assignmentId', element: <AssignmentPage /> },
               { path: '/ho-so', element: <ProfilePage /> },
+              { path: '/cai-dat', element: <SettingsPage /> },
               { path: '/ho-so/nang-luc', element: <LearningProfilePage /> },
               { path: '/chuoi-hoc', element: <StreakPage /> },
               { path: '/muc-tieu', element: <GoalPage /> },

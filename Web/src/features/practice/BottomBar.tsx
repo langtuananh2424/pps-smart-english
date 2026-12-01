@@ -11,14 +11,18 @@ interface Props {
   disabled?: boolean
   submitDisabled?: boolean // đang tải bản ghi lên: chưa cho nộp
   send?: SendAction | null // "Gửi chấm" của câu Viết/Nói chưa gửi
+  embedded?: boolean
 }
 
-// Thanh dưới (Figma): ô số câu; "Câu trước", "Câu tiếp"/"Nộp bài" và "Gửi chấm". Mobile xếp hai hàng.
-export function BottomBar({ count, index, answered, checked, onGo, onSubmit, disabled, submitDisabled, send }: Props) {
+// Thanh dưới (Figma): ô số câu; "Câu trước", "Câu tiếp"/"Nộp bài" và "Gửi chấm". Khi nhúng trong bài giảng thì nằm gọn trong section làm bài.
+export function BottomBar({ count, index, answered, checked, onGo, onSubmit, disabled, submitDisabled, send, embedded }: Props) {
   const last = index === count - 1
   const next = send ? pillNeutral : pillPrimary // có "Gửi chấm" thì nó là nút chính
+  const barCls = embedded
+    ? 'mt-4 flex flex-col gap-2 rounded-md border border-line bg-surface px-4 py-2.5 md:flex-row md:items-center md:justify-between md:gap-3'
+    : 'fixed inset-x-0 bottom-0 z-20 flex flex-col gap-1 border-t border-line bg-surface px-4 py-2 md:h-[72px] md:flex-row md:items-center md:justify-between md:gap-3 md:px-7 md:py-0'
   return (
-    <nav aria-label="Điều hướng câu hỏi" className="fixed inset-x-0 bottom-0 z-20 flex flex-col gap-1 border-t border-line bg-surface px-4 py-2 md:h-[72px] md:flex-row md:items-center md:justify-between md:gap-3 md:px-7 md:py-0">
+    <nav aria-label="Điều hướng câu hỏi" className={barCls}>
       <ol className="flex min-w-0 gap-1 overflow-x-auto">
         {Array.from({ length: count }, (_, i) => {
           const correct = checked?.[i]

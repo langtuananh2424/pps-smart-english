@@ -23,12 +23,12 @@ export function ExamCard({ status, courseId }: { status: ExamStatus | null | und
       <img src={laptop} alt="" className="pointer-events-none absolute inset-y-0 right-[190px] hidden h-full w-[260px] object-cover opacity-60 [mask-image:linear-gradient(to_right,transparent,#000_30%,#000_70%,transparent)] xl:block" />
       {open ? (
         <Link to={`/bai-tap/${view.bankId}?khoa=${courseId}`} aria-label={view.label} className={`${btnPrimary} ${btn} relative bg-brand-strong shadow-edge-primary`}>
-          <span className="max-lg:hidden">{view.label}</span>
+          <span className="hidden lg:inline">{view.label}</span>
           <Icon src={arrow} size={18} />
         </Link>
       ) : (
         <button type="button" disabled aria-label="Bài thi khóa chưa mở" className={`${btn} relative inline-flex cursor-not-allowed items-center justify-center rounded-md bg-muted px-5 py-3 text-lg font-black text-ink-muted`}>
-          <span className="max-lg:hidden">Làm bài thi</span>
+          <span className="hidden lg:inline">Làm bài thi</span>
           <Icon src={lock} size={18} className="lg:hidden" />
         </button>
       )}

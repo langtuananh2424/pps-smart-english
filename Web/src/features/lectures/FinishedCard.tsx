@@ -2,7 +2,17 @@ import { Link } from 'react-router'
 import { btnNeutral, btnPrimary } from './ui'
 
 // Hiện sau khi xem xong; nút bài tập chỉ có khi bài có bộ bài tập (banks.lessonId).
-export function FinishedCard({ order, bankId, listHref }: { order: number | null; bankId: number | null; listHref: string }) {
+export function FinishedCard({
+  order,
+  bankId,
+  listHref,
+  onStartBank,
+}: {
+  order: number | null
+  bankId: number | null
+  listHref: string
+  onStartBank?: (bankId: number) => void
+}) {
   const n = order != null ? ` Bài ${order}` : ''
   return (
     <section aria-label="Xem xong bài" className="flex flex-col gap-4 rounded-lg border-2 border-brand bg-page p-[18px] lg:flex-row lg:items-center lg:gap-6 lg:px-6 lg:py-5">
@@ -13,11 +23,16 @@ export function FinishedCard({ order, bankId, listHref }: { order: number | null
         </p>
       </div>
       <div className="flex flex-col gap-3 lg:flex-row-reverse lg:items-center">
-        {bankId != null && (
-          <Link to={`/bai-tap/${bankId}`} className={`${btnPrimary} rounded-md lg:px-5`}>
-            Làm bài tập{n} →
-          </Link>
-        )}
+        {bankId != null &&
+          (onStartBank ? (
+            <button type="button" onClick={() => onStartBank(bankId)} className={`${btnPrimary} rounded-md lg:px-5`}>
+              Làm bài tập{n} →
+            </button>
+          ) : (
+            <Link to={`/bai-tap/${bankId}`} className={`${btnPrimary} rounded-md lg:px-5`}>
+              Làm bài tập{n} →
+            </Link>
+          ))}
         <Link to={listHref} className={`${btnNeutral} rounded-md`}>
           Danh sách bài
         </Link>

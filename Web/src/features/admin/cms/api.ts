@@ -20,6 +20,8 @@ export interface CourseView {
   examUnlockPercent: number
   examRetakes: number
   deliveryMode: string
+  thumbnailAssetId?: number | null
+  thumbnailUrl?: string | null
 }
 export interface LevelView { id: number; courseId: number; code: string; title: string; sortOrder: number; status: Status }
 export interface TopicView { id: number; levelId: number; title: string; sortOrder: number; isFreeTrial: boolean; skill: string | null; status: Status }

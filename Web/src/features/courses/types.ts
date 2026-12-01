@@ -12,6 +12,7 @@ export interface CourseSummary {
   priceFromVnd: number | null
   levelCount: number
   lessonCount: number
+  thumbnailUrl?: string | null
 }
 
 export interface CourseDetail extends CourseSummary {

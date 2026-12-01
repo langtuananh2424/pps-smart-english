@@ -34,10 +34,12 @@ interface Props {
   initial: AttemptResult
   answers?: Answers
   onRetry: () => void
+  onExit?: () => void
+  embedded?: boolean
 }
 
 // Màn kết quả theo khung Figma 12: tiêu đề có nút quay lại, Cam và điểm ở giữa, thanh thao tác bên dưới.
-export function ResultView({ bank, initial, answers, onRetry }: Props) {
+export function ResultView({ bank, initial, answers, onRetry, onExit, embedded = false }: Props) {
   const [gaveUp, setGaveUp] = useState(false)
   const [review, setReview] = useState<number | null>(null)
   const q = useQuery({
@@ -111,12 +113,18 @@ export function ResultView({ bank, initial, answers, onRetry }: Props) {
   }
   if (review != null) return <AiReview bank={bank} questionId={review} outcomes={ai.outcomes} onGo={setReview} onBack={() => setReview(null)} />
   return (
-    <div className="min-h-dvh bg-page px-4 py-4 md:px-4">
+    <div className={embedded ? 'rounded-[20px] border border-line bg-page px-4 py-4' : 'min-h-dvh bg-page px-4 py-4 md:px-4'}>
       <main className="mx-auto flex max-w-[900px] flex-col gap-[18px]">
         <header className="flex items-center gap-3">
-          <Link to="/bai-tap" aria-label="Về danh sách bài tập" className="grid size-12 shrink-0 place-items-center rounded-md border-[1.5px] border-line bg-surface text-[28px] font-black leading-5 text-brand-strong">
-            ‹
-          </Link>
+          {onExit ? (
+            <button type="button" onClick={onExit} aria-label="Quay lại bài giảng" className="grid size-12 shrink-0 place-items-center rounded-md border-[1.5px] border-line bg-surface text-[28px] font-black leading-5 text-brand-strong">
+              ‹
+            </button>
+          ) : (
+            <Link to="/bai-tap" aria-label="Về danh sách bài tập" className="grid size-12 shrink-0 place-items-center rounded-md border-[1.5px] border-line bg-surface text-[28px] font-black leading-5 text-brand-strong">
+              ‹
+            </Link>
+          )}
           <div>
             <p className="text-[13px] font-extrabold leading-[18px] text-brand-strong">BÀI TẬP</p>
             <h1 className="text-2xl font-black leading-[30px] text-ink md:text-[30px] md:leading-[38px]">{bank.title}</h1>
@@ -165,9 +173,15 @@ export function ResultView({ bank, initial, answers, onRetry }: Props) {
           <button type="button" onClick={onRetry} className={`${pillPrimary} w-full md:w-[332px]`}>
             Làm lại
           </button>
-          <Link to="/bai-tap" className={`${pillNeutral} w-full md:w-auto`}>
-            Về danh sách bài tập
-          </Link>
+          {onExit ? (
+            <button type="button" onClick={onExit} className={`${pillNeutral} w-full md:w-auto`}>
+              Quay lại bài giảng
+            </button>
+          ) : (
+            <Link to="/bai-tap" className={`${pillNeutral} w-full md:w-auto`}>
+              Về danh sách bài tập
+            </Link>
+          )}
         </div>
       </main>
     </div>

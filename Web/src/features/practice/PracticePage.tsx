@@ -17,6 +17,11 @@ export function PracticePage() {
   const bankId = Number(useParams().bankId)
   // shortcut: bài kiểm tra khóa chỉ nhận biết qua ?khoa do link ở trang khóa gắn; lượt dở mở từ nơi khác thì mất và rơi về ResultView — nâng cấp khi backend trả courseId và purpose.
   const courseId = useSearchParams()[0].get('khoa')
+  return <PracticeSession bankId={bankId} courseId={courseId} />
+}
+
+/** Có thể nhúng trực tiếp trong Không gian học (LessonPage) để chuyển bài giảng ↔ bài tập không tải lại trang. */
+export function PracticeSession({ bankId, courseId = null, embedded = false, onExit }: { bankId: number; courseId?: string | null; embedded?: boolean; onExit?: () => void }) {
   const bank = useQuery({ queryKey: ['bank', bankId], queryFn: () => fetchBank(bankId), retry: false, staleTime: Infinity })
   const open = useQuery({ queryKey: ['bank', bankId, 'open-attempt'], queryFn: () => fetchOpenAttempt(bankId), enabled: bank.isSuccess, retry: false, staleTime: 0, gcTime: 0 })
 
@@ -25,10 +30,10 @@ export function PracticePage() {
   if (!bank.data || open.data === undefined) return <Loading />
   // D-151: bộ IELTS Reading/Listening mở khung thi riêng; bài kiểm tra khóa (?khoa) giữ đường cũ.
   if (!courseId && isIeltsBank(bank.data)) return <Navigate to={`/ielts/${bankId}`} replace />
-  return <Runner bank={bank.data} reloadBank={() => bank.refetch()} openAttemptId={open.data?.id ?? null} courseId={courseId} />
+  return <Runner bank={bank.data} reloadBank={() => bank.refetch()} openAttemptId={open.data?.id ?? null} courseId={courseId} embedded={embedded} onExit={onExit} />
 }
 
-function Runner({ bank, reloadBank, openAttemptId, courseId }: { bank: Bank; reloadBank: () => Promise<unknown>; openAttemptId: number | null; courseId: string | null }) {
+function Runner({ bank, reloadBank, openAttemptId, courseId, embedded, onExit }: { bank: Bank; reloadBank: () => Promise<unknown>; openAttemptId: number | null; courseId: string | null; embedded?: boolean; onExit?: () => void }) {
   const navigate = useNavigate()
   const [attemptId, setAttemptId] = useState<number | null>(openAttemptId)
   const [done, setDone] = useState<{ result: AttemptResult; answers?: Answers } | null>(null)
@@ -59,13 +64,13 @@ function Runner({ bank, reloadBank, openAttemptId, courseId }: { bank: Bank; rel
   // Khóa/hết lượt thi là lỗi chặn; lỗi khác (mạng, 429) chỉ báo ngay trên nút Bắt đầu.
   if (startError instanceof ApiError && startError.status === 403) return <ErrorCard error={startError} />
   if (startError instanceof ApiError && (startError.code === 'exam_attempts_exhausted' || startError.code === 'bank_assigned_as_exam')) return <ErrorCard error={startError} />
-  if (done) return <ResultView bank={bank} initial={done.result} answers={done.answers} onRetry={() => { setDone(null); setAttemptId(null) }} />
-  if (attemptId != null) return <Player key={attemptId} bank={bank} attemptId={attemptId} onDone={(result, answers) =>
+  if (done) return <ResultView bank={bank} initial={done.result} answers={done.answers} embedded={embedded} onExit={onExit} onRetry={() => { setDone(null); setAttemptId(null) }} />
+  if (attemptId != null) return <Player key={attemptId} bank={bank} attemptId={attemptId} embedded={embedded} back={onExit ? { to: '#', label: 'Quay lại bài giảng', onClick: onExit } : undefined} onDone={(result, answers) =>
     // Nghe ép có kết quả riêng (D-142): không chuyển sang màn kiểm tra khóa.
     courseId && !result.forced ? navigate(`/bai-tap/khoa/${encodeURIComponent(courseId)}/kiem-tra/${result.id}/ket-qua`, { replace: true }) : setDone({ result, answers })
   } />
   return (
-    <div className="min-h-dvh bg-page px-4">
+    <div className={embedded ? 'rounded-[20px] border border-line bg-page p-4' : 'min-h-dvh bg-page px-4'}>
       <Intro bank={bank} starting={starting} error={startError ? startError.message : null} onStart={() => void start()} />
     </div>
   )

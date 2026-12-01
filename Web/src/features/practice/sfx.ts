@@ -39,7 +39,21 @@ function audioContext(): AudioContext | null {
   }
 }
 
+function soundVolumeFactor(): number {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem('pps-ui-settings-v1') : null
+    if (!raw) return 0.8
+    const parsed = JSON.parse(raw) as { soundEnabled?: boolean; soundVolume?: number }
+    if (parsed.soundEnabled === false) return 0
+    return Math.min(1, Math.max(0, (parsed.soundVolume ?? 80) / 100))
+  } catch {
+    return 0.8
+  }
+}
+
 function tone(ctx: AudioContext, freq: number, delay: number, duration: number, gainPeak: number, type: OscillatorType = 'sine', endFreq?: number) {
+  const vol = soundVolumeFactor()
+  if (vol <= 0) return
   const start = ctx.currentTime + delay
   const osc = ctx.createOscillator()
   const gain = ctx.createGain()
@@ -48,7 +62,7 @@ function tone(ctx: AudioContext, freq: number, delay: number, duration: number, 
   if (endFreq != null) osc.frequency.exponentialRampToValueAtTime(endFreq, start + duration)
 
   gain.gain.setValueAtTime(0.0001, start)
-  gain.gain.linearRampToValueAtTime(gainPeak, start + 0.012)
+  gain.gain.linearRampToValueAtTime(Math.max(0.0002, gainPeak * vol), start + 0.012)
   gain.gain.exponentialRampToValueAtTime(0.0001, start + duration)
 
   osc.connect(gain)

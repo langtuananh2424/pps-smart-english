@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { setAccessToken } from '../../lib/api'
@@ -108,25 +108,34 @@ describe('màn hình', () => {
   })
   const member = { '/api/auth/refresh': () => json(200, auth), '/api/me': () => json(200, { displayName: 'Lan' }) }
 
-  test('chọn khóa: độ chính xác, số câu, khóa hết hạn có Gia hạn', async () => {
-    mockApi({ ...member, '/api/me/courses': () => json(200, [course(1, 'ACTIVE', 312, 225, 'IELTS A'), course(2, 'ACTIVE', 0, 0, 'Giao tiếp'), course(3, 'EXPIRED', 5, 5, 'Cũ')]) })
+  test('hub: khóa có lớp hiện 3 mục, khóa tự học ẩn Bài tập được giao', async () => {
+    mockApi({
+      ...member,
+      '/api/me/courses': () => json(200, [course(1, 'ACTIVE', 312, 225, 'IELTS A'), course(2, 'ACTIVE', 0, 0, 'Giao tiếp')]),
+      '/api/catalog/courses/k-1': () => json(200, { deliveryMode: 'CLASS_BASED', levels: [], products: [] }),
+      '/api/catalog/courses/k-2': () => json(200, { deliveryMode: 'SELF_PACED', levels: [], products: [] }),
+    })
     renderAt('/bai-tap')
-    const a = (await screen.findByRole('heading', { name: 'IELTS A' })).closest('article')!
-    expect(within(a).getByText('Độ chính xác · 72%')).toBeInTheDocument()
-    expect(within(a).getByText('312 câu đã làm')).toBeInTheDocument()
-    expect(within(a).getByRole('link', { name: 'Làm bài tập →' })).toHaveAttribute('href', '/bai-tap/khoa/1')
-    const b = screen.getByRole('heading', { name: 'Giao tiếp' }).closest('article')!
-    expect(within(b).queryByText(/Độ chính xác/)).toBeNull()
-    expect(within(screen.getByRole('heading', { name: 'Cũ' }).closest('article')!).getByRole('link', { name: 'Gia hạn' })).toHaveAttribute('href', '/thanh-toan?khoa=k-3')
+    expect(await screen.findByRole('heading', { name: 'Bài tập được giao' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Xem bài giao →' })).toHaveAttribute('href', '/bai-giao')
+    expect(screen.getByText('Độ chính xác · 72%')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Bắt đầu luyện →' })).toHaveAttribute('href', '/bai-tap/khoa/1')
+    expect(screen.getByRole('link', { name: 'Vào kiểm tra →' })).toHaveAttribute('href', '/bai-tap/khoa/1/kiem-tra')
+
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Chọn khóa học' }), '2')
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Bài tập được giao' })).not.toBeInTheDocument())
+    expect(screen.getByRole('link', { name: 'Bắt đầu luyện →' })).toHaveAttribute('href', '/bai-tap/khoa/2')
   })
 
   const lesson = (id: number, title: string, order: number, extra = {}) => ({ id, title, type: 'VIDEO', durationSec: 600, order, completed: false, watchedSec: 0, maxPositionSec: 0, lastWatchedAt: null, ...extra })
   const topic = (id: number, title: string, extra = {}) => ({ id, title, skill: 'WRITING', isFreeTrial: false, locked: false, completedLessons: 0, totalLessons: 2, xpEarned: 0, status: 'IN_PROGRESS', lessons: [], banks: [], ...extra })
   const roadmap = {
-    levels: [{ id: 1, code: 'L1', title: 'L1', topics: [
-      topic(9, 'Reading', { skill: 'READING', lessons: [lesson(90, 'Skimming', 1)], banks: [{ id: 5, title: 'B', lessonId: 90, questionCount: 4 }] }),
-      topic(10, 'Writing Task 2', { lessons: [lesson(101, 'Phân tích đề', 1, { completed: true }), lesson(102, 'Mở bài', 2, { watchedSec: 9 })], banks: [{ id: 7, title: 'Bộ 1', lessonId: 101, questionCount: 5 }, { id: 8, title: 'Bộ 2', lessonId: 102, questionCount: 5 }] }),
-    ] }],
+    levels: [{
+      id: 1, code: 'L1', title: 'L1', topics: [
+        topic(9, 'Reading', { skill: 'READING', lessons: [lesson(90, 'Skimming', 1)], banks: [{ id: 5, title: 'B', lessonId: 90, questionCount: 4 }] }),
+        topic(10, 'Writing Task 2', { lessons: [lesson(101, 'Phân tích đề', 1, { completed: true }), lesson(102, 'Mở bài', 2, { watchedSec: 9 })], banks: [{ id: 7, title: 'Bộ 1', lessonId: 101, questionCount: 5 }, { id: 8, title: 'Bộ 2', lessonId: 102, questionCount: 5 }] }),
+      ]
+    }],
     resume: { lessonId: 102, lessonTitle: 'Mở bài', lessonOrder: 2, topicId: 10, topicTitle: 'Writing Task 2', levelId: 1, levelCode: 'L1', levelTitle: 'L1', completedInTopic: 1, totalInTopic: 2, positionSec: 9, durationSec: 600 },
   }
   const quota = { pool: 0, courses: [{ courseId: 1, courseTitle: 'IELTS A', period: 'WEEK', quota: 5, used: 2, remaining: 3, resetsAt: '2026-12-01T00:00:00Z' }] }

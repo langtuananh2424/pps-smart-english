@@ -49,7 +49,7 @@ export function LessonCard({ lesson, bank }: { lesson: RoadmapLesson; bank?: Roa
           </Link>
         </h3>
         {bank && (
-          <Link to={`/bai-tap/${bank.id}`} className={`${btnNeutral} relative z-[1] min-h-[38px] py-[7px] max-lg:px-3.5`}>
+          <Link to={`/bai-giang/${lesson.id}?baiTap=${bank.id}`} className={`${btnNeutral} relative z-[1] min-h-[38px] py-[7px] max-lg:px-3.5`}>
             Làm bài tập →
           </Link>
         )}
