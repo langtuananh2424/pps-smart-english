@@ -71,7 +71,7 @@ export function ForcedListeningPanel({ bankId, groups }: { bankId: number; group
   const q = useRule(bankId)
   return (
     <Section title="Luật Nghe ép">
-      {q.isPending ? <Loading /> : q.isError ? <RetryError error={q.error} onRetry={() => q.refetch()} /> : <RuleForm bankId={bankId} rule={q.data} groups={groups} />}
+      {q.isPending ? <Loading /> : q.isError ? <RetryError error={q.error} onRetry={() => q.refetch()} /> : <RuleForm bankId={bankId} rule={q.data} groups={groups.filter((g) => g.partId == null)} />}
     </Section>
   )
 }

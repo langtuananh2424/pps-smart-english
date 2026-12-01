@@ -1,18 +1,20 @@
+import type { ReactNode } from 'react'
 import { send, useCmsWrite } from './api'
 import { smBtn } from './fields'
 import { typeLabel, type GroupView, type QuestionDetail } from './types'
 
-export type Selection = { k: 'q'; id: number } | { k: 'newQ' } | { k: 'g'; id: number } | { k: 'newG' }
+export type Selection = { k: 'q'; id: number } | { k: 'newQ' } | { k: 'g'; id: number } | { k: 'newG'; partId?: number }
 
 interface Props {
   questions: QuestionDetail[]
   groups: GroupView[]
   sel: Selection
+  ielts?: boolean // D-182: lồng nhóm con dưới Phần
   onSelect: (s: Selection) => void
 }
 
 // Cột trái: nhóm và câu. Đổi thứ tự bằng PATCH sortOrder từng câu (backend chưa có sắp xếp hàng loạt).
-export function QuestionList({ questions, groups, sel, onSelect }: Props) {
+export function QuestionList({ questions, groups, sel, ielts = false, onSelect }: Props) {
   const ordered = [...questions].sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id)
   const move = useCmsWrite(async ({ a, b }: { a: QuestionDetail; b: QuestionDetail }) => {
     // Hai câu trùng sortOrder thì hoán đổi vị trí theo chỉ số trong danh sách để thứ tự thật sự đổi.
@@ -42,20 +44,29 @@ export function QuestionList({ questions, groups, sel, onSelect }: Props) {
     )
   }
 
+  const group = (g: GroupView, nested = false): ReactNode => {
+    const peers = ordered.filter((q) => q.groupId === g.id)
+    const kids = groups.filter((c) => c.partId === g.id)
+    return (
+      <div key={g.id} className={`flex flex-col gap-1 ${nested ? 'ml-3 border-l border-line-brand pl-2' : ''}`}>
+        <button type="button" onClick={() => onSelect({ k: 'g', id: g.id })} className={`min-h-11 rounded-sm px-2 text-left font-black text-brand-strong ${sel.k === 'g' && sel.id === g.id ? 'bg-subtle' : ''}`}>
+          {g.title || `Nhóm ${groups.indexOf(g) + 1}`}
+        </button>
+        <ul>{peers.map((q) => row(q, peers))}</ul>
+        {kids.map((c) => group(c, true))}
+        {ielts && !nested && (
+          <button type="button" className={`${smBtn} self-start`} onClick={() => onSelect({ k: 'newG', partId: g.id })}>
+            + Thêm nhóm vào Phần
+          </button>
+        )}
+      </div>
+    )
+  }
+
   const loose = ordered.filter((q) => q.groupId === null || !groups.some((g) => g.id === q.groupId))
   return (
     <nav aria-label="Danh sách câu" className="flex min-w-0 flex-col gap-3 rounded-lg border border-line-brand bg-surface p-3">
-      {groups.map((g, i) => {
-        const peers = ordered.filter((q) => q.groupId === g.id)
-        return (
-          <div key={g.id} className="flex flex-col gap-1">
-            <button type="button" onClick={() => onSelect({ k: 'g', id: g.id })} className={`min-h-11 rounded-sm px-2 text-left font-black text-brand-strong ${sel.k === 'g' && sel.id === g.id ? 'bg-subtle' : ''}`}>
-              {g.title || `Nhóm ${i + 1}`}
-            </button>
-            <ul>{peers.map((q) => row(q, peers))}</ul>
-          </div>
-        )
-      })}
+      {groups.filter((g) => g.partId == null).map((g) => group(g))}
       <ul>{loose.map((q) => row(q, loose))}</ul>
       {move.isError && <p role="alert" className="text-sm font-bold text-danger-fg">Không đổi được thứ tự, vui lòng thử lại.</p>}
       <div className="flex flex-wrap gap-2">

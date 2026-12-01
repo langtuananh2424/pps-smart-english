@@ -18,14 +18,14 @@ const saved = (over: Partial<GroupView> = {}): GroupView => ({
   transcriptHtml: null, videoAssetId: null, videoYoutubeId: null, ...over,
 })
 
-function setup(group: GroupView | null, body: { current?: unknown }) {
+function setup(group: GroupView | null, body: { current?: unknown }, extra: Partial<React.ComponentProps<typeof GroupForm>> = {}) {
   const calls = mockApi({
     '/api/admin/cms/banks/5/groups': (_u, init) => { body.current = JSON.parse(String(init?.body)); return json(201, saved()) },
     '/api/admin/cms/groups/3': (_u, init) => { body.current = JSON.parse(String(init?.body)); return json(200, saved()) },
   })
   render(
     <QueryClientProvider client={makeQueryClient()}>
-      <GroupForm bankId={5} group={group} nextSortOrder={0} onSaved={() => {}} onDeleted={() => {}} />
+      <GroupForm bankId={5} group={group} nextSortOrder={0} onSaved={() => {}} onDeleted={() => {}} {...extra} />
     </QueryClientProvider>,
   )
   return calls
@@ -60,5 +60,27 @@ describe('GroupForm video', () => {
     await userEvent.upload(screen.getByLabelText('Tệp video'), new File(['x'], 'v.mp4', { type: 'video/mp4' }))
     expect(await screen.findByText('Tệp vượt quá 100 MB.')).toBeInTheDocument()
     expect(screen.queryByText('Đã gắn video.')).not.toBeInTheDocument()
+  })
+})
+
+describe('GroupForm Phần (D-182)', () => {
+  const part = saved({ id: 2, title: 'Part 1' })
+  test('khung thường không có ô Phần', () => {
+    setup(null, {}, { groups: [part] })
+    expect(screen.queryByLabelText('Thuộc Phần')).toBeNull()
+  })
+  test('chọn Phần thì ẩn bài đọc và gửi partId', async () => {
+    const body: { current?: unknown } = {}
+    setup(null, body, { groups: [part], ielts: true, listening: true })
+    expect(screen.getByLabelText('Số lần nghe (để trống = theo bộ)')).toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByLabelText('Thuộc Phần'), '2')
+    expect(screen.queryByLabelText('Bài đọc')).toBeNull()
+    expect(screen.queryByLabelText('Số lần nghe (để trống = theo bộ)')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu nhóm' }))
+    await waitFor(() => expect(body.current).toMatchObject({ partId: 2, playLimit: null, passageHtml: '' }))
+  })
+  test('Phần đã có con thì ẩn ô Thuộc Phần', () => {
+    setup(part, {}, { groups: [part, saved({ id: 4, partId: 2 })], ielts: true })
+    expect(screen.queryByLabelText('Thuộc Phần')).toBeNull()
   })
 })

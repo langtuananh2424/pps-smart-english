@@ -152,6 +152,9 @@ export interface GroupView {
   videoDurationSec?: number | null // D-159: thời lượng video YouTube do CMS nhập
   // D-154: bố cục dùng chung của dạng IELTS/Nghe; kind xem layout/layoutModel.ts.
   layout?: Obj | null
+  // D-182: nhóm con trỏ lên Phần (một cấp); playLimit riêng của Phần, null = theo bộ.
+  partId?: number | null
+  playLimit?: number | null
 }
 export interface BankDetail {
   bank: BankView

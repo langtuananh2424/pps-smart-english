@@ -13,12 +13,21 @@ interface Props {
   bankId: number
   group: GroupView | null
   nextSortOrder: number
+  groups?: GroupView[] // mọi nhóm của bộ, để chọn Phần
+  ielts?: boolean // D-182: chỉ khung IELTS có lớp Phần
+  listening?: boolean
+  defaultPartId?: number | null
   onSaved: (id: number) => void
   onDeleted: () => void
 }
 
 // Nhóm câu: bài đọc dùng chung, audio của part và script (script chỉ dùng cho Nghe ép).
-export function GroupForm({ bankId, group, nextSortOrder, onSaved, onDeleted }: Props) {
+export function GroupForm({ bankId, group, nextSortOrder, groups = [], ielts = false, listening = false, defaultPartId = null, onSaved, onDeleted }: Props) {
+  const [partId, setPartId] = useState<number | null>(group?.partId ?? defaultPartId)
+  const [playLimit, setPlayLimit] = useState(group?.playLimit != null ? String(group.playLimit) : '')
+  const hasChildren = !!group && groups.some((g) => g.partId === group.id)
+  const parts = groups.filter((g) => g.partId == null && g.id !== group?.id)
+  const inPart = ielts && partId !== null
   const [title, setTitle] = useState(group?.title ?? '')
   const [instruction, setInstruction] = useState(group?.instruction ?? '')
   const [passage, setPassage] = useState(group?.passageHtml ?? '')
@@ -38,7 +47,11 @@ export function GroupForm({ bankId, group, nextSortOrder, onSaved, onDeleted }: 
 
   const save = useCmsWrite(() => {
     // Sửa: chuỗi rỗng = xóa trường; audioAssetId null = gỡ audio. Tạo: bỏ trường rỗng.
-    const body = { title, instruction, passageHtml: passage, transcriptHtml: transcript, audioAssetId: audioId, videoAssetId: videoId, videoYoutube: youtube.trim(), videoDurationSec: youtube.trim() && duration ? Number(duration) : null, layout: toLayoutBody(layout) }
+    // Nhóm con không mang nội dung riêng: gửi rỗng để gỡ phần còn sót.
+    const own = inPart
+      ? { passageHtml: '', transcriptHtml: '', audioAssetId: null, videoAssetId: null, videoYoutube: '', videoDurationSec: null }
+      : { passageHtml: passage, transcriptHtml: transcript, audioAssetId: audioId, videoAssetId: videoId, videoYoutube: youtube.trim(), videoDurationSec: youtube.trim() && duration ? Number(duration) : null }
+    const body = { title, instruction, ...own, layout: toLayoutBody(layout), ...(ielts ? { partId, playLimit: !inPart && listening && playLimit ? Number(playLimit) : null } : {}) }
     return group ? send<GroupView>('PATCH', `/groups/${group.id}`, body) : send<GroupView>('POST', `/banks/${bankId}/groups`, { ...body, sortOrder: nextSortOrder })
   })
   const remove = useCmsWrite(() => send<void>('DELETE', `/groups/${group!.id}`))
@@ -90,6 +103,26 @@ export function GroupForm({ bankId, group, nextSortOrder, onSaved, onDeleted }: 
           <input id="g-instruction" maxLength={300} value={instruction} onChange={(e) => setInstruction(e.target.value)} className={smInput} />
           <Err list={errAt(errors, 'instruction')} />
         </Labeled>
+        {ielts && !hasChildren && (
+          <Labeled label="Thuộc Phần" htmlFor="g-part">
+            <select id="g-part" className={smInput} value={partId ?? ''} onChange={(e) => setPartId(e.target.value ? Number(e.target.value) : null)}>
+              <option value="">Không (là Phần hoặc nhóm độc lập)</option>
+              {parts.map((p, i) => (
+                <option key={p.id} value={p.id}>
+                  {p.title || `Nhóm ${i + 1}`}
+                </option>
+              ))}
+            </select>
+            <Err list={errAt(errors, 'partId')} />
+          </Labeled>
+        )}
+        {ielts && listening && !inPart && (
+          <Labeled label="Số lần nghe (để trống = theo bộ)" htmlFor="g-play">
+            <input id="g-play" type="number" min={1} value={playLimit} onChange={(e) => setPlayLimit(e.target.value)} className={smInput} />
+            <Err list={errAt(errors, 'playLimit')} />
+          </Labeled>
+        )}
+        {!inPart && (<>
         <RichText label="Bài đọc" value={passage} onChange={setPassage} />
         <Err list={errAt(errors, 'passageHtml')} />
         <div className="flex flex-col gap-1.5">
@@ -148,6 +181,7 @@ export function GroupForm({ bankId, group, nextSortOrder, onSaved, onDeleted }: 
         </div>
         <RichText label="Script của part (chỉ dùng cho Nghe ép)" value={transcript} onChange={setTranscript} />
         <Err list={errAt(errors, 'transcriptHtml')} />
+        </>)}
         <LayoutSection value={layout} onChange={setLayout} errors={errors} />
       </Section>
       {save.isError && <WriteError error={save.error} />}
