@@ -100,7 +100,7 @@ describe('câu Viết/Nói trong khung làm bài', () => {
       const card = await screen.findByRole('alert', { name: 'Hết lượt chấm' })
       expect(card).toHaveTextContent('0 lượt')
       expect(card).toHaveTextContent(/Thứ Hai, 30\/11\/2026/)
-      expect(within(card).getByRole('link', { name: 'Mua thêm lượt' })).toHaveAttribute('href', '/don-hang')
+      expect(within(card).getByRole('link', { name: 'Mua thêm lượt' })).toHaveAttribute('href', '/vi-luot/mua-them')
       expect(screen.getByLabelText('Nội dung bài viết')).toHaveValue('Online learning is good.')
       expect(sendBtn()).toBeDisabled()
     })

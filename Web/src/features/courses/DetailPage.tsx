@@ -63,7 +63,7 @@ function ExpiredCard({ course, mine }: { course: CourseDetail; mine: MyCourse })
       <p className="font-bold text-ink">Thời hạn học đã kết thúc.</p>
       <p className="font-semibold text-ink-secondary">Bạn có thể xem lịch sử và kết quả đã có. Gia hạn để học tiếp.</p>
       <div className="flex flex-wrap justify-center gap-3">
-        <BuyLink slug={course.slug} label="Gia hạn" className={btnPrimary} />
+        <Link to={`/gia-han/${course.slug}`} className={btnPrimary}>Gia hạn</Link>
         <Link to={`/bai-tap/khoa/${mine.courseId}`} className={btnNeutral}>
           Xem lịch sử
         </Link>
@@ -86,7 +86,7 @@ function ActiveAside({ course, mine }: { course: CourseDetail; mine: MyCourse })
       <Link to={`/bai-giang/khoa/${mine.courseId}`} className={btnPrimary}>
         Vào học
       </Link>
-      {renewable && <BuyLink slug={course.slug} label="Gia hạn" className={btnNeutral} />}
+      {renewable && <Link to={`/gia-han/${course.slug}`} className={btnNeutral}>Gia hạn</Link>}
     </>
   )
 }
