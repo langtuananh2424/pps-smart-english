@@ -71,19 +71,19 @@ test('Xuất file tải về .csv theo khoảng ngày đang lọc', async ({ pag
   expect(Object.fromEntries(exports[0].params)).toEqual({ from: '2026-11-01', to: '2026-11-30', role: 'ASSISTANT', classId: '3' })
 })
 
-test('không có quyền: menu không có Buổi dạy, vào thẳng URL bị chặn', async ({ page }) => {
+test('không có quyền: menu không có nhóm Giáo vụ (Báo cáo buổi dạy), vào thẳng URL bị chặn', async ({ page }) => {
   await mock(page, ['order.view'])
   await page.goto('/quan-tri/don-hang')
   const nav = page.getByRole('navigation', { name: 'Điều hướng quản trị' })
-  await expect(nav.getByRole('link', { name: 'Đơn hàng' })).toBeVisible()
-  await expect(nav.getByRole('link', { name: 'Buổi dạy' })).toHaveCount(0)
+  await expect(nav.getByRole('link', { name: 'Vận hành' })).toBeVisible()
+  await expect(nav.getByRole('link', { name: 'Giáo vụ' })).toHaveCount(0)
   await page.goto('/quan-tri/buoi-day')
   await expect(page.getByRole('heading', { name: 'Không có quyền truy cập' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Báo cáo số buổi dạy' })).toHaveCount(0)
 })
 
-test('có quyền: menu hiện Buổi dạy', async ({ page }) => {
+test('có quyền: menu hiện nhóm Giáo vụ dẫn tới báo cáo', async ({ page }) => {
   await mock(page, ['report.teaching'])
   await page.goto('/quan-tri/buoi-day')
-  await expect(page.getByRole('navigation', { name: 'Điều hướng quản trị' }).getByRole('link', { name: 'Buổi dạy' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Điều hướng quản trị' }).getByRole('link', { name: 'Giáo vụ' })).toHaveAttribute('href', '/quan-tri/buoi-day')
 })
