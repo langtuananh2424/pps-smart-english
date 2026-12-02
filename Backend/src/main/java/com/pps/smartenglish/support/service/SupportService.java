@@ -72,11 +72,18 @@ public class SupportService {
 
     @Transactional(readOnly = true)
     public StudentDetail detail(long id) {
+        return detail(id, true);
+    }
+
+    @Transactional(readOnly = true)
+    public StudentDetail detail(long id, boolean includeOrders) {
         Object[] r = students.findStudent(id).stream().findFirst().orElseThrow(SupportService::notFound);
         var enrollments = students.enrollments(id).stream()
                 .map(e -> new EnrollmentRow(((Number) e[0]).longValue(), (String) e[1], (String) e[2], instant(e[3]), instant(e[4]))).toList();
-        var orders = students.recentOrders(id, RECENT_ORDERS, clock.instant()).stream()
-                .map(o -> new OrderRow((String) o[0], (String) o[1], ((Number) o[2]).longValue(), instant(o[3]), instant(o[4]))).toList();
+        var orders = includeOrders
+                ? students.recentOrders(id, RECENT_ORDERS, clock.instant()).stream()
+                        .map(o -> new OrderRow((String) o[0], (String) o[1], ((Number) o[2]).longValue(), instant(o[3]), instant(o[4]))).toList()
+                : List.<OrderRow>of();
         return new StudentDetail(row(r, enrollments.stream().filter(e -> "ACTIVE".equals(e.status())).map(EnrollmentRow::courseTitle).toList()), instant(r[5]), enrollments, orders, quota.overview(id));
     }
 

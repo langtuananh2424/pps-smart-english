@@ -1,5 +1,7 @@
 package com.pps.smartenglish.support.controller;
 
+import com.pps.smartenglish.auth.service.PermissionService;
+import com.pps.smartenglish.shared.security.CurrentUser;
 import com.pps.smartenglish.shared.web.PathId;
 import com.pps.smartenglish.support.dto.SupportDtos.ActivateResult;
 import com.pps.smartenglish.support.dto.SupportDtos.BonusRequest;
@@ -11,6 +13,7 @@ import com.pps.smartenglish.support.service.SupportService;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,9 +32,11 @@ class AdminSupportController {
     private static final String NOT_FOUND_MSG = "Không tìm thấy học viên";
 
     private final SupportService service;
+    private final PermissionService permissions;
 
-    AdminSupportController(SupportService service) {
+    AdminSupportController(SupportService service, PermissionService permissions) {
         this.service = service;
+        this.permissions = permissions;
     }
 
     @GetMapping("/students")
@@ -40,8 +45,9 @@ class AdminSupportController {
     }
 
     @GetMapping("/students/{id}")
-    StudentDetail detail(@PathVariable String id) {
-        return service.detail(PathId.parse(id, NOT_FOUND, NOT_FOUND_MSG));
+    StudentDetail detail(Authentication auth, @PathVariable String id) {
+        boolean includeOrders = permissions.hasAny(CurrentUser.id(auth), "order.view", "student.support");
+        return service.detail(PathId.parse(id, NOT_FOUND, NOT_FOUND_MSG), includeOrders);
     }
 
     @PostMapping("/students/{id}/unlock")

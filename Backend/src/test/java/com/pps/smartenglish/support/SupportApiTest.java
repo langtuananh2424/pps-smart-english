@@ -113,7 +113,7 @@ class SupportApiTest extends ApiTestBase {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.userId").value(s.id()));
         assertEquals(1, count("select count(*) from user_course_enrollments where user_id = ?", s.id()));
         assertEquals("PAID", jdbc.queryForObject("select status from orders where code = ?", String.class, code));
-        assertEquals(1, count("select count(*) from audit_logs where action = 'MANUAL_ACTIVATE' and target_id = ? and after_value like '%webhook lỗi%'", code));
+        assertEquals(1, count("select count(*) from audit_logs where action = 'MANUAL_ACTIVATE' and target_id = ? and after_value::text like '%webhook lỗi%'", code));
 
         postJson("/api/admin/support/orders/" + code + "/activate", support.accessToken(), Map.of("reason", "Thử lại"))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("order_already_paid"));
@@ -157,7 +157,7 @@ class SupportApiTest extends ApiTestBase {
         postJson("/api/admin/support/students/" + s.id() + "/unlock", support.accessToken(), Map.of("reason", "Khách xác minh qua hotline"))
                 .andExpect(status().isNoContent());
         assertEquals("ACTIVE", jdbc.queryForObject("select status from users where id = ?", String.class, s.id()));
-        assertEquals(1, count("select count(*) from audit_logs where action = 'UNLOCK_ACCOUNT' and target_id = ? and after_value like '%hotline%'",
+        assertEquals(1, count("select count(*) from audit_logs where action = 'UNLOCK_ACCOUNT' and target_id = ? and after_value::text like '%hotline%'",
                 String.valueOf(s.id())));
     }
 
@@ -177,7 +177,10 @@ class SupportApiTest extends ApiTestBase {
     void readNeedsStudentViewAndWriteNeedsStudentSupport() throws Exception {
         var teacher = staff("TEACHER"); // student.view, không có student.support
         var s = student();
+        order(s, levelProduct(30)); // có đơn thật: chỉ student.view vẫn không thấy
         send(get("/api/admin/support/students").param("q", s.email()), teacher.accessToken()).andExpect(status().isOk());
+        send(get("/api/admin/support/students/" + s.id()), teacher.accessToken()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.orders").isEmpty());
         postJson("/api/admin/support/students/" + s.id() + "/bonus-quota", teacher.accessToken(), Map.of("amount", 1, "reason", "x"))
                 .andExpect(status().isForbidden());
 
