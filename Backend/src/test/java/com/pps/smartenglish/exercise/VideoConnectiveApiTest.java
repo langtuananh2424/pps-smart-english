@@ -83,8 +83,8 @@ class VideoConnectiveApiTest extends ApiTestBase {
 
     /** Lùi mốc thời gian báo để mô phỏng thời gian thực đã trôi (không cần ngủ). */
     private void ageReports(long attempt, int firstSecAgo, int lastSecAgo) {
-        jdbc.update("update attempt_video_groups set first_report_at = timestampadd(SECOND, ?, current_timestamp),"
-                + " last_report_at = timestampadd(SECOND, ?, current_timestamp) where attempt_id = ?", -firstSecAgo, -lastSecAgo, attempt);
+        jdbc.update("update attempt_video_groups set first_report_at = current_timestamp + make_interval(secs => ?),"
+                + " last_report_at = current_timestamp + make_interval(secs => ?) where attempt_id = ?", -firstSecAgo, -lastSecAgo, attempt);
     }
 
     /** Xem liền mạch từ đầu tới cuối: mỗi bước 5 giây, mỗi bước cách lần báo trước 5 giây thực. */

@@ -14,7 +14,8 @@ import org.testcontainers.containers.PostgreSQLContainer;
  */
 public class TestPostgres implements ApplicationContextInitializer<ConfigurableApplicationContext> {
 
-    private static final PostgreSQLContainer<?> DB = new PostgreSQLContainer<>("postgres:17-alpine");
+    private static final PostgreSQLContainer<?> DB = new PostgreSQLContainer<>("postgres:17-alpine")
+            .withCommand("postgres", "-c", "max_connections=500"); // nhiều context Spring được cache, mỗi context một pool
 
     static {
         DB.start();

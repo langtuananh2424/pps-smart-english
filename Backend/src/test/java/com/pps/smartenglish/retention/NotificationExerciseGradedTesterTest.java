@@ -150,7 +150,7 @@ class NotificationExerciseGradedTesterTest extends AiTestSupport {
         assertEquals("/bai-tap/" + bank + "/ket-qua/" + attempt, p.get("url").asText());
         List<String> keys = new ArrayList<>();
         p.fieldNames().forEachRemaining(keys::add);
-        assertEquals(List.of("title", "body", "url"), keys);
+        assertEquals(java.util.Set.of("title", "body", "url"), new java.util.HashSet<>(keys)); // jsonb không giữ thứ tự khóa
         assertFalse(raw.contains("online learning"));
         assertTrue(p.get("url").asText().startsWith("/"));
     }

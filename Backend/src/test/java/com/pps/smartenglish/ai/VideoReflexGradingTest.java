@@ -106,7 +106,7 @@ class VideoReflexGradingTest extends VideoReflexTestSupport {
             assertEquals(1, runner.runDueNow());
             getJson(view, u).andExpect(jsonPath("$.writeHint").doesNotExist()).andExpect(jsonPath("$.score").doesNotExist());
         }
-        assertEquals(0, count("select count(*) from ai_jobs where kind = 'WRITING_GRADE' and output like '%correctedAnswer%'"
+        assertEquals(0, count("select count(*) from ai_jobs where kind = 'WRITING_GRADE' and output::text like '%correctedAnswer%'"
                 + " and attempt_id = ?", attempt)); // hai lần đầu không sinh bản sửa
 
         writeOnce(u, q, attempt).andExpect(status().isAccepted());

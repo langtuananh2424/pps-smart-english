@@ -51,7 +51,7 @@ public abstract class AiTestSupport extends ApiTestBase {
 
     protected long insert(String table, Map<String, Object> cols) {
         return new SimpleJdbcInsert(jdbc).withTableName(table).usingGeneratedKeyColumns("id")
-                .usingColumns(cols.keySet().toArray(String[]::new)).executeAndReturnKey(cols).longValue();
+                .usingColumns(cols.keySet().toArray(String[]::new)).executeAndReturnKey(pg(cols)).longValue();
     }
 
     /** Bank trong topic học thử (mở cho mọi học viên) hoặc topic khóa. */

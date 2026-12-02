@@ -95,7 +95,7 @@ class TicketApiTest extends ApiTestBase {
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.fromStaff").value(true));
         assertEquals(1, count("select count(*) from notifications where user_id = ? and type = 'TICKET_REPLY'", s.id()));
         // nội dung tin nhắn không lọt vào thông báo
-        assertEquals(0, count("select count(*) from notifications where user_id = ? and payload like '%anh hỗ trợ%'", s.id()));
+        assertEquals(0, count("select count(*) from notifications where user_id = ? and payload::text like '%anh hỗ trợ%'", s.id()));
 
         // học viên thấy tin của nhân viên, hỏi lại theo after chỉ nhận tin mới
         long firstId = json.readTree(send(get("/api/support/tickets/" + id), s.accessToken()).andReturn().getResponse().getContentAsString())
