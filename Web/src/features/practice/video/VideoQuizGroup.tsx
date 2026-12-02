@@ -83,9 +83,9 @@ export function VideoQuizGroup({ attemptId, group, questions, answers, onChange,
   // Màn giới thiệu (Figma 10.32 · Bắt đầu xem): chỉ khi chưa xem gì.
   if (!started && g.watchedSec === 0 && !g.watched && !g.finalized)
     return (
-      <section aria-label="Giới thiệu video từ nối" className={card}>
+      <section aria-label="Giới thiệu video từ kết nối" className={card}>
         <p className={kicker}>BÀI TẬP RIÊNG · TRẮC NGHIỆM CUỐI LƯỢT</p>
-        <h2 className="text-lg font-black leading-6 text-ink md:text-2xl md:leading-[30px]">{group.title ?? 'Video từ nối'}</h2>
+        <h2 className="text-lg font-black leading-6 text-ink md:text-2xl md:leading-[30px]">{group.title ?? 'Video từ kết nối'}</h2>
         <p className="text-sm font-semibold text-ink-secondary">Quiz chỉ mở khi đã xem đủ 100% của lượt.</p>
         <Step n="01" title="Xem trọn video" text="Lượt xem chạy một mạch. Điều khiển tạm dừng và tua tới bị khóa." />
         <Step n="02" title="Trả lời câu hỏi" text={`Chọn đủ đáp án trước khi nộp. Mỗi lượt xem có tối đa ${g.maxSubmits} lần nộp.`} />
@@ -100,7 +100,7 @@ export function VideoQuizGroup({ attemptId, group, questions, answers, onChange,
   // Màn quiz (Figma 10.32 · Quiz, 11.32 · Sai / Chốt lượt).
   if (watched && quizOpen)
     return (
-      <section aria-label="Quiz video từ nối" className={card}>
+      <section aria-label="Quiz video từ kết nối" className={card}>
         <p className={kicker}>{g.finalized ? 'ĐÃ XEM 100%  ·  LƯỢT ĐÃ CHỐT' : `ĐÃ XEM 100%  ·  LẦN NỘP ${g.submits + 1} / ${g.maxSubmits}`}</p>
         <h2 className="text-lg font-black leading-6 text-ink md:text-2xl md:leading-[30px]">Trả lời để tính lượt xem</h2>
         <p className="text-sm font-semibold text-ink-secondary">Chọn đủ đáp án trước khi nộp.</p>

@@ -9,8 +9,9 @@ export interface FieldDef {
   name: string
   label: string
   kind?: 'text' | 'number' | 'select' | 'check'
-  options?: readonly string[]
+  options?: readonly (string | readonly [string, string])[]
   required?: boolean
+  half?: boolean
 }
 type Values = Record<string, string | boolean>
 
@@ -54,44 +55,53 @@ export function NodeForm({ fields, initial, submitLabel, onSubmit, onCancel }: P
   })
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-3 rounded-md border border-line-brand bg-page p-3">
-      {fields.map((f) => {
-        const id = `${uid}-${f.name}`
-        const rules = {
-          required: f.required ? `Vui lòng nhập ${f.label.toLowerCase()}` : false,
-          // Số nguyên dương: chặn "abc" thay vì gửi NaN/null.
-          validate: f.kind === 'number' ? (x: unknown) => !String(x ?? '').trim() || /^[1-9]\d*$/.test(String(x).trim()) || `${f.label} phải là số nguyên từ 1` : undefined,
-        }
-        if (f.kind === 'check')
-          return (
-            <label key={f.name} className="flex min-h-11 items-center gap-2 font-bold text-ink">
-              <input type="checkbox" {...form.register(f.name)} className="size-5" />
-              {f.label}
-            </label>
-          )
-        if (f.kind === 'select')
-          return (
-            <div key={f.name} className="flex flex-col gap-2">
-              <label htmlFor={id} className={labelCls}>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {fields.map((f) => {
+          const id = `${uid}-${f.name}`
+          const span = f.half ? '' : 'sm:col-span-2'
+          const rules = {
+            required: f.required ? `Vui lòng nhập ${f.label.toLowerCase()}` : false,
+            // Số nguyên dương: chặn "abc" thay vì gửi NaN/null.
+            validate: f.kind === 'number' ? (x: unknown) => !String(x ?? '').trim() || /^[1-9]\d*$/.test(String(x).trim()) || `${f.label} phải là số nguyên từ 1` : undefined,
+          }
+          if (f.kind === 'check')
+            return (
+              <label key={f.name} className={`flex min-h-11 items-center gap-2 font-bold text-ink ${span}`}>
+                <input type="checkbox" {...form.register(f.name)} className="size-5" />
                 {f.label}
               </label>
-              <select id={id} {...form.register(f.name)} className={inputCls}>
-                {!f.required && <option value="">Không chọn</option>}
-                {f.options?.map((o) => (
-                  <option key={o}>{o}</option>
-                ))}
-              </select>
+            )
+          if (f.kind === 'select')
+            return (
+              <div key={f.name} className={`flex flex-col gap-2 ${span}`}>
+                <label htmlFor={id} className={labelCls}>
+                  {f.label}
+                </label>
+                <select id={id} {...form.register(f.name)} className={inputCls}>
+                  {!f.required && <option value="">Không chọn</option>}
+                  {f.options?.map((o) => {
+                    const [val, text] = typeof o === 'string' ? [o, o] : o
+                    return (
+                      <option key={val} value={val}>
+                        {text}
+                      </option>
+                    )
+                  })}
+                </select>
+              </div>
+            )
+          return (
+            <div key={f.name} className={span}>
+              <FieldText
+                id={id}
+                label={f.label}
+                reg={form.register(f.name, rules)}
+                error={errors[f.name] as never}
+              />
             </div>
           )
-        return (
-          <FieldText
-            key={f.name}
-            id={id}
-            label={f.label}
-            reg={form.register(f.name, rules)}
-            error={errors[f.name] as never}
-          />
-        )
-      })}
+        })}
+      </div>
       {formError && (
         <p role="alert" className="font-bold text-danger-fg">
           {formError}

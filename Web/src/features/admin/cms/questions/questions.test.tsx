@@ -229,6 +229,27 @@ describe('danh sách bộ câu hỏi', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Tạo bộ' }))
     await waitFor(() => expect(created).toEqual({ title: 'Bộ mới', isTrial: false, mode: 'PRACTICE', playbackMode: 'FREE', lessonId: 7 }))
   })
+
+  test('Thuộc tính bộ trong màn soạn chi tiết cho phép chọn và gỡ bài giảng (gửi clearLesson)', async () => {
+    let patched: unknown
+    mockApi({
+      [`${C}/banks/5`]: (body, init) => {
+        if (init?.method === 'PATCH') {
+          patched = body
+          return json(200, { ...bank, lessonId: null })
+        }
+        return json(200, { ...detail({ lessonId: 7 }), topicLessons: [{ id: 7, title: 'Bài 7' }, { id: 8, title: 'Bài 8' }] })
+      },
+      [`${C}/grammar-elements`]: () => json(200, []),
+    })
+    renderAt('/ngan-hang/5')
+    await userEvent.click(await screen.findByRole('button', { name: 'Thuộc tính bộ' }))
+    const lessonSelect = await screen.findByLabelText('Bài giảng gắn kèm')
+    expect(lessonSelect).toHaveValue('7')
+    await userEvent.selectOptions(lessonSelect, '')
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu thuộc tính' }))
+    await waitFor(() => expect(patched).toMatchObject({ clearLesson: true }))
+  })
 })
 
 describe('tải ảnh lên', () => {

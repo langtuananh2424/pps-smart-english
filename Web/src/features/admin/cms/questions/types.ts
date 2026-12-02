@@ -26,7 +26,7 @@ export const PPS_TYPES = [
   ['DICTATION', 'Chép chính tả'],
   ['LISTEN_FORM', 'Nghe điền phiếu thông tin'],
   ['LISTEN_RECORD', 'Nghe rồi nộp bản ghi'],
-  ['VIDEO_CONNECTIVE', 'Video từ nối'],
+  ['VIDEO_CONNECTIVE', 'Video từ kết nối'],
   ['VIDEO_SHORT', 'Video phản xạ · Câu ngắn'],
   ['VIDEO_CUE', 'Video phản xạ · Cue card'],
   ['VIDEO_DISCUSS', 'Video phản xạ · Thảo luận'],
@@ -160,6 +160,7 @@ export interface BankDetail {
   bank: BankView
   questions: QuestionDetail[]
   groups: GroupView[]
+  topicLessons?: LessonView[]
 }
 export interface GrammarElement {
   id: number

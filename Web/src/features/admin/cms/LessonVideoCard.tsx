@@ -68,7 +68,7 @@ function UploadPicker({ lesson }: { lesson: LessonView }) {
   )
 }
 
-export function LessonVideoCard({ lesson, children }: { lesson: LessonView; children: ReactNode }) {
+export function LessonVideoCard({ lesson, children }: { lesson: LessonView; children?: ReactNode }) {
   const [source, setSource] = useState<Source>(lesson.videoSource === 'STORAGE' ? 'STORAGE' : 'YOUTUBE')
   const patch = useCmsWrite((b: object) => cmsWrites.patch('lessons', lesson.id, b))
   return (

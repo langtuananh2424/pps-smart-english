@@ -5,7 +5,15 @@ import type { Page } from '../api'
 export type Status = 'DRAFT' | 'PUBLISHED'
 export type Kind = 'courses' | 'levels' | 'topics' | 'lessons'
 export const SKILLS = ['LISTENING', 'READING', 'WRITING', 'SPEAKING', 'GRAMMAR_VOCAB'] as const
-export const LESSON_TYPES = ['CONNECTIVE_VIDEO', 'REFLEX_VIDEO'] as const
+export const LESSON_TYPES = ['THEORY', 'VOCABULARY', 'GRAMMAR', 'SKILLS', 'REVIEW'] as const
+export const LESSON_TYPE_OPTIONS = [
+  ['THEORY', 'Lý thuyết'],
+  ['VOCABULARY', 'Từ vựng'],
+  ['GRAMMAR', 'Ngữ pháp'],
+  ['SKILLS', 'Kỹ năng'],
+  ['REVIEW', 'Chữa bài'],
+] as const
+export const lessonTypeLabel = (t: string) => LESSON_TYPE_OPTIONS.find(([k]) => k === t)?.[1] ?? t
 
 export interface CourseView {
   id: number
@@ -25,6 +33,12 @@ export interface CourseView {
 }
 export interface LevelView { id: number; courseId: number; code: string; title: string; sortOrder: number; status: Status }
 export interface TopicView { id: number; levelId: number; title: string; sortOrder: number; isFreeTrial: boolean; skill: string | null; status: Status }
+export interface LessonBankSummary {
+  id: number
+  title: string
+  status: Status
+  mode: string
+}
 export interface LessonView {
   id: number
   topicId: number
@@ -37,6 +51,7 @@ export interface LessonView {
   videoRef: string | null
   videoUrl?: string | null // D-171: URL ký để xem thử video tải lên
   subtitles?: SubtitleInfo[]
+  banks?: LessonBankSummary[]
 }
 export interface SubtitleInfo { lang: SubtitleLang; cueCount: number; updatedAt: string }
 export type SubtitleLang = 'en' | 'vi'
