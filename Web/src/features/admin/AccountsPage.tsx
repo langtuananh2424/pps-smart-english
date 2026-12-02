@@ -79,9 +79,9 @@ function AccountRow({ a, self }: { a: Account; self: boolean }) {
   const name = a.displayName || a.email
   return (
     <li className="grid gap-1 border-b border-line-brand p-2.5 last:border-b-0 md:grid-cols-4 md:items-center md:gap-4">
-      <span className="min-w-0 break-words font-extrabold text-ink">
-        {name}
-        <span className="block text-sm font-semibold text-ink-secondary">{a.email}</span>
+      <span className="min-w-0 font-extrabold text-ink">
+        <span className="block truncate">{name}</span>
+        <span title={a.email} className="block truncate text-sm font-semibold text-ink-secondary">{a.email}</span>
       </span>
       <span className="font-semibold text-ink-secondary">{a.roles.join(', ')}</span>
       <span className={`w-fit rounded-full px-2.5 py-1 text-[13px] font-extrabold ${locked ? 'bg-danger-bg text-danger-fg' : 'bg-success-bg text-success-fg'}`}>{STATUS[a.status]}</span>

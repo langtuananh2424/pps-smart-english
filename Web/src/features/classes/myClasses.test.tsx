@@ -15,7 +15,7 @@ const item = (o = {}) => ({
 })
 const base = {
   '/api/auth/refresh': () => json(200, auth),
-  '/api/me/permissions': () => json(200, { permissions: [] }),
+  '/api/me/permissions': () => json(200, { permissions: ['learn.access'] }),
   '/api/me/classes': () => json(200, [myClass]),
   '/api/me/classes/waiting': () => json(200, []),
   '/api/classes/3': () => json(200, { ...detail, members: null, staff: [{ userId: 7, displayName: 'Cô Hoa', role: 'TEACHER', active: true }, { userId: 8, displayName: 'Thầy Bình', role: 'ASSISTANT', active: true }] }),
@@ -85,16 +85,16 @@ test('trang Khóa học: có lớp thì hiện lối vào Lớp của tôi, khá
   expect(calls).toContain('/api/me/classes')
 })
 
-test('nav: Lớp của tôi nằm dưới Khóa học; Giáo vụ chỉ hiện khi có class.manage', async () => {
+test('nav: Lớp của tôi nằm dưới Khóa học; không có class.manage thì không có nút đổi sang Giáo vụ', async () => {
   mockApi({ ...base })
   renderAt('/lop-cua-toi')
   await screen.findByText('Cô Hoa')
   expect(screen.getByRole('link', { name: /Khóa học/ })).toHaveClass('bg-brand-soft')
-  expect(screen.queryByRole('link', { name: /Giáo vụ/ })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /Đổi sang giao diện/ })).not.toBeInTheDocument()
 })
 
 test('nav: có class.manage thì thấy Giáo vụ', async () => {
-  mockApi({ ...base, '/api/me/permissions': () => json(200, { permissions: ['class.manage'] }) })
+  mockApi({ ...base, '/api/me/permissions': () => json(200, { permissions: ['learn.access', 'class.manage'] }) })
   renderAt('/lop-cua-toi')
   expect(await screen.findByRole('link', { name: /Giáo vụ/ })).toHaveAttribute('href', '/giao-vu')
 })

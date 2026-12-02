@@ -78,7 +78,7 @@ export function OrdersPage() {
               <span>Trạng thái</span>
               <span>Tổng (VND)</span>
               <span>Người mua</span>
-              <span>Cổng thanh toán</span>
+              <span className="whitespace-nowrap">Cổng thanh toán</span>
               <span>Thời điểm tạo</span>
               <span>Thanh toán lúc</span>
               <span aria-hidden />
@@ -91,9 +91,9 @@ export function OrdersPage() {
                   </Link>
                   <StatusBadge status={o.status} />
                   <span className="font-extrabold text-ink">{formatVnd(o.totalVnd)}</span>
-                  <span className="min-w-0 break-words font-semibold text-ink-secondary">
-                    {o.displayName && <span className="block font-extrabold text-ink">{o.displayName}</span>}
-                    {o.email}
+                  <span className="min-w-0 font-semibold text-ink-secondary">
+                    {o.displayName && <span className="block truncate font-extrabold text-ink">{o.displayName}</span>}
+                    <span title={o.email} className="block truncate">{o.email}</span>
                   </span>
                   <span className="font-semibold text-ink-secondary">{o.provider ?? '—'}</span>
                   <span className="font-semibold text-ink-secondary">{fmtTime(o.createdAt)}</span>

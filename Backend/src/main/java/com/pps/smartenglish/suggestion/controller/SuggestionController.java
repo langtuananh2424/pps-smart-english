@@ -1,5 +1,6 @@
 package com.pps.smartenglish.suggestion.controller;
 
+import com.pps.smartenglish.shared.security.LearnerApi;
 import com.pps.smartenglish.profile.dto.QaDtos.QaRequest;
 import com.pps.smartenglish.shared.security.CurrentUser;
 import com.pps.smartenglish.shared.web.ClientIp;
@@ -23,6 +24,7 @@ class SuggestionController {
         this.service = service;
     }
 
+    @LearnerApi
     @GetMapping("/api/me/course-suggestions")
     CourseSuggestion mine(Authentication auth) {
         return service.forUser(CurrentUser.id(auth));

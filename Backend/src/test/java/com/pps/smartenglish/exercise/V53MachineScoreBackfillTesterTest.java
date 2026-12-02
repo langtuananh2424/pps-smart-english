@@ -3,6 +3,7 @@ package com.pps.smartenglish.exercise;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import com.pps.smartenglish.support.TestPostgres;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -12,22 +13,19 @@ import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import javax.sql.DataSource;
 
 /**
  * Tester D-166 (V53): lượt đã sửa điểm trước D-166 có machine_score = điểm máy cũ, score = điểm sửa mới nhất (bỏ dòng chỉ có nhận
- * xét); lượt không sửa điểm giữ nguyên. Mặc định chạy H2; chạy trên PostgreSQL thật bằng -Dv53.url=jdbc:postgresql://...
- * -Dv53.user -Dv53.password -Dv53.locations=classpath:db/migration,classpath:db/migration-pg (DB trống).
+ * xét); lượt không sửa điểm giữ nguyên. Chạy trên PostgreSQL 17 (Testcontainers).
  */
 class V53MachineScoreBackfillTesterTest {
 
-    private final DriverManagerDataSource ds = new DriverManagerDataSource(
-            System.getProperty("v53.url", "jdbc:h2:mem:v53-" + UUID.randomUUID() + ";MODE=PostgreSQL;DB_CLOSE_DELAY=-1"),
-            System.getProperty("v53.user", "sa"), System.getProperty("v53.password", ""));
+    private final DataSource ds = TestPostgres.freshDatabase();
     private final JdbcTemplate jdbc = new JdbcTemplate(ds);
 
     private Flyway flyway(String target) {
-        return Flyway.configure().dataSource(ds).locations(System.getProperty("v53.locations", "classpath:db/migration").split(","))
+        return Flyway.configure().dataSource(ds).locations("classpath:db/migration", "classpath:db/migration-pg")
                 .target(target).load();
     }
 

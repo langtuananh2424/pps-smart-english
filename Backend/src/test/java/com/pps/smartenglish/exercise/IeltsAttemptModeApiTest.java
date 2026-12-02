@@ -21,7 +21,7 @@ class IeltsAttemptModeApiTest extends ApiTestBase {
 
     private long insert(String table, Map<String, Object> cols) {
         return new SimpleJdbcInsert(jdbc).withTableName(table).usingGeneratedKeyColumns("id")
-                .usingColumns(cols.keySet().toArray(String[]::new)).executeAndReturnKey(cols).longValue();
+                .usingColumns(cols.keySet().toArray(String[]::new)).executeAndReturnKey(pg(cols)).longValue();
     }
 
     /** Bộ học thử có 1 câu và 1 gợi ý, giới hạn 600s; skill topic tùy ý. */

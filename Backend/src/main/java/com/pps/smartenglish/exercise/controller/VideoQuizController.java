@@ -1,5 +1,6 @@
 package com.pps.smartenglish.exercise.controller;
 
+import com.pps.smartenglish.shared.security.LearnerApi;
 import com.pps.smartenglish.exercise.dto.VideoQuizDtos.GroupState;
 import com.pps.smartenglish.exercise.dto.VideoQuizDtos.ProgressRequest;
 import com.pps.smartenglish.exercise.dto.VideoQuizDtos.ProgressResult;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /** FR-EX-04, D-159: video từ nối (báo tiến độ xem, nộp quiz theo nhóm, trạng thái cho màn làm bài và màn kết quả). */
+@LearnerApi
 @RestController
 class VideoQuizController {
 

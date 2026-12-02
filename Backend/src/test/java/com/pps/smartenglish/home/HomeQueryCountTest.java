@@ -167,7 +167,7 @@ class HomeQueryCountTest extends AiTestSupport {
     }
 
     private long addLesson(long topic) {
-        return insert("lessons", Map.of("topic_id", topic, "type", "CONNECTIVE_VIDEO", "title", "Bài thử",
+        return insert("lessons", Map.of("topic_id", topic, "type", "VOCABULARY", "title", "Bài thử",
                 "status", "PUBLISHED", "video_source", "YOUTUBE", "video_ref", "abc", "duration_sec", 20));
     }
 }

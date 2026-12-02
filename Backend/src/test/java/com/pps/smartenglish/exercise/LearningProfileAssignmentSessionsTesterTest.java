@@ -198,7 +198,7 @@ class LearningProfileAssignmentSessionsTesterTest extends AiTestSupport {
         long sq = question(bank(true), "SPEAKING", 2, "Nói", "{}", "{}");
         for (String[] r : new String[][] {{"FAILED", null}, {"UNCLEAR", null}, {"EXPIRED", null}, {"GRADED", "{\"overall\":9}"}}) {
             jdbc.update("insert into speaking_submissions (user_id, question_id, status, object_key, max_seconds, max_bytes, upload_expires_at, result) "
-                    + "values (?, ?, ?, ?, 60, 1000000, ?, ? format json)", u.id(), sq, r[0], "k-" + UUID.randomUUID(), Timestamp.from(Instant.now()), r[1]);
+                    + "values (?, ?, ?, ?, 60, 1000000, ?, cast(? as jsonb))", u.id(), sq, r[0], "k-" + UUID.randomUUID(), Timestamp.from(Instant.now()), r[1]);
         }
         var sp = skillOf(profile("/api/me/learning-profile", u), "SPEAKING");
         assertEquals(1, sp.get("ungraded").asInt());
@@ -206,7 +206,7 @@ class LearningProfileAssignmentSessionsTesterTest extends AiTestSupport {
         assertEquals(100.0, sp.get("aiAverageScore").asDouble());
     }
 
-    /** P0-B: 2000 phiên Viết (output ~8 KB) + 2000 lượt Nói độc lập: hồ sơ vẫn đúng số và trả dưới 3 giây trên H2. */
+    /** P0-B: 2000 phiên Viết (output ~8 KB) + 2000 lượt Nói độc lập: hồ sơ vẫn đúng số và trả dưới 3 giây. */
     @Test
     void manyStandaloneSessionsStayCorrectAndFast() throws Exception {
         var u = student(0);
@@ -222,16 +222,16 @@ class LearningProfileAssignmentSessionsTesterTest extends AiTestSupport {
             ws.add(new Object[] {u.id(), wq});
             sps.add(new Object[] {u.id(), sq, "k-" + UUID.randomUUID(), now});
         }
-        jdbc.batchUpdate("insert into writing_sessions (user_id, question_id, turns, status) values (?, ?, '[]' format json, 'SUBMITTED')", ws);
+        jdbc.batchUpdate("insert into writing_sessions (user_id, question_id, turns, status) values (?, ?, '[]', 'SUBMITTED')", ws);
         List<Long> ids = jdbc.queryForList("select id from writing_sessions where user_id = ?", Long.class, u.id());
         List<Object[]> jobs = new ArrayList<>();
         for (long id : ids) {
             jobs.add(new Object[] {u.id(), "{\"scorePercent\":60,\"feedback\":\"" + pad + "\"}", id});
         }
-        jdbc.batchUpdate("insert into ai_jobs (user_id, kind, status, output, session_id) values (?, 'WRITING_GRADE', 'DONE', ? format json, ?)", jobs);
+        jdbc.batchUpdate("insert into ai_jobs (user_id, kind, status, output, session_id) values (?, 'WRITING_GRADE', 'DONE', cast(? as jsonb), ?)", jobs);
         jdbc.update("update writing_sessions s set grade_job_id = (select max(j.id) from ai_jobs j where j.session_id = s.id) where s.user_id = ?", u.id());
         jdbc.batchUpdate("insert into speaking_submissions (user_id, question_id, status, object_key, max_seconds, max_bytes, upload_expires_at, result) "
-                + "values (?, ?, 'GRADED', ?, 60, 1000000, ?, '{\"overall\":4.5}' format json)", sps);
+                + "values (?, ?, 'GRADED', ?, 60, 1000000, ?, '{\"overall\":4.5}')", sps);
 
         profile("/api/me/learning-profile", u); // làm nóng
         long t0 = System.nanoTime();

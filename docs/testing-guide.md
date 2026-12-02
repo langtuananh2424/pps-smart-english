@@ -16,7 +16,7 @@ Tài liệu dành cho agent `tester` (và người viết test). Nguồn yêu c�
 ### Test tốt theo FIRST
 
 - **Fast:** chạy nhanh; tránh `sleep`, dùng đồng hồ giả (`MutableClockConfig`) hoặc chờ có điều kiện (`Mockito.timeout`).
-- **Independent:** không phụ thuộc thứ tự; mỗi test tự tạo dữ liệu. DB H2 dùng chung giữa các test nên mỗi test dùng email, IP riêng (`newEmail()`, `newIp()`).
+- **Independent:** không phụ thuộc thứ tự; mỗi test tự tạo dữ liệu. DB PostgreSQL dùng chung giữa các test nên mỗi test dùng email, IP riêng (`newEmail()`, `newIp()`).
 - **Repeatable:** cùng kết quả mọi lần, mọi máy. Không phụ thuộc giờ hệ thống, múi giờ máy (dùng giờ Việt Nam như các test hiện có), mạng ngoài, thứ tự phần tử không được sắp xếp.
 - **Self-validating:** tự kết luận pass/fail bằng assert, không cần đọc log.
 - **Timely:** viết cùng đợt với code, không dồn đến lúc duyệt production.
@@ -81,7 +81,7 @@ Nhiều test nhỏ nhanh ở đáy, ít test đầu-cuối chậm ở đỉnh. �
 | Tầng | Kiểm gì | Công cụ trong dự án |
 |---|---|---|
 | Unit | Logic thuần: tính điểm, quy tắc, validator, parser | JUnit 5 + Mockito; Vitest; `flutter test` |
-| Tích hợp / API | Controller → Service → Repository → DB, bảo mật, migration | `ApiTestBase` (Spring Boot + MockMvc + H2 chế độ PostgreSQL, Redis giả "chết", mail mock, storage giả) |
+| Tích hợp / API | Controller → Service → Repository → DB, bảo mật, migration | `ApiTestBase` (Spring Boot + MockMvc + PostgreSQL 17 qua Testcontainers, Redis giả "chết", mail mock, storage giả) |
 | Component | Hiển thị và tương tác của component/màn hình | Vitest + Testing Library; widget test Flutter |
 | E2E | Luồng người dùng xuyên suốt trên trình duyệt | Playwright (`Web/e2e/*.spec.ts`, mock API trong `*Mock.ts`) |
 
@@ -91,7 +91,7 @@ Nhiều test nhỏ nhanh ở đáy, ít test đầu-cuối chậm ở đỉnh. �
 - Thời gian: dùng `MutableClockConfig`, không dùng giờ máy.
 - Bên ngoài (AI, speaking engine, push, storage, mail): dùng bản giả sẵn có (`AiTestSupport`, `FakeSpeakingEngineClient`, `FakePushConfig`, `FakeStorageConfig`), không gọi dịch vụ thật.
 - Redis luôn "chết" trong test: luồng fallback bộ nhớ phải chạy được.
-- **Giới hạn của H2:** H2 không giống hệt PostgreSQL 17 (khóa, `jsonb`, hàm riêng, migration trong `db/migration-pg`). Thay đổi chạm SQL đặc thù PostgreSQL hoặc migration thì ghi rõ trong báo cáo là "chưa kiểm trên PostgreSQL thật" và đề xuất chạy với Docker Compose.
+- **Cơ sở dữ liệu:** test cần Docker; mỗi JVM test khởi một container `postgres:17-alpine` (`TestPostgres`) và nạp `db/migration` + `db/migration-pg` như production. Test migration chạy từng bước dùng `TestPostgres.freshDatabase()`.
 - Migration: kiểm tương thích ngược (bản cũ của app vẫn chạy với schema mới), không sửa file migration đã push.
 
 ### 3.2 Web

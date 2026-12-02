@@ -1,5 +1,6 @@
 package com.pps.smartenglish.retention.controller;
 
+import com.pps.smartenglish.shared.security.AuthenticatedApi;
 import com.pps.smartenglish.retention.config.RetentionProperties;
 import com.pps.smartenglish.retention.dto.PushDtos.Subscribed;
 import com.pps.smartenglish.retention.dto.PushDtos.SubscribeRequest;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** FR-RET-03: đăng ký và hủy đầu nhận Web Push, lấy khóa công khai VAPID. */
+@AuthenticatedApi
 @RestController
 class PushController {
 

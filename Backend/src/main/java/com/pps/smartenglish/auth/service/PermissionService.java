@@ -13,8 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class PermissionService {
 
     /** Thứ tự ưu tiên khi cần một role duy nhất để hiển thị (trường role trong response). */
-    static final List<String> DISPLAY_ORDER = List.of("ADMIN", "EDITOR", "DIRECTOR", "ACCOUNTANT", "SUPPORT", "TEACHER",
-            "STUDENT");
+    static final List<String> DISPLAY_ORDER = List.of("ADMIN", "DIRECTOR", "TRAINING_MANAGER", "EDITOR", "ACCOUNTANT",
+            "SUPPORT", "TEACHER", "ASSISTANT", "STUDENT");
 
     private final AccessRepository access;
     private final Clock clock;
@@ -27,6 +27,17 @@ public class PermissionService {
     @Transactional(readOnly = true)
     public boolean has(long userId, String permission) {
         return effective(userId).contains(permission);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean hasAny(long userId, String... permissions) {
+        var eff = effective(userId);
+        for (String p : permissions) {
+            if (eff.contains(p)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Transactional(readOnly = true)

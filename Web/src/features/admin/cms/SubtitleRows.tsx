@@ -58,10 +58,15 @@ function Row({ lessonId, lang, label, cueCount }: { lessonId: number; lang: Subt
 export function SubtitleRows({ lesson }: { lesson: LessonView }) {
   return (
     <fieldset className="flex flex-col gap-3 rounded-md border border-line-brand bg-page p-3">
-      <legend className={labelCls}>Phụ đề VTT hoặc SRT</legend>
-      {LANGS.map((l) => (
-        <Row key={l.lang} lessonId={lesson.id} {...l} cueCount={lesson.subtitles?.find((s) => s.lang === l.lang)?.cueCount} />
-      ))}
+      <legend className="sr-only">Phụ đề VTT hoặc SRT</legend>
+      <p aria-hidden="true" className={labelCls}>
+        Phụ đề VTT hoặc SRT
+      </p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {LANGS.map((l) => (
+          <Row key={l.lang} lessonId={lesson.id} {...l} cueCount={lesson.subtitles?.find((s) => s.lang === l.lang)?.cueCount} />
+        ))}
+      </div>
     </fieldset>
   )
 }

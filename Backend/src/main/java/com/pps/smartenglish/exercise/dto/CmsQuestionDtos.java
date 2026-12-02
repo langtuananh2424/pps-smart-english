@@ -35,7 +35,7 @@ public final class CmsQuestionDtos {
                              @com.fasterxml.jackson.databind.annotation.JsonDeserialize(using = StrictIntDeserializer.class) Integer passPct) {}
 
     public record PatchBank(@Size(max = 200) @Pattern(regexp = NOT_BLANK, message = "Không được để trống") String title,
-                            Long lessonId, Boolean isTrial,
+                            Long lessonId, Boolean clearLesson, Boolean isTrial,
                             @Min(value = 1, message = "Phải từ 1 giây trở lên") Integer timeLimitSec,
                             @Pattern(regexp = "PRACTICE|EXAM", message = "Chế độ phải là PRACTICE hoặc EXAM") String mode,
                             @Pattern(regexp = PLAYBACK, message = "Chế độ phát phải là FREE, EXAM hoặc LOCKED") String playbackMode,
@@ -96,7 +96,8 @@ public final class CmsQuestionDtos {
                                  int answerVersion, boolean regradeRequired, String skill, String instruction,
                                  List<QuestionMediaView> media, Long groupId, String promptHtml, String transcriptExcerpt) {}
 
-    public record BankDetail(BankView bank, List<QuestionDetail> questions, List<GroupView> groups) {}
+    public record BankDetail(BankView bank, List<QuestionDetail> questions, List<GroupView> groups,
+                             List<com.pps.smartenglish.catalog.service.CatalogReferences.LessonRef> topicLessons) {}
 
     public record GrammarElementView(Long id, String code, String name, String colorHex, int sortOrder) {}
 }

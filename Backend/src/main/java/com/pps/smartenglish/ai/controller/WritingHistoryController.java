@@ -1,5 +1,6 @@
 package com.pps.smartenglish.ai.controller;
 
+import com.pps.smartenglish.shared.security.LearnerApi;
 import com.pps.smartenglish.ai.dto.WritingDtos.SessionSummary;
 import com.pps.smartenglish.ai.dto.WritingDtos.SessionView;
 import com.pps.smartenglish.ai.service.WritingHistoryService;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** D-84: xem lại phiên viết (FR-AI-01, FR-AI-02). Chỉ chủ phiên. */
+@LearnerApi
 @RestController
 class WritingHistoryController {
 

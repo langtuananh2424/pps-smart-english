@@ -39,7 +39,7 @@ Chú thích cột Chấm: **Tự chấm** là bộ chấm của backend; **Cam c
 | 10.29 | Video phản xạ · Cue card | VIDEO_CUE | Cam chấm (D-177) | Như 10.28 |
 | 10.30 | Video phản xạ · Thảo luận | VIDEO_DISCUSS | Cam chấm (D-177) | Như 10.28 |
 | 10.31 | Video phản xạ · Tả tranh | VIDEO_PICTURE | Cam chấm (D-177) | Như 10.28 |
-| 10.32 | Video từ nối | VIDEO_CONNECTIVE | Tự chấm | Có |
+| 10.32 | Video từ kết nối | VIDEO_CONNECTIVE | Tự chấm | Có |
 | 10.33 | Luyện nghe | ĐỀ XUẤT: nhóm có audio + kiểu tự chấm | Tự chấm | Cần chốt |
 | 10.34 | Chép chính tả | DICTATION | Tự chấm | Có |
 | 10.35 | Luyện nói | SPEAKING | Cam chấm | Có |

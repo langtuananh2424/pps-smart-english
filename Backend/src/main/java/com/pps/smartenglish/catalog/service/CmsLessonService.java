@@ -3,6 +3,7 @@ package com.pps.smartenglish.catalog.service;
 import com.pps.smartenglish.catalog.domain.ContentStatus;
 import com.pps.smartenglish.catalog.domain.Lesson;
 import com.pps.smartenglish.catalog.dto.CmsDtos.CreateLesson;
+import com.pps.smartenglish.catalog.dto.CmsDtos.LessonBankSummary;
 import com.pps.smartenglish.catalog.dto.CmsDtos.LessonView;
 import com.pps.smartenglish.catalog.dto.CmsDtos.PatchLesson;
 import com.pps.smartenglish.catalog.repository.LessonRepository;
@@ -165,7 +166,11 @@ public class CmsLessonService {
     }
 
     static LessonView view(Lesson l, List<SubtitleInfo> subs, String videoUrl) {
+        return view(l, subs, videoUrl, List.of());
+    }
+
+    static LessonView view(Lesson l, List<SubtitleInfo> subs, String videoUrl, List<LessonBankSummary> banks) {
         return new LessonView(l.getId(), l.getTopicId(), l.getType(), l.getTitle(), l.getDurationSec(), l.getSortOrder(), l.getStatus(),
-                l.getVideoSource(), l.getVideoRef(), videoUrl, subs);
+                l.getVideoSource(), l.getVideoRef(), videoUrl, subs, banks);
     }
 }

@@ -67,7 +67,7 @@ class CmsQuestionTest extends ApiTestBase {
     }
 
     private long lesson(long topic) {
-        return insert("lessons", Map.of("topic_id", topic, "type", "CONNECTIVE_VIDEO", "title", "B", "status", "PUBLISHED",
+        return insert("lessons", Map.of("topic_id", topic, "type", "VOCABULARY", "title", "B", "status", "PUBLISHED",
                 "video_source", "YOUTUBE", "video_ref", "dQw4w9WgXcQ", "duration_sec", 60));
     }
 
@@ -154,6 +154,14 @@ class CmsQuestionTest extends ApiTestBase {
         call(patch(CMS + "/banks/" + bank), admin, Map.of("title", "Bộ B", "isTrial", false)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Bộ B")).andExpect(jsonPath("$.isTrial").value(false)).andExpect(jsonPath("$.lessonId").value(place.lesson))
                 .andExpect(jsonPath("$.topicId").value(place.topic));
+        call(get(CMS + "/banks/" + bank), admin, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.topicLessons[0].id").value(place.lesson));
+        call(patch(CMS + "/banks/" + bank), admin, Map.of("clearLesson", true, "lessonId", place.lesson)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.details.lessonId").exists());
+        call(patch(CMS + "/banks/" + bank), admin, Map.of("clearLesson", true)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.lessonId").isEmpty());
+        call(patch(CMS + "/banks/" + bank), admin, Map.of("lessonId", place.lesson)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.lessonId").value(place.lesson));
         call(get(CMS + "/topics/" + place.topic + "/banks"), admin, null).andExpect(jsonPath("$", hasSize(1))).andExpect(jsonPath("$[0].questionCount").value(0));
 
         // xuất bản bộ rỗng: 400; có câu rồi thì được và idempotent

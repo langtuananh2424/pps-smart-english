@@ -7,7 +7,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.pps.smartenglish.ai.AiTestSupport;
-import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -55,16 +54,16 @@ class ExtraPracticePoolLimitTest extends AiTestSupport {
         return t;
     }
 
-    private void enroll(Account u, OffsetDateTime expiresAt) {
+    private void enroll(Account u, java.sql.Timestamp expiresAt) {
         jdbc.update("insert into user_course_enrollments (user_id, course_id, status, starts_at, expires_at) values (?, ?, 'ACTIVE', ?, ?)",
-                u.id(), course, OffsetDateTime.parse("2020-01-01T00:00:00Z"), expiresAt);
+                u.id(), course, java.sql.Timestamp.from(java.time.Instant.parse("2020-01-01T00:00:00Z")), expiresAt);
     }
 
     private void complete(Account u, long topic) {
         long bank = jdbc.queryForObject("select id from question_banks where topic_id = ? order by id limit 1", Long.class, topic);
         long q = jdbc.queryForObject("select id from questions where bank_id = ? order by id limit 1", Long.class, bank);
         long attempt = insert("student_exercise_attempts", Map.of("user_id", u.id(), "bank_id", bank,
-                "started_at", OffsetDateTime.now(), "submitted_at", OffsetDateTime.now(), "score", 1, "max_score", 1));
+                "started_at", java.sql.Timestamp.from(java.time.Instant.now()), "submitted_at", java.sql.Timestamp.from(java.time.Instant.now()), "score", 1, "max_score", 1));
         insert("student_answers", Map.of("attempt_id", attempt, "question_id", q, "is_correct", true, "credit", 1));
     }
 
@@ -89,7 +88,7 @@ class ExtraPracticePoolLimitTest extends AiTestSupport {
         var qs = questions(bank(t, "PRACTICE", "PUBLISHED"), 120, MCQ); // trần min(12, ceil(18)) = 12
         long other = bank(topic("Khác", 2, false), "PRACTICE", "PUBLISHED");
         long old = insert("student_exercise_attempts", Map.of("user_id", u.id(), "bank_id", other,
-                "started_at", OffsetDateTime.now(), "submitted_at", OffsetDateTime.now(), "score", 0, "max_score", 1));
+                "started_at", java.sql.Timestamp.from(java.time.Instant.now()), "submitted_at", java.sql.Timestamp.from(java.time.Instant.now()), "score", 0, "max_score", 1));
         var wrong = qs.subList(110, 115); // câu sai nằm sau 50 câu đầu theo id
         for (long q : wrong) {
             insert("attempt_question_checks", Map.of("attempt_id", old, "question_id", q, "wrong_count", 3));

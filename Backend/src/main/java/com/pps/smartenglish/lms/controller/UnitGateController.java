@@ -1,5 +1,6 @@
 package com.pps.smartenglish.lms.controller;
 
+import com.pps.smartenglish.shared.security.LearnerApi;
 import com.pps.smartenglish.lms.dto.UnitGate;
 import com.pps.smartenglish.lms.service.UnitGateService;
 import com.pps.smartenglish.shared.security.CurrentUser;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
 /** FR-LMS-04, D-122, D-124: trạng thái khóa của một unit với chính người gọi. */
+@LearnerApi
 @RestController
 class UnitGateController {
 

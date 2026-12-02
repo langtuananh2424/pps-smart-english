@@ -9,6 +9,6 @@ test('kỹ năng và dạng câu hiện tên tiếng Việt thay vì mã; mã l�
   render(<ResultBreakdown breakdown={b} bank={{ questions: [] } as unknown as Bank} elementName={(c) => c} />)
   expect(screen.getByText('Đọc')).toBeInTheDocument()
   expect(screen.getByText('Ngữ pháp & Từ vựng')).toBeInTheDocument()
-  expect(screen.getByText('Xem video và chọn từ nối')).toBeInTheDocument()
+  expect(screen.getByText('Xem video từ kết nối')).toBeInTheDocument()
   expect(screen.getByText('XYZ')).toBeInTheDocument()
 })

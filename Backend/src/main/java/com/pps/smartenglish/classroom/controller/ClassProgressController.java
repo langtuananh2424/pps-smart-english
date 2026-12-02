@@ -1,5 +1,6 @@
 package com.pps.smartenglish.classroom.controller;
 
+import com.pps.smartenglish.shared.security.AuthenticatedApi;
 import com.pps.smartenglish.classroom.dto.ProgressDtos.CreateUnlock;
 import com.pps.smartenglish.classroom.dto.ProgressDtos.ProgressBoard;
 import com.pps.smartenglish.classroom.dto.ProgressDtos.UnlockView;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** FR-CLS-05, FR-CLS-06: bảng tiến độ lớp và mở sớm unit; chỉ nhân sự của lớp hoặc giáo vụ (ClassAccess, NFR-SEC-05). */
+@AuthenticatedApi
 @RestController
 class ClassProgressController {
 

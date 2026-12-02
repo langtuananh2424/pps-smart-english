@@ -8,18 +8,23 @@ import { btnNeutral, chip } from '../lectures/ui'
 import { useExerciseStats } from './api'
 import { CamCard } from './CamCard'
 import { EmptyCard } from './EmptyCard'
-import { familiesIn, familyLabel, familyOf, percent, quotaPeriod, type Family } from './format'
+import { familyLabel, familyOf, percent, quotaPeriod, type Family } from './format'
 
-const familyIcon: Record<Family, Skill> = {
-  CONNECTIVE: 'READING',
+const skillFamilyOf = (type: string): Exclude<Family, 'CONNECTIVE'> | null => {
+  const f = familyOf(type)
+  return f === 'CONNECTIVE' ? 'GRAMMAR' : f
+}
+
+const familyOrder: Exclude<Family, 'CONNECTIVE'>[] = ['GRAMMAR', 'WRITING', 'SPEAKING']
+
+const familyIcon: Record<Exclude<Family, 'CONNECTIVE'>, Skill> = {
   GRAMMAR: 'GRAMMAR_VOCAB',
   WRITING: 'WRITING',
   SPEAKING: 'SPEAKING',
 }
 
-const familyDesc: Record<Family, string> = {
-  CONNECTIVE: 'Trắc nghiệm, ghép vế, điền đoạn văn và viết lại với từ nối.',
-  GRAMMAR: 'Nhận diện cấu trúc, tìm và sửa lỗi, xếp khối và viết lại câu.',
+const familyDesc: Record<Exclude<Family, 'CONNECTIVE'>, string> = {
+  GRAMMAR: 'Nhận diện cấu trúc, từ nối, tìm và sửa lỗi, xếp khối và viết lại câu.',
   WRITING: 'Luyện viết theo chủ đề và nhận phản hồi chấm bài từ Cam.',
   SPEAKING: 'Luyện phát âm, nói phản xạ và nhận đánh giá từ Cam.',
 }
@@ -43,7 +48,9 @@ export function PracticeSkillsPage() {
     )
   }
 
-  const present = stats.data ? familiesIn(stats.data.byType) : []
+  const present = stats.data
+    ? familyOrder.filter((f) => stats.data.byType.some((t) => skillFamilyOf(t.type) === f))
+    : []
   const q = quota.data?.courses.find((c) => c.courseId === courseId)
 
   return (
@@ -86,7 +93,7 @@ export function PracticeSkillsPage() {
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {present.map((fam) => {
-              const items = stats.data.byType.filter((t) => familyOf(t.type) === fam)
+              const items = stats.data.byType.filter((t) => skillFamilyOf(t.type) === fam)
               const totalQ = items.reduce((s, t) => s + t.questionCount, 0)
               const withAcc = items.filter((t) => t.accuracy != null)
               const avgAcc = withAcc.length

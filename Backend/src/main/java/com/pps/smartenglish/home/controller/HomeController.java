@@ -1,5 +1,6 @@
 package com.pps.smartenglish.home.controller;
 
+import com.pps.smartenglish.shared.security.LearnerApi;
 import com.pps.smartenglish.home.dto.HomeDtos.CamMessages;
 import com.pps.smartenglish.home.dto.HomeDtos.ExerciseStats;
 import com.pps.smartenglish.home.dto.HomeDtos.MyCourse;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Các API đọc của Trang chủ học viên (issue #52); chỉ trả dữ liệu của người đang đăng nhập. */
+@LearnerApi
 @RestController
 @RequestMapping("/api/me")
 class HomeController {

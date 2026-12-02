@@ -1,5 +1,6 @@
 package com.pps.smartenglish.exercise.controller;
 
+import com.pps.smartenglish.shared.security.LearnerApi;
 import com.pps.smartenglish.exercise.dto.LearningDtos.Profile;
 import com.pps.smartenglish.exercise.service.LearningStatsService;
 import com.pps.smartenglish.shared.security.CurrentUser;
@@ -8,6 +9,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /** FR-EX-09: hồ sơ năng lực của chính học viên. */
+@LearnerApi
 @RestController
 class LearningProfileController {
 

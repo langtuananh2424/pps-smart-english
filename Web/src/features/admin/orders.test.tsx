@@ -47,7 +47,7 @@ describe('quyền order.view', () => {
     renderAt('/quan-tri/don-hang')
     expect(await screen.findByRole('heading', { name: 'Danh sách đơn hàng' })).toBeInTheDocument()
     const menu = screen.getByRole('navigation', { name: 'Điều hướng quản trị' })
-    expect(within(menu).getByRole('link', { name: 'Đơn hàng' })).toHaveAttribute('href', '/quan-tri/don-hang')
+    expect(within(menu).getByRole('link', { name: 'Vận hành' })).toHaveAttribute('href', '/quan-tri/don-hang') // nhóm trỏ vào mục đầu
   })
 
   test.each(['/quan-tri/don-hang', '/quan-tri/don-hang/7'])('thiếu quyền: %s bị chặn và không gọi API đơn', async (path) => {
@@ -201,7 +201,7 @@ describe('chi tiết đơn', () => {
     expect(screen.getByText('—')).toBeInTheDocument() // khóa học kèm theo của gói AI
     for (const t of ['Đã ghi nhận', 'Sai số tiền', 'Đơn đã thanh toán trước đó', 'Không tìm thấy đơn', 'Đơn đã hủy']) expect(screen.getByText(t)).toBeInTheDocument()
     expect(screen.getByText('Các lần cổng thanh toán gửi kết quả cho đơn này.')).toBeInTheDocument()
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(within(screen.getByRole('main')).queryByRole('button')).not.toBeInTheDocument()
     expect(screen.queryByText(/raw|payload/i)).not.toBeInTheDocument()
   })
 

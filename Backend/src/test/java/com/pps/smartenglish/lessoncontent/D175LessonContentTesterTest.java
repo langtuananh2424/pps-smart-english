@@ -59,7 +59,7 @@ class D175LessonContentTesterTest extends ApiTestBase {
         long c = insert("courses", Map.of("slug", "d175-" + UUID.randomUUID(), "title", "Khóa", "status", "PUBLISHED"));
         long lv = insert("course_levels", Map.of("course_id", c, "code", "A", "title", "Level A", "status", "PUBLISHED"));
         long t = insert("topics", Map.of("level_id", lv, "title", "Topic", "is_free_trial", free, "status", "PUBLISHED"));
-        return insert("lessons", Map.of("topic_id", t, "type", "CONNECTIVE_VIDEO", "title", "Bài", "status", status));
+        return insert("lessons", Map.of("topic_id", t, "type", "VOCABULARY", "title", "Bài", "status", status));
     }
 
     private ResultActions upload(Account a, long lesson, String lang, String body) throws Exception {

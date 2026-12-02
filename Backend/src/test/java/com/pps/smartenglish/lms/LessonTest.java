@@ -38,7 +38,7 @@ class LessonTest extends ApiTestBase {
         long lv = insert("course_levels", Map.of("course_id", c, "code", "A", "title", "Level A", "status", "PUBLISHED"));
         long t = insert("topics", Map.of("level_id", lv, "title", "Topic", "is_free_trial", free, "status", "PUBLISHED"));
         var cols = new HashMap<String, Object>(
-                Map.of("topic_id", t, "type", "CONNECTIVE_VIDEO", "title", "Bài", "status", lessonStatus));
+                Map.of("topic_id", t, "type", "VOCABULARY", "title", "Bài", "status", lessonStatus));
         cols.put("video_source", source);
         cols.put("video_ref", ref);
         cols.put("duration_sec", duration);

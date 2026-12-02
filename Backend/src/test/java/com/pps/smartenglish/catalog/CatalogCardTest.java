@@ -41,7 +41,7 @@ class CatalogCardTest extends ApiTestBase {
 
     private void lessons(long topic, int published, int draft) {
         for (int i = 0; i < published + draft; i++) {
-            jdbc.update("insert into lessons (topic_id, type, title, sort_order, status) values (?, 'CONNECTIVE_VIDEO', ?, ?, ?)",
+            jdbc.update("insert into lessons (topic_id, type, title, sort_order, status) values (?, 'VOCABULARY', ?, ?, ?)",
                     topic, "B" + i, i, i < published ? "PUBLISHED" : "DRAFT");
         }
     }

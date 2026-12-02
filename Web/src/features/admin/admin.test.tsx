@@ -22,13 +22,13 @@ const menu = () => screen.queryByRole('navigation', { name: 'Điều hướng qu
 const reasonBox = () => screen.getByLabelText('Lý do · Bắt buộc')
 
 describe('khung quản trị và quyền', () => {
-  test('admin thấy đủ menu, index chuyển tới mục đầu có quyền', async () => {
+  test('admin thấy đủ menu, index chuyển tới mục đầu đã hoàn thiện có quyền', async () => {
     mockApi(base(ADMIN))
     const router = renderAt('/quan-tri')
-    expect(await screen.findByRole('heading', { name: 'Tổng quan' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/quan-tri/tong-quan')
+    expect(await screen.findByRole('heading', { name: 'CMS' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/quan-tri/cms')
     const links = within(menu()!).getAllByRole('link').map((a) => a.textContent)
-    expect(links).toEqual(['Tổng quan', 'Gói bán', 'Link kích hoạt', 'CMS', 'Nhân sự'])
+    expect(links).toEqual(['CMS', 'Nhân sự'])
     expect(within(menu()!).getByRole('link', { name: 'Nhân sự' })).toHaveAttribute('href', '/quan-tri/vai-tro')
   })
 
@@ -194,5 +194,64 @@ describe('nhật ký', () => {
     await user.type(screen.getByLabelText('Đến ngày'), '2026-11-30')
     expect(await screen.findByText('Chưa có bản ghi nào.')).toBeInTheDocument()
     expect(calls).toContain('/api/admin/audit-logs?actorId=1&targetType=ROLE&targetId=2&from=2026-11-01&to=2026-11-30&limit=50')
+  })
+})
+
+describe('tách navbar học viên / nhân sự và nút swap (Phương án A)', () => {
+  test('học viên thuần trên AppShell không thấy nút Swap nhưng vẫn thấy Đăng xuất', async () => {
+    mockApi({
+      '/api/auth/refresh': () => json(200, auth),
+      '/api/me/permissions': () => json(200, { permissions: ['learn.access'] }),
+      '/api/me': () => json(200, { id: 1, displayName: 'Lan' }),
+      '/api/me/courses': () => json(200, []),
+    })
+    renderAt('/ho-so')
+    const nav = await screen.findByRole('navigation', { name: 'Điều hướng chính' })
+    expect(within(nav).queryByRole('link', { name: /Quản trị|Giảng dạy|Giáo vụ/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /Đổi sang giao diện/ })).toBeNull()
+    expect(screen.getAllByRole('button', { name: 'Đăng xuất' }).length).toBeGreaterThan(0)
+  })
+
+  test('admin trên AppShell giữ 6 mục học viên, có nút Swap sang Quản trị và Đăng xuất về /dang-nhap sạch', async () => {
+    mockApi({
+      '/api/auth/refresh': () => json(200, auth),
+      '/api/auth/logout': () => json(204),
+      '/api/me/permissions': () => json(200, { permissions: [...ADMIN, 'learn.access'] }),
+      '/api/me': () => json(200, { id: 1, displayName: 'Admin' }),
+      '/api/me/courses': () => json(200, []),
+    })
+    const router = renderAt('/ho-so')
+    const nav = await screen.findByRole('navigation', { name: 'Điều hướng chính' })
+    const links = within(nav).getAllByRole('link').map((a) => a.getAttribute('href'))
+    expect(links).toEqual(['/', '/khoa-hoc', '/bai-giang', '/bai-tap', '/ho-so', '/cai-dat'])
+    const swap = await screen.findByRole('link', { name: 'Đổi sang giao diện Quản trị' })
+    expect(swap).toHaveAttribute('href', '/quan-tri')
+
+    await userEvent.setup().click(screen.getAllByRole('button', { name: 'Đăng xuất' })[0])
+    await waitFor(() => expect(router.state.location.pathname).toBe('/dang-nhap'))
+    expect(router.state.location.search).toBe('')
+  })
+
+  test('giáo viên thuần vào / bị chuyển về /giang-day, chỉ thấy Giảng dạy và không có nút Swap về Học viên', async () => {
+    mockApi({
+      '/api/auth/refresh': () => json(200, auth),
+      '/api/me/permissions': () => json(200, { permissions: ['class.teach', 'student.view', 'regrade.manage'] }),
+      '/api/teaching/classes': () => json(200, []),
+    })
+    const router = renderAt('/')
+    expect(await screen.findByRole('heading', { name: 'Lớp của tôi' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/giang-day')
+    const nav = screen.getByRole('navigation', { name: 'Điều hướng giảng dạy' })
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Vận hành', 'Giảng dạy'])
+    expect(screen.queryByRole('link', { name: /Học viên/ })).toBeNull()
+  })
+
+  test('học viên vào thẳng /giang-day bị chặn tại frontend', async () => {
+    mockApi({
+      '/api/auth/refresh': () => json(200, auth),
+      '/api/me/permissions': () => json(200, { permissions: ['learn.access'] }),
+    })
+    renderAt('/giang-day')
+    expect(await screen.findByRole('heading', { name: 'Không có quyền truy cập' })).toBeInTheDocument()
   })
 })

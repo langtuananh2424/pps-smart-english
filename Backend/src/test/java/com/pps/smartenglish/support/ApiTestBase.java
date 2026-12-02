@@ -27,7 +27,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 /**
  * Redis luôn "chết" trong test (kiểm chứng đường fallback bộ nhớ); mailer là mock để lấy token từ link.
- * Mỗi test dùng email và IP riêng vì DB H2 và bộ đếm dùng chung giữa các test.
+ * Mỗi test dùng email và IP riêng vì DB và bộ đếm dùng chung giữa các test.
  */
 @SpringBootTest
 @Import(FakeStorageConfig.class)
@@ -49,13 +49,9 @@ public abstract class ApiTestBase {
         when(redis.delete(Mockito.anyString())).thenThrow(new RedisConnectionFailureException("down"));
     }
 
-    /** Tham số json: H2 cần FORMAT JSON (nếu không thành chuỗi JSON), PostgreSQL cần ép về jsonb. */
+    /** Tham số json: PostgreSQL cần ép chuỗi về jsonb. */
     protected String jsonParam() {
-        return isH2() ? "? format json" : "cast(? as jsonb)";
-    }
-
-    protected boolean isH2() {
-        return jdbc.execute((java.sql.Connection c) -> c.getMetaData().getDatabaseProductName()).startsWith("H2");
+        return "cast(? as jsonb)";
     }
 
     protected static String newEmail() {
@@ -119,6 +115,13 @@ public abstract class ApiTestBase {
         var m = java.util.regex.Pattern.compile("token=([A-Za-z0-9_-]+)").matcher(body);
         m.find();
         return m.group(1);
+    }
+
+    /** PostgreSQL JDBC không nhận OffsetDateTime qua SimpleJdbcInsert: đổi sang Timestamp. */
+    protected static java.util.Map<String, Object> pg(java.util.Map<String, Object> cols) {
+        var out = new java.util.HashMap<String, Object>(cols);
+        out.replaceAll((k, v) -> v instanceof java.time.OffsetDateTime t ? java.sql.Timestamp.from(t.toInstant()) : v);
+        return out;
     }
 
     protected int count(String sql, Object... args) {

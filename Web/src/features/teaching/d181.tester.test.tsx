@@ -20,7 +20,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 test('link nhắc lịch người dạy: ?ngay= mở tuần chứa buổi, ?lop= lọc lớp', async () => {
   const calls = mockApi({
-    '/api/auth/refresh': () => json(200, auth),
+    '/api/auth/refresh': () => json(200, auth), '/api/me/permissions': () => json(200, { permissions: ['class.teach'], roles: ['TEACHER'] }),
     '/api/teaching/classes': () => json(200, [cls]),
     '/api/classes/3': () => json(200, detail),
     [`/api/me/schedule?from=${ymd(wk)}&to=${ymd(addDays(wk, 6))}`]: () =>

@@ -7,7 +7,7 @@ import { uploadVideo } from './questions/upload'
 vi.mock('./questions/upload', () => ({ uploadAudio: vi.fn(), uploadImage: vi.fn(), uploadVideo: vi.fn() }))
 
 const course = { id: 7, slug: 'c', title: 'C', description: null, targetType: null, status: 'DRAFT', sequential: true, ielts: false, lessonCompletePercent: 80, examUnlockPercent: 70, examRetakes: 2, deliveryMode: 'SELF_PACED' }
-const lesson = { id: 30, topicId: 20, type: 'CONNECTIVE_VIDEO', title: 'Bài 1', durationSec: 120, sortOrder: 0, status: 'DRAFT', videoSource: 'YOUTUBE', videoRef: 'abc', videoUrl: null, subtitles: [] }
+const lesson = { id: 30, topicId: 20, type: 'VOCABULARY', title: 'Bài 1', durationSec: 120, sortOrder: 0, status: 'DRAFT', videoSource: 'YOUTUBE', videoRef: 'abc', videoUrl: null, subtitles: [] }
 type L = typeof lesson | (Omit<typeof lesson, 'videoUrl'> & { videoUrl: string | null })
 const tree = (l: L) => ({
   course,

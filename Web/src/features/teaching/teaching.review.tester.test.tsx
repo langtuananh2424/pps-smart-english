@@ -49,7 +49,7 @@ const review = {
   ],
 }
 const base = {
-  '/api/auth/refresh': () => json(200, auth),
+  '/api/auth/refresh': () => json(200, auth), '/api/me/permissions': () => json(200, { permissions: ['class.teach'], roles: ['TEACHER'] }),
   '/api/classes/3': () => json(200, detail),
   '/api/classes/3/assignments': () => json(200, [asg()]),
   '/api/classes/3/assignments/5/progress': () => json(200, [row()]),

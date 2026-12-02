@@ -1,5 +1,6 @@
 package com.pps.smartenglish.ai.speaking;
 
+import com.pps.smartenglish.shared.security.LearnerApi;
 import com.pps.smartenglish.ai.speaking.SpeakingDtos.CompleteResponse;
 import com.pps.smartenglish.ai.speaking.SpeakingDtos.CreateRequest;
 import com.pps.smartenglish.ai.speaking.SpeakingDtos.QuestionView;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** FR-AI-03: chấm nói. Mọi đường dẫn cần đăng nhập (SecurityConfig: anyRequest().authenticated()). */
+@LearnerApi
 @RestController
 class SpeakingController {
 

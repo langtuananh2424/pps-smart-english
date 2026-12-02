@@ -16,6 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class ClassAccess {
 
     public static final String MANAGE = "class.manage";
+    public static final String TEACH = "class.teach";
+    public static final String LEARN = "learn.access";
 
     public enum Relation { MANAGER, STAFF, STUDENT }
 
@@ -38,11 +40,13 @@ public class ClassAccess {
         if (permissions.has(userId, MANAGE)) {
             return Relation.MANAGER;
         }
-        if (staff.isStaff(classId, userId, classes.today())) {
+        if (permissions.has(userId, TEACH) && staff.isStaff(classId, userId, classes.today())) {
             return Relation.STAFF;
         }
-        boolean student = members.existsByClassIdAndUserIdAndStatus(classId, userId, ClassMember.ACTIVE)
-                || members.existsByClassIdAndUserIdAndStatus(classId, userId, ClassMember.COMPLETED);
+        // D-186: học viên bị thu learn.access coi như người ngoài lớp
+        boolean student = permissions.has(userId, LEARN)
+                && (members.existsByClassIdAndUserIdAndStatus(classId, userId, ClassMember.ACTIVE)
+                || members.existsByClassIdAndUserIdAndStatus(classId, userId, ClassMember.COMPLETED));
         if (student) {
             return Relation.STUDENT;
         }
@@ -52,7 +56,8 @@ public class ClassAccess {
     /** Giáo vụ hoặc nhân sự đang phụ trách lớp (không ném 404): quyết định có được thấy tên lớp trong lỗi trùng giờ. */
     @Transactional(readOnly = true)
     public boolean isManagerOrStaff(long userId, long classId) {
-        return permissions.has(userId, MANAGE) || staff.isStaff(classId, userId, classes.today());
+        return permissions.has(userId, MANAGE)
+                || (permissions.has(userId, TEACH) && staff.isStaff(classId, userId, classes.today()));
     }
 
     /** Chỉ giáo vụ hoặc nhân sự đang phụ trách đúng lớp này; học viên và giáo viên lớp khác bị 404. */

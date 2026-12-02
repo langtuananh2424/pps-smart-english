@@ -38,7 +38,7 @@ export function GroupForm({ bankId, group, nextSortOrder, groups = [], ielts = f
   // D-156: video là file mp4 đã tải lên hoặc link YouTube, tối đa một trong hai.
   const [videoId, setVideoId] = useState<number | null>(group?.videoAssetId ?? null)
   const [youtube, setYoutube] = useState(group?.videoYoutubeId ?? '')
-  // D-159: video YouTube cần thời lượng (giây) nếu nhóm có câu Video từ nối; video file đọc thời lượng từ mp4 lúc tải lên.
+  // D-159: video YouTube cần thời lượng (giây) nếu nhóm có câu Video từ kết nối; video file đọc thời lượng từ mp4 lúc tải lên.
   const [duration, setDuration] = useState(group?.videoDurationSec != null ? String(group.videoDurationSec) : '')
   const [videoPct, setVideoPct] = useState<number | null>(null)
   const [videoErr, setVideoErr] = useState('')
@@ -169,7 +169,7 @@ export function GroupForm({ bankId, group, nextSortOrder, groups = [], ielts = f
           {youtube.trim() && (
             <input
               aria-label="Thời lượng video YouTube (giây)"
-              placeholder="Thời lượng video (giây), bắt buộc với Video từ nối"
+              placeholder="Thời lượng video (giây), bắt buộc với Video từ kết nối"
               type="number"
               min={1}
               value={duration}

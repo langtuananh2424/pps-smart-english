@@ -34,9 +34,9 @@ class UnitGateTesterTest extends ApiTestBase {
         long lv = insert("course_levels", Map.of("course_id", c, "code", "A", "title", "Level", "status", "PUBLISHED", "sort_order", 0));
         long ta = insert("topics", Map.of("level_id", lv, "title", "Unit A", "is_free_trial", true, "status", "PUBLISHED", "sort_order", 0));
         long tb = insert("topics", Map.of("level_id", lv, "title", "Unit B", "is_free_trial", false, "status", "PUBLISHED", "sort_order", 1));
-        insert("lessons", Map.of("topic_id", ta, "type", "CONNECTIVE_VIDEO", "title", "A1", "status", "PUBLISHED", "video_source", "YOUTUBE",
+        insert("lessons", Map.of("topic_id", ta, "type", "VOCABULARY", "title", "A1", "status", "PUBLISHED", "video_source", "YOUTUBE",
                 "video_ref", "aaa", "duration_sec", 60, "sort_order", 0));
-        long lb = insert("lessons", Map.of("topic_id", tb, "type", "CONNECTIVE_VIDEO", "title", "BAI-B-BI-MAT", "status", "PUBLISHED",
+        long lb = insert("lessons", Map.of("topic_id", tb, "type", "VOCABULARY", "title", "BAI-B-BI-MAT", "status", "PUBLISHED",
                 "video_source", "YOUTUBE", "video_ref", "VIDEO-B-BI-MAT", "duration_sec", 60, "sort_order", 0));
         long bb = insert("question_banks", Map.of("topic_id", tb, "title", "Bo B", "is_trial", false, "status", "PUBLISHED", "mode", "PRACTICE"));
         insert("questions", Map.of("bank_id", bb, "type", "CONNECTIVE_MCQ", "prompt", "CAU-B-BI-MAT"));

@@ -33,7 +33,7 @@ describe('quyền student.view', () => {
     renderAt('/quan-tri/hoc-vien')
     expect(await screen.findByRole('heading', { name: 'Tra cứu học viên' })).toBeInTheDocument()
     const menu = screen.getByRole('navigation', { name: 'Điều hướng quản trị' })
-    expect(within(menu).getByRole('link', { name: 'Học viên' })).toHaveAttribute('href', '/quan-tri/hoc-vien')
+    expect(within(menu).getByRole('link', { name: 'Vận hành' })).toHaveAttribute('href', '/quan-tri/hoc-vien')
   })
 
   test.each(['/quan-tri/hoc-vien', '/quan-tri/hoc-vien/3'])('thiếu quyền: %s bị chặn và không gọi API học viên', async (path) => {
@@ -108,7 +108,7 @@ describe('hồ sơ học viên', () => {
     expect(screen.getByText('ORD-9').closest('li')).toHaveTextContent('Hết hạn')
     expect(screen.getByText('Lượt mua thêm còn lại: 7')).toBeInTheDocument()
     expect(screen.getByText('Còn 25/30 lượt')).toBeInTheDocument()
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(within(screen.getByRole('main')).queryByRole('button')).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Kích hoạt|lượt bù|Mở khóa|Gửi lại/ })).not.toBeInTheDocument()
   })
 

@@ -28,7 +28,7 @@ Tài liệu này đặc tả chi tiết toàn bộ các yêu cầu chức năng 
 * **Bối cảnh phân tách:** Hệ thống là một giải pháp B2C thương mại độc lập, tách rời hoàn toàn khỏi hệ thống LMS trường học liên kết hiện tại (`pps-education`), nhưng kế thừa tối đa nền tảng kiến trúc backend, công nghệ chấm AI và ngân hàng đề thi đã được chứng minh hiệu quả. pps-education tổ chức theo trường → lớp; hệ thống này tổ chức theo **khóa học → lớp**. Phần lớp học, giao bài, điểm danh chỉ tham khảo pps-education, không dùng lại mô hình trường.  
 * **Hai loại khóa (D-117):** khóa tự học (SELF\_PACED) và khóa có lớp (CLASS\_BASED, sản phẩm chính). Hai loại dùng chung cây nội dung, bài tập, kiểm tra, AI chấm; khóa có lớp thêm lớp học, giáo viên, buổi học, điểm danh, bài được giao (Phân hệ 11). Chỉ phục vụ khóa online bán trên app/web (D-104).  
 * **Lộ trình giai đoạn 1 (MVP):** Tập trung số hóa 3 nguyên tắc đầu tiên:  
-  * Nguyên tắc 1: Học từ kết nối qua video ngữ cảnh.  
+  * Nguyên tắc 1: Học từ vựng qua phương pháp từ kết nối (Linking Words) và từ nối học thuật (Connectives).  
   * Nguyên tắc 2: 8 Yếu tố ngữ pháp.  
   * Nguyên tắc 3: Viết phát triển ý có AI dẫn dắt và chấm chữa.  
   * Kiến trúc dữ liệu được thiết kế mở rộng sẵn sàng tiếp nhận 21 nguyên tắc còn lại trong các giai đoạn sau.  
@@ -42,7 +42,8 @@ Tài liệu này đặc tả chi tiết toàn bộ các yêu cầu chức năng 
 | **B2C** | Business-to-Consumer: Mô hình thương mại hướng trực tiếp đến người học đại chúng. |
 | **SRS** | Software Requirements Specification: Tài liệu đặc tả yêu cầu phần mềm tiêu chuẩn. |
 | **Scaffolding** | Phương pháp sư phạm "giàn giáo", phỏng vấn dẫn dắt từng bước giúp người học tự xây dựng bài viết hoàn chỉnh. |
-| **Connective Words** | Các từ/cụm từ liên kết, collocations, cấu trúc liên từ tạo mạch văn tự nhiên. |
+| **Từ nối (Connective Words)** | Các liên từ, cụm từ liên kết (Cause, Effect, Contrast, Addition) tạo mạch văn tự nhiên trong câu và bài viết. |
+| **Từ kết nối (Linking Words)** | Phương pháp học từ vựng: ghép các từ có liên quan thành câu/đoạn văn trong video (dạng bài tập *Video từ kết nối*, ôn qua trắc nghiệm tự chấm). |
 | **Freemium** | Mô hình cho phép trải nghiệm miễn phí giới hạn trước khi trả phí mua khóa. |
 | **Lượt AI** | Đơn vị hạn mức dùng AI hiển thị cho học viên. Mỗi tác vụ AI trừ một số lượt theo trọng số. Token API chỉ ghi nội bộ để tính chi phí. |
 | **Ví tuần** | Hạn mức lượt AI của một khóa đang còn hạn, nạp lại đủ mức mỗi 00:00 thứ Hai giờ Việt Nam, không cộng dồn. |
@@ -135,12 +136,12 @@ Hệ thống vận hành theo kiến trúc Client-Server hiện đại, phi tậ
 | **FR-TEST-01** | Kiểm tra đầu vào | Mỗi chương trình có bài kiểm tra đầu vào riêng; kết quả theo thang điểm của chương trình (D-105). Học viên làm miễn phí bài kiểm tra đầu vào do Phòng Đào tạo soạn (FR-ADM-06), giao diện mô phỏng thi, đếm ngược theo giờ máy chủ, không được tạm dừng; hết giờ thì máy chủ tự nộp. Mất mạng: câu trả lời lưu tạm trên máy và gửi lại khi có mạng. Phần Writing/Speaking (nếu có) chấm AI, không trừ lượt, giới hạn tần suất. Cấu trúc đề, số lần làm lại, quyền của khách chưa đăng nhập: BQ-06. |
 | **FR-TEST-02** | Kết quả kiểm tra đầu vào | Hiển thị band ước tính từng kỹ năng và level tổng; lưu vào hồ sơ để dùng cho FR-GOAL-03. Phần chấm AI bị lỗi: hiển thị "đang chấm", chấm lại tự động, level tạm tính từ phần đã chấm. |
 
-## **PHÂN HỆ 3: QUẢN LÝ & TRÌNH PHÁT BÀI GIẢNG VIDEO TỪ KẾT NỐI (MODULE 3: COURSE & VIDEO LMS)**
+## **PHÂN HỆ 3: QUẢN LÝ & TRÌNH PHÁT BÀI GIẢNG VIDEO (MODULE 3: COURSE & VIDEO LMS)**
 
 | Mã Yêu Cầu | Tên Chức Năng | Mô Tả Nghiệp Vụ & Quy Tắc Thực Thi |
 | :---- | :---- | :---- |
-| **FR-LMS-01** | Cấu trúc phân cấp nội dung | Tổ chức khóa học theo mô hình cây: `Course` \-\> `Level` \-\> `Topic` \-\> `Lesson` (Video Từ kết nối / Video Phản xạ). Khóa thuộc một **chương trình** và một **loại** (tự học / có lớp); admin tạo khóa qua giao diện quản trị. Mỗi khóa có cài đặt học tuần tự bật/tắt và % thời lượng xem để tính xong bài giảng (mặc định 80%) (D-117, D-122, D-124). |
-| **FR-LMS-02** | Trình phát Video tương tác | Streaming video độ trễ thấp từ MinIO / YouTube Private; phụ đề tương tác song ngữ chạy đồng bộ. Chạm vào từ kết nối trong phụ đề sẽ dừng 3s và mở popup giải nghĩa \+ phát âm. |
+| **FR-LMS-01** | Cấu trúc phân cấp nội dung | Tổ chức khóa học theo mô hình cây: `Course` \-\> `Level` \-\> `Topic` \-\> `Lesson` (bài giảng phân loại theo mục đích: Lý thuyết `THEORY`, Từ vựng `VOCABULARY`, Ngữ pháp `GRAMMAR`, Kỹ năng `SKILLS`, Chữa bài `REVIEW`). Khóa thuộc một **chương trình** và một **loại** (tự học / có lớp); admin tạo khóa qua giao diện quản trị. Mỗi khóa có cài đặt học tuần tự bật/tắt và % thời lượng xem để tính xong bài giảng (mặc định 80%) (D-117, D-122, D-124, D-185). |
+| **FR-LMS-02** | Trình phát Video tương tác | Streaming video bài giảng độ trễ thấp từ MinIO / YouTube Private; phụ đề tương tác song ngữ chạy đồng bộ. Chạm vào từ vựng/cụm từ có trong giải nghĩa của phụ đề sẽ dừng video và mở popup giải nghĩa \+ phát âm; đóng popup thì video phát tiếp. |
 | **FR-LMS-03** | Theo dõi tiến độ xem video | Tự động ghi nhận thời lượng xem; đánh dấu bài học hoàn thành khi học viên theo dõi đạt từ % thời lượng admin cài cho khóa trở lên (mặc định 80%). |
 | **FR-LMS-04** | Học tuần tự | Khi khóa bật học tuần tự: bài giảng và bài tập của unit sau chỉ mở khi học viên **xong unit trước** = mọi bài giảng của unit đạt hoàn thành (FR-LMS-03) và đã nộp mọi bài tập sẵn của unit, không cần điểm tối thiểu. Kiểm tra chương (cuối mỗi unit) phải nộp mới mở unit sau, không cần đạt (D-119, D-122, D-124). Giáo viên, trợ giảng được mở sớm unit cho cả lớp hoặc từng học viên (FR-CLS-06). Bài được giao nằm ở unit chưa mở thì mở riêng bài đó cho người được giao (FR-ASG-01). Lỗi: học viên mở trực tiếp nội dung chưa mở (qua link) thì máy chủ từ chối, không trả video hay câu hỏi; giao diện hiện unit đang khóa và việc còn thiếu. Khi tắt học tuần tự: mở hết. |
 
@@ -148,7 +149,7 @@ Hệ thống vận hành theo kiến trúc Client-Server hiện đại, phi tậ
 
 | Mã Yêu Cầu | Tên Chức Năng | Mô Tả Nghiệp Vụ & Quy Tắc Thực Thi |
 | :---- | :---- | :---- |
-| **FR-EX-01** | Bài tập Học từ kết nối | Bao gồm: Trắc nghiệm logic ngữ cảnh (Cause, Effect, Contrast, Addition); Ghép nối 2 vế câu bằng liên từ; Điền từ nối vào chỗ trống trong đoạn văn ngữ cảnh. |
+| **FR-EX-01** | Bài tập Từ nối & Video từ kết nối | *Từ nối (Connectives):* Trắc nghiệm logic ngữ cảnh (Cause, Effect, Contrast, Addition); Ghép nối 2 vế câu bằng liên từ; Điền từ nối vào chỗ trống trong đoạn văn ngữ cảnh. *Video từ kết nối (Linking Words):* Bài tập luyện từ vựng gồm video đọc đoạn văn chứa các từ kết nối ghép thành câu và trắc nghiệm tự chấm về các từ trong video (D-159, D-185). |
 | **FR-EX-02** | Bài tập 8 Yếu tố ngữ pháp | 8 yếu tố là các cấu trúc áp dụng vào bài viết IELTS: Mệnh đề quan hệ tính ngữ; Câu đảo ngữ; Câu bị động; Chủ ngữ giả; Mệnh đề phân từ; Mệnh đề danh từ; Sử dụng "seem, be likely, tend to"; Các cấu trúc quen thuộc khác. Bài tập bao gồm: Nhận diện cấu trúc trong câu mẫu; Tìm và sửa lỗi sai (Spot & Fix); Xếp khối tạo câu đúng cấu trúc; Viết lại câu bằng cấu trúc yêu cầu. |
 | **FR-EX-03** | Chấm điểm & Giải thích tức thì | Tự động chấm điểm bài tập cấu trúc tức thì (\< 100ms) kèm lời giải thích ngữ pháp chi tiết cho các phương án đúng và sai. |
 | **FR-EX-04** | Dạng bài Luyện tập PPS | Hỗ trợ 39 dạng bài "Luyện tập PPS" theo Figma (danh sách và cách chấm: `docs/ba/use-cases.md` mục 3.1), phần lớn kế thừa `pps-education`. Dữ liệu lưu theo kiểu chấm; giao diện theo dạng hiển thị. Dạng tự chấm trả kết quả ngay (FR-EX-03); dạng viết/nói chấm AI qua hàng đợi và trừ lượt (FR-AI-04). Một số dạng cho phép thử lại kèm gợi ý khi sai lần đầu. |
@@ -314,7 +315,7 @@ Tên bảng mới ở trên là tên khái niệm; tên vật lý chốt khi thi
 | :---- | :---- | :---- | :---- | :---- |
 | Phân hệ 1 | Quản lý Tài khoản & Quyền Freemium | FR-AUTH-01 đến 03 | High | MVP |
 | Phân hệ 2 | Q&A tư vấn, Kiểm tra đầu vào & Điều hướng | FR-GOAL-01 đến 03, FR-TEST-01 đến 02 | High | MVP |
-| Phân hệ 3 | Bài giảng Video Từ kết nối | FR-LMS-01 đến 03 | High | MVP |
+| Phân hệ 3 | Bài giảng Video | FR-LMS-01 đến 03 | High | MVP |
 | Phân hệ 4 | Bài tập Luyện tập PPS, IELTS, thời gian làm bài | FR-EX-01 đến 06 | High | MVP |
 | Phân hệ 4 | Luyện thêm | FR-EX-07 | Medium | MVP |
 | Phân hệ 4 | Kết quả cuối bài, hồ sơ năng lực, Nghe ép | FR-EX-08 đến 10 | High | MVP |

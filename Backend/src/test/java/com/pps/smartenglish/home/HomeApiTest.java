@@ -42,7 +42,7 @@ class HomeApiTest extends AiTestSupport {
                          long lessonBank, long topicBank, long examBank, long writingQ) {}
 
     private long lesson(long topic, String title, int order, int duration, String status) {
-        var cols = new HashMap<String, Object>(Map.of("topic_id", topic, "type", "CONNECTIVE_VIDEO", "title", title,
+        var cols = new HashMap<String, Object>(Map.of("topic_id", topic, "type", "VOCABULARY", "title", title,
                 "status", status, "video_source", "YOUTUBE", "video_ref", "abc", "duration_sec", duration));
         cols.put("sort_order", order);
         return insert("lessons", cols);
@@ -324,7 +324,7 @@ class HomeApiTest extends AiTestSupport {
         assertEquals(2, n.get("doneCount").asInt());
 
         // writing session nộp hôm nay
-        jdbc.update("insert into writing_sessions (user_id, question_id, turns, status) values (?, ?, '[]' format json, 'SUBMITTED')",
+        jdbc.update("insert into writing_sessions (user_id, question_id, turns, status) values (?, ?, '[]', 'SUBMITTED')",
                 u.id(), w.writingQ());
         n = body("/api/me/today", u);
         assertTrue(n.at("/tasks/2/doneToday").asBoolean());
@@ -398,10 +398,10 @@ class HomeApiTest extends AiTestSupport {
         var other = student(0);
         assertEquals(0, body("/api/me/notifications/unread-count", u).get("count").asInt());
         for (int i = 0; i < 3; i++) {
-            jdbc.update("insert into notifications (user_id, type, payload, dedupe_key) values (?, 'STREAK_REMINDER', '{}' format json, ?)",
+            jdbc.update("insert into notifications (user_id, type, payload, dedupe_key) values (?, 'STREAK_REMINDER', '{}', ?)",
                     u.id(), "k" + i);
         }
-        jdbc.update("insert into notifications (user_id, type, payload, dedupe_key) values (?, 'STREAK_REMINDER', '{}' format json, 'o')",
+        jdbc.update("insert into notifications (user_id, type, payload, dedupe_key) values (?, 'STREAK_REMINDER', '{}', 'o')",
                 other.id());
         jdbc.update("update notifications set read_at = CURRENT_TIMESTAMP where user_id = ? and dedupe_key = 'k0'", u.id());
         assertEquals(2, body("/api/me/notifications/unread-count", u).get("count").asInt());
@@ -532,8 +532,8 @@ class HomeApiTest extends AiTestSupport {
         var w = world();
         var u = student(0);
         activeToday(u);
-        jdbc.update("insert into notifications (user_id, type, payload, dedupe_key) values (?, 'STREAK_REMINDER', '{}' format json, 'u1')", u.id());
-        jdbc.update("insert into notifications (user_id, type, payload, dedupe_key) values (?, 'STREAK_REMINDER', '{}' format json, 'u2')", u.id());
+        jdbc.update("insert into notifications (user_id, type, payload, dedupe_key) values (?, 'STREAK_REMINDER', '{}', 'u1')", u.id());
+        jdbc.update("insert into notifications (user_id, type, payload, dedupe_key) values (?, 'STREAK_REMINDER', '{}', 'u2')", u.id());
         var m = cam(u);
         assertEquals("GREETING,UNREAD,", kinds(m));
         assertTrue(m.get(1).get("text").asText().contains("2 thông báo"));

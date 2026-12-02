@@ -8,7 +8,7 @@ vi.mock('./questions/upload', () => ({ uploadAudio: vi.fn(), uploadImage: vi.fn(
 
 const err = (status: number, code: string, message: string, details?: unknown) => json(status, { error: { code, message, details } })
 const course = { id: 7, slug: 'ielts', title: 'IELTS', description: null, targetType: null, status: 'DRAFT', sequential: true, ielts: false, lessonCompletePercent: 80, examUnlockPercent: 70, examRetakes: 2, deliveryMode: 'SELF_PACED' }
-const lesson = { id: 30, topicId: 20, type: 'CONNECTIVE_VIDEO', title: 'Bài 1', durationSec: 120, sortOrder: 0, status: 'DRAFT', videoSource: 'YOUTUBE', videoRef: 'abc', subtitles: [{ lang: 'en', cueCount: 12, updatedAt: 'x' }] }
+const lesson = { id: 30, topicId: 20, type: 'VOCABULARY', title: 'Bài 1', durationSec: 120, sortOrder: 0, status: 'DRAFT', videoSource: 'YOUTUBE', videoRef: 'abc', subtitles: [{ lang: 'en', cueCount: 12, updatedAt: 'x' }] }
 const tree = (l = lesson) => ({
   course,
   levels: [{ level: { id: 10, courseId: 7, code: 'A1', title: 'Sơ cấp', sortOrder: 0, status: 'DRAFT' }, topics: [{ topic: { id: 20, levelId: 10, title: 'Chào hỏi', sortOrder: 0, isFreeTrial: false, skill: 'LISTENING', status: 'DRAFT' }, lessons: [l] }] }],
@@ -81,11 +81,13 @@ describe('CMS bài giảng: video và phụ đề', () => {
 describe('CMS bài giảng: từ nối và giải nghĩa', () => {
   const item = { id: 5, phrase: 'however', partOfSpeech: 'adv', meaningVi: 'tuy nhiên', example: null, source: 'WIKTIONARY' }
 
-  test('liệt kê mục, hiện nhãn Wiktionary', async () => {
+  test('liệt kê mục, hiện nhãn Wiktionary và thu gọn form thêm mặc định', async () => {
     mock({ ...base, 'GET /api/admin/cms/lessons/30/glossary': () => json(200, [item]) })
     open()
     expect(await screen.findByText('tuy nhiên')).toBeInTheDocument()
     expect(screen.getByText('Wiktionary')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Từ hoặc cụm từ')).toBeNull()
+    expect(screen.getByRole('button', { name: '+ Thêm từ vựng' })).toBeInTheDocument()
   })
 
   test('gợi ý nghĩa điền sẵn và gửi source WIKTIONARY', async () => {
@@ -95,7 +97,8 @@ describe('CMS bài giảng: từ nối và giải nghĩa', () => {
       'POST /api/admin/cms/lessons/30/glossary': () => json(201, { ...item, id: 6 }),
     })
     open()
-    await userEvent.type(await screen.findByLabelText('Từ hoặc cụm từ'), 'environment')
+    await userEvent.click(await screen.findByRole('button', { name: '+ Thêm từ vựng' }))
+    await userEvent.type(screen.getByLabelText('Từ hoặc cụm từ'), 'environment')
     await userEvent.click(screen.getByRole('button', { name: 'Gợi ý nghĩa' }))
     await userEvent.click(await screen.findByRole('button', { name: /môi trường/ }))
     expect(screen.getByLabelText('Nghĩa tiếng Việt')).toHaveValue('môi trường')
@@ -106,7 +109,8 @@ describe('CMS bài giảng: từ nối và giải nghĩa', () => {
   test('tự gõ nghĩa gửi MANUAL; 409 hiện thông điệp', async () => {
     const calls = mock({ ...base, 'POST /api/admin/cms/lessons/30/glossary': () => err(409, 'glossary_duplicate', 'Cụm từ đã có trong bài') })
     open()
-    await userEvent.type(await screen.findByLabelText('Từ hoặc cụm từ'), 'so')
+    await userEvent.click(await screen.findByRole('button', { name: '+ Thêm từ vựng' }))
+    await userEvent.type(screen.getByLabelText('Từ hoặc cụm từ'), 'so')
     await userEvent.type(screen.getByLabelText('Nghĩa tiếng Việt'), 'vì vậy')
     await userEvent.click(screen.getByRole('button', { name: 'Thêm mục' }))
     expect(await screen.findByText('Cụm từ đã có trong bài')).toBeInTheDocument()

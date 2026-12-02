@@ -2,7 +2,6 @@ package com.pps.smartenglish.classroom;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.pps.smartenglish.classroom.service.SessionReminderService;
@@ -129,7 +128,6 @@ class SessionReminderTesterTest extends ClassTestBase {
      */
     @Test
     void reminderTransactionDoesNotBlockOverlapLockOnTeacher() throws Exception {
-        assumeFalse(isH2(), "H2 không có FOR NO KEY UPDATE");
         window(300);
         long course = course();
         long cls = newClass(course);

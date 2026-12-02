@@ -1,5 +1,6 @@
 package com.pps.smartenglish.classroom.controller;
 
+import com.pps.smartenglish.shared.security.AuthenticatedApi;
 import com.pps.smartenglish.classroom.dto.SessionDtos.ScheduleItem;
 import com.pps.smartenglish.classroom.service.ScheduleService;
 import com.pps.smartenglish.shared.security.CurrentUser;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** D-180: lịch gộp của chính người gọi, và của mọi lớp OPEN cho giáo vụ (route admin cần class.manage trong SecurityConfig). */
+@AuthenticatedApi
 @RestController
 class ScheduleController {
 

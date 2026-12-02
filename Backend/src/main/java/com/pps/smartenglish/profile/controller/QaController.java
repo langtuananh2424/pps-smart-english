@@ -1,5 +1,6 @@
 package com.pps.smartenglish.profile.controller;
 
+import com.pps.smartenglish.shared.security.LearnerApi;
 import com.pps.smartenglish.profile.dto.QaDtos.QaRequest;
 import com.pps.smartenglish.profile.dto.QaDtos.QaView;
 import com.pps.smartenglish.profile.service.QaService;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /** FR-GOAL-01, D-55. */
+@LearnerApi
 @RestController
 @RequestMapping("/api/me/qa")
 class QaController {

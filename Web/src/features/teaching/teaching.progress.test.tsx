@@ -4,7 +4,7 @@ import { setAccessToken } from '../../lib/api'
 import { auth, json, mockApi, renderAt } from '../../testUtils'
 import { board, cls, detail } from './fixtures'
 
-const base = { '/api/auth/refresh': () => json(200, auth), '/api/classes/3': () => json(200, detail), '/api/classes/3/progress': () => json(200, board) }
+const base = { '/api/auth/refresh': () => json(200, auth), '/api/me/permissions': () => json(200, { permissions: ['class.teach'] }), '/api/classes/3': () => json(200, detail), '/api/classes/3/progress': () => json(200, board) }
 
 beforeEach(() => setAccessToken('t'))
 afterEach(() => vi.unstubAllGlobals())
@@ -78,10 +78,11 @@ test('tên học viên mở hồ sơ năng lực, có nút về tiến độ l�
   expect(screen.getByRole('link', { name: 'Về tiến độ lớp' })).toHaveAttribute('href', '/giang-day/lop/3')
 })
 
-test.each([[['class.teach'], true], [[], false]])('mục Giảng dạy ở điều hướng học viên theo quyền %j', async (permissions, shown) => {
+test.each([[['class.teach', 'learn.access'], true], [['learn.access'], false]])('nút đổi sang khu Giảng dạy ở khu học viên theo quyền %j', async (permissions, shown) => {
   mockApi({ '/api/auth/refresh': () => json(200, auth), '/api/me/permissions': () => json(200, { permissions }), '/api/me': () => json(200, { displayName: 'Lan' }) })
   renderAt('/ho-so')
-  const nav = await screen.findByRole('navigation', { name: 'Điều hướng chính' })
-  if (shown) await waitFor(() => expect(nav.querySelector('a[href="/giang-day"]')).not.toBeNull())
-  else expect(nav.querySelector('a[href="/giang-day"]')).toBeNull()
+  await screen.findByRole('navigation', { name: 'Điều hướng chính' })
+  const swap = () => screen.queryByRole('link', { name: 'Đổi sang giao diện Giảng dạy' })
+  if (shown) await waitFor(() => expect(swap()).toHaveAttribute('href', '/giang-day'))
+  else expect(swap()).toBeNull()
 })

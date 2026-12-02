@@ -22,9 +22,7 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.OffsetDateTime;
 import java.time.ZoneId;
-import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -34,7 +32,7 @@ import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
 import org.springframework.test.web.servlet.ResultActions;
 
-/** FR-ADM-03. Mỗi test dùng một khoảng ngày trong quá khứ riêng để không lẫn với dữ liệu của test khác (DB H2 dùng chung). */
+/** FR-ADM-03. Mỗi test dùng một khoảng ngày trong quá khứ riêng để không lẫn với dữ liệu của test khác (DB dùng chung). */
 class DashboardTest extends ApiTestBase {
 
     private static final String PASSWORD = "Password123!";
@@ -45,8 +43,8 @@ class DashboardTest extends ApiTestBase {
                 .usingColumns(cols.keySet().toArray(String[]::new)).executeAndReturnKey(cols).longValue();
     }
 
-    private static OffsetDateTime at(String instant) {
-        return OffsetDateTime.ofInstant(Instant.parse(instant), ZoneOffset.UTC);
+    private static java.sql.Timestamp at(String instant) {
+        return java.sql.Timestamp.from(Instant.parse(instant));
     }
 
     private Account admin() throws Exception {

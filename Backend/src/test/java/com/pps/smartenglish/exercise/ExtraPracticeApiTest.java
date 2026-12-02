@@ -53,7 +53,7 @@ class ExtraPracticeApiTest extends AiTestSupport {
 
     private void enroll(Account u) {
         jdbc.update("insert into user_course_enrollments (user_id, course_id, status, starts_at, expires_at) values (?, ?, 'ACTIVE', ?, null)",
-                u.id(), course, java.time.OffsetDateTime.parse("2020-01-01T00:00:00Z"));
+                u.id(), course, java.sql.Timestamp.from(java.time.Instant.parse("2020-01-01T00:00:00Z")));
     }
 
     /** Học viên đã nộp một lượt trên bộ của topic (đủ để topic tính là đã hoàn thành khi không còn bài giảng nào). */
@@ -61,7 +61,7 @@ class ExtraPracticeApiTest extends AiTestSupport {
         long bank = jdbc.queryForObject("select id from question_banks where topic_id = ? order by id limit 1", Long.class, topic);
         long q = jdbc.queryForObject("select id from questions where bank_id = ? order by id limit 1", Long.class, bank);
         long attempt = insert("student_exercise_attempts", Map.of("user_id", u.id(), "bank_id", bank,
-                "started_at", java.time.OffsetDateTime.now(), "submitted_at", java.time.OffsetDateTime.now(), "score", 1, "max_score", 1));
+                "started_at", java.sql.Timestamp.from(java.time.Instant.now()), "submitted_at", java.sql.Timestamp.from(java.time.Instant.now()), "score", 1, "max_score", 1));
         insert("student_answers", Map.of("attempt_id", attempt, "question_id", q, "is_correct", true, "credit", 1));
     }
 
@@ -118,7 +118,7 @@ class ExtraPracticeApiTest extends AiTestSupport {
         // lịch sử sai nằm ở lượt trên bộ khác: 3 câu sai khi kiểm tra (D-150), 2 câu sai khi nộp
         long other = bank(topic("Khác", 9, false), "PRACTICE", "PUBLISHED");
         long old = insert("student_exercise_attempts", Map.of("user_id", u.id(), "bank_id", other,
-                "started_at", java.time.OffsetDateTime.now(), "submitted_at", java.time.OffsetDateTime.now(), "score", 0, "max_score", 1));
+                "started_at", java.sql.Timestamp.from(java.time.Instant.now()), "submitted_at", java.sql.Timestamp.from(java.time.Instant.now()), "score", 0, "max_score", 1));
         for (int i = 0; i < 3; i++) {
             insert("attempt_question_checks", Map.of("attempt_id", old, "question_id", qs.get(i), "wrong_count", 2));
         }
@@ -171,7 +171,7 @@ class ExtraPracticeApiTest extends AiTestSupport {
         jdbc.update("update questions set archived_at = CURRENT_TIMESTAMP where id = ?", qs.get(1)); // câu lưu trữ
         long busy = bank(t, "PRACTICE", "PUBLISHED");
         var busyQs = questions(busy, 5, MCQ);
-        insert("student_exercise_attempts", Map.of("user_id", u.id(), "bank_id", busy, "started_at", java.time.OffsetDateTime.now())); // lượt mở
+        insert("student_exercise_attempts", Map.of("user_id", u.id(), "bank_id", busy, "started_at", java.sql.Timestamp.from(java.time.Instant.now()))); // lượt mở
         int expected = good.size() + 4; // bộ mixed còn 4 câu hợp lệ
         assertEquals(expected, card(u, "challenge", t).get("available").get("AUTO").asInt());
         long attempt = startOk(u, Map.of("scope", "CHALLENGE", "topicId", t));

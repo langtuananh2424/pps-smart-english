@@ -37,14 +37,18 @@ export function NotificationBell() {
   )
   return (
     <div ref={box} className="relative">
-      <Link to="/thong-bao" aria-label={label} className={`${btn} md:hidden`}>
-        <Icon src={bell} size={20} />
-        {badge}
-      </Link>
-      <button type="button" aria-label={label} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((o) => !o)} className={`${btn} max-md:hidden`}>
-        <Icon src={bell} size={20} />
-        {badge}
-      </button>
+      <div className="md:hidden">
+        <Link to="/thong-bao" aria-label={label} className={btn}>
+          <Icon src={bell} size={20} />
+          {badge}
+        </Link>
+      </div>
+      <div className="hidden md:block">
+        <button type="button" aria-label={label} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((o) => !o)} className={btn}>
+          <Icon src={bell} size={20} />
+          {badge}
+        </button>
+      </div>
       {open && (
         <section role="dialog" aria-label="Thông báo" className="absolute right-0 top-14 z-30 hidden w-[330px] rounded-lg border border-line-brand bg-surface p-3 shadow-edge-card md:block">
           <h2 className="px-2 text-xl font-black text-ink">Thông báo</h2>

@@ -149,7 +149,7 @@ Phần khóa có lớp, chương trình, học tuần tự (SRS v1.2 Phân hệ 
 | `courses` | `slug`, `title`, `description`, `target_type` null, `status` (DRAFT/PUBLISHED) | Metadata mục tiêu (PRD FR-TEST-02) |
 | `course_levels` | `course_id`, `code` (A1, A2…), `title`, `sort_order` | |
 | `topics` | `level_id`, `title`, `sort_order`, `is_free_trial` | |
-| `lessons` | `topic_id`, `principle_id`, `type` (CONNECTIVE_VIDEO/REFLEX_VIDEO), `title`, `video_source` (R2/YOUTUBE), `video_ref`, `duration_sec`, `sort_order`, `status` | FR-LMS-01 |
+| `lessons` | `topic_id`, `principle_id`, `type` (THEORY/VOCABULARY/GRAMMAR/SKILLS/REVIEW), `title`, `video_source` (STORAGE/YOUTUBE), `video_ref`, `duration_sec`, `sort_order`, `status` | FR-LMS-01, D-185 |
 | **`lesson_subtitles`** | `lesson_id`, `lang` (en/vi), `storage_key` (VTT gốc) | FR-ADM-01: tải VTT/SRT; SRT chuyển sang VTT khi lưu |
 | **`lesson_glossary`** | `lesson_id`, `phrase`, `meaning_vi`, `audio_key` null, `example` | Popup giải nghĩa FR-LMS-02 `[Q-07]` |
 | **`grammar_elements`** | `code`, `name`, `color_hex`, `sort_order` | 8 cấu trúc áp dụng vào bài viết IELTS `[Q-01]`, dùng làm thẻ phân loại câu hỏi và nhận xét của AI |
@@ -486,7 +486,7 @@ sequenceDiagram
 
 ```json
 // 200
-{ "id": 7, "title": "Cause and Effect", "type": "CONNECTIVE_VIDEO", "durationSec": 84,
+{ "id": 7, "title": "Cause and Effect", "type": "THEORY", "durationSec": 84,
   "video": { "source": "R2", "url": "https://…signed…", "expiresAt": "2026-11-05T12:00:00Z" },
   "subtitles": [ { "lang": "en", "url": "https://…" }, { "lang": "vi", "url": "https://…" } ],
   "glossary": [ { "phrase": "as a result", "meaningVi": "kết quả là", "example": "…" } ],

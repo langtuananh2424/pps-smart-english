@@ -1,5 +1,6 @@
 package com.pps.smartenglish.exercise.controller;
 
+import com.pps.smartenglish.shared.security.LearnerApi;
 import com.pps.smartenglish.exercise.dto.CourseTest;
 import com.pps.smartenglish.exercise.dto.ExamStatus;
 import com.pps.smartenglish.exercise.service.ExamService;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
 /** FR-EXAM-02: giao diện hỏi trạng thái bài thi khóa (khóa/mở, số lượt, kết quả gần nhất). */
+@LearnerApi
 @RestController
 class ExamController {
 

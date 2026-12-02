@@ -51,7 +51,7 @@ public abstract class AiTestSupport extends ApiTestBase {
 
     protected long insert(String table, Map<String, Object> cols) {
         return new SimpleJdbcInsert(jdbc).withTableName(table).usingGeneratedKeyColumns("id")
-                .usingColumns(cols.keySet().toArray(String[]::new)).executeAndReturnKey(cols).longValue();
+                .usingColumns(cols.keySet().toArray(String[]::new)).executeAndReturnKey(pg(cols)).longValue();
     }
 
     /** Bank trong topic học thử (mở cho mọi học viên) hoặc topic khóa. */
@@ -62,7 +62,6 @@ public abstract class AiTestSupport extends ApiTestBase {
         return insert("question_banks", Map.of("topic_id", t, "title", "Bộ", "is_trial", false, "status", "PUBLISHED"));
     }
 
-    /** json trên H2 phải chèn bằng FORMAT JSON, nếu không sẽ thành chuỗi JSON. */
     protected long question(long bankId, String type, int order, String prompt, String payload, String key) {
         var kh = new GeneratedKeyHolder();
         jdbc.update(con -> {

@@ -31,7 +31,7 @@ class AttemptCheckApiTest extends ApiTestBase {
         var kh = new GeneratedKeyHolder();
         jdbc.update(con -> {
             var ps = con.prepareStatement("insert into questions (bank_id, type, prompt, payload, answer_key, sort_order)"
-                    + " values (?, ?, 'Đề', '{}' format json, '{}' format json, ?)", new String[] {"id"});
+                    + " values (?, ?, 'Đề', '{}', '{}', ?)", new String[] {"id"});
             ps.setLong(1, bank);
             ps.setString(2, type);
             ps.setInt(3, sort);

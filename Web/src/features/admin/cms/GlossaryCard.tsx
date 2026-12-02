@@ -131,27 +131,41 @@ function Item({ item }: { item: GlossaryItem }) {
   )
 }
 
-// FR-LMS-02, D-173: từ nối và giải nghĩa gắn với bài giảng.
+// FR-LMS-02, D-173, D-175: từ vựng và giải nghĩa gắn với phụ đề video (tùy chọn, thu gọn mặc định).
 export function GlossaryCard({ lessonId }: { lessonId: number }) {
+  const [adding, setAdding] = useState(false)
   const q = useGlossary(lessonId)
   const add = useCmsWrite((b: GlossaryBody) => cmsWrites.addGlossary(lessonId, b))
   return (
-    <Section title="Từ nối và giải nghĩa">
+    <Section title="Từ vựng & Giải nghĩa phụ đề (Tùy chọn)">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm font-semibold text-ink-secondary">
+          Các từ hoặc cụm từ xuất hiện trong phụ đề video để học viên chạm vào tạm dừng và xem nghĩa (có thể bỏ qua nếu không dùng).
+        </p>
+        {!adding && (
+          <button type="button" onClick={() => setAdding(true)} className={`${btnOutline} !h-11 shrink-0 self-start sm:self-auto`}>
+            + Thêm từ vựng
+          </button>
+        )}
+      </div>
       {q.isPending ? (
         <Loading />
       ) : q.isError ? (
         <RetryError error={q.error} onRetry={() => q.refetch()} />
       ) : (
         <>
-          {q.data.length === 0 && <p className="font-semibold text-ink-secondary">Chưa có mục nào.</p>}
-          <ul className="flex flex-col gap-2">
-            {q.data.map((g) => (
-              <Item key={g.id} item={g} />
-            ))}
-          </ul>
+          {q.data.length === 0 ? (
+            !adding && <p className="text-sm font-semibold text-ink-secondary">Chưa có mục nào.</p>
+          ) : (
+            <ul className="grid gap-2 lg:grid-cols-2">
+              {q.data.map((g) => (
+                <Item key={g.id} item={g} />
+              ))}
+            </ul>
+          )}
         </>
       )}
-      <GlossaryForm onSave={(b) => add.mutateAsync(b)} />
+      {adding && <GlossaryForm onSave={(b) => add.mutateAsync(b)} onCancel={() => setAdding(false)} />}
     </Section>
   )
 }

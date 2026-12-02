@@ -15,7 +15,7 @@ const sess = (o: Partial<Session> = {}): Session => ({
 })
 const item = (o: Partial<ScheduleItem> = {}): ScheduleItem => ({ ...sess(), className: 'Lớp A1', courseTitle: 'IELTS Foundation', ...o })
 const err = (status: number, code: string, message: string, details?: unknown) => json(status, { error: { code, message, details } })
-const base = { '/api/auth/refresh': () => json(200, auth), '/api/teaching/classes': () => json(200, [cls]), '/api/classes/3': () => json(200, detail) }
+const base = { '/api/auth/refresh': () => json(200, auth), '/api/me/permissions': () => json(200, { permissions: ['class.teach'], roles: ['TEACHER'] }), '/api/teaching/classes': () => json(200, [cls]), '/api/classes/3': () => json(200, detail) }
 
 beforeEach(() => setAccessToken('t'))
 afterEach(() => vi.unstubAllGlobals())

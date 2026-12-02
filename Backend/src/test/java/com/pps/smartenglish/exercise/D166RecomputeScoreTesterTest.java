@@ -22,8 +22,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Tester D-166: recomputeScore (JPQL thật) giữ điểm giáo viên sửa mới nhất và cập nhật machine_score theo credit; lượt chưa sửa
- * điểm thì score = tổng credit, machine_score vẫn null. Không dùng FORMAT JSON nên chạy được cả H2 lẫn PostgreSQL
- * (-Dspring.datasource.url=jdbc:postgresql://... -Dspring.flyway.locations=classpath:db/migration,classpath:db/migration-pg).
+ * điểm thì score = tổng credit, machine_score vẫn null.
  */
 class D166RecomputeScoreTesterTest extends ApiTestBase {
 

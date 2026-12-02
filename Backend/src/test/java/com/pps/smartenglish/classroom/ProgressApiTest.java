@@ -53,7 +53,7 @@ class ProgressApiTest extends ApiTestBase {
     }
 
     private long lesson(long topic) {
-        var l = new HashMap<String, Object>(Map.of("topic_id", topic, "type", "CONNECTIVE_VIDEO", "title", "Bài " + topic, "status", "PUBLISHED"));
+        var l = new HashMap<String, Object>(Map.of("topic_id", topic, "type", "VOCABULARY", "title", "Bài " + topic, "status", "PUBLISHED"));
         l.put("video_source", "YOUTUBE");
         l.put("video_ref", "abc");
         l.put("duration_sec", 60);

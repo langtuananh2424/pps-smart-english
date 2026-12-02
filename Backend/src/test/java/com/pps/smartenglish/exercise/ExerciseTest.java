@@ -46,7 +46,6 @@ class ExerciseTest extends ApiTestBase {
         return insert("question_banks", Map.of("topic_id", t, "title", "Bộ câu hỏi", "is_trial", bankTrial, "status", "PUBLISHED"));
     }
 
-    /** H2: json phải chèn bằng FORMAT JSON, nếu không sẽ thành chuỗi JSON. */
     private long question(long bankId, String type, int order, String payload, String key, String explanation) {
         var kh = new GeneratedKeyHolder();
         jdbc.update(con -> {

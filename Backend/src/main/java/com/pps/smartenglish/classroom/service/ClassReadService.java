@@ -1,5 +1,6 @@
 package com.pps.smartenglish.classroom.service;
 
+import com.pps.smartenglish.auth.service.PermissionService;
 import com.pps.smartenglish.classroom.dto.ClassDtos.ClassDetail;
 import com.pps.smartenglish.classroom.dto.ClassDtos.ClassView;
 import com.pps.smartenglish.classroom.dto.ClassDtos.MyWaiting;
@@ -18,20 +19,25 @@ public class ClassReadService {
     private final ClassStaffService staff;
     private final ClassMemberService members;
     private final ClassProgressService progress;
+    private final PermissionService permissions;
 
     ClassReadService(ClassRepository classes, ClassService classService, ClassAccess access, ClassStaffService staff,
-                     ClassMemberService members, ClassProgressService progress) {
+                     ClassMemberService members, ClassProgressService progress, PermissionService permissions) {
         this.classes = classes;
         this.classService = classService;
         this.access = access;
         this.staff = staff;
         this.members = members;
         this.progress = progress;
+        this.permissions = permissions;
     }
 
-    /** Lớp người này đang phụ trách (giáo viên chính hoặc trợ giảng). */
+    /** Lớp người này đang phụ trách (giáo viên chính hoặc trợ giảng). Cần còn quyền class.teach hoặc class.manage. */
     @Transactional(readOnly = true)
     public List<ClassView> teaching(long userId) {
+        if (!permissions.hasAny(userId, ClassAccess.TEACH, ClassAccess.MANAGE)) {
+            return List.of();
+        }
         var rooms = classes.taughtBy(userId, classService.today());
         var views = classService.views(rooms);
         List<ClassView> out = new java.util.ArrayList<>();

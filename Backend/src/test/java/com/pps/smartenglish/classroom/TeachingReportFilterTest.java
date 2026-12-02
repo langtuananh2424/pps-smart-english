@@ -63,7 +63,7 @@ class TeachingReportFilterTest extends ApiTestBase {
         long lv = insert("course_levels", Map.of("course_id", c, "code", "A", "title", "Level A", "status", "PUBLISHED", "sort_order", 0));
         long t = insert("topics", Map.of("level_id", lv, "title", "Unit", "is_free_trial", false, "status", "PUBLISHED", "sort_order", 0));
         for (int i = 0; i < lessons; i++) {
-            var l = new HashMap<String, Object>(Map.of("topic_id", t, "type", "CONNECTIVE_VIDEO", "title", "Bài " + i, "status", "PUBLISHED"));
+            var l = new HashMap<String, Object>(Map.of("topic_id", t, "type", "VOCABULARY", "title", "Bài " + i, "status", "PUBLISHED"));
             l.put("video_source", "YOUTUBE");
             l.put("video_ref", "abc");
             l.put("duration_sec", 60);

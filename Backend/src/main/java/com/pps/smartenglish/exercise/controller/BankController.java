@@ -1,5 +1,6 @@
 package com.pps.smartenglish.exercise.controller;
 
+import com.pps.smartenglish.shared.security.LearnerApi;
 import com.pps.smartenglish.exercise.dto.AttemptStarted;
 import com.pps.smartenglish.exercise.dto.BankResponse;
 import com.pps.smartenglish.exercise.dto.CamDtos.FaqItem;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** FR-EX-01, FR-EX-02: học viên đăng nhập xem đề và bắt đầu làm. */
+@LearnerApi
 @RestController
 @RequestMapping("/api/banks")
 class BankController {

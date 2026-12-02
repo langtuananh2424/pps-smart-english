@@ -1,10 +1,7 @@
 spring:
-  datasource:
-    url: jdbc:h2:mem:pps;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
-    username: sa
-    password:
+  # datasource do TestPostgres (Testcontainers) cấp
   flyway:
-    locations: classpath:db/migration
+    locations: classpath:db/migration,classpath:db/migration-pg
 
 app:
   storage:

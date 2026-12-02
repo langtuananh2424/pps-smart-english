@@ -40,7 +40,9 @@ export function PracticeGroupPage() {
   const q = quota.data?.courses.find((c) => c.courseId === courseId)
   const kw = fold(query.trim())
   const items = (stats.data?.byType ?? []).filter((t) => {
-    if (familyOf(t.type) !== validFamily) return false
+    const f = familyOf(t.type)
+    const normalized = f === 'CONNECTIVE' ? 'GRAMMAR' : f
+    if (normalized !== validFamily) return false
     if (kw && !fold(labelOf(t.type)).includes(kw)) return false
     if (status === 'TODO' && t.answered > 0) return false
     if (status === 'DONE' && t.answered === 0) return false

@@ -25,7 +25,7 @@
         <poi.version>5.4.1</poi.version>
         <!-- surefire đọc thuộc tính argLine: test chạy ở UTC giống CI, ghi đè được bằng -DargLine="-Duser.timezone=..." -->
         <argLine>-Duser.timezone=UTC</argLine>
-        <!-- 3 JVM song song, mỗi JVM có H2 riêng: toàn bộ test từ ~14 xuống ~9 phút; -DforkCount=1 để chạy tuần tự -->
+        <!-- 3 JVM song song, mỗi JVM có một container PostgreSQL riêng: toàn bộ test từ ~14 xuống ~9 phút; -DforkCount=1 để chạy tuần tự -->
         <forkCount>3</forkCount>
     </properties>
 
@@ -139,8 +139,8 @@
             <scope>test</scope>
         </dependency>
         <dependency>
-            <groupId>com.h2database</groupId>
-            <artifactId>h2</artifactId>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>postgresql</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

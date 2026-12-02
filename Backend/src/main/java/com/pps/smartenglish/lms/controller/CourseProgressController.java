@@ -1,5 +1,6 @@
 package com.pps.smartenglish.lms.controller;
 
+import com.pps.smartenglish.shared.security.LearnerApi;
 import com.pps.smartenglish.lms.dto.CourseProgress;
 import com.pps.smartenglish.lms.service.CourseProgressService;
 import com.pps.smartenglish.shared.security.CurrentUser;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
 /** FR-EXAM-02, D-46: tiến độ học của học viên trong một khóa. */
+@LearnerApi
 @RestController
 class CourseProgressController {
 

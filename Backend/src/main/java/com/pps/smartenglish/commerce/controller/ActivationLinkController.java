@@ -1,5 +1,6 @@
 package com.pps.smartenglish.commerce.controller;
 
+import com.pps.smartenglish.shared.security.LearnerApi;
 import com.pps.smartenglish.commerce.dto.ActivationLinkDtos.Preview;
 import com.pps.smartenglish.commerce.dto.ActivationLinkDtos.Redeemed;
 import com.pps.smartenglish.commerce.service.ActivationLinkService;
@@ -27,6 +28,7 @@ class ActivationLinkController {
         return service.preview(token);
     }
 
+    @LearnerApi
     @PostMapping("/{token}/redeem")
     Redeemed redeem(Authentication auth, @PathVariable String token) {
         return service.redeem(CurrentUser.id(auth), token);

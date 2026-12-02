@@ -12,7 +12,7 @@ const course = {
   id: 7, slug: 'ielts', title: 'IELTS cơ bản', description: null, targetType: null, status: 'DRAFT',
   sequential: true, ielts: false, lessonCompletePercent: 80, examUnlockPercent: 70, examRetakes: 2, deliveryMode: 'CLASS_BASED',
 }
-const lesson = { id: 30, topicId: 20, type: 'CONNECTIVE_VIDEO', title: 'Bài 1', durationSec: 120, sortOrder: 0, status: 'DRAFT', videoSource: 'YOUTUBE', videoRef: 'dQw4w9WgXcQ' }
+const lesson = { id: 30, topicId: 20, type: 'VOCABULARY', title: 'Bài 1', durationSec: 120, sortOrder: 0, status: 'DRAFT', videoSource: 'YOUTUBE', videoRef: 'dQw4w9WgXcQ' }
 const topic = { id: 20, levelId: 10, title: 'Chào hỏi', sortOrder: 0, isFreeTrial: false, skill: 'LISTENING', status: 'DRAFT' }
 const level = { id: 10, courseId: 7, code: 'A1', title: 'Sơ cấp', sortOrder: 0, status: 'PUBLISHED' }
 const tree = (over: Partial<typeof lesson> = {}) => ({
@@ -234,7 +234,7 @@ describe('cây nội dung: 3 cấp', () => {
     await userEvent.type(screen.getByLabelText('Tên bài giảng'), 'Bài mới')
     await userEvent.type(screen.getByLabelText('Video YouTube (mã hoặc URL)'), '  https://youtu.be/dQw4w9WgXcQ  ')
     await userEvent.click(within(screen.getByLabelText('Tên bài giảng').closest('form')!).getByRole('button', { name: 'Thêm bài giảng' }))
-    await waitFor(() => expect(writes(calls)[1]?.body).toEqual({ title: 'Bài mới', type: 'CONNECTIVE_VIDEO', videoRef: 'https://youtu.be/dQw4w9WgXcQ' }))
+    await waitFor(() => expect(writes(calls)[1]?.body).toEqual({ title: 'Bài mới', type: 'THEORY', videoRef: 'https://youtu.be/dQw4w9WgXcQ' }))
 
     const levelRow = screen.getByText('A1 · Sơ cấp').closest('div')!.parentElement!
     await userEvent.click(within(levelRow).getByRole('button', { name: 'Xóa' }))

@@ -81,11 +81,11 @@ class AssignableTesterTest extends AiTestSupport {
 
     /** Phiên viết đã ở trạng thái status; jobStatus null: chưa có job chấm. */
     private void writing(long asg, Fx f, Account s, String status, String jobStatus) {
-        jdbc.update("insert into writing_sessions (user_id, question_id, turns, status, assignment_id, submitted_at) values (?, ?, '[]' format json, ?, ?, ?)",
+        jdbc.update("insert into writing_sessions (user_id, question_id, turns, status, assignment_id, submitted_at) values (?, ?, '[]', ?, ?, ?)",
                 s.id(), f.qW(), status, asg, Timestamp.from(Instant.now()));
         if (jobStatus != null) {
             long ws = jdbc.queryForObject("select max(id) from writing_sessions where assignment_id = ? and user_id = ?", Long.class, asg, s.id());
-            jdbc.update("insert into ai_jobs (user_id, kind, status, output, session_id) values (?, 'WRITING_GRADE', ?, '{\"scorePercent\":70}' format json, ?)",
+            jdbc.update("insert into ai_jobs (user_id, kind, status, output, session_id) values (?, 'WRITING_GRADE', ?, '{\"scorePercent\":70}', ?)",
                     s.id(), jobStatus, ws);
             jdbc.update("update writing_sessions set grade_job_id = (select max(id) from ai_jobs where session_id = ?) where id = ?", ws, ws);
         }
@@ -93,7 +93,7 @@ class AssignableTesterTest extends AiTestSupport {
 
     private void speaking(long asg, Fx f, Account s, String status) {
         jdbc.update("insert into speaking_submissions (user_id, question_id, status, object_key, max_seconds, max_bytes, upload_expires_at, result, assignment_id, submitted_at) "
-                + "values (?, ?, ?, ?, 60, 1000000, ?, '{\"overall\":5.5}' format json, ?, ?)", s.id(), f.qS(), status, "k-" + UUID.randomUUID(),
+                + "values (?, ?, ?, ?, 60, 1000000, ?, '{\"overall\":5.5}', ?, ?)", s.id(), f.qS(), status, "k-" + UUID.randomUUID(),
                 Timestamp.from(Instant.now()), asg, Timestamp.from(Instant.now()));
     }
 
@@ -264,7 +264,7 @@ class AssignableTesterTest extends AiTestSupport {
     @Test
     void bankOfDraftLessonIsHidden() throws Exception {
         var f = fixture();
-        long lesson = insert("lessons", Map.of("topic_id", f.topic(), "type", "CONNECTIVE_VIDEO", "title", "Bài nháp", "status", "DRAFT"));
+        long lesson = insert("lessons", Map.of("topic_id", f.topic(), "type", "VOCABULARY", "title", "Bài nháp", "status", "DRAFT"));
         long b = insert("question_banks", Map.of("topic_id", f.topic(), "lesson_id", lesson, "title", "Bộ bài nháp", "is_trial", false, "status", "PUBLISHED", "mode", "PRACTICE"));
         writingQuestion(b);
         getJson("/api/classes/" + f.classId() + "/assignable", f.teacher()).andExpect(status().isOk())

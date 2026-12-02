@@ -42,7 +42,7 @@ class VideoConnectiveApiTest extends ApiTestBase {
         var kh = new GeneratedKeyHolder();
         jdbc.update(con -> {
             var ps = con.prepareStatement("insert into questions (bank_id, group_id, type, prompt, payload, answer_key, explanation, sort_order)"
-                    + " values (?, ?, 'VIDEO_CONNECTIVE', 'Chọn từ nối', '{}' format json, '{}' format json, 'Giải thích VN', ?)", new String[] {"id"});
+                    + " values (?, ?, 'VIDEO_CONNECTIVE', 'Chọn từ nối', '{}', '{}', 'Giải thích VN', ?)", new String[] {"id"});
             ps.setLong(1, bank);
             ps.setLong(2, group);
             ps.setInt(3, sort);
@@ -83,8 +83,8 @@ class VideoConnectiveApiTest extends ApiTestBase {
 
     /** Lùi mốc thời gian báo để mô phỏng thời gian thực đã trôi (không cần ngủ). */
     private void ageReports(long attempt, int firstSecAgo, int lastSecAgo) {
-        jdbc.update("update attempt_video_groups set first_report_at = timestampadd(SECOND, ?, current_timestamp),"
-                + " last_report_at = timestampadd(SECOND, ?, current_timestamp) where attempt_id = ?", -firstSecAgo, -lastSecAgo, attempt);
+        jdbc.update("update attempt_video_groups set first_report_at = current_timestamp + make_interval(secs => ?),"
+                + " last_report_at = current_timestamp + make_interval(secs => ?) where attempt_id = ?", -firstSecAgo, -lastSecAgo, attempt);
     }
 
     /** Xem liền mạch từ đầu tới cuối: mỗi bước 5 giây, mỗi bước cách lần báo trước 5 giây thực. */
@@ -107,7 +107,7 @@ class VideoConnectiveApiTest extends ApiTestBase {
     void typeCheckAcceptsEveryQuestionType() {
         var b = bank();
         for (var t : com.pps.smartenglish.exercise.domain.QuestionType.values()) {
-            jdbc.update("insert into questions (bank_id, type, prompt, payload, answer_key, sort_order) values (?, ?, 'x', '{}' format json, '{}' format json, 99)",
+            jdbc.update("insert into questions (bank_id, type, prompt, payload, answer_key, sort_order) values (?, ?, 'x', '{}', '{}', 99)",
                     b.id(), t.name());
         }
     }

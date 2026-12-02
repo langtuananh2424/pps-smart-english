@@ -1,5 +1,6 @@
 package com.pps.smartenglish.classroom.controller;
 
+import com.pps.smartenglish.shared.security.AuthenticatedApi;
 import com.pps.smartenglish.classroom.service.ClassLearningProfileService;
 import com.pps.smartenglish.exercise.dto.LearningDtos.Profile;
 import com.pps.smartenglish.shared.security.CurrentUser;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
 /** FR-EX-09: hồ sơ năng lực học viên cho nhân sự lớp (ClassAccess, NFR-SEC-05). */
+@AuthenticatedApi
 @RestController
 class ClassLearningProfileController {
 

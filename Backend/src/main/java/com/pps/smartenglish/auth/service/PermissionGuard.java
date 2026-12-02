@@ -24,4 +24,11 @@ public class PermissionGuard {
             return new AuthorizationDecision(userId != null && permissions.has(userId, permission));
         };
     }
+
+    public AuthorizationManager<RequestAuthorizationContext> requireAny(String... required) {
+        return (Supplier<Authentication> auth, RequestAuthorizationContext ctx) -> {
+            Long userId = CurrentUser.idOrNull(auth.get());
+            return new AuthorizationDecision(userId != null && permissions.hasAny(userId, required));
+        };
+    }
 }

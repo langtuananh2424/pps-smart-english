@@ -20,7 +20,7 @@ class IeltsBankBandApiTest extends ApiTestBase {
 
     private long insert(String table, Map<String, Object> cols) {
         return new SimpleJdbcInsert(jdbc).withTableName(table).usingGeneratedKeyColumns("id")
-                .usingColumns(cols.keySet().toArray(String[]::new)).executeAndReturnKey(cols).longValue();
+                .usingColumns(cols.keySet().toArray(String[]::new)).executeAndReturnKey(pg(cols)).longValue();
     }
 
     /** Bộ học thử (ai đăng nhập cũng xem được) trong topic có kỹ năng skill (null = không gắn). */

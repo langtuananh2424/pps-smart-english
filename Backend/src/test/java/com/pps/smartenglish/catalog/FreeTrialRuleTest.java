@@ -28,7 +28,7 @@ class FreeTrialRuleTest extends ApiTestBase {
     }
 
     private long lesson(long topic) {
-        return insert("lessons", Map.of("topic_id", topic, "type", "CONNECTIVE_VIDEO", "title", "Bài", "status", "PUBLISHED",
+        return insert("lessons", Map.of("topic_id", topic, "type", "VOCABULARY", "title", "Bài", "status", "PUBLISHED",
                 "video_source", "STORAGE", "video_ref", "videos/a.mp4", "duration_sec", 60));
     }
 

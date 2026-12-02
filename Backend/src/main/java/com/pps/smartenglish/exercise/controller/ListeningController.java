@@ -1,5 +1,6 @@
 package com.pps.smartenglish.exercise.controller;
 
+import com.pps.smartenglish.shared.security.LearnerApi;
 import com.pps.smartenglish.exercise.listening.AudioPlayService;
 import com.pps.smartenglish.exercise.listening.ListeningDtos.PlayGrant;
 import com.pps.smartenglish.exercise.listening.ListeningDtos.PlayState;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /** FR-EX-10, D-135, D-136: nghe audio qua máy chủ (đếm lượt) và xem script câu sai nhiều. Chỉ chủ lượt làm bài. */
+@LearnerApi
 @RestController
 class ListeningController {
 

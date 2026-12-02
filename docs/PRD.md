@@ -26,7 +26,7 @@ Hệ thống là nền tảng B2C bán khóa học tiếng Anh trực tuyến, g
 
 ## **2.2. Lộ trình triển khai 24 Nguyên tắc vàng — Giai đoạn 1 (MVP)**
 
-* **Học từ kết nối (Connective Words & Collocations):** Tiếp thu từ vựng và cấu trúc liên kết thông qua video ngữ cảnh ngắn (1–1.5 phút), hiểu bản chất câu chuyện và rèn luyện phản xạ dùng cụm từ tự nhiên.  
+* **Học từ kết nối (Linking Words) & Từ nối học thuật:** Phương pháp học **Từ kết nối (Linking Words)** giúp tiếp thu từ vựng qua câu chuyện/đoạn văn kết nối nhiều từ liên quan (xem video ngữ cảnh ngắn và làm trắc nghiệm ôn từ vựng); song song đó là nhóm bài tập **Từ nối (Connectives)** rèn luyện liên kết logic trong câu và bài viết.  
 * **8 Yếu tố ngữ pháp (8 Grammar Elements):** Nắm vững và áp dụng 8 cấu trúc vào bài viết IELTS để đạt điểm cao, qua bài tập nhận diện cấu trúc, sửa lỗi, xếp khối câu và viết lại câu.  
 * **Viết phát triển ý (Idea Development Writing with AI):** Giải quyết triệt để rào cản "bí ý" khi viết thông qua mô hình phỏng vấn dẫn dắt đa tầng (Scaffolding Q\&A), sau đó AI hỗ trợ sửa lỗi ngữ pháp và chấm điểm độ mạch lạc.  
 * **Kiến trúc module hóa mở rộng (Extensible Architecture):** Giai đoạn 1 (MVP) tập trung phát triển trước 3 nguyên tắc đầu tiên. Cơ sở dữ liệu và cấu trúc bài học/bài tập được thiết kế module hóa linh hoạt để sẵn sàng mở rộng tuần tự cho 21 nguyên tắc còn lại trong các giai đoạn tiếp theo mà không làm xáo trộn kiến trúc hệ thống.  
@@ -53,7 +53,7 @@ Khách vãng lai vào App/Web \-\> Xem danh mục khóa học \-\> Làm Q&A tư 
 
 ## **4.2. Luồng Học tập & Luyện tập Hàng ngày (Daily Learning Loop)**
 
-Vào màn hình Khóa học \-\> Chọn Level (A1, A2, B1...) \-\> Chọn Topic (Consumerism, Environment, Daily Life...) \-\> Xem Video Từ kết nối (Nghe câu chuyện, xem phụ đề song ngữ, giải nghĩa từ trọng tâm) \-\> Làm bài tập Ngân hàng câu hỏi (8 Yếu tố ngữ pháp & Từ nối) \-\> Thực hành "Viết phát triển ý": Trả lời câu hỏi gợi mở \-\> Hoàn thiện bài viết \-\> Nhận kết quả chấm điểm & sửa lỗi chi tiết từ AI \-\> Nhận điểm kinh nghiệm (XP), duy trì chuỗi ngày học (Streak). Khóa bật học tuần tự: xong unit trước mới mở unit sau (D-119, D-122).
+Vào màn hình Khóa học \-\> Chọn Level (A1, A2, B1...) \-\> Chọn Topic (Consumerism, Environment, Daily Life...) \-\> Xem Bài giảng video (Nghe giảng, xem phụ đề song ngữ, giải nghĩa từ trọng tâm) \-\> Làm bài tập Ngân hàng câu hỏi (Từ nối & 8 Yếu tố ngữ pháp, Video từ kết nối ôn từ vựng, Video phản xạ Speaking) \-\> Thực hành "Viết phát triển ý": Trả lời câu hỏi gợi mở \-\> Hoàn thiện bài viết \-\> Nhận kết quả chấm điểm & sửa lỗi chi tiết từ AI \-\> Nhận điểm kinh nghiệm (XP), duy trì chuỗi ngày học (Streak). Khóa bật học tuần tự: xong unit trước mới mở unit sau (D-119, D-122).
 
 ## **4.3. Luồng học trong lớp (Class Learning Flow)**
 
@@ -86,10 +86,10 @@ Giáo viên vào danh sách lớp được phân công \-\> Xem tiến độ t�
 
 ## **5.3. Phân hệ 3: Hệ thống bài giảng & Nội dung (Course & Video LMS)**
 
-* **FR-LMS-01 (Cấu trúc phân cấp):** Khóa học được phân tầng chặt chẽ: Level \-\> Topic \-\> Bài học; unit, chương tạm hiểu là Topic (D-124). Mỗi khóa thuộc một chương trình và một loại (tự học / có lớp).  
-* **FR-LMS-02 (Trình phát Video Từ kết nối):**  
+* **FR-LMS-01 (Cấu trúc phân cấp):** Khóa học được phân tầng chặt chẽ: Level \-\> Topic \-\> Bài giảng (`Lesson`, phân loại theo mục đích: Lý thuyết, Từ vựng, Ngữ pháp, Kỹ năng, Chữa bài); unit, chương tạm hiểu là Topic (D-124). Mỗi khóa thuộc một chương trình và một loại (tự học / có lớp).  
+* **FR-LMS-02 (Trình phát Video Bài giảng):**  
   * Tích hợp trình phát video chất lượng cao (lưu trữ MinIO riêng của dự án hoặc YouTube Embed riêng tư).  
-  * Hiển thị phụ đề thông minh (interactive transcript), cho phép bấm vào từ vựng/từ kết nối để xem giải nghĩa, phát âm mẫu và ngữ cảnh sử dụng.  
+  * Hiển thị phụ đề thông minh (interactive transcript), cho phép bấm vào từ vựng/cụm từ trong phụ đề để xem giải nghĩa, phát âm mẫu và ngữ cảnh sử dụng.  
   * Theo dõi tiến độ xem video (ghi nhận hoàn thành khi xem đạt \>= 80% thời lượng).  
 * **FR-LMS-04 (Học tuần tự):** Admin bật/tắt theo khóa. Xong unit trước (xem bài giảng đạt % admin cài, làm xong bài tập, nộp kiểm tra chương) mới mở unit sau; giáo viên được mở sớm cho lớp hoặc từng học viên (D-119, D-122, D-124).
 
@@ -97,10 +97,9 @@ Giáo viên vào danh sách lớp được phân công \-\> Xem tiến độ t�
 
 Kế thừa các dạng bài từ core engine của pps-education và mở rộng trải nghiệm tương tác:
 
-* **FR-EX-01 (Dạng bài Từ kết nối):**  
-  * Trắc nghiệm chọn từ nối phù hợp với ngữ cảnh logic (Cause, Effect, Contrast, Addition).  
-  * Nối 2 vế câu bằng từ liên kết thích hợp.  
-  * Viết lại câu có sử dụng từ kết nối cho trước.  
+* **FR-EX-01 (Dạng bài Từ nối & Video từ kết nối):**  
+  * *Từ nối (Connectives):* Trắc nghiệm chọn từ nối phù hợp với ngữ cảnh logic (Cause, Effect, Contrast, Addition); nối 2 vế câu bằng từ liên kết thích hợp; viết lại câu sử dụng từ nối cho trước.  
+  * *Video từ kết nối (Linking Word Video):* Dạng bài luyện từ vựng — học sinh xem video đọc đoạn văn chứa các từ kết nối ghép thành câu rồi làm trắc nghiệm về các từ trong video (tự chấm).  
 * **FR-EX-02 (Dạng bài 8 Yếu tố ngữ pháp):**  
   * *8 yếu tố:* Mệnh đề quan hệ tính ngữ; Câu đảo ngữ; Câu bị động; Chủ ngữ giả; Mệnh đề phân từ; Mệnh đề danh từ; Sử dụng "seem, be likely, tend to"; Các cấu trúc quen thuộc khác. Đây là các cấu trúc áp dụng vào bài viết IELTS, không phải bài luyện từ loại.  
   * *Nhận diện cấu trúc (Structure Identification):* Xác định cấu trúc được dùng trong câu mẫu.  
@@ -108,7 +107,7 @@ Kế thừa các dạng bài từ core engine của pps-education và mở rộn
   * *Xếp khối tạo câu (Sentence Building):* Sắp xếp các cụm từ thành câu đúng cấu trúc.  
   * *Viết lại câu (Sentence Rewriting):* Viết lại câu cho trước bằng cấu trúc được yêu cầu.  
 * **FR-EX-03 (Cơ chế chấm điểm tức thì):** Chấm tự động cho các bài tập dạng cấu trúc, hiển thị lời giải thích chi tiết vì sao đáp án đó đúng/sai.  
-* **FR-EX-04 (Dạng bài Luyện tập PPS):** 39 dạng bài theo thiết kế Figma, phần lớn kế thừa `pps-education` (trắc nghiệm, điền từ, sắp xếp, đọc hiểu, nghe, viết, nói, video phản xạ...).  
+* **FR-EX-04 (Dạng bài Luyện tập PPS):** 39 dạng bài theo thiết kế Figma, phần lớn kế thừa `pps-education` (trắc nghiệm, điền từ, sắp xếp, đọc hiểu, nghe, viết, nói, **Video phản xạ** kỹ năng Speaking theo mốc thời gian và **Video từ kết nối** luyện từ vựng...).  
 * **FR-EX-05 (Dạng bài IELTS 4 kỹ năng):** Reading, Listening, Writing, Speaking với giao diện thi trên máy; mỗi bài có chế độ Luyện tập (có Cam gợi ý) và Mô phỏng thi.  
 * **FR-EX-06 (Thời gian làm bài):** Thời gian cấu hình theo từng đề / bộ bài tập. Luyện tập được tạm dừng và làm tiếp; kiểm tra và thi không được tạm dừng.  
 * **FR-EX-07 (Luyện thêm):** Học viên chọn dạng bài để luyện ngoài lộ trình Topic.  

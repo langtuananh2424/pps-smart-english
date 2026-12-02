@@ -1,5 +1,6 @@
 package com.pps.smartenglish.exercise.controller;
 
+import com.pps.smartenglish.shared.security.LearnerApi;
 import com.pps.smartenglish.exercise.dto.AttemptStarted;
 import com.pps.smartenglish.exercise.dto.BankResponse;
 import com.pps.smartenglish.exercise.dto.ExtraDtos.Overview;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** FR-EX-07, D-152: Luyện thêm theo Topic; chỉ trả dữ liệu của người đăng nhập. */
+@LearnerApi
 @RestController
 @RequestMapping("/api/me")
 class ExtraPracticeController {

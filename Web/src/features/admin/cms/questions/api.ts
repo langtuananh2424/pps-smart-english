@@ -9,7 +9,8 @@ const KEY = ['admin', 'cms'] as const
 export const send = <T,>(method: string, path: string, body?: unknown) =>
   api<T>(CMS + path, { method, body: body === undefined ? undefined : JSON.stringify(body) })
 
-export const useCourses = () => useQuery({ queryKey: [...KEY, 'courses'], queryFn: () => api<Page<CourseView>>(`${CMS}/courses?limit=100`) })
+// Dùng key riêng dưới ['admin', 'cms'] để không đè cache useInfiniteQuery(['admin', 'cms', 'courses']) của trang danh sách khóa.
+export const useCourses = () => useQuery({ queryKey: [...KEY, 'question-courses'], queryFn: () => api<Page<CourseView>>(`${CMS}/courses?limit=100`) })
 
 export const useCourseTree = (id: string) =>
   useQuery({ queryKey: [...KEY, 'course', id], queryFn: () => send<CourseTree>('GET', `/courses/${id}`), enabled: !!id })

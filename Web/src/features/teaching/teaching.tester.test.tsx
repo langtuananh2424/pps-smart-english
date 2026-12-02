@@ -13,7 +13,7 @@ const realTree = { courseId: 9, topics: [
   { topicId: 1, title: 'Unit 1', position: 0, banks: [{ bankId: 41, title: 'Bộ luyện Unit 1', kind: 'PRACTICE', questionCount: 10 }, { bankId: 42, title: 'Kiểm tra chương 1', kind: 'EXAM', questionCount: 20 }], aiQuestions: [{ questionId: 77, type: 'WRITING', title: 'Viết thư' }] },
 ] }
 const base = {
-  '/api/auth/refresh': () => json(200, auth),
+  '/api/auth/refresh': () => json(200, auth), '/api/me/permissions': () => json(200, { permissions: ['class.teach'], roles: ['TEACHER'] }),
   '/api/classes/3': () => json(200, detail),
   '/api/classes/3/assignable': () => json(200, realTree),
   '/api/classes/3/assignments/5/progress': () => json(200, [row()]),
@@ -136,14 +136,14 @@ describe('người không phải nhân sự', () => {
   })
 
   test('học viên mở /giang-day: thấy trạng thái trống, không vỡ trang', async () => {
-    mockApi({ '/api/auth/refresh': () => json(200, auth), '/api/teaching/classes': () => json(200, []) })
+    mockApi({ '/api/auth/refresh': () => json(200, auth), '/api/me/permissions': () => json(200, { permissions: ['class.teach'], roles: ['TEACHER'] }), '/api/teaching/classes': () => json(200, []) })
     renderAt('/giang-day')
     expect(await screen.findByText('Bạn chưa được phân công lớp nào.')).toBeInTheDocument()
   })
 
   test('học viên mở lớp không phụ trách: 404 hiện thông báo, không lộ dữ liệu', async () => {
     const nf = () => err(404, 'class_not_found', 'Không tìm thấy lớp')
-    mockApi({ '/api/auth/refresh': () => json(200, auth), '/api/classes/3': nf, '/api/classes/3/assignable': nf, '/api/classes/3/assignments': nf })
+    mockApi({ '/api/auth/refresh': () => json(200, auth), '/api/me/permissions': () => json(200, { permissions: ['class.teach'], roles: ['TEACHER'] }), '/api/classes/3': nf, '/api/classes/3/assignable': nf, '/api/classes/3/assignments': nf })
     renderAt('/giang-day/lop/3/giao-bai')
     expect(await screen.findByRole('alert')).toHaveTextContent('Không tìm thấy lớp')
   })

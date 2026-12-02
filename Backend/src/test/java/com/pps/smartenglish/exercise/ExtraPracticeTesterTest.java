@@ -7,7 +7,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.pps.smartenglish.ai.AiTestSupport;
-import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -62,16 +61,16 @@ class ExtraPracticeTesterTest extends AiTestSupport {
         return t;
     }
 
-    private void enroll(Account u, OffsetDateTime expiresAt) {
+    private void enroll(Account u, java.sql.Timestamp expiresAt) {
         jdbc.update("insert into user_course_enrollments (user_id, course_id, status, starts_at, expires_at) values (?, ?, 'ACTIVE', ?, ?)",
-                u.id(), course, OffsetDateTime.parse("2020-01-01T00:00:00Z"), expiresAt);
+                u.id(), course, java.sql.Timestamp.from(java.time.Instant.parse("2020-01-01T00:00:00Z")), expiresAt);
     }
 
     private void complete(Account u, long topic) {
         long bank = jdbc.queryForObject("select id from question_banks where topic_id = ? order by id limit 1", Long.class, topic);
         long q = jdbc.queryForObject("select id from questions where bank_id = ? order by id limit 1", Long.class, bank);
         long attempt = insert("student_exercise_attempts", Map.of("user_id", u.id(), "bank_id", bank,
-                "started_at", OffsetDateTime.now(), "submitted_at", OffsetDateTime.now(), "score", 1, "max_score", 1));
+                "started_at", java.sql.Timestamp.from(java.time.Instant.now()), "submitted_at", java.sql.Timestamp.from(java.time.Instant.now()), "score", 1, "max_score", 1));
         insert("student_answers", Map.of("attempt_id", attempt, "question_id", q, "is_correct", true, "credit", 1));
     }
 
@@ -103,7 +102,7 @@ class ExtraPracticeTesterTest extends AiTestSupport {
     void expiredEnrollmentHidesCompletedTopicAndBlocksBothScopes() throws Exception {
         newCourse(false);
         var u = student(0);
-        enroll(u, OffsetDateTime.parse("2021-01-01T00:00:00Z")); // đã hết hạn
+        enroll(u, java.sql.Timestamp.from(java.time.Instant.parse("2021-01-01T00:00:00Z"))); // đã hết hạn
         long done = topicWithQuestions("Đã học", 1, 20);
         complete(u, done);
         var overview = json.readTree(getJson("/api/me/courses/" + course + "/extra-practice", u).andExpect(status().isOk())
@@ -126,7 +125,7 @@ class ExtraPracticeTesterTest extends AiTestSupport {
         enroll(u, null);
         // đã mua khóa này nhưng gửi topic của khóa khác (kể cả khi đã mua khóa kia)
         jdbc.update("insert into user_course_enrollments (user_id, course_id, status, starts_at, expires_at) values (?, ?, 'ACTIVE', ?, null)",
-                u.id(), foreignCourse, OffsetDateTime.parse("2020-01-01T00:00:00Z"));
+                u.id(), foreignCourse, java.sql.Timestamp.from(java.time.Instant.parse("2020-01-01T00:00:00Z")));
         start(u, Map.of("scope", "CHALLENGE", "topicId", foreignTopic)).andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error.code").value("extra_topic_not_available"));
         getJson("/api/me/courses/999999999/extra-practice", u).andExpect(status().isNotFound());

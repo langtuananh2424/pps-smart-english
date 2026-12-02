@@ -32,7 +32,8 @@ export function BankForm({ bank, topicId, lessons, onDone, onCancel }: Props) {
       isTrial,
       mode,
       playbackMode,
-      ...(lessonId ? { lessonId: Number(lessonId) } : {}),
+      // Khi đang sửa và có danh sách bài giảng, chọn "Không gắn bài giảng" cần gửi clearLesson để gỡ liên kết cũ.
+      ...(lessonId ? { lessonId: Number(lessonId) } : bank && lessons && bank.lessonId != null ? { clearLesson: true } : {}),
       ...(timeLimit ? { timeLimitSec: Number(timeLimit) } : {}),
       ...(playLimit ? { playLimit: Number(playLimit) } : {}),
       // Sửa mà để trống thì về mặc định 70 (không gửi thì BE giữ ngưỡng cũ).
@@ -63,7 +64,16 @@ export function BankForm({ bank, topicId, lessons, onDone, onCancel }: Props) {
           </Labeled>
           {lessons && (
             <Labeled label="Bài giảng gắn kèm" htmlFor="b-lesson">
-              <select id="b-lesson" value={lessonId} onChange={(e) => setLessonId(e.target.value)} className={smInput}>
+              <select
+              id="b-lesson"
+              value={lessonId}
+              onChange={(e) => {
+                const next = e.target.value
+                setLessonId(next)
+                if (!bank && next) setMode('PRACTICE')
+              }}
+              className={smInput}
+            >
                 <option value="">Không gắn bài giảng</option>
                 {lessons.map((l) => (
                   <option key={l.id} value={l.id}>
@@ -74,7 +84,11 @@ export function BankForm({ bank, topicId, lessons, onDone, onCancel }: Props) {
               <Err list={errAt(errors, 'lessonId')} />
             </Labeled>
           )}
-          <Labeled label="Chế độ làm bài" htmlFor="b-mode">
+          <Labeled
+            label="Chế độ làm bài"
+            htmlFor="b-mode"
+            hint={lessonId && mode === 'EXAM' ? 'Lưu ý: Bài tập gắn bài giảng nên dùng Luyện tập; chế độ Thi dùng cho đề kiểm tra.' : undefined}
+          >
             <select id="b-mode" value={mode} onChange={(e) => setMode(e.target.value as BankView['mode'])} className={smInput}>
               <option value="PRACTICE">Luyện tập (được tạm dừng)</option>
               <option value="EXAM">Thi (không tạm dừng)</option>

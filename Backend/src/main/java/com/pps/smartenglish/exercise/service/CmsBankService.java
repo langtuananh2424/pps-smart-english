@@ -96,7 +96,9 @@ public class CmsBankService {
     public BankDetail get(long id) {
         QuestionBank bank = find(id);
         var rows = questions.findActiveByBankId(id);
-        return new BankDetail(full(bank, rows.size()), details.of(rows), groups.ofBank(id));
+        var topicLessons = bank.getTopicId() == null ? List.<CatalogReferences.LessonRef>of()
+                : catalog.lessonsOfTopic(bank.getTopicId());
+        return new BankDetail(full(bank, rows.size()), details.of(rows), groups.ofBank(id), topicLessons);
     }
 
     @Transactional
@@ -106,10 +108,15 @@ public class CmsBankService {
         if (req.title() != null) {
             bank.setTitle(req.title().strip());
         }
-        if (bank.isPlacement() && (req.lessonId() != null || req.mode() != null)) {
+        if (bank.isPlacement() && (req.lessonId() != null || Boolean.TRUE.equals(req.clearLesson()) || req.mode() != null)) {
             throw ApiException.validation("mode", "Đề kiểm tra đầu vào không gắn bài học và luôn ở chế độ EXAM");
         }
-        if (req.lessonId() != null) {
+        if (Boolean.TRUE.equals(req.clearLesson()) && req.lessonId() != null) {
+            throw ApiException.validation("lessonId", "Không gửi cùng lúc lessonId và clearLesson");
+        }
+        if (Boolean.TRUE.equals(req.clearLesson())) {
+            bank.setLessonId(null);
+        } else if (req.lessonId() != null) {
             requireLessonInTopic(req.lessonId(), bank.getTopicId());
             bank.setLessonId(req.lessonId());
         }

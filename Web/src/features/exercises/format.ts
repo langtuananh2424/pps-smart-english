@@ -20,7 +20,7 @@ export const typeLabel: Record<string, string> = {
   DICTATION: 'Chép chính tả',
   LISTEN_FORM: 'Nghe và điền phiếu',
   LISTEN_RECORD: 'Nghe và nộp bản ghi',
-  VIDEO_CONNECTIVE: 'Xem video và chọn từ nối',
+  VIDEO_CONNECTIVE: 'Xem video từ kết nối',
   VIDEO_SHORT: 'Video phản xạ · Câu ngắn',
   VIDEO_CUE: 'Video phản xạ · Cue card',
   VIDEO_DISCUSS: 'Video phản xạ · Thảo luận',

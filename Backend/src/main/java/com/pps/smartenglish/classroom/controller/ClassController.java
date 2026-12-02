@@ -1,5 +1,7 @@
 package com.pps.smartenglish.classroom.controller;
 
+import com.pps.smartenglish.shared.security.LearnerApi;
+import com.pps.smartenglish.shared.security.AuthenticatedApi;
 import com.pps.smartenglish.classroom.dto.ClassDtos.ClassDetail;
 import com.pps.smartenglish.classroom.dto.ClassDtos.ClassView;
 import com.pps.smartenglish.classroom.dto.ClassDtos.MyWaiting;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
 /** FR-CLS-01..04 phía giáo viên, trợ giảng, học viên: chỉ đọc lớp của chính mình (NFR-SEC-05). */
+@AuthenticatedApi
 @RestController
 class ClassController {
 
@@ -34,16 +37,19 @@ class ClassController {
         return service.teaching(CurrentUser.id(auth));
     }
 
+    @LearnerApi
     @GetMapping("/api/me/classes")
     List<ClassView> mine(Authentication auth) {
         return service.attending(CurrentUser.id(auth));
     }
 
+    @LearnerApi
     @GetMapping("/api/me/classes/waiting")
     List<MyWaiting> waiting(Authentication auth) {
         return service.waiting(CurrentUser.id(auth));
     }
 
+    @LearnerApi
     @GetMapping("/api/classes/{id}/attendance/me")
     AttendanceSummary attendanceMe(Authentication auth, @PathVariable String id) {
         return attendance.mine(CurrentUser.id(auth), PathId.parse(id, CLASS_NF, CLASS_NF_MSG));

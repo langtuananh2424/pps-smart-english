@@ -47,7 +47,15 @@ function Editor({ detail }: { detail: BankDetail }) {
         </button>
       </header>
       {toggle.isError && <WriteError error={toggle.error} />}
-      {showProps && <BankForm key={bank.id} bank={bank} onDone={() => setShowProps(false)} onCancel={() => setShowProps(false)} />}
+      {showProps && (
+        <BankForm
+          key={bank.id}
+          bank={bank}
+          lessons={bank.purpose === 'COURSE' ? detail.topicLessons : undefined}
+          onDone={() => setShowProps(false)}
+          onCancel={() => setShowProps(false)}
+        />
+      )}
       {bank.playbackMode === 'LOCKED' && <ForcedListeningPanel bankId={bank.id} groups={groups} />}
 
       <div className="grid items-start gap-4 lg:grid-cols-[240px_minmax(0,1fr)_320px]">

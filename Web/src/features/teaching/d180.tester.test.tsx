@@ -15,7 +15,7 @@ const sess = (o: Partial<Session> = {}): Session => ({
   status: 'SCHEDULED', marked: false, myStatus: null, note: null, changed: false, previousStartsAt: null, previousEndsAt: null, ...o,
 })
 const item = (o: Partial<ScheduleItem> = {}): ScheduleItem => ({ ...sess(), className: 'Lớp A1', courseTitle: 'IELTS Foundation', ...o })
-const base = { '/api/auth/refresh': () => json(200, auth), '/api/teaching/classes': () => json(200, [cls]), '/api/classes/3': () => json(200, detail) }
+const base = { '/api/auth/refresh': () => json(200, auth), '/api/me/permissions': () => json(200, { permissions: ['class.teach'] }), '/api/teaching/classes': () => json(200, [cls]), '/api/classes/3': () => json(200, detail) }
 
 beforeEach(() => setAccessToken('t'))
 afterEach(() => vi.unstubAllGlobals())
@@ -74,7 +74,7 @@ test('lịch: link không phải http(s) không thành nút Vào lớp; ghi chú
 
 test('học viên: lịch của tôi hiện trạng thái điểm danh của mình, không có nhãn nhân sự Đã điểm danh', async () => {
   mockApi({
-    '/api/auth/refresh': () => json(200, auth),
+    '/api/auth/refresh': () => json(200, auth), '/api/me/permissions': () => json(200, { permissions: ['learn.access'] }),
     [week()]: () => json(200, [item({ id: 1, startsAt: at(9), endsAt: at(10), marked: true, myStatus: 'LATE' })]),
   })
   renderAt('/lop-cua-toi/lich')

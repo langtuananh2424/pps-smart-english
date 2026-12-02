@@ -26,7 +26,10 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
             + "and e.status = 'ACTIVE' and (e.expiresAt is null or e.expiresAt > :now)")
     boolean existsActiveForCourse(@Param("userId") Long userId, @Param("courseId") Long courseId, @Param("now") Instant now);
 
-    /** Khóa dòng user để các đơn của cùng một người kích hoạt tuần tự (tránh trùng unique user+level khi gia hạn). */
-    @Query(value = "select id from users where id = :userId for update", nativeQuery = true)
+    /**
+     * Khóa dòng user để các đơn của cùng một người kích hoạt tuần tự (tránh trùng unique user+level khi gia hạn).
+     * NO KEY UPDATE thay vì UPDATE: insert có FK tới users (idempotency_keys, ai_jobs) đã giữ KEY SHARE, UPDATE sẽ chờ nhau và deadlock.
+     */
+    @Query(value = "select id from users where id = :userId for no key update", nativeQuery = true)
     List<Long> lockUser(@Param("userId") Long userId);
 }

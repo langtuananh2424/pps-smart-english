@@ -1,5 +1,6 @@
 package com.pps.smartenglish.commerce.controller;
 
+import com.pps.smartenglish.shared.security.LearnerApi;
 import com.pps.smartenglish.commerce.domain.ShopOrder;
 import com.pps.smartenglish.commerce.dto.OrderView;
 import com.pps.smartenglish.commerce.payment.FakePaymentGateway;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Giả lập "đã chuyển khoản" cho dev/test; chỉ tồn tại khi cổng giả bật, và đi qua đúng luồng webhook thật. */
+@LearnerApi
 @RestController
 @RequestMapping("/api/dev/payments")
 @ConditionalOnProperty(prefix = "app.payment", name = "fake-enabled", havingValue = "true")

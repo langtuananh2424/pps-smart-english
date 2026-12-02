@@ -8,7 +8,7 @@ beforeEach(() => setAccessToken('t'))
 afterEach(() => vi.unstubAllGlobals())
 
 test('tiến độ 0% hiện 0%, không nhầm là chưa có dữ liệu; tiêu đề cột đủ; không có chữ AI', async () => {
-  mockApi({ '/api/auth/refresh': () => json(200, auth), '/api/teaching/classes': () => json(200, [{ ...cls, avgLessonPercent: 0, laggingCount: 1 }]) })
+  mockApi({ '/api/auth/refresh': () => json(200, auth), '/api/me/permissions': () => json(200, { permissions: ['class.teach'], roles: ['TEACHER'] }), '/api/teaching/classes': () => json(200, [{ ...cls, avgLessonPercent: 0, laggingCount: 1 }]) })
   renderAt('/giang-day')
   expect(await screen.findByText('0%')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: '1 học viên cần hỗ trợ' })).toBeInTheDocument()
