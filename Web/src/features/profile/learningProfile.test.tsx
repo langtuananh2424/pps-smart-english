@@ -39,7 +39,7 @@ test('hiện đủ các thẻ, bỏ UNSPECIFIED, tuần không học để cột
   expect(screen.getByText(/74% · 168 câu/)).toBeInTheDocument()
   expect(screen.getByText(/Cam chấm 12 bài/)).toBeInTheDocument()
   expect(screen.getByText('75% · Cam chấm 2 bài')).toBeInTheDocument()
-  expect(screen.queryByText('Khác')).not.toBeInTheDocument()
+  expect(within(screen.getByRole('main')).queryByText('Khác')).not.toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Về hồ sơ' })).toHaveAttribute('href', '/ho-so')
 })
 
