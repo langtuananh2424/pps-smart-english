@@ -1,8 +1,14 @@
 import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router'
+import { useMyAccess } from '../features/admin/api'
+import { canVisitNext, staffHomePath } from '../features/admin/menu'
 import { useAuth } from './AuthContext'
 
 // Chỉ nhận đường dẫn nội bộ, tránh open redirect.
-export const safeNext = (next: string | null) => (next && next.startsWith('/') && !next.startsWith('//') ? next : '/')
+// Trình duyệt coi "\\" như "/" và bỏ tab/xuống dòng, nên loại hẳn "\\" và ký tự điều khiển.
+// eslint-disable-next-line no-control-regex
+const UNSAFE = /[\\\x00-\x1f\x7f]/
+export const safeNext = (next: string | null) =>
+  next && next.startsWith('/') && !next.startsWith('//') && !UNSAFE.test(next) ? next : '/'
 
 // Giữ `next` khi chuyển giữa đăng nhập và đăng ký.
 export const withNext = (path: string, params: URLSearchParams) => {
@@ -19,17 +25,28 @@ export function FullScreenLoading() {
 }
 
 export function RequireAuth() {
-  const { user, loading } = useAuth()
+  const { user, loading, signedOut } = useAuth()
   const loc = useLocation()
   if (loading) return <FullScreenLoading />
-  if (!user) return <Navigate to={`/dang-nhap?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />
+  if (!user) return <Navigate to={signedOut ? '/dang-nhap' : `/dang-nhap?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />
   return <Outlet />
 }
 
 export function PublicOnly() {
   const { user, loading } = useAuth()
   const [params] = useSearchParams()
+  const next = params.get('next')
+  const accessQ = useMyAccess(!!user)
   if (loading) return <FullScreenLoading />
-  if (user) return <Navigate to={safeNext(params.get('next'))} replace />
+  if (user) {
+    if (accessQ.isPending) return <FullScreenLoading />
+    const perms = accessQ.data?.permissions
+    const canStudent = accessQ.data?.canAccessStudentPortal ?? true
+    if (next) {
+      const target = safeNext(next)
+      if (canVisitNext(target, perms, canStudent)) return <Navigate to={target} replace />
+    }
+    return <Navigate to={staffHomePath(perms)} replace />
+  }
   return <Outlet />
 }

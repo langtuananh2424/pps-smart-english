@@ -1,5 +1,7 @@
 package com.pps.smartenglish.classroom.controller;
 
+import com.pps.smartenglish.shared.security.LearnerApi;
+import com.pps.smartenglish.shared.security.AuthenticatedApi;
 import com.pps.smartenglish.classroom.dto.AssignmentDtos.AiSubmissionDetail;
 import com.pps.smartenglish.classroom.dto.AssignmentDtos.AssignmentView;
 import com.pps.smartenglish.classroom.dto.AssignmentDtos.CreateAssignment;
@@ -32,6 +34,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** FR-ASG-01..04: giao bài, làm bài được giao, theo dõi và chấm. Quyền theo lớp kiểm trong service qua ClassAccess (NFR-SEC-05). */
+@AuthenticatedApi
 @RestController
 class AssignmentController {
 
@@ -87,11 +90,13 @@ class AssignmentController {
         return assignments.list(CurrentUser.id(auth), cls(classId));
     }
 
+    @LearnerApi
     @GetMapping("/api/me/assignments")
     List<AssignmentView> mine(Authentication auth) {
         return assignments.mine(CurrentUser.id(auth));
     }
 
+    @LearnerApi
     @GetMapping("/api/me/assignments/{id}")
     AssignmentView mineOne(Authentication auth, @PathVariable String id) {
         return assignments.mineOne(CurrentUser.id(auth), asg(id));
@@ -102,11 +107,13 @@ class AssignmentController {
         return assignments.cancel(CurrentUser.id(auth), cls(classId), asg(id));
     }
 
+    @LearnerApi
     @PostMapping(BASE + "/{id}/start")
     AttemptStarted start(Authentication auth, @PathVariable String classId, @PathVariable String id) {
         return assignments.start(CurrentUser.id(auth), cls(classId), asg(id));
     }
 
+    @LearnerApi
     @GetMapping(BASE + "/{id}/mine")
     MyResult myResult(Authentication auth, @PathVariable String classId, @PathVariable String id) {
         return progress.mine(CurrentUser.id(auth), cls(classId), asg(id));

@@ -1,5 +1,6 @@
 package com.pps.smartenglish.ai.controller;
 
+import com.pps.smartenglish.shared.security.LearnerApi;
 import com.pps.smartenglish.ai.service.AiQuotaHistoryService;
 import com.pps.smartenglish.ai.service.AiQuotaService;
 import com.pps.smartenglish.ai.service.AiQuotaHistoryService.Entry;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** FR-AI-04: pool mua thêm và lượt định kỳ từng khóa còn hạn. */
+@LearnerApi
 @RestController
 @RequestMapping("/api/me/quota")
 class QuotaController {

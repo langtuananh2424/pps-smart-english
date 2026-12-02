@@ -79,6 +79,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/roles/**", "/api/admin/permissions", "/api/admin/users/**")
                         .access(guard.require("rbac.manage"))
                         .requestMatchers("/api/admin/**").denyAll()
+                        .requestMatchers("/api/teaching/**").access(guard.requireAny("class.teach", "class.manage"))
+                        // Khu Học viên (learn.access) kiểm bằng @LearnerApi trong LearnerApiInterceptor
                         // webhook xác thực bằng chữ ký của cổng thanh toán, không bằng token
                         .requestMatchers(HttpMethod.POST, "/api/payments/webhook/*").permitAll()
                         .requestMatchers("/actuator/health/**").permitAll()

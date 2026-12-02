@@ -43,7 +43,7 @@ test('có ticket.manage nhưng không có student.view: không gọi hồ sơ h�
 })
 
 test('menu quản trị chỉ hiện mục Ticket khi có ticket.manage', async () => {
-  mockApi({ ...base(['student.view']), '/api/admin/support/students?q=': () => json(200, []) })
+  mockApi({ ...base(['student.view', 'learn.access']), '/api/admin/support/students?q=': () => json(200, []) })
   renderAt('/quan-tri/hoc-vien')
   await screen.findAllByText('Học viên')
   expect(screen.queryByRole('link', { name: /^Ticket$/ })).not.toBeInTheDocument()

@@ -1,5 +1,6 @@
 package com.pps.smartenglish.classroom.controller;
 
+import com.pps.smartenglish.shared.security.AuthenticatedApi;
 import com.pps.smartenglish.classroom.dto.SessionDtos.AttendanceRow;
 import com.pps.smartenglish.classroom.dto.SessionDtos.ChangeView;
 import com.pps.smartenglish.classroom.dto.SessionDtos.CreateSession;
@@ -28,6 +29,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** FR-SES-01, 03, 04: lịch và điểm danh của một lớp. Quyền theo lớp kiểm trong service qua ClassAccess (NFR-SEC-05). */
+@AuthenticatedApi
 @RestController
 @RequestMapping("/api/classes/{classId}/sessions")
 class ClassSessionController {

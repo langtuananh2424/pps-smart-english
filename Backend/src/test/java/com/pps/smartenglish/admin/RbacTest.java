@@ -162,10 +162,34 @@ class RbacTest extends ApiTestBase {
         call(get("/api/me/permissions"), null, null).andExpect(status().isUnauthorized());
         var student = register(newEmail(), PASSWORD);
         call(get("/api/me/permissions"), student, null).andExpect(status().isOk())
-                .andExpect(jsonPath("$.permissions").isArray()).andExpect(jsonPath("$.permissions").isEmpty());
+                .andExpect(jsonPath("$.permissions.length()").value(1)).andExpect(jsonPath("$.permissions[0]").value("learn.access"));
         var admin = withRole("ADMIN");
         call(get("/api/me/permissions"), admin, null).andExpect(status().isOk())
-                .andExpect(jsonPath("$.permissions").value(org.hamcrest.Matchers.hasItems("rbac.manage", "audit.view")));
+                .andExpect(jsonPath("$.permissions").value(org.hamcrest.Matchers.hasItems("rbac.manage", "audit.view", "learn.access")));
+    }
+
+    @Test
+    void pureStaffCannotCallStudentPortalApisAndTeachingRequiresPermission() throws Exception {
+        var teacher = register(newEmail(), PASSWORD);
+        jdbc.update("delete from user_roles where user_id = ?", teacher.id());
+        jdbc.update("insert into user_roles (user_id, role_id) select ?, id from roles where code = 'TEACHER'", teacher.id());
+
+        // Phương án A: giáo viên thuần không giữ role STUDENT bị chặn khu Học viên ở Backend, nhưng vẫn gọi được teaching & lịch/thông báo chung
+        call(get("/api/me/courses"), teacher, null).andExpect(status().isForbidden());
+        call(get("/api/me/orders"), teacher, null).andExpect(status().isForbidden());
+        call(get("/api/support/tickets"), teacher, null).andExpect(status().isForbidden());
+        call(get("/api/teaching/classes"), teacher, null).andExpect(status().isOk());
+        call(get("/api/me/schedule"), teacher, null).andExpect(status().isOk());
+        call(get("/api/me/notifications"), teacher, null).andExpect(status().isOk());
+
+        // Thu hồi class.teach chặn /api/teaching/**
+        var admin = withRole("ADMIN");
+        call(MockMvcRequestBuilders.put("/api/admin/users/" + teacher.id() + "/permissions/class.teach"), admin,
+                Map.of("effect", "REVOKE")).andExpect(status().isOk());
+        call(get("/api/teaching/classes"), teacher, null).andExpect(status().isForbidden());
+
+        // ADMIN luôn truy cập được cả khu Học viên
+        call(get("/api/me/courses"), admin, null).andExpect(status().isOk());
     }
 
     @Test

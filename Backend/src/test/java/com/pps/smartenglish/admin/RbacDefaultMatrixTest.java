@@ -42,7 +42,7 @@ class RbacDefaultMatrixTest extends ApiTestBase {
         // D-99, D-109: trợ giảng và quản lý đào tạo
         assertEquals(Set.of("class.teach", "student.view"), permissionsOf("ASSISTANT"));
         assertEquals(Set.of("class.manage", "report.teaching", "student.view"), permissionsOf("TRAINING_MANAGER"));
-        assertEquals(Set.of(), permissionsOf("STUDENT"));
+        assertEquals(Set.of("learn.access"), permissionsOf("STUDENT")); // D-186
         for (String p : List.of("product.manage", "order.view", "student.view")) {
             assertEquals(1, count("select count(*) from role_permissions rp join roles r on r.id = rp.role_id "
                     + "join permissions x on x.id = rp.permission_id where r.code = 'ADMIN' and x.code = ?", p));

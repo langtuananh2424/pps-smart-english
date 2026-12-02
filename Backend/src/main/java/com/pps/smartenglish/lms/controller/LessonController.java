@@ -1,5 +1,6 @@
 package com.pps.smartenglish.lms.controller;
 
+import com.pps.smartenglish.shared.security.LearnerApi;
 import com.pps.smartenglish.lms.dto.LessonResponse;
 import com.pps.smartenglish.lms.dto.ProgressRequest;
 import com.pps.smartenglish.lms.dto.ProgressResponse;
@@ -35,11 +36,13 @@ class LessonController {
         return lessons.get(parse(id), CurrentUser.idOrNull(auth));
     }
 
+    @LearnerApi
     @GetMapping("/{id}/progress")
     ProgressResponse getProgress(@PathVariable String id, Authentication auth) {
         return progress.get(CurrentUser.id(auth), parse(id));
     }
 
+    @LearnerApi
     @PostMapping("/{id}/progress")
     ProgressResponse progress(@PathVariable String id, Authentication auth, @Valid @RequestBody ProgressRequest req) {
         return progress.record(CurrentUser.id(auth), parse(id), req);

@@ -1,5 +1,6 @@
 package com.pps.smartenglish.auth.controller;
 
+import com.pps.smartenglish.shared.security.AuthenticatedApi;
 import com.pps.smartenglish.auth.dto.AuthResponse;
 import com.pps.smartenglish.auth.dto.ForgotPasswordRequest;
 import com.pps.smartenglish.auth.dto.GoogleLoginRequest;
@@ -76,11 +77,13 @@ class AuthController {
         return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, RefreshCookies.cleared().toString()).build();
     }
 
+    @AuthenticatedApi
     @GetMapping("/sessions")
     List<SessionResponse> sessions(Authentication authn) {
         return sessions.list(CurrentUser.id(authn));
     }
 
+    @AuthenticatedApi
     @DeleteMapping("/sessions/{id}")
     ResponseEntity<Void> revokeSession(Authentication authn, @PathVariable long id) {
         sessions.revoke(CurrentUser.id(authn), id);
@@ -93,6 +96,7 @@ class AuthController {
         return ResponseEntity.noContent().build();
     }
 
+    @AuthenticatedApi
     @PostMapping("/resend-verification")
     ResponseEntity<Void> resend(Authentication authn) {
         recovery.resendVerification(CurrentUser.id(authn));

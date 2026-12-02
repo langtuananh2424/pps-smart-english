@@ -1,5 +1,6 @@
 package com.pps.smartenglish.ai.controller;
 
+import com.pps.smartenglish.shared.security.LearnerApi;
 import com.pps.smartenglish.ai.dto.JobView;
 import com.pps.smartenglish.ai.service.AiJobService;
 import com.pps.smartenglish.ai.stream.JobStreamService;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /** Đọc kết quả job: một lần (poll) hoặc luồng SSE. Chỉ chủ job. */
+@LearnerApi
 @RestController
 @RequestMapping("/api/ai/jobs")
 class AiJobController {

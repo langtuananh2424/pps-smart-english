@@ -1,5 +1,7 @@
 package com.pps.smartenglish.profile.controller;
 
+import com.pps.smartenglish.shared.security.LearnerApi;
+import com.pps.smartenglish.shared.security.AuthenticatedApi;
 import com.pps.smartenglish.profile.dto.GoalResponse;
 import com.pps.smartenglish.profile.dto.MeResponse;
 import com.pps.smartenglish.profile.dto.ReplaceGoalsRequest;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+@AuthenticatedApi
 @RestController
 @RequestMapping("/api/me")
 class ProfileController {
@@ -37,16 +40,19 @@ class ProfileController {
         return service.update(CurrentUser.id(auth), req);
     }
 
+    @LearnerApi
     @GetMapping("/goals")
     List<GoalResponse> goals(Authentication auth) {
         return service.goals(CurrentUser.id(auth));
     }
 
+    @LearnerApi
     @PutMapping("/goals")
     List<GoalResponse> replaceGoals(Authentication auth, @Valid @RequestBody ReplaceGoalsRequest req) {
         return service.replaceGoals(CurrentUser.id(auth), req.goals());
     }
 
+    @LearnerApi
     @PutMapping("/goals/ielts")
     GoalResponse updateIeltsGoal(Authentication auth, @Valid @RequestBody UpdateIeltsGoalRequest req) {
         return service.updateIeltsGoal(CurrentUser.id(auth), req);

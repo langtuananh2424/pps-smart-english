@@ -51,12 +51,34 @@ export interface Page<T> {
 
 export const ME_PERMISSIONS_KEY = ['me', 'permissions'] as const
 
-// FR-ADM-04: quyền hiệu lực của chính người đăng nhập (menu và route guard cùng đọc).
-export const useMyPermissions = () =>
+export interface MePermissionsPayload {
+  permissions: string[]
+}
+
+export interface MyAccess {
+  permissions: Set<string>
+  /** D-186: khu Học viên theo quyền learn.access. */
+  canAccessStudentPortal: boolean
+}
+
+// FR-ADM-04: quyền hiệu lực của chính người đăng nhập (dùng chung cache ME_PERMISSIONS_KEY).
+export const useMyAccess = (enabled = true) =>
   useQuery({
     queryKey: ME_PERMISSIONS_KEY,
-    queryFn: () => api<{ permissions: string[] }>('/me/permissions'),
+    queryFn: () => api<MePermissionsPayload>('/me/permissions'),
+    select: (d): MyAccess => {
+      const permissions = new Set(d.permissions)
+      return { permissions, canAccessStudentPortal: permissions.has('learn.access') }
+    },
+    enabled,
+  })
+
+export const useMyPermissions = (enabled = true) =>
+  useQuery({
+    queryKey: ME_PERMISSIONS_KEY,
+    queryFn: () => api<MePermissionsPayload>('/me/permissions'),
     select: (d) => new Set(d.permissions),
+    enabled,
   })
 
 export const usePermissionCatalog = () =>

@@ -1,5 +1,6 @@
 package com.pps.smartenglish.placement.controller;
 
+import com.pps.smartenglish.shared.security.LearnerApi;
 import com.pps.smartenglish.exercise.dto.SubmitRequest;
 import com.pps.smartenglish.placement.dto.PlacementDtos.MyPlacement;
 import com.pps.smartenglish.placement.dto.PlacementDtos.Progress;
@@ -65,6 +66,7 @@ class PlacementController {
         return submits.submit(attemptId(id), CurrentUser.idOrNull(auth), token, body);
     }
 
+    @LearnerApi
     @PostMapping("/api/placement/attempts/{id}/claim")
     Result claim(@PathVariable String id, Authentication auth, @RequestHeader(value = TOKEN, required = false) String token) {
         Long userId = CurrentUser.idOrNull(auth);
@@ -74,11 +76,13 @@ class PlacementController {
         return submits.claim(attemptId(id), userId, token);
     }
 
+    @LearnerApi
     @GetMapping("/api/me/placement")
     MyPlacement mine(Authentication auth) {
         return results.mine(CurrentUser.id(auth));
     }
 
+    @LearnerApi
     @GetMapping("/api/me/recommendation")
     Recommendation recommendation(Authentication auth) {
         return results.recommendation(CurrentUser.id(auth));

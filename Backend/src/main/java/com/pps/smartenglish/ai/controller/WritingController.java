@@ -1,5 +1,6 @@
 package com.pps.smartenglish.ai.controller;
 
+import com.pps.smartenglish.shared.security.LearnerApi;
 import com.pps.smartenglish.ai.dto.WritingDtos.AnswerAccepted;
 import com.pps.smartenglish.ai.dto.WritingDtos.AnswerRequest;
 import com.pps.smartenglish.ai.dto.WritingDtos.CreateSessionRequest;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** FR-AI-01: viết phát triển ý và nộp chấm. */
+@LearnerApi
 @RestController
 @RequestMapping("/api/writing/sessions")
 class WritingController {

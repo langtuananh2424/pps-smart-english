@@ -1,5 +1,6 @@
 package com.pps.smartenglish.classroom.service;
 
+import com.pps.smartenglish.auth.service.PermissionService;
 import com.pps.smartenglish.classroom.domain.ClassMember;
 import com.pps.smartenglish.classroom.domain.ClassRoom;
 import com.pps.smartenglish.classroom.domain.ClassSession;
@@ -34,9 +35,11 @@ public class ScheduleService {
     private final ClassMemberRepository members;
     private final ClassSessionRepository sessions;
     private final SessionViews views;
+    private final PermissionService permissions;
 
     ScheduleService(ClassService classes, ClassRepository classRepo, ClassMemberRepository members, ClassSessionRepository sessions,
-                    SessionViews views) {
+                    SessionViews views, PermissionService permissions) {
+        this.permissions = permissions;
         this.classes = classes;
         this.classRepo = classRepo;
         this.members = members;
@@ -50,7 +53,9 @@ public class ScheduleService {
         Set<Long> staffIds = new LinkedHashSet<>();
         classRepo.taughtBy(userId, classes.today()).forEach(c -> staffIds.add(c.getId()));
         // người vừa phụ trách vừa học cùng một lớp thì lấy góc nhìn nhân sự
-        List<Long> studentIds = members.findByUserIdAndStatus(userId, ClassMember.ACTIVE).stream().map(ClassMember::getClassId)
+        // D-186: mất learn.access thì không còn lịch của vai học viên
+        List<Long> studentIds = !permissions.has(userId, ClassAccess.LEARN) ? List.<Long>of()
+                : members.findByUserIdAndStatus(userId, ClassMember.ACTIVE).stream().map(ClassMember::getClassId)
                 .filter(id -> !staffIds.contains(id)).toList();
         List<SessionView> out = new ArrayList<>();
         if (!staffIds.isEmpty()) {

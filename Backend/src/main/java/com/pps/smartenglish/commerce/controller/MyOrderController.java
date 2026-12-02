@@ -1,5 +1,6 @@
 package com.pps.smartenglish.commerce.controller;
 
+import com.pps.smartenglish.shared.security.LearnerApi;
 import com.pps.smartenglish.commerce.dto.OrderSummary;
 import com.pps.smartenglish.commerce.service.MyOrderService;
 import com.pps.smartenglish.shared.security.CurrentUser;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+@LearnerApi
 @RestController
 @RequestMapping("/api/me/orders")
 class MyOrderController {

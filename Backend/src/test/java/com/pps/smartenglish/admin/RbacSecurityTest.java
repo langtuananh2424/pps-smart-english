@@ -150,13 +150,13 @@ class RbacSecurityTest extends ApiTestBase {
                 Map.of("effect", "GRANT", "expiresAt", now.plusSeconds(60).toString())).andExpect(status().isOk());
 
         call(get("/api/me/permissions").param("userId", String.valueOf(admin.id())), b, null).andExpect(status().isOk())
-                .andExpect(jsonPath("$.permissions").isEmpty()); // tham số lạ bị bỏ qua
+                .andExpect(jsonPath("$.permissions.length()").value(1)).andExpect(jsonPath("$.permissions[0]").value("learn.access")); // tham số lạ bị bỏ qua
         call(get("/api/me/permissions"), a, null).andExpect(status().isOk()).andExpect(jsonPath("$.permissions[0]").value("audit.view"))
-                .andExpect(jsonPath("$.permissions.length()").value(1));
-        assertEquals(1, body(call(get("/api/me/permissions"), a, null)).size()); // chỉ một trường
+                .andExpect(jsonPath("$.permissions.length()").value(2)); // audit.view + learn.access
+        assertEquals(1, body(call(get("/api/me/permissions"), a, null)).size()); // chỉ permissions
 
         clock.set(now.plusSeconds(120));
-        call(get("/api/me/permissions"), a, null).andExpect(jsonPath("$.permissions").isEmpty());
+        call(get("/api/me/permissions"), a, null).andExpect(jsonPath("$.permissions.length()").value(1)).andExpect(jsonPath("$.permissions[0]").value("learn.access"));
 
         var second = withRole("ADMIN");
         call(put(USERS + "/" + second.id() + "/permissions/rbac.manage"), admin, Map.of("effect", "REVOKE")).andExpect(status().isOk());
@@ -177,7 +177,7 @@ class RbacSecurityTest extends ApiTestBase {
 
         call(put("/api/admin/roles/" + roleId + "/permissions"), admin, Map.of("permissions", List.of())).andExpect(status().isOk());
         call(get(AUDIT), member, null).andExpect(status().isForbidden());
-        call(get("/api/me/permissions"), member, null).andExpect(jsonPath("$.permissions").isEmpty());
+        call(get("/api/me/permissions"), member, null).andExpect(jsonPath("$.permissions.length()").value(1)).andExpect(jsonPath("$.permissions[0]").value("learn.access"));
     }
 
     // ---- /admin/users: lộ dữ liệu, injection, phân trang ----

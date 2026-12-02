@@ -1,5 +1,6 @@
 package com.pps.smartenglish.support.controller;
 
+import com.pps.smartenglish.shared.security.LearnerApi;
 import com.pps.smartenglish.shared.security.CurrentUser;
 import com.pps.smartenglish.shared.web.PathId;
 import com.pps.smartenglish.support.dto.TicketDtos.CreateTicket;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** FR-SUP-02, phía học viên đã đăng nhập (BQ-09): chỉ thấy ticket của chính mình. */
+@LearnerApi
 @RestController
 @RequestMapping("/api/support")
 class SupportTicketController {

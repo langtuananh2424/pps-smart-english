@@ -1,5 +1,6 @@
 package com.pps.smartenglish.auth.controller;
 
+import com.pps.smartenglish.shared.security.AuthenticatedApi;
 import com.pps.smartenglish.auth.dto.RbacDtos.AssignRole;
 import com.pps.smartenglish.auth.dto.RbacDtos.CreateRole;
 import com.pps.smartenglish.auth.dto.RbacDtos.MyPermissions;
@@ -45,10 +46,12 @@ class RbacController {
         return rbac.permissions();
     }
 
-    /** Quyền hiệu lực của chính người đăng nhập, để web dựng menu. */
+    /** Quyền hiệu lực của chính người đăng nhập, để web dựng menu và phân tách khu vực. */
+    @AuthenticatedApi
     @GetMapping("/api/me/permissions")
     MyPermissions myPermissions(Authentication auth) {
-        return new MyPermissions(permissionService.effective(CurrentUser.id(auth)).stream().sorted().toList());
+        long userId = CurrentUser.id(auth);
+        return new MyPermissions(permissionService.effective(userId).stream().sorted().toList());
     }
 
     @GetMapping("/api/admin/users")
