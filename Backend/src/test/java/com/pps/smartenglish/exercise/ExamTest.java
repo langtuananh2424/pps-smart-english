@@ -38,8 +38,8 @@ class ExamTest extends ApiTestBase {
         long c = insert("courses", Map.of("slug", "ex-" + UUID.randomUUID(), "title", "Khóa", "status", "PUBLISHED"));
         long lv = insert("course_levels", Map.of("course_id", c, "code", "A", "title", "Level A", "status", "PUBLISHED"));
         long t = insert("topics", Map.of("level_id", lv, "title", "Topic", "is_free_trial", freeTrial, "status", "PUBLISHED"));
-        long l1 = insert("lessons", Map.of("topic_id", t, "type", "CONNECTIVE_VIDEO", "title", "B1", "status", "PUBLISHED"));
-        long l2 = insert("lessons", Map.of("topic_id", t, "type", "CONNECTIVE_VIDEO", "title", "B2", "status", "PUBLISHED"));
+        long l1 = insert("lessons", Map.of("topic_id", t, "type", "VOCABULARY", "title", "B1", "status", "PUBLISHED"));
+        long l2 = insert("lessons", Map.of("topic_id", t, "type", "VOCABULARY", "title", "B2", "status", "PUBLISHED"));
         long b = insert("question_banks", new HashMap<>(Map.of("topic_id", t, "title", "Thi", "is_trial", freeTrial,
                 "status", "PUBLISHED", "mode", bankMode)));
         if (configure) {
@@ -177,7 +177,7 @@ class ExamTest extends ApiTestBase {
     @Test
     void courseProgressCountsOnlyPublishedCompletedLessons() throws Exception {
         var s = setup(false, "PRACTICE", false);
-        insert("lessons", Map.of("topic_id", s.topic(), "type", "CONNECTIVE_VIDEO", "title", "Nháp", "status", "DRAFT"));
+        insert("lessons", Map.of("topic_id", s.topic(), "type", "VOCABULARY", "title", "Nháp", "status", "DRAFT"));
         var u = register(newEmail(), PASSWORD);
         send(get("/api/me/courses/" + s.course() + "/progress"), u.accessToken()).andExpect(jsonPath("$.percent").value(0))
                 .andExpect(jsonPath("$.totalLessons").value(2));

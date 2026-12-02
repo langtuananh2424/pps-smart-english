@@ -157,7 +157,7 @@ class ExerciseStatsApiTest extends AiTestSupport {
         var w = world();
         var trial = student(0);
         var stranger = student(0);
-        long lesson = insert("lessons", Map.of("topic_id", w.topic(), "type", "CONNECTIVE_VIDEO", "title", "B", "status", "PUBLISHED",
+        long lesson = insert("lessons", Map.of("topic_id", w.topic(), "type", "VOCABULARY", "title", "B", "status", "PUBLISHED",
                 "video_source", "YOUTUBE", "video_ref", "abc", "duration_sec", 10));
         jdbc.update("insert into lesson_progress (user_id, lesson_id, watched_sec, max_position_sec) values (?, ?, 5, 5)", trial.id(), lesson);
         stats(trial, w.course());

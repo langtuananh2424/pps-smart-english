@@ -29,7 +29,7 @@ BEGIN
         WHERE topic_id = topic_key AND video_source = 'YOUTUBE' AND video_ref = unit.video AND title = unit.title;
         IF lesson_key IS NULL THEN
             INSERT INTO lessons (topic_id, title, type, video_source, video_ref, duration_sec, sort_order, status)
-            SELECT topic_key, unit.title, 'CONNECTIVE_VIDEO', 'YOUTUBE', unit.video, unit.seconds,
+            SELECT topic_key, unit.title, 'VOCABULARY', 'YOUTUBE', unit.video, unit.seconds,
                    COALESCE(MIN(sort_order), 1) - 1, 'PUBLISHED' FROM lessons WHERE topic_id = topic_key
             RETURNING id INTO lesson_key;
         END IF;

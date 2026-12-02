@@ -30,7 +30,7 @@ class SequentialLearningTest extends ApiTestBase {
     }
 
     private long lesson(long topic, String title) {
-        var l = new HashMap<String, Object>(Map.of("topic_id", topic, "type", "CONNECTIVE_VIDEO", "title", title, "status", "PUBLISHED"));
+        var l = new HashMap<String, Object>(Map.of("topic_id", topic, "type", "VOCABULARY", "title", title, "status", "PUBLISHED"));
         l.put("video_source", "YOUTUBE");
         l.put("video_ref", "abc");
         l.put("duration_sec", 60);

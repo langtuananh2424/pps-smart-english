@@ -66,7 +66,7 @@ class CmsTest extends ApiTestBase {
 
     private long lesson(Account a, long topicId) throws Exception {
         return idOf(call(post(CMS + "/topics/" + topicId + "/lessons"), a,
-                Map.of("type", "CONNECTIVE_VIDEO", "title", "Bài", "durationSec", 120, "videoRef", "dQw4w9WgXcQ"))
+                Map.of("type", "VOCABULARY", "title", "Bài", "durationSec", 120, "videoRef", "dQw4w9WgXcQ"))
                 .andExpect(status().isCreated()));
     }
 
@@ -164,7 +164,7 @@ class CmsTest extends ApiTestBase {
         call(post(CMS + "/levels/999999999/topics"), admin, Map.of("title", "x")).andExpect(status().isNotFound());
 
         // video: URL được chuẩn hóa về mã; chỉ YOUTUBE
-        long ls = idOf(call(post(CMS + "/topics/" + tp + "/lessons"), admin, Map.of("type", "REFLEX_VIDEO", "title", "Bài 1",
+        long ls = idOf(call(post(CMS + "/topics/" + tp + "/lessons"), admin, Map.of("type", "SKILLS", "title", "Bài 1",
                 "videoRef", "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=30s"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.videoSource").value("YOUTUBE"))
                 .andExpect(jsonPath("$.videoRef").value("dQw4w9WgXcQ")).andExpect(jsonPath("$.status").value("DRAFT")));
@@ -177,13 +177,13 @@ class CmsTest extends ApiTestBase {
                     .andExpect(jsonPath("$.error.code").value("validation_failed"));
         }
         call(patch(CMS + "/lessons/" + ls), admin, Map.of("videoSource", "STORAGE", "videoRef", "videos/a.mp4")).andExpect(status().isBadRequest());
-        call(post(CMS + "/topics/" + tp + "/lessons"), admin, Map.of("type", "CONNECTIVE_VIDEO", "title", "x", "videoSource", "STORAGE"))
+        call(post(CMS + "/topics/" + tp + "/lessons"), admin, Map.of("type", "VOCABULARY", "title", "x", "videoSource", "STORAGE"))
                 .andExpect(status().isBadRequest());
         call(post(CMS + "/topics/" + tp + "/lessons"), admin, Map.of("type", "OTHER", "title", "x")).andExpect(status().isBadRequest());
-        call(post(CMS + "/topics/" + tp + "/lessons"), admin, Map.of("type", "CONNECTIVE_VIDEO", "title", "x", "durationSec", 0))
+        call(post(CMS + "/topics/" + tp + "/lessons"), admin, Map.of("type", "VOCABULARY", "title", "x", "durationSec", 0))
                 .andExpect(status().isBadRequest());
-        call(patch(CMS + "/lessons/" + ls), admin, Map.of("durationSec", 90, "title", "Bài mới", "topicId", 1)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.durationSec").value(90)).andExpect(jsonPath("$.topicId").value(tp));
+        call(patch(CMS + "/lessons/" + ls), admin, Map.of("durationSec", 90, "title", "Bài mới", "type", "THEORY", "topicId", 1)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.durationSec").value(90)).andExpect(jsonPath("$.type").value("THEORY")).andExpect(jsonPath("$.topicId").value(tp));
 
         // cây đầy đủ kể cả DRAFT, theo sortOrder
         call(get(CMS + "/courses/" + c), admin, null).andExpect(status().isOk())
@@ -243,9 +243,9 @@ class CmsTest extends ApiTestBase {
         long lv = level(editor, c, "A1");
         long tp = topic(editor, lv);
 
-        long noVideo = idOf(call(post(CMS + "/topics/" + tp + "/lessons"), editor, Map.of("type", "CONNECTIVE_VIDEO", "title", "Chưa có video",
+        long noVideo = idOf(call(post(CMS + "/topics/" + tp + "/lessons"), editor, Map.of("type", "VOCABULARY", "title", "Chưa có video",
                 "durationSec", 60)).andExpect(status().isCreated()));
-        long noDuration = idOf(call(post(CMS + "/topics/" + tp + "/lessons"), editor, Map.of("type", "CONNECTIVE_VIDEO", "title", "Chưa có thời lượng",
+        long noDuration = idOf(call(post(CMS + "/topics/" + tp + "/lessons"), editor, Map.of("type", "VOCABULARY", "title", "Chưa có thời lượng",
                 "videoRef", "dQw4w9WgXcQ")).andExpect(status().isCreated()));
         call(post(CMS + "/lessons/" + noVideo + "/publish"), editor, null).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("validation_failed")).andExpect(jsonPath("$.error.details.videoRef").exists());

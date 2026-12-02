@@ -26,6 +26,9 @@ public interface QuestionBankRepository extends JpaRepository<QuestionBank, Long
     /** Bộ của khóa học (không PLACEMENT) theo topic và trạng thái; người gọi tự lọc theo mode. */
     List<QuestionBank> findByTopicIdInAndStatusAndPurposeOrderByIdAsc(Collection<Long> topicIds, String status, String purpose);
 
+    /** CMS: mọi bộ khóa học (kể cả bản nháp) của nhiều topic để dựng cây nội dung trong một truy vấn. */
+    List<QuestionBank> findByTopicIdInAndPurposeOrderByIdAsc(Collection<Long> topicIds, String purpose);
+
     /** Đề kiểm tra đầu vào đang hoạt động: PLACEMENT + PUBLISHED, mới nhất trước. */
     List<QuestionBank> findByPurposeAndStatusOrderByIdDesc(String purpose, String status);
 

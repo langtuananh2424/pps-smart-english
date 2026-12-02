@@ -46,8 +46,8 @@ class SuggestionTest extends ApiTestBase {
         jdbc.update("update courses set band_from = ?, band_to = ? where id = ?", new BigDecimal(from), new BigDecimal(to), c);
         long lv = insert("course_levels", Map.of("course_id", c, "code", "A", "title", "A", "status", "PUBLISHED"));
         long t = insert("topics", Map.of("level_id", lv, "title", "T", "is_free_trial", true, "status", "PUBLISHED"));
-        jdbc.update("insert into lessons (topic_id, type, title, status) values (?, 'CONNECTIVE_VIDEO', 'B1', 'PUBLISHED')", t);
-        jdbc.update("insert into lessons (topic_id, type, title, status) values (?, 'CONNECTIVE_VIDEO', 'B2', 'PUBLISHED')", t);
+        jdbc.update("insert into lessons (topic_id, type, title, status) values (?, 'VOCABULARY', 'B1', 'PUBLISHED')", t);
+        jdbc.update("insert into lessons (topic_id, type, title, status) values (?, 'VOCABULARY', 'B2', 'PUBLISHED')", t);
         long p = insert("products", Map.of("type", "LEVEL", "name", name + UUID.randomUUID(), "price_vnd", 1_000_000L,
                 "access_days", 180, "status", "ACTIVE"));
         jdbc.update("insert into product_levels (product_id, level_id) values (?, ?)", p, lv);

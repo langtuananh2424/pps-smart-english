@@ -55,24 +55,24 @@ BEGIN
     UPDATE topics SET title = 'Nơi ở và chỉ đường', skill = 'LISTENING', updated_at = CURRENT_TIMESTAMP WHERE id = t3_id;
     UPDATE topics SET title = 'Giờ giấc và thói quen hằng ngày', skill = 'READING', updated_at = CURRENT_TIMESTAMP WHERE id = t4_id;
 
-    -- Hoàn thiện video cho các bài REFLEX_VIDEO còn trống ở Begin
+    -- Hoàn thiện video cho các bài phản xạ/kỹ năng còn trống ở Begin
     UPDATE lessons SET title = 'Phản xạ: Hỏi thăm & giới thiệu bản thân', video_source = 'STORAGE',
         video_ref = 'demo/pps-curriculum/travel-reflex.mp4', duration_sec = 39, updated_at = CURRENT_TIMESTAMP
     WHERE topic_id IN (SELECT id FROM topics WHERE level_id = l1_id AND sort_order = 1)
-      AND type = 'REFLEX_VIDEO' AND video_ref IS NULL;
+      AND type = 'SKILLS' AND video_ref IS NULL;
 
     UPDATE lessons SET title = 'Phản xạ: Hỏi mượn đồ và xin phép trong lớp', video_source = 'STORAGE',
         video_ref = 'demo/pps-curriculum/travel-connectives.mp4', duration_sec = 28, updated_at = CURRENT_TIMESTAMP
     WHERE topic_id IN (SELECT id FROM topics WHERE level_id = l1_id AND sort_order = 2)
-      AND type = 'REFLEX_VIDEO' AND video_ref IS NULL;
+      AND type = 'SKILLS' AND video_ref IS NULL;
 
     UPDATE lessons SET title = 'Phản xạ: Nghe và hỏi đường tới trạm xe buýt', video_source = 'STORAGE',
         video_ref = 'demo/pps-curriculum/station-listening.mp4', duration_sec = 29, updated_at = CURRENT_TIMESTAMP
-    WHERE topic_id = t3_id AND type = 'REFLEX_VIDEO' AND video_ref IS NULL;
+    WHERE topic_id = t3_id AND type = 'SKILLS' AND video_ref IS NULL;
 
     UPDATE lessons SET title = 'Phản xạ: Kể về một ngày điển hình', video_source = 'STORAGE',
         video_ref = 'demo/pps-curriculum/travel-reflex.mp4', duration_sec = 39, updated_at = CURRENT_TIMESTAMP
-    WHERE topic_id = t4_id AND type = 'REFLEX_VIDEO' AND video_ref IS NULL;
+    WHERE topic_id = t4_id AND type = 'SKILLS' AND video_ref IS NULL;
 
     -- Bài tập Topic 3 (Nơi ở và chỉ đường) kèm ảnh sơ đồ khu phố
     IF t3_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM question_banks WHERE topic_id = t3_id AND title = 'Luyện tập – Nơi ở và chỉ đường') THEN

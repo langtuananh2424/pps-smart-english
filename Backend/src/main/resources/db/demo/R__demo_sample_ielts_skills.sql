@@ -40,7 +40,7 @@ BEGIN
         SELECT id INTO lesson_key FROM lessons WHERE topic_id = topic_key AND title = spec.lesson;
         IF lesson_key IS NULL THEN
             INSERT INTO lessons (topic_id, title, type, video_source, video_ref, duration_sec, sort_order, status)
-            VALUES (topic_key, spec.lesson, 'CONNECTIVE_VIDEO', 'YOUTUBE', spec.video, spec.seconds, 1, 'PUBLISHED')
+            VALUES (topic_key, spec.lesson, 'SKILLS', 'YOUTUBE', spec.video, spec.seconds, 1, 'PUBLISHED')
             RETURNING id INTO lesson_key;
         END IF;
         SELECT id INTO bank_key FROM question_banks WHERE lesson_id = lesson_key AND title = spec.title;

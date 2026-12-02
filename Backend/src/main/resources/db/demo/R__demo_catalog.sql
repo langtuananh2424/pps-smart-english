@@ -76,11 +76,11 @@ BEGIN
 
                 IF NOT EXISTS (SELECT 1 FROM lessons WHERE topic_id = tid AND sort_order = 1) THEN
                     INSERT INTO lessons (topic_id, type, title, duration_sec, sort_order, status)
-                    VALUES (tid, 'CONNECTIVE_VIDEO', 'Từ nối ' || lv || '.' || tp, 300, 1, 'PUBLISHED');
+                    VALUES (tid, 'VOCABULARY', 'Từ nối ' || lv || '.' || tp, 300, 1, 'PUBLISHED');
                 END IF;
                 IF NOT EXISTS (SELECT 1 FROM lessons WHERE topic_id = tid AND sort_order = 2) THEN
                     INSERT INTO lessons (topic_id, type, title, duration_sec, sort_order, status)
-                    VALUES (tid, 'REFLEX_VIDEO', 'Phản xạ ' || lv || '.' || tp, 180, 2, 'PUBLISHED');
+                    VALUES (tid, 'SKILLS', 'Phản xạ ' || lv || '.' || tp, 180, 2, 'PUBLISHED');
                 END IF;
                 tid := NULL;
             END LOOP;

@@ -74,9 +74,9 @@ public final class CmsDtos {
             Boolean clearChapterTest,
             @Min(0) @Max(1000) Integer chapterTestRetakes) {}
 
-    /** type: CONNECTIVE_VIDEO hoặc REFLEX_VIDEO. videoSource YOUTUBE (videoRef là mã hoặc URL) hoặc STORAGE (videoMediaId là video READY, D-171). */
+    /** type: THEORY, VOCABULARY, GRAMMAR, SKILLS hoặc REVIEW (D-185). videoSource YOUTUBE (videoRef là mã hoặc URL) hoặc STORAGE (videoMediaId là video READY, D-171). */
     public record CreateLesson(
-            @NotBlank @Pattern(regexp = "CONNECTIVE_VIDEO|REFLEX_VIDEO", message = "CONNECTIVE_VIDEO hoặc REFLEX_VIDEO") String type,
+            @NotBlank @Pattern(regexp = "THEORY|VOCABULARY|GRAMMAR|SKILLS|REVIEW", message = "THEORY, VOCABULARY, GRAMMAR, SKILLS hoặc REVIEW") String type,
             @NotBlank @Size(max = 200) String title,
             @Min(1) Integer durationSec,
             @Min(0) Integer sortOrder,
@@ -85,7 +85,7 @@ public final class CmsDtos {
             Long videoMediaId) {}
 
     public record PatchLesson(
-            @Pattern(regexp = "CONNECTIVE_VIDEO|REFLEX_VIDEO", message = "CONNECTIVE_VIDEO hoặc REFLEX_VIDEO") String type,
+            @Pattern(regexp = "THEORY|VOCABULARY|GRAMMAR|SKILLS|REVIEW", message = "THEORY, VOCABULARY, GRAMMAR, SKILLS hoặc REVIEW") String type,
             @Size(max = 200) @Pattern(regexp = NOT_BLANK, message = "Không được để trống") String title,
             @Min(1) Integer durationSec,
             @Min(0) Integer sortOrder,
@@ -106,9 +106,12 @@ public final class CmsDtos {
     public record TopicView(Long id, Long levelId, String title, int sortOrder, boolean isFreeTrial, TopicSkill skill,
                            String status, Long chapterTestBankId, int chapterTestRetakes) {}
 
+    public record LessonBankSummary(Long id, String title, String status, String mode) {}
+
     /** videoUrl: link xem lại của video STORAGE (chỉ ở phản hồi một bài, null ở cây). */
     public record LessonView(Long id, Long topicId, String type, String title, Integer durationSec, int sortOrder, String status,
-                             String videoSource, String videoRef, String videoUrl, List<SubtitleInfo> subtitles) {}
+                             String videoSource, String videoRef, String videoUrl, List<SubtitleInfo> subtitles,
+                             List<LessonBankSummary> banks) {}
 
     /** Cây đầy đủ kể cả DRAFT cho màn soạn. */
     public record CourseTree(CourseView course, List<LevelNode> levels) {}

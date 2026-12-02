@@ -34,7 +34,7 @@ BEGIN
         END IF;
         -- Mỗi bộ có nút Làm bài riêng trên bài dẫn nhập.
         INSERT INTO lessons (topic_id,type,title,video_source,video_ref,duration_sec,sort_order,status)
-        VALUES (topic_key, CASE WHEN unit.kind='reflex' THEN 'REFLEX_VIDEO' ELSE 'CONNECTIVE_VIDEO' END,
+        VALUES (topic_key, CASE WHEN unit.kind='reflex' THEN 'SKILLS' ELSE 'VOCABULARY' END,
                 unit.title, 'STORAGE', prefix || unit.file_name,
                 unit.seconds, 40, 'PUBLISHED') RETURNING id INTO lesson_key;
         INSERT INTO question_banks (topic_id, lesson_id, title, is_trial, status, playback_mode)

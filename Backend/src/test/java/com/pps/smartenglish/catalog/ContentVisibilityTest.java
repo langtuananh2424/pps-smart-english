@@ -32,7 +32,7 @@ class ContentVisibilityTest extends ApiTestBase {
         long course = insert("courses", Map.of("slug", slug, "title", "Khóa", "status", "PUBLISHED"));
         long level = insert("course_levels", Map.of("course_id", course, "code", "A", "title", "Level A", "status", "PUBLISHED"));
         long topic = insert("topics", Map.of("level_id", level, "title", "Topic", "is_free_trial", false, "status", "PUBLISHED"));
-        long lesson = insert("lessons", Map.of("topic_id", topic, "type", "CONNECTIVE_VIDEO", "title", "Bài", "status", "PUBLISHED",
+        long lesson = insert("lessons", Map.of("topic_id", topic, "type", "VOCABULARY", "title", "Bài", "status", "PUBLISHED",
                 "video_source", "YOUTUBE", "video_ref", "dQw4w9WgXcQ", "duration_sec", 100));
         long bank = insert("question_banks", Map.of("topic_id", topic, "lesson_id", lesson, "title", "Bộ", "is_trial", false, "status", "PUBLISHED"));
         var student = register(newEmail(), "Password123!");

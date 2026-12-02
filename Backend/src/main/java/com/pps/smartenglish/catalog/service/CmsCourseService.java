@@ -8,6 +8,7 @@ import com.pps.smartenglish.catalog.domain.Topic;
 import com.pps.smartenglish.catalog.dto.CmsDtos.CourseTree;
 import com.pps.smartenglish.catalog.dto.CmsDtos.CourseView;
 import com.pps.smartenglish.catalog.dto.CmsDtos.CreateCourse;
+import com.pps.smartenglish.catalog.dto.CmsDtos.LessonBankSummary;
 import com.pps.smartenglish.catalog.dto.CmsDtos.LevelNode;
 import com.pps.smartenglish.catalog.dto.CmsDtos.PatchCourse;
 import com.pps.smartenglish.catalog.dto.CmsDtos.TopicNode;
@@ -109,9 +110,18 @@ public class CmsCourseService {
                 : lessons.findByTopicIdInOrderBySortOrderAscIdAsc(tps.stream().map(Topic::getId).toList());
 
         var subs = subtitles.summaries(lss.stream().map(Lesson::getId).toList());
+        Map<Long, List<LessonBankSummary>> banksByLesson = tps.isEmpty() ? Map.of()
+                : banks.findByTopicIdInAndPurposeOrderByIdAsc(tps.stream().map(Topic::getId).toList(), QuestionBank.COURSE)
+                        .stream()
+                        .filter(b -> b.getLessonId() != null)
+                        .collect(Collectors.groupingBy(QuestionBank::getLessonId,
+                                Collectors.mapping(b -> new LessonBankSummary(b.getId(), b.getTitle(), b.getStatus(), b.getMode()),
+                                        Collectors.toList())));
         Map<Long, List<com.pps.smartenglish.catalog.dto.CmsDtos.LessonView>> lessonsByTopic = lss.stream()
                 .collect(Collectors.groupingBy(Lesson::getTopicId,
-                        Collectors.mapping(l -> CmsLessonService.view(l, subs.getOrDefault(l.getId(), List.of()), CmsLessonService.videoUrl(l, storage, media)), Collectors.toList())));
+                        Collectors.mapping(l -> CmsLessonService.view(l, subs.getOrDefault(l.getId(), List.of()),
+                                CmsLessonService.videoUrl(l, storage, media),
+                                banksByLesson.getOrDefault(l.getId(), List.of())), Collectors.toList())));
         Map<Long, List<TopicNode>> topicsByLevel = tps.stream().collect(Collectors.groupingBy(Topic::getLevelId,
                 Collectors.mapping(t -> new TopicNode(CmsTopicService.view(t), lessonsByTopic.getOrDefault(t.getId(), List.of())),
                         Collectors.toList())));

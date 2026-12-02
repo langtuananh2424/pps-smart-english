@@ -390,7 +390,7 @@ class AttemptAiD147Round3TesterTest extends AiTestSupport {
         long c = insert("courses", Map.of("slug", "exam-" + UUID.randomUUID(), "title", "Khóa", "status", "PUBLISHED"));
         long lv = insert("course_levels", Map.of("course_id", c, "code", "A", "title", "Level A", "status", "PUBLISHED"));
         long t = insert("topics", Map.of("level_id", lv, "title", "Topic", "is_free_trial", false, "status", "PUBLISHED"));
-        long l1 = insert("lessons", Map.of("topic_id", t, "type", "CONNECTIVE_VIDEO", "title", "B1", "status", "PUBLISHED"));
+        long l1 = insert("lessons", Map.of("topic_id", t, "type", "VOCABULARY", "title", "B1", "status", "PUBLISHED"));
         long bank = insert("question_banks", Map.of("topic_id", t, "title", "Thi", "is_trial", false, "status", "PUBLISHED", "mode", "EXAM"));
         long q = writingQuestion(bank);
         jdbc.update("update courses set exam_bank_id = ?, exam_unlock_percent = 50 where id = ?", bank, c);

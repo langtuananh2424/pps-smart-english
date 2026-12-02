@@ -2,6 +2,7 @@ package com.pps.smartenglish.catalog.service;
 
 import com.pps.smartenglish.catalog.repository.LessonRepository;
 import com.pps.smartenglish.catalog.repository.TopicRepository;
+import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,4 +28,14 @@ public class CatalogReferences {
     public boolean lessonBelongsToTopic(long lessonId, long topicId) {
         return lessons.findById(lessonId).map(l -> l.getTopicId().equals(topicId)).orElse(false);
     }
+
+    /** Danh sách bài giảng của topic theo thứ tự CMS để chọn gắn với bộ câu hỏi. */
+    @Transactional(readOnly = true)
+    public List<LessonRef> lessonsOfTopic(long topicId) {
+        return lessons.findByTopicIdInOrderBySortOrderAscIdAsc(List.of(topicId)).stream()
+                .map(l -> new LessonRef(l.getId(), l.getTitle()))
+                .toList();
+    }
+
+    public record LessonRef(long id, String title) {}
 }

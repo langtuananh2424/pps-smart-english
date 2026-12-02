@@ -221,7 +221,7 @@ class D166TeacherScoreTesterTest extends AiTestSupport {
         var f = fixture("EXAM");
         jdbc.update("update courses set exam_bank_id = ?, exam_unlock_percent = 100, exam_retakes = 0 where id = ?", f.bank(), f.course());
         insert("lessons", Map.of("topic_id", jdbc.queryForObject("select topic_id from question_banks where id = ?", Long.class, f.bank()),
-                "title", "Bài học", "type", "CONNECTIVE_VIDEO", "status", "PUBLISHED"));
+                "title", "Bài học", "type", "VOCABULARY", "status", "PUBLISHED"));
         var s = member(f, f.cls(), 0);
         var outsider = member(f, 0, 0);
         call(HttpMethod.POST, "/api/banks/" + f.bank() + "/attempts", s, Map.of()).andExpect(r -> assertTrue(r.getResponse().getStatus() >= 400,
