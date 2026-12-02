@@ -20,6 +20,12 @@ const links = [
     badge: 'Kiểm tra & Band điểm',
     desc: 'Cấu hình đề đầu vào, đề cuối khóa, ngưỡng mở khóa và bảng quy đổi Band.',
   },
+  {
+    to: '/quan-tri/cms/luyen-tap',
+    label: 'Luyện tập',
+    badge: 'Đề luyện tập',
+    desc: 'Tạo đề luyện theo kỹ năng, gắn nhiều khóa, độc lập với bài tập của bài giảng.',
+  },
 ]
 
 // Trang chủ CMS: lối vào khóa học, ngân hàng câu hỏi, đề thi.

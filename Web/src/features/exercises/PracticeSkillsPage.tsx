@@ -8,6 +8,7 @@ import { btnNeutral, chip } from '../lectures/ui'
 import { useExerciseStats } from './api'
 import { CamCard } from './CamCard'
 import { EmptyCard } from './EmptyCard'
+import { PracticeSetsSection } from './practiceSets/PracticeSetsSection'
 import { familyLabel, familyOf, percent, quotaPeriod, type Family } from './format'
 
 const skillFamilyOf = (type: string): Exclude<Family, 'CONNECTIVE'> | null => {
@@ -160,6 +161,7 @@ export function PracticeSkillsPage() {
           </div>
         </>
       )}
+      <PracticeSetsSection courseId={courseId} slug={course?.slug} />
     </div>
   )
 }

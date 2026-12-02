@@ -20,6 +20,7 @@ function Editor({ detail }: { detail: BankDetail }) {
   const [sel, setSel] = useState<Selection>(first ? { k: 'q', id: first.id } : { k: 'newQ' })
   const toggle = useCmsWrite(() => bankWrites.setPublished(bank.id, bank.status !== 'PUBLISHED'))
   const live = bank.status === 'PUBLISHED'
+  const isSet = bank.purpose === 'PRACTICE_SET'
   const select = (s: Selection) => {
     setNonce((n) => n + 1)
     setSel(s)
@@ -31,14 +32,22 @@ function Editor({ detail }: { detail: BankDetail }) {
   return (
     <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-center gap-3">
-        <button type="button" className={smBtn} onClick={() => navigate(-1)}>
-          ← Quay lại
-        </button>
+        {isSet ? (
+          <Link to={`/quan-tri/cms/luyen-tap/${bank.id}`} className={smBtn}>
+            ← Về đề luyện tập
+          </Link>
+        ) : (
+          <button type="button" className={smBtn} onClick={() => navigate(-1)}>
+            ← Quay lại
+          </button>
+        )}
         <h1 className="min-w-0 flex-1 truncate text-2xl font-black text-ink">{bank.title}</h1>
         <Pill tone={live ? 'live' : 'draft'}>{live ? 'Đã xuất bản' : 'Bản nháp'}</Pill>
-        <button type="button" className={smBtn} onClick={() => setShowProps((v) => !v)}>
-          Thuộc tính bộ
-        </button>
+        {!isSet && (
+          <button type="button" className={smBtn} onClick={() => setShowProps((v) => !v)}>
+            Thuộc tính bộ
+          </button>
+        )}
         <Link to={`/quan-tri/cms/ngan-hang/${bank.id}/nhap-hang-loat`} className={btnOutline}>
           Nhập hàng loạt
         </Link>
