@@ -42,7 +42,7 @@ class VideoConnectiveApiTest extends ApiTestBase {
         var kh = new GeneratedKeyHolder();
         jdbc.update(con -> {
             var ps = con.prepareStatement("insert into questions (bank_id, group_id, type, prompt, payload, answer_key, explanation, sort_order)"
-                    + " values (?, ?, 'VIDEO_CONNECTIVE', 'Chọn từ nối', '{}' format json, '{}' format json, 'Giải thích VN', ?)", new String[] {"id"});
+                    + " values (?, ?, 'VIDEO_CONNECTIVE', 'Chọn từ nối', '{}', '{}', 'Giải thích VN', ?)", new String[] {"id"});
             ps.setLong(1, bank);
             ps.setLong(2, group);
             ps.setInt(3, sort);
@@ -107,7 +107,7 @@ class VideoConnectiveApiTest extends ApiTestBase {
     void typeCheckAcceptsEveryQuestionType() {
         var b = bank();
         for (var t : com.pps.smartenglish.exercise.domain.QuestionType.values()) {
-            jdbc.update("insert into questions (bank_id, type, prompt, payload, answer_key, sort_order) values (?, ?, 'x', '{}' format json, '{}' format json, 99)",
+            jdbc.update("insert into questions (bank_id, type, prompt, payload, answer_key, sort_order) values (?, ?, 'x', '{}', '{}', 99)",
                     b.id(), t.name());
         }
     }

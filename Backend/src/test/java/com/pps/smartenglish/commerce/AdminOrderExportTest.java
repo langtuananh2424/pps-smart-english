@@ -10,8 +10,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.pps.smartenglish.support.ApiTestBase;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,7 +17,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
 
-/** FR-ADM-03, D-38: GET /api/admin/orders và /export.csv. Mỗi test dùng một năm riêng vì DB H2 dùng chung. */
+/** FR-ADM-03, D-38: GET /api/admin/orders và /export.csv. Mỗi test dùng một năm riêng vì DB dùng chung. */
 class AdminOrderExportTest extends ApiTestBase {
 
     private static final String PASSWORD = "Password123!";
@@ -31,8 +29,8 @@ class AdminOrderExportTest extends ApiTestBase {
                 .usingColumns(cols.keySet().toArray(String[]::new)).executeAndReturnKey(cols).longValue();
     }
 
-    private static OffsetDateTime at(String instant) {
-        return OffsetDateTime.ofInstant(Instant.parse(instant), ZoneOffset.UTC);
+    private static java.sql.Timestamp at(String instant) {
+        return java.sql.Timestamp.from(Instant.parse(instant));
     }
 
     private Account staff(String role) throws Exception {

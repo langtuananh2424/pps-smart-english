@@ -13,8 +13,7 @@ import org.springframework.http.HttpMethod;
 /**
  * Tester D-180 (checklist P0 khóa/treo): đổi giờ buổi kèm 1-1 khóa dòng users của trợ giảng và học viên (FOR UPDATE) rồi
  * gửi thông báo cho học viên trong transaction REQUIRES_NEW; insert notifications có FK tới users cần FOR KEY SHARE nên chờ
- * chính transaction ngoài: treo vĩnh viễn trên PostgreSQL. H2 không tái hiện được, chạy test với PostgreSQL 17.
- */
+ * chính transaction ngoài: treo vĩnh viễn trên PostgreSQL. */
 class D180TutoringRescheduleLockTesterTest extends ClassTestBase {
 
     @Test

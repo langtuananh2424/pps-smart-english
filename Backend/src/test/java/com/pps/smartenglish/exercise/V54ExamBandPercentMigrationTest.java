@@ -3,6 +3,7 @@ package com.pps.smartenglish.exercise;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import com.pps.smartenglish.support.TestPostgres;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -10,17 +11,16 @@ import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import javax.sql.DataSource;
 
 /** D-167 (V54, V55): bảng band cũ theo số câu đúng đổi sang % theo số câu của kỹ năng (làm tròn xuống), nhận thêm kỹ năng Viết/Nói. */
 class V54ExamBandPercentMigrationTest {
 
-    private final DriverManagerDataSource ds = new DriverManagerDataSource(
-            "jdbc:h2:mem:v54-" + UUID.randomUUID() + ";MODE=PostgreSQL;DB_CLOSE_DELAY=-1", "sa", "");
+    private final DataSource ds = TestPostgres.freshDatabase();
     private final JdbcTemplate jdbc = new JdbcTemplate(ds);
 
     private Flyway flyway(String target) {
-        return Flyway.configure().dataSource(ds).locations("classpath:db/migration").target(target).load();
+        return Flyway.configure().dataSource(ds).locations("classpath:db/migration", "classpath:db/migration-pg").target(target).load();
     }
 
     private long insert(String table, Map<String, Object> cols) {

@@ -32,7 +32,7 @@ class LessonCompletePercentEdgeTest extends ApiTestBase {
         long c = insert("courses", Map.of("slug", "pcte-" + UUID.randomUUID(), "title", "Khóa", "status", "PUBLISHED"));
         long lv = insert("course_levels", Map.of("course_id", c, "code", "A", "title", "Level A", "status", "PUBLISHED", "sort_order", 0));
         long t = insert("topics", Map.of("level_id", lv, "title", "Unit A", "is_free_trial", false, "status", "PUBLISHED", "sort_order", 0));
-        var l = new HashMap<String, Object>(Map.of("topic_id", t, "type", "CONNECTIVE_VIDEO", "title", "Bài", "status", "PUBLISHED"));
+        var l = new HashMap<String, Object>(Map.of("topic_id", t, "type", "VOCABULARY", "title", "Bài", "status", "PUBLISHED"));
         l.put("video_source", "YOUTUBE");
         l.put("video_ref", "abc");
         l.put("duration_sec", 100);

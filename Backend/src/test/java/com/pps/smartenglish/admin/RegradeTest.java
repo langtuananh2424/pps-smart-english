@@ -64,7 +64,7 @@ class RegradeTest extends AiTestSupport {
     @Autowired RewriteResultSink sink;
     @Autowired TransactionTemplate tx;
 
-    /** DB H2 dùng chung giữa các test: run còn dở của test trước không được lọt vào tick của test này. */
+    /** DB dùng chung giữa các test: run còn dở của test trước không được lọt vào tick của test này. */
     @BeforeEach
     void cleanRegrade() {
         Events.SEEN.clear();

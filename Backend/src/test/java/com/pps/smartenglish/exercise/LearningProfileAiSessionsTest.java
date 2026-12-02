@@ -25,10 +25,10 @@ class LearningProfileAiSessionsTest extends AiTestSupport {
     }
 
     private long writing(Account u, long q, Long attempt, String jobStatus, String output) {
-        jdbc.update("insert into writing_sessions (user_id, question_id, turns, status, attempt_id) values (?, ?, '[]' format json, 'SUBMITTED', ?)",
+        jdbc.update("insert into writing_sessions (user_id, question_id, turns, status, attempt_id) values (?, ?, '[]', 'SUBMITTED', ?)",
                 u.id(), q, attempt);
         long s = jdbc.queryForObject("select max(id) from writing_sessions", Long.class);
-        jdbc.update("insert into ai_jobs (user_id, kind, status, output, session_id) values (?, 'WRITING_GRADE', ?, ? format json, ?)",
+        jdbc.update("insert into ai_jobs (user_id, kind, status, output, session_id) values (?, 'WRITING_GRADE', ?, cast(? as jsonb), ?)",
                 u.id(), jobStatus, output, s);
         jdbc.update("update writing_sessions set grade_job_id = (select max(id) from ai_jobs) where id = ?", s);
         return s;
@@ -36,7 +36,7 @@ class LearningProfileAiSessionsTest extends AiTestSupport {
 
     private long speaking(Account u, long q, Long attempt, String status, String result) {
         jdbc.update("insert into speaking_submissions (user_id, question_id, status, object_key, max_seconds, max_bytes, upload_expires_at, result, attempt_id) "
-                + "values (?, ?, ?, ?, 60, 1000000, ?, ? format json, ?)", u.id(), q, status, "k-" + UUID.randomUUID(),
+                + "values (?, ?, ?, ?, 60, 1000000, ?, cast(? as jsonb), ?)", u.id(), q, status, "k-" + UUID.randomUUID(),
                 Timestamp.from(Instant.now()), result, attempt);
         return jdbc.queryForObject("select max(id) from speaking_submissions", Long.class);
     }

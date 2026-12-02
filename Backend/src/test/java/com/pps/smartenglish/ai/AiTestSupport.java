@@ -62,7 +62,6 @@ public abstract class AiTestSupport extends ApiTestBase {
         return insert("question_banks", Map.of("topic_id", t, "title", "Bộ", "is_trial", false, "status", "PUBLISHED"));
     }
 
-    /** json trên H2 phải chèn bằng FORMAT JSON, nếu không sẽ thành chuỗi JSON. */
     protected long question(long bankId, String type, int order, String prompt, String payload, String key) {
         var kh = new GeneratedKeyHolder();
         jdbc.update(con -> {

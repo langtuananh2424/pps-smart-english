@@ -58,10 +58,12 @@ Ghi chú Mobile (thư mục `android/` chưa có trong repo, thêm sau `flutter 
 ## Test
 
 ```bash
-cd Backend && mvn verify      # test dùng H2 chế độ PostgreSQL
+cd Backend && mvn verify      # cần Docker: test chạy PostgreSQL 17 thật qua Testcontainers
 cd Web && npm test
 cd Mobile && flutter analyze && flutter test
 ```
+
+Migration mới là SQL PostgreSQL đặt ở `db/migration`. `db/migration-pg` và migration Java là di sản, không thêm mới trừ khi thật sự cần logic Java.
 
 ## CI/CD (GitHub Actions)
 

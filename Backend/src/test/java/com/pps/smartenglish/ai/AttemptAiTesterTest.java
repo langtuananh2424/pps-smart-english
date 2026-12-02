@@ -134,7 +134,7 @@ class AttemptAiTesterTest extends AiTestSupport {
         var release = new CountDownLatch(1);
         try {
             var grader = new Thread(() -> tx.executeWithoutResult(s -> {
-                jdbc.update("update ai_jobs set status = 'DONE', output = ? format json where id = ?", output.toString(), job);
+                jdbc.update("update ai_jobs set status = 'DONE', output = cast(? as jsonb) where id = ?", output.toString(), job);
                 scores.onWritingGraded(session, output); // khóa dòng lượt
                 locked.countDown();
                 try { release.await(10, TimeUnit.SECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
@@ -177,7 +177,7 @@ class AttemptAiTesterTest extends AiTestSupport {
             submitter.start();
             submitted.await(10, TimeUnit.SECONDS);
             Future<?> grader = pool.submit(() -> tx.executeWithoutResult(s -> {
-                jdbc.update("update ai_jobs set status = 'DONE', output = ? format json where id = ?", output.toString(), job);
+                jdbc.update("update ai_jobs set status = 'DONE', output = cast(? as jsonb) where id = ?", output.toString(), job);
                 scores.onWritingGraded(session, output);
             }));
             Thread.sleep(300);

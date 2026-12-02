@@ -173,9 +173,8 @@ class AssignmentSubmissionReadTest extends AiTestSupport {
         long n = Math.max(jdbc.queryForObject("select coalesce(max(id), 0) from writing_sessions", Long.class),
                 jdbc.queryForObject("select coalesce(max(id), 0) from speaking_submissions", Long.class)) + 1000;
         for (var t : new String[] {"writing_sessions", "speaking_submissions"}) {
-            // PostgreSQL: cột id là serial, đặt lại sequence thay vì ALTER COLUMN RESTART của H2
-            jdbc.execute(isH2() ? "alter table " + t + " alter column id restart with " + n
-                    : "select setval(pg_get_serial_sequence('" + t + "', 'id'), " + (n - 1) + ")");
+            // cột id là serial: đặt lại sequence
+            jdbc.execute("select setval(pg_get_serial_sequence('" + t + "', 'id'), " + (n - 1) + ")");
         }
         return n;
     }

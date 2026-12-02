@@ -16,7 +16,6 @@ import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
 
 class CatalogTest extends ApiTestBase {
 
-    // H2 không có "returning", nên lấy khóa sinh tự động qua SimpleJdbcInsert
     private long insert(String table, Map<String, Object> cols) {
         return new SimpleJdbcInsert(jdbc).withTableName(table).usingGeneratedKeyColumns("id").usingColumns(cols.keySet().toArray(String[]::new)).executeAndReturnKey(cols).longValue();
     }
@@ -35,7 +34,7 @@ class CatalogTest extends ApiTestBase {
 
     private void lesson(long topicId, String title, int order, String status) {
         jdbc.update("insert into lessons (topic_id, type, title, video_source, video_ref, duration_sec, sort_order, status)"
-                + " values (?, 'CONNECTIVE_VIDEO', ?, 'STORAGE', 'secret-key-123', 60, ?, ?)", topicId, title, order, status);
+                + " values (?, 'VOCABULARY', ?, 'STORAGE', 'secret-key-123', 60, ?, ?)", topicId, title, order, status);
     }
 
     @Test
@@ -79,7 +78,7 @@ class CatalogTest extends ApiTestBase {
                 .andExpect(jsonPath("$.levels[0].topics[0].lessons", hasSize(2)))
                 .andExpect(jsonPath("$.levels[0].topics[0].lessons[0].title").value("L1"))
                 .andExpect(jsonPath("$.levels[0].topics[0].lessons[1].title").value("L2"))
-                .andExpect(jsonPath("$.levels[0].topics[0].lessons[0].type").value("CONNECTIVE_VIDEO"))
+                .andExpect(jsonPath("$.levels[0].topics[0].lessons[0].type").value("VOCABULARY"))
                 .andExpect(jsonPath("$.levels[0].topics[0].lessons[0].durationSec").value(60))
                 .andExpect(jsonPath("$.levels[0].topics[0].lessons[0].videoRef").doesNotExist())
                 .andExpect(jsonPath("$.levels[0].topics[0].lessons[0].videoSource").doesNotExist())

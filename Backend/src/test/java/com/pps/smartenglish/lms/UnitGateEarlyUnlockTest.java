@@ -26,7 +26,7 @@ class UnitGateEarlyUnlockTest extends ApiTestBase {
     }
 
     private long lesson(long topic, int order, int duration) {
-        return insert("lessons", Map.of("topic_id", topic, "type", "CONNECTIVE_VIDEO", "title", "Bài " + order, "status", "PUBLISHED",
+        return insert("lessons", Map.of("topic_id", topic, "type", "VOCABULARY", "title", "Bài " + order, "status", "PUBLISHED",
                 "video_source", "YOUTUBE", "video_ref", "abc", "duration_sec", duration, "sort_order", order));
     }
 
