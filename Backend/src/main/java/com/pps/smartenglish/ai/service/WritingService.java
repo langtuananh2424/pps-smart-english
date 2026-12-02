@@ -79,7 +79,7 @@ public class WritingService {
         if (assignmentId != null) {
             assigned.requireRecipient(userId, assignmentId, questionId); // trước find: người không được giao nhận 404, không lộ lý do khóa
         }
-        WritingQuestion q = questions.findForNewSession(questionId, userId, assignmentId != null, attemptId != null);
+        WritingQuestion q = questions.findForNewSession(questionId, userId, assignmentId != null, attemptId);
         if (attemptId == null && assignmentId == null) {
             attemptLinks.requireNotInOpenAttempt(userId, questionId); // D-147: không luyện riêng câu đang nằm trong lượt mở
         }
@@ -110,7 +110,7 @@ public class WritingService {
             throw new ApiException(HttpStatus.CONFLICT, "session_not_active", "Phiên viết không còn nhận câu trả lời");
         }
         guard.rateLimit(userId);
-        WritingQuestion q = questions.find(s.getQuestionId(), userId, s.getAssignmentId() != null, s.getAttemptId() != null);
+        WritingQuestion q = questions.find(s.getQuestionId(), userId, s.getAssignmentId() != null, s.getAttemptId());
         requireAllowance(s, q, userId);
         requireIdle(s);
         s.setTurns(append(s.getTurns(), STUDENT, text));
@@ -133,7 +133,7 @@ public class WritingService {
             throw new ApiException(HttpStatus.CONFLICT, "session_not_ready", "Chưa đủ câu trả lời để tạo bản nháp");
         }
         guard.rateLimit(userId);
-        WritingQuestion q = questions.find(s.getQuestionId(), userId, s.getAssignmentId() != null, s.getAttemptId() != null);
+        WritingQuestion q = questions.find(s.getQuestionId(), userId, s.getAssignmentId() != null, s.getAttemptId());
         requireAllowance(s, q, userId);
         requireIdle(s);
         guard.requireCapacity();
@@ -154,7 +154,7 @@ public class WritingService {
         if (WritingSession.SUBMITTED.equals(s.getStatus())) {
             throw new ApiException(HttpStatus.CONFLICT, "session_submitted", "Phiên viết này đã được nộp");
         }
-        WritingQuestion q = questions.find(s.getQuestionId(), userId, s.getAssignmentId() != null, s.getAttemptId() != null);
+        WritingQuestion q = questions.find(s.getQuestionId(), userId, s.getAssignmentId() != null, s.getAttemptId());
         ObjectNode in = baseInput(s, q);
         in.put("text", finalText);
         in.put("wordCount", WordStats.count(finalText));

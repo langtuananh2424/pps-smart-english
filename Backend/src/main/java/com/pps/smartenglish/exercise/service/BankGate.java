@@ -47,13 +47,13 @@ class BankGate {
     }
 
     private BankInfo check(Long bankId, Long userId, boolean unitOpenedByAssignment) {
-        var bank = banks.findInfo(bankId)
+        var bank = banks.findInfo(bankId).or(() -> banks.findPracticeSetInfo(bankId))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "bank_not_found", "Không tìm thấy bộ câu hỏi"));
         if (policies.stream().noneMatch(p -> p.allows(userId, bank))) {
             throw new ApiException(HttpStatus.FORBIDDEN, "bank_locked", "Bạn chưa có quyền làm bộ câu hỏi này");
         }
         // Học tuần tự (FR-LMS-04); bài thi cuối khóa mở theo tỷ lệ học (ExamService), không theo thứ tự unit.
-        if (courses.findByExamBankId(bankId).isEmpty() && !unitOpenedByAssignment) {
+        if (!bank.practiceSet() && courses.findByExamBankId(bankId).isEmpty() && !unitOpenedByAssignment) { // đề luyện tập không học tuần tự
             unitUnlock.requireUnlocked(userId, bank.topicId());
         }
         return bank;

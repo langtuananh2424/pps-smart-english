@@ -49,10 +49,13 @@ class BankController {
 
     @PostMapping("/{id}/attempts")
     @ResponseStatus(HttpStatus.CREATED)
-    AttemptStarted start(@PathVariable String id, Authentication auth) {
-        // D-155: học viên không chọn chế độ; body (mode của client cũ) bị bỏ qua để không làm vỡ client
-        return attempts.start(bankId(id), CurrentUser.id(auth));
+    AttemptStarted start(@PathVariable String id, @RequestBody(required = false) StartAttempt req, Authentication auth) {
+        // D-155: học viên không chọn chế độ; mode của client cũ bị bỏ qua. D-187: courseId chỉ dùng cho đề luyện tập
+        return attempts.start(bankId(id), CurrentUser.id(auth), req == null ? null : req.courseId());
     }
+
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
+    record StartAttempt(Long courseId) {}
 
     private static Long bankId(String raw) {
         return PathId.parse(raw, "bank_not_found", "Không tìm thấy bộ câu hỏi");

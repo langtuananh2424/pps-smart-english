@@ -25,8 +25,11 @@ class SpeakingQuestionProvider implements SpeakingQuestionSource {
     private final QuestionBankRepository banks;
     private final BankGate gate;
     private final VideoReflexProperties reflex;
+    private final BankCourses courseOf;
 
-    SpeakingQuestionProvider(QuestionRepository questions, QuestionBankRepository banks, BankGate gate, VideoReflexProperties reflex) {
+    SpeakingQuestionProvider(QuestionRepository questions, QuestionBankRepository banks, BankGate gate, VideoReflexProperties reflex,
+                             BankCourses courseOf) {
+        this.courseOf = courseOf;
         this.reflex = reflex;
         this.questions = questions;
         this.banks = banks;
@@ -35,13 +38,13 @@ class SpeakingQuestionProvider implements SpeakingQuestionSource {
 
     @Override
     @Transactional(readOnly = true)
-    public SpeakingQuestion find(long questionId, long userId, boolean inAssignment, boolean inAttempt) {
+    public SpeakingQuestion find(long questionId, long userId, boolean inAssignment, Long attemptId) {
         var q = questions.findById(questionId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "question_not_found", "Không tìm thấy câu hỏi"));
         if (!q.getType().isSpeakingLike()) {
             throw ApiException.validation("questionId", "Không phải câu hỏi nói");
         }
-        gate.requireFor(q.getBankId(), userId, inAssignment, inAttempt);
+        gate.requireFor(q.getBankId(), userId, inAssignment, attemptId != null);
         JsonNode p = q.getPayload();
         boolean video = q.getType().isVideoReflex();
         int part = q.getType() == QuestionType.SPEAKING ? p.path("part").asInt() : 1; // LISTEN_RECORD, Video phản xạ không có part: chấm như câu ngắn part 1
@@ -51,15 +54,17 @@ class SpeakingQuestionProvider implements SpeakingQuestionSource {
         List<String> cue = new ArrayList<>();
         p.path("cueCard").forEach(c -> cue.add(c.asText()));
         return new SpeakingQuestion(q.getId(), part, p.path("prompt").asText(), cue, max,
-                banks.findCourseTitle(q.getBankId()).orElse(""), banks.findCourseId(q.getBankId()).orElse(null),
+                banks.findCourseTitle(q.getBankId()).orElse(""), courseOf.of(q.getBankId(), attemptId),
                 video ? reflex.maxRecordings() : 0, q.getType() == QuestionType.VIDEO_SHORT, video ? q.getType().name() : null);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public SpeakingQuestion findForNewSession(long questionId, long userId, boolean inAssignment, boolean inAttempt) {
-        var q = find(questionId, userId, inAssignment, inAttempt);
-        WritingQuestionProvider.requireNotArchived(questions.findById(questionId).orElseThrow());
+    public SpeakingQuestion findForNewSession(long questionId, long userId, boolean inAssignment, Long attemptId) {
+        var q = find(questionId, userId, inAssignment, attemptId);
+        var row = questions.findById(questionId).orElseThrow();
+        WritingQuestionProvider.requireNotArchived(row);
+        courseOf.requireAttemptIfPracticeSet(row.getBankId(), attemptId);
         return q;
     }
 }

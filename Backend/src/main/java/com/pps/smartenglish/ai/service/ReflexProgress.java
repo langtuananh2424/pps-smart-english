@@ -56,7 +56,7 @@ public class ReflexProgress {
     @Transactional(readOnly = true)
     public View view(long userId, long attemptId, long questionId) {
         attempts.requireOwned(userId, attemptId);
-        SpeakingQuestion q = questions.find(questionId, userId, false, true);
+        SpeakingQuestion q = questions.find(questionId, userId, false, attemptId);
         if (q.maxRecordings() == 0) {
             throw ApiException.validation("questionId", "Không phải câu Video phản xạ");
         }

@@ -42,11 +42,13 @@ public class AttemptService {
     private final ExamBands bands;
     private final AttemptModes modes;
     private final QuestionBankRepository banks;
+    private final PracticeSetStartCheck practiceStart;
 
     AttemptService(BankGate gate, StudentAttemptRepository attempts, StudentAnswerRepository answers,
                    AnswerGradingRepository gradings, AiJobService aiJobs, QuestionLoader loader, ResultAssembler assembler,
                    ExamService exam, LearningStatsService stats, Clock clock, ForcedAttempts forced, ExamBands bands,
-                   AttemptModes modes, QuestionBankRepository banks) {
+                   AttemptModes modes, QuestionBankRepository banks, PracticeSetStartCheck practiceStart) {
+        this.practiceStart = practiceStart;
         this.modes = modes;
         this.banks = banks;
         this.bands = bands;
@@ -63,16 +65,22 @@ public class AttemptService {
         this.clock = clock;
     }
 
-    @Transactional
     public AttemptStarted start(Long bankId, long userId) {
+        return start(bankId, userId, null);
+    }
+
+    /** courseId: khóa học viên chọn cho đề luyện tập (D-187; vắng thì tự chọn, xem PracticeSetStartCheck), bỏ qua với bộ khác. */
+    @Transactional
+    public AttemptStarted start(Long bankId, long userId, Long courseId) {
         exam.guardStart(userId, bankId); // trước gate để người chưa mua nhận exam_requires_enrollment thay vì bank_locked
         var bank = gate.require(bankId, userId);
+        Long attemptCourse = bank.practiceSet() ? Long.valueOf(practiceStart.resolve(userId, bank, courseId)) : null;
         if (modes.examAssigned(userId, bankId)) { // D-162
             throw new ApiException(HttpStatus.CONFLICT, "bank_assigned_as_exam", "Bộ này đang được giao làm bài thi, hãy làm bài được giao trước");
         }
         requireNoOpenAttempt(userId, bankId);
         var mode = modes.resolve(banks.findById(bankId).orElseThrow(), null); // gate vừa tìm thấy bộ; tự học theo chế độ của bộ
-        var a = attempts.save(forced.applySelfStudy(new StudentAttempt(userId, bankId, Instant.now(clock), bank.timeLimitSec()).withMode(mode)));
+        var a = attempts.save(forced.applySelfStudy(new StudentAttempt(userId, bankId, Instant.now(clock), bank.timeLimitSec()).withMode(mode).withCourse(attemptCourse)));
         return new AttemptStarted(a.getId(), a.getBankId(), a.getStartedAt(), a.getTimeLimitSec(), a.getMode());
     }
 
