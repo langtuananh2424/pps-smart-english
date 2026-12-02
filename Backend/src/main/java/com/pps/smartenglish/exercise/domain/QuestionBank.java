@@ -22,6 +22,8 @@ public class QuestionBank extends Auditable {
     public static final String PLACEMENT = "PLACEMENT";
     /** D-152: bộ neo của các lượt Luyện thêm (không topic, không hiển thị). */
     public static final String EXTRA = "EXTRA";
+    /** D-187: đề luyện tập gắn khóa/topic qua bảng practice_set_*, không topic cha. */
+    public static final String PRACTICE_SET = "PRACTICE_SET";
     /** D-135: FREE nghe và tua tự do; EXAM tự phát, không thao tác; LOCKED = Nghe ép (FR-EX-10). */
     public static final String FREE = "FREE";
     public static final String LOCKED = "LOCKED";
@@ -66,6 +68,14 @@ public class QuestionBank extends Auditable {
     @Column(name = "pass_pct")
     private int passPct = DEFAULT_PASS_PCT;
 
+    /** Chỉ dùng cho PRACTICE_SET. */
+    private String description;
+    private String skill;
+    private String level;
+
+    @Column(name = "thumbnail_asset_id")
+    private Long thumbnailAssetId;
+
     protected QuestionBank() {}
 
     /** Đề kiểm tra đầu vào: không topic, chế độ EXAM, có giới hạn thời gian. */
@@ -74,6 +84,12 @@ public class QuestionBank extends Auditable {
         bank.purpose = PLACEMENT;
         bank.mode = EXAM;
         bank.timeLimitSec = timeLimitSec;
+        return bank;
+    }
+
+    public static QuestionBank practiceSet(String title) {
+        var bank = new QuestionBank(null, null, title, false);
+        bank.purpose = PRACTICE_SET;
         return bank;
     }
 
@@ -98,6 +114,15 @@ public class QuestionBank extends Auditable {
     public int getPassPct() { return passPct; }
     public boolean isPlacement() { return PLACEMENT.equals(purpose); }
     public boolean isExtra() { return EXTRA.equals(purpose); }
+    public boolean isPracticeSet() { return PRACTICE_SET.equals(purpose); }
+    public String getDescription() { return description; }
+    public String getSkill() { return skill; }
+    public String getLevel() { return level; }
+    public Long getThumbnailAssetId() { return thumbnailAssetId; }
+    public void setDescription(String description) { this.description = description; }
+    public void setSkill(String skill) { this.skill = skill; }
+    public void setLevel(String level) { this.level = level; }
+    public void setThumbnailAssetId(Long thumbnailAssetId) { this.thumbnailAssetId = thumbnailAssetId; }
 
     public void setLessonId(Long lessonId) { this.lessonId = lessonId; }
     public void setTitle(String title) { this.title = title; }

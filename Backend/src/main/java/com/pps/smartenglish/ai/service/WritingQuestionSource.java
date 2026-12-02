@@ -16,17 +16,17 @@ public interface WritingQuestionSource {
 
     /** inAssignment: người gọi đã kiểm là người nhận bài giao đúng câu này, nên bỏ khóa unit tuần tự cho riêng câu đó (FR-ASG-01). */
     default WritingQuestion find(long questionId, long userId, boolean inAssignment) {
-        return find(questionId, userId, inAssignment, false);
+        return find(questionId, userId, inAssignment, null);
     }
 
     /**
-     * inAttempt: phiên nằm trong lượt làm bài đã được kiểm (AttemptLinks), nên câu của bộ thi khóa cũng làm được (D-82, D-145).
-     * Không có lượt thì bộ thi vẫn bị chặn.
+     * attemptId (khác null = inAttempt): phiên nằm trong lượt làm bài đã được kiểm (AttemptLinks), nên câu của bộ thi khóa cũng làm được (D-82, D-145).
+     * Không có lượt thì bộ thi vẫn bị chặn; lượt cũng cho biết khóa trừ lượt AI của câu thuộc đề luyện tập (D-187). Mở phiên mới cho câu đề luyện tập mà không có lượt thì 409 practice_set_attempt_required.
      */
-    WritingQuestion find(long questionId, long userId, boolean inAssignment, boolean inAttempt);
+    WritingQuestion find(long questionId, long userId, boolean inAssignment, Long attemptId);
 
     /** Mở phiên MỚI: như find nhưng câu đã lưu trữ (D-138) bị 400 question_archived; phiên cũ vẫn dùng find để xem lại. */
-    WritingQuestion findForNewSession(long questionId, long userId, boolean inAssignment, boolean inAttempt);
+    WritingQuestion findForNewSession(long questionId, long userId, boolean inAssignment, Long attemptId);
 
     /** D-141: như find nhưng không kiểm quyền vào bộ câu hỏi; chỉ dùng khi người gọi đã kiểm quyền đọc bài nộp (giáo viên của lớp). */
     WritingQuestion findForStaff(long questionId);

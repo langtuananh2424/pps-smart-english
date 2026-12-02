@@ -15,14 +15,14 @@ public interface SpeakingQuestionSource {
 
     /** inAssignment: người gọi đã kiểm là người nhận bài giao đúng câu này, nên bỏ khóa unit tuần tự cho riêng câu đó (FR-ASG-01). */
     default SpeakingQuestion find(long questionId, long userId, boolean inAssignment) {
-        return find(questionId, userId, inAssignment, false);
+        return find(questionId, userId, inAssignment, null);
     }
 
-    /** inAttempt: bản nộp nằm trong lượt làm bài đã được kiểm (AttemptLinks), nên câu của bộ thi khóa cũng nói được (D-82, D-145). */
-    SpeakingQuestion find(long questionId, long userId, boolean inAssignment, boolean inAttempt);
+    /** attemptId (khác null = inAttempt; cũng cho biết khóa trừ lượt của câu đề luyện tập, D-187): bản nộp nằm trong lượt làm bài đã được kiểm (AttemptLinks), nên câu của bộ thi khóa cũng nói được (D-82, D-145). */
+    SpeakingQuestion find(long questionId, long userId, boolean inAssignment, Long attemptId);
 
-    /** Mở phiên MỚI: như find nhưng câu đã lưu trữ (D-138) bị 400 question_archived. */
-    SpeakingQuestion findForNewSession(long questionId, long userId, boolean inAssignment, boolean inAttempt);
+    /** Mở phiên MỚI: như find nhưng câu đã lưu trữ (D-138) bị 400 question_archived; câu đề luyện tập không có lượt bị 409 practice_set_attempt_required. */
+    SpeakingQuestion findForNewSession(long questionId, long userId, boolean inAssignment, Long attemptId);
 
     /**
      * maxSeconds đã áp mặc định theo part (D-43). cueCard rỗng nếu không phải part 2. Video phản xạ (D-158): maxRecordings > 0 là

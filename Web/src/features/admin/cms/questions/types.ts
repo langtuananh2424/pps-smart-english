@@ -91,7 +91,7 @@ export interface BankView {
   questionCount: number
   timeLimitSec: number | null
   mode: 'PRACTICE' | 'EXAM'
-  purpose: 'COURSE' | 'PLACEMENT'
+  purpose: 'COURSE' | 'PLACEMENT' | 'PRACTICE_SET'
   playbackMode: 'FREE' | 'EXAM' | 'LOCKED'
   playLimit: number | null
   // Ngưỡng đạt % của bộ bài (D-145); backend có thể chưa trả.

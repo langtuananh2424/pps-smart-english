@@ -44,6 +44,12 @@ public interface QuestionBankRepository extends JpaRepository<QuestionBank, Long
             """)
     Optional<BankInfo> findInfo(@Param("id") Long id);
 
+    /** D-187: đề luyện tập đã xuất bản, dựng BankInfo không có topic/level (quyền xét riêng theo các khóa gắn). */
+    default Optional<BankInfo> findPracticeSetInfo(Long id) {
+        return findById(id).filter(b -> b.isPracticeSet() && QuestionBank.PUBLISHED.equals(b.getStatus()))
+                .map(b -> new BankInfo(b.getId(), b.getTitle(), b.getLessonId(), b.isTrial(), false, null, b.getTimeLimitSec(), b.getMode(), null));
+    }
+
     /** D-58: kỹ năng của topic chứa bộ; rỗng khi topic không gắn kỹ năng. */
     @Query("select t.skill from QuestionBank b, Topic t where b.id = :id and t.id = b.topicId")
     Optional<com.pps.smartenglish.catalog.domain.TopicSkill> findSkill(@Param("id") Long id);

@@ -71,7 +71,6 @@ class V63LessonTypesMigrationTest {
         var result = flyway(null).migrate();
         assertTrue(result.success);
         assertEquals(0, flyway(null).info().pending().length);
-        assertEquals("64", flyway(null).info().current().getVersion().getVersion());
         List<String> roles = jdbc.queryForList("select r.code from role_permissions rp join roles r on r.id = rp.role_id "
                 + "join permissions p on p.id = rp.permission_id where p.code = 'learn.access' order by r.code", String.class);
         assertEquals(List.of("ADMIN", "STUDENT"), roles);

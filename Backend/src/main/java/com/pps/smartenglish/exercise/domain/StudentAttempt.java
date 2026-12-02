@@ -79,6 +79,10 @@ public class StudentAttempt {
     @Column(nullable = false, updatable = false)
     private boolean extra;
 
+    /** D-187: khóa học viên chọn khi làm đề luyện tập; null với bộ thường (khóa suy từ topic). */
+    @Column(name = "course_id", updatable = false)
+    private Long courseId;
+
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "draft_answers")
     private JsonNode draftAnswers;
@@ -120,6 +124,12 @@ public class StudentAttempt {
         return this;
     }
 
+    public StudentAttempt withCourse(Long courseId) {
+        this.courseId = courseId;
+        return this;
+    }
+
+    public Long getCourseId() { return courseId; }
     public boolean isExtra() { return extra; }
     public boolean isCountOnly() { return COUNT_ONLY.equals(resultMode); }
     public Long getRuleId() { return ruleId; }

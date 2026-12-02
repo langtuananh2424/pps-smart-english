@@ -61,7 +61,7 @@ public class WritingHistoryService {
 
     private SessionView toView(WritingSession s, boolean owner) {
         // D-147: chủ phiên xem lại (chỉ đọc) được kể cả bộ EXAM sau khi nộp; ghi thì WritingService khóa 409. Kết quả theo AttemptResultGate
-        return toView(s, questions.find(s.getQuestionId(), s.getUserId(), s.getAssignmentId() != null, s.getAttemptId() != null), owner);
+        return toView(s, questions.find(s.getQuestionId(), s.getUserId(), s.getAssignmentId() != null, s.getAttemptId()), owner);
     }
 
     private SessionView toView(WritingSession s, WritingQuestionSource.WritingQuestion q, boolean owner) {

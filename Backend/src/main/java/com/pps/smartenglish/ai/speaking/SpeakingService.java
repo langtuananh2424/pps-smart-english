@@ -94,7 +94,7 @@ public class SpeakingService {
         if (assignmentId != null) {
             assigned.requireRecipient(userId, assignmentId, questionId); // trước find: người không được giao nhận 404, không lộ lý do khóa
         }
-        var q = questions.findForNewSession(questionId, userId, assignmentId != null, attemptId != null);
+        var q = questions.findForNewSession(questionId, userId, assignmentId != null, attemptId);
         if (attemptId == null && assignmentId == null) {
             attemptLinks.requireNotInOpenAttempt(userId, questionId); // D-147: không luyện riêng câu đang nằm trong lượt mở
         }
@@ -140,7 +140,7 @@ public class SpeakingService {
         if (!Instant.now(clock).isBefore(s.getUploadExpiresAt())) {
             throw expired();
         }
-        var q = questions.find(s.getQuestionId(), userId, s.getAssignmentId() != null, s.getAttemptId() != null);
+        var q = questions.find(s.getQuestionId(), userId, s.getAssignmentId() != null, s.getAttemptId());
         if (s.getAssignmentId() != null) {
             assigned.requireRecipient(userId, s.getAssignmentId(), q.id());
             requireNotSubmitted(s.getAssignmentId(), userId, s.getId());
@@ -161,7 +161,7 @@ public class SpeakingService {
         if (assignmentId != null) {
             assigned.requireViewer(userId, assignmentId, questionId); // D-153: bài đã hủy vẫn xem được đề
         }
-        var q = questions.findForNewSession(questionId, userId, assignmentId != null, attemptId != null);
+        var q = questions.findForNewSession(questionId, userId, assignmentId != null, attemptId);
         if (attemptId == null && assignmentId == null) {
             attemptLinks.requireNotInOpenAttempt(userId, questionId); // D-147: đề của câu đang nằm trong lượt mở chỉ xem trong lượt
         }

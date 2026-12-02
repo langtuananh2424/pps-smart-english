@@ -10,6 +10,7 @@ import com.pps.smartenglish.exercise.dto.CmsQuestionDtos.CreatePlacementBank;
 import com.pps.smartenglish.exercise.dto.CmsQuestionDtos.GrammarElementView;
 import com.pps.smartenglish.exercise.dto.CmsQuestionDtos.PatchBank;
 import com.pps.smartenglish.exercise.repository.GrammarElementRepository;
+import com.pps.smartenglish.exercise.repository.PracticeSetRepository;
 import com.pps.smartenglish.exercise.repository.QuestionBankRepository;
 import com.pps.smartenglish.exercise.repository.QuestionRepository;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
@@ -38,10 +39,12 @@ public class CmsBankService {
     private final AuditRecorder audit;
     private final ListeningProperties listening;
     private final CmsExamBandService bands;
+    private final PracticeSetRepository practiceSets;
 
     CmsBankService(QuestionBankRepository banks, QuestionRepository questions, GrammarElementRepository grammar,
                    CatalogReferences catalog, QuestionDetails details, CmsWrites writes, AuditRecorder audit, CmsGroupService groups,
-                   ListeningProperties listening, CmsExamBandService bands) {
+                   ListeningProperties listening, CmsExamBandService bands, PracticeSetRepository practiceSets) {
+        this.practiceSets = practiceSets;
         this.bands = bands;
         this.listening = listening;
         this.groups = groups;
@@ -110,6 +113,9 @@ public class CmsBankService {
         }
         if (bank.isPlacement() && (req.lessonId() != null || Boolean.TRUE.equals(req.clearLesson()) || req.mode() != null)) {
             throw ApiException.validation("mode", "Đề kiểm tra đầu vào không gắn bài học và luôn ở chế độ EXAM");
+        }
+        if (bank.isPracticeSet() && req.lessonId() != null) {
+            throw ApiException.validation("lessonId", "Đề luyện tập không gắn bài học");
         }
         if (Boolean.TRUE.equals(req.clearLesson()) && req.lessonId() != null) {
             throw ApiException.validation("lessonId", "Không gửi cùng lúc lessonId và clearLesson");
@@ -184,6 +190,9 @@ public class CmsBankService {
         }
         if (published && count == 0) {
             throw ApiException.validation("questions", "Cần ít nhất 1 câu hỏi trước khi xuất bản");
+        }
+        if (published && bank.isPracticeSet() && practiceSets.courseIds(id).isEmpty()) {
+            throw ApiException.validation("courseIds", "Đề luyện tập cần gắn ít nhất một khóa học trước khi xuất bản");
         }
         if (published) {
             bands.requireSkillsIfBanded(bank);

@@ -160,7 +160,7 @@ public class SubmissionService {
         BigDecimal sessionScore = addSessionAnswers(attemptId, aiQuestions, given, times, rows);
         // 429/503 ném từ đây làm rollback cả lần nộp; chỉ hết lượt là không làm hỏng lần nộp
         List<Long> pending = new ArrayList<>();
-        var quotaProducts = enqueueRewrite(userId, attemptId, banks.findCourseId(attempt.getBankId()).orElse(null), needsAi, given, pending,
+        var quotaProducts = enqueueRewrite(userId, attemptId, banks.findCourseId(attempt.getBankId()).orElse(attempt.getCourseId()), needsAi, given, pending,
                 attempt.getAssignmentId() != null);
         if (quotaProducts != null) {
             zeroUnchecked(rows, needsAi.keySet()); // D-147: hết lượt thì câu viết lại tính 0 ngay, không treo chờ

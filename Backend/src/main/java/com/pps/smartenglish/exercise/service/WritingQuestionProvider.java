@@ -19,8 +19,11 @@ class WritingQuestionProvider implements WritingQuestionSource {
     private final QuestionBankRepository banks;
     private final BankGate gate;
     private final VideoReflexProperties reflex;
+    private final BankCourses courseOf;
 
-    WritingQuestionProvider(QuestionRepository questions, QuestionBankRepository banks, BankGate gate, VideoReflexProperties reflex) {
+    WritingQuestionProvider(QuestionRepository questions, QuestionBankRepository banks, BankGate gate, VideoReflexProperties reflex,
+                            BankCourses courseOf) {
+        this.courseOf = courseOf;
         this.reflex = reflex;
         this.questions = questions;
         this.banks = banks;
@@ -29,19 +32,21 @@ class WritingQuestionProvider implements WritingQuestionSource {
 
     @Override
     @Transactional(readOnly = true)
-    public WritingQuestion find(long questionId, long userId, boolean inAssignment, boolean inAttempt) {
+    public WritingQuestion find(long questionId, long userId, boolean inAssignment, Long attemptId) {
         var q = questions.findById(questionId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "question_not_found", "Không tìm thấy câu hỏi"));
         requireWritingLike(q);
-        gate.requireFor(q.getBankId(), userId, inAssignment, inAttempt);
-        return toQuestion(q);
+        gate.requireFor(q.getBankId(), userId, inAssignment, attemptId != null);
+        return toQuestion(q, attemptId);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public WritingQuestion findForNewSession(long questionId, long userId, boolean inAssignment, boolean inAttempt) {
-        var q = find(questionId, userId, inAssignment, inAttempt);
-        requireNotArchived(questions.findById(questionId).orElseThrow());
+    public WritingQuestion findForNewSession(long questionId, long userId, boolean inAssignment, Long attemptId) {
+        var q = find(questionId, userId, inAssignment, attemptId);
+        var row = questions.findById(questionId).orElseThrow();
+        requireNotArchived(row);
+        courseOf.requireAttemptIfPracticeSet(row.getBankId(), attemptId);
         return q;
     }
 
@@ -58,7 +63,7 @@ class WritingQuestionProvider implements WritingQuestionSource {
         var q = questions.findById(questionId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "question_not_found", "Không tìm thấy câu hỏi"));
         requireWritingLike(q);
-        return toQuestion(q);
+        return toQuestion(q, null);
     }
 
     /** WRITING, hoặc VIDEO_SHORT (bước Viết trước bước Nói, D-158). */
@@ -68,7 +73,7 @@ class WritingQuestionProvider implements WritingQuestionSource {
         }
     }
 
-    private WritingQuestion toQuestion(com.pps.smartenglish.exercise.domain.Question q) {
+    private WritingQuestion toQuestion(com.pps.smartenglish.exercise.domain.Question q, Long attemptId) {
         var payload = q.getPayload();
         boolean video = q.getType() == QuestionType.VIDEO_SHORT;
         String taskField = video ? "prompt" : "task"; // câu video: đề viết chính là câu hỏi ở mốc
@@ -78,7 +83,7 @@ class WritingQuestionProvider implements WritingQuestionSource {
                 ? payload.path("requiredWords").asInt() : null;
         var aiTask = payload != null && "TASK1".equals(payload.path("ieltsTask").asText()) ? AiTask.WRITING_TASK1 : AiTask.WRITING_TASK2;
         return new WritingQuestion(q.getId(), q.getPrompt(), task, required,
-                banks.findCourseTitle(q.getBankId()).orElse(""), payload, banks.findCourseId(q.getBankId()).orElse(null), aiTask,
+                banks.findCourseTitle(q.getBankId()).orElse(""), payload, courseOf.of(q.getBankId(), attemptId), aiTask,
                 video ? reflex.maxWriteSubmits() : 0);
     }
 }

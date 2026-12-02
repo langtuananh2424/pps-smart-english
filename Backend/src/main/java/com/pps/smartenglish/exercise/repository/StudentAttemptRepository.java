@@ -15,6 +15,9 @@ import org.springframework.data.repository.query.Param;
 
 public interface StudentAttemptRepository extends JpaRepository<StudentAttempt, Long> {
 
+    /** D-187: lượt mới nhất có khóa (đề luyện tập) của người này trên bộ; dùng để trừ lượt AI đúng khóa. */
+    Optional<StudentAttempt> findFirstByUserIdAndBankIdAndCourseIdIsNotNullOrderByIdDesc(Long userId, Long bankId);
+
     /** Khóa dòng lượt đến hết transaction: nộp bài và nhận điểm AI muộn tuần tự với nhau (D-145). */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from StudentAttempt a where a.id = :id")
