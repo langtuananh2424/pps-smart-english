@@ -160,11 +160,11 @@ Thêm nguyên tắc mới = thêm dòng `principles` + nội dung, không đổi
 
 | Bảng | Cột chính | Ghi chú |
 |---|---|---|
-| `question_banks` | `topic_id`, `lesson_id` null, `principle_id`, `title`, `is_trial` | `lesson_id` để nút "Làm bài tập" sau bài giảng |
+| `question_banks` | `topic_id`, `lesson_id` null, `principle_id`, `title`, `is_trial`, `purpose` (COURSE/PLACEMENT/EXTRA/PRACTICE_SET); đề luyện tập thêm `description`, `skill`, `level`, `thumbnail_asset_id` | `lesson_id` để nút "Làm bài tập" sau bài giảng. Đề luyện tập (D-188) không có `topic_id`; gắn khóa qua `practice_set_courses(bank_id, course_id)`, chủ đề liên quan qua `practice_set_topics(bank_id, topic_id)` |
 | `questions` | `bank_id`, `type`, `prompt`, `payload jsonb`, `answer_key jsonb`, `explanation`, `sort_order` | Một bảng cho mọi dạng; `payload` theo `type` |
 | `question_choices` | `question_id`, `label`, `content`, `is_correct`, `explanation` | Dùng cho trắc nghiệm |
 | **`question_grammar_tags`** | `question_id`, `grammar_element_id` | Gắn thẻ yếu tố ngữ pháp (FR-ADM-02) |
-| `student_exercise_attempts` | `user_id`, `bank_id`, `started_at`, `submitted_at`, `score`, `max_score` | |
+| `student_exercise_attempts` | `user_id`, `bank_id`, `course_id` null, `started_at`, `submitted_at`, `score`, `max_score` | `course_id`: khóa của lượt đề luyện tập, dùng để trừ lượt chấm (D-188) |
 | `student_answers` | `attempt_id`, `question_id`, `answer jsonb`, `is_correct` null | |
 | `student_answer_grading` | `answer_id`, `grader` (RULE/AI), `score`, `result jsonb` | Kết quả AI: `markedAnswer`, `correctedAnswer`, `gateNote`… (FR-AI-02) |
 
