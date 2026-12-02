@@ -46,7 +46,7 @@ Kiểm layout khi lưu nhóm và khi lưu câu: mọi `slot` của câu phải c
 
 - `LISTEN_RECORD` (10.23): như Nói, nhóm có audio, học viên chỉ tải tệp.
 
-## Video từ nối (10.32, 11.32; D-159)
+## Video từ kết nối (10.32, 11.32; D-159, D-185)
 
 - Kiểu `VIDEO_CONNECTIVE`: câu quiz trong nhóm có video (D-156). Payload `{multiple?: bool, explanation?}` (giải thích tiếng Việt hiện sau khi chốt), lựa chọn ở `question_choices` như trắc nghiệm (đúng ở `is_correct`); chấm cả câu (chọn đủ và đúng mọi đáp án).
 - **Một lượt làm bài = một lượt xem.** "Làm lại từ đầu" = bắt đầu lượt mới; lịch sử lượt cũ giữ như mọi bộ.
