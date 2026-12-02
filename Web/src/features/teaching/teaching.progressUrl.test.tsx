@@ -6,7 +6,7 @@ import { board, cls, detail } from './fixtures'
 
 // Tester: biên của bộ lọc tụt lại đọc từ URL (?loc=tut-lai) ở trang tiến độ lớp.
 const base = {
-  '/api/auth/refresh': () => json(200, auth),
+  '/api/auth/refresh': () => json(200, auth), '/api/me/permissions': () => json(200, { permissions: ['class.teach'], roles: ['TEACHER'] }),
   '/api/teaching/classes': () => json(200, [cls]),
   '/api/classes/3': () => json(200, detail),
   '/api/classes/3/progress': () => json(200, board),

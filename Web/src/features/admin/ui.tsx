@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { FieldError, UseFormRegisterReturn } from 'react-hook-form'
+import { Link, useLocation } from 'react-router'
 import { z } from 'zod'
 import cam from '../../assets/cam-chao.png'
 import { NETWORK_ERROR } from '../../auth/formErrors'
@@ -14,9 +15,22 @@ export const labelCls = 'text-sm font-extrabold text-ink'
 export const reasonSchema = z.object({ reason: z.string().trim().min(1, 'Vui lòng nhập lý do thay đổi').max(500, 'Lý do tối đa 500 ký tự') })
 
 export function PageHead({ title, sub, kicker = 'Quản trị' }: { title: string; sub?: string; kicker?: string }) {
+  const { pathname } = useLocation()
+  const cmsSub = kicker === 'Quản trị' && pathname.startsWith('/quan-tri/cms/')
   return (
     <header className="flex flex-col gap-1.5">
-      <p className="text-sm font-semibold text-brand-strong">{kicker}</p>
+      <p className="text-sm font-semibold text-brand-strong">
+        {cmsSub ? (
+          <>
+            <Link to="/quan-tri/cms" className="hover:underline">
+              CMS
+            </Link>
+            <span className="text-ink-secondary"> / {title}</span>
+          </>
+        ) : (
+          kicker
+        )}
+      </p>
       <h1 className="text-2xl font-black leading-[30px] text-ink lg:text-3xl lg:leading-[38px]">{title}</h1>
       {sub && <p className="font-semibold text-ink-secondary">{sub}</p>}
     </header>

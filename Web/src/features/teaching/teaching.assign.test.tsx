@@ -6,7 +6,7 @@ import { asg, board, detail, tree } from './fixtures'
 
 const err = (status: number, code: string, message: string, details?: unknown) => json(status, { error: { code, message, details } })
 const base = {
-  '/api/auth/refresh': () => json(200, auth),
+  '/api/auth/refresh': () => json(200, auth), '/api/me/permissions': () => json(200, { permissions: ['class.teach'], roles: ['TEACHER'] }),
   '/api/classes/3': () => json(200, detail),
   '/api/classes/3/assignable': () => json(200, tree),
   '/api/classes/3/progress': () => json(200, board),

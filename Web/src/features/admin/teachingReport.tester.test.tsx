@@ -77,11 +77,11 @@ test('mất mạng khi xuất: báo lỗi kết nối, nút mở lại', async (
   expect(screen.getByRole('button', { name: 'Xuất file' })).toBeEnabled()
 })
 
-test('báo cáo lỗi 500: hiện thử lại, không hiện nút xuất; danh sách lớp lỗi vẫn lọc được Tất cả lớp', async () => {
+test('báo cáo lỗi 500: hiện thử lại, nút xuất bị khóa; danh sách lớp lỗi vẫn lọc được Tất cả lớp', async () => {
   stub(() => new Response('csv'), { report: () => json(500, { error: { code: 'internal_error', message: 'Đã có lỗi' } }), classes: () => json(500, {}) })
   renderAt('/quan-tri/buoi-day')
   expect(await screen.findByRole('button', { name: /Thử lại/ })).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Xuất file' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Xuất file' })).toBeDisabled()
   expect(within(screen.getByLabelText('Lớp')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Tất cả lớp'])
 })
 

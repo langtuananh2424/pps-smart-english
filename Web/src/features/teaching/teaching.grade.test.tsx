@@ -8,7 +8,7 @@ const err = (status: number, code: string, message: string) => json(status, { er
 const grade = { id: 1, attemptId: 91, score: 80, comment: 'Tốt', gradedBy: 7, gradedAt: '2026-11-22T03:00:00Z' }
 const writing = { assignmentId: 5, userId: 21, questionType: 'WRITING', submittedAt: '2026-11-21T03:00:00Z', writing: { sessionId: 1, status: 'SUBMITTED', question: { id: 77, prompt: 'Viết thư' }, turns: [], finalText: 'Dear sir, hello', grade: { scorePercent: 70, feedback: 'Cần mạch lạc hơn' }, createdAt: '' } }
 const base = {
-  '/api/auth/refresh': () => json(200, auth),
+  '/api/auth/refresh': () => json(200, auth), '/api/me/permissions': () => json(200, { permissions: ['class.teach'], roles: ['TEACHER'] }),
   '/api/classes/3': () => json(200, detail),
   '/api/classes/3/assignments': () => json(200, [asg({ id: 5, bankId: null, bankTitle: null, questionId: 77, questionType: 'WRITING', mode: null })]),
   '/api/classes/3/assignments/5/progress': () => json(200, [row()]),

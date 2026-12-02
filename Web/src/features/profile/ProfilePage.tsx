@@ -43,10 +43,7 @@ export function ProfilePage() {
         setSaved(false)
         setEditing(true)
       }}
-      onLogout={async () => {
-        await logout()
-        navigate('/dang-nhap', { replace: true })
-      }}
+      onLogout={() => logout()}
     />
   )
 }

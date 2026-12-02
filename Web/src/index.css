@@ -336,18 +336,18 @@
   }
 
   /* 3 kiểu nút (tactile-3d | soft-glow | pill-glass) & 4 hiệu ứng (sheen | lift | bounce | none) */
-  :root[data-pps-btn-style='soft-glow'] button[class*='shadow-edge-']:not(:disabled):not(.shadow-edge-card),
-  :root[data-pps-btn-style='soft-glow'] a[class*='shadow-edge-']:not(.shadow-edge-card) {
+  :root[data-pps-btn-style='soft-glow'] button[class*='shadow-edge-']:not(:disabled):not([class*='shadow-edge-card']),
+  :root[data-pps-btn-style='soft-glow'] a[class*='shadow-edge-']:not([class*='shadow-edge-card']) {
     box-shadow: 0 4px 14px -4px rgba(31, 36, 51, 0.16), 0 1px 2px rgba(31, 36, 51, 0.08);
     border-width: 1px;
   }
-  :root[data-pps-btn-style='soft-glow'] button[class*='shadow-edge-']:not(:disabled):not(.shadow-edge-card):hover,
-  :root[data-pps-btn-style='soft-glow'] a[class*='shadow-edge-']:not(.shadow-edge-card):hover {
+  :root[data-pps-btn-style='soft-glow'] button[class*='shadow-edge-']:not(:disabled):not([class*='shadow-edge-card']):hover,
+  :root[data-pps-btn-style='soft-glow'] a[class*='shadow-edge-']:not([class*='shadow-edge-card']):hover {
     box-shadow: 0 12px 26px -6px rgba(31, 36, 51, 0.26), 0 0 0 2px rgba(255, 255, 255, 0.35);
   }
 
-  :root[data-pps-btn-style='pill-glass'] button[class*='shadow-edge-']:not(:disabled):not(.shadow-edge-card),
-  :root[data-pps-btn-style='pill-glass'] a[class*='shadow-edge-']:not(.shadow-edge-card) {
+  :root[data-pps-btn-style='pill-glass'] button[class*='shadow-edge-']:not(:disabled):not([class*='shadow-edge-card']),
+  :root[data-pps-btn-style='pill-glass'] a[class*='shadow-edge-']:not([class*='shadow-edge-card']) {
     border-radius: 9999px;
     backdrop-filter: blur(8px);
     box-shadow: 0 6px 18px -6px rgba(31, 36, 51, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.45);

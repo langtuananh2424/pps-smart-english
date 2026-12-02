@@ -74,7 +74,13 @@ export function TeachingReportPage() {
 
   return (
     <>
-      <PageHead title="Báo cáo số buổi dạy" sub="Chỉ tính các buổi đã điểm danh. Hệ thống không tính lương." />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <PageHead title="Báo cáo số buổi dạy" sub="Chỉ tính các buổi đã điểm danh. Hệ thống không tính lương." />
+        <button type="button" onClick={exportFile} disabled={busy || !valid || q.isPending || q.isError} className={btnPrimary}>
+          {busy ? 'Đang xuất…' : 'Xuất file'}
+        </button>
+      </div>
+      {failure && <p role="alert" className="font-bold text-danger-fg">{failure}</p>}
       <section aria-label="Bộ lọc" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="flex min-w-0 flex-col gap-2">
           <label htmlFor="rp-from" className={labelCls}>Từ ngày</label>
@@ -146,12 +152,6 @@ export function TeachingReportPage() {
             </section>
           )}
 
-          <div className="flex flex-col items-start gap-2">
-            <button type="button" onClick={exportFile} disabled={busy} className={btnPrimary}>
-              {busy ? 'Đang xuất…' : 'Xuất file'}
-            </button>
-            {failure && <p role="alert" className="font-bold text-danger-fg">{failure}</p>}
-          </div>
         </>
       )}
     </>
