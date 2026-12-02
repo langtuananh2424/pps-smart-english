@@ -12,7 +12,7 @@ import { bankWrites, useCmsWrite, useCourses } from '../questions/api'
 import { CMS, Crumb, pillOutline, pillPrimary, writeMessage } from '../ui'
 import { practiceSetWrites, useCourseTrees, usePracticeSet } from './api'
 import { CoverField, type Cover } from './CoverField'
-import { TopicPicker } from './TopicPicker'
+import { TagSelect, type TagOption } from './TagSelect'
 
 const schema = z.object({
   courseIds: z.array(z.number()).min(1, 'Chọn ít nhất một khóa học'),
@@ -64,8 +64,12 @@ function SetForm({ detail }: { detail?: PracticeSetDetail }) {
   const [saved, setSaved] = useState(false)
   const after = useRef<'draft' | 'questions'>('draft')
   const trees = useCourseTrees(courseIds)
-  const treeOf = new Map(courseIds.map((id, i) => [id, trees[i]?.data]))
-  const picked = courses.filter((c) => courseIds.includes(c.id))
+  const courseOpts: TagOption[] = courses.map((c) => ({ value: c.id, label: c.title }))
+  // Chủ đề theo Khóa › Cấp độ; chủ đề đã lưu mà cây chưa tải vẫn có tag nhờ detail.topics.
+  const topicOpts: TagOption[] = courseIds.flatMap((cid, i) =>
+    (trees[i]?.data?.levels ?? []).flatMap((l) => l.topics.map((t) => ({ value: t.topic.id, label: t.topic.title, group: `${courses.find((c) => c.id === cid)?.title ?? ''} › ${l.level.title}` }))),
+  )
+  detail?.topics.forEach((t) => { if (!topicOpts.some((o) => o.value === t.id)) topicOpts.push({ value: t.id, label: t.title }) })
   // Topic thuộc khóa nào: từ chi tiết đã lưu và cây đã tải.
   const owner = useMemo(() => {
     const m = new Map<number, number>(detail?.topics.map((t) => [t.id, t.courseId]) ?? [])
@@ -74,8 +78,7 @@ function SetForm({ detail }: { detail?: PracticeSetDetail }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [detail, courseIds, trees.map((t) => t.data).join()])
 
-  const toggleCourse = (id: number) => {
-    const next = courseIds.includes(id) ? courseIds.filter((x) => x !== id) : [...courseIds, id]
+  const setCourses = (next: number[]) => {
     const keep = topicIds.filter((t) => !owner.has(t) || next.includes(owner.get(t)!))
     form.setValue('courseIds', next, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })
     form.setValue('topicIds', keep, { shouldDirty: true })
@@ -117,32 +120,28 @@ function SetForm({ detail }: { detail?: PracticeSetDetail }) {
     <form onSubmit={save} noValidate className="flex flex-col gap-4">
       <Section title="Thông tin đề">
         <div className="flex flex-col gap-2">
-          <span className={label}>Khóa học</span>
-          <div role="group" aria-label="Khóa học" className="flex flex-col">
-            {courses.map((c) => (
-              <label key={c.id} className="flex min-h-10 items-center gap-2 font-semibold text-ink">
-                <input type="checkbox" checked={courseIds.includes(c.id)} onChange={() => toggleCourse(c.id)} />
-                {c.title}
-              </label>
-            ))}
-          </div>
-          <p className={hint}>Chỉ học viên đang có các khóa này mới thấy đề.</p>
+          <label htmlFor="ps-courses" className={label}>Khóa học</label>
+          <TagSelect id="ps-courses" options={courseOpts} value={courseIds} onChange={setCourses} placeholder="Chọn khóa học…" />
+          <p className={hint}>Chỉ học viên của các khóa này thấy đề.</p>
           {errors.courseIds && <p role="alert" className={errCls}>{errors.courseIds.message}</p>}
         </div>
-        <CoverField skill={(skill || 'GRAMMAR') as PracticeSkill} value={cover} onChange={(c) => { setCover(c); setSaved(false) }} />
-        <FieldText id="ps-title" label="Tên đề luyện tập" reg={form.register('title')} error={errors.title} placeholder="Ví dụ: Câu bị động – cơ bản" />
-        <div className="flex flex-col gap-2">
-          <label htmlFor="ps-desc" className={label}>Mô tả ngắn (tùy chọn)</label>
-          <textarea id="ps-desc" rows={3} className={`${inputCls} py-3`} {...form.register('description')} />
-          <p className={hint}>Hiện dưới tên đề ở trang học viên.</p>
-          {errors.description && <p role="alert" className={errCls}>{errors.description.message}</p>}
+        <div className="grid gap-4 md:grid-cols-[200px_1fr]">
+          <CoverField skill={(skill || 'GRAMMAR') as PracticeSkill} value={cover} onChange={(c) => { setCover(c); setSaved(false) }} />
+          <div className="flex flex-col gap-3">
+            <FieldText id="ps-title" label="Tên đề luyện tập" reg={form.register('title')} error={errors.title} placeholder="Ví dụ: Câu bị động – cơ bản" />
+            <div className="flex flex-col gap-2">
+              <label htmlFor="ps-desc" className={label}>Mô tả ngắn (tùy chọn)</label>
+              <textarea id="ps-desc" rows={2} className={`${inputCls} py-3`} {...form.register('description')} />
+              {errors.description && <p role="alert" className={errCls}>{errors.description.message}</p>}
+            </div>
+          </div>
         </div>
         <div className="flex flex-col gap-2">
           <span className={label}>Kỹ năng</span>
           <div role="radiogroup" aria-label="Kỹ năng" className="flex flex-wrap gap-2">
             {PRACTICE_SKILLS.map(([k, l]) => (
               <button key={k} type="button" role="radio" aria-checked={skill === k} onClick={() => form.setValue('skill', k, { shouldDirty: true, shouldValidate: true })}
-                className={`min-h-11 rounded-full border px-4 font-extrabold text-ink ${skill === k ? 'border-brand-strong bg-subtle' : 'border-line-input bg-input'}`}>
+                className={`min-h-9 rounded-full border px-3 text-sm font-extrabold text-ink ${skill === k ? 'border-brand-strong bg-subtle' : 'border-line-input bg-input'}`}>
                 {l}
               </button>
             ))}
@@ -150,13 +149,14 @@ function SetForm({ detail }: { detail?: PracticeSetDetail }) {
           {errors.skill && <p role="alert" className={errCls}>{errors.skill.message}</p>}
         </div>
         <div className="flex flex-col gap-2">
-          <span className={label}>Chủ đề liên quan</span>
-          <TopicPicker courses={picked} trees={treeOf} value={topicIds} onChange={(v) => form.setValue('topicIds', v, { shouldDirty: true })} />
-          <p className={hint}>Học viên sẽ thấy đề gợi ý khi đang học các chủ đề này. Bỏ trống: đề dùng chung cho cả khóa.</p>
+          <label htmlFor="ps-topics" className={label}>Chủ đề liên quan</label>
+          <TagSelect id="ps-topics" options={topicOpts} value={topicIds} onChange={(v) => form.setValue('topicIds', v, { shouldDirty: true })}
+            disabled={!courseIds.length} placeholder={courseIds.length ? 'Chọn chủ đề…' : 'Chọn khóa học trước để hiện danh sách chủ đề.'} />
+          <p className={hint}>Bỏ trống: dùng chung cho cả khóa.</p>
           {notice && <p role="status" className="text-sm font-bold text-brand-strong">{notice}</p>}
           {errors.topicIds && <p role="alert" className={errCls}>{errors.topicIds.message}</p>}
         </div>
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-4">
           <div className="flex flex-col gap-2">
             <label htmlFor="ps-level" className={label}>Trình độ (tùy chọn)</label>
             <select id="ps-level" className={inputCls} {...form.register('level')}>
@@ -168,17 +168,17 @@ function SetForm({ detail }: { detail?: PracticeSetDetail }) {
           <div className="flex flex-col gap-2">
             <label htmlFor="ps-mode" className={label}>Chế độ</label>
             <select id="ps-mode" className={inputCls} {...form.register('mode')}>
-              <option value="PRACTICE">Luyện tập (có gợi ý của Cam, được tạm dừng)</option>
-              <option value="EXAM">Thi thử (tính giờ, không gợi ý)</option>
+              <option value="PRACTICE">Luyện tập</option>
+              <option value="EXAM">Thi thử</option>
             </select>
             {errors.mode && <p role="alert" className={errCls}>{errors.mode.message}</p>}
           </div>
+          <FieldText id="ps-time" label="Thời gian làm bài (phút, tùy chọn)" reg={form.register('timeLimitMin')} error={errors.timeLimitMin} placeholder="Không giới hạn" />
+          <label className="flex min-h-[52px] items-center gap-2 self-end font-extrabold text-ink">
+            <input type="checkbox" className="size-5" {...form.register('isTrial')} />
+            Cho học thử
+          </label>
         </div>
-        <FieldText id="ps-time" label="Thời gian làm bài (phút, tùy chọn)" reg={form.register('timeLimitMin')} error={errors.timeLimitMin} hint="Bỏ trống: không giới hạn." />
-        <label className="flex min-h-11 items-center gap-2 font-extrabold text-ink">
-          <input type="checkbox" className="size-5" {...form.register('isTrial')} />
-          Cho học thử
-        </label>
       </Section>
       {msg && <p role="alert" className={errCls}>{msg}</p>}
       {saved && <p role="status" className="font-bold text-success-fg">Đã lưu.</p>}

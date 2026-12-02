@@ -28,8 +28,8 @@ export function CoverField({ skill, value, onChange }: { skill: PracticeSkill; v
   return (
     <div className="flex flex-col gap-2">
       <span className="text-sm font-extrabold text-ink">Ảnh bìa</span>
-      <div className="flex flex-wrap items-center gap-4">
-        <SetCover skill={skill} url={value.url} className="max-w-48" />
+      <div className="flex flex-col items-start gap-2">
+        <SetCover skill={skill} url={value.url} className="w-full" />
         <div className="flex flex-col gap-2">
           <label className={`${pillOutline} cursor-pointer ${busy ? 'pointer-events-none opacity-60' : ''}`}>
             {busy ? 'Đang tải...' : 'Tải ảnh lên'}
@@ -42,7 +42,7 @@ export function CoverField({ skill, value, onChange }: { skill: PracticeSkill; v
           )}
         </div>
       </div>
-      <p className="text-sm font-semibold text-ink-secondary">Ảnh ngang 16:9, tối đa 2 MB. Bỏ trống thì dùng ảnh mặc định theo kỹ năng.</p>
+      <p className="text-sm font-semibold text-ink-secondary">Ảnh 16:9, tối đa 2 MB. Bỏ trống: dùng ảnh mặc định.</p>
       {err && <p role="alert" className="text-sm font-bold text-danger-fg">{err}</p>}
     </div>
   )

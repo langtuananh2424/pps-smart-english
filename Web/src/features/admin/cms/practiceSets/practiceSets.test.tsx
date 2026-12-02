@@ -21,6 +21,11 @@ const env = (extra: Record<string, (b: unknown) => Response> = {}) =>
     ...extra,
   })
 const NEW = '/quan-tri/cms/luyen-tap/moi'
+// Mở combobox rồi chọn option theo tên.
+const pickOpt = async (box: string, name: string) => {
+  await userEvent.click(await screen.findByRole('combobox', { name: box }))
+  await userEvent.click(await screen.findByRole('option', { name: new RegExp(name) }))
+}
 
 beforeEach(() => setAccessToken(null))
 afterEach(() => vi.unstubAllGlobals())
@@ -53,7 +58,7 @@ describe('CMS đề luyện tập', () => {
     env({ [`${C}/practice-sets`]: (b) => ((body = b), json(201, detail())), [`${C}/practice-sets/99`]: () => json(200, detail()) })
     renderAt(NEW)
     await userEvent.type(await screen.findByLabelText('Tên đề luyện tập'), '  Câu bị động  ')
-    await userEvent.click(await screen.findByRole('checkbox', { name: 'IELTS A' }))
+    await pickOpt('Khóa học', 'IELTS A')
     await userEvent.click(screen.getByRole('radio', { name: 'Ngữ pháp' }))
     await userEvent.type(screen.getByLabelText('Thời gian làm bài (phút, tùy chọn)'), '15')
     await userEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }))
@@ -90,28 +95,31 @@ describe('CMS đề luyện tập', () => {
   test('chưa chọn khóa thì khóa ô chủ đề', async () => {
     env()
     renderAt(NEW)
-    expect(await screen.findByText('Chọn khóa học trước để hiện danh sách chủ đề.')).toBeInTheDocument()
-    expect(screen.queryByRole('checkbox', { name: 'Chào hỏi' })).toBeNull()
+    expect(await screen.findByPlaceholderText('Chọn khóa học trước để hiện danh sách chủ đề.')).toBeDisabled()
+    expect(screen.getByRole('combobox', { name: 'Chủ đề liên quan' })).toBeDisabled()
   })
 
   test('bỏ khóa thì tự bỏ chủ đề của khóa đó và báo số lượng', async () => {
     env()
     renderAt(NEW)
-    await userEvent.click(await screen.findByRole('checkbox', { name: 'IELTS A' }))
-    await userEvent.click(screen.getByRole('checkbox', { name: 'IELTS B' }))
-    await userEvent.click(await screen.findByRole('checkbox', { name: 'Chào hỏi' }))
-    await userEvent.click(await screen.findByRole('checkbox', { name: 'Du lịch' }))
-    await userEvent.click(screen.getAllByRole('checkbox', { name: 'IELTS A' })[0])
+    await pickOpt('Khóa học', 'IELTS A')
+    await pickOpt('Khóa học', 'IELTS B')
+    // Danh sách chủ đề chia nhóm theo Khóa › Cấp độ.
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Chủ đề liên quan' }))
+    expect(await screen.findByText('IELTS A › Sơ cấp')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('option', { name: /Chào hỏi/ }))
+    await pickOpt('Chủ đề liên quan', 'Du lịch')
+    await userEvent.click(screen.getByRole('button', { name: 'Bỏ IELTS A' }))
     expect(await screen.findByText('Đã bỏ 1 chủ đề không thuộc khóa đã chọn.')).toBeInTheDocument()
-    expect(screen.queryByRole('checkbox', { name: 'Chào hỏi' })).toBeNull()
-    expect(screen.getByRole('checkbox', { name: 'Du lịch' })).toBeChecked()
+    expect(screen.queryByRole('button', { name: 'Bỏ Chào hỏi' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Bỏ Du lịch' })).toBeInTheDocument()
   })
 
   test('lỗi field từ backend gắn vào ô', async () => {
     env({ [`${C}/practice-sets`]: () => apiError(400, 'Dữ liệu không hợp lệ', { title: 'Tên đề đã tồn tại' }) })
     renderAt(NEW)
     await userEvent.type(await screen.findByLabelText('Tên đề luyện tập'), 'A')
-    await userEvent.click(await screen.findByRole('checkbox', { name: 'IELTS A' }))
+    await pickOpt('Khóa học', 'IELTS A')
     await userEvent.click(screen.getByRole('radio', { name: 'Nói' }))
     await userEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }))
     expect(await screen.findByText('Tên đề đã tồn tại')).toBeInTheDocument()
