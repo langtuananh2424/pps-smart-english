@@ -231,7 +231,7 @@ describe('màn Nói', () => {
     vi.stubGlobal('fetch', async (url: string) => {
       if (url === '/api/auth/refresh') return json(200, auth)
       if (url.startsWith('/api/speaking/questions')) return apiError(403, 'khóa')
-      return json(200, { data: [] })
+      return json(404)
     })
     renderAt('/noi/8')
     expect(await screen.findByText('Bộ bài tập đang khóa')).toBeInTheDocument()

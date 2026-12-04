@@ -82,7 +82,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
       ['Tạm dừng', page.getByRole('button', { name: 'Tạm dừng' })],
       ['đồng hồ', page.getByRole('timer')],
       ['Aa', page.getByRole('button', { name: 'Đổi cỡ chữ' })],
-      ['tên bài', page.getByRole('banner').getByRole('heading')],
+      ['tên bài', page.locator('main header').getByRole('heading')],
     ] as const) {
       const b = await loc.boundingBox()
       if (b && overlap(cam, b)) hits.push(name)

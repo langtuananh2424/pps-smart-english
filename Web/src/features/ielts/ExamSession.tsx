@@ -14,6 +14,7 @@ import { AiStage } from './AiStage'
 import { EndConfirm } from './EndConfirm'
 import { ExamHeader } from './ExamHeader'
 import { IeltsCam } from './IeltsCam'
+import { LeaveGuard } from '../practice/LeaveGuard'
 import { aiStageOf, buildParts, flatParts, navState, skillTitle, type NavState } from './parts'
 import { PartNav } from './PartNav'
 import { GroupPassage } from '../practice/GroupPassage'
@@ -142,9 +143,11 @@ function Session({ bank, attemptId, onDone, progress, syncedAt, ai }: Props & { 
 
   const unsent = ai ? ordered.filter((x) => !isSent(ai.refs[x.id])).length : 0
   const unsentNote = unsent > 0 ? `${unsent} câu chưa gửi chấm sẽ tính 0 điểm.` : null
+  const guard = <LeaveGuard active={() => !submitting.current} clock={secondsLeft != null && !paused} />
   if (view === 'review') {
     return (
       <>
+        {guard}
         <ReviewScreen skill={bank.skill} parts={parts} states={states} onBack={() => setView('exam')} onGo={go} onConfirm={() => setConfirm(true)} />
         {confirm && <EndConfirm busy={busy} error={error} onBack={() => setConfirm(false)} note={unsentNote} onConfirm={() => void submit()} />}
       </>
@@ -157,7 +160,8 @@ function Session({ bank, attemptId, onDone, progress, syncedAt, ai }: Props & { 
   const lastCheck = !lock && retry.lastCheck && motionQuestionIds.includes(retry.lastCheck.questionId) ? retry.lastCheck : undefined
   const lastChecks = !lock ? Object.fromEntries(Object.entries(retry.lastChecks).filter(([id]) => motionQuestionIds.includes(Number(id)))) : undefined
   return (
-    <div className="min-h-dvh bg-page pb-[120px] land:flex land:h-dvh land:flex-col land:overflow-hidden land:pb-0">
+    <div className="flex flex-1 flex-col bg-page land:h-[calc(100dvh-7rem)] land:overflow-hidden">
+      {guard}
       <ExamHeader title={bank.title} mode={mode} secondsLeft={secondsLeft} canPause={canPause} paused={paused} onPause={() => void toggleRun(pauseAttempt)} onFont={() => setFont((f) => (f + 1) % FONTS.length)} />
       <main className={`relative mx-auto w-full max-w-[1440px] px-4 py-4 md:px-7 land:min-h-0 land:flex-1 land:overflow-y-auto land:py-2 ${FONTS[font]}`}>
         {error && !confirm && <p role="alert" className="mb-3 rounded-md bg-danger-bg px-4 py-2 text-sm font-bold text-danger">{error}</p>}

@@ -393,4 +393,89 @@ describe('trang làm bài', () => {
     expect(await screen.findByText('Chưa đạt yêu cầu')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/bai-tap/7')
   })
+
+  test.each([
+    ['/bai-tap/khoa/3/luyen-tap/grammar', '/bai-tap/khoa/3/luyen-tap/grammar'],
+    [undefined, '/bai-tap'],
+    ['//evil.com', '/bai-tap'],
+    ['https://x', '/bai-tap'],
+  ])('nút quay lại với from=%s về %s ở màn giới thiệu, đang làm và kết quả', async (from, to) => {
+    wire()
+    const router = renderAt('/bai-tap')
+    await act(() => router.navigate('/bai-tap/7', { state: from ? { from } : undefined }))
+    const back = () => screen.getByRole('link', { name: /^(Quay lại|Về danh sách)/ })
+    expect(await screen.findByRole('button', { name: 'Bắt đầu' })).toBeInTheDocument()
+    expect(back()).toHaveAttribute('href', to)
+    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Câu 3' }))
+    expect(back()).toHaveAttribute('href', to)
+    await userEvent.click(screen.getByRole('button', { name: 'Nộp bài' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Nộp bài' }))
+    expect(await screen.findByLabelText('Điểm')).toBeInTheDocument()
+    expect(back()).toHaveAttribute('href', to)
+  })
+  describe('khung điều hướng và hộp hỏi khi thoát', () => {
+    const nav = () => screen.getByRole('navigation', { name: 'Điều hướng chính' })
+    const link = () => within(nav()).getByTitle('Bài giảng')
+    const play = async (at = '/bai-tap/7') => {
+      const router = renderAt(at)
+      await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu' }))
+      await screen.findByRole('button', { name: 'Câu 3' })
+      return router
+    }
+
+    test('màn giới thiệu và màn làm bài nằm trong AppShell; bấm menu khi đang làm thì hỏi', async () => {
+      wire()
+      const router = await play()
+      expect(nav()).toBeInTheDocument()
+      await userEvent.click(link())
+      const dialog = await screen.findByRole('alertdialog', { name: 'Thoát khi chưa nộp bài?' })
+      expect(dialog).toHaveTextContent('Câu trả lời đã lưu nháp vẫn còn; lượt làm vẫn mở và bạn có thể làm tiếp sau.')
+      expect(within(dialog).getByRole('button', { name: 'Ở lại' })).toHaveFocus()
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Ở lại' }))
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+      expect(router.state.location.pathname).toBe('/bai-tap/7')
+      await userEvent.click(link())
+      await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Thoát' }))
+      await waitFor(() => expect(router.state.location.pathname).toBe('/bai-giang'))
+    })
+
+    test('bấm Cài đặt khi đang làm mở bảng cài đặt gọn, không rời bài', async () => {
+      wire()
+      const router = await play()
+      await userEvent.click(within(nav()).getByRole('button', { name: /Cài đặt/ }))
+      expect(await screen.findByText('Nunito')).toBeInTheDocument()
+      expect(router.state.location.pathname).toBe('/bai-tap/7')
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    })
+
+    test('nút Quay lại của thanh đầu bài cũng bị hỏi', async () => {
+      wire()
+      const router = await play()
+      await userEvent.click(screen.getByRole('link', { name: 'Về danh sách bài tập' }))
+      expect(await screen.findByRole('alertdialog')).toBeInTheDocument()
+      expect(router.state.location.pathname).toBe('/bai-tap/7')
+    })
+
+    test('màn giới thiệu rời đi không hỏi', async () => {
+      wire()
+      const router = renderAt('/bai-tap/7')
+      await screen.findByRole('button', { name: 'Bắt đầu' })
+      await userEvent.click(link())
+      await waitFor(() => expect(router.state.location.pathname).toBe('/bai-giang'))
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    })
+
+    test('nộp xong, ở màn kết quả rời đi không hỏi', async () => {
+      wire()
+      const router = await play()
+      await userEvent.click(screen.getByRole('button', { name: 'Câu 3' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Nộp bài' }))
+      await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Nộp bài' }))
+      await screen.findByLabelText('Điểm')
+      await userEvent.click(link())
+      await waitFor(() => expect(router.state.location.pathname).toBe('/bai-giang'))
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    })
+  })
 })

@@ -9,9 +9,11 @@ import { JobWaiter } from './JobWaiter'
 import { WritingResult, type RewriteState } from './WritingResult'
 import { ApiError } from '../../lib/api'
 import type { JobView, SessionView } from './types'
+import { LeaveGuard } from '../practice/LeaveGuard'
 import { clearStoredText, useStoredText, wordCount } from './useStoredText'
 
 interface Wait { jobId: number; label: string }
+const KEEP = 'Chữ bạn đã gõ được giữ lại trong tab này; phiên viết vẫn mở và bạn có thể làm tiếp sau.'
 const LABEL = { followup: 'Cam đang đọc…', draft: 'Cam đang soạn bản nháp…', grade: 'Đang chấm bài, vài phút nữa có kết quả…' }
 
 // Một phiên viết: phát triển ý → bản nháp → chờ chấm → kết quả (FR-AI-01, FR-AI-02). Server là nguồn sự thật, mỗi bước xong thì nạp lại phiên.
@@ -121,6 +123,7 @@ function Develop({ s, busy, waiter, alert, onAnswer, onDraft }: { s: SessionView
           </>
         )}
         {alert}
+        <LeaveGuard active={canAnswer && !!text.trim()} note={KEEP} />
       </section>
     </Frame>
   )
@@ -145,6 +148,7 @@ function DraftStep({ s, busy, waiter, alert, onBack, onSubmit }: { s: SessionVie
         <p className="text-[13px] font-extrabold text-ink-secondary">{required != null ? `${words}/${required} từ` : `${words} từ`}</p>
         {waiter}
         {alert}
+        <LeaveGuard active={!busy && !!text.trim()} note={KEEP} />
         <button type="button" disabled={busy || !text.trim()} onClick={submit} className={`${pillPrimary} w-full`}>Gửi chấm →</button>
         <button type="button" disabled={busy} onClick={onBack} className={`${pillNeutral} w-full`}>Quay lại chỉnh sửa</button>
       </section>

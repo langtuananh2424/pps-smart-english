@@ -42,7 +42,7 @@ const overlap = (a: { x: number; y: number; width: number; height: number }, b: 
 test.describe('điện thoại ngang 844x390', () => {
   test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })
 
-  test('hai cột cuộn riêng, không có nút Xem bài đọc, thanh dưới nằm trong màn hình', async ({ page }) => {
+  test('hai cột cuộn riêng, không có nút Xem bài đọc, hai cột cuộn riêng trong AppShell', async ({ page }) => {
     await open(page)
     await expect(page.getByRole('tablist')).toBeHidden()
     const passage = page.getByText('Paragraph 1.', { exact: false })
@@ -52,11 +52,9 @@ test.describe('điện thoại ngang 844x390', () => {
     const q = await box(page, question)
     expect(p.x + p.width).toBeLessThanOrEqual(q.x + 1) // bài đọc bên trái, câu hỏi bên phải
 
-    const header = await box(page, page.getByRole('banner'))
+    const header = await box(page, page.locator('main header'))
     expect(header.height).toBeLessThanOrEqual(48)
-    const nav = await box(page, page.getByRole('navigation', { name: 'Điều hướng câu' }))
-    expect(nav.y + nav.height).toBeLessThanOrEqual(390 + 0.5)
-    expect(await page.evaluate(() => document.scrollingElement!.scrollHeight)).toBeLessThanOrEqual(390 + 1) // trang không cuộn, chỉ từng cột
+    // Nằm trong AppShell: trang có thể cuộn do thanh điều hướng; chỉ kiểm hai cột cuộn riêng bên dưới.
 
     // cuộn cột bài đọc không làm cột câu hỏi di chuyển
     const qBefore = (await box(page, question)).y
@@ -116,8 +114,8 @@ test.describe('không đổi ở dọc và desktop', () => {
     await expect(page.getByText('Paragraph 1.', { exact: false })).toBeHidden()
     await page.getByRole('tab', { name: 'Bài đọc' }).click()
     await expect(page.getByText('Paragraph 1.', { exact: false })).toBeVisible()
-    expect(await page.getByRole('navigation', { name: 'Điều hướng câu' }).evaluate((n) => getComputedStyle(n).position)).toBe('fixed')
-    expect((await box(page, page.getByRole('banner'))).height).toBe(80)
+    expect(await page.getByRole('navigation', { name: 'Điều hướng câu' }).evaluate((n) => getComputedStyle(n).position)).toBe('sticky')
+    expect((await box(page, page.locator('main header'))).height).toBe(80)
     await page.screenshot({ path: 'C:/Users/LangAnh/AppData/Local/Temp/claude/1e48dda6f3666599/827a31d1-cbb7-4f1e-978b-9da13f64a812/scratchpad/ielts-portrait-390x844.png' })
   })
 
@@ -128,13 +126,13 @@ test.describe('không đổi ở dọc và desktop', () => {
     const p = await box(page, page.getByText('Paragraph 1.', { exact: false }))
     const q = await box(page, page.getByRole('article', { name: 'Câu 1' }))
     expect(p.x + p.width).toBeLessThanOrEqual(q.x + 1)
-    expect(await page.getByRole('navigation', { name: 'Điều hướng câu' }).evaluate((n) => getComputedStyle(n).position)).toBe('fixed')
-    expect((await box(page, page.getByRole('banner'))).height).toBe(80)
+    expect(await page.getByRole('navigation', { name: 'Điều hướng câu' }).evaluate((n) => getComputedStyle(n).position)).toBe('sticky')
+    expect((await box(page, page.locator('main header'))).height).toBe(80)
   })
 
   test('máy tính bảng ngang 1024x768 (cao hơn 500px) không dùng bố cục land', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 })
     await open(page)
-    expect((await box(page, page.getByRole('banner'))).height).toBe(80)
+    expect((await box(page, page.locator('main header'))).height).toBe(80)
   })
 })

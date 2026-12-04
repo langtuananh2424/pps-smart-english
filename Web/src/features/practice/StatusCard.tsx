@@ -4,6 +4,7 @@ import lock from '../../assets/icons/lock.svg'
 import { Icon } from '../../components/Icon'
 import { ApiError } from '../../lib/api'
 import { pillNeutral, pillPrimary } from './questions/ui'
+import { useBackTo } from './useBackTo'
 
 export function Card({ title, body, children }: { title: string; body: string; children?: ReactNode }) {
   return (
@@ -45,6 +46,7 @@ export function describeError(e: unknown): Info {
 
 export function ErrorCard({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const { title, body } = describeError(error)
+  const back = useBackTo()
   const retryable = !(error instanceof ApiError) || error.status >= 500
   return (
     <Card title={title} body={body}>
@@ -53,8 +55,8 @@ export function ErrorCard({ error, onRetry }: { error: unknown; onRetry?: () => 
           Thử lại
         </button>
       )}
-      <Link to="/bai-tap" className={pillNeutral}>
-        Về danh sách bài tập
+      <Link to={back.to} className={pillNeutral}>
+        {back.label}
       </Link>
       <Link to="/khoa-hoc" className={pillNeutral}>
         Xem khóa học
