@@ -77,7 +77,7 @@ final class NewTypeTemplates {
     static class Multi extends BaseTemplate {
 
         Multi() {
-            super(QuestionType.CHOICE_MULTI, "Chọn nhiều đáp án", cols(List.of(PROMPT), lettered("Lựa chọn ", 10), List.of("Đáp án đúng", SCORING)),
+            super(QuestionType.CHOICE_MULTI, cols(List.of(PROMPT), lettered("Lựa chọn ", 10), List.of("Đáp án đúng", SCORING)),
                     List.of("Đề: câu hỏi", "Lựa chọn A…J: nội dung từng lựa chọn (cần ít nhất 2, có cả đúng lẫn sai)",
                             "Đáp án đúng: các nhãn đúng, ngăn bằng dấu phẩy (vd A, C)", SCORING_NOTE, EXPLAIN_NOTE, TAGS_NOTE),
                     List.of(row(new int[] {1, 10, 2}, List.of("Chọn các số chẵn."), List.of("1", "2", "3", "4"), List.of("B, D")),
@@ -111,7 +111,7 @@ final class NewTypeTemplates {
         private static final Map<String, String> SHORT = Map.of("T", "TRUE", "F", "FALSE", "NG", "NOT_GIVEN", "Y", "YES", "N", "NO");
 
         TrueFalse() {
-            super(QuestionType.TRUE_FALSE, "Đúng Sai", List.of(PROMPT, "Bộ lựa chọn", "Đáp án"),
+            super(QuestionType.TRUE_FALSE, List.of(PROMPT, "Bộ lựa chọn", "Đáp án"),
                     List.of("Đề: nhận định cần xét", "Bộ lựa chọn: TF (Đúng/Sai), TFNG (Đúng/Sai/Không nêu) hoặc YNNG (Có/Không/Không nêu)",
                             "Đáp án: TRUE, FALSE, YES, NO, NOT_GIVEN (hoặc viết tắt T, F, Y, N, NG) thuộc bộ đã chọn", EXPLAIN_NOTE, TAGS_NOTE),
                     List.of(List.of("The sun rises in the west.", "TF", "FALSE"), List.of("The writer likes tea.", "YNNG", "NG")));
@@ -138,7 +138,7 @@ final class NewTypeTemplates {
     static class FillText extends BaseTemplate {
 
         FillText() {
-            super(QuestionType.FILL_TEXT, "Điền chữ", List.of(PROMPT, "Đáp án chấp nhận", "Số từ tối đa"),
+            super(QuestionType.FILL_TEXT, List.of(PROMPT, "Đáp án chấp nhận", "Số từ tối đa"),
                     List.of("Đề: câu hỏi hoặc câu có chỗ trống", "Đáp án chấp nhận: các đáp án đúng, ngăn bằng |",
                             "Số từ tối đa (tùy chọn): mỗi đáp án không dài quá số từ này", EXPLAIN_NOTE, TAGS_NOTE),
                     List.of(List.of("The capital of France is ___.", "Paris", "1"), List.of("Name one primary colour.", "red | blue | yellow", "")));
@@ -163,7 +163,7 @@ final class NewTypeTemplates {
         private static final Pattern BLANK = Pattern.compile("\\{([^{}]+)}");
 
         WordBank() {
-            super(QuestionType.WORD_BANK, "Hộp từ", cols(List.of(PROMPT, "Hộp từ"), numbered("Đáp án chỗ ", 6), List.of(SCORING)),
+            super(QuestionType.WORD_BANK, cols(List.of(PROMPT, "Hộp từ"), numbered("Đáp án chỗ ", 6), List.of(SCORING)),
                     List.of("Đề: đoạn văn, chỗ trống ghi {1}, {2}…", "Hộp từ: các từ cho học viên chọn, ngăn bằng |",
                             "Đáp án chỗ N: từ trong hộp đúng cho chỗ {N}", SCORING_NOTE, EXPLAIN_NOTE, TAGS_NOTE),
                     List.of(row(new int[] {1, 1, 6, 1}, List.of("The {1} sat on the {2}."), List.of("cat | mat | sky"), List.of("cat", "mat"))));
@@ -212,7 +212,7 @@ final class NewTypeTemplates {
         private static final Pattern PAIR = Pattern.compile("(\\d+)\\s*-\\s*([A-Za-z0-9]+)");
 
         MatchOptions() {
-            super(QuestionType.MATCH_OPTIONS, "Chọn mục",
+            super(QuestionType.MATCH_OPTIONS,
                     cols(List.of(PROMPT), numbered("Mục ", 6), lettered("Lựa chọn ", 8), List.of("Đáp án", SCORING)),
                     List.of("Đề: yêu cầu của câu", "Mục N: các mục cần chọn lựa chọn cho, đánh số từ 1",
                             "Lựa chọn A…H: danh sách lựa chọn chung", "Đáp án: mục-lựa chọn, ngăn bằng dấu phẩy (vd 1-A, 2-C); mỗi mục đúng một đáp án",

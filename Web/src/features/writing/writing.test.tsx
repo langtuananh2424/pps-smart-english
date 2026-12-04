@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { setAccessToken } from '../../lib/api'
 import { apiError, auth, json, renderAt } from '../../testUtils'
@@ -110,6 +110,26 @@ describe('màn Viết', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Gửi trả lời' }))
     expect(await screen.findByText('Ví dụ?')).toBeInTheDocument()
     expect(sessionStorage.getItem('writing:answer:3')).toBeNull()
+  })
+
+  test('nằm trong AppShell; có chữ chưa gửi thì hỏi khi rời, chưa gõ thì không', async () => {
+    wire({
+      ...latest('ACTIVE'),
+      '/api/writing/sessions/3': () => json(200, session()),
+    })
+    const router = renderAt('/viet/8')
+    const box = await screen.findByLabelText('Câu trả lời của bạn')
+    const link = () => within(screen.getByRole('navigation', { name: 'Điều hướng chính' })).getByTitle('Bài giảng')
+    await userEvent.type(box, 'Vì linh')
+    await userEvent.click(link())
+    const dialog = await screen.findByRole('alertdialog', { name: 'Thoát khi chưa nộp bài?' })
+    expect(dialog).toHaveTextContent('phiên viết vẫn mở')
+    expect(dialog).not.toHaveTextContent('Đồng hồ')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Ở lại' }))
+    expect(router.state.location.pathname).toBe('/viet/8')
+    await userEvent.clear(box)
+    await userEvent.click(link())
+    await waitFor(() => expect(router.state.location.pathname).toBe('/bai-giang'))
   })
 
   test('READY: bản nháp x/yêu cầu từ, gửi chấm giữ Idempotency-Key khi lỗi mạng, rồi ra kết quả', async () => {

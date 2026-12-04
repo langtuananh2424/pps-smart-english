@@ -48,6 +48,44 @@ describe('GroupAudio', () => {
     expect(screen.getByRole('button', { name: 'Nghe lại' })).toBeEnabled()
   })
 
+  test('FREE: tua +-5 giây kẹp trong [0, duration], đổi tốc độ và giữ khi nghe lại', async () => {
+    mockApi({ '/api/attempts/9/groups/4/play': () => json(200, { playbackMode: 'FREE', url: 'u', expiresAt: 'x' }) })
+    render(wrap(audio('FREE')))
+    expect(screen.getByRole('button', { name: 'Lùi 5 giây' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Tốc độ phát' })).toHaveTextContent('1x')
+    await userEvent.click(screen.getByRole('button', { name: 'Phát' }))
+    await waitFor(() => expect(audios).toHaveLength(1))
+    const a = audios[0]
+    let t = 3
+    Object.defineProperty(a, 'currentTime', { get: () => t, set: (v: number) => { t = v }, configurable: true })
+    await userEvent.click(screen.getByRole('button', { name: 'Tới 5 giây' }))
+    expect(t).toBe(8)
+    await userEvent.click(screen.getByRole('button', { name: 'Lùi 5 giây' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Lùi 5 giây' }))
+    expect(t).toBe(0)
+    t = 58
+    await userEvent.click(screen.getByRole('button', { name: 'Tới 5 giây' }))
+    expect(t).toBe(60)
+    await userEvent.click(screen.getByRole('button', { name: 'Tốc độ phát' }))
+    expect(a.playbackRate).toBe(1.25)
+    expect(screen.getByRole('button', { name: 'Tốc độ phát' })).toHaveTextContent('1.25x')
+    await endAudio()
+    await userEvent.click(screen.getByRole('button', { name: 'Nghe lại' }))
+    await waitFor(() => expect(audios).toHaveLength(2))
+    expect(a.playbackRate).toBe(1.25)
+  })
+
+  test('LOCKED: không có tua, +-5 giây, tốc độ; chỉ có thanh tiến độ và thời gian', () => {
+    render(wrap(audio('LOCKED', 2)))
+    expect(screen.queryByLabelText('Tua audio')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Lùi 5 giây' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Tới 5 giây' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Tốc độ phát' })).not.toBeInTheDocument()
+    expect(screen.getByRole('progressbar', { name: 'Tiến độ audio' })).toBeInTheDocument()
+    expect(screen.getByText('00:00 / 01:00')).toBeInTheDocument()
+    expect(screen.queryByText('Part 1')).not.toBeInTheDocument() // không in lại tên nhóm
+  })
+
   test('LOCKED: khóa nút khi đang phát, bật lại sau complete, hết lượt thì khóa hẳn', async () => {
     const calls = mockApi({
       '/api/attempts/9/groups/4/play': () => grant(1),
@@ -73,7 +111,7 @@ describe('GroupAudio', () => {
     mockApi({ '/api/attempts/9/groups/4/play': () => err(403, 'play_limit_reached') })
     render(wrap(audio('LOCKED')))
     await userEvent.click(screen.getByRole('button', { name: 'Phát' }))
-    expect(await screen.findByText('Đã hết lượt nghe', { selector: 'p[role=status]' })).toBeInTheDocument()
+    expect(await screen.findByText('Đã hết lượt nghe', { selector: '[role=status] span' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 

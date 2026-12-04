@@ -14,7 +14,6 @@ import com.pps.smartenglish.ai.dto.WritingDtos.SubmitAccepted;
 import com.pps.smartenglish.ai.repository.AiJobRepository;
 import com.pps.smartenglish.ai.repository.WritingSessionRepository;
 import com.pps.smartenglish.ai.service.WritingQuestionSource.WritingQuestion;
-import com.pps.smartenglish.commerce.service.EmailVerification;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.idempotency.IdempotencyService;
 import com.pps.smartenglish.shared.idempotency.IdempotencyService.Outcome;
@@ -43,13 +42,12 @@ public class WritingService {
     private final AssignedAiWork assigned;
     private final AttemptLinks attemptLinks;
     private final ReflexProgress reflex;
-    private final EmailVerification emailVerification;
     private final IdempotencyService idempotency;
     private final ObjectMapper mapper;
     private final Clock clock;
 
     WritingService(WritingSessionRepository sessions, AiJobRepository jobs, AiJobService aiJobs, AiQuotaService quota,
-                   AiGuard guard, WritingQuestionSource questions, AssignedAiWork assigned, AttemptLinks attemptLinks, ReflexProgress reflex, EmailVerification emailVerification,
+                   AiGuard guard, WritingQuestionSource questions, AssignedAiWork assigned, AttemptLinks attemptLinks, ReflexProgress reflex,
                    IdempotencyService idempotency, ObjectMapper mapper, Clock clock) {
         this.reflex = reflex;
         this.sessions = sessions;
@@ -60,7 +58,6 @@ public class WritingService {
         this.questions = questions;
         this.assigned = assigned;
         this.attemptLinks = attemptLinks;
-        this.emailVerification = emailVerification;
         this.idempotency = idempotency;
         this.mapper = mapper;
         this.clock = clock;
@@ -72,7 +69,6 @@ public class WritingService {
      */
     @Transactional
     public SessionCreated create(long userId, long questionId, Long assignmentId, Long attemptId) {
-        emailVerification.require(userId);
         if (attemptId != null) {
             attemptLinks.requireOpen(userId, attemptId, questionId); // D-145: điểm AI về sau cộng vào lượt này
         }

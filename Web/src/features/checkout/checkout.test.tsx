@@ -69,6 +69,37 @@ describe('xác nhận đơn hàng', () => {
     expect(key).toMatch(/^[0-9a-f-]{36}$/)
   })
 
+  test('simulatable: gọi giả lập thanh toán rồi mới sang trang đơn; giả lập lỗi vẫn sang trang đơn', async () => {
+    for (const payFails of [false, true]) {
+      const calls: string[] = []
+      mockApi({
+        ...base,
+        '/api/orders': () => json(201, pending()),
+        '/api/orders/ORD-ABC123': () => json(200, pending()),
+        '/api/dev/payments/ORD-ABC123/pay': () => (calls.push('pay'), payFails ? json(500, { error: { code: 'x', message: 'x' } }) : json(200, paid)),
+      })
+      const router = renderAt('/thanh-toan?khoa=ielts')
+      await userEvent.click(await screen.findByRole('button', { name: 'Tạo đơn và thanh toán' }))
+      await waitFor(() => expect(router.state.location.pathname).toBe('/don-hang/ORD-ABC123'))
+      expect(calls).toEqual(['pay'])
+      document.body.innerHTML = ''
+    }
+  })
+
+  test('không simulatable: không gọi giả lập', async () => {
+    const pay = vi.fn(() => json(200, paid))
+    mockApi({
+      ...base,
+      '/api/orders': () => json(201, pending({ payment: { qrContent: 'x', expiresAt: future(), simulatable: false } })),
+      '/api/orders/ORD-ABC123': () => json(200, pending()),
+      '/api/dev/payments/ORD-ABC123/pay': pay,
+    })
+    const router = renderAt('/thanh-toan?khoa=ielts')
+    await userEvent.click(await screen.findByRole('button', { name: 'Tạo đơn và thanh toán' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/don-hang/ORD-ABC123'))
+    expect(pay).not.toHaveBeenCalled()
+  })
+
   test('lỗi mạng rồi bấm lại: giữ nguyên Idempotency-Key', async () => {
     const keys: (string | null)[] = []
     let n = 0
@@ -90,12 +121,21 @@ describe('xác nhận đơn hàng', () => {
     expect(keys[0]).toBe(keys[1])
   })
 
-  test('403 email_not_verified: báo xác minh và có nút gửi lại', async () => {
-    mockApi({ ...base, '/api/orders': () => json(403, { error: { code: 'email_not_verified', message: 'x' } }) })
+  test('D-189: chưa xác minh email hiện nhắc nhưng vẫn tạo đơn được; đã xác minh không nhắc', async () => {
+    let created = 0
+    mockApi({ ...base, '/api/me': () => json(200, { ...me, emailVerified: false }), '/api/orders': () => (created++, json(201, pending())), '/api/orders/ORD-ABC123': () => json(200, pending()) })
     renderAt('/thanh-toan?khoa=ielts')
-    await userEvent.click(await screen.findByRole('button', { name: 'Tạo đơn và thanh toán' }))
-    expect(await screen.findByText(/xác minh email trước khi mua/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Gửi lại email' })).toBeInTheDocument()
+    expect(await screen.findByText(/Email chưa được xác minh/)).toBeInTheDocument()
+    expect(within(screen.getByText(/Email chưa được xác minh/).parentElement!).getByRole('button', { name: 'Gửi lại email' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Tạo đơn và thanh toán' }))
+    await waitFor(() => expect(created).toBe(1))
+  })
+
+  test('đã xác minh email: không hiện nhắc xác minh', async () => {
+    mockApi({ ...base })
+    renderAt('/thanh-toan?khoa=ielts')
+    await screen.findByRole('button', { name: 'Tạo đơn và thanh toán' })
+    expect(screen.queryByText(/Email chưa được xác minh/)).not.toBeInTheDocument()
   })
 
   test('503 payment_unavailable: báo tạm thời không thanh toán được', async () => {
@@ -171,6 +211,13 @@ describe('chi tiết đơn', () => {
     expect(orderCalls).toBeGreaterThanOrEqual(2)
   }, 10_000)
 
+  test('PAID: chưa xác minh email thì nhắc xác minh; đã xác minh thì không', async () => {
+    mockApi({ ...base, '/api/me': () => json(200, { ...me, emailVerified: false }), '/api/orders/ORD-ABC123': () => json(200, paid) })
+    renderAt('/don-hang/ORD-ABC123')
+    const hint = await screen.findByText(/Xác minh email để nhận hóa đơn/)
+    expect(within(hint.parentElement!).getByRole('button', { name: 'Gửi lại email' })).toBeInTheDocument()
+  })
+
   test('PAID: gói, tổng, phương thức, quyền học, link vào bài giảng', async () => {
     mockApi({ ...base, '/api/orders/ORD-ABC123': () => json(200, paid) })
     renderAt('/don-hang/ORD-ABC123')
@@ -179,6 +226,7 @@ describe('chi tiết đơn', () => {
     expect(screen.getByText('Đã mở khóa')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Vào bài giảng' })).toHaveAttribute('href', '/bai-giang/khoa/7')
     expect(screen.getByRole('link', { name: 'Về đơn hàng' })).toHaveAttribute('href', '/don-hang')
+    expect(screen.queryByText(/Xác minh email để nhận hóa đơn/)).not.toBeInTheDocument()
   })
 
   test('EXPIRED: Tạo đơn mới gửi lại cùng productIds rồi sang đơn mới', async () => {

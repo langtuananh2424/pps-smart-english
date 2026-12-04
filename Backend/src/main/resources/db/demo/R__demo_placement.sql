@@ -34,7 +34,7 @@ BEGIN
        "choices":["have","had","will have","would have"],"correct":1,"exp":"Câu điều kiện loại 2: if + quá khứ đơn, would + V."}
     ]$j$::jsonb) LOOP
         INSERT INTO questions (bank_id, type, prompt, explanation, sort_order, skill)
-        VALUES (bid, 'CONNECTIVE_MCQ', m->>'prompt', m->>'exp', (m->>'o')::int, m->>'skill')
+        VALUES (bid, 'MCQ', m->>'prompt', m->>'exp', (m->>'o')::int, m->>'skill')
         RETURNING id INTO qid;
         i := 0;
         FOR c IN SELECT * FROM jsonb_array_elements(m->'choices') LOOP

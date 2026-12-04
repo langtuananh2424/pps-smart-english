@@ -85,7 +85,7 @@ export function IeltsCam({ attemptId, questionId, hidden, notice, openKey }: Pro
   }
   const modal = popup || (long && !collapsed)
   return (
-    <aside aria-label="Cam gợi ý" className="fixed bottom-[124px] right-3 z-10 flex max-w-[calc(100vw-1.5rem)] flex-col items-end gap-2 md:bottom-[88px] md:right-7 land:bottom-14">
+    <aside aria-label="Cam gợi ý" className="fixed bottom-[calc(136px+env(safe-area-inset-bottom))] right-3 z-10 flex max-w-[calc(100vw-1.5rem)] flex-col items-end gap-2 md:bottom-[88px] md:right-7 land:bottom-14">
       {!collapsed && !long && !drag && (
         <section ref={panel} aria-label="Gợi ý của Cam" className="w-[282px] rounded-[20px] border border-line bg-surface p-3.5 shadow-edge-card md:w-[326px] max-h-[60dvh] overflow-y-auto land:w-[260px]">
           <div className="flex items-center justify-between">

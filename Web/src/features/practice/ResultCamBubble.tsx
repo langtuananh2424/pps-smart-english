@@ -5,7 +5,7 @@ import { CamMascot } from './CamMascot'
 export function ResultCamBubble({ message }: { message: string }) {
   const [open, setOpen] = useState(true)
   return (
-    <aside aria-label="Cam" className="fixed bottom-[88px] right-4 z-10 flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2 md:bottom-[96px] md:right-7">
+    <aside aria-label="Cam" className="fixed bottom-[148px] right-4 z-10 flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2 md:bottom-[96px] md:right-7">
       {open && (
         <div className="flex w-[282px] flex-col gap-1 rounded-[20px] border border-line bg-surface p-3.5 shadow-edge-card">
           <div className="flex items-center justify-between">

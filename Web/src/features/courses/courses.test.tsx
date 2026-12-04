@@ -40,6 +40,18 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
+test('thẻ khóa chưa mua có link Đăng ký tới thanh toán; khóa không giá và khóa đang học thì không', async () => {
+  mockApi({
+    ...member,
+    '/api/catalog/courses': () => json(200, [catalog[0], course('free', 'Free', 0, 1, 0, { priceFromVnd: null }), catalog[2]]),
+    '/api/me/courses': () => json(200, [mineCourse('ae2', 3)]),
+  })
+  renderAt('/khoa-hoc')
+  await screen.findByRole('heading', { name: 'Free' })
+  const links = screen.getAllByRole('link', { name: 'Đăng ký' })
+  expect(links.map((l) => l.getAttribute('href'))).toEqual(['/thanh-toan?khoa=begin'])
+})
+
 // Nút "Học thử" nằm trong thẻ khóa (khác chip lọc cùng tên).
 const cardTrialButtons = () => screen.getAllByRole('button', { name: 'Học thử' }).filter((b) => b.closest('article'))
 

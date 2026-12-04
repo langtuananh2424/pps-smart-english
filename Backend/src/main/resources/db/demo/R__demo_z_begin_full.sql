@@ -82,7 +82,7 @@ BEGIN
         RETURNING id INTO bid;
 
         INSERT INTO questions (bank_id, type, instruction, prompt, explanation, sort_order)
-        VALUES (bid, 'CONNECTIVE_MCQ', 'Quan sát bản đồ Oak Street và chọn đáp án đúng.',
+        VALUES (bid, 'MCQ', 'Quan sát bản đồ Oak Street và chọn đáp án đúng.',
                 'Where is the Sunny Coffee Shop located?',
                 'Trên bản đồ, Sunny Coffee Shop nằm đối diện (opposite) City Library ở góc đông bắc.', 1)
         RETURNING id INTO qid;
@@ -127,7 +127,7 @@ BEGIN
         RETURNING id INTO bid;
 
         INSERT INTO questions (bank_id, type, instruction, prompt, explanation, sort_order)
-        VALUES (bid, 'CONNECTIVE_MCQ', 'Xem lịch trình của Minh và chọn đáp án đúng.',
+        VALUES (bid, 'MCQ', 'Xem lịch trình của Minh và chọn đáp án đúng.',
                 'What does Minh usually do at 19:30?',
                 'Theo lịch trình, lúc 19:30 Minh luyện nói 30 phút trên ứng dụng PPS.', 1)
         RETURNING id INTO qid;

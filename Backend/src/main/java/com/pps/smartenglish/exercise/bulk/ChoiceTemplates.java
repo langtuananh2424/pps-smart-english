@@ -17,7 +17,7 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 
-/** Bốn dạng có cả dán nhanh lẫn Excel (question-editor-spec 5.2, 5.3): trắc nghiệm, ghép hai vế, điền từ, xếp khối. */
+/** Các dạng có cả dán nhanh lẫn Excel (question-editor-spec 5.2, 5.3): trắc nghiệm, ghép hai vế, điền từ nối, xếp khối. */
 final class ChoiceTemplates {
 
     private ChoiceTemplates() {}
@@ -41,15 +41,20 @@ final class ChoiceTemplates {
     static class Mcq extends BaseTemplate {
 
         Mcq() {
-            super(QuestionType.CONNECTIVE_MCQ, "Trắc nghiệm", mcqColumns(),
+            this(QuestionType.CONNECTIVE_MCQ, List.of(
+                    sample("She was tired ___ she kept working.", "B", "because", "although", "so"),
+                    sample("He is rich; ___, he is unhappy.", "B", "Therefore", "However")));
+        }
+
+        Mcq(QuestionType type, List<List<String>> samples) {
+            super(type, mcqColumns(),
                     List.of("Đề: câu hỏi", "Lựa chọn A…J: nội dung từng lựa chọn, để trống ô không dùng (cần ít nhất 2)",
                             "Đáp án đúng: nhãn của đúng một lựa chọn (A–J)", EXPLAIN_NOTE, TAGS_NOTE),
-                    List.of(sample("She was tired ___ she kept working.", "B", "because", "although", "so"),
-                            sample("He is rich; ___, he is unhappy.", "B", "Therefore", "However")));
+                    samples);
         }
 
         /** Dòng mẫu: đề, các lựa chọn từ A (điền thiếu thì để trống tới J), rồi đáp án đúng. */
-        private static List<String> sample(String prompt, String correct, String... options) {
+        static List<String> sample(String prompt, String correct, String... options) {
             List<String> row = new ArrayList<>(List.of(prompt));
             for (int i = 0; i < 10; i++) {
                 row.add(i < options.length ? options[i] : "");
@@ -72,6 +77,14 @@ final class ChoiceTemplates {
         }
     }
 
+    /** Trắc nghiệm một đáp án (MCQ, D-192): cùng cột với Mcq. */
+    @Component
+    static class PlainMcq extends Mcq {
+        PlainMcq() {
+            super(QuestionType.MCQ, List.of(Mcq.sample("Where will the meeting be held?", "B", "Room 1", "Room 2", "Room 3")));
+        }
+    }
+
     /** Ghép hai vế (CONNECTIVE_MATCH): cột Cặp dạng "1-3, 2-1" nghĩa là vế trái 1 ghép vế phải 3. */
     @Component
     static class Match extends BaseTemplate {
@@ -79,7 +92,7 @@ final class ChoiceTemplates {
         private static final Pattern PAIR = Pattern.compile("(\\d+)\\s*-\\s*(\\d+)");
 
         Match() {
-            super(QuestionType.CONNECTIVE_MATCH, "Ghép hai vế",
+            super(QuestionType.CONNECTIVE_MATCH,
                     Stream.of(List.of(PROMPT), numbered("Vế trái ", 6), numbered("Vế phải ", 6), List.of("Cặp"))
                             .flatMap(List::stream).toList(),
                     List.of("Đề: yêu cầu của câu (vd Nối hai vế)", "Vế trái N / Vế phải N: nội dung từng vế, đánh số từ 1",
@@ -127,7 +140,7 @@ final class ChoiceTemplates {
         private static final String PROMPT_DEFAULT = "Điền từ thích hợp vào mỗi chỗ trống.";
 
         Cloze() {
-            super(QuestionType.CONNECTIVE_CLOZE, "Điền từ",
+            super(QuestionType.CONNECTIVE_CLOZE,
                     Stream.of(List.of(PROMPT), numbered("Đáp án chỗ ", 6)).flatMap(List::stream).toList(),
                     List.of("Đề: đoạn văn, chỗ trống ghi {1}, {2}…", "Đáp án chỗ N: các đáp án chấp nhận cho chỗ {N}, ngăn bằng |",
                             EXPLAIN_NOTE, TAGS_NOTE),
@@ -174,7 +187,7 @@ final class ChoiceTemplates {
     static class Build extends BaseTemplate {
 
         Build() {
-            super(QuestionType.GRAMMAR_BUILD, "Xếp khối", List.of("Các khối"),
+            super(QuestionType.GRAMMAR_BUILD, List.of("Các khối"),
                     List.of("Các khối: các khối theo thứ tự ĐÚNG, ngăn bằng / (dấu / không dùng trong khối)", EXPLAIN_NOTE, TAGS_NOTE),
                     List.of(List.of("She / has / lived / here / since / 2010"), List.of("The new bridge / was built / by local workers")));
         }

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ApiError } from '../../../lib/api'
 import { completePlay, playGroup } from '../api'
-import { pillPrimary } from '../questions/ui'
 import { formatClock } from '../useCountdown'
 import { useDismiss } from '../useDismiss'
 import type { BankGroup, PlaybackMode } from '../types'
@@ -12,15 +11,16 @@ interface Props {
   mode: PlaybackMode
   defaultLimit?: number | null
   disabled?: boolean
-  // bar: thanh ngang toàn trang của khung IELTS (Figma 283:3438); mặc định thẻ như khung PPS
-  variant?: 'card' | 'bar'
-  partNo?: number // nhãn "Part n" của thanh bar
+  partNo?: number // nhãn "Part n" (IELTS, Figma 283:3438); bỏ trống thì không in
+  sticky?: boolean // mobile: dính dưới PlayHeader khi cuộn
 }
 
 const OUT = 'Đã hết lượt nghe'
+const BLOCKED = 'Trình duyệt chặn tự phát, bấm để nghe.'
+const RATES = [0.75, 1, 1.25]
 
-// Thẻ audio của một nhóm (D-135). FREE: tự do phát/tua; EXAM/LOCKED: không tua, máy chủ đếm lượt.
-export function GroupAudio({ attemptId, group, mode, defaultLimit, disabled, variant = 'card', partNo = 1 }: Props) {
+// Thanh audio gọn của một nhóm (D-135). FREE: tự do phát/tua; EXAM/LOCKED: không tua, máy chủ đếm lượt.
+export function GroupAudio({ attemptId, group, mode, defaultLimit, disabled, partNo, sticky }: Props) {
   const free = mode === 'FREE'
   const audio = useRef<HTMLAudioElement | null>(null)
   const started = useRef(false)
@@ -36,12 +36,16 @@ export function GroupAudio({ attemptId, group, mode, defaultLimit, disabled, var
   const [time, setTime] = useState(0)
   const [dur, setDur] = useState((group.audioDurationMs ?? 0) / 1000)
   const [vol, setVol] = useState(1)
+  const [rate, setRateState] = useState(1) // chỉ FREE; giữ qua các lần nghe lại
   const [volOpen, setVolOpen] = useState(false)
   const volRoot = useRef<HTMLDivElement>(null)
   const volBtn = useRef<HTMLButtonElement>(null)
   useDismiss(volOpen, () => setVolOpen(false), volRoot, volBtn)
 
   const el = () => (audio.current ??= new Audio())
+  // Gán src mới sẽ đặt lại playbackRate, nên áp lại mỗi lần phát.
+  const setRate = (r: number) => { setRateState(r); el().playbackRate = r }
+  const seekBy = (d: number) => { const a = el(); a.currentTime = Math.min(Math.max(a.currentTime + d, 0), dur || a.duration || 0) }
 
   async function onEnded() {
     setPlaying(false)
@@ -99,6 +103,7 @@ export function GroupAudio({ attemptId, group, mode, defaultLimit, disabled, var
       if (!alive.current) return
       const a = el()
       a.src = g.url
+      a.playbackRate = free ? rate : 1
       setEnded(false)
       setPlayed(true)
       setTime(0)
@@ -124,93 +129,63 @@ export function GroupAudio({ attemptId, group, mode, defaultLimit, disabled, var
   }
 
   const exhausted = !free && ended && remaining === 0
-  const canAgain = ended && (free || (remaining ?? 0) > 0)
   const label = blocked ? 'Bắt đầu nghe' : playing ? 'Tạm dừng' : ended ? 'Nghe lại' : free && played ? 'Tiếp tục' : 'Phát'
   // LOCKED/EXAM: chỉ nghe lại khi audio đã hết; đang phát thì khóa nút.
   const lock = disabled || busy || exhausted || (!free && (playing || (played && !ended)))
   const pct = dur > 0 ? Math.min(100, (time / dur) * 100) : 0
-  const status = exhausted ? OUT : playing ? 'Đang phát…' : blocked ? 'Trình duyệt chặn tự phát, bấm để nghe.' : ended ? 'Đã phát xong.' : 'Sẵn sàng nghe.'
+  const msg = note ?? (blocked ? BLOCKED : exhausted ? OUT : null)
+  const limitText = free ? null : remaining != null ? `Còn ${remaining} lần nghe` : defaultLimit != null ? `Tổng ${defaultLimit} lần nghe` : null // luôn hiện ở mobile (D-151)
+  const seekOff = disabled || !played
+  const iconBtn = 'grid size-8 shrink-0 place-items-center rounded-full bg-surface text-xs font-extrabold text-ink disabled:opacity-45'
 
-  if (variant === 'bar') {
-    const msg = note ?? (blocked ? status : exhausted ? OUT : null)
-    const limitText = free ? null : remaining != null ? `Còn ${remaining} lần nghe` : defaultLimit != null ? `Tổng ${defaultLimit} lần nghe` : null // luôn hiện ở mobile (D-151)
-    return (
-      <section aria-label="Audio" className="flex flex-col gap-1 rounded-lg bg-subtle px-3 py-2">
-        <div className="flex items-center gap-3">
-          <button type="button" aria-label={label} disabled={lock} onClick={blocked ? begin : toggle} className="grid size-9 shrink-0 place-items-center rounded-full text-base font-black text-brand-strong disabled:opacity-45">
-            {playing ? '❚❚' : '▶'}
-          </button>
-          <span className="min-w-0 truncate text-sm font-extrabold text-brand-strong">
-            Part {partNo} · {formatClock(Math.floor(time))} / {formatClock(Math.floor(dur))}
-          </span>
+  return (
+    <section aria-label="Audio" className={`flex flex-col gap-1 rounded-lg bg-subtle px-3 py-2 ${sticky ? 'sticky top-[68px] z-10 md:static' : ''}`}>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-x-3">
+        <button type="button" aria-label={label} disabled={lock} onClick={blocked ? begin : toggle} className="grid size-9 shrink-0 place-items-center rounded-full text-base font-black text-brand-strong disabled:opacity-45">
+          {playing ? '❚❚' : '▶'}
+        </button>
+        <span className="min-w-0 truncate text-sm font-extrabold text-brand-strong">
+          {partNo != null && `Part ${partNo} · `}{formatClock(Math.floor(time))} / {formatClock(Math.floor(dur))}
+        </span>
+        {free && (
+          <button type="button" aria-label="Tốc độ phát" onClick={() => setRate(RATES[(RATES.indexOf(rate) + 1) % RATES.length])} className={`${iconBtn} !w-auto px-2.5`}>{rate}x</button>
+        )}
+        <div className="flex min-w-[10rem] flex-1 items-center gap-2">
           {free ? (
-            <input
-              type="range" aria-label="Tua audio" min={0} max={dur || 0} step={0.1} value={Math.min(time, dur || 0)} disabled={disabled || !played}
-              onChange={(e) => { el().currentTime = Number(e.target.value) }}
-              className="h-1.5 min-w-0 flex-1 accent-[#f76707]"
-            />
+            <>
+              <button type="button" aria-label="Lùi 5 giây" disabled={seekOff} onClick={() => seekBy(-5)} className={iconBtn}>-5</button>
+              <input
+                type="range" aria-label="Tua audio" min={0} max={dur || 0} step={0.1} value={Math.min(time, dur || 0)} disabled={seekOff}
+                onChange={(e) => { el().currentTime = Number(e.target.value) }}
+                className="h-1.5 min-w-0 flex-1 accent-[#f76707]"
+              />
+              <button type="button" aria-label="Tới 5 giây" disabled={seekOff} onClick={() => seekBy(5)} className={iconBtn}>+5</button>
+            </>
           ) : (
             <div role="progressbar" aria-label="Tiến độ audio" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
               <div className="h-full bg-[#f76707]" style={{ width: `${pct}%` }} />
             </div>
           )}
-          <div ref={volRoot} className="relative hidden shrink-0 sm:block">
-            <button ref={volBtn} type="button" aria-label="Âm lượng" aria-expanded={volOpen} onClick={() => setVolOpen((o) => !o)} className="min-h-9 rounded-full bg-surface px-3 text-xs font-extrabold text-ink">Âm lượng</button>
-            {volOpen && (
-              <div className="absolute right-0 top-full z-10 mt-2 rounded-md border border-line bg-surface p-3 shadow-lg">
-                <input
-                  type="range" aria-label="Mức âm lượng" min={0} max={1} step={0.05} value={vol} autoFocus
-                  onChange={(e) => { const v = Number(e.target.value); setVol(v); el().volume = v }}
-                  className="w-32 accent-[#f76707]"
-                />
-              </div>
-            )}
-          </div>
         </div>
-        {(limitText || msg) && (
-          <p role="status" className="flex flex-wrap gap-x-3 text-sm font-bold text-ink-secondary">
-            {limitText && <span className="text-xs font-extrabold text-brand-strong">{limitText}</span>}
-            {msg && <span>{msg}</span>}
-          </p>
-        )}
-        {error && <p role="alert" className="rounded-md bg-danger-bg px-3 py-2 text-sm font-bold text-danger">{error}</p>}
-      </section>
-    )
-  }
-
-  return (
-    <section aria-label="Audio" className="flex flex-col gap-2.5 rounded-lg border-[1.5px] border-line bg-surface p-4">
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          aria-label={label}
-          disabled={lock}
-          onClick={blocked ? begin : toggle}
-          className={`${pillPrimary} !h-11 shrink-0 !px-4 !text-base`}
-        >
-          {playing ? '❚❚' : '▶'} {label}
-        </button>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-extrabold text-ink">{group.title ?? 'Nghe audio'}</p>
-          <p className="text-[13px] font-semibold text-ink-secondary">{status}</p>
+        <div ref={volRoot} className="relative hidden shrink-0 sm:block">
+          <button ref={volBtn} type="button" aria-label="Âm lượng" aria-expanded={volOpen} onClick={() => setVolOpen((o) => !o)} className="min-h-9 rounded-full bg-surface px-3 text-xs font-extrabold text-ink">Âm lượng</button>
+          {volOpen && (
+            <div className="absolute right-0 top-full z-10 mt-2 rounded-md border border-line bg-surface p-3 shadow-lg">
+              <input
+                type="range" aria-label="Mức âm lượng" min={0} max={1} step={0.05} value={vol} autoFocus
+                onChange={(e) => { const v = Number(e.target.value); setVol(v); el().volume = v }}
+                className="w-32 accent-[#f76707]"
+              />
+            </div>
+          )}
         </div>
-        {!free && (
-          <p className="shrink-0 text-sm font-extrabold text-brand-strong">
-            {remaining != null ? `Còn ${remaining} lần nghe` : defaultLimit != null ? `Tổng ${defaultLimit} lần nghe` : null}
-          </p>
-        )}
       </div>
-      <div role="progressbar" aria-label="Tiến độ audio" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} className="h-1.5 overflow-hidden rounded-full bg-muted">
-        <div className="h-full bg-[#f76707]" style={{ width: `${pct}%` }} />
-      </div>
-      {free && (
-        <input
-          type="range" aria-label="Tua audio" min={0} max={dur || 0} step={0.1} value={Math.min(time, dur || 0)} disabled={disabled || !played}
-          onChange={(e) => { el().currentTime = Number(e.target.value) }}
-          className="w-full accent-[#f76707]"
-        />
+      {(limitText || msg) && (
+        <p role="status" className="flex flex-wrap gap-x-3 text-sm font-bold text-ink-secondary">
+          {limitText && <span className="text-xs font-extrabold text-brand-strong">{limitText}</span>}
+          {msg && <span>{msg}</span>}
+        </p>
       )}
-      {note && <p role="status" className="text-sm font-bold text-ink-secondary">{note}</p>}
       {error && <p role="alert" className="rounded-md bg-danger-bg px-3 py-2 text-sm font-bold text-danger">{error}</p>}
     </section>
   )

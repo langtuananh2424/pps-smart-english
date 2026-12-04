@@ -11,8 +11,13 @@ interface Ctx {
   trial: Trial
 }
 
+// FR-COM-01: nút "Đăng ký" tới trang thanh toán, chỉ khi khóa có giá.
+const enroll = (c: CourseSummary) => (c.priceFromVnd != null ? { label: 'Đăng ký', to: `/thanh-toan?khoa=${c.slug}` } : undefined)
+
 // Khóa chưa ghi danh: gợi ý > học thử > mặc định.
-function plainView(c: CourseSummary, { suggested, trial }: Ctx): CardView {
+const plainView = (c: CourseSummary, ctx: Ctx): CardView => ({ ...baseView(c, ctx), secondary: enroll(c) })
+
+function baseView(c: CourseSummary, { suggested, trial }: Ctx): CardView {
   const view = { label: 'Xem khóa học', to: `/khoa-hoc/${c.slug}` }
   if (suggested.has(c.slug)) return { badge: { text: 'Phù hợp với bạn', tone: 'brand' }, action: view, highlight: true }
   if (c.trialLessonCount > 0) {
@@ -33,7 +38,7 @@ function EnrolledCard({ course, mine }: { course: CourseSummary; mine: MyCourse 
   let view: CardView
   const resume = roadmap.data?.resume
   // D-61: khóa học thử không phải khóa đang học; mua mới có "Học tiếp" đầy đủ.
-  if (mine.status === 'TRIAL') view = { badge: { text: 'Học thử', tone: 'reward' }, action: { label: 'Học thử', to: resume ? `/bai-giang/${resume.lessonId}` : detail } }
+  if (mine.status === 'TRIAL') view = { badge: { text: 'Học thử', tone: 'reward' }, action: { label: 'Học thử', to: resume ? `/bai-giang/${resume.lessonId}` : detail }, secondary: enroll(course) }
   else if (percent === 100) view = { badge: { text: 'Đã hoàn thành', tone: 'success' }, action: { label: 'Ôn lại', to: detail } }
   else if (mine.status === 'ACTIVE') {
     view = {

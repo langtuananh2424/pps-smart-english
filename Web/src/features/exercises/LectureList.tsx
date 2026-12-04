@@ -5,6 +5,7 @@ import { fold } from '../courses/format'
 import type { Roadmap, RoadmapBank, RoadmapLesson, RoadmapTopic } from '../home/types'
 import { lessonStatus, statusLabel } from '../lectures/status'
 import { btnNeutral, chip, statusBadge } from '../lectures/ui'
+import { useFromHere } from '../practice/useBackTo'
 
 export interface LectureRow {
   lesson: RoadmapLesson
@@ -24,6 +25,7 @@ export function defaultTopic(road: Roadmap, withBanks: RoadmapTopic[]): RoadmapT
 }
 
 export function LectureList({ roadmap, query }: { roadmap: Roadmap; query: string }) {
+  const here = useFromHere()
   const withBanks = useMemo(() => roadmap.levels.flatMap((l) => l.topics).filter((t) => rowsOf(t).length > 0), [roadmap])
   const [picked, setPicked] = useState<number | null>(null)
   const topic = withBanks.find((t) => t.id === picked) ?? defaultTopic(roadmap, withBanks)
@@ -70,7 +72,7 @@ export function LectureList({ roadmap, query }: { roadmap: Roadmap; query: strin
                   Bài {lesson.order} · {lesson.title}
                 </p>
               </div>
-              <Link to={`/bai-tap/${bank.id}`} aria-label={`Làm bài tập Bài ${lesson.order}`} className={`${btnNeutral} min-h-0 px-3 lg:min-h-11 lg:px-4`}>
+              <Link to={`/bai-tap/${bank.id}`} state={here} aria-label={`Làm bài tập Bài ${lesson.order}`} className={`${btnNeutral} min-h-0 px-3 lg:min-h-11 lg:px-4`}>
                 <span className="lg:hidden">Làm bài</span>
                 <span className="hidden lg:inline">Làm bài tập →</span>
               </Link>

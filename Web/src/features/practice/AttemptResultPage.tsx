@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Navigate, useNavigate, useParams } from 'react-router'
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { ApiError } from '../../lib/api'
 import { fetchAttempt, fetchBank } from './api'
 import { ResultView } from './ResultView'
@@ -14,6 +14,7 @@ export function AttemptResultPage() {
   const bankId = Number(p.bankId)
   const attemptId = Number(p.attemptId)
   const navigate = useNavigate()
+  const { state } = useLocation()
   const attempt = useQuery({ queryKey: ['attempt', attemptId, 'result'], queryFn: () => fetchAttempt(attemptId), retry: false })
   const bank = useQuery({ queryKey: ['bank', bankId], queryFn: () => fetchBank(bankId), retry: false, staleTime: Infinity })
 
@@ -25,6 +26,6 @@ export function AttemptResultPage() {
   // Mã bộ trong đường dẫn lệch lượt: coi như không có lượt này.
   if (attempt.data.bankId !== bankId) return <ErrorCard error={new ApiError(404, 'attempt_not_found', 'Không tìm thấy lượt làm bài')} />
   // Lượt chưa nộp chưa có kết quả: về màn làm bài để làm tiếp.
-  if (!attempt.data.submittedAt) return <Navigate to={`/bai-tap/${bankId}`} replace />
-  return <ResultView bank={bank.data} initial={attempt.data} onRetry={() => navigate(`/bai-tap/${bankId}`)} />
+  if (!attempt.data.submittedAt) return <Navigate to={`/bai-tap/${bankId}`} state={state} replace />
+  return <ResultView bank={bank.data} initial={attempt.data} onRetry={() => navigate(`/bai-tap/${bankId}`, { state })} />
 }

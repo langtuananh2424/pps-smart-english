@@ -36,6 +36,7 @@ const pick = (answerKey: Obj = {}): Entry => ({ Editor: PickEditor, empty: plain
 // Mỗi dạng: biểu mẫu riêng và dữ liệu rỗng ban đầu (payload/answerKey đúng dạng backend).
 export const REGISTRY: Record<QuestionType, Entry> = {
   CONNECTIVE_MCQ: { Editor: ChoiceEditor, empty: () => ({ payload: {}, answerKey: {}, choices: two() }) },
+  MCQ: { Editor: ChoiceEditor, empty: () => ({ payload: {}, answerKey: {}, choices: two() }) },
   CHOICE_MULTI: { Editor: ChoiceEditor, empty: () => ({ payload: { scoring: 'PARTIAL' }, answerKey: {}, choices: two() }) },
   TRUE_FALSE: { Editor: TrueFalseEditor, empty: plain({ options: ['TRUE', 'FALSE'] }, { answer: 'TRUE' }) },
   FILL_TEXT: { Editor: FillTextEditor, empty: plain({}, { accepted: [] }) },

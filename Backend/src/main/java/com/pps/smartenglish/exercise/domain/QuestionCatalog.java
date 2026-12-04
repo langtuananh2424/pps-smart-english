@@ -1,0 +1,39 @@
+package com.pps.smartenglish.exercise.domain;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.Arrays;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
+
+/**
+ * Danh mục dạng câu cho web (D-193): dựng JSON từ enum để web không phải giữ bảng nhãn riêng. Ba cờ phụ thuộc bean
+ * (tự chấm, file mẫu, dán nhanh) nên do bên gọi truyền vào; test backend so tệp sinh ra với kết quả này.
+ */
+public final class QuestionCatalog {
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    private QuestionCatalog() {}
+
+    /** Mỗi mục một dòng, 2 khoảng trắng, xuống dòng cuối: diff gọn và không đổi giữa các lần sinh. */
+    public static String json(Predicate<QuestionType> autoGraded, Predicate<QuestionType> importTemplate, Predicate<QuestionType> paste) {
+        String families = Arrays.stream(QuestionFamily.values())
+                .map(f -> "    {\"code\":" + str(f.name()) + ",\"label\":" + str(f.label()) + "}")
+                .collect(Collectors.joining(",\n"));
+        String types = Arrays.stream(QuestionType.values())
+                .map(t -> "    {\"code\":" + str(t.name()) + ",\"label\":" + str(t.label()) + ",\"ieltsName\":" + str(t.ieltsName())
+                        + ",\"family\":" + str(t.family().name()) + ",\"autoGraded\":" + autoGraded.test(t)
+                        + ",\"importTemplate\":" + importTemplate.test(t) + ",\"paste\":" + paste.test(t) + "}")
+                .collect(Collectors.joining(",\n"));
+        return "{\n  \"families\": [\n" + families + "\n  ],\n  \"types\": [\n" + types + "\n  ]\n}\n";
+    }
+
+    private static String str(String s) {
+        try {
+            return JSON.writeValueAsString(s); // null -> "null"
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}

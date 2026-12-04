@@ -38,7 +38,7 @@ export function IeltsResult({ bank, attemptId, onRetry }: { bank: Bank; attemptI
   const { ordered } = buildParts(bank)
   const correct = (r.results ?? []).filter((x) => x.isCorrect === true).length
   return (
-    <div className="min-h-dvh bg-page px-4 py-8">
+    <div className="flex flex-1 flex-col bg-page px-4 py-8">
       <div className="mx-auto flex max-w-[720px] flex-col gap-4">
         <section className="flex flex-col items-center gap-3 rounded-lg border border-line-subtle bg-surface p-6 text-center shadow-edge-card">
           <img src={cam} alt="" width={96} height={96} />

@@ -24,6 +24,6 @@ export const panel = 'flex flex-col gap-3 rounded-[22px] border border-line-bran
 export const panelTitle = 'text-lg font-black text-ink'
 
 // Nút pill của thanh dưới và màn kết quả (Figma Button: Primary gradient cam, Secondary viền trắng).
-const pill = 'inline-flex items-center justify-center gap-2 rounded-full text-lg font-black disabled:opacity-45'
-export const pillNeutral = `${pill} h-12 border-[1.5px] border-line-input bg-surface px-4 text-ink md:h-14 md:px-6`
-export const pillPrimary = `${pill} h-12 bg-gradient-to-r from-[#e8590c] via-[#f76707] to-[#ff8a3d] px-4 text-white shadow-[0_8px_11px_rgba(232,89,12,0.3)] md:h-14 md:px-6`
+const pill = 'inline-flex items-center justify-center gap-2 rounded-full text-lg font-black'
+export const pillNeutral = `${pill} h-12 border-[1.5px] border-line-input bg-surface px-4 text-ink disabled:opacity-45 md:h-14 md:px-6`
+export const pillPrimary = `${pill} h-12 bg-gradient-to-r from-[#e8590c] via-[#f76707] to-[#ff8a3d] px-4 text-white shadow-[0_8px_11px_rgba(232,89,12,0.3)] disabled:cursor-not-allowed disabled:bg-none disabled:bg-muted disabled:text-ink-muted disabled:shadow-none md:h-14 md:px-6`

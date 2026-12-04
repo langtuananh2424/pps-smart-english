@@ -3,6 +3,7 @@ import cam from '../../assets/exercises/cam-kinh-lup.webp'
 import { chip, chipTone } from '../lectures/ui'
 import { pillNeutral, pillPrimary } from './questions/ui'
 import { formatClock } from './useCountdown'
+import { useBackTo } from './useBackTo'
 import type { Bank } from './types'
 
 interface Props {
@@ -15,6 +16,7 @@ interface Props {
 // Màn giới thiệu: chỉ tạo lượt khi bấm "Bắt đầu" để không tốn lượt thi khi mới mở trang.
 export function Intro({ bank, starting, error, onStart }: Props) {
   const exam = bank.mode === 'EXAM'
+  const back = useBackTo()
   return (
     <section className="mx-auto mt-6 flex max-w-lg flex-col items-center gap-4 rounded-lg border border-line-subtle bg-surface p-6 text-center shadow-edge-card sm:p-8">
       <img src={cam} alt="" width={96} height={96} />
@@ -30,8 +32,8 @@ export function Intro({ bank, starting, error, onStart }: Props) {
         <button type="button" onClick={onStart} disabled={starting} className={pillPrimary}>
           {starting ? 'Đang bắt đầu…' : 'Bắt đầu'}
         </button>
-        <Link to="/bai-tap" className={pillNeutral}>
-          Về danh sách
+        <Link to={back.to} className={pillNeutral}>
+          {back.from ? back.label : 'Về danh sách'}
         </Link>
       </div>
     </section>

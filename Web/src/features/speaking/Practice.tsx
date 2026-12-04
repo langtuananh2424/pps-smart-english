@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ApiError } from '../../lib/api'
 import { pillPrimary } from '../practice/questions/ui'
+import { LeaveGuard } from '../practice/LeaveGuard'
 import { QuotaCard } from '../writing/errors'
 import { Frame } from '../writing/Frame'
 import { completeSubmission, createSubmission, uploadAudio } from './api'
@@ -68,6 +69,7 @@ export function Practice({ question, notice, attemptId, assignmentId, onSubmitte
   )
   return (
     <Frame title="Luyện nói" actions={actions}>
+      <LeaveGuard active={audio != null || rec.recording} note="Bản ghi chưa nộp sẽ bị bỏ; bạn có thể ghi âm lại sau." />
       {notice && <p role="note" className="rounded-md bg-reward-bg p-4 text-sm font-bold text-reward-fg">{notice}</p>}
       <Prompt question={question}>
         <Recorder

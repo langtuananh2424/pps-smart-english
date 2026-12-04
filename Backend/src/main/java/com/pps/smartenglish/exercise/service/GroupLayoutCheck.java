@@ -46,7 +46,7 @@ public class GroupLayoutCheck {
         }
         QuestionGroup g = groupId == null ? null : groups.findById(groupId).orElse(null);
         if (g == null) {
-            throw ApiException.validation("groupId", "Dạng " + type + " phải thuộc một nhóm câu hỏi");
+            throw ApiException.validation("groupId", "Dạng " + type.label() + " phải thuộc một nhóm câu hỏi");
         }
         Set<String> taken = new HashSet<>();
         for (Question q : questions.findByGroupIdAndArchivedAtIsNull(groupId)) {
@@ -116,24 +116,24 @@ public class GroupLayoutCheck {
 
     private static void one(QuestionType type, JsonNode payload, JsonNode key, QuestionGroup g, boolean hasAudio, Set<String> taken) {
         if (type.needsAudio() && !hasAudio) {
-            throw ApiException.validation("groupId", "Dạng " + type + " cần nhóm có audio");
+            throw ApiException.validation("groupId", "Dạng " + type.label() + " cần nhóm có audio");
         }
         if (type.needsGroupVideo() && g.getVideoAssetId() == null && g.getVideoYoutubeId() == null) {
-            throw ApiException.validation("groupId", "Dạng " + type + " cần nhóm có video");
+            throw ApiException.validation("groupId", "Dạng " + type.label() + " cần nhóm có video");
         }
         if (type.needsGroupVideo() && g.getVideoYoutubeId() != null && g.getVideoDurationSec() == null) {
-            throw ApiException.validation("videoDurationSec", "Video YouTube của nhóm có câu " + type + " cần nhập thời lượng (giây)");
+            throw ApiException.validation("videoDurationSec", "Video YouTube của nhóm có câu " + type.label() + " cần nhập thời lượng (giây)");
         }
         LayoutKind kind = type.layoutKind();
         if (kind == null) {
             return;
         }
         if (g.getLayout() == null) {
-            throw ApiException.validation("groupId", "Dạng " + type + " cần nhóm có layout " + kind);
+            throw ApiException.validation("groupId", "Dạng " + type.label() + " cần nhóm có layout " + kind);
         }
         LayoutIndex idx = LayoutIndex.of(g.getLayout());
         if (idx.kind() != kind) {
-            throw ApiException.validation("groupId", "Dạng " + type + " cần layout " + kind + ", nhóm đang là " + idx.kind());
+            throw ApiException.validation("groupId", "Dạng " + type.label() + " cần layout " + kind + ", nhóm đang là " + idx.kind());
         }
         if (kind.slotBased()) {
             String slot = payload.path("slot").asText();

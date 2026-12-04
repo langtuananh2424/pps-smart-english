@@ -14,7 +14,7 @@ import { aiStageOf, isIeltsBank } from './parts'
 
 const Loading = () => <p role="status" className="p-10 text-center font-bold text-ink-secondary">Đang tải…</p>
 
-// /ielts/:bankId — khung thi IELTS Reading/Listening (FR-EX-05): màn bắt đầu → làm bài → kết quả. Chế độ do bộ/bài giao quyết định (D-155). Ngoài AppShell.
+// /ielts/:bankId — khung thi IELTS Reading/Listening (FR-EX-05): màn bắt đầu → làm bài → kết quả. Chế độ do bộ/bài giao quyết định (D-155). Trong AppShell, ẩn thanh tab mobile và banner email.
 export function IeltsPage() {
   const bankId = Number(useParams().bankId)
   const bank = useQuery({ queryKey: ['bank', bankId], queryFn: () => fetchBank(bankId), retry: false, staleTime: Infinity })

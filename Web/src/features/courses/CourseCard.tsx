@@ -13,6 +13,7 @@ export interface CardView {
   badge?: { text: string; tone: Tone }
   percent?: number
   action: CardAction
+  secondary?: CardAction // nút phụ (Đăng ký), luôn là liên kết
   highlight?: boolean
   active?: boolean // đang học: viền brand trên mobile
 }
@@ -34,7 +35,7 @@ const btn = 'flex min-h-11 items-center justify-center rounded-sm border-2 borde
 
 // Thẻ khóa theo Figma: desktop thẻ dọc; mobile hàng ngang, cả thẻ bấm được qua nút hành động phủ lên thẻ.
 export function CourseCardView({ course, view }: { course: CourseSummary; view: CardView }) {
-  const { badge, percent, action, highlight, active } = view
+  const { badge, percent, action, secondary, highlight, active } = view
   const tone = badge?.tone ?? 'plain'
   const frame = active
     ? 'border-2 border-brand bg-page lg:border lg:border-line-subtle lg:bg-surface'
@@ -75,21 +76,26 @@ export function CourseCardView({ course, view }: { course: CourseSummary; view: 
             </span>
           </div>
         )}
-        <div className="lg:mt-auto lg:pt-1">
+        <div className="flex gap-2 lg:mt-auto lg:pt-1">
           {action.to ? (
-            <Link to={action.to} className={btn}>
+            <Link to={action.to} className={`${btn} lg:flex-1`}>
               <span>{action.label}</span>
               <span aria-hidden="true" className="hidden transition-transform duration-150 group-hover/btn:translate-x-1 lg:inline-block">
                 →
               </span>
             </Link>
           ) : (
-            <button type="button" onClick={action.onClick} disabled={action.disabled} className={`${btn} w-full disabled:opacity-60`}>
+            <button type="button" onClick={action.onClick} disabled={action.disabled} className={`${btn} w-full lg:flex-1 disabled:opacity-60`}>
               <span>{action.label}</span>
               <span aria-hidden="true" className="hidden transition-transform duration-150 group-hover/btn:translate-x-1 lg:inline-block">
                 →
               </span>
             </button>
+          )}
+          {secondary?.to && (
+            <Link to={secondary.to} className="relative z-10 flex min-h-11 items-center justify-center rounded-md border-2 border-brand bg-brand px-4 py-2.5 text-sm font-bold text-white">
+              {secondary.label}
+            </Link>
           )}
         </div>
       </div>

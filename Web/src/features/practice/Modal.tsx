@@ -4,7 +4,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 export function Modal({ title, locked, onClose, children }: { title: string; locked?: boolean; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    ref.current?.focus()
+    (ref.current?.querySelector<HTMLElement>('[data-autofocus]') ?? ref.current)?.focus()
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && !locked && onClose()
     window.addEventListener('keydown', esc)
     return () => window.removeEventListener('keydown', esc)

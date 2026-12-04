@@ -20,6 +20,7 @@ function Body({ d, elements, layout }: { d: Draft; elements: GrammarElement[]; l
   const list = (xs?: { id: string; text: string }[]) => xs ?? []
   switch (d.type) {
     case 'CONNECTIVE_MCQ':
+    case 'MCQ':
     case 'CHOICE_MULTI':
       return (
         <ul className="flex flex-col gap-2">

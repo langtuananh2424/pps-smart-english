@@ -153,8 +153,9 @@ class SpeakingFlowTest extends AiTestSupport {
         postJson("/api/speaking/submissions", null, Map.of("questionId", q)).andExpect(status().isUnauthorized());
 
         var unverified = register(newEmail(), PASSWORD);
-        postJson("/api/speaking/submissions", unverified, Map.of("questionId", q)).andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.error.code").value("email_not_verified"));
+        // D-189: không còn chặn email; chưa có lượt thì dừng ở hết lượt chứ không phải email_not_verified
+        postJson("/api/speaking/submissions", unverified, Map.of("questionId", q)).andExpect(status().isPaymentRequired())
+                .andExpect(jsonPath("$.error.code").value("quota_exhausted"));
 
         var poor = student(1); // cần 2 lượt cho một part
         addonProduct();

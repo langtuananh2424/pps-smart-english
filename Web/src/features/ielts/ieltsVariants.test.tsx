@@ -27,9 +27,9 @@ describe('GroupPassage variant ielts', () => {
   })
 })
 
-describe('GroupAudio variant bar', () => {
+describe('GroupAudio có Part', () => {
   test('thanh ngang: Part, thời gian, tua ở FREE, nút Âm lượng điều khiển được', async () => {
-    render(<GroupAudio attemptId={1} group={group({ title: 'Part 1', hasAudio: true, audioDurationMs: 410_000 })} mode="FREE" variant="bar" />)
+    render(<GroupAudio attemptId={1} group={group({ title: 'Part 1', hasAudio: true, audioDurationMs: 410_000 })} mode="FREE" partNo={1} />)
     expect(screen.getByText(/Part 1 · 00:00 \/ 06:50/)).toBeInTheDocument()
     expect(screen.getByLabelText('Tua audio')).toBeInTheDocument()
     const vol = screen.getByRole('button', { name: 'Âm lượng' })
@@ -40,7 +40,7 @@ describe('GroupAudio variant bar', () => {
     expect(screen.queryByLabelText('Mức âm lượng')).not.toBeInTheDocument()
   })
   test('EXAM không có thanh tua', () => {
-    render(<GroupAudio attemptId={1} group={group({ hasAudio: true })} mode="LOCKED" variant="bar" />)
+    render(<GroupAudio attemptId={1} group={group({ hasAudio: true })} mode="LOCKED" />)
     expect(screen.queryByLabelText('Tua audio')).not.toBeInTheDocument()
     expect(screen.getByRole('progressbar', { name: 'Tiến độ audio' })).toBeInTheDocument()
   })

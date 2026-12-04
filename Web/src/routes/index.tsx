@@ -105,7 +105,7 @@ export const routes: RouteObject[] = [
               { path: '/bai-tap/khoa/:courseId', element: <ExerciseListPage /> },
               { path: '/bai-tap/khoa/:courseId/on-theo-bai', element: <LecturePracticePage /> },
               { path: '/bai-tap/khoa/:courseId/luyen-tap', element: <PracticeSkillsPage /> },
-              { path: '/bai-tap/khoa/:courseId/luyen-tap/:family', element: <PracticeGroupPage /> },
+              { path: '/bai-tap/khoa/:courseId/luyen-tap/:skill', element: <PracticeGroupPage /> },
               { path: '/bai-tap/khoa/:courseId/luyen-them', element: <ExtraPracticePage /> },
               { path: '/bai-giao', element: <AssignmentsPage /> },
               ...myClassRoutes,
@@ -128,6 +128,14 @@ export const routes: RouteObject[] = [
               { path: '/thong-bao/cai-dat', element: <NotificationSettingsPage /> },
               { path: '/tro-ly-cam', element: <SupportPage /> },
               { path: '/tro-ly-ai', element: <Navigate to="/tro-ly-cam" replace /> }, // link cũ
+              // Màn làm bài nằm trong AppShell nhưng ẩn thanh tab mobile và banner email (isFocusRoute); thoát giữa chừng có hộp hỏi (LeaveGuard).
+              { path: '/bai-tap/:bankId', element: <PracticePage /> },
+              { path: '/bai-tap/luyen-them/:attemptId', element: <ExtraRunPage /> },
+              { path: '/lop/:classId/bai-giao/:assignmentId/lam-bai/:attemptId', element: <AssignmentRunPage /> },
+              { path: '/ielts/:bankId', element: <IeltsPage /> },
+              { path: '/bai-tap/:bankId/ket-qua/:attemptId', element: <AttemptResultPage /> },
+              { path: '/viet/:questionId', element: <WritingPage /> },
+              { path: '/noi/:questionId', element: <SpeakingPage /> },
             ],
           },
         ],
@@ -138,20 +146,7 @@ export const routes: RouteObject[] = [
       { element: <RequireAuth />, children: [teachingRoutes] },
       // Khu giáo vụ (#59, #60): shell riêng, quyền class.manage.
       { element: <RequireAuth />, children: [giaoVuRoutes] },
-      // Màn làm bài tập trung, có header riêng nên nằm ngoài AppShell.
-      {
-        element: <RequireAuth />,
-        children: [
-          { path: '/bai-tap/:bankId', element: <PracticePage /> },
-          { path: '/bai-tap/luyen-them/:attemptId', element: <ExtraRunPage /> },
-          { path: '/lop/:classId/bai-giao/:assignmentId/lam-bai/:attemptId', element: <AssignmentRunPage /> },
-          { path: '/ielts/:bankId', element: <IeltsPage /> },
-          { path: '/bai-tap/:bankId/ket-qua/:attemptId', element: <AttemptResultPage /> },
-          { path: '/viet/:questionId', element: <WritingPage /> },
-          { path: '/noi/:questionId', element: <SpeakingPage /> },
-        ],
-      },
-      // Công khai: khách làm được (D-39); nằm ngoài AppShell như màn làm bài.
+      // Công khai: khách làm được (D-39); khách không có AppShell nên giữ màn riêng.
       { path: '/kiem-tra-dau-vao', element: <PlacementPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],

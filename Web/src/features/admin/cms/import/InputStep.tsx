@@ -11,6 +11,7 @@ import {
   type PreviewResult,
 } from './api'
 import { PASTE_SAMPLE } from './samples'
+import { pasteTypes } from '../../../exercises/questionTypes'
 
 interface Props {
   bankId: string
@@ -59,7 +60,7 @@ export function InputStep({ bankId, text, onText, onPreview }: Props) {
       {mode === 'PASTE' ? (
         <Section title="Dán nội dung câu hỏi">
           <p className="font-semibold text-ink-secondary">
-            Hỗ trợ 4 dạng: Trắc nghiệm, Ghép hai vế, Điền từ, Xếp khối. Mỗi dạng mở bằng dòng "# Tên dạng", mỗi câu bắt đầu bằng "Q:".
+            Hỗ trợ {pasteTypes().length} dạng: {pasteTypes().map((t) => t.label).join(', ')}. Mỗi dạng mở bằng dòng "# Tên dạng", mỗi câu bắt đầu bằng "Q:".
           </p>
           <label htmlFor="paste" className={labelCls}>
             Nội dung

@@ -26,7 +26,7 @@ import org.xml.sax.InputSource;
 /**
  * Đọc xlsx theo luồng SAX (không dựng cả workbook vào RAM) và dừng ngay khi vượt số dòng. Chặn file độc bằng
  * ZipSecureFile (tỉ lệ nén, cỡ mục giải nén) và parser XML của POI (XMLHelper) đã tắt DOCTYPE/thực thể ngoài (XXE).
- * Mỗi sheet ứng với một dạng câu hỏi theo tên sheet; dòng đầu là tiêu đề cột.
+ * Mỗi sheet ứng với một dạng câu hỏi theo mã trong ô ẩn (SheetMarker) hoặc tên sheet; dòng đầu là tiêu đề cột.
  */
 final class ExcelSource implements ImportSource {
 
@@ -78,15 +78,30 @@ final class ExcelSource implements ImportSource {
 
     private void readSheet(String sheetName, InputStream in, ReadOnlySharedStringsTable strings,
                            org.apache.poi.xssf.model.StylesTable styles, List<SourceRow> out, List<String> warnings) throws Exception {
-        var template = templates.byName(sheetName);
-        if (template.isEmpty()) {
+        var byName = templates.resolve(sheetName);
+        // Tên sheet không phải dạng câu (Ghi chú...): chỉ đọc dòng tiêu đề để tìm ô mã, phần còn lại không đọc và không tính trần.
+        var collector = new Collector(props.maxRows() + 1 - out.size(),
+                byName.isEmpty() ? m -> SheetMarker.read(m).flatMap(templates::templateOf).isPresent() : null); // +1: dòng tiêu đề
+        var xml = XMLHelper.newXMLReader();
+        xml.setContentHandler(new XSSFSheetXMLHandler(styles, strings, collector, new DataFormatter(Locale.ROOT), false));
+        try {
+            xml.parse(new InputSource(in));
+        } catch (Exception e) {
+            if (!causedBy(e, HeaderRead.class)) {
+                throw e;
+            }
+        }
+        // Ưu tiên mã dạng trong ô ẩn; không có mới tra theo tên sheet (nhãn chuẩn, tên enum, tên cũ).
+        var byCode = SheetMarker.read(collector.marker).flatMap(templates::templateOf);
+        var resolved = byCode.map(t -> new TemplateRegistry.Resolved(t, false)).or(() -> byName);
+        if (resolved.isEmpty()) {
             warnings.add("Bỏ qua sheet \"" + sheetName + "\": không phải tên một dạng câu hỏi");
             return;
         }
-        var collector = new Collector(props.maxRows() + 1 - out.size()); // +1: dòng tiêu đề
-        var xml = XMLHelper.newXMLReader();
-        xml.setContentHandler(new XSSFSheetXMLHandler(styles, strings, collector, new DataFormatter(Locale.ROOT), false));
-        xml.parse(new InputSource(in));
+        var template = resolved.get().template();
+        if (resolved.get().legacy()) {
+            warnings.add("Sheet «" + sheetName + "» theo mẫu cũ, đã hiểu là «" + template.label() + "»");
+        }
         if (collector.rows.isEmpty()) {
             return;
         }
@@ -99,23 +114,37 @@ final class ExcelSource implements ImportSource {
                     cells.put(h, value);
                 }
             });
-            out.add(new SourceRow(template.get().label(), raw.rowNum + 1, template.get(), cells, null));
+            out.add(new SourceRow(sheetName, raw.rowNum + 1, template, cells, null));
         }
     }
 
     private ApiException invalid(Exception e) {
-        for (Throwable t = e; t != null; t = t.getCause()) {
-            if (t instanceof TooManyRows) {
-                return new ApiException(HttpStatus.BAD_REQUEST, "import_too_many_rows", "Tối đa " + props.maxRows() + " câu mỗi lần nhập");
-            }
+        if (causedBy(e, TooManyRows.class)) {
+            return new ApiException(HttpStatus.BAD_REQUEST, "import_too_many_rows", "Tối đa " + props.maxRows() + " câu mỗi lần nhập");
         }
         // Không đưa thông điệp của thư viện ra ngoài: có thể lộ chi tiết nội bộ.
         return new ApiException(HttpStatus.BAD_REQUEST, "import_file_invalid",
                 "Không đọc được file: cần file Excel .xlsx đúng định dạng và không bị hỏng");
     }
 
+    private static boolean causedBy(Throwable e, Class<? extends Throwable> type) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (type.isInstance(t)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static final class TooManyRows extends RuntimeException {
         TooManyRows() {
+            super(null, null, false, false);
+        }
+    }
+
+    /** Đã có dòng tiêu đề của sheet chỉ cần đọc tiêu đề: dừng parser. */
+    private static final class HeaderRead extends RuntimeException {
+        HeaderRead() {
             super(null, null, false, false);
         }
     }
@@ -127,10 +156,13 @@ final class ExcelSource implements ImportSource {
 
         final List<RawRow> rows = new ArrayList<>();
         private final int limit;
+        private java.util.function.Predicate<String> knownMarker; // khác null: tên sheet lạ, chỉ đọc tiếp nếu ô mã ra một dạng
         private RawRow current;
+        String marker; // nội dung ô mã dạng (SheetMarker) ở dòng tiêu đề, null nếu sheet không có
 
-        Collector(int limit) {
+        Collector(int limit, java.util.function.Predicate<String> knownMarker) {
             this.limit = limit;
+            this.knownMarker = knownMarker;
         }
 
         @Override
@@ -146,6 +178,12 @@ final class ExcelSource implements ImportSource {
                     throw new TooManyRows();
                 }
             }
+            if (knownMarker != null && (!rows.isEmpty() || marker != null)) {
+                if (!knownMarker.test(marker)) {
+                    throw new HeaderRead();
+                }
+                knownMarker = null;
+            }
         }
 
         @Override
@@ -154,7 +192,11 @@ final class ExcelSource implements ImportSource {
                 return;
             }
             int col = new CellReference(cellReference).getCol();
-            if (col < MAX_COLUMNS) {
+            if (col == SheetMarker.COLUMN) {
+                if (rows.isEmpty()) { // chỉ ô ở dòng tiêu đề; ô cùng cột ở dòng dữ liệu không đổi dạng cả sheet
+                    marker = formattedValue;
+                }
+            } else if (col < MAX_COLUMNS) {
                 current.cells.put(col, formattedValue.strip());
             }
         }

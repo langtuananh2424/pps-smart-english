@@ -225,6 +225,7 @@ describe('Lần sửa: tải bản ghi gắn với Player, xóa bài viết tạ
     await screen.findByRole('progressbar')
     expect(h.signal?.aborted).toBe(false)
     await act(async () => { await router.navigate('/') })
+    await userEvent.click(await screen.findByRole('button', { name: 'Thoát' })) // hộp hỏi khi rời lượt đang làm
     expect(h.signal?.aborted).toBe(true)
     await new Promise((r) => setTimeout(r, 20))
     expect(posts.map((p) => p.url)).toEqual(['speak'])

@@ -55,3 +55,16 @@ test('fetchQuestion gửi attemptId khi có (D-148)', async () => {
   await fetchQuestion(8, 3, 5)
   expect(calls).toEqual(['/api/speaking/questions/8?attemptId=5', '/api/speaking/questions/8?assignmentId=3&attemptId=5'])
 })
+
+test('mobile có slot trên thanh đầu: Cam nằm trong slot, không nổi', async () => {
+  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === '(max-width: 767px)', media: q, addEventListener() {}, removeEventListener() {} }))
+  mockApi({})
+  const slot = document.body.appendChild(document.createElement('div'))
+  render(<QueryClientProvider client={makeQueryClient()}><CamHint hints={[{ id: 9, content: 'Gợi ý 1' }]} slot={slot} /></QueryClientProvider>)
+  const cam = screen.getByRole('button', { name: 'Hỏi Cam' })
+  expect(slot).toContainElement(cam)
+  await userEvent.click(cam)
+  expect(slot).toContainElement(screen.getByText('Gợi ý 1'))
+  vi.unstubAllGlobals()
+  slot.remove()
+})

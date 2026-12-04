@@ -56,13 +56,13 @@ BEGIN
         IF unit.kind='travel' THEN
             -- 10.18–21, 10.24, 10.33 : một thông báo, bốn thao tác nghe hiểu.
             INSERT INTO questions (bank_id,group_id,type,sort_order,prompt,explanation)
-            VALUES (bank_key,group_key,'CONNECTIVE_MCQ',1,'Where are the passengers going?',
+            VALUES (bank_key,group_key,'MCQ',1,'Where are the passengers going?',
                     'Người thông báo nói “passengers going to Lakeside”.') RETURNING id INTO question_key;
             INSERT INTO question_choices (question_id,label,content,is_correct) VALUES
                 (question_key,'A','Riverside',false),(question_key,'B','Lakeside',true),(question_key,'C','Parkside',false);
 
             INSERT INTO questions (bank_id,group_id,type,sort_order,prompt,explanation)
-            VALUES (bank_key,group_key,'CONNECTIVE_MCQ',2,'Which picture shows the transport in the announcement?',
+            VALUES (bank_key,group_key,'MCQ',2,'Which picture shows the transport in the announcement?',
                     'Thông báo yêu cầu hành khách đi tàu. Hình B là tàu trên đường ray.') RETURNING id INTO question_key;
             INSERT INTO question_media (question_id,asset_id,role,display_size,alt_text,sort_order)
             SELECT question_key,id,'DIAGRAM','FULL','A: bus, B: train on rails, C: bicycle.',1 FROM media_assets

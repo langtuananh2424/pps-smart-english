@@ -5,13 +5,28 @@ import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.pps.smartenglish.exercise.domain.QuestionType;
 import org.springframework.stereotype.Component;
 
-/** answer {choiceId}; đúng khi lựa chọn đó có question_choices.is_correct. */
+/** answer {choiceId}; đúng khi lựa chọn đó có question_choices.is_correct. Dùng chung cho CONNECTIVE_MCQ và MCQ (D-192). */
 @Component
 class McqGrader implements QuestionGrader {
 
+    private final QuestionType type;
+
+    McqGrader() {
+        this(QuestionType.CONNECTIVE_MCQ);
+    }
+
+    McqGrader(QuestionType type) {
+        this.type = type;
+    }
+
+    @Component
+    static class Plain extends McqGrader {
+        Plain() { super(QuestionType.MCQ); }
+    }
+
     @Override
     public QuestionType type() {
-        return QuestionType.CONNECTIVE_MCQ;
+        return type;
     }
 
     @Override

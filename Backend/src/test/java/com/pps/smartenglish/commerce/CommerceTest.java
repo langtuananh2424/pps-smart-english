@@ -164,13 +164,12 @@ class CommerceTest extends ApiTestBase {
     }
 
     @Test
-    void unverifiedEmailIsForbidden() throws Exception {
+    void unverifiedEmailCanOrder() throws Exception {
         var c = content();
         long p = product("LEVEL", 1000, 30, 0, "ACTIVE", c.levelId);
         var u = register(newEmail(), PASSWORD);
-        placeOrder(u.accessToken(), UUID.randomUUID().toString(), List.of(p)).andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.error.code").value("email_not_verified"));
-        assertEquals(0, count("select count(*) from orders where user_id = ?", u.id()));
+        placeOrder(u.accessToken(), UUID.randomUUID().toString(), List.of(p)).andExpect(status().isCreated()); // D-189
+        assertEquals(1, count("select count(*) from orders where user_id = ?", u.id()));
     }
 
     @Test

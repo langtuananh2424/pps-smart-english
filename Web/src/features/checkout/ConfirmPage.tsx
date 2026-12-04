@@ -6,7 +6,7 @@ import { ApiError } from '../../lib/api'
 import { Skeleton } from '../home/BlockState'
 import { useCatalogDetail } from '../lectures/api'
 import { useMe } from '../profile/api'
-import { isApiError, useCreateOrder } from './api'
+import { isApiError, simulatePay, useCreateOrder } from './api'
 import { formatDays, formatVnd } from './format'
 import { btnOutline, btnPrimary, card, Field, Notice, PageHead, Pill } from './ui'
 
@@ -21,6 +21,7 @@ export function ConfirmPage() {
   const [picked, setPicked] = useState<number | null>(Number(params.get('goi')) || null) // gói chọn sẵn từ trang chi tiết khóa
   const key = useRef<{ id: number; key: string } | null>(null)
   const [error, setError] = useState<unknown>(null)
+  const [paying, setPaying] = useState(false)
 
   if (!slug) return <Notice title="Chưa chọn khóa học" body="Hãy chọn khóa học để mua."><Link to="/khoa-hoc" className={btnPrimary}>Xem khóa học</Link></Notice>
   if (detail.isPending || me.isPending) return <Skeleton className="h-72 w-full" />
@@ -37,10 +38,20 @@ export function ConfirmPage() {
   if (products.length === 0) return <Notice title="Khóa học chưa mở bán" body="Khóa này chưa có gói học để mua.">{back}</Notice>
 
   const product = products.find((p) => p.id === picked) ?? products[0]
-  const submit = () => {
+  const submit = async () => {
     if (key.current?.id !== product.id) key.current = { id: product.id, key: crypto.randomUUID() }
     setError(null)
-    create.mutate({ productIds: [product.id], key: key.current.key }, { onSuccess: (o) => navigate(`/don-hang/${o.code}`), onError: setError })
+    setPaying(true)
+    try {
+      const o = await create.mutateAsync({ productIds: [product.id], key: key.current.key })
+      // Cổng giả (dev/staging): mở quyền học ngay; lỗi thì trang đơn còn nút giả lập.
+      if (o.payment.simulatable) await simulatePay(o.code).catch(() => undefined)
+      navigate(`/don-hang/${o.code}`)
+    } catch (e) {
+      setError(e)
+    } finally {
+      setPaying(false)
+    }
   }
 
   return (
@@ -66,6 +77,12 @@ export function ConfirmPage() {
           )}
           <hr className="border-line" />
           <dl><Field label="Tài khoản nhận quyền học">{me.data?.email ?? '—'}</Field></dl>
+          {me.data?.emailVerified === false && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-sm bg-brand-soft p-3 text-sm font-bold text-brand-ink">
+            <span className="flex-1">Email chưa được xác minh. Kiểm tra đúng email trước khi thanh toán; xác minh để nhận hóa đơn và lấy lại mật khẩu khi cần.</span>
+            <ResendVerification className="min-h-10 font-extrabold text-brand-strong underline" />
+          </div>
+          )}
         </section>
         <section aria-label="Tổng đơn hàng" className={card}>
           <h2 className="text-[21px] font-black leading-[29px] text-ink">Tổng đơn hàng</h2>
@@ -75,8 +92,8 @@ export function ConfirmPage() {
             <Field label="Phương thức">Chuyển khoản QR</Field>
           </dl>
           <ErrorNote error={error} />
-          <button type="button" onClick={submit} disabled={create.isPending} className={btnPrimary}>
-            {create.isPending ? 'Đang tạo đơn...' : 'Tạo đơn và thanh toán'}
+          <button type="button" onClick={submit} disabled={paying} className={btnPrimary}>
+            {paying ? 'Đang tạo đơn...' : 'Tạo đơn và thanh toán'}
           </button>
           {back}
         </section>
@@ -87,13 +104,6 @@ export function ConfirmPage() {
 
 function ErrorNote({ error }: { error: unknown }) {
   if (!error) return null
-  if (isApiError(error, 403, 'email_not_verified'))
-    return (
-      <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-sm bg-brand-soft p-3 text-sm font-bold text-brand-ink">
-        <span className="flex-1">Hãy xác minh email trước khi mua. Kiểm tra hộp thư hoặc gửi lại email xác minh.</span>
-        <ResendVerification className="min-h-10 font-extrabold text-brand-strong underline" />
-      </div>
-    )
   const msg = isApiError(error, 503, 'payment_unavailable')
     ? 'Hiện tạm thời chưa thanh toán được, vui lòng thử lại sau.'
     : error instanceof ApiError ? error.message : NETWORK_ERROR

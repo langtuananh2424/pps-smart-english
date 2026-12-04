@@ -6,6 +6,7 @@ import { chip } from '../../lectures/ui'
 import { fetchScript } from '../api'
 import { pillNeutral, pillPrimary } from '../questions/ui'
 import type { Bank, ForcedResult, ScriptView } from '../types'
+import { useBackTo } from '../useBackTo'
 
 interface Props {
   bank: Bank
@@ -16,9 +17,10 @@ interface Props {
 
 // D-142: Nghe ép chỉ có số câu đúng và đạt/chưa đạt, tuyệt đối không hiện đáp án đúng.
 export function ForcedResultView({ bank, attemptId, forced: f, onRetry }: Props) {
+  const back = useBackTo()
   return (
-    <div className="min-h-dvh bg-page px-4 py-4">
-      <main className="mx-auto flex max-w-[900px] flex-col gap-[18px]">
+    <div className="flex flex-1 flex-col bg-page px-4 py-4">
+      <main className="mx-auto flex w-full max-w-[900px] flex-col gap-[18px]">
         <header>
           <p className="text-[13px] font-extrabold leading-[18px] text-brand-strong">BÀI TẬP · Lần làm thứ {f.attemptNo}</p>
           <h1 className="text-2xl font-black leading-[30px] text-ink md:text-[30px] md:leading-[38px]">{bank.title}</h1>
@@ -69,7 +71,7 @@ export function ForcedResultView({ bank, attemptId, forced: f, onRetry }: Props)
 
         <div className="flex flex-wrap justify-center gap-3 pb-4">
           <button type="button" onClick={onRetry} className={`${pillPrimary} w-full md:w-[332px]`}>Làm lại</button>
-          <Link to="/bai-tap" className={`${pillNeutral} w-full md:w-auto`}>Về danh sách bài tập</Link>
+          <Link to={back.to} className={`${pillNeutral} w-full md:w-auto`}>{back.label}</Link>
         </div>
       </main>
     </div>

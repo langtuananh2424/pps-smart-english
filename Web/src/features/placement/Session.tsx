@@ -94,10 +94,9 @@ export function Session({ saved, onDone }: Props) {
   const onChange = (v: Answer | undefined) => sync.setAnswers({ ...sync.answers, [question.id]: v })
 
   return (
-    <div className="min-h-dvh bg-page pb-[124px] md:pb-[72px]">
+    <div className="min-h-dvh bg-page pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-[72px]">
       <PlayHeader title={started.title} secondsLeft={secondsLeft} draft={sync.status} canPause={false} paused={false} onPause={() => { }} back={{ to: '/khoa-hoc', label: 'Rời bài kiểm tra, bài làm được giữ trên máy', onClick: () => setConfirmExit(true) }} />
       <main className="mx-auto max-w-[900px] px-4 py-3">
-        <h2 className="mb-2.5 text-lg font-black leading-6 text-ink md:hidden">{started.title}</h2>
         {(sync.status === 'offline' || waiting) && (
           <p role="status" className="mb-3 rounded-md bg-subtle px-4 py-2 text-sm font-bold text-brand-ink">
             {waiting ? 'Mất mạng: bài sẽ được nộp ngay khi có mạng. Bạn không cần làm lại.' : 'Đang lưu trên máy, sẽ gửi khi có mạng. Bạn vẫn làm bài tiếp được.'}
@@ -112,7 +111,7 @@ export function Session({ saved, onDone }: Props) {
           <Component key={question.id} question={question} value={sync.answers[question.id]} onChange={onChange} disabled={busy} />
         </article>
       </main>
-      <BottomBar count={qs.length} index={index} answered={answered} onGo={setIndex} onSubmit={() => setConfirm(true)} disabled={busy} />
+      <BottomBar count={qs.length} index={index} answered={answered} onGo={setIndex} onSubmit={() => setConfirm(true)} disabled={busy} inShell={false} />
       {confirm && <ConfirmDialog pending={pending} zeroAi={0} grading={0} busy={busy} error={error} onGo={(i) => { setIndex(i); setConfirm(false) }} onConfirm={() => void submit()} onCancel={() => setConfirm(false)} />}
       {confirmExit && (
         <Modal title="Rời bài kiểm tra?" onClose={() => setConfirmExit(false)}>

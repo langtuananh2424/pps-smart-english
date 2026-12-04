@@ -17,10 +17,11 @@ import { GroupPassage } from './GroupPassage'
 import { GroupVideo } from './GroupVideo'
 import { VideoQuizGroup } from './video/VideoQuizGroup'
 import { GroupAudio } from './listening/GroupAudio'
+import { LeaveGuard } from './LeaveGuard'
 import { PlayHeader } from './PlayHeader'
 import { QuestionStem } from './QuestionStem'
 import { preloadPracticeMotion, QuestionFeedbackMotion, readyPracticeMotion } from './QuestionFeedback'
-import { SfxContext } from './sfx'
+import { SfxContext, setSfxAvailable } from './sfx'
 import { ErrorCard } from './StatusCard'
 import { GroupLayoutView, isHeadLayout, isInlineLayout, LayoutHead, type LayoutItem } from './layout'
 import { canCheckAnswer, isAnswerable, isAnswered, rendererOf } from './questions/registry'
@@ -65,6 +66,7 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
   const [send, setSend] = useState<SendAction | null>(null) // "Gửi chấm" của câu Viết/Nói đang mở
   const [error, setError] = useState<string | null>(null)
   const [camError, setCamError] = useState<{ questionId: number; text: string; n: number } | null>(null)
+  const [camSlot, setCamSlot] = useState<HTMLDivElement | null>(null)
   const [camCloseKey, setCamCloseKey] = useState(0)
   const [streak, setStreak] = useState(0)
   const [celebrate, setCelebrate] = useState(false)
@@ -164,6 +166,12 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
   const twoCol = !!group?.passageHtml // Figma 10.15: bài đọc bên trái, thẻ câu bên phải từ md
   const { soundEnabled } = useUiSettings()
   const allowSfx = soundEnabled && bank.mode === 'PRACTICE' && !group?.hasAudio && !isReflex && !isVideoQuiz && question.type !== 'SPEAKING'
+  useEffect(() => {
+    setSfxAvailable(allowSfx) // công tắc âm thanh nằm ở Cài đặt nhanh của AppShell
+    return () => setSfxAvailable(false)
+  }, [allowSfx])
+  // Nút chính của thanh dưới là "Kiểm tra" khi câu tự chấm chưa khóa; nhóm video/phản xạ không có thẻ câu để kiểm tra.
+  const needsCheck = checkable && !locked && !isVideoQuiz && !isReflex
   const openConfirm = () => {
     ai.refresh() // số câu đang chấm theo trạng thái mới nhất
     setConfirm(true)
@@ -218,12 +226,12 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
   return (
     <SfxContext.Provider value={allowSfx}>
     <CamNoticeContext.Provider value={setCamNotice}>
-    <div className={embedded ? 'flex flex-1 flex-col justify-between rounded-[20px] border border-line bg-page p-4' : `min-h-dvh bg-page pb-[124px] md:pb-[72px] ${centerCard ? 'flex flex-col' : ''}`}>
-      {!embedded && <PlayHeader title={bank.title} secondsLeft={secondsLeft} draft={draft.status} canPause={canPause} paused={paused} onPause={() => toggle(pauseAttempt)} back={back} showSfx={allowSfx} />}
-      <main className={embedded ? 'relative mx-auto flex w-full flex-1 flex-col' : `relative mx-auto px-4 py-3 ${twoCol ? 'max-w-[1200px]' : 'max-w-[900px]'} ${centerCard ? 'flex w-full flex-1 flex-col' : ''}`}>
-        {!embedded && <h2 className="mb-2.5 text-lg font-black leading-6 text-ink md:hidden">{bank.title}</h2>}
+    <div className={embedded ? 'flex flex-1 flex-col justify-between rounded-[20px] border border-line bg-page p-4' : 'flex flex-1 flex-col bg-page'}>
+      {!embedded && <LeaveGuard active={() => !submitting.current} clock={secondsLeft != null && !paused} />}
+      {!embedded && <PlayHeader title={bank.title} secondsLeft={secondsLeft} draft={draft.status} canPause={canPause} paused={paused} onPause={() => toggle(pauseAttempt)} back={back} camSlot={setCamSlot} />}
+      <main className={embedded ? 'relative mx-auto flex w-full flex-1 flex-col' : `relative mx-auto w-full px-4 py-3 ${twoCol ? 'max-w-[1200px]' : 'max-w-[900px]'} ${centerCard ? 'flex w-full flex-1 flex-col' : ''}`}>
         {error && !confirm && <p role="alert" className="mb-3 rounded-md bg-danger-bg px-4 py-2 text-sm font-bold text-danger">{error}</p>}
-        <div className={twoCol || aiQ ? 'grid items-start gap-3 md:grid-cols-2' : `flex flex-col gap-3 ${centerCard ? 'my-auto' : ''}`}>
+        <div className={twoCol || aiQ ? 'grid items-start gap-3 md:grid-cols-2' : `flex flex-col gap-3 ${centerCard ? 'md:my-auto' : ''}`}>
           {group && twoCol && (
             <div className="md:sticky md:top-[88px] md:max-h-[calc(100dvh-180px)] md:overflow-y-auto">
               <GroupPassage group={group} />
@@ -233,7 +241,7 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
             {group && !twoCol && <GroupPassage group={group} />}
             {group && !isVideoQuiz && !isReflex && <GroupVideo group={group} />}
             {isHeadLayout(layout) && <LayoutHead layout={layout} />}
-            {group?.hasAudio && <GroupAudio key={group.id} attemptId={attemptId} group={group} mode={bank.playbackMode ?? 'FREE'} defaultLimit={bank.playLimit} disabled={paused || busy} />}
+            {group?.hasAudio && <GroupAudio key={group.id} attemptId={attemptId} group={group} mode={bank.playbackMode ?? 'FREE'} defaultLimit={bank.playLimit} disabled={paused || busy} sticky={!embedded} />}
         {isReflex && group ? (
           <ReflexSession
             key={group.id} attemptId={attemptId} group={group} questions={bank.questions.filter((x) => x.groupId === group.id && isReflexType(x.type)).sort((a, b) => (a.payload?.at ?? 0) - (b.payload?.at ?? 0))}
@@ -257,7 +265,7 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
               <QuestionFeedbackMotion event={checkEvent} celebrate={celebrate} />
             </div>
           ) : answer)}
-          {checkable && <CheckBar state={checkState} question={question} layout={layout} canCheck={!paused && !busy && canCheckAnswer(question, answers[question.id])} pending={retry.pending} showReveal={false} onCheck={() => void runCheck()} onNext={!last ? () => go(index + 1) : undefined} />}
+          {checkable && <CheckBar state={checkState} question={question} layout={layout} showReveal={false} />}
         </article>
         )}
           </div>
@@ -283,6 +291,7 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
         )}
       </main>
       <CamHint
+        slot={camSlot}
         hints={paused ? [] : (question.hints ?? [])}
         notice={
           paused
@@ -313,7 +322,8 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
         showMascot={bank.mode === 'PRACTICE' && !isReflex && !isVideoQuiz}
         embedded={embedded}
       />
-      <BottomBar embedded={embedded} count={bank.questions.length} index={index} answered={answered} checked={checked} onGo={go} onSubmit={openConfirm} disabled={paused || busy} submitDisabled={uploading} send={aiQ ? send : null} />
+      <BottomBar embedded={embedded} count={bank.questions.length} index={index} answered={answered} checked={checked} onGo={go} onSubmit={openConfirm} disabled={paused || busy} submitDisabled={uploading} send={aiQ ? send : null}
+        check={needsCheck ? { onCheck: () => void runCheck(), disabled: paused || busy || retry.pending || !canCheckAnswer(question, answers[question.id]) } : undefined} />
       {confirm && <ConfirmDialog pending={pending} zeroAi={zeroAi} grading={grading} busy={busy} error={error} onGo={(i) => { go(i); setConfirm(false) }} onConfirm={() => void submit()} onCancel={() => setConfirm(false)} />}
     </div>
     </CamNoticeContext.Provider>

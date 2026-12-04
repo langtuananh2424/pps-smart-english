@@ -4,12 +4,14 @@ import laptop from '../../assets/exercises/exam-laptop.webp'
 import lock from '../../assets/icons/lock.svg'
 import { Icon } from '../../components/Icon'
 import { btnPrimary } from '../lectures/ui'
+import { useFromHere } from '../practice/useBackTo'
 import { examView } from './format'
 import type { ExamStatus } from './types'
 
 // Bài thi khóa (FR-EXAM-02). Ẩn khi không có đề; khóa thì nút vô hiệu kèm lý do.
 export function ExamCard({ status, courseId }: { status: ExamStatus | null | undefined; courseId: number }) {
   const view = examView(status)
+  const here = useFromHere()
   if (view.kind === 'hidden') return null
   const open = view.kind === 'open'
   const btn = 'gap-2 max-lg:size-9 max-lg:min-h-0 max-lg:p-0 max-lg:shadow-none lg:min-h-[50px] lg:px-[22px] lg:text-base'
@@ -22,7 +24,7 @@ export function ExamCard({ status, courseId }: { status: ExamStatus | null | und
       </div>
       <img src={laptop} alt="" className="pointer-events-none absolute inset-y-0 right-[190px] hidden h-full w-[260px] object-cover opacity-60 [mask-image:linear-gradient(to_right,transparent,#000_30%,#000_70%,transparent)] xl:block" />
       {open ? (
-        <Link to={`/bai-tap/${view.bankId}?khoa=${courseId}`} aria-label={view.label} className={`${btnPrimary} ${btn} relative bg-brand-strong shadow-edge-primary`}>
+        <Link to={`/bai-tap/${view.bankId}?khoa=${courseId}`} state={here} aria-label={view.label} className={`${btnPrimary} ${btn} relative bg-brand-strong shadow-edge-primary`}>
           <span className="hidden lg:inline">{view.label}</span>
           <Icon src={arrow} size={18} />
         </Link>

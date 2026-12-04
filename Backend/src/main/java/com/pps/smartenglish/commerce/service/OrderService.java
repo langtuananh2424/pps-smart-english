@@ -38,7 +38,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class OrderService {
 
-    private final EmailVerification emailVerification;
     private final ProductRepository products;
     private final OrderRepository orders;
     private final OrderItemRepository items;
@@ -50,11 +49,10 @@ public class OrderService {
     private final Duration ttl;
     private final boolean simulatable;
 
-    OrderService(EmailVerification emailVerification, ProductRepository products, OrderRepository orders, OrderItemRepository items,
+    OrderService(ProductRepository products, OrderRepository orders, OrderItemRepository items,
                  PaymentGatewayRegistry gateways, IdempotencyService idempotency, OrderCodeGenerator codes,
                  EnrollmentRepository enrollments, Clock clock, @Value("${app.commerce.order-ttl-minutes:30}") long ttlMinutes,
                  @Value("${app.payment.fake-enabled:false}") boolean simulatable) {
-        this.emailVerification = emailVerification;
         this.products = products;
         this.orders = orders;
         this.items = items;
@@ -68,7 +66,6 @@ public class OrderService {
     }
 
     public Outcome<OrderCreated> create(long userId, String idempotencyKey, CreateOrderRequest req) {
-        emailVerification.require(userId);
         var gateway = gateways.active()
                 .orElseThrow(() -> new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "payment_unavailable",
                         "Chưa có cổng thanh toán khả dụng"));

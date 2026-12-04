@@ -23,7 +23,6 @@ final class PasteSource implements ImportSource {
     private static final Pattern EXPLAIN = Pattern.compile("^(?iu:giải thích)\\s*:\\s*(.*)$");
     private static final Pattern SKILL = Pattern.compile("^(?iu:kỹ năng)\\s*:\\s*(.*)$");
     private static final Pattern TAGS = Pattern.compile("^(?iu:thẻ)\\s*:\\s*(.*)$");
-    private static final String SUPPORTED = "Trắc nghiệm, Ghép hai vế, Điền từ, Xếp khối";
 
     private record Line(int no, String text) {}
 
@@ -61,6 +60,7 @@ final class PasteSource implements ImportSource {
             throw new ApiException(HttpStatus.BAD_REQUEST, "import_too_large", "Nội dung dán quá dài (tối đa " + props.maxPasteChars() + " ký tự)");
         }
         List<SourceRow> rows = new ArrayList<>();
+        List<String> warnings = new ArrayList<>();
         ImportTemplate section = null;
         boolean ignoring = false; // sau một tiêu đề sai: bỏ qua tới tiêu đề kế để không báo lỗi dây chuyền
         Block cur = null;
@@ -74,10 +74,14 @@ final class PasteSource implements ImportSource {
             if (t.startsWith("#")) {
                 flush(cur, rows);
                 cur = null;
-                section = templates.byName(t.substring(1)).filter(x -> TemplateRegistry.pasteSupported(x.type())).orElse(null);
+                var found = templates.resolve(t.substring(1)).filter(r -> TemplateRegistry.pasteSupported(r.template().type()));
+                section = found.map(TemplateRegistry.Resolved::template).orElse(null);
+                if (found.isPresent() && found.get().legacy()) {
+                    warnings.add("Tiêu đề «" + t.substring(1).strip() + "» theo mẫu cũ, đã hiểu là «" + section.label() + "»");
+                }
                 ignoring = section == null;
                 if (ignoring) {
-                    rows.add(SourceRow.bad("", no, "Dạng \"" + t.substring(1).strip() + "\" chưa hỗ trợ dán nhanh (dùng: " + SUPPORTED + "), hãy nhập bằng Excel"));
+                    rows.add(SourceRow.bad("", no, "Dạng \"" + t.substring(1).strip() + "\" chưa hỗ trợ dán nhanh (dùng: " + TemplateRegistry.pasteLabels() + "), hãy nhập bằng Excel"));
                 }
                 continue;
             }
@@ -89,7 +93,7 @@ final class PasteSource implements ImportSource {
                 flush(cur, rows);
                 cur = section == null ? null : new Block(section, no, q.group(1).strip());
                 if (section == null) {
-                    rows.add(SourceRow.bad("", no, "Thiếu dòng tiêu đề dạng phía trên, vd \"# Trắc nghiệm\""));
+                    rows.add(SourceRow.bad("", no, "Thiếu dòng tiêu đề dạng phía trên, vd \"# " + QuestionType.MCQ.label() + "\""));
                     ignoring = true;
                 }
             } else if (cur == null) {
@@ -106,7 +110,7 @@ final class PasteSource implements ImportSource {
         if (rows.size() > props.maxRows()) {
             throw tooMany();
         }
-        return new Parsed(rows, List.of());
+        return new Parsed(rows, warnings);
     }
 
     private ApiException tooMany() {
@@ -134,7 +138,7 @@ final class PasteSource implements ImportSource {
                 cells.put(BaseTemplate.TAGS, m.group(1));
             } else if ((m = SKILL.matcher(l.text)).matches()) {
                 cells.put(BaseTemplate.SKILL, m.group(1));
-            } else if (type == QuestionType.CONNECTIVE_MCQ && (m = OPTION.matcher(l.text)).matches()) {
+            } else if ((type == QuestionType.CONNECTIVE_MCQ || type == QuestionType.MCQ) && (m = OPTION.matcher(l.text)).matches()) {
                 cells.put("Lựa chọn " + m.group(2), m.group(3));
                 if (!m.group(1).isEmpty()) {
                     if (correct != null) {
