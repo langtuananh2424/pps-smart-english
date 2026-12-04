@@ -9,7 +9,7 @@ import org.apache.poi.ss.usermodel.Font;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Component;
 
-/** File mẫu Excel: mỗi dạng một sheet, dòng tiêu đề cột và dòng ví dụ điền sẵn (question-editor-spec 5.3). */
+/** File mẫu Excel: mỗi dạng một sheet (tên = nhãn chuẩn, mã dạng ở ô ẩn), dòng tiêu đề cột và dòng ví dụ điền sẵn (question-editor-spec 5.3). */
 @Component
 public class TemplateWorkbook {
 
@@ -21,7 +21,7 @@ public class TemplateWorkbook {
             CellStyle head = wb.createCellStyle();
             head.setFont(bold);
             for (ImportTemplate t : templates) {
-                var sheet = wb.createSheet(t.label());
+                var sheet = wb.createSheet(TemplateRegistry.sheetName(t));
                 var header = sheet.createRow(0);
                 List<String> cols = t.columns();
                 for (int c = 0; c < cols.size(); c++) {
@@ -30,6 +30,8 @@ public class TemplateWorkbook {
                     cell.setCellStyle(head);
                     sheet.setColumnWidth(c, 5200);
                 }
+                header.createCell(SheetMarker.COLUMN).setCellValue(SheetMarker.write(t.type()));
+                sheet.setColumnHidden(SheetMarker.COLUMN, true);
                 int r = 1;
                 for (List<String> sample : t.samples()) {
                     var row = sheet.createRow(r++);

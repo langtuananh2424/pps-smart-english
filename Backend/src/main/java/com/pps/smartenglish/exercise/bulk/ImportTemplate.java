@@ -12,8 +12,10 @@ public interface ImportTemplate {
 
     QuestionType type();
 
-    /** Tên sheet Excel, đồng thời là tiêu đề "# ..." của dán nhanh. */
-    String label();
+    /** Tên sheet Excel, đồng thời là tiêu đề "# ..." của dán nhanh: nhãn chuẩn của dạng (D-193). */
+    default String label() {
+        return type().label();
+    }
 
     /** Cột của sheet mẫu theo thứ tự; người dùng có thể thêm cột đánh số (Lựa chọn K, Vế trái 7...) nếu dạng cho phép. */
     List<String> columns();

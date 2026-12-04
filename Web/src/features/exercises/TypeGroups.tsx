@@ -6,10 +6,10 @@ import type { Quota, Skill } from '../home/types'
 import { familiesIn, familyLabel, familyOf, groupTypes, isAiType, labelOf, percent, quotaPeriod, type Family } from './format'
 import type { ExerciseStats, TypeStat } from './types'
 
-const familyIcon: Record<Family, Skill> = { CONNECTIVE: 'READING', GRAMMAR: 'GRAMMAR_VOCAB', WRITING: 'WRITING', SPEAKING: 'SPEAKING' }
+const familyIcon: Record<Family, Skill> = { CONNECTIVE: 'READING', GRAMMAR: 'GRAMMAR_VOCAB', CHOICE_FILL: 'READING', VOCABULARY: 'GRAMMAR_VOCAB', LISTENING: 'LISTENING', WRITING: 'WRITING', SPEAKING: 'SPEAKING', IELTS: 'READING' }
 
 export function TypeCard({ t, weakest }: { t: TypeStat; weakest: boolean }) {
-  const meta = skillMeta[familyIcon[familyOf(t.type) ?? 'CONNECTIVE']]
+  const meta = skillMeta[familyIcon[familyOf(t.type) ?? 'CHOICE_FILL']]
   const ai = isAiType(t.type)
   return (
     <article className="flex items-center gap-3 rounded-md border-2 border-line bg-surface p-3 lg:flex-col lg:items-start lg:gap-2.5 lg:rounded-lg lg:border lg:p-4 lg:shadow-edge-card">
@@ -80,7 +80,7 @@ export function TypeGroups({ stats, query, quota, courseId }: { stats: ExerciseS
           </FilterChip>
           {present.map((f) => (
             <FilterChip key={f} on={family === f} onClick={() => setFamily(f)}>
-              {familyLabel[f]}
+              {familyLabel(f)}
             </FilterChip>
           ))}
         </div>

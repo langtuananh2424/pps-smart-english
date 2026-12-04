@@ -26,7 +26,7 @@ public class QuestionValidators {
     public void validate(QuestionType type, QuestionDraft draft, Set<String> grammarCodes) {
         var validator = validators.get(type);
         if (validator == null) {
-            throw JsonRules.bad("type", "Dạng " + type + " chưa được hỗ trợ trong CMS");
+            throw JsonRules.bad("type", "Dạng «" + type.label() + "» chưa được hỗ trợ trong CMS");
         }
         if (!type.usesChoices() && !draft.choices().isEmpty()) {
             throw JsonRules.bad("choices", "Chỉ câu trắc nghiệm (một hoặc nhiều đáp án) dùng choices");

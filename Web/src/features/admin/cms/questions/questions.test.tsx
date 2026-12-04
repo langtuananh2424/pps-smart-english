@@ -53,7 +53,7 @@ describe('nhóm dạng IELTS theo cờ khóa (D-161)', () => {
   test('bộ thường ẩn nhóm IELTS', async () => {
     const sel = await open({ ielts: false })
     expect(within(sel).queryByRole('group', { name: 'IELTS' })).toBeNull()
-    expect(within(sel).getByRole('group', { name: 'Luyện tập PPS' })).toBeInTheDocument()
+    expect(within(sel).getByRole('group', { name: 'Từ vựng' })).toBeInTheDocument()
   })
 })
 

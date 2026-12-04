@@ -12,7 +12,8 @@ export function describeAnswer(q: Question, a: Answer | null | undefined, elemen
   if (added !== undefined) return added
   const p = q.payload ?? {}
   switch (q.type) {
-    case 'CONNECTIVE_MCQ': {
+    case 'CONNECTIVE_MCQ':
+    case 'MCQ': {
       const c = q.choices?.find((x) => x.id === a.choiceId)
       return c ? `${c.label}. ${c.content}` : null
     }

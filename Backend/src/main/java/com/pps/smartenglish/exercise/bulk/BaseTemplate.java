@@ -39,14 +39,12 @@ abstract class BaseTemplate implements ImportTemplate {
     }
 
     private final QuestionType type;
-    private final String label;
     private final List<String> columns;
     private final List<String> notes;
     private final List<List<String>> samples;
 
-    BaseTemplate(QuestionType type, String label, List<String> columns, List<String> notes, List<List<String>> samples) {
+    BaseTemplate(QuestionType type, List<String> columns, List<String> notes, List<List<String>> samples) {
         this.type = type;
-        this.label = label;
         this.columns = columns;
         this.notes = notes;
         this.samples = samples;
@@ -57,11 +55,6 @@ abstract class BaseTemplate implements ImportTemplate {
     @Override
     public final QuestionType type() {
         return type;
-    }
-
-    @Override
-    public final String label() {
-        return label;
     }
 
     @Override

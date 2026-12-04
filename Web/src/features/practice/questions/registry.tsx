@@ -26,6 +26,7 @@ interface Renderer {
 // Strategy: thêm dạng mới chỉ cần thêm một dòng ở đây.
 const renderers: Record<string, Renderer> = {
   CONNECTIVE_MCQ: { Component: Mcq, answered: mcqAnswered },
+  MCQ: { Component: Mcq, answered: mcqAnswered },
   CONNECTIVE_MATCH: { Component: Match, answered: matchAnswered, readyToCheck: matchComplete },
   CONNECTIVE_CLOZE: { Component: Cloze, answered: clozeAnswered },
   CONNECTIVE_REWRITE: { Component: Rewrite, answered: rewriteAnswered },

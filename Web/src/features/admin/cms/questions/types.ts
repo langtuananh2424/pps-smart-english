@@ -3,63 +3,16 @@
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Obj = Record<string, any>
 
-export const QUESTION_TYPES = [
-  ['CONNECTIVE_MCQ', 'Trắc nghiệm một đáp án'],
-  ['CHOICE_MULTI', 'Trắc nghiệm nhiều đáp án'],
-  ['TRUE_FALSE', 'Đúng / Sai / Không có thông tin'],
-  ['FILL_TEXT', 'Gõ chữ vào ô'],
-  ['WORD_BANK', 'Chọn từ trong hộp từ'],
-  ['MATCH_OPTIONS', 'Chọn mục từ danh sách chung'],
-  ['CONNECTIVE_MATCH', 'Ghép hai vế'],
-  ['CONNECTIVE_CLOZE', 'Điền từ vào chỗ trống'],
-  ['CONNECTIVE_REWRITE', 'Viết lại với từ nối'],
-  ['GRAMMAR_IDENTIFY', 'Nhận diện cấu trúc'],
-  ['GRAMMAR_SPOT_FIX', 'Tìm và sửa lỗi'],
-  ['GRAMMAR_BUILD', 'Xếp khối thành câu'],
-  ['GRAMMAR_REWRITE', 'Viết lại theo cấu trúc'],
-  ['WRITING', 'Viết tự luận'],
-  ['SPEAKING', 'Nói'],
-] as const
-// D-154: kiểu Luyện tập PPS mới.
-export const PPS_TYPES = [
-  ['LETTER_ORDER', 'Sắp xếp chữ cái'],
-  ['DICTATION', 'Chép chính tả'],
-  ['LISTEN_FORM', 'Nghe điền phiếu thông tin'],
-  ['LISTEN_RECORD', 'Nghe rồi nộp bản ghi'],
-  ['VIDEO_CONNECTIVE', 'Video từ kết nối'],
-  ['VIDEO_SHORT', 'Video phản xạ · Câu ngắn'],
-  ['VIDEO_CUE', 'Video phản xạ · Cue card'],
-  ['VIDEO_DISCUSS', 'Video phản xạ · Thảo luận'],
-  ['VIDEO_PICTURE', 'Video phản xạ · Tả tranh'],
-] as const
-// D-157: mỗi dạng IELTS Reading/Listening một kiểu; phần chung nằm ở layout của nhóm câu.
-export const IELTS_TYPES = [
-  ['IELTS_TFNG', 'True / False / Not Given'],
-  ['IELTS_YNNG', 'Yes / No / Not Given'],
-  ['IELTS_MATCH_INFO', 'Matching information'],
-  ['IELTS_MATCH_HEADINGS', 'Matching headings'],
-  ['IELTS_MATCH_FEATURES', 'Matching features'],
-  ['IELTS_MATCH_ENDINGS', 'Matching sentence endings'],
-  ['IELTS_MATCHING', 'Matching (Listening)'],
-  ['IELTS_SENTENCE', 'Sentence completion'],
-  ['IELTS_SUMMARY', 'Summary completion (gõ chữ)'],
-  ['IELTS_SUMMARY_BANK', 'Summary completion (hộp từ)'],
-  ['IELTS_NOTE', 'Note completion'],
-  ['IELTS_TABLE', 'Table completion'],
-  ['IELTS_FLOWCHART', 'Flow-chart completion'],
-  ['IELTS_FORM', 'Form completion'],
-  ['IELTS_DIAGRAM', 'Diagram label completion'],
-  ['IELTS_MAP', 'Plan / Map labelling'],
-  ['IELTS_SHORT', 'Short-answer questions'],
-] as const
-export type QuestionType = (typeof QUESTION_TYPES | typeof PPS_TYPES | typeof IELTS_TYPES)[number][0]
-export const typeLabel = (t: string) => [...QUESTION_TYPES, ...PPS_TYPES, ...IELTS_TYPES].find(([c]) => c === t)?.[1] ?? t
-export const usesChoices = (t: QuestionType) => t === 'CONNECTIVE_MCQ' || t === 'CHOICE_MULTI' || t === 'VIDEO_CONNECTIVE'
+import { cmsLabelOf, isAutoGraded, type QuestionType } from '../../../exercises/questionTypes'
+
+// Danh mục dạng câu lấy từ questionTypes.generated.json (D-193); CMS hiện nhãn Việt kèm tên IELTS gốc.
+export type { QuestionType }
+export const typeLabel = cmsLabelOf
+export const usesChoices = (t: QuestionType) => t === 'CONNECTIVE_MCQ' || t === 'MCQ' || t === 'CHOICE_MULTI' || t === 'VIDEO_CONNECTIVE'
 
 export const SKILLS = ['LISTENING', 'READING', 'GRAMMAR'] as const
-// Dạng không tự chấm không gắn kỹ năng (D-164); khớp GraderRegistry.isAutoGraded ở backend.
-const NOT_AUTO_GRADED: readonly string[] = ['WRITING', 'SPEAKING', 'CONNECTIVE_REWRITE', 'GRAMMAR_REWRITE', 'LISTEN_RECORD', 'VIDEO_SHORT', 'VIDEO_CUE', 'VIDEO_DISCUSS', 'VIDEO_PICTURE']
-export const takesSkill = (t: string) => !NOT_AUTO_GRADED.includes(t)
+// Dạng không tự chấm không gắn kỹ năng (D-164).
+export const takesSkill = isAutoGraded
 export const DISPLAY_SIZES = [
   ['SM', 'Nhỏ (33%)'],
   ['MD', 'Vừa (50%)'],

@@ -8,7 +8,8 @@ import { REGISTRY } from './forms/registry'
 import { MediaPanel } from './MediaPanel'
 import { Preview } from './Preview'
 import { RichText } from './RichText'
-import { IELTS_TYPES, PPS_TYPES, QUESTION_TYPES, SKILLS, takesSkill, type BankView, type Draft, type GrammarElement, type GroupView, type QuestionDetail, type QuestionType } from './types'
+import { FAMILIES, TYPES, cmsLabelOf } from '../../../exercises/questionTypes'
+import { SKILLS, takesSkill, type BankView, type Draft, type GrammarElement, type GroupView, type QuestionDetail, type QuestionType } from './types'
 import { uploadImage } from './upload'
 import { detailsOf, errAt } from './util'
 
@@ -79,20 +80,18 @@ export function QuestionForm({ bank, question, groups, elements, nextSortOrder, 
         <Section title={question ? 'Sửa câu hỏi' : 'Câu hỏi mới'}>
           <Labeled label="Dạng câu" htmlFor="q-type">
             <select id="q-type" value={draft.type} onChange={(e) => changeType(e.target.value as QuestionType)} className={smInput}>
-              {[
-                [null, QUESTION_TYPES],
-                ['Luyện tập PPS', PPS_TYPES],
+              {FAMILIES
                 // D-161: nhóm IELTS chỉ ở bộ của khóa IELTS; câu IELTS_* đã có trong bộ thường vẫn hiện để giữ giá trị.
-                ...(bank.ielts || draft.type.startsWith('IELTS_') ? [['IELTS', IELTS_TYPES]] : []),
-              ].map(([name, list]) => (
-                <optgroup key={String(name)} label={name ? String(name) : 'Dạng chung'}>
-                  {(list as readonly (readonly [string, string])[]).map(([c, l]) => (
-                    <option key={c} value={c}>
-                      {l}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
+                .filter((f) => f.code !== 'IELTS' || bank.ielts || draft.type.startsWith('IELTS_'))
+                .map((f) => (
+                  <optgroup key={f.code} label={f.label}>
+                    {TYPES.filter((t) => t.family === f.code).map((t) => (
+                      <option key={t.code} value={t.code}>
+                        {cmsLabelOf(t.code)}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
             </select>
             <Err list={errAt(errors, 'type')} />
           </Labeled>

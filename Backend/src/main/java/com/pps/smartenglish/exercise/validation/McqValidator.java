@@ -6,13 +6,28 @@ import java.util.List;
 import java.util.Set;
 import org.springframework.stereotype.Component;
 
-/** Trắc nghiệm: đáp án nằm ở choices (is_correct); không có payload và answerKey. */
+/** Trắc nghiệm (CONNECTIVE_MCQ và MCQ, D-192): đáp án nằm ở choices (is_correct); không có payload và answerKey. */
 @Component
 class McqValidator implements QuestionValidator {
 
+    private final QuestionType type;
+
+    McqValidator() {
+        this(QuestionType.CONNECTIVE_MCQ);
+    }
+
+    McqValidator(QuestionType type) {
+        this.type = type;
+    }
+
+    @Component
+    static class Plain extends McqValidator {
+        Plain() { super(QuestionType.MCQ); }
+    }
+
     @Override
     public QuestionType type() {
-        return QuestionType.CONNECTIVE_MCQ;
+        return type;
     }
 
     @Override

@@ -31,6 +31,18 @@ class NewGradersTest {
         assertEquals(0, new BigDecimal(expected).compareTo(actual), "expected " + expected + " but was " + actual);
     }
 
+    // ---- MCQ (D-192): chấm như CONNECTIVE_MCQ ----
+
+    @Test
+    void plainMcqGradesSingleChoice() {
+        var grader = new McqGrader.Plain();
+        var input = choices(null, 7L);
+        assertEquals(com.pps.smartenglish.exercise.domain.QuestionType.MCQ, grader.type());
+        assertTrue(grader.isCorrect(input, j("{\"choiceId\":7}")));
+        assertFalse(grader.isCorrect(input, j("{\"choiceId\":8}")));
+        assertEquals(7, grader.correctAnswer(input).get("choiceId").asInt());
+    }
+
     // ---- CHOICE_MULTI ----
 
     private final MultiChoiceGrader multi = new MultiChoiceGrader();

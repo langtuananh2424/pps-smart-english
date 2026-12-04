@@ -1,0 +1,47 @@
+import catalog from './questionTypes.generated.json'
+
+// Danh mục dạng câu: nguồn duy nhất là tệp JSON do backend sinh (D-193); đừng khai báo nhãn ở nơi khác.
+// Union khai báo tay để kiểu hẹp; questionTypes.test.ts khẳng định khớp JSON.
+export const QUESTION_TYPE_CODES = [
+  'CONNECTIVE_MCQ', 'CONNECTIVE_MATCH', 'CONNECTIVE_CLOZE', 'CONNECTIVE_REWRITE', 'VIDEO_CONNECTIVE',
+  'GRAMMAR_IDENTIFY', 'GRAMMAR_SPOT_FIX', 'GRAMMAR_BUILD', 'GRAMMAR_REWRITE',
+  'MCQ', 'CHOICE_MULTI', 'TRUE_FALSE', 'FILL_TEXT', 'WORD_BANK', 'MATCH_OPTIONS',
+  'LETTER_ORDER', 'DICTATION', 'LISTEN_FORM', 'LISTEN_RECORD', 'WRITING', 'SPEAKING',
+  'VIDEO_SHORT', 'VIDEO_CUE', 'VIDEO_DISCUSS', 'VIDEO_PICTURE',
+  'IELTS_TFNG', 'IELTS_YNNG', 'IELTS_MATCH_INFO', 'IELTS_MATCH_HEADINGS', 'IELTS_MATCH_FEATURES', 'IELTS_MATCH_ENDINGS', 'IELTS_MATCHING',
+  'IELTS_SENTENCE', 'IELTS_SUMMARY', 'IELTS_SUMMARY_BANK', 'IELTS_NOTE', 'IELTS_TABLE', 'IELTS_FLOWCHART', 'IELTS_FORM', 'IELTS_DIAGRAM', 'IELTS_MAP', 'IELTS_SHORT',
+] as const
+export type QuestionType = (typeof QUESTION_TYPE_CODES)[number]
+export type Family = 'CONNECTIVE' | 'GRAMMAR' | 'CHOICE_FILL' | 'VOCABULARY' | 'LISTENING' | 'WRITING' | 'SPEAKING' | 'IELTS'
+
+export interface TypeInfo {
+  code: string
+  label: string
+  ieltsName: string | null
+  family: string
+  autoGraded: boolean
+  importTemplate: boolean
+  paste: boolean
+}
+
+export const TYPES: readonly TypeInfo[] = catalog.types
+// Nhóm theo thứ tự backend quy định.
+export const FAMILIES = catalog.families as readonly { code: Family; label: string }[]
+
+const byCode = new Map(TYPES.map((t) => [t.code, t]))
+const familyName = new Map(FAMILIES.map((f) => [f.code as string, f.label]))
+
+// Mã lạ (dữ liệu cũ, backend mới hơn web) hiện nguyên mã thay vì vỡ giao diện.
+export const labelOf = (code: string) => byCode.get(code)?.label ?? code
+export const ieltsNameOf = (code: string) => byCode.get(code)?.ieltsName ?? null
+export const familyOf = (code: string) => (byCode.get(code)?.family ?? null) as Family | null
+export const familyLabel = (f: string) => familyName.get(f) ?? f
+// Dạng không rõ coi là tự chấm (không chặn chọn kỹ năng).
+export const isAutoGraded = (code: string) => byCode.get(code)?.autoGraded ?? true
+// CMS: nhãn Việt, IELTS kèm tên gốc khi khác nhãn, ví dụ "Nối tiêu đề với đoạn (Matching headings)".
+export const cmsLabelOf = (code: string) => {
+  const t = byCode.get(code)
+  return !t ? code : t.ieltsName && t.ieltsName !== t.label ? `${t.label} (${t.ieltsName})` : t.label
+}
+export const importTemplateTypes = () => TYPES.filter((t) => t.importTemplate)
+export const pasteTypes = () => TYPES.filter((t) => t.paste)

@@ -17,7 +17,7 @@ BEGIN
          '<p>Hello! My name is Noor. I study English at Hill Street Centre on Tuesdays. My class starts at nine. Our teacher is Ben. Today I have a notebook and a blue pen in my bag.</p>',
          'Chú ý các từ đi với “I” và tìm chi tiết ngay trong lời giới thiệu của Noor.',
          'https://dictionary.cambridge.org/dictionary/english/notebook', $content$[
-          {"type":"CONNECTIVE_MCQ","prompt":"What is the most natural way for Noor to introduce herself to a new classmate?",
+          {"type":"MCQ","prompt":"What is the most natural way for Noor to introduce herself to a new classmate?",
            "choices":[["See you next week.",false,"Đây là lời chào khi chia tay."],["Hello, I am Noor.",true,"Câu chào kèm tên người nói."],["That is our teacher.",false,"Câu này giới thiệu người khác."]],
            "why":"Khi gặp lần đầu, có thể chào rồi nói “I am …” hoặc “My name is …”.","hint":"Hãy chọn câu có cả lời chào và tên của người nói."},
           {"type":"CHOICE_MULTI","prompt":"Which TWO things does Noor have in her bag today?",
@@ -41,7 +41,7 @@ BEGIN
          'https://dictionary.cambridge.org/dictionary/english/fare', $content$[
           {"type":"FILL_TEXT","board":true,"prompt":"Read the board. Which platform does Eva need? Write the number.",
            "payload":{"maxWords":1},"key":{"accepted":["2","two"]},"why":"Bảng ghi Platform 2 bên cạnh chuyến đi Lakeside."},
-          {"type":"CONNECTIVE_MCQ","board":true,"prompt":"Eva wants to travel to Lakeside and back. How much should she pay for one return ticket?",
+          {"type":"MCQ","board":true,"prompt":"Eva wants to travel to Lakeside and back. How much should she pay for one return ticket?",
            "choices":[["£8",false,"Đây là giá vé một chiều."],["£14",true,"Đây là giá được ghi cạnh loại vé Return."],["£16",false,"Đây là tổng của hai vé một chiều."]],
            "why":"Một vé khứ hồi có giá £14, thấp hơn hai vé một chiều cộng lại."},
           {"type":"FILL_TEXT","board":true,"prompt":"Copy the departure time from the board. Use the 24-hour clock.",
@@ -57,7 +57,7 @@ BEGIN
          '<p><strong>A · City bus.</strong> The first bus arrives before morning classes. Tickets are cheap, but the trip often takes longer in the rain.</p><p><strong>B · Cycle path.</strong> The riverside path is free to use. Riders can leave bicycles inside the college gates.</p><p><strong>C · Train.</strong> This is the fastest option for students from outside town. The station is a ten-minute walk from college.</p><p><strong>D · Shared car.</strong> Three neighbours share the petrol cost. They must agree on one departure time each day.</p>',
          'Đọc bốn phương án trước, rồi so thông tin về chi phí, thời gian và nơi xuất phát.',
          'https://dictionary.cambridge.org/dictionary/english/commute', $content$[
-          {"type":"CONNECTIVE_MCQ","prompt":"Which option suits a cyclist looking for a place to leave a bicycle on campus?",
+          {"type":"MCQ","prompt":"Which option suits a cyclist looking for a place to leave a bicycle on campus?",
            "choices":[["A · City bus",false],["B · Cycle path",true],["C · Train",false],["D · Shared car",false]],
            "why":"Đoạn B nói người đi xe đạp có thể để xe bên trong cổng trường."},
           {"type":"MATCH_OPTIONS","prompt":"Choose the word that fits each description. The other words are distractors.",
@@ -81,7 +81,7 @@ BEGIN
            "key":{"accepted":["6","six"]},"why":"“For six weeks” mô tả độ dài đợt thử nghiệm đầu tiên."},
           {"type":"FILL_TEXT","prompt":"Complete the note with ONE word from the report. A ___ counted occupied seats.",
            "payload":{"maxWords":1},"key":{"accepted":["volunteer"]},"why":"Việc ghi lại số ghế có người ngồi do một tình nguyện viên thực hiện."},
-          {"type":"CONNECTIVE_MCQ","prompt":"Which conclusion is supported by the observations?",
+          {"type":"MCQ","prompt":"Which conclusion is supported by the observations?",
            "choices":[["The afternoon was the most popular time.",false],["The whole library had twice as many visitors by the end.",false],["More seats were occupied at nine in the final week than in the first.",true],["Every seat was occupied at nine.",false]],
            "why":"Số ghế trung bình có người ngồi lúc chín giờ tăng từ 6 lên 12. Dữ liệu chỉ mô tả phòng học tại thời điểm đó."},
           {"type":"GRAMMAR_IDENTIFY","tag":"DUMMY_SUBJECT","prompt":"Tap the introductory subject in this sentence twice, then choose the label for a dummy subject.",
@@ -99,7 +99,7 @@ BEGIN
          '<p>A town is considering spending its transport budget on cheaper bus tickets. Some residents support the plan because travelling to work is expensive. Others say buses already fill up before reaching their stop and would prefer more frequent services.</p>',
          'Khi trình bày quan điểm, nêu ai được lợi, vấn đề nào còn tồn tại và một ví dụ cụ thể.',
          'https://ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test', $content$[
-          {"type":"CONNECTIVE_MCQ","prompt":"Which sentence gives a counterargument to the proposed fare reduction?",
+          {"type":"MCQ","prompt":"Which sentence gives a counterargument to the proposed fare reduction?",
            "choices":[["Lower fares could reduce commuting costs.",false],["A lower fare would not help someone who cannot board a full bus.",true],["Regular passengers would save money each week.",false]],
            "why":"Phương án thứ hai chỉ ra hạn chế của giảm giá khi xe đã đầy."},
           {"type":"GRAMMAR_REWRITE","tag":"PASSIVE","prompt":"Rewrite the sentence in the passive, beginning with Bus fares.",

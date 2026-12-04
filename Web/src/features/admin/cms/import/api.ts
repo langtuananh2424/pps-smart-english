@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, api, postJson, rawFetch } from '../../../../lib/api'
+import { importTemplateTypes } from '../../../exercises/questionTypes'
 
 // FR-ADM-02, D-133: nhập hàng loạt câu hỏi; hình dạng khớp ImportDtos của backend.
 export interface RowError {
@@ -111,12 +112,10 @@ export function saveBlob(blob: Blob, filename: string) {
   URL.revokeObjectURL(url)
 }
 
+// Danh sách file mẫu lấy từ danh mục dạng câu (importTemplate=true).
 export const TEMPLATE_TYPES: { type: string; label: string }[] = [
   { type: '', label: 'Tất cả dạng' },
-  { type: 'CONNECTIVE_MCQ', label: 'Trắc nghiệm' },
-  { type: 'CONNECTIVE_MATCH', label: 'Ghép hai vế' },
-  { type: 'CONNECTIVE_CLOZE', label: 'Điền từ' },
-  { type: 'GRAMMAR_BUILD', label: 'Xếp khối' },
+  ...importTemplateTypes().map((t) => ({ type: t.code, label: t.label })),
 ]
 
 export async function downloadTemplate(type: string) {

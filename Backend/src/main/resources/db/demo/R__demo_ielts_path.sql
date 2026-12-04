@@ -93,7 +93,7 @@ BEGIN
         ) AS q(slug, position, prompt, options, correct, feedback) WHERE q.slug = unit.slug
         LOOP
             INSERT INTO questions (bank_id, type, sort_order, instruction, prompt, explanation)
-            VALUES (bank_key, 'CONNECTIVE_MCQ', item.position, 'Chọn một đáp án.', item.prompt, item.feedback)
+            VALUES (bank_key, 'MCQ', item.position, 'Chọn một đáp án.', item.prompt, item.feedback)
             RETURNING id INTO question_key;
             INSERT INTO question_choices (question_id, label, content, is_correct)
             SELECT question_key, chr(64 + n), item.options[n], n = item.correct

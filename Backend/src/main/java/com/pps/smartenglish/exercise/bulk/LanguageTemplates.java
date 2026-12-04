@@ -38,7 +38,7 @@ final class LanguageTemplates {
         private static final Pattern SPAN = Pattern.compile("(\\d+)(?:\\s*-\\s*(\\d+))?\\s*:\\s*([A-Za-z_]+)");
 
         Identify() {
-            super(QuestionType.GRAMMAR_IDENTIFY, "Nhận diện cấu trúc", List.of("Câu", "Cụm"),
+            super(QuestionType.GRAMMAR_IDENTIFY, List.of("Câu", "Cụm"),
                     List.of("Câu: câu cần nhận diện, các từ cách nhau bằng khoảng trắng",
                             "Cụm: từ-đầu-từ-cuối:MÃ, ngăn bằng ; (vd 3-6:PASSIVE; 8-9:INVERSION), đếm từ 1", EXPLAIN_NOTE, TAGS_NOTE),
                     List.of(List.of("The book that I bought yesterday was expensive .", "3-6:RELATIVE_CLAUSE")));
@@ -71,7 +71,7 @@ final class LanguageTemplates {
     static class SpotFix extends BaseTemplate {
 
         SpotFix() {
-            super(QuestionType.GRAMMAR_SPOT_FIX, "Tìm và sửa lỗi", List.of("Câu", "Vị trí từ sai", "Cách sửa"),
+            super(QuestionType.GRAMMAR_SPOT_FIX, List.of("Câu", "Vị trí từ sai", "Cách sửa"),
                     List.of("Câu: câu có một lỗi, các từ cách nhau bằng khoảng trắng", "Vị trí từ sai: thứ tự từ sai, đếm từ 1",
                             "Cách sửa: các từ sửa đúng chấp nhận, ngăn bằng |", EXPLAIN_NOTE, TAGS_NOTE),
                     List.of(List.of("The letter was write by Tom .", "4", "written")));
@@ -108,7 +108,7 @@ final class LanguageTemplates {
     static class ConnectiveRewrite extends BaseTemplate {
 
         ConnectiveRewrite() {
-            super(QuestionType.CONNECTIVE_REWRITE, "Viết lại (từ nối)", List.of("Câu gốc", "Từ nối", "Đáp án mẫu"),
+            super(QuestionType.CONNECTIVE_REWRITE, List.of("Câu gốc", "Từ nối", "Đáp án mẫu"),
                     List.of("Câu gốc: câu hoặc các câu cần viết lại", "Từ nối: từ nối bắt buộc có trong câu trả lời",
                             SAMPLE_ANSWERS_NOTE, EXPLAIN_NOTE, TAGS_NOTE),
                     List.of(List.of("The test was difficult. Most students passed it.", "although",
@@ -128,7 +128,7 @@ final class LanguageTemplates {
     static class GrammarRewrite extends BaseTemplate {
 
         GrammarRewrite() {
-            super(QuestionType.GRAMMAR_REWRITE, "Viết lại (cấu trúc)", List.of("Câu gốc", "Yếu tố", "Đáp án mẫu"),
+            super(QuestionType.GRAMMAR_REWRITE, List.of("Câu gốc", "Yếu tố", "Đáp án mẫu"),
                     List.of("Câu gốc: câu cần viết lại", "Yếu tố: mã yếu tố ngữ pháp bắt buộc dùng (vd PASSIVE)",
                             SAMPLE_ANSWERS_NOTE, EXPLAIN_NOTE, TAGS_NOTE),
                     List.of(List.of("People say that regular exercise improves memory.", "PASSIVE",
@@ -148,7 +148,7 @@ final class LanguageTemplates {
     static class Writing extends BaseTemplate {
 
         Writing() {
-            super(QuestionType.WRITING, "Viết", List.of(PROMPT, "Số từ"),
+            super(QuestionType.WRITING, List.of(PROMPT, "Số từ"),
                     List.of("Đề: đề bài viết", "Số từ: số từ yêu cầu tối thiểu", EXPLAIN_NOTE, TAGS_NOTE),
                     List.of(List.of("Describe your favourite place in your city.", "120")));
         }
@@ -165,7 +165,7 @@ final class LanguageTemplates {
     static class Speaking extends BaseTemplate {
 
         Speaking() {
-            super(QuestionType.SPEAKING, "Nói", List.of(PROMPT, "Part", "Thời gian (giây)"),
+            super(QuestionType.SPEAKING, List.of(PROMPT, "Part", "Thời gian (giây)"),
                     List.of("Đề: câu hỏi cho học viên", "Part: 1, 2 hoặc 3", "Thời gian (giây): tùy chọn, 10–180; trống thì theo mặc định của Part",
                             EXPLAIN_NOTE, TAGS_NOTE),
                     List.of(List.of("What do you usually do on weekends?", "1", "")));

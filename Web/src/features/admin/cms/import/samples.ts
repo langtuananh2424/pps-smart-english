@@ -1,21 +1,23 @@
-// Ví dụ dán nhanh (question-editor-spec 5.2); tiêu đề dạng phải khớp nhãn template của backend.
-export const PASTE_SAMPLE = `# Trắc nghiệm
+// Ví dụ dán nhanh (question-editor-spec 5.2); tiêu đề dạng là nhãn chuẩn lấy từ danh mục dạng câu.
+import { labelOf } from '../../../exercises/questionTypes'
+
+export const PASTE_SAMPLE = `# ${labelOf('CONNECTIVE_MCQ')}
 Q: She was tired ___ she kept working.
 A) because
 *B) although
 C) so
 Giải thích: "although" diễn tả sự tương phản.
 
-# Điền từ
+# ${labelOf('CONNECTIVE_CLOZE')}
 Q: He stayed home {1} it rained. {2} he was ill, he went out.
 1: because | since
 2: Although | Though
 
-# Ghép hai vế
+# ${labelOf('CONNECTIVE_MATCH')}
 Q: Nối hai vế
 cause -> effect
 although -> contrast
 
-# Xếp khối
+# ${labelOf('GRAMMAR_BUILD')}
 Q: She / has / lived / here / since / 2010
 `
