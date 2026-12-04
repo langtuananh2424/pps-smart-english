@@ -160,7 +160,7 @@ function Session({ bank, attemptId, onDone, progress, syncedAt, ai }: Props & { 
   const lastCheck = !lock && retry.lastCheck && motionQuestionIds.includes(retry.lastCheck.questionId) ? retry.lastCheck : undefined
   const lastChecks = !lock ? Object.fromEntries(Object.entries(retry.lastChecks).filter(([id]) => motionQuestionIds.includes(Number(id)))) : undefined
   return (
-    <div className="flex flex-1 flex-col bg-page land:h-[calc(100dvh-7rem)] land:overflow-hidden">
+    <div className="flex flex-1 flex-col bg-page land:h-[calc(100dvh-7rem)] land:flex-none land:overflow-hidden">
       {guard}
       <ExamHeader title={bank.title} mode={mode} secondsLeft={secondsLeft} canPause={canPause} paused={paused} onPause={() => void toggleRun(pauseAttempt)} onFont={() => setFont((f) => (f + 1) % FONTS.length)} />
       <main className={`relative mx-auto w-full max-w-[1440px] px-4 py-4 md:px-7 land:min-h-0 land:flex-1 land:overflow-y-auto land:py-2 ${FONTS[font]}`}>
