@@ -626,7 +626,7 @@ export function AppShell() {
       >
         <Outlet />
       </ShellMain>
-      <GradedBubble />
+      {!focus && <GradedBubble />}
     </div>
     </QuickSettingsContext.Provider>
   )
