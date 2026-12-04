@@ -12,7 +12,6 @@ import com.pps.smartenglish.ai.speaking.SpeakingDtos.QuestionView;
 import com.pps.smartenglish.ai.speaking.SpeakingDtos.StaffView;
 import com.pps.smartenglish.ai.speaking.SpeakingDtos.SubmissionView;
 import com.pps.smartenglish.ai.speaking.SpeakingDtos.UploadPermit;
-import com.pps.smartenglish.commerce.service.EmailVerification;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.storage.ObjectStorage;
 import com.pps.smartenglish.shared.web.CursorPage;
@@ -56,12 +55,11 @@ public class SpeakingService {
     private final AiGuard guard;
     private final AttemptResultGate gate;
     private final ReflexProgress reflex;
-    private final EmailVerification emailVerification;
     private final SpeakingProperties props;
     private final Clock clock;
 
     SpeakingService(SpeakingSubmissionRepository submissions, SpeakingQuestionSource questions, SpeakingEnqueuer enqueuer,
-                    ObjectStorage storage, AiQuotaService quota, AssignedAiWork assigned, AttemptLinks attemptLinks, AiGuard guard, AttemptResultGate gate, ReflexProgress reflex, EmailVerification emailVerification, SpeakingProperties props,
+                    ObjectStorage storage, AiQuotaService quota, AssignedAiWork assigned, AttemptLinks attemptLinks, AiGuard guard, AttemptResultGate gate, ReflexProgress reflex, SpeakingProperties props,
                     Clock clock) {
         this.gate = gate;
         this.reflex = reflex;
@@ -73,7 +71,6 @@ public class SpeakingService {
         this.assigned = assigned;
         this.attemptLinks = attemptLinks;
         this.guard = guard;
-        this.emailVerification = emailVerification;
         this.props = props;
         this.clock = clock;
     }
@@ -87,7 +84,6 @@ public class SpeakingService {
      * lượt, chặn khi đã nộp rồi; vẫn qua giới hạn tần suất.
      */
     public UploadPermit create(long userId, long questionId, Long assignmentId, Long attemptId) {
-        emailVerification.require(userId);
         if (attemptId != null) {
             attemptLinks.requireOpen(userId, attemptId, questionId); // D-145: điểm AI về sau cộng vào lượt này
         }

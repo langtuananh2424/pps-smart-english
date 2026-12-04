@@ -261,7 +261,7 @@ Tác nhân: Khách vãng lai. Hệ thống ngoài: Google, máy chủ SMTP. Ph�
 1. `POST /auth/register {email, password, displayName}`. Email chuẩn hóa chữ thường. Mật khẩu tối thiểu 8 ký tự `[Q-28]`.
 2. Trong **một transaction**: tạo `users` (chưa xác thực), `user_profiles`, `user_ai_quota(balance=0)`, `email_tokens(VERIFY)`. Chưa cấp lượt AI nào (xem mục 5.6).
 3. Gửi thư chứa link xác thực qua SMTP (đồng bộ, timeout 5 s; lỗi gửi thì tài khoản vẫn tạo, người dùng bấm "gửi lại"). Dùng lại SMTP của `pps-education` (`MAIL_*`).
-4. Trả luôn access token và refresh token để học thử ngay; **chưa xác thực email thì học thử được, nhưng bị chặn mua hàng và nạp lượt** (`403 email_not_verified`).
+4. Trả luôn access token và refresh token để học thử ngay; **chưa xác thực email vẫn học thử, mua hàng, nạp lượt và làm câu Viết/Nói được** (D-189); chỉ kích hoạt bằng link (FR-COM-04) mới cần email đã xác thực (`403 email_not_verified`). Trang thanh toán nhắc xác minh email.
 5. `POST /auth/verify-email {token}` đặt `email_verified_at`; token dùng một lần, hết hạn sau 24 giờ. `POST /auth/resend-verification` tối đa 3 lần/giờ/tài khoản.
 
 **Quên và đặt lại mật khẩu**

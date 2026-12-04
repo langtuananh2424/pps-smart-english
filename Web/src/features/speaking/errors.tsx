@@ -16,7 +16,6 @@ export function BlockingError({ error, onRetry }: { error: unknown; onRetry?: ()
   if (inOpenAttempt(e)) [title, body] = ['Câu này đang nằm trong bài bạn chưa nộp', 'Hãy làm tiếp câu này trong bài đang làm dở.']
   else if (e?.status === 404) [title, body] = ['Không tìm thấy bài nói', 'Câu hỏi hoặc bài nói này không tồn tại.']
   else if (e?.code === 'exam_question_not_practicable') [title, body] = ['Câu thuộc bài thi khóa', 'Câu này chỉ làm trong bài thi, không luyện tập riêng được.']
-  else if (e?.status === 403 && e.code === 'email_not_verified') [title, body] = ['Cần xác thực email', e.message]
   else if (e?.status === 403) [title, body] = ['Bộ bài tập đang khóa', 'Bạn cần đăng ký khóa học chứa câu này để làm bài.']
   else if (e?.status === 400) [title, body] = ['Không phải câu nói', 'Câu này không làm ở màn Nói.']
   else if (e?.status === 402) return <QuotaCard error={e} />

@@ -206,8 +206,8 @@ class WritingFlowTest extends AiTestSupport {
         postJson("/api/writing/sessions", u, Map.of("questionId", mcq)).andExpect(status().isBadRequest());
         postJson("/api/writing/sessions", u, Map.of("questionId", 999999999L)).andExpect(status().isNotFound());
         var unverified = register(newEmail(), PASSWORD);
-        postJson("/api/writing/sessions", unverified, Map.of("questionId", openQ)).andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.error.code").value("email_not_verified"));
+        postJson("/api/writing/sessions", unverified, Map.of("questionId", openQ)).andExpect(status().isPaymentRequired()) // D-189: dừng ở hết lượt, không còn email_not_verified
+                .andExpect(jsonPath("$.error.code").value("quota_exhausted"));
 
         long s = newSession(u, openQ);
         String tooLong = "a".repeat(5001);

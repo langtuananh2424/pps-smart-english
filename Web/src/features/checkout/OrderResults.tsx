@@ -2,7 +2,9 @@ import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import cam from '../../assets/checkout/cam-nhay-mung.png'
 import { NETWORK_ERROR } from '../../auth/formErrors'
+import { ResendVerification } from '../../auth/ResendVerification'
 import { ApiError } from '../../lib/api'
+import { useMe } from '../profile/api'
 import { useCreateOrder, type OrderView } from './api'
 import { formatVnd } from './format'
 import { btnOutline, btnPrimary, card, Field, PageHead, StatusBadge } from './ui'
@@ -10,6 +12,7 @@ import { btnOutline, btnPrimary, card, Field, PageHead, StatusBadge } from './ui
 // Quyền học đã mở (FR-COM-03).
 export function PaidView({ order }: { order: OrderView }) {
   const course = order.items.find((i) => i.course)?.course
+  const me = useMe()
   return (
     <div className="flex flex-col gap-4 lg:gap-6">
       <PageHead title="Thanh toán thành công" sub={order.code} />
@@ -34,6 +37,12 @@ export function PaidView({ order }: { order: OrderView }) {
           {course && <Link to={`/bai-giang/khoa/${course.id}`} className={btnPrimary}>Vào bài giảng</Link>}
           <Link to="/don-hang" className={btnOutline}>Về đơn hàng</Link>
         </div>
+        {me.data?.emailVerified === false && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-sm bg-brand-soft p-3 text-sm font-bold text-brand-ink">
+            <span className="flex-1">Xác minh email để nhận hóa đơn và lấy lại mật khẩu khi cần.</span>
+            <ResendVerification className="min-h-10 font-extrabold text-brand-strong underline" />
+          </div>
+        )}
       </section>
     </div>
   )

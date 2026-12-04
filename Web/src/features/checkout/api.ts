@@ -58,10 +58,12 @@ export const useOrder = (code: string) =>
     refetchInterval: (q) => (q.state.data?.status === 'PENDING' ? POLL_MS : false),
   })
 
+export const simulatePay = (code: string) => api<OrderView>(`/dev/payments/${code}/pay`, { method: 'POST' })
+
 export function useSimulatePay(code: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: () => api<OrderView>(`/dev/payments/${code}/pay`, { method: 'POST' }),
+    mutationFn: () => simulatePay(code),
     onSuccess: (o) => qc.setQueryData(orderKey(code), o),
   })
 }
