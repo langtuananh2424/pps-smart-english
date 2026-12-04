@@ -10,7 +10,7 @@ import { ApiError } from '../../lib/api'
 import { BlockingError, inlineMessage, inOpenAttempt } from './errors'
 import { Session } from './Session'
 
-// /viet/:questionId — màn tập trung ngoài AppShell (FR-AI-01, FR-AI-02, D-84).
+// /viet/:questionId — màn tập trung trong AppShell, ẩn thanh tab mobile (FR-AI-01, FR-AI-02, D-84).
 // Vào trang: có phiên dở thì tiếp, phiên gần nhất đã nộp thì xem kết quả, chưa có thì màn bắt đầu. Chỉ tạo phiên khi bấm.
 export function WritingPage() {
   const questionId = Number(useParams().questionId)
@@ -43,7 +43,7 @@ export function WritingPage() {
 
   if (sessionId != null) return <Session key={sessionId} sessionId={sessionId} onRewrite={() => void start()} rewrite={{ busy: starting, error: error != null ? inlineMessage(error) : null, cancelled }} />
   return (
-    <div className="min-h-dvh bg-page px-4">
+    <div className="flex flex-1 flex-col bg-page px-4">
       <section className="mx-auto mt-10 flex max-w-lg flex-col items-center gap-4 rounded-lg border border-line-subtle bg-surface p-6 text-center shadow-edge-card sm:p-8">
         <img src={cam} alt="" width={96} height={96} />
         <h1 className="text-2xl font-black leading-[30px] text-ink">Viết phát triển ý</h1>

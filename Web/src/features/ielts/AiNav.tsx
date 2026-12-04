@@ -10,7 +10,7 @@ interface Props {
 // Thanh đáy khung Viết/Nói (Figma): tab Task 1/Task 2 (chỉ Viết) và nút nộp lượt.
 export function AiNav({ tabs, currentId, onGo, onSubmit, submitLabel, disabled }: Props) {
   return (
-    <nav aria-label="Điều hướng bài" className="fixed inset-x-0 bottom-0 z-10 flex items-center justify-between gap-3 border-t border-line bg-surface px-3 py-3 md:px-7 land:static land:shrink-0 land:py-1.5">
+    <nav aria-label="Điều hướng bài" className="sticky bottom-[var(--tab-h,0px)] z-10 mt-auto flex items-center justify-between gap-3 rounded-lg border border-line bg-surface px-3 py-3 md:px-7 land:static land:shrink-0 land:py-1.5">
       <div role="tablist" aria-label="Task" className="flex min-w-0 flex-1 gap-2 overflow-x-auto">
         {tabs?.map((t) => (
           <button

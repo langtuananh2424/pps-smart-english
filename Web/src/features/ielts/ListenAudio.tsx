@@ -7,5 +7,5 @@ interface Props { bank: Bank; group: BankGroup; attemptId: number; disabled: boo
 export function ListenAudio({ bank, group, attemptId, disabled, exam, partNo }: Props) {
   // D-151: lượt Mô phỏng thi trên bộ FREE nghe theo luật thi (máy chủ đếm lượt)
   const playback = bank.playbackMode ?? 'FREE'
-  return <GroupAudio key={group.id} attemptId={attemptId} group={group} mode={exam && playback === 'FREE' ? 'EXAM' : playback} defaultLimit={bank.playLimit} disabled={disabled} variant="bar" partNo={partNo} />
+  return <GroupAudio key={group.id} attemptId={attemptId} group={group} mode={exam && playback === 'FREE' ? 'EXAM' : playback} defaultLimit={bank.playLimit} disabled={disabled} partNo={partNo} />
 }

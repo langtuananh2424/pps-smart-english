@@ -23,13 +23,13 @@ export function AiReview({ bank, questionId, outcomes, onGo, onBack }: Props) {
   const o = outcomes.get(questionId)
   const writing = question.type === 'WRITING'
   return (
-    <div className="min-h-dvh bg-page pb-[88px]">
+    <div className="flex flex-1 flex-col bg-page">
       <header className="sticky top-0 z-20 flex h-[68px] items-center gap-3 border-b border-line bg-surface px-4 md:h-[72px] md:px-7">
         <button type="button" onClick={onBack} aria-label="Quay lại" className="grid size-11 shrink-0 place-items-center rounded-[10px] border border-line bg-input text-2xl font-extrabold leading-none text-brand-strong">‹</button>
         <img src={logo} alt="PPS Smart English" className="h-[22px] w-auto md:h-[29px]" />
         <h1 className="truncate text-lg font-black text-ink">{labelOf(question.type)}</h1>
       </header>
-      <main className="mx-auto grid max-w-[1384px] items-start gap-5 px-4 py-3 md:px-7 lg:grid-cols-2">
+      <main className="mx-auto grid w-full max-w-[1384px] items-start gap-5 px-4 py-3 md:px-7 lg:grid-cols-2">
         <section aria-label={writing ? 'Đề viết' : 'Đề nói'} className={card}>
           <p className="text-[13px] font-extrabold text-brand-strong">Câu {index + 1} · {writing ? 'Đề viết' : 'Đề nói'}</p>
           {question.instruction && <p className="text-base font-bold text-brand-strong">{question.instruction}</p>}
@@ -37,7 +37,7 @@ export function AiReview({ bank, questionId, outcomes, onGo, onBack }: Props) {
         </section>
         {writing ? <WritingFeedback o={o} /> : <SpeakingFeedback o={o} criteria={isReflexType(question.type)} />}
       </main>
-      <nav aria-label="Câu có nhận xét" className="fixed inset-x-0 bottom-0 z-20 flex h-[72px] items-center justify-between gap-3 border-t border-line bg-surface px-4 md:px-7">
+      <nav aria-label="Câu có nhận xét" className="sticky bottom-[var(--tab-h,0px)] z-20 mt-auto flex h-[72px] items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 md:px-7">
         <ol className="flex min-w-0 gap-1 overflow-x-auto">
           {bank.questions.map((q, i) => {
             const open = hasReview(outcomes.get(q.id))

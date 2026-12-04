@@ -10,14 +10,15 @@ interface Props {
   state?: CheckState
   question: Question
   layout?: GroupLayout | null
-  canCheck: boolean // đã có câu trả lời và lượt không tạm dừng
-  pending: boolean
-  onCheck: () => void
+  // Nút Kiểm tra/Câu tiếp chỉ hiện khi truyền onCheck (IELTS); Player đặt nút ở thanh dưới.
+  canCheck?: boolean // đã có câu trả lời và lượt không tạm dừng
+  pending?: boolean
+  onCheck?: () => void
   onNext?: () => void
   showReveal?: boolean
 }
 
-// D-150, D-163: nút Kiểm tra và kết quả của câu; chỉ khi hết lượt mà vẫn sai mới hiện đáp án đúng và giải thích.
+// D-150, D-163: kết quả của câu (và nút Kiểm tra nếu có onCheck); chỉ khi hết lượt mà vẫn sai mới hiện đáp án đúng và giải thích.
 export function CheckBar({ state, question, layout, canCheck, pending, onCheck, onNext, showReveal = true }: Props) {
   const locked = isLocked(state)
   return (
@@ -25,9 +26,9 @@ export function CheckBar({ state, question, layout, canCheck, pending, onCheck, 
       <span role="status" className="sr-only">
         {state?.correct ? 'Đúng rồi!' : state && locked ? 'Cần sửa' : state ? 'Cần sửa, thử lại nhé' : ''}
       </span>
-      {!locked ? (
+      {!locked && onCheck ? (
         <div className="flex justify-end">
-          <button type="button" onClick={onCheck} disabled={!canCheck || pending} className={`${pillPrimary} !h-11 !text-base`}>
+          <button type="button" onClick={onCheck} disabled={!canCheck || !!pending} className={`${pillPrimary} !h-11 !text-base`}>
             Kiểm tra
           </button>
         </div>

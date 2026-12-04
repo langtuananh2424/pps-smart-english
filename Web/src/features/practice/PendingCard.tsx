@@ -3,6 +3,7 @@ import cam from '../../assets/exercises/cam-kinh-lup.webp'
 import { chip } from '../lectures/ui'
 import { pillPrimary } from './questions/ui'
 import { ResultCamBubble } from './ResultCamBubble'
+import { useBackTo } from './useBackTo'
 
 interface Props {
   title: string
@@ -16,11 +17,12 @@ interface Props {
 // Màn "Đã nộp · Chờ chấm" (Figma 608-17733): còn câu Viết/Nói chưa chốt thì chưa có điểm (D-147).
 export function PendingCard({ title, pending, total, gaveUp, onReload, notice }: Props) {
   const all = Math.max(total, pending)
+  const back = useBackTo()
   return (
-    <div className="min-h-dvh bg-page px-4 py-4 pb-[104px]">
-      <main className="mx-auto flex max-w-[900px] flex-col gap-[18px]">
+    <div className="flex flex-1 flex-col bg-page px-4 py-4">
+      <main className="mx-auto flex w-full max-w-[900px] flex-col gap-[18px]">
         <header className="flex items-center gap-3">
-          <Link to="/bai-tap" aria-label="Về danh sách bài tập" className="grid size-12 shrink-0 place-items-center rounded-md border-[1.5px] border-line bg-surface text-[28px] font-black leading-5 text-brand-strong">
+          <Link to={back.to} aria-label={back.label} className="grid size-12 shrink-0 place-items-center rounded-md border-[1.5px] border-line bg-surface text-[28px] font-black leading-5 text-brand-strong">
             ‹
           </Link>
           <div>
@@ -48,8 +50,8 @@ export function PendingCard({ title, pending, total, gaveUp, onReload, notice }:
           </div>
           {notice}
         </section>
-        <div className="fixed inset-x-0 bottom-0 flex justify-center bg-page px-4 pb-4 pt-2">
-          <Link to="/bai-tap" className={`${pillPrimary} w-full md:w-[332px]`}>Về danh mục →</Link>
+        <div className="sticky bottom-[var(--tab-h,0px)] z-20 flex justify-center bg-page px-4 pb-4 pt-2">
+          <Link to={back.to} className={`${pillPrimary} w-full md:w-[332px]`}>{back.from ? 'Quay lại →' : 'Về danh mục →'}</Link>
         </div>
       </main>
       <ResultCamBubble message="Có kết quả mình sẽ báo bạn nhé!" />

@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react'
+import { createContext, useContext, useSyncExternalStore } from 'react'
 
 export type SfxKind = 'pop' | 'correct' | 'wrong' | 'complete'
 
@@ -22,6 +22,18 @@ export function setSfxMuted(muted: boolean): void {
   } catch {
     // Bỏ qua khi trình duyệt chặn storage (private mode / sandbox).
   }
+}
+
+// Bài đang làm báo "có SFX" để công tắc ở Cài đặt nhanh (AppShell) biết có nên hiện.
+let available = false
+const listeners = new Set<() => void>()
+export function setSfxAvailable(v: boolean): void {
+  if (available === v) return
+  available = v
+  listeners.forEach((l) => l())
+}
+export function useSfxAvailable(): boolean {
+  return useSyncExternalStore((cb) => (listeners.add(cb), () => void listeners.delete(cb)), () => available)
 }
 
 let sharedCtx: AudioContext | null = null

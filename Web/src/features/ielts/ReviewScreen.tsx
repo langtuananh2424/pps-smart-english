@@ -73,7 +73,7 @@ export function ReviewScreen({ skill, parts, states, onBack, onGo, onConfirm }: 
     )
   }
   return (
-    <div className="min-h-dvh bg-page px-4 pb-24 pt-6 md:px-10">
+    <div className="flex flex-1 flex-col bg-page px-4 pt-6 md:px-10">
       <button type="button" onClick={onBack} className="min-h-11 rounded-[12px] border border-line bg-surface px-3 text-sm font-extrabold text-brand-strong">‹ Quay lại bài</button>
       <h1 ref={title} tabIndex={-1} className="mt-5 text-3xl font-black text-ink outline-none">Xem lại trước khi nộp</h1>
       <p className="mt-2 font-semibold text-ink-secondary">Chọn câu để quay lại bài làm.</p>
@@ -82,7 +82,7 @@ export function ReviewScreen({ skill, parts, states, onBack, onGo, onConfirm }: 
         {nums('size-11')}
         {summary}
       </section>
-      <div className="fixed inset-x-0 bottom-0 flex justify-end border-t border-line bg-surface px-4 py-3 md:px-10">
+      <div className="sticky bottom-[var(--tab-h,0px)] mt-auto flex justify-end rounded-lg border border-line bg-surface px-4 py-3 md:px-10">
         <button type="button" onClick={onConfirm} className="min-h-12 rounded-full bg-gradient-to-r from-[#e8590c] to-[#ff8a3d] px-6 text-lg font-black text-white">Xác nhận nộp</button>
       </div>
     </div>

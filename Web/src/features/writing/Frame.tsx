@@ -10,14 +10,14 @@ export function Frame({ left, children, actions, title = 'Viết tự luận', b
   const hasAssignment = Boolean(useSearchParams()[0].get('assignmentId'))
   const fallbackBack = back ?? (hasAssignment ? { to: '/bai-giao', label: 'Về danh sách bài giao' } : { to: '/bai-tap', label: 'Về danh sách bài tập' })
   return (
-    <div className="min-h-dvh bg-page pb-[88px]">
+    <div className="flex flex-1 flex-col bg-page">
       <PlayHeader title={title} secondsLeft={null} draft="idle" canPause={false} paused={false} onPause={noop} back={fallbackBack} />
-      <main className={`mx-auto grid max-w-[1384px] items-start gap-5 px-4 py-3 md:px-7 ${left ? 'lg:grid-cols-2' : 'max-w-[900px]'}`}>
+      <main className={`mx-auto grid w-full max-w-[1384px] items-start gap-5 px-4 py-3 md:px-7 ${left ? 'lg:grid-cols-2' : 'max-w-[900px]'}`}>
         {left}
         <div className="flex flex-col gap-4">{children}</div>
       </main>
       {actions && (
-        <nav aria-label="Thao tác" className="fixed inset-x-0 bottom-0 z-20 flex h-[72px] items-center justify-end gap-3 border-t border-line bg-surface px-4 md:px-7">
+        <nav aria-label="Thao tác" className="sticky bottom-[var(--tab-h,0px)] z-20 mt-auto flex h-[72px] items-center justify-end gap-3 rounded-lg border border-line bg-surface px-4 md:px-7">
           {actions}
         </nav>
       )}

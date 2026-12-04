@@ -11,7 +11,7 @@ import { Practice } from './Practice'
 const loading = <p role="status" className="p-10 text-center font-bold text-ink-secondary">Đang tải…</p>
 const SHOWN = ['GRADING', 'GRADED', 'UNCLEAR']
 
-// /noi/:questionId — màn tập trung ngoài AppShell (FR-AI-03, D-85).
+// /noi/:questionId — màn tập trung trong AppShell, ẩn thanh tab mobile (FR-AI-03, D-85).
 // Vào trang: bản nộp gần nhất đang chấm / đã có kết quả thì hiện tiếp; chưa có (hoặc bấm Nói lại) thì ghi âm.
 export function SpeakingPage() {
   const questionId = Number(useParams().questionId)

@@ -93,6 +93,40 @@ describe('thử lại kèm gợi ý', () => {
     expect(screen.getByRole('radio', { name: /So/ })).toBeEnabled() // còn lượt: sửa được
   })
 
+  // D-190: một nút chính ở thanh dưới đổi theo trạng thái; không còn nút Kiểm tra trong thẻ câu hay "Câu trước".
+  test('nút chính: Kiểm tra → (sai còn lượt vẫn Kiểm tra) → Câu tiếp khi đúng → Nộp bài ở câu cuối', async () => {
+    const two = bank()
+    two.questions.push({ ...two.questions[0], id: 2, prompt: 'Chọn tiếp', hints: [] })
+    wire(retry(), (call) => ({ questionId: 1, correct: call === 2, checksLeft: 2, wrongCount: 1 }), two)
+    renderAt('/bai-tap/7')
+    await userEvent.click(await screen.findByRole('radio', { name: /But/ }))
+    expect(screen.queryByRole('button', { name: 'Câu trước' })).not.toBeInTheDocument()
+    expect(within(screen.getByRole('article', { name: 'Câu 1' })).queryByRole('button', { name: 'Kiểm tra' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Kiểm tra' }))
+    await screen.findByText('Cần sửa, thử lại nhé')
+    expect(screen.getByRole('button', { name: 'Kiểm tra' })).toBeEnabled() // sai còn lượt: sửa rồi kiểm tra lại
+    expect(screen.queryByRole('button', { name: 'Câu tiếp' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('radio', { name: /So/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Kiểm tra' }))
+    await screen.findByText('Đúng rồi!')
+    await userEvent.click(screen.getByRole('button', { name: 'Câu tiếp' }))
+    expect(await screen.findByRole('article', { name: 'Câu 2' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Kiểm tra' })).toBeDisabled() // câu 2 chưa chọn
+    expect(screen.queryByRole('button', { name: 'Nộp bài' })).not.toBeInTheDocument()
+  })
+
+  test('nút chính: sai hết lượt thì thành Câu tiếp; câu cuối đã đúng thì thành Nộp bài', async () => {
+    const two = bank()
+    two.questions.push({ ...two.questions[0], id: 2, prompt: 'Chọn tiếp', hints: [] })
+    wire(retry([{ questionId: 2, correct: true, checksLeft: 1, wrongCount: 1 }]), { questionId: 1, correct: false, checksLeft: 0, wrongCount: 3, correctAnswer: { choiceId: 5 } }, two)
+    renderAt('/bai-tap/7')
+    await userEvent.click(await screen.findByRole('radio', { name: /But/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Kiểm tra' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Câu tiếp' }))
+    expect(await screen.findByRole('button', { name: 'Nộp bài' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'Kiểm tra' })).not.toBeInTheDocument()
+  })
+
   test('hết lượt mà vẫn sai: khóa câu, hiện đáp án đúng và giải thích ở Cam (không làm resize card)', async () => {
     wire(retry(), { questionId: 1, correct: false, checksLeft: 0, wrongCount: 3, correctAnswer: { choiceId: 5 }, explanation: 'Vì quan hệ nhân quả' })
     renderAt('/bai-tap/7')
@@ -129,7 +163,7 @@ describe('thử lại kèm gợi ý', () => {
     const article = await screen.findByRole('article', { name: 'Câu 1' })
     const question = within(article)
     const student = question.getByRole('button', { name: 'student' })
-    const check = question.getByRole('button', { name: 'Kiểm tra' })
+    const check = screen.getByRole('button', { name: 'Kiểm tra' })
     await userEvent.click(check)
 
     const nav = within(screen.getByRole('navigation', { name: 'Điều hướng câu hỏi' }))

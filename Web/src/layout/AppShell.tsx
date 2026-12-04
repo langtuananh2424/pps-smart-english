@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, NavLink, Outlet, useLocation, useMatch } from 'react-router'
+import { Link, matchPath, Navigate, NavLink, Outlet, useLocation, useMatch } from 'react-router'
 import settingsIcon from '../assets/icons/nav-settings.svg'
 import logo from '../assets/logo-pps.png'
 import { VerifyEmailBanner } from '../auth/VerifyEmailBanner'
@@ -8,15 +8,20 @@ import { GradedBubble } from '../features/notifications/GradedBubble'
 import { useMyAccess } from '../features/admin/api'
 import { Forbidden } from '../features/admin/guards'
 import { hasStaffAccess, staffHomePath, staffSwapLabel } from '../features/admin/menu'
+import { isSfxMuted, setSfxMuted, useSfxAvailable } from '../features/practice/sfx'
 import { settingsStore, useUiSettings } from '../features/settings/settingsStore'
 import { runThemeRippleTransition } from '../features/settings/themeTransition'
 import type { DensityMode, FontChoice, ThemePresetId } from '../features/settings/types'
 import { inPath, navItems, type NavItem } from './navItems'
+import { isFocusRoute, QuickSettingsContext } from './quickSettings'
 import { LogoutGlyph, ShellMain, SidebarFooterActions, SwapGlyph, shellDirection, useCleanLogout, type SwapTarget } from './ShellFrame'
 
 const BUBBLE_SIZE = 56
 const EDGE_MARGIN = 18
 
+
+// Màn làm bài: nút Cài đặt mở bảng cài đặt gọn thay vì rời bài.
+const STUDY_ROUTES = ['/bai-tap/:bankId', '/bai-tap/luyen-them/:attemptId', '/bai-tap/:bankId/ket-qua/:attemptId', '/ielts/:bankId', '/viet/:questionId', '/noi/:questionId']
 function getViewport() {
   if (typeof window === 'undefined') return { w: 1280, h: 800 }
   return {
@@ -49,6 +54,8 @@ function QuickStudySettings({
   onClose: () => void
 }) {
   const ui = useUiSettings()
+  const sfxAvailable = useSfxAvailable()
+  const [sfxOn, setSfxOn] = useState(() => !isSfxMuted())
   const themes: { id: Exclude<ThemePresetId, 'custom'>; label: string }[] = [
     { id: 'pps-default', label: 'Mặc định' },
     { id: 'notebook', label: 'Notebook' },
@@ -183,6 +190,24 @@ function QuickStudySettings({
           className="h-1.5 w-full cursor-pointer accent-brand"
         />
       </div>
+
+      {sfxAvailable && (
+        <button
+          type="button"
+          role="switch"
+          aria-checked={sfxOn}
+          onClick={() => {
+            setSfxMuted(sfxOn)
+            setSfxOn(!sfxOn)
+          }}
+          className="flex w-full items-center justify-between gap-3 rounded-sm border border-line bg-page px-2.5 py-2 text-left text-xs font-bold text-ink"
+        >
+          <span>Âm thanh hiệu ứng</span>
+          <span className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${sfxOn ? 'bg-brand' : 'bg-line'}`}>
+            <span className={`inline-block size-3.5 rounded-full bg-white shadow transition-transform ${sfxOn ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
+          </span>
+        </button>
+      )}
     </div>
   )
 }
@@ -368,7 +393,9 @@ export function AppShell() {
   const isStudying =
     pathname.startsWith('/bai-giang/') ||
     pathname.startsWith('/luyen-tap/') ||
-    pathname.includes('/lam-bai/')
+    pathname.includes('/lam-bai/') ||
+    STUDY_ROUTES.some((r) => matchPath(r, pathname))
+  const focus = isFocusRoute(pathname)
   const [quickOpen, setQuickOpen] = useState(false)
   const [mobileMore, setMobileMore] = useState(false)
   const asideRef = useRef<HTMLElement>(null)
@@ -438,7 +465,9 @@ export function AppShell() {
       }`
 
   return (
-    <div className={`min-h-dvh bg-page md:flex ${isBookmark ? 'md:gap-0' : 'md:gap-3'} md:p-4 ${shellDir}`}>
+    // --tab-h: chiều cao thanh tab mobile mà các thanh dính đáy phải né; màn tập trung không có thanh tab.
+    <QuickSettingsContext.Provider value={effectiveMode === 'bubble' ? null : () => setQuickOpen((v) => !v)}>
+    <div className={`min-h-dvh bg-page md:flex ${isBookmark ? 'md:gap-0' : 'md:gap-3'} md:p-4 ${shellDir} ${focus ? '[--tab-h:0px]' : '[--tab-h:68px] md:[--tab-h:0px]'}`}>
       {effectiveMode === 'bubble' ? (
         <DraggableNavBubble items={items} pathname={pathname} compactSettings={isStudying} swap={swapTarget} />
       ) : isBookmark ? (
@@ -489,7 +518,7 @@ export function AppShell() {
           </div>
         </header>
       ) : (
-        <aside ref={asideRef} className={`${mobileWrap} ${desktopWrap} ${qa ? 'hidden md:flex' : ''}`}>
+        <aside ref={asideRef} className={`${mobileWrap} ${desktopWrap} ${qa || focus ? 'hidden md:flex' : ''}`}>
           <div className={isTop ? 'flex flex-1 items-center gap-4' : 'md:flex md:flex-col md:gap-7'}>
             <Link to="/" className={`hidden self-center md:block`}>
               <img src={logo} alt="PPS Smart English" className={`w-auto ${isCompact ? 'h-8' : 'h-10'}`} />
@@ -586,18 +615,19 @@ export function AppShell() {
         </aside>
       )}
       {quickOpen && isStudying && effectiveMode !== 'bubble' && (
-        <div className="fixed bottom-20 right-4 z-50 md:bottom-6 md:right-6">
+        <div className={`fixed right-4 z-50 md:bottom-6 md:right-6 md:top-auto ${focus ? 'top-20' : 'bottom-20'}`}>
           <QuickStudySettings onBack={() => setQuickOpen(false)} onClose={() => setQuickOpen(false)} />
         </div>
       )}
       <ShellMain
-        bottomFlush={qa || effectiveMode === 'bubble' || isBookmark}
+        bottomFlush={qa || focus || effectiveMode === 'bubble' || isBookmark}
         isBookmark={isBookmark}
-        topBanner={<VerifyEmailBanner />}
+        topBanner={focus ? null : <VerifyEmailBanner />}
       >
         <Outlet />
       </ShellMain>
       <GradedBubble />
     </div>
+    </QuickSettingsContext.Provider>
   )
 }

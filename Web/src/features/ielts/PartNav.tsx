@@ -43,7 +43,7 @@ export function PartNav({ skill, parts, currentId, states, flaggedNow, onGo, onF
   const current = part ? part.first + part.questions.findIndex((q) => q.id === currentId) + 1 : 0
 
   return (
-    <nav aria-label="Điều hướng câu" className="fixed inset-x-0 bottom-0 z-10 flex items-center justify-between gap-3 border-t border-line bg-surface px-3 py-3 md:px-7 land:static land:shrink-0 land:py-1.5">
+    <nav aria-label="Điều hướng câu" className="sticky bottom-[var(--tab-h,0px)] z-10 mt-auto flex items-center justify-between gap-3 rounded-lg border border-line bg-surface px-3 py-3 md:px-7 land:static land:shrink-0 land:py-1.5">
       <div className="flex min-w-0 flex-1 flex-col md:flex-row md:items-center md:gap-2 land:flex-row land:items-center land:gap-2">
         <div className="flex shrink-0 items-center gap-1">
         {parts.length > 1 && <button type="button" aria-label="Phần trước" disabled={disabled || idx === 0} onClick={() => step(idx - 1)} className={arrow}>‹</button>}
