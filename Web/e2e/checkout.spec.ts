@@ -73,7 +73,8 @@ async function mockShop(page: Page, seed: Order[] = []) {
 }
 
 for (const vp of viewports) {
-  test(`mua → QR → giả lập thanh toán → thành công → đơn hàng của tôi (${vp.name})`, async ({ page }) => {
+  // Cổng giả (dev/staging): tạo đơn xong tự giả lập thanh toán, sang thẳng màn thành công
+  test(`mua → cổng giả tự thanh toán → thành công → đơn hàng của tôi (${vp.name})`, async ({ page }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height })
     const created = await mockShop(page)
     await page.goto(`/thanh-toan?khoa=${course.slug}`)
@@ -83,14 +84,9 @@ for (const vp of viewports) {
 
     await page.getByRole('button', { name: 'Tạo đơn và thanh toán' }).click()
     await expect(page).toHaveURL(/\/don-hang\/ORD-NEW001$/)
-    await expect(page.getByRole('img', { name: 'Mã QR thanh toán' })).toBeVisible()
-    await expect(page.getByText('Thanh toan ORD-NEW001')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Thanh toán thành công' })).toBeVisible()
     expect(created[0].body).toEqual({ productIds: [6] })
     expect(created[0].key).toBeTruthy()
-    if (shots) await page.screenshot({ path: `${shots}/pending-${vp.name}.png`, fullPage: true })
-
-    await page.getByRole('button', { name: 'Giả lập đã thanh toán' }).click()
-    await expect(page.getByRole('heading', { name: 'Thanh toán thành công' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Vào bài giảng' })).toHaveAttribute('href', '/bai-giang/khoa/7')
     if (shots) await page.screenshot({ path: `${shots}/paid-${vp.name}.png`, fullPage: true })
 
