@@ -112,7 +112,7 @@ describe('thử lại kèm gợi ý', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Câu tiếp' }))
     expect(await screen.findByRole('article', { name: 'Câu 2' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Kiểm tra' })).toBeDisabled() // câu 2 chưa chọn
-    expect(screen.queryByRole('button', { name: 'Nộp bài' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Nộp bài' })).toBeEnabled() // bỏ trống câu cuối vẫn nộp được
   })
 
   test('nút chính: sai hết lượt thì thành Câu tiếp; câu cuối đã đúng thì thành Nộp bài', async () => {

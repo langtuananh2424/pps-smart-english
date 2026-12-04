@@ -20,8 +20,9 @@ describe('BottomBar', () => {
     const onCheck = vi.fn()
     const { rerender } = render(<BottomBar {...base} index={0} check={{ onCheck, disabled: true }} />)
     expect(screen.getByRole('button', { name: 'Kiểm tra' })).toBeDisabled()
-    expect(screen.queryByRole('button', { name: 'Câu tiếp' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Câu tiếp' })).toBeEnabled() // chưa trả lời: vẫn bỏ qua được
     rerender(<BottomBar {...base} index={0} check={{ onCheck, disabled: false }} />)
+    expect(screen.queryByRole('button', { name: 'Câu tiếp' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Kiểm tra' }))
     expect(onCheck).toHaveBeenCalledOnce()
   })
