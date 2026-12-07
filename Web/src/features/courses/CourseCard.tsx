@@ -42,7 +42,7 @@ export function CourseCardView({ course, view }: { course: CourseSummary; view: 
     : `border border-line-subtle ${highlight ? 'bg-brand-soft' : 'bg-surface'}`
   // Mobile: nút trong suốt phủ cả thẻ (nhãn vẫn cho trình đọc màn hình); desktop: nút thường ở đáy thẻ.
   const cover =
-    'max-lg:absolute max-lg:inset-0 max-lg:rounded-[22px] max-lg:border-0 max-lg:bg-transparent max-lg:text-transparent max-lg:shadow-none max-lg:focus-visible:ring-2 max-lg:focus-visible:ring-brand'
+    'max-lg:!absolute max-lg:inset-0 max-lg:rounded-[22px] max-lg:border-0 max-lg:bg-transparent max-lg:text-transparent max-lg:shadow-none max-lg:focus-visible:ring-2 max-lg:focus-visible:ring-brand'
   const btn = `group/btn flex min-h-11 items-center justify-center gap-1.5 rounded-md border-2 border-line bg-surface px-4 py-2.5 text-sm font-bold text-brand-strong shadow-edge-neutral ${cover}`
   return (
     <article className={`relative flex items-center gap-3 rounded-[22px] p-2.5 shadow-edge-card transition-all duration-150 lg:flex-col lg:items-stretch lg:rounded-lg lg:p-5 lg:hover:-translate-y-0.5 lg:hover:border-line-brand ${frame}`}>
