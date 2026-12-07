@@ -1,3 +1,5 @@
+import plugin from 'tailwindcss/plugin'
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
@@ -52,5 +54,13 @@ export default {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // Screen `land` dạng raw làm Tailwind thôi sinh max-sm/md/lg, nên khai báo lại ở đây
+    // (cùng media query và thứ tự như bản gốc: trước min-width, `land:` vẫn đứng cuối).
+    plugin(({ addVariant }) => {
+      addVariant('max-lg', '@media not all and (min-width: 1024px)')
+      addVariant('max-md', '@media not all and (min-width: 768px)')
+      addVariant('max-sm', '@media not all and (min-width: 640px)')
+    }),
+  ],
 }
