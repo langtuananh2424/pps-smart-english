@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { Button, ButtonLink, PageHeader, Status, staffIcon } from '../../../../components/staff'
 import { Loading, RetryError, WriteError } from '../../ui'
@@ -21,6 +21,9 @@ function Editor({ detail, inModal = false }: { detail: BankDetail; inModal?: boo
   const [sel, setSel] = useState<Selection>(first ? { k: 'q', id: first.id } : { k: 'newQ' })
   const toggle = useCmsWrite(() => bankWrites.setPublished(bank.id, bank.status !== 'PUBLISHED'))
   const live = bank.status === 'PUBLISHED'
+  // Lỗi xuất bản cũ (vd thiếu câu hỏi) hết đúng khi nội dung bộ đổi, nên xóa đi.
+  const resetToggle = toggle.reset
+  useEffect(() => resetToggle(), [questions, groups, resetToggle])
   const isSet = bank.purpose === 'PRACTICE_SET'
   const select = (s: Selection) => {
     setNonce((n) => n + 1)

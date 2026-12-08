@@ -34,7 +34,7 @@ describe('xác nhận xóa cả nhánh', () => {
     expect(screen.getByRole('button', { name: 'Xác nhận xóa' })).toBeEnabled()
   })
 
-  test('có blockers thì khóa nút Xóa và gợi ý ngừng xuất bản', async () => {
+  test('có blockers thì khóa nút Xóa, bản nháp không gợi ý ngừng xuất bản', async () => {
     const calls = mockApi({
       ...base,
       '/api/admin/cms/levels/10/delete-preview': () => json(200, { counts: { levels: 1, topics: 1, lessons: 1, banks: 0, questions: 0 }, blockers: ['3 học viên đăng ký', '12 lượt làm bài'] }),
@@ -42,7 +42,7 @@ describe('xác nhận xóa cả nhánh', () => {
     renderAt('/quan-tri/cms/khoa-hoc/7')
     await screen.findByText('Chào hỏi')
     await pick('Sơ cấp', 'Xóa')
-    expect(await screen.findByRole('alert')).toHaveTextContent('Không xóa được: đã có 3 học viên đăng ký, 12 lượt làm bài. Hãy ngừng xuất bản thay vì xóa.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không xóa được: đã có 3 học viên đăng ký, 12 lượt làm bài.')
     const confirm = screen.getByRole('button', { name: 'Xác nhận xóa' })
     expect(confirm).toBeDisabled()
     await userEvent.click(confirm)

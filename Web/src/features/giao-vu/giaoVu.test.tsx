@@ -148,6 +148,12 @@ test('phân công: đổi giáo viên chính cần xác nhận kèm cảnh báo,
   await userEvent.click(screen.getAllByRole('button', { name: 'Lưu phân công' })[0])
   expect(await screen.findByText('Vui lòng chọn người phụ trách')).toBeInTheDocument()
   await userEvent.selectOptions(screen.getAllByLabelText('Giáo viên')[0], '9')
+  const from = screen.getAllByLabelText('Bắt đầu')[0]
+  await userEvent.type(from, '2099-01-01')
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu phân công' }))
+  expect(await screen.findByText('Giáo viên chính phải bắt đầu phụ trách từ hôm nay trở về trước')).toBeInTheDocument()
+  expect(screen.queryByText(/người cũ mất quyền/)).not.toBeInTheDocument()
+  await userEvent.clear(from)
   await userEvent.click(screen.getByRole('button', { name: 'Lưu phân công' }))
   expect(await screen.findByText(/người cũ mất quyền/)).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Xác nhận thay đổi' }))

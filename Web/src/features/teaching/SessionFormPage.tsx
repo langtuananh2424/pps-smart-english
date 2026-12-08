@@ -35,7 +35,7 @@ const schema = z
 type Values = z.infer<typeof schema>
 
 // Tên trường của backend -> ô trên form.
-const FIELD_OF: Record<string, keyof Values> = { startsAt: 'start', endsAt: 'end', mode: 'mode', meetingUrl: 'meetingUrl', taughtBy: 'taughtBy', repeatUntil: 'repeatUntil', note: 'note' }
+const FIELD_OF: Record<string, keyof Values> = { startsAt: 'date', endsAt: 'end', mode: 'mode', meetingUrl: 'meetingUrl', taughtBy: 'taughtBy', repeatUntil: 'repeatUntil', note: 'note' }
 
 // 409 session_overlap: nêu buổi trùng (details: conflictSessionId, className, startsAt, endsAt).
 function Overlap({ e }: { e: ApiError }) {
@@ -76,13 +76,15 @@ function SessionForm({ session }: { session?: Session }) {
   const online = watch('mode') === 'ONLINE'
   const staff = useClassDetail(classId)
   const pending = create.isPending || patch.isPending
+  // Lỗi ngày từ máy chủ phụ thuộc cả giờ: đổi giờ thì xóa lỗi cũ (đổi ngày đã tự kiểm lại).
+  const clearServerDate = () => errors.date?.type === 'server' && form.clearErrors('date')
 
   const onError = (e: unknown) => {
     if (!(e instanceof ApiError)) return setFormError(new ApiError(0, 'network', 'Không kết nối được máy chủ, vui lòng thử lại.'))
     let matched = false
     if (e.details && typeof e.details === 'object' && e.code !== 'session_overlap') {
       for (const [k, msg] of Object.entries(e.details)) {
-        if (FIELD_OF[k] && typeof msg === 'string') (setError(FIELD_OF[k], { message: msg }), (matched = true))
+        if (FIELD_OF[k] && typeof msg === 'string') (setError(FIELD_OF[k], { type: 'server', message: msg }), (matched = true))
       }
     }
     if (!matched) setFormError(e)
@@ -128,10 +130,10 @@ function SessionForm({ session }: { session?: Session }) {
                 <Field id="s-date" type="date" aria-invalid={!!errors.date} {...register('date')} />
               </Labeled>
               <Labeled id="s-start" label="Giờ bắt đầu" error={errors.start?.message}>
-                <Field id="s-start" type="time" aria-invalid={!!errors.start} {...register('start')} />
+                <Field id="s-start" type="time" aria-invalid={!!errors.start} {...register('start', { onChange: clearServerDate })} />
               </Labeled>
               <Labeled id="s-end" label="Giờ kết thúc" error={errors.end?.message}>
-                <Field id="s-end" type="time" aria-invalid={!!errors.end} {...register('end')} />
+                <Field id="s-end" type="time" aria-invalid={!!errors.end} {...register('end', { onChange: clearServerDate })} />
               </Labeled>
             </div>
           </div>

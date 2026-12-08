@@ -78,6 +78,19 @@ class RbacLastAdminTest extends ApiTestBase {
     }
 
     @Test
+    void adminCannotStripOwnRbacManageEvenWithAnotherAdmin() throws Exception {
+        var a = withRole("ADMIN");
+        var b = withRole("ADMIN");
+        call(delete(roleUrl(a.id(), "ADMIN")), a, null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("self_lockout"));
+        call(put(permUrl(a.id(), "rbac.manage")), a, Map.of("effect", "REVOKE")).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("self_lockout"));
+        call(get("/api/admin/users/" + a.id() + "/access"), a, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.roles").value(org.hamcrest.Matchers.hasItem("ADMIN"))); // đã rollback
+        call(delete(roleUrl(a.id(), "ADMIN")), b, null).andExpect(status().isOk()); // người khác gỡ thì được
+    }
+
+    @Test
     void lastRevokeOfRbacManageIsRejected() throws Exception {
         var a = withRole("ADMIN");
         var b = withRole("ADMIN");
@@ -93,7 +106,7 @@ class RbacLastAdminTest extends ApiTestBase {
         var s = register(newEmail(), PASSWORD);
         isolate(admin, s);
         call(put(permUrl(s.id(), "rbac.manage")), admin, Map.of("effect", "GRANT")).andExpect(status().isOk());
-        call(delete(roleUrl(admin.id(), "ADMIN")), admin, null).andExpect(status().isOk()); // s vẫn giữ quyền
+        call(delete(roleUrl(admin.id(), "ADMIN")), s, null).andExpect(status().isOk()); // s vẫn giữ quyền
         call(delete(permUrl(s.id(), "rbac.manage")), s, null).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("last_admin"));
     }

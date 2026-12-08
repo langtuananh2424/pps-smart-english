@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
+import { todayIso } from '../../auth/consent'
 import { applyApiError } from '../../auth/formErrors'
 import { Button, Card } from '../../components/staff'
 import { useCandidates, type StaffBody } from './api'
@@ -30,6 +31,8 @@ export function StaffForm({ role, onSubmit, error, submitLabel }: Props) {
   }, [error, setError])
   const teacher = role === 'TEACHER'
   const send = handleSubmit((v) => {
+    // Cùng luật với máy chủ, chặn trước khi mở hộp xác nhận.
+    if (teacher && v.from && v.from > todayIso()) return setError('from', { message: 'Giáo viên chính phải bắt đầu phụ trách từ hôm nay trở về trước' })
     const p = people.data?.find((c) => String(c.userId) === v.userId)
     onSubmit({ userId: Number(v.userId), from: v.from || undefined, to: v.to || undefined }, p?.displayName ?? '')
   })

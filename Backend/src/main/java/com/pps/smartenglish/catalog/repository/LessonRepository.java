@@ -21,4 +21,9 @@ public interface LessonRepository extends JpaRepository<Lesson, Long> {
     List<Lesson> findByTopicIdInOrderBySortOrderAscIdAsc(Collection<Long> topicIds);
 
     boolean existsByTopicId(Long topicId);
+
+    /** Khóa có ít nhất một bài PUBLISHED (điều kiện xuất bản khóa). */
+    @Query("select count(l) > 0 from Lesson l, Topic t, CourseLevel v "
+            + "where l.topicId = t.id and t.levelId = v.id and v.courseId = :courseId and l.status = 'PUBLISHED'")
+    boolean existsPublishedInCourse(@Param("courseId") long courseId);
 }

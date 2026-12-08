@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useParams } from 'react-router'
+import { useAuth } from '../../auth/AuthContext'
 import { Button, Card, DataTable, Field, PageHeader, Select, Status } from '../../components/staff'
 import { rbacWrites, useRbacWrite, usePermissionCatalog, useRoles, useUserAccess, type UserAccess } from './api'
 import { labelCls, ReasonCard } from './staffFields'
@@ -37,6 +38,9 @@ function AccessEditor({ access }: { access: UserAccess }) {
   const userId = access.userId
   const assignable = roles.data?.filter((r) => !access.roles.includes(r.code)) ?? []
   const roleName = (code: string) => roles.data?.find((r) => r.code === code)?.name ?? code
+  // Không cho tự gỡ vai trò mang quyền quản lý phân quyền của chính mình; máy chủ cũng chặn (self_lockout).
+  const isSelf = useAuth().user?.id === userId
+  const keepsRbac = (code: string) => isSelf && !!roles.data?.find((r) => r.code === code)?.permissions.includes('rbac.manage')
 
   if (isLastAdmin(write.error)) return <LastAdminBlock onBack={write.reset} />
   return (
@@ -56,9 +60,13 @@ function AccessEditor({ access }: { access: UserAccess }) {
               {access.roles.map((code) => (
                 <li key={code} className="flex min-h-10 items-center justify-between gap-3 border-t border-line first:border-t-0">
                   <span className="text-[13px] font-bold text-ink">{roleName(code)}</span>
-                  <Button onClick={act((r) => rbacWrites.removeRole(userId, code, r))} aria-label={`Gỡ vai trò ${roleName(code)}`}>
-                    Gỡ
-                  </Button>
+                  {keepsRbac(code) ? (
+                    <span className="text-[12px] text-ink-secondary">Không tự gỡ được</span>
+                  ) : (
+                    <Button onClick={act((r) => rbacWrites.removeRole(userId, code, r))} aria-label={`Gỡ vai trò ${roleName(code)}`}>
+                      Gỡ
+                    </Button>
+                  )}
                 </li>
               ))}
             </ul>

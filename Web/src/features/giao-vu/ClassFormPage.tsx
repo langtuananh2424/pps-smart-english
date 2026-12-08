@@ -92,6 +92,11 @@ function ClassForm({ initial }: { initial?: ClassRow }) {
                 ))}
               </Field>
             )}
+            {!initial && courses.data?.length === 0 && (
+              <p className="text-[12px] text-ink-secondary">
+                Chưa có khóa nào học theo lớp. Đặt Loại khóa thành "Có lớp" ở CMS → Khóa học → Cấu hình.
+              </p>
+            )}
             <Field id="name" label="Tên lớp" reg={register('name')} error={errors.name} placeholder="Nhập tên lớp" />
           </div>
         </Card>

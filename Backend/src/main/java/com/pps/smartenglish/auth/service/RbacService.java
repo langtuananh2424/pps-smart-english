@@ -131,6 +131,7 @@ public class RbacService {
             access.addRolePermissions(roleId, codes);
         }
         requireSomeoneCanManageRbac();
+        requireActorKeepsRbac();
         var after = roleView(role);
         audit.record("UPDATE", "ROLE", roleId, snapshot(before), snapshot(after));
         return after;
@@ -152,6 +153,7 @@ public class RbacService {
         requireRole(roleCode);
         access.revokeRole(userId, roleCode);
         requireSomeoneCanManageRbac();
+        requireActorKeepsRbac();
         var after = access(userId);
         audit.record("REMOVE_ROLE", "USER", userId, Set.of(roleCode), null);
         return after;
@@ -176,6 +178,7 @@ public class RbacService {
         }
         overrides.flush();
         requireSomeoneCanManageRbac();
+        requireActorKeepsRbac();
         var after = access(userId);
         audit.record("SET_OVERRIDE", "USER", userId, before, new OverrideView(permissionCode, effect, expiresAt, actor));
         return after;
@@ -191,6 +194,7 @@ public class RbacService {
         overrides.delete(existing);
         overrides.flush();
         requireSomeoneCanManageRbac();
+        requireActorKeepsRbac();
         var after = access(userId);
         audit.record("REMOVE_OVERRIDE", "USER", userId, before, null);
         return after;
@@ -259,6 +263,14 @@ public class RbacService {
         if (access.countUsersWithPermission(RBAC, Instant.now(clock)).longValue() == 0) {
             throw new ApiException(HttpStatus.CONFLICT, "last_admin",
                     "Phải còn ít nhất một người có quyền quản lý phân quyền");
+        }
+    }
+
+    /** Người thao tác không được tự làm mất quyền rbac.manage của chính mình (rollback cùng transaction). */
+    private void requireActorKeepsRbac() {
+        if (!access.effectivePermissions(actor(), Instant.now(clock)).contains(RBAC)) {
+            throw new ApiException(HttpStatus.CONFLICT, "self_lockout",
+                    "Không thể tự gỡ quyền quản lý phân quyền của chính mình");
         }
     }
 

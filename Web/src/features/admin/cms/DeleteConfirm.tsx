@@ -11,10 +11,12 @@ export function insideText(kind: DeleteKind, c: DeletePreview['counts']) {
 }
 
 // Xác nhận xóa hai bước, có xem trước. Đang tải thì khóa nút để người xóa thấy số sẽ mất; lỗi xem trước vẫn cho xóa vì server tự chặn.
-export function DeleteConfirm({ kind, id, title, pending, onConfirm, onCancel, className }: {
+export function DeleteConfirm({ kind, id, title, published, pending, onConfirm, onCancel, className }: {
   kind: DeleteKind
   id: number
   title: string
+  /** Chỉ gợi ý ngừng xuất bản khi mục đang xuất bản. */
+  published?: boolean
   pending?: boolean
   onConfirm: () => void
   onCancel: () => void
@@ -29,7 +31,7 @@ export function DeleteConfirm({ kind, id, title, pending, onConfirm, onCancel, c
       {data && !blocked && <span className="text-[13px] text-ink-secondary">{insideText(kind, data.counts)}</span>}
       {blocked && (
         <span role="alert" className="text-[13px] font-bold text-danger-fg">
-          Không xóa được: đã có {data!.blockers.join(', ')}. Hãy ngừng xuất bản thay vì xóa.
+          Không xóa được: đã có {data!.blockers.join(', ')}.{published && ' Hãy ngừng xuất bản thay vì xóa.'}
         </span>
       )}
       <Button variant="danger" disabled={pending || blocked || checking} onClick={onConfirm}>

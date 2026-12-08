@@ -245,6 +245,9 @@ class CmsTest extends ApiTestBase {
                 .andExpect(jsonPath("$.error.details.durationSec").exists());
         assertEquals("DRAFT", jdbc.queryForObject("select status from lessons where id = ?", String.class, noVideo));
 
+        call(post(CMS + "/courses/" + c + "/publish"), editor, null).andExpect(status().isBadRequest()) // chưa có bài đã xuất bản
+                .andExpect(jsonPath("$.error.details.lessons").exists());
+
         call(patch(CMS + "/lessons/" + noVideo), editor, Map.of("videoRef", "dQw4w9WgXcQ")).andExpect(status().isOk());
         for (int i = 0; i < 2; i++) { // gọi lại vẫn 200 và giữ nguyên
             call(post(CMS + "/lessons/" + noVideo + "/publish"), editor, null).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PUBLISHED"));

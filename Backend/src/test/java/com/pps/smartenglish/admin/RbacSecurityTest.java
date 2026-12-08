@@ -382,7 +382,7 @@ class RbacSecurityTest extends ApiTestBase {
         var s = register(newEmail(), PASSWORD);
         isolate(admin, s);
         call(put(USERS + "/" + s.id() + "/permissions/rbac.manage"), admin, Map.of("effect", "GRANT")).andExpect(status().isOk());
-        call(delete(USERS + "/" + admin.id() + "/roles/ADMIN"), admin, null).andExpect(status().isOk());
+        call(delete(USERS + "/" + admin.id() + "/roles/ADMIN"), s, null).andExpect(status().isOk());
         call(put(USERS + "/" + s.id() + "/permissions/rbac.manage"), s,
                 Map.of("effect", "GRANT", "expiresAt", Instant.now().plusSeconds(3600).toString()))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("last_admin"));
