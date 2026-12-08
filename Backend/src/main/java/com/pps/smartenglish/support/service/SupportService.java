@@ -93,14 +93,14 @@ public class SupportService {
         if (!user.unlock()) {
             throw new ApiException(HttpStatus.CONFLICT, "not_locked", "Tài khoản không bị khóa");
         }
-        audit.record("UNLOCK_ACCOUNT", "USER", id, Map.of("status", "LOCKED"), Map.of("status", "ACTIVE", "reason", reason));
+        audit.record("UNLOCK_ACCOUNT", "USER", id, Map.of("status", "LOCKED"), Map.of("status", "ACTIVE"), reason);
     }
 
     @Transactional
     public BonusResult bonus(long id, int amount, String reason) {
         requireStudent(id);
         int pool = quota.grantBonus(id, amount);
-        audit.record("BONUS_QUOTA", "USER", id, null, Map.of("amount", amount, "pool", pool, "reason", reason));
+        audit.record("BONUS_QUOTA", "USER", id, null, Map.of("amount", amount, "pool", pool), reason);
         return new BonusResult(amount, pool);
     }
 

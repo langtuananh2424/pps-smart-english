@@ -137,6 +137,7 @@ class SupportApiTest extends ApiTestBase {
         assertEquals(8, jdbc.queryForObject("select balance from user_ai_quota where user_id = ?", Integer.class, s.id()));
         assertEquals(2, count("select count(*) from ai_quota_ledger where user_id = ? and reason = 'REFUND' and ref_id < 0", s.id()));
         assertEquals(2, count("select count(*) from audit_logs where action = 'BONUS_QUOTA' and target_id = ?", String.valueOf(s.id())));
+        assertEquals(1, count("select count(*) from audit_logs where action = 'BONUS_QUOTA' and target_id = ? and reason = 'Bù thêm'", String.valueOf(s.id())));
 
         for (Object bad : List.of(0, 501, -1)) {
             postJson("/api/admin/support/students/" + s.id() + "/bonus-quota", support.accessToken(), Map.of("amount", bad, "reason", "x"))
@@ -157,7 +158,7 @@ class SupportApiTest extends ApiTestBase {
         postJson("/api/admin/support/students/" + s.id() + "/unlock", support.accessToken(), Map.of("reason", "Khách xác minh qua hotline"))
                 .andExpect(status().isNoContent());
         assertEquals("ACTIVE", jdbc.queryForObject("select status from users where id = ?", String.class, s.id()));
-        assertEquals(1, count("select count(*) from audit_logs where action = 'UNLOCK_ACCOUNT' and target_id = ? and after_value::text like '%hotline%'",
+        assertEquals(1, count("select count(*) from audit_logs where action = 'UNLOCK_ACCOUNT' and target_id = ? and reason = 'Khách xác minh qua hotline'",
                 String.valueOf(s.id())));
     }
 
