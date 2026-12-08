@@ -39,9 +39,12 @@ public class CmsLessonService {
     private final ObjectStorage storage;
     private final MediaProperties media;
     private final LessonSubtitleService subtitles;
+    private final ContentTreeDeleter deleter;
 
     CmsLessonService(LessonRepository lessons, TopicRepository topics, CmsWrites writes, AuditRecorder audit,
-                     VideoMediaService video, ObjectStorage storage, MediaProperties media, LessonSubtitleService subtitles) {
+                     VideoMediaService video, ObjectStorage storage, MediaProperties media, LessonSubtitleService subtitles,
+                     ContentTreeDeleter deleter) {
+        this.deleter = deleter;
         this.video = video;
         this.storage = storage;
         this.media = media;
@@ -87,12 +90,10 @@ public class CmsLessonService {
         return detail(saved);
     }
 
-    /** Còn tiến độ học hoặc bộ câu hỏi tham chiếu thì in_use (khóa ngoại). */
+    /** Xóa cả nhánh (bộ câu hỏi gắn bài); 409 has_dependents nếu đã có học viên học hoặc làm bài. */
     @Transactional
     public void delete(long id) {
-        Lesson lesson = find(id);
-        audit.record("DELETE", "LESSON", id, view(lesson), null);
-        writes.delete(lessons, lesson);
+        deleter.delete(ContentRoot.LESSON, id, view(find(id)));
     }
 
     /** Idempotent. Xuất bản cần có video và thời lượng; hạ xuống DRAFT thì luôn được. */

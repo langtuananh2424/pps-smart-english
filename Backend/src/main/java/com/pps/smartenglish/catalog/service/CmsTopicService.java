@@ -32,9 +32,12 @@ public class CmsTopicService {
     private final QuestionBankRepository banks;
     private final CmsWrites writes;
     private final AuditRecorder audit;
+    private final ContentTreeDeleter deleter;
 
     CmsTopicService(TopicRepository topics, CourseLevelRepository levels, CourseRepository courses, LessonRepository lessons,
-                    QuestionBankRepository banks, CmsWrites writes, AuditRecorder audit) {
+                    QuestionBankRepository banks, CmsWrites writes, AuditRecorder audit,
+                    ContentTreeDeleter deleter) {
+        this.deleter = deleter;
         this.banks = banks;
         this.courses = courses;
         this.audit = audit;
@@ -86,15 +89,10 @@ public class CmsTopicService {
         return after;
     }
 
-    /** Còn bài học hoặc bộ câu hỏi tham chiếu thì in_use. */
+    /** Xóa cả nhánh (bài, bộ câu hỏi kể cả bộ đã gỡ khỏi bài); 409 has_dependents nếu có dữ liệu học viên. */
     @Transactional
     public void delete(long id) {
-        Topic topic = find(id);
-        if (lessons.existsByTopicId(id)) {
-            throw CmsWrites.inUse();
-        }
-        audit.record("DELETE", "TOPIC", id, view(topic), null);
-        writes.delete(topics, topic);
+        deleter.delete(ContentRoot.TOPIC, id, view(find(id)));
     }
 
     /** Idempotent. Xuất bản topic không tự xuất bản bài con. */

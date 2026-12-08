@@ -175,7 +175,10 @@ class CmsQuestionTest extends ApiTestBase {
             call(post(CMS + "/banks/" + bank + "/unpublish"), admin, null).andExpect(jsonPath("$.status").value("DRAFT"));
         }
         call(get(CMS + "/banks/999999999"), admin, null).andExpect(status().isNotFound()).andExpect(jsonPath("$.error.code").value("bank_not_found"));
-        call(delete(CMS + "/banks/" + bank), admin, null).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("in_use")); // còn câu hỏi
+        long scratch = bank(admin, place.topic); // bộ còn câu nhưng chưa ai làm: xóa cả bộ
+        question(admin, scratch, mcq()).andExpect(status().isCreated());
+        call(delete(CMS + "/banks/" + scratch), admin, null).andExpect(status().isNoContent());
+        assertEquals(0, count("select count(*) from questions where bank_id = ?", scratch));
     }
 
     // ---- câu hỏi: mỗi dạng một ca hợp lệ ----
@@ -437,11 +440,11 @@ class CmsQuestionTest extends ApiTestBase {
         assertEquals(0, count("select count(*) from question_grammar_tags where question_id = ?", plain));
         call(delete(CMS + "/questions/" + plain), admin, null).andExpect(status().isNotFound());
 
-        // bộ còn câu: in_use; bộ rỗng nhưng có lượt làm bài: khóa ngoại chặn, vẫn 409
-        call(delete(CMS + "/banks/" + bank), admin, null).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("in_use"));
+        // bộ đã có lượt làm bài (kể cả bộ rỗng): 409 has_dependents, không mất câu nào
+        call(delete(CMS + "/banks/" + bank), admin, null).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("has_dependents"));
         long emptyWithAttempt = bank(admin, place.topic);
         jdbc.update("insert into student_exercise_attempts (user_id, bank_id) values (?, ?)", student.id(), emptyWithAttempt);
-        call(delete(CMS + "/banks/" + emptyWithAttempt), admin, null).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("in_use"));
+        call(delete(CMS + "/banks/" + emptyWithAttempt), admin, null).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("has_dependents"));
         assertEquals(1, count("select count(*) from question_banks where id = ?", emptyWithAttempt));
 
         long empty = bank(admin, place.topic);
