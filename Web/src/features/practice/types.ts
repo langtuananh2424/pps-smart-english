@@ -124,4 +124,5 @@ export interface QuestionProps {
   disabled?: boolean
   checkState?: CheckState
   layout?: GroupLayout | null // bố cục của nhóm chứa câu (danh sách lựa chọn, hộp từ)
+  inlinePrompt?: boolean // Player: câu tự vẽ đề (ô trống nằm trong câu) thì Player không in đề riêng
 }

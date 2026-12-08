@@ -210,7 +210,7 @@ export function Match({ question, value, onChange, disabled, checkState }: Quest
                 aria-pressed={active}
                 aria-describedby={partner ? descriptionId : undefined}
                 onClick={(e) => choose(side, option, e.currentTarget)}
-                className={`relative min-h-16 w-full break-words rounded-md border px-3 py-2.5 text-left text-base font-extrabold leading-5 text-ink enabled:hover:border-brand motion-safe:transition-[transform,colors] motion-safe:active:scale-[0.985] sm:px-4 ${style} ${active ? 'ring-2 ring-brand/25' : ''}`}
+                className={`relative min-h-16 w-full break-words rounded-md border px-3 py-2.5 text-left text-base font-extrabold leading-5 text-ink enabled:hover:border-brand motion-safe:transition-[transform,colors] motion-safe:active:scale-[0.985] sm:px-4 ${style} ${active ? 'focus-halo-pulse' : ''}`}
               >
                 {option.text}
                 <span

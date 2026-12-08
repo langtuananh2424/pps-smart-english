@@ -38,7 +38,7 @@ export function SpotFix({ question, value, onChange, disabled }: QuestionProps) 
                   onChange({ position: i, correction: active ? correction : '' })
                   requestAnimationFrame(() => inputRef.current?.focus())
                 }}
-                className={`${token(active)} border-[1.5px] ${active ? `border-brand ring-2 ring-brand/20 ${answerResult}` : 'border-transparent hover:border-line-brand'}`}
+                className={`${token(active)} border-[1.5px] ${active ? `border-brand focus-halo-pulse ${answerResult}` : 'border-transparent hover:border-line-brand'}`}
               >
                 {t}
               </button>

@@ -141,34 +141,47 @@ export function GroupAudio({ attemptId, group, mode, defaultLimit, disabled, par
   return (
     <section aria-label="Audio" className={`flex flex-col gap-1 rounded-lg bg-subtle px-3 py-2 ${sticky ? 'sticky top-[68px] z-10 md:static' : ''}`}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-x-3">
-        <button type="button" aria-label={label} disabled={lock} onClick={blocked ? begin : toggle} className="grid size-9 shrink-0 place-items-center rounded-full text-base font-black text-brand-strong disabled:opacity-45">
-          {playing ? '❚❚' : '▶'}
+        <button type="button" aria-label={label} disabled={lock} onClick={blocked ? begin : toggle} data-key-space={free || undefined} className="grid size-11 shrink-0 place-items-center rounded-full bg-brand text-white shadow-edge-primary transition-transform hover:scale-105 disabled:bg-muted disabled:text-ink-muted disabled:shadow-none">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            {playing ? <path d="M6 4h4v16H6zM14 4h4v16h-4z" /> : <path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z" />}
+          </svg>
         </button>
         <span className="min-w-0 truncate text-sm font-extrabold text-brand-strong">
           {partNo != null && `Part ${partNo} · `}{formatClock(Math.floor(time))} / {formatClock(Math.floor(dur))}
         </span>
+        {limitText && (
+          <span role="status" className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-extrabold ${remaining === 0 ? 'bg-danger-bg text-danger-fg' : 'bg-surface text-brand-strong'}`}>{limitText}</span>
+        )}
         {free && (
-          <button type="button" aria-label="Tốc độ phát" onClick={() => setRate(RATES[(RATES.indexOf(rate) + 1) % RATES.length])} className={`${iconBtn} !w-auto px-2.5`}>{rate}x</button>
+          <button type="button" aria-label="Tốc độ phát" onClick={() => setRate(RATES[(RATES.indexOf(rate) + 1) % RATES.length])} className={`${iconBtn} !w-auto px-2.5 ml-auto`}>{rate}x</button>
         )}
         <div className="flex min-w-[10rem] flex-1 items-center gap-2">
           {free ? (
             <>
-              <button type="button" aria-label="Lùi 5 giây" disabled={seekOff} onClick={() => seekBy(-5)} className={iconBtn}>-5</button>
+              <button type="button" aria-label="Lùi 5 giây" disabled={seekOff} onClick={() => seekBy(-5)} className={`${iconBtn} !w-auto px-2`}>-5s</button>
               <input
                 type="range" aria-label="Tua audio" min={0} max={dur || 0} step={0.1} value={Math.min(time, dur || 0)} disabled={seekOff}
                 onChange={(e) => { el().currentTime = Number(e.target.value) }}
-                className="h-1.5 min-w-0 flex-1 accent-[#f76707]"
+                style={{ '--pct': `${pct}%` } as React.CSSProperties}
+                className="audio-range h-[18px] min-w-0 flex-1"
               />
-              <button type="button" aria-label="Tới 5 giây" disabled={seekOff} onClick={() => seekBy(5)} className={iconBtn}>+5</button>
+              <button type="button" aria-label="Tới 5 giây" disabled={seekOff} onClick={() => seekBy(5)} className={`${iconBtn} !w-auto px-2`}>+5s</button>
             </>
           ) : (
-            <div role="progressbar" aria-label="Tiến độ audio" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
+            <div role="progressbar" aria-label="Tiến độ audio" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} className="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
               <div className="h-full bg-[#f76707]" style={{ width: `${pct}%` }} />
             </div>
           )}
         </div>
         <div ref={volRoot} className="relative hidden shrink-0 sm:block">
-          <button ref={volBtn} type="button" aria-label="Âm lượng" aria-expanded={volOpen} onClick={() => setVolOpen((o) => !o)} className="min-h-9 rounded-full bg-surface px-3 text-xs font-extrabold text-ink">Âm lượng</button>
+          <button ref={volBtn} type="button" aria-label="Âm lượng" aria-expanded={volOpen} onClick={() => setVolOpen((o) => !o)} className={iconBtn}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M11 5 6 9H2v6h4l5 4V5z" />
+              {vol > 0 && <path d="M15.5 8.5a5 5 0 0 1 0 7" />}
+              {vol > 0.5 && <path d="M19 5a10 10 0 0 1 0 14" />}
+              {vol === 0 && <path d="m22 9-6 6M16 9l6 6" />}
+            </svg>
+          </button>
           {volOpen && (
             <div className="absolute right-0 top-full z-10 mt-2 rounded-md border border-line bg-surface p-3 shadow-lg">
               <input
@@ -180,12 +193,7 @@ export function GroupAudio({ attemptId, group, mode, defaultLimit, disabled, par
           )}
         </div>
       </div>
-      {(limitText || msg) && (
-        <p role="status" className="flex flex-wrap gap-x-3 text-sm font-bold text-ink-secondary">
-          {limitText && <span className="text-xs font-extrabold text-brand-strong">{limitText}</span>}
-          {msg && <span>{msg}</span>}
-        </p>
-      )}
+      {msg && <p role="status" className="text-sm font-bold text-ink-secondary">{msg}</p>}
       {error && <p role="alert" className="rounded-md bg-danger-bg px-3 py-2 text-sm font-bold text-danger">{error}</p>}
     </section>
   )

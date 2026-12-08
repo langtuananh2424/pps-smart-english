@@ -65,8 +65,8 @@ export function ReviewScreen({ skill, parts, states, onBack, onGo, onConfirm }: 
           {nums('size-11', true)}
           {summary}
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={close} className="min-h-11 rounded-full border-[1.5px] border-line-input bg-surface px-5 text-base font-black text-ink">Làm tiếp</button>
-            <button type="button" onClick={onConfirm} className="min-h-11 rounded-full bg-gradient-to-r from-[#e8590c] to-[#ff8a3d] px-5 text-base font-black text-white">Nộp bài</button>
+            <button type="button" onClick={close} className="min-h-11 rounded-full border-[1.5px] border-line-input bg-surface px-5 text-base font-black text-ink shadow-edge-neutral">Làm tiếp</button>
+            <button type="button" onClick={onConfirm} className="min-h-11 rounded-full bg-brand shadow-edge-primary disabled:shadow-none px-5 text-base font-black text-white">Nộp bài</button>
           </div>
         </div>
       </div>
@@ -83,7 +83,7 @@ export function ReviewScreen({ skill, parts, states, onBack, onGo, onConfirm }: 
         {summary}
       </section>
       <div className="sticky bottom-[var(--tab-h,0px)] mt-auto flex justify-end rounded-lg border border-line bg-surface px-4 py-3 md:px-10">
-        <button type="button" onClick={onConfirm} className="min-h-12 rounded-full bg-gradient-to-r from-[#e8590c] to-[#ff8a3d] px-6 text-lg font-black text-white">Xác nhận nộp</button>
+        <button type="button" onClick={onConfirm} className="min-h-12 rounded-full bg-brand shadow-edge-primary disabled:shadow-none px-6 text-lg font-black text-white">Xác nhận nộp</button>
       </div>
     </div>
   )

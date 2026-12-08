@@ -90,7 +90,7 @@ export function PartNav({ skill, parts, currentId, states, flaggedNow, onGo, onF
             </div>
           )}
         </div>
-        <button id="ielts-submit" type="button" disabled={disabled} onClick={onSubmit} className="min-h-11 land:min-h-9 rounded-full bg-gradient-to-r from-[#e8590c] to-[#ff8a3d] px-5 text-base font-black text-white disabled:opacity-45">
+        <button id="ielts-submit" type="button" disabled={disabled} onClick={onSubmit} className="min-h-11 land:min-h-9 rounded-full bg-brand shadow-edge-primary disabled:shadow-none px-5 text-base font-black text-white disabled:opacity-45">
           {compact ? 'Xem lại' : 'Nộp bài'}
         </button>
       </div>

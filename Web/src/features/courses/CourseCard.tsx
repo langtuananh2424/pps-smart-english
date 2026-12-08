@@ -96,7 +96,7 @@ export function CourseCardView({ course, view }: { course: CourseSummary; view: 
             </button>
           )}
           {secondary?.to && (
-            <Link to={secondary.to} className="relative z-10 flex min-h-11 items-center justify-center rounded-md border-2 border-brand bg-brand px-4 py-2.5 text-sm font-bold text-white">
+            <Link to={secondary.to} className="relative z-10 flex min-h-11 items-center justify-center rounded-md border-2 border-brand bg-brand px-4 py-2.5 text-sm font-bold text-white shadow-edge-primary">
               {secondary.label}
             </Link>
           )}

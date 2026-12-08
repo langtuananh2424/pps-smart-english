@@ -16,8 +16,8 @@ const TONE: Record<StateTone, { badge: string; disc: string }> = {
 const CAM = { chao: camChao, doc: camKinh, heDau: camHeDau, mung: camMung }
 
 export const stateBtn = 'inline-flex min-h-12 items-center justify-center rounded-full px-6 text-base font-black'
-export const stateBtnPrimary = `${stateBtn} bg-brand-strong text-white`
-export const stateBtnSecondary = `${stateBtn} border-[1.5px] border-line-input bg-surface text-ink`
+export const stateBtnPrimary = `${stateBtn} bg-brand-strong text-white shadow-edge-primary`
+export const stateBtnSecondary = `${stateBtn} border-[1.5px] border-line-input bg-surface text-ink shadow-edge-neutral`
 
 export interface StateCardProps {
   tone?: StateTone

@@ -30,7 +30,7 @@ export function Build({ question, value, onChange, disabled }: QuestionProps) {
     <div className="flex flex-col gap-4">
       <section aria-label="Vùng ghép câu" className={panel}>
         <h3 className="text-[19px] font-black text-ink">Vùng ghép câu</h3>
-        <div className="flex min-h-[72px] flex-wrap items-center gap-2.5 rounded-[14px] border-2 border-dashed border-line-dashed bg-subtle/40 p-3">
+        <div className="flex min-h-[72px] flex-wrap items-center gap-2.5 rounded-[14px] border-2 border-dashed border-line-dashed bg-page p-3">
           {order.length === 0 ? (
             <p className="text-sm font-semibold text-ink-muted">Chạm các khối bên dưới để ghép thành câu.</p>
           ) : (

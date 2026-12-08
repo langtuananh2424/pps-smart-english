@@ -134,12 +134,12 @@ function Body({ layout, cell, items }: { layout: Inline; cell: (slot: string) =>
       return (
         <div className="overflow-x-auto md:overflow-visible rounded-[12px] border border-line bg-surface">
           <table className="w-full border-separate border-spacing-0 text-left text-base text-ink">
-            <thead className="bg-subtle/80 text-sm font-extrabold text-ink">
+            <thead className="bg-subtle text-sm font-extrabold text-ink">
               <tr>{layout.header.map((h, i) => <th key={i} scope="col" className="border-b border-r border-line px-4 py-3 first:rounded-tl-[11px] last:rounded-tr-[11px] last:border-r-0"><SlotText text={h} cell={cell} /></th>)}</tr>
             </thead>
             <tbody>
               {layout.rows.map((row, r) => (
-                <tr key={r} className="even:bg-page/50">{row.map((c, i) => <td key={i} className={`border-r border-line px-4 py-3 align-middle font-semibold last:border-r-0 ${r > 0 ? 'border-t border-line' : ''}`}><SlotText text={c} cell={cell} /></td>)}</tr>
+                <tr key={r} className="even:bg-page">{row.map((c, i) => <td key={i} className={`border-r border-line px-4 py-3 align-middle font-semibold last:border-r-0 ${r > 0 ? 'border-t border-line' : ''}`}><SlotText text={c} cell={cell} /></td>)}</tr>
               ))}
             </tbody>
           </table>

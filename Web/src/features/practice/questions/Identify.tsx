@@ -28,7 +28,7 @@ export function SpanTokens({ tokens, spans, selected, preview, onPick, onHover, 
         const marks = spans.filter((s) => i >= s.start && i <= s.end)
         const isSelected = !!selected?.(i)
         const isPreview = !isSelected && !!preview?.(i)
-        const cls = `${token(isSelected || (!onPick && marks.length > 0))} ${isPreview ? 'bg-brand-soft/60 ring-1 ring-brand/40' : ''} ${size} flex min-w-11 flex-col items-center justify-center gap-0.5 ${marks.length ? answerResultRing : ''}`
+        const cls = `${token(isSelected || (!onPick && marks.length > 0))} ${isPreview ? 'bg-brand-soft focus-halo' : ''} ${size} flex min-w-11 flex-col items-center justify-center gap-0.5 ${marks.length ? answerResultRing : ''}`
         const inner = (
           <>
             {t}

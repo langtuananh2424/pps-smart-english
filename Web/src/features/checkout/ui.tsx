@@ -3,9 +3,9 @@ import { STATUS_BADGE } from './format'
 import type { OrderStatus } from './api'
 
 export const btnPrimary =
-  'inline-flex h-12 items-center justify-center rounded-sm bg-brand-strong px-4 text-[15px] font-extrabold text-white disabled:opacity-60'
+  'inline-flex h-12 items-center justify-center rounded-sm bg-brand-strong px-4 text-[15px] font-extrabold text-white shadow-edge-primary disabled:opacity-60'
 export const btnOutline =
-  'inline-flex h-12 items-center justify-center rounded-sm border border-line bg-surface px-4 text-[15px] font-extrabold text-brand-strong disabled:opacity-60'
+  'inline-flex h-12 items-center justify-center rounded-sm border border-line bg-surface px-4 text-[15px] font-extrabold text-brand-strong shadow-edge-neutral disabled:opacity-60'
 export const card = 'flex flex-col gap-3 rounded-[18px] border border-line bg-surface p-5 lg:rounded-lg'
 
 export function Pill({ children, className }: { children: ReactNode; className: string }) {

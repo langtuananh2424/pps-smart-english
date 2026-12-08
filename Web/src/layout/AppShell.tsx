@@ -13,6 +13,7 @@ import { settingsStore, useUiSettings } from '../features/settings/settingsStore
 import { runThemeRippleTransition } from '../features/settings/themeTransition'
 import type { DensityMode, FontChoice, ThemePresetId } from '../features/settings/types'
 import { inPath, navItems, type NavItem } from './navItems'
+import { QUIZ_KEYS } from '../features/practice/useQuizKeys'
 import { isFocusRoute, QuickSettingsContext } from './quickSettings'
 import { LogoutGlyph, ShellMain, SidebarFooterActions, SwapGlyph, shellDirection, useCleanLogout, type SwapTarget } from './ShellFrame'
 
@@ -55,6 +56,7 @@ function QuickStudySettings({
 }) {
   const ui = useUiSettings()
   const sfxAvailable = useSfxAvailable()
+  const { pathname } = useLocation()
   const [sfxOn, setSfxOn] = useState(() => !isSfxMuted())
   const themes: { id: Exclude<ThemePresetId, 'custom'>; label: string }[] = [
     { id: 'pps-default', label: 'Mặc định' },
@@ -207,6 +209,21 @@ function QuickStudySettings({
             <span className={`inline-block size-3.5 rounded-full bg-white shadow transition-transform ${sfxOn ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
           </span>
         </button>
+      )}
+
+      {/* Màn làm bài (focus); phím tắt chỉ có ý nghĩa với bàn phím (desktop) */}
+      {isFocusRoute(pathname) && (
+        <div className="hidden space-y-1 md:block">
+          <p className="text-[11px] font-bold text-ink-secondary">Phím tắt</p>
+          <dl className="space-y-1 rounded-sm border border-line bg-page px-2.5 py-2 text-[11px]">
+            {QUIZ_KEYS.map(([k, v]) => (
+              <div key={k} className="flex items-center justify-between gap-2">
+                <dt><kbd className="rounded border border-line-input bg-surface px-1.5 py-0.5 font-sans font-extrabold text-ink">{k}</kbd></dt>
+                <dd className="text-right font-bold text-ink-secondary">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       )}
     </div>
   )
@@ -620,6 +637,7 @@ export function AppShell() {
         </div>
       )}
       <ShellMain
+        stage={focus}
         bottomFlush={qa || focus || effectiveMode === 'bubble' || isBookmark}
         isBookmark={isBookmark}
         topBanner={focus ? null : <VerifyEmailBanner />}

@@ -31,7 +31,7 @@ export function pickOptions(layout?: GroupLayout | null): PickOption[] {
   return []
 }
 
-const cellCls = 'h-9 w-32 max-w-full rounded-sm border-[1.5px] border-line-input bg-input px-2.5 text-[15px] font-semibold text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:opacity-60 aria-[invalid=true]:border-red-500'
+const cellCls = 'h-9 w-32 max-w-full rounded-sm border-[1.5px] border-line-input bg-input px-2.5 text-[15px] font-semibold text-ink outline-none focus:border-brand focus-halo-on disabled:opacity-60 aria-[invalid=true]:border-red-500'
 
 export function PickSelect({ label, value, options, disabled, compact, onChange }: { label: string; value?: string; options: PickOption[]; disabled?: boolean; compact?: boolean; onChange: (v: string | undefined) => void }) {
   const sfx = useSfx()
@@ -124,7 +124,7 @@ export function SlotCell({ item, layout, answers, onChange, onFocus, anchor, act
             onSelectSlot?.(q.id)
           }}
           className={`inline-flex h-9 min-w-[100px] items-center justify-center rounded-[10px] border-2 border-dashed px-3 text-xs font-bold transition-colors disabled:opacity-60 ${
-            activeSlot ? 'border-brand bg-brand-soft/40 text-brand-strong ring-2 ring-brand/20' : 'border-line-input bg-muted/80 text-ink-muted hover:border-line-brand'
+            activeSlot ? 'border-brand bg-brand-soft text-brand-strong focus-halo-pulse' : 'border-line-input bg-muted text-ink-muted hover:border-line-brand'
           }`}
         >
           {activeSlot ? 'Chọn từ…' : ' '}

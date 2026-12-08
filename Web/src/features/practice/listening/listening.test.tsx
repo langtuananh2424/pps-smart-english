@@ -111,7 +111,7 @@ describe('GroupAudio', () => {
     mockApi({ '/api/attempts/9/groups/4/play': () => err(403, 'play_limit_reached') })
     render(wrap(audio('LOCKED')))
     await userEvent.click(screen.getByRole('button', { name: 'Phát' }))
-    expect(await screen.findByText('Đã hết lượt nghe', { selector: '[role=status] span' })).toBeInTheDocument()
+    expect(await screen.findByText('Đã hết lượt nghe', { selector: 'p[role=status]' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 

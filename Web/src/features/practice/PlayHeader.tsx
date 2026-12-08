@@ -45,7 +45,7 @@ export function PlayHeader({ title, secondsLeft, draft, canPause, paused, onPaus
           </Link>
         )}
         <img src={logo} alt="PPS Smart English" className="hidden h-[29px] w-auto md:block" />
-        <h1 title={title} className="min-w-0 truncate text-lg font-black leading-6 text-ink">{small ? shortTitle(title) : title}</h1>
+        <h1 title={title} className="min-w-0 text-[15px] font-black leading-5 text-ink line-clamp-2 md:line-clamp-none md:truncate md:text-lg md:leading-6">{small ? shortTitle(title) : title}</h1>
       </div>
       <div className="flex shrink-0 items-center gap-3">
         {/* Mobile chật: chỉ hiện khi lưu lỗi hoặc đang lưu trên máy, còn lại vẫn đọc được bằng trình đọc màn hình */}

@@ -17,9 +17,11 @@ import { GroupPassage } from './GroupPassage'
 import { GroupVideo } from './GroupVideo'
 import { VideoQuizGroup } from './video/VideoQuizGroup'
 import { GroupAudio } from './listening/GroupAudio'
+import { useQuizKeys } from './useQuizKeys'
 import { LeaveGuard } from './LeaveGuard'
-import { PlayHeader } from './PlayHeader'
-import { QuestionStem } from './QuestionStem'
+import { PlayHeader, shortTitle } from './PlayHeader'
+import { QuestionMediaList, QuestionStem } from './QuestionStem'
+import { hasInlineBlank } from './questions/FillText'
 import { preloadPracticeMotion, QuestionFeedbackMotion, readyPracticeMotion } from './QuestionFeedback'
 import { SfxContext, setSfxAvailable } from './sfx'
 import { ErrorCard } from './StatusCard'
@@ -43,6 +45,11 @@ interface Props {
 const SYNC_MS = 60_000
 
 // Nạp tiến độ (nháp + đồng hồ) của lượt rồi mới dựng phiên làm bài.
+// Nhóm chỉ có tên (không đoạn văn) mà tên trùng tên bài: hộp tên chỉ lặp lại thanh đầu nên bỏ.
+const norm = (t: string) => t.trim().toLocaleLowerCase('vi')
+const repeatsTitle = (g: { title?: string | null; passageHtml?: string | null }, bankTitle: string) =>
+  !g.passageHtml && !!g.title && norm(g.title) === norm(shortTitle(bankTitle))
+
 export function Player(props: Props) {
   const q = useQuery({
     queryKey: ['attempt', props.attemptId, 'progress'],
@@ -181,6 +188,7 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
     setEdited((e) => (e[question.id] ? e : { ...e, [question.id]: true }))
   }
   const go = (n: number) => { retry.clearLastCheck(); setCamError(null); setCamCloseKey((k) => k + 1); setPraise(null); setCamMood('idle'); setIndex(n) }
+  useQuizKeys({ article, enabled: !embedded && !paused && !busy && !confirm, index, count: bank.questions.length, onGo: go })
   const setCamNotice = useCallback((text: string | null) => {
     setCamError((prev) => (text ? { questionId: question.id, text, n: (prev?.n ?? 0) + 1 } : null))
   }, [question.id])
@@ -221,7 +229,8 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
         celebrate,
       }] : [])
     : []
-  const answer = <Component key={question.id} layout={layout} question={question} value={answers[question.id]} onChange={onChange} checkState={feedback} disabled={paused || busy || locked || (checkable && retry.pending)} />
+  const stemInAnswer = question.type === 'FILL_TEXT' && hasInlineBlank(question) // ô trống nằm trong câu: FillText tự vẽ đề
+  const answer = <Component key={question.id} inlinePrompt={stemInAnswer} layout={layout} question={question} value={answers[question.id]} onChange={onChange} checkState={feedback} disabled={paused || busy || locked || (checkable && retry.pending)} />
 
   return (
     <SfxContext.Provider value={allowSfx}>
@@ -238,7 +247,7 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
             </div>
           )}
           <div className="flex flex-col gap-3">
-            {group && !twoCol && <GroupPassage group={group} />}
+            {group && !twoCol && !repeatsTitle(group, bank.title) && <GroupPassage group={group} />}
             {group && !isVideoQuiz && !isReflex && <GroupVideo group={group} />}
             {isHeadLayout(layout) && <LayoutHead layout={layout} />}
             {group?.hasAudio && <GroupAudio key={group.id} attemptId={attemptId} group={group} mode={bank.playbackMode ?? 'FREE'} defaultLimit={bank.playLimit} disabled={paused || busy} sticky={!embedded} />}
@@ -257,7 +266,7 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
           {inline ? (
             <GroupLayoutView layout={inline} items={layoutItems} answers={answers} onChange={(id, v) => setAnswers((a) => ({ ...a, [id]: v }))} />
           ) : (
-            <QuestionStem question={question} className="text-lg font-black leading-6 text-ink md:text-2xl md:leading-[30px]" />
+            stemInAnswer ? <QuestionMediaList question={question} /> : <QuestionStem question={question} className="text-lg font-black leading-6 text-ink md:text-2xl md:leading-[30px]" />
           )}
           {!aiQ && !inline && (checkable ? (
             <div className="relative">
@@ -280,7 +289,7 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
           )}
         </div>
         {paused && (
-          <div className="absolute inset-0 z-10 grid place-items-center rounded-lg bg-page/95 px-4 backdrop-blur-sm">
+          <div className="absolute inset-0 z-10 grid place-items-center rounded-lg bg-page px-4">
             <div className="flex flex-col items-center gap-3 text-center">
               <p className="text-xl font-black text-ink">Đang tạm dừng</p>
               <button type="button" onClick={() => toggle(resumeAttempt)} className={`${pillPrimary} md:!px-8`}>
@@ -323,7 +332,7 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
         embedded={embedded}
       />
       <BottomBar embedded={embedded} count={bank.questions.length} index={index} answered={answered} checked={checked} onGo={go} onSubmit={openConfirm} disabled={paused || busy} submitDisabled={uploading} send={aiQ ? send : null}
-        check={needsCheck ? { onCheck: () => void runCheck(), disabled: paused || busy || retry.pending || !canCheckAnswer(question, answers[question.id]) } : undefined} />
+        check={needsCheck ? { onCheck: () => void runCheck(), ready: canCheckAnswer(question, answers[question.id]), disabled: paused || busy || retry.pending || !canCheckAnswer(question, answers[question.id]) } : undefined} />
       {confirm && <ConfirmDialog pending={pending} zeroAi={zeroAi} grading={grading} busy={busy} error={error} onGo={(i) => { go(i); setConfirm(false) }} onConfirm={() => void submit()} onCancel={() => setConfirm(false)} />}
     </div>
     </CamNoticeContext.Provider>

@@ -8,8 +8,27 @@ const HTML_CLS = 'break-words [&_img]:my-2 [&_img]:h-auto [&_img]:max-w-full [&_
 // Đề câu: promptHtml (máy chủ đã làm sạch bằng Jsoup, src ảnh ký sẵn) nếu có, ngược lại prompt chữ thường.
 export function PromptText({ question, className = '' }: { question: Pick<Question, 'prompt' | 'promptHtml'>; className?: string }) {
   if (question.promptHtml) return <div className={`${className} ${HTML_CLS}`} dangerouslySetInnerHTML={{ __html: question.promptHtml }} />
-  return <div className={className}>{question.prompt}</div>
+  const [section, text] = splitSection(question.prompt)
+  if (!section) return <div className={className}>{text}</div>
+  return (
+    <div className={className}>
+      <SectionChip label={section} />
+      <div>{text}</div>
+    </div>
+  )
 }
+
+export const SectionChip = ({ label }: { label: string }) => (
+  <span className="mb-1.5 inline-flex w-fit rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-extrabold text-brand-strong">{label}</span>
+)
+
+export function splitSection(prompt: string): [string | null, string] {
+  const m = SECTION_PREFIX.exec(prompt)
+  return m ? [m[1], prompt.slice(m[0].length)] : [null, prompt]
+}
+
+// "Đoạn A · Câu hỏi…" → chip "Đoạn A" phía trên đề, đề không lặp tiền tố
+const SECTION_PREFIX = /^((?:Đoạn|Part|Section|Task|Passage)\s+[\p{L}\d]{1,3})\s*·\s*/u
 
 // Ảnh rời của câu. Ảnh INLINE đã nằm trong promptHtml (data-asset-id) thì bỏ qua để không hiện hai lần.
 export function QuestionMediaList({ question }: { question: Pick<Question, 'media' | 'promptHtml'> }) {
