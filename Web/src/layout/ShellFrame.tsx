@@ -64,8 +64,11 @@ export function ShellMain({
       : ui.density === 'comfortable'
         ? 'px-5 pt-6 md:px-11 md:py-10'
         : 'px-4 pt-5 md:px-9 md:py-8'
+  // Lề md: của densityPad viết lại cho điện thoại ngang (land, rộng ≥ md): sân không áp ở đó để thanh dưới không lấn chỗ của Cam nổi
+  const landPad =
+    ui.density === 'compact' ? 'land:px-6 land:py-6' : ui.density === 'comfortable' ? 'land:px-11 land:py-10' : 'land:px-9 land:py-8'
   // Sân làm bài: mobile giữ lề như cũ (chỉ phần không có md:), desktop lề mỏng md:p-3
-  const pad = stage ? `${densityPad.split(' ').filter((c) => !c.startsWith('md:')).join(' ')} md:p-3` : densityPad
+  const pad = stage ? `${densityPad.split(' ').filter((c) => !c.startsWith('md:')).join(' ')} md:p-3 ${landPad}` : densityPad
 
   return (
     <main
@@ -82,7 +85,7 @@ export function ShellMain({
         />
       )}
       <div
-        className={`mx-auto flex w-full flex-1 flex-col ${innerGap ? 'gap-5' : ''} ${stage ? 'md:rounded-lg md:bg-page md:p-3' : ''}`}
+        className={`mx-auto flex w-full flex-1 flex-col ${innerGap ? 'gap-5' : ''} ${stage ? 'md:rounded-lg md:bg-page md:p-3 land:rounded-none land:bg-transparent land:p-0' : ''}`}
         style={{ maxWidth: 'var(--pps-max-width, 1200px)' }}
       >
         {topBanner}
