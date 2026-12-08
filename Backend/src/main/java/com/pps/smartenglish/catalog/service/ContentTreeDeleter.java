@@ -38,6 +38,8 @@ public class ContentTreeDeleter {
             "delete from question_groups where bank_id in (:banks)",
             "delete from import_batches where bank_id in (:banks)",
             "delete from exam_band_rules where bank_id in (:banks)",
+            "delete from practice_set_courses where bank_id in (:banks)",
+            "delete from practice_set_topics where bank_id in (:banks)",
             "delete from question_banks where id in (:banks)",
             "delete from lessons where id in (:lessons)",
             "delete from unlock_overrides where topic_id in (:topics)",

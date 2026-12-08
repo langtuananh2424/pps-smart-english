@@ -32,8 +32,9 @@ class ContentBlockers {
         rule("classes", "lớp", "select count(*) from classes where course_id in (:courses)");
         rule("classMembers", "thành viên lớp", "select count(*) from class_members where course_id in (:courses)");
         rule("assignments", "bài giao", "select count(*) from assignments where bank_id in (:banks) or question_id in " + QUESTIONS);
-        rule("practiceSets", "đề luyện tập đang gắn", "select count(distinct bank_id) from (select bank_id from practice_set_courses where course_id in (:courses) or bank_id in (:banks)"
-                + " union all select bank_id from practice_set_topics where topic_id in (:topics) or bank_id in (:banks)) p");
+        // đề luyện tập khác gắn vào khóa/chủ đề của nhánh; liên kết của chính bộ bị xóa thì xóa theo (ContentTreeDeleter)
+        rule("practiceSets", "đề luyện tập đang gắn", "select count(distinct bank_id) from (select bank_id from practice_set_courses where course_id in (:courses)"
+                + " union all select bank_id from practice_set_topics where topic_id in (:topics)) p where bank_id not in (:banks)");
         rule("products", "gói bán", "select count(distinct product_id) from product_levels where level_id in (:levels)");
     }
 
