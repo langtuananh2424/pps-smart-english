@@ -213,6 +213,10 @@ public class CmsCourseService {
     @Transactional
     public CourseView setPublished(long id, boolean published) {
         Course course = find(id);
+        // Chủ dự án chốt 2026-12-08: khóa rỗng không được xuất bản; đã xuất bản thì gọi lại vẫn idempotent.
+        if (published && !ContentStatus.PUBLISHED.equals(course.getStatus()) && !lessons.existsPublishedInCourse(id)) {
+            throw ApiException.validation("lessons", "Cần ít nhất 1 bài giảng đã xuất bản trước khi xuất bản khóa");
+        }
         var before = view(course);
         course.setStatus(published ? ContentStatus.PUBLISHED : ContentStatus.DRAFT);
         var after = view(writes.save(courses, course, SLUG_TAKEN, "Slug đã được dùng"));
