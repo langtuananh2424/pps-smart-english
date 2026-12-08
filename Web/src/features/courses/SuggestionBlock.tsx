@@ -46,6 +46,8 @@ export function SuggestionBlock({ answers, suggestions: s, error, onRetry, trial
   const showPrimaryCard = error || !s || !alreadyEnrolled
   const to = s && s.targetBand != null ? s.targetBand : answers.targetBand
   const current = s?.currentBand
+  const fitText = current != null && s?.targetBand != null ? `Từ ~${formatBand(current)} lên ${formatBand(s.targetBand)}, đúng mục tiêu của bạn.` : null
+  const primaryBand = primary ? bandRange(primary.bandFrom, primary.bandTo) : null
   return (
     <section aria-label="Gợi ý khóa học" className="relative flex flex-col gap-3 overflow-hidden rounded-lg border border-line bg-brand-soft p-4 lg:block lg:p-0 lg:px-8 lg:py-7">
       <img
@@ -104,11 +106,9 @@ export function SuggestionBlock({ answers, suggestions: s, error, onRetry, trial
             <>
               <span className="self-start rounded-full bg-success-bg px-2.5 py-[3px] text-xs font-extrabold text-success-fg">Phù hợp nhất</span>
               <h3 className="text-lg font-black leading-6 text-ink lg:text-2xl lg:leading-[30px]">{primary.title}</h3>
-              <p className="text-sm font-semibold leading-5 text-ink-secondary">
-                {current != null && s.targetBand != null
-                  ? `Từ ~${formatBand(current)} lên ${formatBand(s.targetBand)}, đúng mục tiêu của bạn.`
-                  : `Dải band của khóa: ${bandRange(primary.bandFrom, primary.bandTo)}`}
-              </p>
+              {(fitText || primaryBand) && (
+                <p className="text-sm font-semibold leading-5 text-ink-secondary">{fitText ?? `Dải band của khóa: ${primaryBand}`}</p>
+              )}
               <button
                 type="button"
                 onClick={() => trial.open(primary.slug)}

@@ -44,15 +44,18 @@ export function CourseCardView({ course, view }: { course: CourseSummary; view: 
   const cover =
     'max-lg:!absolute max-lg:inset-0 max-lg:rounded-[22px] max-lg:border-0 max-lg:bg-transparent max-lg:text-transparent max-lg:shadow-none max-lg:focus-visible:ring-2 max-lg:focus-visible:ring-brand'
   const btn = `group/btn flex min-h-11 items-center justify-center gap-1.5 rounded-md border-2 border-line bg-surface px-4 py-2.5 text-sm font-bold text-brand-strong shadow-edge-neutral ${cover}`
+  const band = bandRange(course.bandFrom, course.bandTo)
   return (
     <article className={`relative flex items-center gap-3 rounded-[22px] p-2.5 shadow-edge-card transition-all duration-150 lg:flex-col lg:items-stretch lg:rounded-lg lg:p-5 lg:hover:-translate-y-0.5 lg:hover:border-line-brand ${frame}`}>
       <div className={`relative flex size-[92px] shrink-0 items-start overflow-hidden rounded-md lg:h-[136px] lg:w-full lg:items-center lg:p-4 ${course.thumbnailUrl ? 'bg-subtle' : thumbTone[tone]}`}>
         {course.thumbnailUrl && (
           <img src={course.thumbnailUrl} alt={course.title} className="absolute inset-0 h-full w-full object-cover" />
         )}
-        <span className={`relative z-10 m-1.5 rounded-full bg-white/90 px-2.5 py-[3px] text-xs font-black text-brand-strong ${course.thumbnailUrl ? 'lg:self-end lg:px-3 lg:py-1 lg:text-sm' : 'lg:m-0 lg:bg-transparent lg:p-0 lg:text-2xl'}`}>
-          {bandRange(course.bandFrom, course.bandTo)}
-        </span>
+        {band && (
+          <span className={`relative z-10 m-1.5 rounded-full bg-white/90 px-2.5 py-[3px] text-xs font-black text-brand-strong ${course.thumbnailUrl ? 'lg:self-end lg:px-3 lg:py-1 lg:text-sm' : 'lg:m-0 lg:bg-transparent lg:p-0 lg:text-2xl'}`}>
+            {band}
+          </span>
+        )}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1 lg:contents">
         {badge && <span className={`self-start rounded-full px-2 py-0.5 text-[11px] font-black lg:px-2.5 lg:py-[3px] lg:text-xs lg:font-extrabold ${badgeTone[tone]}`}>{badge.text}</span>}

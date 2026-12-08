@@ -6,8 +6,8 @@ export interface CourseSummary {
   title: string
   description: string
   targetType: string
-  bandFrom: number
-  bandTo: number
+  bandFrom: number | null
+  bandTo: number | null
   trialLessonCount: number
   priceFromVnd: number | null
   levelCount: number
@@ -39,8 +39,8 @@ export interface CourseCardData {
   courseId: number
   slug: string
   title: string
-  bandFrom: number
-  bandTo: number
+  bandFrom: number | null
+  bandTo: number | null
   trialLessonCount: number
   priceFromVnd: number | null
 }
