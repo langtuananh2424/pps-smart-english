@@ -62,7 +62,8 @@ describe('CMS đề luyện tập', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Ngữ pháp' }))
     await userEvent.type(screen.getByLabelText('Thời gian làm bài (phút, tùy chọn)'), '15')
     await userEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }))
-    expect(await screen.findByRole('heading', { name: 'Sửa đề luyện tập' })).toBeInTheDocument()
+    // tiêu đề tạm lúc đang tải được thay bằng tiêu đề của form: kiểm lại trong waitFor để không giữ node đã gỡ
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Sửa đề luyện tập' })).toBeInTheDocument())
     expect(body).toEqual({ title: 'Câu bị động', skill: 'GRAMMAR', courseIds: [7], topicIds: [], mode: 'PRACTICE', isTrial: false, timeLimitSec: 900 })
   })
 
