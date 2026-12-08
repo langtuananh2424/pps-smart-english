@@ -4,10 +4,10 @@ import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router'
 import { z } from 'zod'
 import { applyApiError } from '../../auth/formErrors'
-import { btnOutline, btnPrimary, PageHead, Section } from '../admin/ui'
+import { Button, Card, PageHeader } from '../../components/staff'
 import { Gate, useNum } from '../teaching/ui'
 import { useCourses, useCreateClass, useDetail, usePatchClass, type ClassRow } from './api'
-import { classPath, Field, GV, ModePick } from './ui'
+import { classPath, Field, FormError, GV, ModePick } from './ui'
 
 const schema = z
   .object({
@@ -58,49 +58,55 @@ function ClassForm({ initial }: { initial?: ClassRow }) {
     else create.mutate({ ...body, courseId: Number(v.courseId) }, opts)
   })
 
+  const title = initial ? 'Sửa lớp' : 'Tạo lớp'
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-      <PageHead kicker="Giáo vụ" title={initial ? 'Sửa thông tin lớp' : 'Thông tin lớp'} sub="Chỉ chọn khóa có lớp." />
-      <Section title="Khóa và tên lớp">
-        <div className="grid gap-4 md:grid-cols-2">
-          {initial ? (
-            <p className="font-bold">Khóa học: {initial.courseTitle}</p>
-          ) : (
-            <Field id="courseId" label="Khóa học" reg={register('courseId')} error={errors.courseId}>
-              <option value="">Chọn khóa có lớp</option>
-              {courses.data?.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.title}
-                </option>
-              ))}
-            </Field>
-          )}
-          <Field id="name" label="Tên lớp" reg={register('name')} error={errors.name} placeholder="Nhập tên lớp" />
-        </div>
-      </Section>
-      <Section title="Thời gian và sĩ số">
-        <div className="grid gap-4 md:grid-cols-3">
-          <Field id="startsOn" type="date" label="Ngày bắt đầu" reg={register('startsOn')} error={errors.startsOn} />
-          <Field id="endsOn" type="date" label="Ngày kết thúc" reg={register('endsOn')} error={errors.endsOn} />
-          <Field id="capacity" type="number" label="Sĩ số tối đa" reg={register('capacity')} error={errors.capacity} placeholder="Nhập số học viên" />
-        </div>
-      </Section>
-      <Section title="Hình thức">
-        <ModePick reg={register('mode')} />
-      </Section>
-      {formError && (
-        <p role="alert" className="font-bold text-danger-fg">
-          {formError}
-        </p>
-      )}
-      <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={busy} className={btnPrimary}>
-          Lưu lớp
-        </button>
-        <button type="button" onClick={() => nav(initial ? classPath(initial.id) : `${GV}/lop`)} className={btnOutline}>
-          Hủy
-        </button>
+    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <PageHeader
+        breadcrumb={[{ label: 'Lớp học', to: `${GV}/lop` }, ...(initial ? [{ label: initial.name, to: classPath(initial.id) }] : []), { label: title }]}
+        title={title}
+        subtitle="Chỉ chọn khóa có lớp"
+        actions={
+          <>
+            <Button onClick={() => nav(initial ? classPath(initial.id) : `${GV}/lop`)}>Hủy</Button>
+            <Button type="submit" variant="primary" disabled={busy}>
+              Lưu lớp
+            </Button>
+          </>
+        }
+      />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card title="Thông tin">
+          <div className="grid gap-4">
+            {initial ? (
+              <div>
+                <p className="text-xs font-bold text-ink-secondary">Khóa học</p>
+                <p className="mt-1.5 text-[13px] font-bold">{initial.courseTitle}</p>
+              </div>
+            ) : (
+              <Field id="courseId" label="Khóa học" reg={register('courseId')} error={errors.courseId}>
+                <option value="">Chọn khóa có lớp</option>
+                {courses.data?.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.title}
+                  </option>
+                ))}
+              </Field>
+            )}
+            <Field id="name" label="Tên lớp" reg={register('name')} error={errors.name} placeholder="Nhập tên lớp" />
+          </div>
+        </Card>
+        <Card title="Thời gian và sĩ số">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field id="startsOn" type="date" label="Ngày bắt đầu" reg={register('startsOn')} error={errors.startsOn} />
+            <Field id="endsOn" type="date" label="Ngày kết thúc" reg={register('endsOn')} error={errors.endsOn} />
+            <Field id="capacity" type="number" label="Sĩ số tối đa" reg={register('capacity')} error={errors.capacity} placeholder="Nhập số học viên" />
+          </div>
+        </Card>
+        <Card title="Hình thức">
+          <ModePick reg={register('mode')} />
+        </Card>
       </div>
+      {formError && <FormError>{formError}</FormError>}
     </form>
   )
 }

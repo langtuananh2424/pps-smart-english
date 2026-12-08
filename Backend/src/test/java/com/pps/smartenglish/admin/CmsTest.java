@@ -195,7 +195,7 @@ class CmsTest extends ApiTestBase {
     }
 
     @Test
-    void deleteIsRefusedWhileAnythingStillReferencesTheItem() throws Exception {
+    void deleteRemovesTheWholeBranchUnlessStudentDataOrProductsReferenceIt() throws Exception {
         var admin = withRole("ADMIN");
         long c = course(admin);
         long lv = level(admin, c, "A1");
@@ -203,37 +203,29 @@ class CmsTest extends ApiTestBase {
         long ls = lesson(admin, tp);
         long user = register(newEmail(), PASSWORD).id();
 
-        // còn con
-        for (String url : new String[] {"/courses/" + c, "/levels/" + lv, "/topics/" + tp}) {
-            call(delete(CMS + url), admin, null).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("in_use"));
-        }
-        // bài đã có người học: khóa ngoại chặn, vẫn 409 chứ không phải 500, và bài còn nguyên
+        // bài đã có người học: 409 has_dependents, mọi thứ còn nguyên
         jdbc.update("insert into lesson_progress (user_id, lesson_id) values (?, ?)", user, ls);
-        call(delete(CMS + "/lessons/" + ls), admin, null).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("in_use"));
+        for (String url : new String[] {"/lessons/" + ls, "/topics/" + tp, "/levels/" + lv, "/courses/" + c}) {
+            call(delete(CMS + url), admin, null).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("has_dependents"));
+        }
         assertEquals(1, count("select count(*) from lessons where id = ?", ls));
         call(get(CMS + "/courses/" + c), admin, null).andExpect(status().isOk()); // transaction vẫn dùng được sau lỗi
-
         jdbc.update("delete from lesson_progress where lesson_id = ?", ls);
-        call(delete(CMS + "/lessons/" + ls), admin, null).andExpect(status().isNoContent());
 
-        // topic có bộ câu hỏi, level có gói bán: khóa ngoại chặn
-        long bank = new SimpleJdbcInsert(jdbc).withTableName("question_banks").usingGeneratedKeyColumns("id").usingColumns("topic_id", "title")
-                .executeAndReturnKey(Map.of("topic_id", tp, "title", "Bộ")).longValue();
-        call(delete(CMS + "/topics/" + tp), admin, null).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("in_use"));
-        jdbc.update("delete from question_banks where id = ?", bank);
-        call(delete(CMS + "/topics/" + tp), admin, null).andExpect(status().isNoContent());
-
+        // level có gói bán: chặn
         long product = new SimpleJdbcInsert(jdbc).withTableName("products").usingGeneratedKeyColumns("id")
                 .usingColumns("type", "name", "price_vnd").executeAndReturnKey(Map.of("type", "LEVEL", "name", "SP " + UUID.randomUUID(), "price_vnd", 1L))
                 .longValue();
         jdbc.update("insert into product_levels (product_id, level_id) values (?, ?)", product, lv);
-        call(delete(CMS + "/levels/" + lv), admin, null).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("in_use"));
+        call(delete(CMS + "/levels/" + lv), admin, null).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("has_dependents"))
+                .andExpect(jsonPath("$.error.details.products").exists());
         jdbc.update("delete from product_levels where product_id = ?", product);
 
-        // khi trống thì xóa cứng được, từ dưới lên
-        call(delete(CMS + "/levels/" + lv), admin, null).andExpect(status().isNoContent());
+        // hết chặn: xóa cả nhánh một lần, không cần xóa từ dưới lên
         call(delete(CMS + "/courses/" + c), admin, null).andExpect(status().isNoContent());
         assertEquals(0, count("select count(*) from courses where id = ?", c));
+        assertEquals(0, count("select count(*) from lessons where id = ?", ls));
+        assertEquals(0, count("select count(*) from course_levels where id = ?", lv));
     }
 
     @Test

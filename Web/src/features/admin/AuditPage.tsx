@@ -1,24 +1,24 @@
 import { useState } from 'react'
+import { DataTable, Field, FilterBar, PageHeader, Select, staffIcon } from '../../components/staff'
+import { fmtTime } from '../teaching/format'
 import { useAuditLogs, useMyPermissions, useStaffOptions, type AuditEntry } from './api'
+import { LoadMoreButton } from './staffFields'
 import { useDebounced } from './useDebounced'
-import { headCls, inputCls, labelCls, Loading, LoadMore, PageHead, RetryError, Section } from './ui'
+import { Loading, RetryError } from './ui'
 
-const rowGrid = 'grid gap-1 md:grid-cols-5 md:items-center md:gap-4'
 const who = (e: AuditEntry) => e.actorName || e.actorEmail || `#${e.actorId}`
 const json = (v: unknown) => (v == null ? 'Không có' : JSON.stringify(v, null, 2))
 
-function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
+function Panel({ name, tone, text }: { name: string; tone: string; text: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <label htmlFor={id} className={labelCls}>
-        {label}
-      </label>
-      {children}
-    </div>
+    <section aria-label={name} className={`flex min-w-0 flex-col gap-2 rounded-[12px] border border-line p-4 ${tone}`}>
+      <h2 className="text-[14px] font-bold text-ink">{name}</h2>
+      <pre className="overflow-x-auto whitespace-pre-wrap break-words text-[13px] text-ink-secondary">{text}</pre>
+    </section>
   )
 }
 
-// FR-ADM-05: nhật ký thao tác (Figma 482:16311). Chọn một dòng để xem giá trị Trước/Sau.
+// FR-ADM-05: nhật ký thao tác. Chọn một dòng để xem giá trị Trước/Sau.
 export function AuditPage() {
   const perms = useMyPermissions()
   // Danh sách nhân sự chỉ đọc được với rbac.manage; không có quyền đó thì nhập mã người thực hiện.
@@ -33,90 +33,74 @@ export function AuditPage() {
   const selected = rows.find((r) => r.id === selectedId)
 
   return (
-    <>
-      <PageHead title="Nhật ký thao tác" sub="Tra cứu thay đổi dữ liệu của nhân sự." />
-      <Section title="Bộ lọc">
-        <div className="grid gap-3 md:grid-cols-3">
-          <Field id="f-actor" label="Người thực hiện">
-            {canPickActor ? (
-              <select id="f-actor" value={f.actorId} onChange={set('actorId')} className={inputCls}>
-                <option value="">Tất cả nhân sự</option>
-                {staff.data?.pages.flatMap((p) => p.data).map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.displayName} ({u.email})
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <input id="f-actor" inputMode="numeric" value={f.actorId} onChange={(e) => setF((s) => ({ ...s, actorId: e.target.value.replace(/\D/g, '') }))} placeholder="Mã nhân sự" className={inputCls} />
-            )}
-          </Field>
-          <Field id="f-type" label="Loại đối tượng">
-            <input id="f-type" value={f.targetType} onChange={set('targetType')} placeholder="VD: ROLE, USER" className={inputCls} />
-          </Field>
-          <Field id="f-target" label="Mã đối tượng">
-            <input id="f-target" value={f.targetId} onChange={set('targetId')} placeholder="Tất cả đối tượng" className={inputCls} />
-          </Field>
-          <Field id="f-from" label="Từ ngày">
-            <input id="f-from" type="date" value={f.from} onChange={set('from')} className={inputCls} />
-          </Field>
-          <Field id="f-to" label="Đến ngày">
-            <input id="f-to" type="date" value={f.to} onChange={set('to')} className={inputCls} />
-          </Field>
-        </div>
-      </Section>
-
-      <Section title="Bản ghi">
-        {list.isPending ? (
-          <Loading />
-        ) : list.isError ? (
-          <RetryError error={list.error} onRetry={() => list.refetch()} />
-        ) : rows.length === 0 ? (
-          <p className="font-semibold text-ink-secondary">Chưa có bản ghi nào.</p>
+    <div className="flex flex-col gap-4">
+      <PageHeader title="Nhật ký thao tác" subtitle="Tra cứu thay đổi dữ liệu của nhân sự." />
+      <FilterBar>
+        {canPickActor ? (
+          <Select aria-label="Người thực hiện" value={f.actorId} onChange={set('actorId')} className="w-full md:w-52">
+            <option value="">Người thực hiện</option>
+            {staff.data?.pages.flatMap((p) => p.data).map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.displayName} ({u.email})
+              </option>
+            ))}
+          </Select>
         ) : (
-          <>
-            <div className={`${headCls} md:grid-cols-5`}>
-              <span>Thao tác</span>
-              <span>Thời điểm</span>
-              <span>Người thực hiện</span>
-              <span>Đối tượng</span>
-              <span>Lý do</span>
-            </div>
-            <ul>
-              {rows.map((r) => (
-                <li key={r.id} className="border-b border-line-brand last:border-b-0">
-                  <button
-                    type="button"
-                    aria-pressed={r.id === selectedId}
-                    onClick={() => setSelectedId(r.id)}
-                    className={`${rowGrid} w-full rounded-sm p-2.5 text-left font-semibold text-ink-secondary hover:bg-subtle ${r.id === selectedId ? 'bg-subtle' : ''}`}
-                  >
-                    <span className="font-extrabold text-ink">{r.action}</span>
-                    <span>{new Date(r.createdAt).toLocaleString('vi-VN')}</span>
-                    <span className="break-words">{who(r)}</span>
-                    <span className="break-words">
-                      {r.targetType} #{r.targetId}
-                    </span>
-                    <span className="break-words">{r.reason ?? '—'}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </>
+          <Field aria-label="Người thực hiện" inputMode="numeric" value={f.actorId} onChange={(e) => setF((s) => ({ ...s, actorId: e.target.value.replace(/\D/g, '') }))} placeholder="Người thực hiện" className="w-full md:w-40" />
         )}
-      </Section>
-      {list.hasNextPage && <LoadMore onClick={() => list.fetchNextPage()} busy={list.isFetchingNextPage} />}
+        <Field aria-label="Loại đối tượng" value={f.targetType} onChange={set('targetType')} placeholder="Loại đối tượng" className="w-full md:w-40" />
+        <Field aria-label="Mã đối tượng" value={f.targetId} onChange={set('targetId')} placeholder="Mã đối tượng" className="w-full md:w-36" />
+        <Field icon={staffIcon.calendar} aria-label="Từ ngày" type="date" value={f.from} onChange={set('from')} className="w-full md:w-44" />
+        <Field icon={staffIcon.calendar} aria-label="Đến ngày" type="date" value={f.to} onChange={set('to')} className="w-full md:w-44" />
+      </FilterBar>
 
-      <div className="grid gap-3 md:grid-cols-2">
-        <section aria-label="Trước" className="flex min-w-0 flex-col gap-2 rounded-lg border border-line-brand bg-muted p-5">
-          <h2 className="text-lg font-black text-ink-secondary">Trước</h2>
-          <pre className="overflow-x-auto whitespace-pre-wrap break-words text-sm font-semibold text-ink-secondary">{selected ? json(selected.before) : 'Chọn một bản ghi để xem giá trị tại thời điểm trước thao tác.'}</pre>
-        </section>
-        <section aria-label="Sau" className="flex min-w-0 flex-col gap-2 rounded-lg border border-line-brand bg-success-bg p-5">
-          <h2 className="text-lg font-black text-success-fg">Sau</h2>
-          <pre className="overflow-x-auto whitespace-pre-wrap break-words text-sm font-semibold text-ink-secondary">{selected ? json(selected.after) : 'Chọn một bản ghi để xem giá trị sau khi lưu.'}</pre>
-        </section>
+      {list.isPending ? (
+        <Loading />
+      ) : list.isError ? (
+        <RetryError error={list.error} onRetry={() => list.refetch()} />
+      ) : (
+        <DataTable
+          caption="Nhật ký thao tác"
+          rows={rows}
+          rowKey={(r) => r.id}
+          selectedKey={selectedId}
+          empty={<p className="font-semibold text-ink-secondary">Chưa có bản ghi nào.</p>}
+          columns={[
+            {
+              key: 'action',
+              header: 'Thao tác',
+              render: (r) => (
+                <button
+                  type="button"
+                  aria-pressed={r.id === selectedId}
+                  onClick={() => setSelectedId(r.id)}
+                  className={`min-h-8 break-all rounded-[8px] px-2 text-left font-bold text-ink hover:text-brand-strong focus-visible:outline-2 focus-visible:outline-brand`}
+                >
+                  {r.action}
+                </button>
+              ),
+            },
+            { key: 'at', header: 'Thời điểm', width: 'w-40', render: (r) => fmtTime(r.createdAt) },
+            { key: 'actor', header: 'Người thực hiện', render: (r) => <span className="break-words">{who(r)}</span> },
+            {
+              key: 'target',
+              header: 'Đối tượng',
+              render: (r) => (
+                <span className="break-words">
+                  {r.targetType} #{r.targetId}
+                </span>
+              ),
+            },
+            { key: 'reason', header: 'Lý do', render: (r) => <span className="break-words">{r.reason ?? '—'}</span> },
+          ]}
+        />
+      )}
+      {list.hasNextPage && <LoadMoreButton onClick={() => list.fetchNextPage()} busy={list.isFetchingNextPage} />}
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <Panel name="Trước" tone="bg-muted" text={selected ? json(selected.before) : 'Chọn một bản ghi để xem giá trị tại thời điểm trước thao tác.'} />
+        <Panel name="Sau" tone="bg-surface" text={selected ? json(selected.after) : 'Chọn một bản ghi để xem giá trị sau khi lưu.'} />
       </div>
-    </>
+    </div>
   )
 }

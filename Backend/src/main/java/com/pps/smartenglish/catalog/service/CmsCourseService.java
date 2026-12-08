@@ -57,11 +57,13 @@ public class CmsCourseService {
     private final ObjectStorage storage;
     private final MediaProperties media;
     private final MediaService images;
+    private final ContentTreeDeleter deleter;
 
     CmsCourseService(CourseRepository courses, CourseLevelRepository levels, TopicRepository topics, LessonRepository lessons,
                      QuestionBankRepository banks, CmsWrites writes, ClassRepository classRooms,
                      AuditRecorder audit, LessonSubtitleService subtitles, ObjectStorage storage, MediaProperties media,
-                     MediaService images) {
+                     MediaService images, ContentTreeDeleter deleter) {
+        this.deleter = deleter;
         this.storage = storage;
         this.media = media;
         this.images = images;
@@ -201,16 +203,10 @@ public class CmsCourseService {
         return after;
     }
 
-    /** Còn level thì in_use ngay; các tham chiếu khác (nếu có) do khóa ngoại chặn. */
+    /** Xóa cả nhánh; 409 has_dependents nếu đã có học viên đăng ký, lớp, lượt làm bài... */
     @Transactional
     public void delete(long id) {
-        Course course = find(id);
-        if (levels.existsByCourseId(id)) {
-            throw CmsWrites.inUse();
-        }
-        var before = view(course);
-        writes.delete(courses, course);
-        audit.record("DELETE", "COURSE", id, before, null);
+        deleter.delete(ContentRoot.COURSE, id, view(find(id)));
     }
 
     /** Idempotent. Xuất bản khóa không tự xuất bản level con. */

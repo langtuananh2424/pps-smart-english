@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import cam from '../../../../assets/cam-chao.png'
-import { btnOutline, btnPrimary, Section } from '../../ui'
+import { Button, Card, KeyValue, Status } from '../../../../components/staff'
 import { examApi, isPlacement, SKILL_LABEL, useBandRules, useExamWrite, usePlacementBanks, type BankDetail } from './api'
 import { publishBlockers } from './rules'
 import { ErrorText } from './ui'
@@ -8,21 +8,19 @@ import { ErrorText } from './ui'
 // Figma 482:17489: xác nhận ngừng xuất bản.
 function ConfirmCard({ title, lines, confirm, busy, onConfirm, onCancel }: { title: string; lines: string[]; confirm: string; busy: boolean; onConfirm: () => void; onCancel: () => void }) {
   return (
-    <section role="alertdialog" aria-label={title} className="flex w-full max-w-[400px] flex-col items-center gap-3 self-center rounded-lg border border-line-brand bg-page p-6 text-center shadow-edge-card">
+    <section role="alertdialog" aria-label={title} className="flex w-full max-w-[400px] flex-col items-center gap-3 self-center rounded-[12px] border border-line bg-page p-6 text-center">
       <img src={cam} alt="" className="size-28 rounded-full bg-subtle object-contain" />
-      <h2 className="text-2xl font-black leading-[30px] text-ink">{title}</h2>
+      <h2 className="text-[18px] font-extrabold text-ink">{title}</h2>
       {lines.map((l) => (
-        <p key={l} className="font-semibold text-ink-secondary">
+        <p key={l} className="text-[13px] text-ink-secondary">
           {l}
         </p>
       ))}
       <div className="flex flex-wrap justify-center gap-3">
-        <button type="button" disabled={busy} onClick={onConfirm} className={btnPrimary}>
+        <Button variant="primary" disabled={busy} onClick={onConfirm}>
           {confirm}
-        </button>
-        <button type="button" onClick={onCancel} className={btnOutline}>
-          Hủy
-        </button>
+        </Button>
+        <Button onClick={onCancel}>Hủy</Button>
       </div>
     </section>
   )
@@ -71,39 +69,36 @@ export function PublishPanel({ detail }: { detail: BankDetail }) {
   }
 
   return (
-    <Section title="Xem trước và xuất bản">
-      <dl className="grid gap-1 md:grid-cols-[200px_1fr] md:gap-x-4">
-        <dt className="font-extrabold text-ink">Loại đề</dt>
-        <dd className="font-semibold text-ink-secondary">{placement ? 'Kiểm tra đầu vào' : 'Đề thi trong khóa'}</dd>
-        <dt className="font-extrabold text-ink">Số câu</dt>
-        <dd className="font-semibold text-ink-secondary">{bank.questionCount}</dd>
-        <dt className="font-extrabold text-ink">Kỹ năng</dt>
-        <dd className="font-semibold text-ink-secondary">{[...bySkill].map(([s, n]) => `${SKILL_LABEL[s] ?? s}: ${n}`).join(', ') || 'Chưa có'}</dd>
-        <dt className="font-extrabold text-ink">Thời gian</dt>
-        <dd className="font-semibold text-ink-secondary">{bank.timeLimitSec ? `${Math.round((bank.timeLimitSec / 60) * 10) / 10} phút` : 'Không giới hạn'}</dd>
-        <dt className="font-extrabold text-ink">Trạng thái</dt>
-        <dd className="font-semibold text-ink-secondary">{published ? 'Đã xuất bản' : 'Bản nháp'}</dd>
-      </dl>
-      {!published && blockers.length > 0 && (
-        <ul role="alert" className="rounded-md bg-reward-bg p-3 font-bold text-reward-fg">
-          {blockers.map((b) => (
-            <li key={b}>{b}</li>
-          ))}
-        </ul>
-      )}
-      {published && <p className="rounded-md bg-reward-bg p-3 font-semibold text-reward-fg">Nếu thay đổi đáp án, hệ thống sẽ chấm lại bài đã nộp.</p>}
-      <ErrorText error={write.error} />
-      <div className="flex flex-wrap gap-3">
-        {published ? (
-          <button type="button" onClick={() => setConfirm('unpublish')} className={btnOutline}>
-            Ngừng xuất bản
-          </button>
-        ) : (
-          <button type="button" disabled={blockers.length > 0 || write.isPending} onClick={() => (replaced.length ? setConfirm('publish') : run(true))} className={btnPrimary}>
-            Xuất bản
-          </button>
+    <Card title="Xem trước và xuất bản">
+      <div className="flex flex-col gap-3">
+        <KeyValue
+          items={[
+            { label: 'Loại đề', value: placement ? 'Kiểm tra đầu vào' : 'Đề thi trong khóa' },
+            { label: 'Số câu', value: bank.questionCount },
+            { label: 'Kỹ năng', value: [...bySkill].map(([s, n]) => `${SKILL_LABEL[s] ?? s}: ${n}`).join(', ') || 'Chưa có' },
+            { label: 'Thời gian', value: bank.timeLimitSec ? `${Math.round((bank.timeLimitSec / 60) * 10) / 10} phút` : 'Không giới hạn' },
+            { label: 'Trạng thái', value: <Status tone={published ? 'success' : 'neutral'}>{published ? 'Xuất bản' : 'Nháp'}</Status> },
+          ]}
+        />
+        {!published && blockers.length > 0 && (
+          <ul role="alert" className="rounded-[8px] bg-reward-bg p-3 text-[13px] font-bold text-reward-fg">
+            {blockers.map((b) => (
+              <li key={b}>{b}</li>
+            ))}
+          </ul>
         )}
+        {published && <p className="rounded-[8px] bg-reward-bg p-3 text-[13px] text-reward-fg">Nếu thay đổi đáp án, hệ thống sẽ chấm lại bài đã nộp.</p>}
+        <ErrorText error={write.error} />
+        <div className="flex flex-wrap gap-3">
+          {published ? (
+            <Button onClick={() => setConfirm('unpublish')}>Ngừng xuất bản</Button>
+          ) : (
+            <Button variant="primary" disabled={blockers.length > 0 || write.isPending} onClick={() => (replaced.length ? setConfirm('publish') : run(true))}>
+              Xuất bản
+            </Button>
+          )}
+        </div>
       </div>
-    </Section>
+    </Card>
   )
 }

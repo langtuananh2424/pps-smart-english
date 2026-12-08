@@ -2,10 +2,12 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useParams } from 'react-router'
+import { Button, Card, DataTable, Field, PageHeader, Select, Status } from '../../components/staff'
 import { rbacWrites, useRbacWrite, usePermissionCatalog, useRoles, useUserAccess, type UserAccess } from './api'
-import { btnOutline, inputCls, isLastAdmin, LastAdminBlock, labelCls, Loading, PageHead, ReasonSection, reasonSchema, RetryError, Section, WriteError } from './ui'
+import { labelCls, ReasonCard } from './staffFields'
+import { isLastAdmin, LastAdminBlock, Loading, reasonSchema, RetryError, WriteError } from './ui'
 
-const fmtExpiry = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('vi-VN') : 'Không hết hạn')
+const fmtExpiry = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }) : 'Không hết hạn')
 // Hết hạn cuối ngày theo giờ máy người dùng.
 const endOfDay = (date: string) => (date ? new Date(`${date}T23:59:59`).toISOString() : null)
 
@@ -39,117 +41,130 @@ function AccessEditor({ access }: { access: UserAccess }) {
   if (isLastAdmin(write.error)) return <LastAdminBlock onBack={write.reset} />
   return (
     <div className="flex flex-col gap-4">
-      <PageHead title="Quyền của nhân sự" sub="Quyền hiệu lực được tính từ vai trò và các ngoại lệ cá nhân." />
-      <Section title="Vai trò được gán">
-        {access.roles.length === 0 && <p className="font-semibold text-ink-secondary">Chưa có vai trò nào.</p>}
-        <ul>
-          {access.roles.map((code) => (
-            <li key={code} className="flex items-center justify-between gap-3 border-b border-line-brand py-1.5 last:border-b-0">
-              <span className="font-extrabold text-ink">{roleName(code)}</span>
-              <button type="button" onClick={act((r) => rbacWrites.removeRole(userId, code, r))} aria-label={`Gỡ vai trò ${roleName(code)}`} className={btnOutline}>
-                Gỡ
-              </button>
-            </li>
-          ))}
-        </ul>
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="flex min-w-48 flex-1 flex-col gap-2">
-            <label htmlFor="assign-role" className={labelCls}>
-              Gán thêm vai trò
-            </label>
-            <select id="assign-role" value={roleCode} onChange={(e) => setRoleCode(e.target.value)} className={inputCls}>
-              <option value="">Chọn vai trò</option>
-              {assignable.map((r) => (
-                <option key={r.id} value={r.code}>
-                  {r.name}
-                </option>
+      <PageHeader
+        breadcrumb={[{ label: 'Nhân sự', to: '/quan-tri/nhan-su' }, { label: 'Phân quyền' }]}
+        title="Quyền của nhân sự"
+        subtitle="Quyền hiệu lực được tính từ vai trò và các ngoại lệ cá nhân."
+        status={<span role="status">{write.isSuccess && <Status tone="success">Đã lưu quyền.</Status>}</span>}
+      />
+      {write.isError && <WriteError error={write.error} />}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card title="Vai trò được gán">
+          <div className="flex flex-col gap-3">
+            {access.roles.length === 0 && <p className="text-[13px] text-ink-secondary">Chưa có vai trò nào.</p>}
+            <ul>
+              {access.roles.map((code) => (
+                <li key={code} className="flex min-h-10 items-center justify-between gap-3 border-t border-line first:border-t-0">
+                  <span className="text-[13px] font-bold text-ink">{roleName(code)}</span>
+                  <Button onClick={act((r) => rbacWrites.removeRole(userId, code, r))} aria-label={`Gỡ vai trò ${roleName(code)}`}>
+                    Gỡ
+                  </Button>
+                </li>
               ))}
-            </select>
+            </ul>
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="flex min-w-48 flex-1 flex-col gap-1.5">
+                <label htmlFor="assign-role" className={labelCls}>
+                  Gán thêm vai trò
+                </label>
+                <Select id="assign-role" value={roleCode} onChange={(e) => setRoleCode(e.target.value)}>
+                  <option value="">Chọn vai trò</option>
+                  {assignable.map((r) => (
+                    <option key={r.id} value={r.code}>
+                      {r.name}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <Button disabled={!roleCode} onClick={act((r) => rbacWrites.assignRole(userId, roleCode, r))} aria-label="Gán vai trò">
+                Gán
+              </Button>
+            </div>
           </div>
-          <button type="button" disabled={!roleCode} onClick={act((r) => rbacWrites.assignRole(userId, roleCode, r))} className={btnOutline}>
-            Gán vai trò
-          </button>
-        </div>
-      </Section>
+        </Card>
 
-      <Section title="Ngoại lệ">
-        {access.overrides.length === 0 ? (
-          <p className="font-semibold text-ink-secondary">Chưa có ngoại lệ.</p>
-        ) : (
-          <ul>
-            {access.overrides.map((o) => (
-              <li key={o.permission} className="grid gap-1 border-b border-line-brand py-2 last:border-b-0 md:grid-cols-4 md:items-center md:gap-4">
-                <span className="break-all font-extrabold text-ink">{o.permission}</span>
-                <span className="font-semibold text-ink-secondary">{o.effect}</span>
-                <span className="font-semibold text-ink-secondary">{fmtExpiry(o.expiresAt)}</span>
-                <button type="button" onClick={act((r) => rbacWrites.removeOverride(userId, o.permission, r))} aria-label={`Gỡ ngoại lệ ${o.permission}`} className={`${btnOutline} md:justify-self-end`}>
-                  Gỡ
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
+        <Card title="Ngoại lệ" flush>
+          <DataTable
+            bare
+            caption="Ngoại lệ"
+            rows={access.overrides}
+            rowKey={(o) => o.permission}
+            empty={<p className="px-4 py-3 text-[13px] text-ink-secondary">Chưa có ngoại lệ.</p>}
+            columns={[
+              { key: 'perm', header: 'Quyền', render: (o) => <span className="break-all">{o.permission}</span> },
+              { key: 'effect', header: 'Hiệu lực', render: (o) => <Status tone={o.effect === 'GRANT' ? 'success' : 'danger'}>{o.effect}</Status> },
+              { key: 'exp', header: 'Hết hạn', render: (o) => fmtExpiry(o.expiresAt) },
+              {
+                key: 'rm',
+                header: 'Thao tác',
+                render: (o) => (
+                  <Button onClick={act((r) => rbacWrites.removeOverride(userId, o.permission, r))} aria-label={`Gỡ ngoại lệ ${o.permission}`}>
+                    Gỡ
+                  </Button>
+                ),
+              },
+            ]}
+          />
+        </Card>
 
-      <Section title="Chỉnh ngoại lệ">
-        <div className="grid gap-3 md:grid-cols-3">
-          <div className="flex flex-col gap-2">
-            <label htmlFor="ov-permission" className={labelCls}>
-              Quyền
-            </label>
-            <select id="ov-permission" value={permission} onChange={(e) => setPermission(e.target.value)} className={inputCls}>
-              <option value="">Chọn quyền</option>
-              {catalog.data?.map((p) => (
-                <option key={p.code} value={p.code}>
-                  {p.code}
-                </option>
-              ))}
-            </select>
+        <Card
+          title="Chỉnh ngoại lệ"
+          action={
+            <Button disabled={!permission} onClick={act((r) => rbacWrites.setOverride(userId, permission, effect, endOfDay(date), r))}>
+              Đặt ngoại lệ
+            </Button>
+          }
+        >
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="ov-permission" className={labelCls}>
+                Quyền
+              </label>
+              <Select id="ov-permission" value={permission} onChange={(e) => setPermission(e.target.value)}>
+                <option value="">Chọn quyền</option>
+                {catalog.data?.map((p) => (
+                  <option key={p.code} value={p.code}>
+                    {p.code}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="ov-effect" className={labelCls}>
+                Hiệu lực
+              </label>
+              <Select id="ov-effect" value={effect} onChange={(e) => setEffect(e.target.value as 'GRANT' | 'REVOKE')}>
+                <option value="GRANT">GRANT</option>
+                <option value="REVOKE">REVOKE</option>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="ov-date" className={labelCls}>
+                Ngày hết hạn (tùy chọn)
+              </label>
+              <Field id="ov-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            </div>
           </div>
-          <div className="flex flex-col gap-2">
-            <label htmlFor="ov-effect" className={labelCls}>
-              Hiệu lực
-            </label>
-            <select id="ov-effect" value={effect} onChange={(e) => setEffect(e.target.value as 'GRANT' | 'REVOKE')} className={inputCls}>
-              <option value="GRANT">GRANT</option>
-              <option value="REVOKE">REVOKE</option>
-            </select>
-          </div>
-          <div className="flex flex-col gap-2">
-            <label htmlFor="ov-date" className={labelCls}>
-              Ngày hết hạn (tùy chọn)
-            </label>
-            <input id="ov-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} />
-          </div>
-        </div>
-        <button type="button" disabled={!permission} onClick={act((r) => rbacWrites.setOverride(userId, permission, effect, endOfDay(date), r))} className={`${btnOutline} self-start`}>
-          Đặt ngoại lệ
-        </button>
-      </Section>
+        </Card>
 
-      <Section title="Quyền hiệu lực" tone="brand">
-        <p className="text-sm font-semibold text-ink-secondary">Hợp quyền từ vai trò, áp dụng REVOKE và GRANT theo ngoại lệ còn hiệu lực.</p>
+        <ReasonCard reg={form.register('reason')} error={form.formState.errors.reason} />
+      </div>
+
+      <Card title="Quyền hiệu lực">
+        <p className="mb-2 text-xs text-ink-secondary">Hợp quyền từ vai trò, áp dụng REVOKE và GRANT theo ngoại lệ còn hiệu lực.</p>
         {access.effective.length === 0 ? (
-          <p className="font-semibold text-ink-secondary">Không có quyền nào.</p>
+          <p className="text-[13px] text-ink-secondary">Không có quyền nào.</p>
         ) : (
           <ul className="flex flex-wrap gap-2">
             {access.effective.map((p) => (
-              <li key={p} className="rounded-full bg-surface px-3 py-1 text-sm font-extrabold text-ink">
+              <li key={p} className="rounded-full bg-muted px-2.5 py-1 text-xs font-bold text-ink">
                 {p}
               </li>
             ))}
           </ul>
         )}
-      </Section>
-
-      <ReasonSection reg={form.register('reason')} error={form.formState.errors.reason} />
-      {write.isError && <WriteError error={write.error} />}
-      {write.isSuccess && (
-        <p role="status" className="font-bold text-success-fg">
-          Đã lưu quyền.
-        </p>
-      )}
-      <p className="text-sm font-semibold text-ink-secondary">Nhập lý do rồi bấm thao tác muốn thực hiện ở trên; lý do được ghi cho thao tác đó.</p>
+      </Card>
+      <p className="text-xs text-ink-muted">Nhập lý do rồi bấm thao tác muốn thực hiện ở trên; lý do được ghi cho thao tác đó.</p>
     </div>
   )
 }

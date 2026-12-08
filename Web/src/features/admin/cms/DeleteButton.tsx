@@ -1,14 +1,13 @@
 import { useState } from 'react'
-import { small } from './NodeRow'
+import { Button } from '../../../components/staff'
 
 // Xóa hai bước như NodeRow: bấm "Xóa" rồi "Xác nhận xóa".
 export function DeleteButton({ label, pending, onConfirm }: { label: string; pending?: boolean; onConfirm: () => void }) {
   const [confirming, setConfirming] = useState(false)
   return confirming ? (
-    <button
-      type="button"
+    <Button
+      variant="danger"
       aria-label={`Xác nhận xóa ${label}`}
-      className={`${small} !border-danger !text-danger-fg`}
       disabled={pending}
       onClick={() => {
         setConfirming(false)
@@ -16,10 +15,10 @@ export function DeleteButton({ label, pending, onConfirm }: { label: string; pen
       }}
     >
       Xác nhận xóa
-    </button>
+    </Button>
   ) : (
-    <button type="button" aria-label={`Xóa ${label}`} className={small} onClick={() => setConfirming(true)}>
+    <Button aria-label={`Xóa ${label}`} onClick={() => setConfirming(true)}>
       Xóa
-    </button>
+    </Button>
   )
 }

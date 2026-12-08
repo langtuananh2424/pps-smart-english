@@ -3,8 +3,10 @@ import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { ApiError } from '../../lib/api'
-import { btnPrimary, FieldText, Section, WriteError } from '../admin/ui'
+import { Button, Card, Field, Textarea } from '../../components/staff'
+import { WriteError } from '../admin/ui'
 import { useGrade } from './api'
+import { Labeled } from './ui'
 
 // Điểm: không âm, tối đa 2 chữ số thập phân, không quá thang; Nói theo bước 0,5 (D-170). Chấp nhận dấu phẩy.
 export function gradeSchema(max: number | null, speaking: boolean) {
@@ -44,22 +46,23 @@ export function GradeForm({ classId, id, attemptId, max, speaking, readOnly, onC
       },
     )
   })
-  if (readOnly) return <Section title="Chấm của giáo viên"><p role="status" className="font-semibold text-ink-secondary">Bài giao đã hủy nên chỉ xem, không chấm thêm được.</p></Section>
+  if (readOnly) return <Card title="Chấm của giáo viên"><p role="status" className="text-[13px] text-ink-secondary">Bài giao đã hủy nên chỉ xem, không chấm thêm được.</p></Card>
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-3">
-      <Section title="Chấm của giáo viên">
-        <FieldText id="g-score" label="Điểm mới" reg={form.register('score')} error={errors.score} placeholder={max ? `Thang ${max}${speaking ? ', bước 0,5' : ''}` : 'Theo thang chương trình'} />
-        <div className="flex flex-col gap-2">
-          <label htmlFor="g-comment" className="text-sm font-extrabold text-ink">Nhận xét</label>
-          <textarea id="g-comment" rows={4} aria-invalid={!!errors.comment} className="w-full rounded-md border-[1.5px] border-line-input bg-input p-4 font-bold text-ink outline-none focus:border-brand" placeholder="Nhập nhận xét" {...form.register('comment')} />
-          {errors.comment && <p role="alert" className="text-sm font-bold text-danger-fg">{errors.comment.message}</p>}
+      <Card title="Chấm của giáo viên" action={<Button type="submit" variant="primary" disabled={grade.isPending}>Lưu nhận xét</Button>}>
+        <div className="flex flex-col gap-3">
+          <Labeled id="g-score" label="Điểm mới" error={errors.score?.message}>
+            <Field id="g-score" aria-invalid={!!errors.score} aria-describedby={errors.score ? 'g-score-err' : undefined} placeholder={max ? `Thang ${max}${speaking ? ', bước 0,5' : ''}` : 'Theo thang chương trình'} {...form.register('score')} />
+          </Labeled>
+          <Labeled id="g-comment" label="Nhận xét" error={errors.comment?.message}>
+            <Textarea id="g-comment" rows={4} aria-invalid={!!errors.comment} placeholder="Nhập nhận xét" {...form.register('comment')} />
+          </Labeled>
         </div>
-      </Section>
+      </Card>
       {e && (e instanceof ApiError && e.code === 'grade_not_supported'
         ? <p role="alert" className="font-bold text-danger-fg">Bài giao Nghe ép không có điểm nên không sửa điểm được.</p>
         : e instanceof ApiError && e.code === 'assignment_cancelled' ? null : <WriteError error={e} />)}
       {saved && <p role="status" className="font-bold text-success-fg">Đã lưu nhận xét.</p>}
-      <button type="submit" disabled={grade.isPending} className={`${btnPrimary} self-start`}>Lưu nhận xét</button>
     </form>
   )
 }

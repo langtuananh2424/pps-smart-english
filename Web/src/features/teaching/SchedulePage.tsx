@@ -1,35 +1,33 @@
 import { useSearchParams } from 'react-router'
-import { PageHead, inputCls, labelCls } from '../admin/ui'
+import { ButtonLink, PageHeader, Select, FilterBar, staffIcon } from '../../components/staff'
 import { useTeachingClasses } from './api'
-import { base, KICKER } from './format'
-import { WeekSchedule } from './ScheduleView'
-import { SessionActions } from './SessionActions'
-import { NavLinkBtn } from './ui'
+import { base } from './format'
+import { StaffWeek } from './StaffWeek'
 
-// #60, FR-SES-01: lịch dạy gộp của mọi lớp tôi phụ trách; ?lop= lọc theo lớp, ?ngay= mở đúng tuần. Figma tc-cal.
+// #60, FR-SES-01: lịch dạy gộp của mọi lớp tôi phụ trách; ?lop= lọc theo lớp, ?ngay= mở đúng tuần. Mẫu SCHEDULE.
 export function SchedulePage() {
   const [params, setParams] = useSearchParams()
   const classId = Number(params.get('lop')) || undefined
   const classes = useTeachingClasses()
   return (
     <>
-      <PageHead kicker={KICKER} title="Lịch buổi học" sub="Lịch của các lớp bạn được phân công." />
-      <div className="flex flex-col gap-2">
-        <label htmlFor="f-class" className={labelCls}>Lớp</label>
-        <select
-          id="f-class"
+      <PageHeader
+        title="Lịch buổi học"
+        subtitle="Lịch của các lớp bạn được phân công"
+        actions={<ButtonLink to={`${base}/lich/tao${classId ? `?lop=${classId}` : ''}`} variant="primary" icon={staffIcon.plus}>Tạo buổi</ButtonLink>}
+      />
+      <FilterBar>
+        <Select
+          aria-label="Lớp"
           value={classId ?? ''}
           onChange={(e) => setParams((p) => (e.target.value ? p.set('lop', e.target.value) : p.delete('lop'), p), { replace: true })}
-          className={inputCls}
+          className="w-full sm:w-[260px]"
         >
-          <option value="">Tất cả lớp</option>
+          <option value="">Lớp</option>
           {classes.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-      </div>
-      <WeekSchedule classId={classId} initialDay={params.get('ngay') ?? undefined} actions={(i) => <SessionActions i={i} />} />
-      <div className="flex flex-wrap gap-2">
-        <NavLinkBtn primary to={`${base}/lich/tao${classId ? `?lop=${classId}` : ''}`}>Tạo buổi</NavLinkBtn>
-      </div>
+        </Select>
+      </FilterBar>
+      <StaffWeek classId={classId} initialDay={params.get('ngay') ?? undefined} />
     </>
   )
 }

@@ -1,17 +1,18 @@
 import { useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { Loading, PageHead, RetryError, Section, inputCls, labelCls } from '../admin/ui'
+import { Loading, RetryError } from '../admin/ui'
+import { Button, IconButton, PageHeader, Select, Status, staffIcon } from '../../components/staff'
 import { MODE_LABEL, fmtTime } from '../teaching/format'
-import { btnOutline, Pill } from '../teaching/ui'
 import { useCourses, useOpenClasses, useSchedule, type ScheduleItem } from './api'
-import { classPath, Empty, linkBtn } from './ui'
+import { classPath, Empty } from './ui'
 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const mondayOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7))
 const validWeek = (v: string | null) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(new Date(`${v}T00:00`).getTime()) ? v : null)
 const validId = (v: string | null) => (v && /^[1-9]\d{0,17}$/.test(v) ? v : '')
 const hm = (iso: string) => new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
-const dayLabel = (key: string) => new Date(`${key}T00:00`).toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit' })
+const DOW = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
+const dd = (d: Date) => d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
 // Lịch mọi lớp mở theo tuần (GET /admin/classes/schedule), lọc theo khóa và lớp; tuần và lọc nằm trên URL.
 export function SchedulePage() {
@@ -52,77 +53,76 @@ export function SchedulePage() {
     const k = ymd(new Date(s.startsAt))
     days.set(k, [...(days.get(k) ?? []), s])
   }
+  const week7 = Array.from({ length: 7 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i))
   return (
     <>
-      <PageHead kicker="Giáo vụ" title="Lịch các lớp" sub={`Tuần ${start.toLocaleDateString('vi-VN')} - ${end.toLocaleDateString('vi-VN')}`} />
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className={btnOutline} onClick={() => shift(-7)}>
-          Tuần trước
-        </button>
-        <button type="button" className={btnOutline} onClick={() => set('tuan', '')}>
-          Tuần này
-        </button>
-        <button type="button" className={btnOutline} onClick={() => shift(7)}>
-          Tuần sau
-        </button>
-      </div>
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="flex flex-col gap-2">
-          <label htmlFor="f-course" className={labelCls}>
-            Khóa học
-          </label>
-          <select id="f-course" className={inputCls} value={courseId} onChange={(e) => set('courseId', e.target.value)}>
-            <option value="">Tất cả khóa</option>
+      <PageHeader title="Lịch lớp" subtitle="Mọi lớp đang mở theo tuần" />
+      <div className="flex flex-wrap items-center gap-2">
+        <IconButton aria-label="Tuần trước" icon={staffIcon.chevronLeft} onClick={() => shift(-7)} />
+        <IconButton aria-label="Tuần sau" icon={staffIcon.chevronRight} onClick={() => shift(7)} />
+        <span className="text-[14px] font-bold">
+          {dd(start)} - {dd(end)}
+        </span>
+        <Button variant="ghost" onClick={() => set('tuan', '')}>
+          Hôm nay
+        </Button>
+        <div className="ml-auto flex w-full flex-wrap gap-2 sm:w-auto">
+          <Select aria-label="Khóa học" className="w-full sm:w-52" value={courseId} onChange={(e) => set('courseId', e.target.value)}>
+            <option value="">Khóa học</option>
             {courses.data?.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.title}
               </option>
             ))}
-          </select>
-        </div>
-        <div className="flex flex-col gap-2">
-          <label htmlFor="f-class" className={labelCls}>
-            Lớp
-          </label>
-          <select id="f-class" className={inputCls} value={classId} onChange={(e) => set('classId', e.target.value)}>
-            <option value="">Tất cả lớp</option>
+          </Select>
+          <Select aria-label="Lớp" className="w-full sm:w-44" value={classId} onChange={(e) => set('classId', e.target.value)}>
+            <option value="">Lớp</option>
             {classes.data?.pages.flatMap((p) => p.data).map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
       {q.isPending && <Loading />}
       {q.isError && <RetryError error={q.error} onRetry={() => q.refetch()} />}
       {q.data && days.size === 0 && <Empty text="Tuần này chưa có buổi học nào." />}
-      {[...days].map(([key, items]) => (
-        <Section key={key} title={dayLabel(key)}>
-          <ul className="flex flex-col divide-y divide-line-brand">
-            {items.map((s) => (
-              <li key={s.id} className="flex flex-col gap-1 py-3">
-                <p className="font-black">
-                  {hm(s.startsAt)} - {hm(s.endsAt)} · {s.className}
-                </p>
-                <p className="font-semibold text-ink-secondary">
-                  {s.courseTitle} · {s.kind === 'TUTORING' ? 'Kèm 1-1' : 'Cả lớp'} · {MODE_LABEL[s.mode]}
-                  {s.taughtByName ? ` · ${s.taughtByName}` : ''}
-                </p>
-                <div className="flex flex-wrap items-center gap-2">
-                  {s.status === 'CANCELLED' && <Pill danger>Đã hủy</Pill>}
-                  {s.changed && <Pill>Đã đổi{s.previousStartsAt ? ` (giờ cũ ${fmtTime(s.previousStartsAt)})` : ''}</Pill>}
-                  {s.marked && <Pill>Đã điểm danh</Pill>}
-                  <Link to={classPath(s.classId)} className={linkBtn}>
-                    Vào lớp {s.className}
-                  </Link>
-                </div>
-                {s.note && <p className="font-semibold text-ink-secondary">Ghi chú: {s.note}</p>}
-              </li>
-            ))}
-          </ul>
-        </Section>
-      ))}
+      {q.data && days.size > 0 && (
+        <div className="grid overflow-hidden rounded-[12px] border border-line bg-surface lg:grid-cols-7 lg:divide-x lg:divide-line">
+          {week7.map((d, i) => {
+            const items = days.get(ymd(d)) ?? []
+            return (
+              // Mobile chỉ hiện ngày có buổi; lg hiện đủ 7 cột.
+              <section key={i} aria-label={`${DOW[i]} ${dd(d)}`} className={`min-w-0 border-t border-line first:border-t-0 lg:border-t-0 ${items.length === 0 ? 'hidden lg:block' : ''}`}>
+                <h2 className="bg-muted px-3 py-2 text-xs font-bold text-ink-secondary">
+                  {DOW[i]} · {dd(d).slice(0, 5)}
+                </h2>
+                <ul className="flex flex-col gap-2 p-2">
+                  {items.map((s) => (
+                    <li key={s.id} className={`flex flex-col gap-0.5 rounded-[8px] border-l-[3px] px-2.5 py-2 text-xs ${s.kind === 'TUTORING' ? 'border-ink-muted bg-muted' : 'border-brand bg-subtle'}`}>
+                      <span className="font-bold">
+                        {hm(s.startsAt)} - {hm(s.endsAt)}
+                      </span>
+                      <Link to={classPath(s.classId)} className="text-[13px] font-bold text-brand-strong hover:underline">
+                        {s.className}
+                      </Link>
+                      <span className="text-ink-secondary">
+                        {s.courseTitle} · {s.kind === 'TUTORING' ? 'Kèm 1-1' : 'Cả lớp'} · {MODE_LABEL[s.mode]}
+                        {s.taughtByName ? ` · ${s.taughtByName}` : ''}
+                      </span>
+                      {s.status === 'CANCELLED' && <Status tone="danger">Đã hủy</Status>}
+                      {s.changed && <Status tone="warning">Đã đổi{s.previousStartsAt ? ` (giờ cũ ${fmtTime(s.previousStartsAt)})` : ''}</Status>}
+                      {s.marked && <Status tone="success">Đã điểm danh</Status>}
+                      {s.note && <span className="text-ink-secondary">Ghi chú: {s.note}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )
+          })}
+        </div>
+      )}
     </>
   )
 }

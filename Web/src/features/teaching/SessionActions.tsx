@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Button, ButtonLink } from '../../components/staff'
 import { WriteError } from '../admin/ui'
 import { base } from './format'
 import { useCancelSession, type ScheduleItem } from './scheduleApi'
 import { isCancelled, ymd } from './scheduleFormat'
-import { btnOutline, Confirm } from './ui'
+import { Confirm } from './ui'
 
 export const sessionPath = (i: ScheduleItem, sub: string) => `${base}/lich/${i.classId}/${i.id}/${sub}?ngay=${ymd(new Date(i.startsAt))}`
 
@@ -16,13 +16,13 @@ export function SessionActions({ i }: { i: ScheduleItem }) {
   const run = () => cancel.mutate({ classId: i.classId, id: i.id }, { onSuccess: () => setAsking(false) })
   return (
     <>
-      <Link to={sessionPath(i, 'diem-danh')} className={btnOutline}>Điểm danh</Link>
+      <ButtonLink to={sessionPath(i, 'diem-danh')}>Điểm danh</ButtonLink>
       {i.marked ? (
-        <p className="self-center text-sm font-semibold text-ink-secondary">Buổi đã điểm danh, không đổi giờ hoặc hủy được.</p>
+        <p className="self-center text-xs text-ink-secondary">Buổi đã điểm danh, không đổi giờ hoặc hủy được.</p>
       ) : (
         <>
-          <Link to={sessionPath(i, 'sua')} className={btnOutline}>Sửa</Link>
-          <button type="button" className={btnOutline} onClick={() => (cancel.reset(), setAsking(true))}>Hủy buổi</button>
+          <ButtonLink to={sessionPath(i, 'sua')}>Sửa</ButtonLink>
+          <Button onClick={() => (cancel.reset(), setAsking(true))}>Hủy buổi</Button>
         </>
       )}
       {asking && (

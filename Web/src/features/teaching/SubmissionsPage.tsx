@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { Button, ButtonLink, Card, DataTable, PageHeader, Status, type Column, type StatusTone } from '../../components/staff'
 import { ApiError } from '../../lib/api'
-import { PageHead, Section, WriteError } from '../admin/ui'
+import { WriteError } from '../admin/ui'
 import { useAssignmentProgress, useCancelAssignment, useClassAssignments, useSetMode, type AsgMode, type AsgProgressRow, type TeachAssignment } from './api'
-import { asgState, asgTitle, ASG_MODE_LABEL, classPath, fmtTime, KICKER, PROGRESS_LABEL, score } from './format'
-import { Confirm, Gate, NavLinkBtn, Pill, td, th, useNum } from './ui'
+import { asgState, asgTitle, ASG_MODE_LABEL, base, classPath, fmtTime, PROGRESS_LABEL, score } from './format'
+import { Confirm, Gate, useNum } from './ui'
 
 const camScore = (r: AsgProgressRow) => {
   if (r.aiScore != null) return score(r.aiScore, r.maxScore)
@@ -16,7 +17,7 @@ function ModeBox({ a, locked }: { a: TeachAssignment; locked: boolean }) {
   const e = set.error
   return (
     <fieldset disabled={locked || set.isPending} className="flex flex-col gap-1">
-      <legend className="text-sm font-extrabold text-ink">Chế độ làm bài</legend>
+      <legend className="text-xs font-bold text-ink-secondary">Chế độ làm bài</legend>
       <div className="flex flex-wrap gap-4">
         {(['PRACTICE', 'EXAM'] as const).map((m: AsgMode) => (
           <label key={m} className="flex min-h-11 items-center gap-2 font-bold text-ink">
@@ -33,6 +34,33 @@ function ModeBox({ a, locked }: { a: TeachAssignment; locked: boolean }) {
   )
 }
 
+const TONE: Record<AsgProgressRow['status'], StatusTone> = {
+  SUBMITTED: 'success',
+  LATE: 'warning',
+  OVERDUE: 'danger',
+  NOT_SUBMITTED: 'neutral',
+  NOT_PASSED: 'danger',
+  LATE_NOT_PASSED: 'danger',
+}
+
+const columns = (classId: number, id: number): Column<AsgProgressRow>[] => [
+  {
+    key: 'student',
+    header: 'Học viên',
+    render: (r) =>
+      r.attemptId != null ? (
+        <Link to={classPath(classId, `/bai-giao/${id}/bai-nop/${r.attemptId}`)} aria-label={`Mở bài nộp của ${r.displayName}`} className="font-bold text-ink hover:text-brand-strong">
+          {r.displayName}
+        </Link>
+      ) : (
+        r.displayName
+      ),
+  },
+  { key: 'status', header: 'Trạng thái', render: (r) => <Status tone={TONE[r.status]}>{PROGRESS_LABEL[r.status]}</Status> },
+  { key: 'cam', header: 'Điểm Cam chấm', numeric: true, render: camScore },
+  { key: 'final', header: 'Điểm cuối', numeric: true, render: (r) => score(r.finalScore, r.maxScore) },
+]
+
 // #61, FR-ASG-04: tiến độ nộp bài; chấm đi từ đây.
 export function SubmissionsPage() {
   const classId = useNum('classId')
@@ -46,46 +74,24 @@ export function SubmissionsPage() {
   const st = a && asgState(a)
   return (
     <>
-      <PageHead kicker={KICKER} title={a ? asgTitle(a) : 'Tiến độ nộp bài'} sub={a ? `Hạn nộp ${fmtTime(a.dueAt)}` : undefined} />
-      {st && <Pill danger={st.danger}>{st.label}</Pill>}
-      {a && a.questionId == null && !cancelled && <ModeBox a={a} locked={!!rows.data?.some((r) => r.attemptId != null)} />}
+      <PageHeader
+        title={a ? asgTitle(a) : 'Tiến độ nộp bài'}
+        status={st && <Status tone={st.danger ? 'neutral' : 'success'}>{st.label}</Status>}
+        subtitle={a ? `Hạn nộp ${fmtTime(a.dueAt)}` : undefined}
+        breadcrumb={[{ label: 'Lớp của tôi', to: base }, { label: 'Bài đã giao', to: classPath(classId, '/bai-giao') }, { label: a ? asgTitle(a) : 'Tiến độ nộp bài' }]}
+        actions={a && !cancelled && <Button variant="danger" onClick={() => setAsking(true)}>Hủy bài giao</Button>}
+      />
+      {a && a.questionId == null && !cancelled && (
+        <Card>
+          <ModeBox a={a} locked={!!rows.data?.some((r) => r.attemptId != null)} />
+        </Card>
+      )}
       {a && a.questionId == null && cancelled && a.mode && <p className="font-semibold text-ink">Chế độ: {ASG_MODE_LABEL[a.mode]}</p>}
-      <Section title="Tiến độ nộp bài">
-        <Gate q={rows}>
-          {(rs) => (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] border-collapse">
-                <caption className="sr-only">Tiến độ nộp bài</caption>
-                <thead className="bg-muted">
-                  <tr>{['Học viên', 'Trạng thái', 'Điểm Cam chấm', 'Điểm cuối', ''].map((h, i) => <th key={i} scope="col" className={th}>{h || <span className="sr-only">Mở bài nộp</span>}</th>)}</tr>
-                </thead>
-                <tbody>
-                  {rs.map((r) => (
-                    <tr key={r.userId} className="border-b border-line-brand last:border-b-0">
-                      <td className={td}>{r.displayName}</td>
-                      <td className={td}><Pill danger={r.status === 'LATE' || r.status === 'OVERDUE' || r.status === 'NOT_PASSED' || r.status === 'LATE_NOT_PASSED'}>{PROGRESS_LABEL[r.status]}</Pill></td>
-                      <td className={td}>{camScore(r)}</td>
-                      <td className={td}>{score(r.finalScore, r.maxScore)}</td>
-                      <td className={td}>
-                        {r.attemptId != null && (
-                          <Link to={classPath(classId, `/bai-giao/${id}/bai-nop/${r.attemptId}`)} aria-label={`Mở bài nộp của ${r.displayName}`} className="min-h-11 font-extrabold text-brand-strong underline">
-                            Mở bài nộp
-                          </Link>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Gate>
-      </Section>
-      <div className="flex flex-wrap gap-2">
-        {a && !cancelled && (
-          <button type="button" onClick={() => setAsking(true)} className="inline-flex h-12 items-center rounded-sm border border-danger px-4 font-extrabold text-danger-fg">Hủy bài giao</button>
-        )}
-        <NavLinkBtn to={classPath(classId, '/bai-giao')}>Về bài đã giao</NavLinkBtn>
+      <Gate q={rows}>
+        {(rs) => <DataTable caption="Tiến độ nộp bài" columns={columns(classId, id)} rows={rs} rowKey={(r) => r.userId} />}
+      </Gate>
+      <div>
+        <ButtonLink to={classPath(classId, '/bai-giao')}>Về bài đã giao</ButtonLink>
       </div>
       {asking && (
         <Confirm title="Hủy bài giao?" yes="Hủy bài giao" busy={cancel.isPending} onNo={() => { setAsking(false); cancel.reset() }}

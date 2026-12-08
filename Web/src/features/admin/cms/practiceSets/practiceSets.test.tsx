@@ -41,7 +41,7 @@ describe('CMS đề luyện tập', () => {
     env({ [`${C}/practice-sets?limit=20`]: () => json(200, { data: [], nextCursor: null }) })
     renderAt('/quan-tri/cms/luyen-tap')
     expect(await screen.findByText('Chưa có đề luyện tập nào.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '+ Tạo đề luyện tập' })).toHaveAttribute('href', NEW)
+    expect(screen.getByRole('link', { name: 'Thêm đề' })).toHaveAttribute('href', NEW)
   })
 
   test('danh sách hiện thẻ và lọc kỹ năng gửi lên máy chủ', async () => {
@@ -62,7 +62,8 @@ describe('CMS đề luyện tập', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Ngữ pháp' }))
     await userEvent.type(screen.getByLabelText('Thời gian làm bài (phút, tùy chọn)'), '15')
     await userEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }))
-    expect(await screen.findByRole('heading', { name: 'Sửa đề luyện tập' })).toBeInTheDocument()
+    // tiêu đề tạm lúc đang tải được thay bằng tiêu đề của form: kiểm lại trong waitFor để không giữ node đã gỡ
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Sửa đề luyện tập' })).toBeInTheDocument())
     expect(body).toEqual({ title: 'Câu bị động', skill: 'GRAMMAR', courseIds: [7], topicIds: [], mode: 'PRACTICE', isTrial: false, timeLimitSec: 900 })
   })
 

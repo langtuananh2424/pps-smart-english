@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { btnOutline, btnPrimary, Section } from '../../ui'
+import { btnOutline, btnPrimary, Block } from '../staffForm'
 import { errorReportCsv, saveBlob, type ImportResult } from './api'
 
 interface Props {
@@ -11,8 +11,8 @@ interface Props {
 export function ResultStep({ bankId, result, onAgain }: Props) {
   const report = () => saveBlob(new Blob([errorReportCsv(result.skipped)], { type: 'text/csv;charset=utf-8' }), 'bao-cao-loi-nhap.csv')
   return (
-    <Section title="Nhập câu hỏi thành công" tone="brand">
-      <p role="status" className="text-lg font-black text-ink">
+    <Block title="Nhập câu hỏi thành công">
+      <p role="status" className="text-[15px] font-extrabold text-ink">
         Đã thêm {result.imported} câu.
       </p>
       {result.skipped.length > 0 && (
@@ -40,6 +40,6 @@ export function ResultStep({ bankId, result, onAgain }: Props) {
           Nhập tiếp
         </button>
       </div>
-    </Section>
+    </Block>
   )
 }

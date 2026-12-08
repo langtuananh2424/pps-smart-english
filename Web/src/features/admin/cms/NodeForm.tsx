@@ -2,8 +2,9 @@ import { useId, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { applyApiError } from '../../../auth/formErrors'
 import { ApiError } from '../../../lib/api'
-import { btnOutline, btnPrimary, FieldText, inputCls, labelCls } from '../ui'
-import { writeMessage } from './ui'
+import { Button, Select } from '../../../components/staff'
+import { FieldText } from '../ui'
+import { staffLabelCls, writeMessage } from './ui'
 
 export interface FieldDef {
   name: string
@@ -54,7 +55,7 @@ export function NodeForm({ fields, initial, submitLabel, onSubmit, onCancel }: P
     }
   })
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-3 rounded-md border border-line-brand bg-page p-3">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-3">
       <div className="grid gap-3 sm:grid-cols-2">
         {fields.map((f) => {
           const id = `${uid}-${f.name}`
@@ -66,18 +67,18 @@ export function NodeForm({ fields, initial, submitLabel, onSubmit, onCancel }: P
           }
           if (f.kind === 'check')
             return (
-              <label key={f.name} className={`flex min-h-11 items-center gap-2 font-bold text-ink ${span}`}>
+              <label key={f.name} className={`flex min-h-11 items-center gap-2 text-[13px] font-bold text-ink md:min-h-9 ${span}`}>
                 <input type="checkbox" {...form.register(f.name)} className="size-5" />
                 {f.label}
               </label>
             )
           if (f.kind === 'select')
             return (
-              <div key={f.name} className={`flex flex-col gap-2 ${span}`}>
-                <label htmlFor={id} className={labelCls}>
+              <div key={f.name} className={`flex flex-col gap-1.5 ${span}`}>
+                <label htmlFor={id} className={staffLabelCls}>
                   {f.label}
                 </label>
-                <select id={id} {...form.register(f.name)} className={inputCls}>
+                <Select id={id} {...form.register(f.name)}>
                   {!f.required && <option value="">Không chọn</option>}
                   {f.options?.map((o) => {
                     const [val, text] = typeof o === 'string' ? [o, o] : o
@@ -87,7 +88,7 @@ export function NodeForm({ fields, initial, submitLabel, onSubmit, onCancel }: P
                       </option>
                     )
                   })}
-                </select>
+                </Select>
               </div>
             )
           return (
@@ -113,14 +114,10 @@ export function NodeForm({ fields, initial, submitLabel, onSubmit, onCancel }: P
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={form.formState.isSubmitting} className={btnPrimary}>
+        <Button type="submit" variant="primary" disabled={form.formState.isSubmitting}>
           {submitLabel}
-        </button>
-        {onCancel && (
-          <button type="button" onClick={onCancel} className={btnOutline}>
-            Hủy
-          </button>
-        )}
+        </Button>
+        {onCancel && <Button onClick={onCancel}>Hủy</Button>}
       </div>
     </form>
   )

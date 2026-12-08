@@ -1,3 +1,4 @@
+import { Textarea } from '../../../../../components/staff'
 import { useState } from 'react'
 import { Labeled, smInput } from '../fields'
 import type { EditorProps } from './props'
@@ -40,11 +41,11 @@ export function VideoReflexEditor({ draft, patch }: EditorProps) {
         />
       </Labeled>
       <Labeled label="Câu hỏi" htmlFor="vr-prompt">
-        <textarea id="vr-prompt" rows={2} value={p.prompt ?? ''} onChange={(e) => set({ prompt: e.target.value })} className={`${smInput} py-2`} />
+        <Textarea id="vr-prompt" rows={2} value={p.prompt ?? ''} onChange={(e) => set({ prompt: e.target.value })} />
       </Labeled>
       {extra && (
         <Labeled label={extra.label} htmlFor="vr-extra">
-          <textarea id="vr-extra" rows={3} value={p[extra.key] ?? ''} onChange={(e) => set({ [extra.key]: e.target.value })} className={`${smInput} py-2`} />
+          <Textarea id="vr-extra" rows={3} value={p[extra.key] ?? ''} onChange={(e) => set({ [extra.key]: e.target.value })} />
         </Labeled>
       )}
       <Labeled label="Thời gian ghi tối đa (giây, 10–180, để trống = mặc định)" htmlFor="vr-seconds">

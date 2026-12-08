@@ -1,4 +1,4 @@
-import { NavLink, Outlet, type RouteObject } from 'react-router'
+import type { RouteObject } from 'react-router'
 import { PlaceholderPage } from '../../routes/PlaceholderPage'
 import { AccountConfirmPage } from './AccountConfirmPage'
 import { AccountsPage } from './AccountsPage'
@@ -13,7 +13,6 @@ import { importRoutes } from './cms/import/routes'
 import { cmsRoutes } from './cms/routes'
 import { RequirePermission } from './guards'
 import { STAFF_TABS } from './menu'
-import { useMyPermissions } from './api'
 import { RoleCreatePage } from './RoleCreatePage'
 import { RoleDetailPage } from './RoleDetailPage'
 import { RolesPage } from './RolesPage'
@@ -24,29 +23,6 @@ import { StudentsPage } from './StudentsPage'
 import { TicketDetailPage } from './support/TicketDetailPage'
 import { TicketInboxPage } from './support/TicketInboxPage'
 import { TeachingReportPage } from './TeachingReportPage'
-
-// Tab của nhóm Nhân sự, chỉ hiện tab người dùng có quyền.
-function StaffTabs() {
-  const perms = useMyPermissions().data
-  return (
-    <>
-      <nav aria-label="Nhân sự" className="flex flex-wrap gap-2">
-        {STAFF_TABS.filter((t) => perms?.has(t.perm)).map((t) => (
-          <NavLink
-            key={t.to}
-            to={t.to}
-            className={({ isActive }) =>
-              `inline-flex min-h-11 items-center rounded-md border px-3.5 font-extrabold ${isActive ? 'border-brand bg-subtle text-ink' : 'border-line-brand bg-surface text-ink-secondary'}`
-            }
-          >
-            {t.label}
-          </NavLink>
-        ))}
-      </nav>
-      <Outlet />
-    </>
-  )
-}
 
 const guarded = (perm: string, children: RouteObject[]): RouteObject => ({ element: <RequirePermission any={[perm]} />, children })
 const todo = (perm: string, path: string, title: string) => guarded(perm, [{ path, element: <PlaceholderPage title={title} /> }])
@@ -83,24 +59,19 @@ export const adminRoutes: RouteObject = {
     {
       element: <RequirePermission any={STAFF_TABS.map((t) => t.perm)} />,
       children: [
-        {
-          element: <StaffTabs />,
-          children: [
-            guarded('rbac.manage', [
-              { path: 'vai-tro', element: <RolesPage /> },
-              { path: 'vai-tro/moi', element: <RoleCreatePage /> },
-              { path: 'vai-tro/:id', element: <RoleDetailPage /> },
-              { path: 'nhan-su', element: <StaffPage /> },
-              { path: 'nhan-su/:id', element: <StaffAccessPage /> },
-            ]),
-            guarded('user.lock', [
-              { path: 'tai-khoan', element: <AccountsPage /> },
-              { path: 'tai-khoan/:id/khoa', element: <AccountConfirmPage mode="lock" /> },
-              { path: 'tai-khoan/:id/mo-khoa', element: <AccountConfirmPage mode="unlock" /> },
-            ]),
-            guarded('audit.view', [{ path: 'nhat-ky', element: <AuditPage /> }]),
-          ],
-        },
+        guarded('rbac.manage', [
+          { path: 'vai-tro', element: <RolesPage /> },
+          { path: 'vai-tro/moi', element: <RoleCreatePage /> },
+          { path: 'vai-tro/:id', element: <RoleDetailPage /> },
+          { path: 'nhan-su', element: <StaffPage /> },
+          { path: 'nhan-su/:id', element: <StaffAccessPage /> },
+        ]),
+        guarded('user.lock', [
+          { path: 'tai-khoan', element: <AccountsPage /> },
+          { path: 'tai-khoan/:id/khoa', element: <AccountConfirmPage mode="lock" /> },
+          { path: 'tai-khoan/:id/mo-khoa', element: <AccountConfirmPage mode="unlock" /> },
+        ]),
+        guarded('audit.view', [{ path: 'nhat-ky', element: <AuditPage /> }]),
       ],
     },
   ],

@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { btnOutline, btnPrimary, inputCls, Loading, RetryError, Section } from '../../ui'
+import { Loading, RetryError } from '../../ui'
+import { Button, IconButton, staffIcon } from '../../../../components/staff'
+import { Block, inputCls } from '../staffForm'
 import { detailsOf } from '../questions/util'
 import { BANK_SKILLS, examApi, SKILL_LABEL, useBankBandRules, useExamWrite, type BandRule } from './api'
 import { ErrorText } from './ui'
@@ -73,32 +75,30 @@ function Editor({ bankId, initial }: { bankId: number; initial: BandRule[] }) {
     <>
       {BANK_SKILLS.map((s) => (
         <div key={s} className="flex flex-col gap-2">
-          <h3 className="font-extrabold text-ink">{SKILL_LABEL[s]}</h3>
+          <h3 className="text-[13px] font-extrabold text-ink">{SKILL_LABEL[s]}</h3>
           {flat.map((r, i) => {
             if (r.skill !== s) return null
             const n = flat.slice(0, i).filter((x) => x.skill === s).length + 1
             return (
               <div key={`${s}-${i}`} className="flex flex-col gap-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <label className="flex items-center gap-2 font-semibold text-ink-secondary">
+                  <label className="flex items-center gap-2 text-[13px] text-ink-secondary">
                     Từ %
                     <input type="number" min={0} max={100} step={1} value={r.minPercent} onChange={(e) => patch(r, { minPercent: e.target.value })} aria-label={`${SKILL_LABEL[s]} dòng ${n} từ %`} className={`${inputCls} w-28`} />
                   </label>
-                  <label className="flex items-center gap-2 font-semibold text-ink-secondary">
+                  <label className="flex items-center gap-2 text-[13px] text-ink-secondary">
                     Band
                     <input type="number" min={0} max={9} step={0.5} value={r.band} onChange={(e) => patch(r, { band: e.target.value })} aria-label={`${SKILL_LABEL[s]} dòng ${n} band`} className={`${inputCls} w-24`} />
                   </label>
-                  <button type="button" onClick={() => edit(rows.filter((x) => x !== r))} className="min-h-11 font-extrabold text-danger-fg underline" aria-label={`Xóa dòng ${n} ${SKILL_LABEL[s]}`}>
-                    Xóa
-                  </button>
+                  <IconButton icon={staffIcon.delete} onClick={() => edit(rows.filter((x) => x !== r))} aria-label={`Xóa dòng ${n} ${SKILL_LABEL[s]}`} />
                 </div>
                 {byRow.get(i)?.map((m) => <Alert key={m} text={m} />)}
               </div>
             )
           })}
-          <button type="button" onClick={() => edit([...rows, { skill: s, minPercent: '', band: '' }])} className={`${btnOutline} self-start`}>
+          <Button icon={staffIcon.plus} onClick={() => edit([...rows, { skill: s, minPercent: '', band: '' }])} className="self-start">
             Thêm mốc {SKILL_LABEL[s]}
-          </button>
+          </Button>
         </div>
       ))}
       {clientErr && <Alert text={clientErr} />}
@@ -106,13 +106,13 @@ function Editor({ bankId, initial }: { bankId: number; initial: BandRule[] }) {
       {/* Lỗi có chi tiết đã hiện ở dòng; ErrorText chỉ cho lỗi không có chi tiết (403, mạng). */}
       {!hasDetails && <ErrorText error={save.error} />}
       {save.isSuccess && (
-        <p role="status" className="font-bold text-brand-strong">
+        <p role="status" className="text-[13px] font-bold text-brand-strong">
           Đã lưu bảng quy đổi.
         </p>
       )}
-      <button type="button" onClick={submit} disabled={save.isPending} className={`${btnPrimary} self-start`}>
+      <Button variant="primary" onClick={submit} disabled={save.isPending} className="self-start">
         Lưu bảng quy đổi
-      </button>
+      </Button>
     </>
   )
 }
@@ -121,8 +121,8 @@ function Editor({ bankId, initial }: { bankId: number; initial: BandRule[] }) {
 export function BankBandRules({ bankId }: { bankId: number }) {
   const q = useBankBandRules(bankId)
   return (
-    <Section title="Bảng quy đổi band của đề">
+    <Block title="Bảng quy đổi band của đề">
       {q.isPending ? <Loading /> : q.isError ? <RetryError error={q.error} onRetry={() => q.refetch()} /> : <Editor key={JSON.stringify(q.data)} bankId={bankId} initial={q.data} />}
-    </Section>
+    </Block>
   )
 }

@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { PageHead, Section, WriteError } from '../admin/ui'
-import { btnOutline, Confirm, Gate, Pill, useNum } from '../teaching/ui'
+import { WriteError } from '../admin/ui'
+import { Card, DataTable, PageHeader } from '../../components/staff'
+import { Confirm, Gate, useNum } from '../teaching/ui'
 import { useAddAssistant, useDetail, useRevokeStaff, useSetTeacher, type StaffBody, type StaffRow } from './api'
 import { StaffForm } from './StaffForm'
-import { BackLink, classPath, Empty, fmtDate, Row, Rows } from './ui'
+import { classPath, Empty, fmtDate, GV } from './ui'
 
 // FR-CLS-02, Figma gv-staff, gv-staff-change: đổi giáo viên chính, thêm và thu hồi trợ giảng.
 export function StaffPage() {
@@ -21,34 +22,33 @@ function Editor({ classId, name, open, staff }: { classId: number; name: string;
   const teacher = staff.find((s) => s.role === 'TEACHER')
   return (
     <>
-      <BackLink to={classPath(classId)}>Về chi tiết lớp</BackLink>
-      <PageHead kicker="Giáo vụ" title="Phân công giáo viên và trợ giảng" sub={`${name} · mỗi lớp có một giáo viên chính và ít nhất một trợ giảng đang phụ trách.`} />
-      <Section title="Đang phụ trách">
-        {staff.length === 0 && <Empty text="Lớp chưa có người phụ trách." />}
-        <Rows>
-          {staff.map((s) => (
-            <Row key={s.id}>
-              <span className="flex-1 font-black">
-                {s.displayName} <Pill>{s.role === 'TEACHER' ? 'Giáo viên chính' : 'Trợ giảng'}</Pill>
-              </span>
-              <span className="flex-1 font-semibold text-ink-secondary">
-                Từ {fmtDate(s.assignedFrom)}
-                {s.assignedTo ? ` đến ${fmtDate(s.assignedTo)}` : ''}
-              </span>
-              {open && s.role === 'ASSISTANT' && (
-                <button type="button" className={btnOutline} onClick={() => setDrop(s)} aria-label={`Thu hồi ${s.displayName}`}>
-                  Thu hồi
-                </button>
-              )}
-            </Row>
-          ))}
-        </Rows>
-      </Section>
+      <PageHeader
+        breadcrumb={[{ label: 'Lớp học', to: `${GV}/lop` }, { label: name, to: classPath(classId) }, { label: 'Phân công' }]}
+        title="Phân công"
+        subtitle={`${name} · một giáo viên chính và ít nhất một trợ giảng`}
+      />
+      <Card title="Đang phụ trách" flush>
+        <DataTable
+          bare
+          caption="Đang phụ trách"
+          rows={staff}
+          rowKey={(s) => s.id}
+          empty={<div className="px-4"><Empty text="Lớp chưa có người phụ trách." /></div>}
+          rowMenuLabel={(s) => `Thao tác ${s.displayName}`}
+          // Chỉ trợ giảng thu hồi được; giáo viên chính đổi qua form bên dưới.
+          rowMenu={(s) => (open && s.role === 'ASSISTANT' ? [{ label: 'Thu hồi', danger: true, onSelect: () => setDrop(s) }] : null)}
+          columns={[
+            { key: 'name', header: 'Người dạy', render: (s) => s.displayName },
+            { key: 'role', header: 'Vai trò', render: (s) => (s.role === 'TEACHER' ? 'Giáo viên chính' : 'Trợ giảng') },
+            { key: 'range', header: 'Thời gian', render: (s) => `Từ ${fmtDate(s.assignedFrom)}${s.assignedTo ? ` đến ${fmtDate(s.assignedTo)}` : ''}` },
+          ]}
+        />
+      </Card>
       {open ? (
-        <>
+        <div className="grid gap-4 lg:grid-cols-2">
           <StaffForm role="TEACHER" submitLabel="Lưu phân công" error={setTeacher.error} onSubmit={(body, n) => setAsk({ body, name: n })} />
           <StaffForm role="ASSISTANT" submitLabel="Thêm trợ giảng" error={addAssistant.error} onSubmit={(body) => addAssistant.mutate(body)} />
-        </>
+        </div>
       ) : (
         <Empty text="Lớp đã đóng, không sửa được phân công." />
       )}

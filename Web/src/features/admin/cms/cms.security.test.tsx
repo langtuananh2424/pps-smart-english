@@ -45,6 +45,12 @@ function mock(perms: string[], handlers: Record<string, Handler> = {}) {
 }
 const writes = (calls: Call[]) => calls.filter((c) => c.method !== 'GET')
 
+// Thao tác của dòng nằm trong menu ⋯.
+const pick = async (rowTitle: string, item: string) => {
+  await userEvent.click(screen.getByRole('button', { name: `Thao tác ${rowTitle}` }))
+  await userEvent.click(screen.getByRole('menuitem', { name: item }))
+}
+
 beforeEach(() => setAccessToken(null))
 afterEach(() => vi.unstubAllGlobals())
 
@@ -193,12 +199,11 @@ describe('cây nội dung: 3 cấp', () => {
       'POST /api/admin/cms/courses/7/publish': () => json(200, {}),
     })
     renderAt('/quan-tri/cms/khoa-hoc/7')
-    const rowOf = (text: string) => screen.getByText(text).closest('div')!.parentElement!
-    await screen.findByText('A1 · Sơ cấp')
-    await userEvent.click(within(rowOf('A1 · Sơ cấp')).getByRole('button', { name: 'Hủy xuất bản' }))
-    await userEvent.click(within(rowOf('Chào hỏi')).getByRole('button', { name: 'Xuất bản' }))
-    await userEvent.click(within(rowOf('Gia đình')).getByRole('button', { name: 'Hủy xuất bản' }))
-    await userEvent.click(within(rowOf('Bài 1')).getByRole('button', { name: 'Xuất bản' }))
+    await screen.findByText('Sơ cấp')
+    await pick('Sơ cấp', 'Hủy xuất bản')
+    await pick('Chào hỏi', 'Xuất bản')
+    await pick('Gia đình', 'Hủy xuất bản')
+    await pick('Bài 1', 'Xuất bản')
     await userEvent.click(screen.getByRole('button', { name: 'Xuất bản khóa' }))
     await waitFor(() => expect(writes(calls)).toHaveLength(5))
     expect(writes(calls).map((c) => c.url)).toEqual([
@@ -221,8 +226,7 @@ describe('cây nội dung: 3 cấp', () => {
     })
     renderAt('/quan-tri/cms/khoa-hoc/7')
     await screen.findByText('Chào hỏi')
-    const topicRow = screen.getByText('Chào hỏi').closest('div')!.parentElement!
-    await userEvent.click(within(topicRow).getByRole('button', { name: 'Sửa' }))
+    await pick('Chào hỏi', 'Sửa')
     const name = screen.getByLabelText('Tên chủ đề')
     await userEvent.clear(name)
     await userEvent.type(name, 'Chào hỏi 2')
@@ -236,10 +240,9 @@ describe('cây nội dung: 3 cấp', () => {
     await userEvent.click(within(screen.getByLabelText('Tên bài giảng').closest('form')!).getByRole('button', { name: 'Thêm bài giảng' }))
     await waitFor(() => expect(writes(calls)[1]?.body).toEqual({ title: 'Bài mới', type: 'THEORY', videoRef: 'https://youtu.be/dQw4w9WgXcQ' }))
 
-    const levelRow = screen.getByText('A1 · Sơ cấp').closest('div')!.parentElement!
-    await userEvent.click(within(levelRow).getByRole('button', { name: 'Xóa' }))
+    await pick('Sơ cấp', 'Xóa')
     expect(writes(calls)).toHaveLength(2)
-    await userEvent.click(within(levelRow).getByRole('button', { name: 'Xác nhận xóa' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Xác nhận xóa' }))
     await waitFor(() => expect(writes(calls)[2]).toEqual({ url: '/api/admin/cms/levels/10', method: 'DELETE', body: undefined }))
   })
 
@@ -277,7 +280,7 @@ describe('cây nội dung: 3 cấp', () => {
     })
     renderAt('/quan-tri/cms/khoa-hoc/7')
     await screen.findByText('Bài 1')
-    await userEvent.click(within(screen.getByText('Bài 1').closest('div')!.parentElement!).getByRole('button', { name: 'Xuất bản' }))
+    await pick('Bài 1', 'Xuất bản')
     expect(await screen.findByRole('button', { name: 'Thử lại' })).toBeInTheDocument()
   })
 
@@ -291,13 +294,13 @@ describe('cây nội dung: 3 cấp', () => {
     })
     renderAt('/quan-tri/cms/khoa-hoc/7')
     await screen.findByText('Bài 1')
-    const pub = within(screen.getByText('Bài 1').closest('div')!.parentElement!).getByRole('button', { name: 'Xuất bản' })
+    // Bấm Xuất bản hai lần liên tiếp qua menu: lần hai phải bị chặn khi lệnh đầu còn chạy.
+    await pick('Bài 1', 'Xuất bản')
+    await pick('Bài 1', 'Xuất bản')
     // dblClick của user-event: hai click liền nhau như nhấp đúp thật
-    await userEvent.dblClick(pub)
     await userEvent.dblClick(screen.getByRole('button', { name: 'Xuất bản khóa' }))
-    const topicRow = screen.getByText('Gia đình').closest('div')!.parentElement!
-    await userEvent.click(within(topicRow).getByRole('button', { name: 'Xóa' }))
-    const del = within(topicRow).getByRole('button', { name: 'Xác nhận xóa' })
+    await pick('Gia đình', 'Xóa')
+    const del = screen.getByRole('button', { name: 'Xác nhận xóa' })
     await userEvent.dblClick(del)
     await waitFor(() => expect(writes(calls).length).toBeGreaterThanOrEqual(3))
     expect(writes(calls).map((c) => `${c.method} ${c.url}`).sort()).toEqual([

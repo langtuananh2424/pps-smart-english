@@ -4,6 +4,7 @@ import type { Page } from '../api'
 
 export type Status = 'DRAFT' | 'PUBLISHED'
 export type Kind = 'courses' | 'levels' | 'topics' | 'lessons'
+export type DeleteKind = Kind | 'banks'
 export const SKILLS = ['LISTENING', 'READING', 'WRITING', 'SPEAKING', 'GRAMMAR_VOCAB'] as const
 export const LESSON_TYPES = ['THEORY', 'VOCABULARY', 'GRAMMAR', 'SKILLS', 'REVIEW'] as const
 export const LESSON_TYPE_OPTIONS = [
@@ -28,6 +29,8 @@ export interface CourseView {
   examUnlockPercent: number
   examRetakes: number
   deliveryMode: string
+  bandFrom?: number | null
+  bandTo?: number | null
   thumbnailAssetId?: number | null
   thumbnailUrl?: string | null
 }
@@ -62,6 +65,12 @@ export interface TopicNode { topic: TopicView; lessons: LessonView[] }
 export interface LevelNode { level: LevelView; topics: TopicNode[] }
 export interface CourseTree { course: CourseView; levels: LevelNode[] }
 
+// FR-ADM-01/02: xóa cả nhánh; xem trước số mục sẽ xóa và lý do bị chặn (có học viên đăng ký, lượt làm bài...).
+export interface DeletePreview {
+  counts: { levels: number; topics: number; lessons: number; banks: number; questions: number }
+  blockers: string[]
+}
+
 const BASE = '/admin/cms'
 const KEY = ['admin', 'cms'] as const
 
@@ -72,6 +81,10 @@ export const useCourses = () =>
     initialPageParam: '',
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   })
+
+// Chỉ gọi khi mở xác nhận xóa; gcTime 0 để lần mở sau luôn đếm lại.
+export const useDeletePreview = (kind: DeleteKind, id: number) =>
+  useQuery({ queryKey: [...KEY, 'delete-preview', kind, id], queryFn: () => api<DeletePreview>(`${BASE}/${kind}/${id}/delete-preview`), gcTime: 0, retry: false })
 
 export const useCourseTree = (id: string) =>
   useQuery({ queryKey: [...KEY, 'tree', id], queryFn: () => api<CourseTree>(`${BASE}/courses/${id}`) })

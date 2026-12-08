@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { UseQueryResult } from '@tanstack/react-query'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
+import { Button, ButtonLink } from '../../components/staff'
 import { Modal } from '../practice/Modal'
 import { btnOutline, btnPrimary, Loading, RetryError } from '../admin/ui'
 
@@ -19,9 +20,9 @@ export function Gate<T>({ q, children }: { q: UseQueryResult<T>; children: (data
 }
 
 export const NavLinkBtn = ({ to, children, primary }: { to: string; children: ReactNode; primary?: boolean }) => (
-  <Link to={to} className={primary ? btnPrimary : btnOutline}>
+  <ButtonLink to={to} variant={primary ? 'primary' : 'secondary'}>
     {children}
-  </Link>
+  </ButtonLink>
 )
 
 export const Pill = ({ children, danger }: { children: ReactNode; danger?: boolean }) => (
@@ -36,12 +37,12 @@ export function Confirm({ title, body, busy, error, onYes, onNo, yes = 'Đồng 
       <p className="mt-2 font-semibold text-ink-secondary">{body}</p>
       {error}
       <div className="mt-5 flex flex-wrap justify-end gap-2">
-        <button type="button" onClick={onNo} disabled={busy} className={btnOutline}>
+        <Button onClick={onNo} disabled={busy}>
           Không
-        </button>
-        <button type="button" onClick={onYes} disabled={busy} className={btnPrimary}>
+        </Button>
+        <Button variant="primary" onClick={onYes} disabled={busy}>
           {yes}
-        </button>
+        </Button>
       </div>
     </Modal>
   )
@@ -50,3 +51,15 @@ export function Confirm({ title, body, busy, error, onYes, onNo, yes = 'Đồng 
 export const tableWrap = 'overflow-x-auto'
 export const th = 'p-2.5 text-left text-[15px] font-extrabold text-ink-secondary'
 export const td = 'p-2.5 align-top font-semibold text-ink'
+
+// Nhãn 12px đậm phía trên ô nhập + lỗi dưới (khu vận hành); `id` trùng id của ô để getByLabelText hoạt động.
+export function Labeled({ id, label, error, hint, children }: { id: string; label: string; error?: string; hint?: string; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <label htmlFor={id} className="text-xs font-bold text-ink-secondary">{label}</label>
+      {children}
+      {hint && !error && <p className="text-xs text-ink-muted">{hint}</p>}
+      {error && <p id={`${id}-err`} role="alert" className="text-xs font-bold text-danger-fg">{error}</p>}
+    </div>
+  )
+}

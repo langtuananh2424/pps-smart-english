@@ -1,62 +1,65 @@
-import { useState } from 'react'
-import { Icon } from '../../components/Icon'
-import check from '../../assets/icons/check.svg'
+import { Card } from '../../components/staff'
 import { usePermissionCatalog, type PermissionDef } from './api'
-import { Loading, RetryError, Section } from './ui'
+import { Loading, RetryError } from './ui'
 
-// Bảng chọn quyền theo module (Figma 482:15786): chip chọn module, mỗi quyền một công tắc.
+const BOX = 'size-4 shrink-0 accent-brand-strong'
+
+// Bảng chọn quyền theo module: hàng nhóm (checkbox nhóm + n/m), mỗi quyền một hàng.
 export function PermissionMatrix({ selected, onToggle }: { selected: Set<string>; onToggle: (code: string) => void }) {
   const q = usePermissionCatalog()
-  const [active, setActive] = useState<string>()
   if (q.isPending) return <Loading />
   if (q.isError) return <RetryError error={q.error} onRetry={() => q.refetch()} />
 
   const groups = new Map<string, PermissionDef[]>()
   for (const p of q.data) groups.set(p.module, [...(groups.get(p.module) ?? []), p])
-  const current = active && groups.has(active) ? active : [...groups.keys()][0]
 
   return (
-    <>
-      <div role="tablist" aria-label="Module" className="flex flex-wrap gap-2">
+    <Card title="Quyền theo module" className="overflow-hidden [&>div]:p-0">
+      <table className="w-full text-left">
+        <caption className="sr-only">Quyền theo module</caption>
         {[...groups].map(([m, list]) => {
-          const on = m === current
+          const on = list.filter((p) => selected.has(p.code))
+          const all = on.length === list.length
+          // Bật cả nhóm thì chỉ lật các quyền chưa bật; đã bật hết thì lật hết để tắt.
+          const toggleGroup = () => list.filter((p) => selected.has(p.code) === all).forEach((p) => onToggle(p.code))
           return (
-            <button
-              key={m}
-              type="button"
-              role="tab"
-              aria-selected={on}
-              onClick={() => setActive(m)}
-              className={`inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3.5 font-extrabold ${on ? 'border-brand bg-subtle text-ink' : 'border-line-brand bg-surface text-ink-secondary'}`}
-            >
-              {on && <Icon src={check} size={16} />}
-              {m} ({list.filter((p) => selected.has(p.code)).length}/{list.length})
-            </button>
+            <tbody key={m}>
+              <tr className="h-10 bg-muted">
+                <th colSpan={2} scope="colgroup" className="px-3 text-[13px] font-bold text-ink">
+                  <label className="flex min-h-11 items-center gap-3 md:min-h-10">
+                    <input
+                      type="checkbox"
+                      className={BOX}
+                      aria-label={`Nhóm ${m}`}
+                      checked={all}
+                      ref={(el) => {
+                        if (el) el.indeterminate = on.length > 0 && !all
+                      }}
+                      onChange={toggleGroup}
+                    />
+                    {m}
+                    <span className="font-normal text-ink-muted">
+                      {on.length}/{list.length}
+                    </span>
+                  </label>
+                </th>
+              </tr>
+              {list.map((p) => (
+                <tr key={p.code} className="border-t border-line">
+                  <td className="px-3 text-[13px] text-ink">
+                    <label className="flex min-h-11 items-center gap-3 md:min-h-10">
+                      <input type="checkbox" className={BOX} aria-label={p.code} checked={selected.has(p.code)} onChange={() => onToggle(p.code)} />
+                      <span className="min-w-0 break-words">{p.description}</span>
+                    </label>
+                  </td>
+                  <td className="whitespace-nowrap px-3 text-right text-xs text-ink-muted hidden md:table-cell">{p.code}</td>
+                </tr>
+              ))}
+            </tbody>
           )
         })}
-      </div>
-      <Section title="Quyền theo module">
-        <ul className="flex flex-col gap-2">
-          {(groups.get(current) ?? []).map((p) => (
-            <li key={p.code} className="flex items-center justify-between gap-3 rounded-sm bg-input px-3 py-2.5">
-              <span className="min-w-0 break-words text-sm font-extrabold text-ink">
-                {p.code} · {p.description}
-              </span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={selected.has(p.code)}
-                aria-label={p.code}
-                onClick={() => onToggle(p.code)}
-                className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${selected.has(p.code) ? 'bg-brand-strong' : 'bg-muted'}`}
-              >
-                <span className={`absolute top-0.5 size-5 rounded-full bg-surface transition-all ${selected.has(p.code) ? 'left-[22px]' : 'left-0.5'}`} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      </Section>
-    </>
+      </table>
+    </Card>
   )
 }
 

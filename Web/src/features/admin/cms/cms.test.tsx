@@ -19,6 +19,12 @@ const tree = {
   }],
 }
 
+// Thao tác của dòng nằm trong menu ⋯.
+const pick = async (rowTitle: string, item: string | RegExp) => {
+  await userEvent.click(screen.getByRole('button', { name: `Thao tác ${rowTitle}` }))
+  await userEvent.click(screen.getByRole('menuitem', { name: item }))
+}
+
 beforeEach(() => setAccessToken(null))
 afterEach(() => vi.unstubAllGlobals())
 
@@ -33,8 +39,8 @@ describe('CMS khóa học', () => {
   test('danh sách khóa học hiện trạng thái và link tạo mới', async () => {
     mockApi({ ...base(['cms.content']), '/api/admin/cms/courses?limit=20': () => json(200, { data: [course], nextCursor: null }) })
     renderAt('/quan-tri/cms/khoa-hoc')
-    expect(await screen.findByRole('link', { name: 'Mở nội dung IELTS cơ bản' })).toHaveAttribute('href', '/quan-tri/cms/khoa-hoc/7')
-    expect(screen.getByText('Bản nháp')).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'IELTS cơ bản' })).toHaveAttribute('href', '/quan-tri/cms/khoa-hoc/7')
+    expect(screen.getByText('Nháp')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Tạo khóa học' })).toHaveAttribute('href', '/quan-tri/cms/khoa-hoc/moi')
   })
 
@@ -49,7 +55,7 @@ describe('CMS khóa học', () => {
     })
     renderAt('/quan-tri/cms/khoa-hoc')
     await userEvent.click(await screen.findByRole("button", { name: "Thử lại" }, { timeout: 5000 }))
-    expect(await screen.findByRole('link', { name: 'Mở nội dung IELTS cơ bản' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'IELTS cơ bản' })).toBeInTheDocument()
   })
 
   test('tạo khóa: kiểm tra slug phía trước, 409 hiện tại ô, thành công hiện bản nháp', async () => {
@@ -92,7 +98,7 @@ describe('CMS khóa học', () => {
       '/api/admin/cms/lessons/30': () => (deleteStatus === 204 ? json(204) : err(403, 'forbidden', 'x')),
     })
     renderAt('/quan-tri/cms/khoa-hoc/7')
-    expect(await screen.findByText('A1 · Sơ cấp')).toBeInTheDocument()
+    expect(await screen.findByText('Sơ cấp')).toBeInTheDocument()
     expect(screen.getByText('Bài 1')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Thêm cấp độ' }))
@@ -101,12 +107,11 @@ describe('CMS khóa học', () => {
     await userEvent.click(screen.getAllByRole('button', { name: 'Thêm cấp độ' }).at(-1)!)
     await waitFor(() => expect(posts.level).toEqual({ code: 'A2', title: 'Cơ bản' }))
 
-    const row = screen.getByText('Bài 1').closest('div')!.parentElement!
-    await userEvent.click(within(row).getByRole('button', { name: 'Xuất bản' }))
+    await pick('Bài 1', 'Xuất bản')
     await waitFor(() => expect(posts.published).toBe(true))
 
     deleteStatus = 403
-    await userEvent.click(within(row).getByRole('button', { name: 'Xóa' }))
+    await pick('Bài 1', 'Xóa')
     await userEvent.click(screen.getByRole('button', { name: 'Xác nhận xóa' }))
     expect(await screen.findByText('Bạn không có quyền thực hiện thao tác này.')).toBeInTheDocument()
   })
@@ -121,7 +126,7 @@ describe('CMS khóa học', () => {
       '/api/admin/cms/lessons/30/publish': () => ((published = true), json(200, {})),
     })
     const router = renderAt('/quan-tri/cms/khoa-hoc/7/bai-giang/30')
-    expect(await screen.findByText('IELTS cơ bản / Sơ cấp / Chào hỏi')).toBeInTheDocument()
+    expect(await screen.findByRole('navigation', { name: 'Đường dẫn' })).toHaveTextContent('Chào hỏi')
     const title = screen.getByLabelText('Tiêu đề')
     await userEvent.clear(title)
     await userEvent.type(title, 'Bài một')
@@ -171,7 +176,8 @@ describe('CMS khóa học', () => {
       '/api/admin/cms/lessons/30/publish': () => json(200, {}),
     })
     const router = renderAt('/quan-tri/cms/khoa-hoc/7')
-    await userEvent.click((await screen.findAllByRole('button', { name: 'Chỉnh sửa' }))[0])
+    await screen.findByText('Bài 1')
+    await pick('Bài 1', 'Sửa')
     const dialog = await screen.findByRole('dialog', { name: 'Chỉnh sửa bài giảng' })
     expect(dialog).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/quan-tri/cms/khoa-hoc/7')
@@ -195,7 +201,7 @@ describe('CMS khóa học', () => {
 
     await act(() => router.navigate('/quan-tri/cms/khoa-hoc'))
     expect(await screen.findByRole('heading', { name: 'Khóa học' })).toBeInTheDocument()
-    expect(await screen.findByRole('link', { name: 'Mở nội dung IELTS cơ bản' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'IELTS cơ bản' })).toBeInTheDocument()
 
     await act(() => router.navigate('/quan-tri/cms/ngan-hang'))
     expect(await screen.findByRole('heading', { name: 'Ngân hàng câu hỏi' })).toBeInTheDocument()
@@ -226,21 +232,24 @@ describe('CMS khóa học', () => {
       '/api/admin/cms/grammar-elements': () => json(200, []),
     })
     const router = renderAt('/quan-tri/cms/khoa-hoc/7')
-    await userEvent.click((await screen.findAllByRole('button', { name: 'Chỉnh sửa' }))[0])
+    await screen.findByText('Bài 1')
+    await pick('Bài 1', 'Sửa')
 
     expect(await screen.findByText('Bài tập Bài 1')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Soạn câu hỏi →' })).toHaveAttribute('href', '/quan-tri/cms/ngan-hang/55')
+    expect(screen.getByRole('button', { name: 'Soạn câu' })).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Gỡ khỏi bài' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Thao tác Bài tập Bài 1' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Gỡ khỏi bài' }))
     await waitFor(() => expect(patchBodies).toEqual([{ clearLesson: true }]))
 
-    await userEvent.click(screen.getByRole('button', { name: '+ Tạo bộ bài tập' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Tạo bộ bài tập' }))
     const titleInput = screen.getByLabelText('Tên bộ bài tập')
     await userEvent.clear(titleInput)
     await userEvent.type(titleInput, 'Bài tập mới')
-    await userEvent.click(screen.getByRole('button', { name: 'Tạo & soạn câu hỏi' }))
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Tạo bộ bài tập' })).getByRole('button', { name: 'Tạo & soạn' }))
     await waitFor(() => expect(createdBody).toEqual({ title: 'Bài tập mới', lessonId: 30, mode: 'PRACTICE', playbackMode: 'FREE', isTrial: false }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/quan-tri/cms/ngan-hang/88'))
+    await waitFor(() => expect(router.state.location.search).toBe('?bo=88'))
+    expect(await screen.findByRole('dialog', { name: 'Soạn câu hỏi' })).toBeInTheDocument()
   })
 
   test('cây nội dung cho ẩn/hiện bài tập dưới từng bài giảng và lọc theo loại bài giảng', async () => {
@@ -253,19 +262,16 @@ describe('CMS khóa học', () => {
         ]),
     })
     renderAt('/quan-tri/cms/khoa-hoc/7')
-    const toggleBtn = await screen.findByRole('button', { name: /Bài tập \(1\)/ })
-    expect(toggleBtn).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByRole('link', { name: 'Soạn câu hỏi →' })).toBeNull()
+    await screen.findByText('Bài 1')
+    expect(screen.queryByRole('button', { name: 'Soạn câu' })).toBeNull()
 
-    await userEvent.click(toggleBtn)
-    expect(toggleBtn).toHaveAttribute('aria-expanded', 'true')
-    expect(await screen.findByRole('link', { name: 'Soạn câu hỏi →' })).toHaveAttribute('href', '/quan-tri/cms/ngan-hang/55')
+    await pick('Bài 1', /Bài tập \(1\)/)
+    expect(await screen.findByRole('button', { name: 'Soạn câu' })).toBeInTheDocument()
 
-    await userEvent.click(toggleBtn)
-    expect(toggleBtn).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByRole('link', { name: 'Soạn câu hỏi →' })).toBeNull()
+    await pick('Bài 1', 'Ẩn bài tập') // nhãn đổi theo trạng thái mở
+    expect(screen.queryByRole('button', { name: 'Soạn câu' })).toBeNull()
 
-    await userEvent.selectOptions(screen.getByLabelText('Lọc loại bài giảng'), 'SKILLS')
+    await userEvent.selectOptions(screen.getByLabelText('Loại bài'), 'SKILLS')
     expect(screen.queryByText('Bài 1')).toBeNull()
     expect(screen.getByText('Bài 2')).toBeInTheDocument()
   })

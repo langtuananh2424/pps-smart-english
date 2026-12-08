@@ -27,11 +27,12 @@ export function Row({ label, children }: { label: string; children: ReactNode })
 
 // Thẻ cam: band đầu vào → đầu ra và mô tả khóa (có ảnh bìa khóa nếu đã cấu hình).
 export function BandCard({ course }: { course: CourseDetail }) {
+  const band = bandRange(course.bandFrom, course.bandTo)
   return (
     <section className="flex items-center gap-4 rounded-lg bg-brand-soft p-5">
       <img src={course.thumbnailUrl || cam} alt={course.thumbnailUrl ? course.title : ''} className={course.thumbnailUrl ? 'size-24 shrink-0 rounded-md object-cover' : 'size-20 shrink-0 object-contain'} />
       <div className="flex min-w-0 flex-col gap-1">
-        <h2 className="text-xl font-black text-brand-ink">Band đầu vào {bandRange(course.bandFrom, course.bandTo)}</h2>
+        {band && <h2 className="text-xl font-black text-brand-ink">Band đầu vào {band}</h2>}
         <p className="font-semibold text-ink-secondary">{course.description}</p>
       </div>
     </section>

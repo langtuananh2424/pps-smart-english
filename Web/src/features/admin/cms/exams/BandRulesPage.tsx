@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
-import { btnOutline, btnPrimary, inputCls, Loading, PageHead, RetryError, Section } from '../../ui'
+import { Button, Card, DataTable, PageHeader, Select, staffIcon } from '../../../../components/staff'
+import { Loading, RetryError } from '../../ui'
+import { labelCls } from '../staffForm'
 import { examApi, SKILL_LABEL, SKILLS, useBandRules, useExamWrite, usePlacementConfig, type BandRule } from './api'
 import { validateRules, type RuleRow } from './rules'
 import { ErrorText, Field } from './ui'
@@ -30,44 +31,48 @@ function RulesEditor({ initial }: { initial: BandRule[] }) {
 
   return (
     <>
-      <Section title="Các mốc quy đổi">
-        <p className="font-semibold text-ink-secondary">Mỗi kỹ năng: đạt từ mốc % câu đúng trở lên thì được band tương ứng.</p>
-        {rows.length === 0 ? (
-          <p className="font-semibold text-ink-secondary">Chưa có mốc nào.</p>
-        ) : (
-          <ul>
-            {rows.map((r, i) => (
-              <li key={`${r.skill}-${r.minPercent}-${i}`} className="grid grid-cols-[1fr_auto] items-center gap-2 border-b border-line-brand p-2.5 last:border-b-0 md:grid-cols-[1fr_1fr_1fr_auto]">
-                <span className="font-extrabold text-ink">{SKILL_LABEL[r.skill] ?? r.skill}</span>
-                <span className="font-semibold text-ink-secondary">Từ {r.minPercent}% đúng</span>
-                <span className="font-semibold text-ink-secondary">Band {r.band}</span>
-                <button type="button" onClick={() => setRows(rows.filter((_, j) => j !== i))} className="min-h-11 font-extrabold text-danger-fg underline" aria-label={`Xóa mốc ${SKILL_LABEL[r.skill] ?? r.skill} ${r.minPercent}%`}>
-                  Xóa
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
-      <Section title="Thêm mốc">
+      <Card
+        title="Các mốc quy đổi"
+        action={
+          <Button variant="primary" onClick={submit} disabled={save.isPending}>
+            Lưu bảng quy đổi
+          </Button>
+        }
+      >
+        <p className="mb-3 text-[13px] text-ink-secondary">Mỗi kỹ năng: đạt từ mốc % câu đúng trở lên thì được band tương ứng.</p>
+        <DataTable
+          caption="Các mốc quy đổi"
+          rows={rows.map((r, i) => ({ r, i }))}
+          rowKey={({ r, i }) => `${r.skill}-${r.minPercent}-${i}`}
+          rowMenuLabel={({ r }) => `Thao tác mốc ${SKILL_LABEL[r.skill] ?? r.skill} ${r.minPercent}%`}
+          empty={<p className="text-[13px] text-ink-secondary">Chưa có mốc nào.</p>}
+          columns={[
+            { key: 'skill', header: 'Kỹ năng', render: ({ r }) => <strong>{SKILL_LABEL[r.skill] ?? r.skill}</strong> },
+            { key: 'min', header: 'Mốc', render: ({ r }) => `Từ ${r.minPercent}% đúng` },
+            { key: 'band', header: 'Band', numeric: true, render: ({ r }) => `Band ${r.band}` },
+          ]}
+          rowMenu={({ i }) => [{ label: 'Xóa', icon: staffIcon.delete, danger: true, onSelect: () => setRows(rows.filter((_, j) => j !== i)) }]}
+        />
+      </Card>
+      <Card title="Thêm mốc">
         <form onSubmit={add} className="flex flex-col gap-3 md:flex-row md:items-end">
-          <label className="flex min-w-0 flex-1 flex-col gap-2">
-            <span className="text-sm font-extrabold text-ink">Kỹ năng</span>
-            <select value={draft.skill} onChange={(e) => setDraft({ ...draft, skill: e.target.value })} className={inputCls}>
+          <label className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <span className={labelCls}>Kỹ năng</span>
+            <Select value={draft.skill} onChange={(e) => setDraft({ ...draft, skill: e.target.value })}>
               {SKILLS.map((s) => (
                 <option key={s} value={s}>
                   {SKILL_LABEL[s]}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <Field label="Từ % câu đúng" type="number" min={0} max={100} step={1} value={draft.minPercent} onChange={(e) => setDraft({ ...draft, minPercent: e.target.value })} />
           <Field label="Band" type="number" min={0} max={9} step={0.5} value={draft.band} onChange={(e) => setDraft({ ...draft, band: e.target.value })} />
-          <button type="submit" className={btnOutline}>
+          <Button type="submit" icon={staffIcon.plus}>
             Thêm mốc
-          </button>
+          </Button>
         </form>
-      </Section>
+      </Card>
       {errors.length > 0 && (
         <ul role="alert" className="font-bold text-danger-fg">
           {errors.map((m) => (
@@ -77,9 +82,6 @@ function RulesEditor({ initial }: { initial: BandRule[] }) {
       )}
       <ErrorText error={save.error} />
       {save.isSuccess && <p role="status" className="font-bold text-brand-strong">Đã lưu bảng quy đổi.</p>}
-      <button type="button" onClick={submit} disabled={save.isPending} className={`${btnPrimary} self-start`}>
-        Lưu bảng quy đổi
-      </button>
     </>
   )
 }
@@ -90,7 +92,8 @@ function RetakeConfig({ initial }: { initial: number | null }) {
   const n = Number(value)
   const valid = value === '' || (Number.isInteger(n) && n >= 0 && n <= 100)
   return (
-    <Section title="Số lần làm lại đề đầu vào">
+    <Card title="Số lần làm lại đề đầu vào" action={<Button variant="primary" disabled={!valid || save.isPending} onClick={() => save.mutate(value === '' ? null : n)}>Lưu cấu hình</Button>}>
+      <div className="flex flex-col gap-3">
       <Field
         label="Số lần làm lại tối đa"
         type="number"
@@ -102,10 +105,8 @@ function RetakeConfig({ initial }: { initial: number | null }) {
       />
       <ErrorText error={save.error} />
       {save.isSuccess && <p role="status" className="font-bold text-brand-strong">Đã lưu cấu hình.</p>}
-      <button type="button" disabled={!valid || save.isPending} onClick={() => save.mutate(value === '' ? null : n)} className={`${btnPrimary} self-start`}>
-        Lưu cấu hình
-      </button>
-    </Section>
+      </div>
+    </Card>
   )
 }
 
@@ -115,13 +116,14 @@ export function BandRulesPage() {
   const rules = useBandRules()
   const config = usePlacementConfig()
   return (
-    <>
-      <PageHead title="Bảng quy đổi điểm" sub="Cấu hình ánh xạ kết quả sang thang điểm của đề đầu vào." />
-      <Link to="/quan-tri/cms/de-thi" className="min-h-11 self-start font-extrabold text-brand-strong underline">
-        Quay lại danh sách đề
-      </Link>
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        breadcrumb={[{ label: 'Đề thi', to: '/quan-tri/cms/de-thi' }, { label: 'Quy đổi điểm' }]}
+        title="Bảng quy đổi điểm"
+        subtitle="Ánh xạ kết quả sang thang điểm của đề đầu vào."
+      />
       {rules.isPending ? <Loading /> : rules.isError ? <RetryError error={rules.error} onRetry={() => rules.refetch()} /> : <RulesEditor initial={rules.data} />}
       {config.isPending ? <Loading /> : config.isError ? <RetryError error={config.error} onRetry={() => config.refetch()} /> : <RetakeConfig initial={config.data.maxRetakes} />}
-    </>
+    </div>
   )
 }

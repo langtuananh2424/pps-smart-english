@@ -1,6 +1,8 @@
 package com.pps.smartenglish.exercise.service;
 
 import com.pps.smartenglish.catalog.service.CatalogReferences;
+import com.pps.smartenglish.catalog.service.ContentRoot;
+import com.pps.smartenglish.catalog.service.ContentTreeDeleter;
 import com.pps.smartenglish.exercise.domain.QuestionBank;
 import com.pps.smartenglish.exercise.listening.ListeningProperties;
 import com.pps.smartenglish.exercise.dto.CmsQuestionDtos.BankDetail;
@@ -40,10 +42,13 @@ public class CmsBankService {
     private final ListeningProperties listening;
     private final CmsExamBandService bands;
     private final PracticeSetRepository practiceSets;
+    private final ContentTreeDeleter deleter;
 
     CmsBankService(QuestionBankRepository banks, QuestionRepository questions, GrammarElementRepository grammar,
                    CatalogReferences catalog, QuestionDetails details, CmsWrites writes, AuditRecorder audit, CmsGroupService groups,
-                   ListeningProperties listening, CmsExamBandService bands, PracticeSetRepository practiceSets) {
+                   ListeningProperties listening, CmsExamBandService bands, PracticeSetRepository practiceSets,
+                   ContentTreeDeleter deleter) {
+        this.deleter = deleter;
         this.practiceSets = practiceSets;
         this.bands = bands;
         this.listening = listening;
@@ -169,15 +174,11 @@ public class CmsBankService {
         }
     }
 
-    /** Còn câu hỏi, lượt làm bài... tham chiếu thì in_use; không xóa cascade. */
+    /** Xóa cả bộ cùng câu hỏi; 409 has_dependents nếu có lượt làm bài hoặc bài giao. */
     @Transactional
     public void delete(long id) {
         QuestionBank bank = find(id);
-        if (questions.existsByBankId(id)) {
-            throw CmsWrites.inUse();
-        }
-        audit.record("DELETE", "BANK", id, full(bank, 0), null);
-        writes.delete(banks, bank);
+        deleter.delete(ContentRoot.BANK, id, full(bank, questions.countByBankId(id)));
     }
 
     /** Idempotent. Xuất bản cần ít nhất 1 câu; hạ xuống DRAFT thì luôn được. */

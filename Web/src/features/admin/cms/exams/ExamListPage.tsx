@@ -1,41 +1,14 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
-import { btnOutline, btnPrimary, headCls, Loading, PageHead, RetryError, rowCls, Section } from '../../ui'
+import { ButtonLink, Button, Card, DataTable, FilterBar, PageHeader, Select, Status, staffIcon } from '../../../../components/staff'
+import { Loading, RetryError } from '../../ui'
 import { examApi, useCourseTree, useCourses, useExamWrite, usePlacementBanks, useTopicBanks, type Bank } from './api'
-import { bankPath, ErrorText, Field, STATUS_LABEL } from './ui'
+import { bankPath, ErrorText, Field } from './ui'
 
-type Filter = 'ALL' | 'PLACEMENT' | 'COURSE'
-const FILTERS: [Filter, string][] = [
-  ['ALL', 'Tất cả'],
-  ['PLACEMENT', 'Đầu vào'],
-  ['COURSE', 'Trong khóa'],
-]
+type Filter = '' | 'PLACEMENT' | 'COURSE'
 
-function BankRows({ banks, kind, topicNames }: { banks: Bank[]; kind: string; topicNames?: Map<number, string> }) {
-  if (!banks.length) return <p className="font-semibold text-ink-secondary">Chưa có đề nào.</p>
-  return (
-    <>
-      <div className={headCls}>
-        <span>Tên đề</span>
-        <span>Loại</span>
-        <span>Trạng thái</span>
-      </div>
-      <ul>
-        {banks.map((b) => (
-          <li key={b.id} className={rowCls}>
-            <Link to={bankPath(b.id)} className="min-h-11 break-words py-2.5 font-extrabold text-ink hover:text-brand-strong md:py-0">
-              {b.title}
-            </Link>
-            <span className="font-semibold text-ink-secondary">
-              {kind}
-              {b.topicId && topicNames?.get(b.topicId) ? ` · ${topicNames.get(b.topicId)}` : ''}
-            </span>
-            <span className="font-semibold text-ink-secondary">{STATUS_LABEL[b.status] ?? b.status}</span>
-          </li>
-        ))}
-      </ul>
-    </>
-  )
+interface Row {
+  bank: Bank
+  kind: string
 }
 
 function CreatePlacement() {
@@ -58,99 +31,94 @@ function CreatePlacement() {
     )
   }
   return (
-    <Section title="Tạo đề đầu vào">
-      <form onSubmit={submit} className="flex flex-col gap-3">
+    <form onSubmit={submit}>
+      <Card
+        title="Tạo đề đầu vào"
+        action={
+          <Button type="submit" variant="primary" disabled={!valid || create.isPending}>
+            Tạo đề
+          </Button>
+        }
+      >
         <div className="flex flex-col gap-3 md:flex-row">
           <Field label="Tên đề" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
           <Field label="Thời gian làm bài (phút)" type="number" min={1} step="any" value={minutes} onChange={(e) => setMinutes(e.target.value)} />
         </div>
         <ErrorText error={create.error} />
-        <button type="submit" disabled={!valid || create.isPending} className={`${btnPrimary} self-start`}>
-          Tạo đề
-        </button>
-      </form>
-    </Section>
-  )
-}
-
-function CourseExams() {
-  const courses = useCourses()
-  const [courseId, setCourseId] = useState('')
-  const tree = useCourseTree(courseId)
-  const topics = tree.data?.levels.flatMap((l) => l.topics.map((t) => t.topic)) ?? []
-  const exams = useTopicBanks(topics.map((t) => t.id))
-  return (
-    <Section title="Đề trong khóa">
-      {courses.isError ? (
-        <RetryError error={courses.error} onRetry={() => courses.refetch()} />
-      ) : (
-        <label className="flex flex-col gap-2">
-          <span className="text-sm font-extrabold text-ink">Khóa học</span>
-          <select
-            value={courseId}
-            onChange={(e) => setCourseId(e.target.value)}
-            className="min-h-[52px] rounded-md border-[1.5px] border-line-input bg-input px-4 font-bold text-ink"
-          >
-            <option value="">Chọn khóa học</option>
-            {courses.data?.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.title}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      {courseId &&
-        (tree.isPending || exams.pending ? (
-          <Loading />
-        ) : tree.isError || exams.error ? (
-          <RetryError error={tree.error ?? exams.error} onRetry={() => tree.refetch()} />
-        ) : (
-          <BankRows banks={exams.banks} kind="Trong khóa" topicNames={new Map(topics.map((t) => [t.id, t.title]))} />
-        ))}
-      <p className="text-sm font-semibold text-ink-secondary">Đề thi khóa là bộ ở chế độ EXAM của từng topic; tạo bộ mới ở màn Ngân hàng câu hỏi.</p>
-    </Section>
+      </Card>
+    </form>
   )
 }
 
 // FR-ADM-06 (Figma 482:16872): danh sách đề đầu vào và đề thi khóa.
 export function ExamListPage() {
-  const [filter, setFilter] = useState<Filter>('ALL')
+  const [filter, setFilter] = useState<Filter>('')
+  const [courseId, setCourseId] = useState('')
   const placement = usePlacementBanks()
+  const courses = useCourses()
+  const tree = useCourseTree(courseId)
+  const topics = tree.data?.levels.flatMap((l) => l.topics.map((t) => t.topic)) ?? []
+  const exams = useTopicBanks(topics.map((t) => t.id))
+  const topicNames = new Map(topics.map((t) => [t.id, t.title]))
+
+  const showPlacement = filter !== 'COURSE'
+  const showCourse = filter !== 'PLACEMENT' && !!courseId
+  const rows: Row[] = [
+    ...(showPlacement ? (placement.data ?? []).map((bank) => ({ bank, kind: 'Đầu vào' })) : []),
+    ...(showCourse ? exams.banks.map((bank) => ({ bank, kind: `Trong khóa${bank.topicId && topicNames.get(bank.topicId) ? ` · ${topicNames.get(bank.topicId)}` : ''}` })) : []),
+  ]
+  const error = (showPlacement && placement.isError ? placement : null) ?? (showCourse && (tree.error ?? exams.error) ? tree : null)
+  const pending = (showPlacement && placement.isPending) || (showCourse && (tree.isPending || exams.pending))
+
   return (
-    <>
-      <PageHead title="Quản lý đề thi" sub="Tạo và quản lý đề đầu vào, đề trong khóa." />
-      <div role="group" aria-label="Lọc loại đề" className="flex flex-wrap gap-2">
-        {FILTERS.map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={filter === key}
-            onClick={() => setFilter(key)}
-            className={`inline-flex min-h-12 items-center rounded-md border px-3.5 font-extrabold ${filter === key ? 'border-brand-strong bg-subtle text-ink' : 'border-line-input bg-input text-ink'}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      {filter !== 'COURSE' && (
-        <>
-          <Section title="Đề đầu vào">
-            {placement.isPending ? (
-              <Loading />
-            ) : placement.isError ? (
-              <RetryError error={placement.error} onRetry={() => placement.refetch()} />
-            ) : (
-              <BankRows banks={placement.data} kind="Đầu vào" />
-            )}
-            <Link to="/quan-tri/cms/de-thi/quy-doi" className={`${btnOutline} self-start`}>
-              Bảng quy đổi điểm và số lần làm lại
-            </Link>
-          </Section>
-          <CreatePlacement />
-        </>
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title="Quản lý đề thi"
+        subtitle={placement.data ? `${placement.data.length} đề đầu vào` : 'Đề đầu vào và đề trong khóa.'}
+        actions={
+          <ButtonLink to="/quan-tri/cms/de-thi/quy-doi" icon={staffIcon.settings}>
+            Quy đổi điểm
+          </ButtonLink>
+        }
+      />
+      <FilterBar>
+        <Select aria-label="Loại đề" className="w-44" value={filter} onChange={(e) => setFilter(e.target.value as Filter)}>
+          <option value="">Loại đề</option>
+          <option value="PLACEMENT">Đầu vào</option>
+          <option value="COURSE">Trong khóa</option>
+        </Select>
+        {filter !== 'PLACEMENT' && (
+          <Select aria-label="Khóa học" className="w-64" value={courseId} onChange={(e) => setCourseId(e.target.value)}>
+            <option value="">Khóa học</option>
+            {courses.data?.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.title}
+              </option>
+            ))}
+          </Select>
+        )}
+      </FilterBar>
+      {courses.isError && <RetryError error={courses.error} onRetry={() => courses.refetch()} />}
+      {pending ? (
+        <Loading />
+      ) : error ? (
+        <RetryError error={error.error} onRetry={() => error.refetch()} />
+      ) : (
+        <DataTable
+          caption="Đề thi"
+          rows={rows}
+          rowKey={(r) => r.bank.id}
+          rowHref={(r) => bankPath(r.bank.id)}
+          empty={<p className="py-3 font-semibold text-ink-secondary">{filter === 'COURSE' && !courseId ? 'Chọn khóa học để xem đề trong khóa.' : 'Chưa có đề nào.'}</p>}
+          columns={[
+            { key: 'title', header: 'Tên đề', render: (r) => r.bank.title },
+            { key: 'kind', header: 'Loại', render: (r) => r.kind },
+            { key: 'status', header: 'Trạng thái', width: 'w-36', render: (r) => <Status tone={r.bank.status === 'PUBLISHED' ? 'success' : 'neutral'}>{r.bank.status === 'PUBLISHED' ? 'Xuất bản' : 'Nháp'}</Status> },
+          ]}
+        />
       )}
-      {filter !== 'PLACEMENT' && <CourseExams />}
-    </>
+      <p className="text-xs text-ink-muted">Đề thi khóa là bộ ở chế độ Thi của từng topic; tạo bộ mới ở màn Ngân hàng câu hỏi.</p>
+      {showPlacement && <CreatePlacement />}
+    </div>
   )
 }

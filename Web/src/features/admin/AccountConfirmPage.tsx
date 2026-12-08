@@ -1,12 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { useLocation, useNavigate, useParams } from 'react-router'
+import { Button, Card, PageHeader } from '../../components/staff'
 import { ApiError } from '../../lib/api'
 import { useAccountLock, type Account } from './accountsApi'
-import { btnOutline, btnPrimary, FieldText, PageHead, reasonSchema, Section, WriteError } from './ui'
+import { TextField } from './staffFields'
+import { reasonSchema, WriteError } from './ui'
 
 const BACK = '/quan-tri/tai-khoan'
-const dangerBtn = 'inline-flex h-12 items-center justify-center rounded-sm bg-danger-fg px-4 text-[15px] font-extrabold text-white disabled:opacity-60'
 
 // Thông điệp riêng cho hai lỗi nghiệp vụ của D-184, còn lại dùng WriteError.
 function LockError({ error }: { error: unknown }) {
@@ -32,26 +33,30 @@ export function AccountConfirmPage({ mode }: { mode: 'lock' | 'unlock' }) {
   const who = account ? `${account.displayName || account.email} (${account.email})` : `Tài khoản #${id}`
   return (
     <form onSubmit={lock ? submit : (e) => { e.preventDefault(); void run() }} className="flex flex-col gap-4">
-      <PageHead
+      <PageHeader
+        breadcrumb={[{ label: 'Tài khoản', to: BACK }, { label: lock ? 'Khóa' : 'Mở khóa' }]}
         title={lock ? 'Khóa tài khoản' : 'Mở khóa tài khoản'}
-        sub={lock ? 'Người dùng bị khóa không đăng nhập được cho đến khi được mở khóa.' : 'Người dùng sẽ đăng nhập lại được sau khi mở khóa.'}
+        subtitle={lock ? 'Người dùng bị khóa không đăng nhập được cho đến khi được mở khóa.' : 'Người dùng sẽ đăng nhập lại được sau khi mở khóa.'}
+        actions={
+          <>
+            <Button onClick={() => navigate(BACK)}>Hủy</Button>
+            <Button type="submit" variant={lock ? 'danger' : 'primary'} disabled={write.isPending}>
+              {lock ? 'Khóa tài khoản' : 'Mở khóa'}
+            </Button>
+          </>
+        }
       />
-      <Section title="Thông tin xác nhận">
-        <p className="font-semibold text-ink-secondary">{who}</p>
-        {lock && <FieldText id="reason" label="Lý do · Bắt buộc" reg={form.register('reason')} error={form.formState.errors.reason} placeholder="Nhập lý do thao tác" />}
-      </Section>
-      <section className="rounded-lg border border-line-brand bg-reward-bg p-4">
-        <h2 className="text-lg font-black text-reward-fg">Sẽ ghi nhật ký</h2>
-        <p className="font-semibold text-ink-secondary">Nhật ký lưu người thực hiện{lock ? ' và lý do' : ''}.</p>
-      </section>
       {write.isError && <LockError error={write.error} />}
-      <div className="flex flex-col gap-3 md:flex-row">
-        <button type="submit" disabled={write.isPending} className={lock ? dangerBtn : btnPrimary}>
-          {lock ? 'Khóa tài khoản' : 'Mở khóa'}
-        </button>
-        <button type="button" onClick={() => navigate(BACK)} className={btnOutline}>
-          Hủy
-        </button>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card title="Thông tin xác nhận">
+          <div className="flex flex-col gap-3">
+            <p className="text-[13px] font-bold text-ink">{who}</p>
+            {lock && <TextField id="reason" label="Lý do · Bắt buộc" reg={form.register('reason')} error={form.formState.errors.reason} placeholder="Nhập lý do thao tác" />}
+          </div>
+        </Card>
+        <Card title="Sẽ ghi nhật ký">
+          <p className="text-[13px] text-ink-secondary">Nhật ký lưu người thực hiện{lock ? ' và lý do' : ''}.</p>
+        </Card>
       </div>
     </form>
   )

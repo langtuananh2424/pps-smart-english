@@ -1,14 +1,14 @@
 import { useState } from 'react'
-import { PageHead, Section } from '../admin/ui'
+import { ButtonLink, Card, PageHeader } from '../../components/staff'
 import { useAssignmentProgress, useClassAssignments, useClassDetail, useGrades } from './api'
 import { GradeForm } from './GradeForm'
 import { GradeHistory } from './GradeHistory'
-import { classPath, KICKER, score } from './format'
+import { base, classPath, score } from './format'
 import { useSubmission } from './submissionApi'
 import { AttemptReviewView } from './AttemptReviewView'
 import { useAttemptReview } from './reviewApi'
 import { SubmissionView } from './SubmissionView'
-import { Gate, NavLinkBtn, useNum } from './ui'
+import { Gate, useNum } from './ui'
 
 // #61, FR-ASG-03, D-141: chấm bài. Viết/Nói xem bài nộp; bộ câu xem từng câu chỉ đọc (D-174).
 export function GradePage() {
@@ -28,28 +28,31 @@ export function GradePage() {
   const max = row?.maxScore ?? null
   return (
     <>
-      <PageHead kicker={KICKER} title="Chấm bài và nhận xét" sub={row ? `Bài của ${row.displayName}. Điểm cuối là điểm của bản sửa mới nhất.` : 'Điểm cuối là điểm của bản sửa mới nhất.'} />
+      <PageHeader
+        title="Chấm bài và nhận xét"
+        subtitle={row ? `Bài của ${row.displayName}. Điểm cuối là điểm của bản sửa mới nhất.` : 'Điểm cuối là điểm của bản sửa mới nhất.'}
+        breadcrumb={[{ label: 'Lớp của tôi', to: base }, { label: 'Bài đã giao', to: classPath(classId, '/bai-giao') }, { label: 'Tiến độ nộp bài', to: classPath(classId, `/bai-giao/${id}`) }, { label: row?.displayName ?? 'Chấm bài' }]}
+        actions={<ButtonLink to={classPath(classId, `/bai-giao/${id}`)}>Về tiến độ nộp bài</ButtonLink>}
+      />
       <div className="grid gap-4 lg:grid-cols-[1fr_360px] lg:items-start">
         <div className="flex min-w-0 flex-col gap-4">
           {ai ? <Gate q={sub}>{(s) => <SubmissionView s={s} />}</Gate> : (
-            <Section title="Bài làm của học viên">
-              <p className="font-semibold text-ink">Điểm cuối: {score(row?.finalScore ?? null, max)}</p>
+            <Card title="Bài làm của học viên">
+              <p className="mb-3 text-[13px] font-bold text-ink">Điểm cuối: {score(row?.finalScore ?? null, max)}</p>
               <Gate q={review}>{(r) => <AttemptReviewView review={r} />}</Gate>
-            </Section>
+            </Card>
           )}
         </div>
         <div className="flex min-w-0 flex-col gap-4">
-          <section className="rounded-lg border border-line-brand bg-subtle p-5">
-            <h2 className="text-lg font-black text-ink">Điểm Cam chấm · {score(row?.aiScore ?? null, max)}</h2>
-            <p className="font-semibold text-ink-secondary">Điểm của Cam được lưu riêng. Điểm cuối: {score(row?.finalScore ?? null, max)}</p>
-          </section>
+          <Card title={`Điểm Cam chấm · ${score(row?.aiScore ?? null, max)}`}>
+            <p className="text-[13px] text-ink-secondary">Điểm của Cam được lưu riêng. Điểm cuối: {score(row?.finalScore ?? null, max)}</p>
+          </Card>
           {row?.forced ? (
-            <Section title="Chấm của giáo viên"><p role="status" className="font-semibold text-ink-secondary">Bài Nghe ép không có điểm để sửa</p></Section>
+            <Card title="Chấm của giáo viên"><p role="status" className="text-[13px] text-ink-secondary">Bài Nghe ép không có điểm để sửa</p></Card>
           ) : a && <GradeForm classId={classId} id={id} attemptId={attemptId} max={max} speaking={a.questionType === 'SPEAKING'} readOnly={cancelled || a.status === 'CANCELLED'} onCancelled={() => setCancelled(true)} />}
         </div>
       </div>
       <Gate q={grades}>{(g) => <GradeHistory grades={g} staff={detail.data?.staff ?? []} row={row} />}</Gate>
-      <div><NavLinkBtn to={classPath(classId, `/bai-giao/${id}`)}>Về tiến độ nộp bài</NavLinkBtn></div>
     </>
   )
 }

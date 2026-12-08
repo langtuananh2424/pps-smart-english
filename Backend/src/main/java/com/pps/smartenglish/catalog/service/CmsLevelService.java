@@ -7,7 +7,6 @@ import com.pps.smartenglish.catalog.dto.CmsDtos.LevelView;
 import com.pps.smartenglish.catalog.dto.CmsDtos.PatchLevel;
 import com.pps.smartenglish.catalog.repository.CourseLevelRepository;
 import com.pps.smartenglish.catalog.repository.CourseRepository;
-import com.pps.smartenglish.catalog.repository.TopicRepository;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.persistence.CmsWrites;
@@ -23,16 +22,16 @@ public class CmsLevelService {
 
     private final CourseLevelRepository levels;
     private final CourseRepository courses;
-    private final TopicRepository topics;
     private final CmsWrites writes;
     private final AuditRecorder audit;
+    private final ContentTreeDeleter deleter;
 
-    CmsLevelService(CourseLevelRepository levels, CourseRepository courses, TopicRepository topics, CmsWrites writes,
-                    AuditRecorder audit) {
+    CmsLevelService(CourseLevelRepository levels, CourseRepository courses, CmsWrites writes,
+                    AuditRecorder audit, ContentTreeDeleter deleter) {
+        this.deleter = deleter;
         this.audit = audit;
         this.levels = levels;
         this.courses = courses;
-        this.topics = topics;
         this.writes = writes;
     }
 
@@ -73,15 +72,10 @@ public class CmsLevelService {
         return after;
     }
 
-    /** Còn topic, gói bán, enrollment... tham chiếu thì in_use. */
+    /** Xóa cả nhánh; 409 has_dependents nếu có lượt làm bài, gói bán... trong nhánh. */
     @Transactional
     public void delete(long id) {
-        CourseLevel level = find(id);
-        if (topics.existsByLevelId(id)) {
-            throw CmsWrites.inUse();
-        }
-        audit.record("DELETE", "LEVEL", id, view(level), null);
-        writes.delete(levels, level);
+        deleter.delete(ContentRoot.LEVEL, id, view(find(id)));
     }
 
     /** Idempotent. Xuất bản level không tự xuất bản topic con; level DRAFT thì topic con có PUBLISHED cũng chưa hiện. */

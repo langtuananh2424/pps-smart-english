@@ -1,13 +1,14 @@
 import { useEffect } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { btnOutline, Loading, PageHead, RetryError, Section, WriteError } from '../ui'
+import { useLocation, useNavigate, useParams } from 'react-router'
+import { Button, ButtonLink, Card, PageHeader, staffIcon } from '../../../components/staff'
+import { Loading, RetryError, WriteError } from '../ui'
 import { GlossaryCard } from './GlossaryCard'
 import { LessonBanksCard } from './LessonBanksCard'
 import { LessonVideoCard } from './LessonVideoCard'
-import { cmsWrites, LESSON_TYPE_OPTIONS, useCmsWrite, useCourseTree, type CourseTree, type LessonView } from './api'
+import { cmsWrites, LESSON_TYPE_OPTIONS, lessonTypeLabel, useCmsWrite, useCourseTree, type CourseTree, type LessonView } from './api'
 import { NodeForm, type FieldDef } from './NodeForm'
-import { small } from './NodeRow'
-import { courseUrl, pillPrimary, StatusPill } from './ui'
+import { BankEditorModal, useBankModal } from './questions/BankEditorModal'
+import { COURSES, courseUrl, StatusPill } from './ui'
 
 const infoFields: FieldDef[] = [
   { name: 'title', label: 'Tiêu đề', required: true },
@@ -15,15 +16,18 @@ const infoFields: FieldDef[] = [
   { name: 'durationSec', label: 'Thời lượng (giây)', kind: 'number', half: true },
 ]
 
-// Tìm bài giảng trong cây kèm topicId và đường dẫn "Khóa / Cấp độ / Chủ đề" cho dòng phụ đề.
+// Tìm bài giảng trong cây kèm topicId và tên chủ đề cho breadcrumb.
 function locate(tree: CourseTree, lessonId: string) {
   for (const lv of tree.levels)
     for (const t of lv.topics) {
       const lesson = t.lessons.find((l) => String(l.id) === lessonId)
-      if (lesson) return { lesson, topicId: t.topic.id, path: [tree.course.title, lv.level.title, t.topic.title].join(' / ') }
+      if (lesson) return { lesson, topicId: t.topic.id, topicTitle: t.topic.title }
     }
   return null
 }
+
+// 120 giây -> "2 phút"; dưới một phút ghi giây.
+const fmtDuration = (sec: number) => (sec >= 60 ? `${Math.round(sec / 60)} phút` : `${sec} giây`)
 
 const notFound = <p role="alert" className="font-bold text-ink-secondary">Không tìm thấy bài giảng.</p>
 
@@ -56,44 +60,48 @@ export function LessonEditorPanel({
     )
   }
 
-  const publishBtn = (
-    <button type="button" className={`${pillPrimary} !h-10 px-4 text-sm`} disabled={publish.isPending} onClick={toggle}>
-      {published ? 'Hủy xuất bản bài giảng' : 'Xuất bản bài giảng'}
-    </button>
+  const count = lesson.banks?.length ?? 0
+  const subtitle = [lessonTypeLabel(lesson.type), lesson.durationSec != null ? fmtDuration(lesson.durationSec) : null, `${count} bài tập`].filter(Boolean).join(' · ')
+  // Trong popup, breadcrumb chỉ là chữ để không rời màn đang mở.
+  const crumbs = onClose
+    ? [{ label: 'Khóa học' }, { label: tree.course.title }, { label: found.topicTitle }]
+    : [{ label: 'Khóa học', to: COURSES }, { label: tree.course.title, to: courseUrl(courseId) }, { label: found.topicTitle }]
+
+  const header = (
+    <PageHeader
+      breadcrumb={crumbs}
+      title={lesson.title}
+      status={<StatusPill status={lesson.status} />}
+      subtitle={subtitle}
+      actions={
+        <>
+          <Button
+            variant="primary"
+            icon={published ? staffIcon.unpublish : undefined}
+            aria-label={published ? 'Hủy xuất bản bài giảng' : 'Xuất bản bài giảng'}
+            disabled={publish.isPending}
+            onClick={toggle}
+          >
+            {published ? 'Hủy xuất bản' : 'Xuất bản'}
+          </Button>
+          {onClose && (
+            <Button aria-label="Đóng popup chỉnh sửa bài giảng" onClick={onClose}>
+              Đóng
+            </Button>
+          )}
+        </>
+      }
+    />
   )
 
   return (
     <div className="flex flex-col gap-4">
-      {onClose ? (
-        <header className="sticky top-0 z-10 -mx-4 -mt-4 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3 md:-mx-6 md:-mt-6 md:px-6 md:py-4">
-          <div className="flex min-w-0 flex-col gap-1">
-            <p className="text-sm font-semibold text-brand-strong">{found.path}</p>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-xl font-black text-ink lg:text-2xl">Chỉnh sửa bài giảng</h2>
-              <StatusPill status={lesson.status} />
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {publishBtn}
-            <button type="button" onClick={onClose} className={`${btnOutline} !h-10 shrink-0 px-3.5 text-sm`} aria-label="Đóng popup chỉnh sửa bài giảng">
-              Đóng ✕
-            </button>
-          </div>
-        </header>
-      ) : (
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <PageHead title="Chỉnh sửa bài giảng" sub={found.path} />
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusPill status={lesson.status} />
-            {publishBtn}
-          </div>
-        </div>
-      )}
+      {onClose ? <div className="sticky top-0 z-10 -mx-4 -mt-4 border-b border-line bg-surface px-4 py-3 md:-mx-6 md:-mt-6 md:px-6">{header}</div> : header}
 
       {publish.isError && <WriteError error={publish.error} onRetry={() => publish.reset()} />}
 
-      <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
-        <Section title="Nội dung bài giảng">
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <Card title="Nội dung">
           <NodeForm
             key={`i${lesson.id}`}
             fields={infoFields}
@@ -101,7 +109,7 @@ export function LessonEditorPanel({
             submitLabel="Lưu bài giảng"
             onSubmit={(b) => patch.mutateAsync(b)}
           />
-        </Section>
+        </Card>
         <LessonVideoCard lesson={lesson} />
         <div className="lg:col-span-2">
           <LessonBanksCard lesson={lesson} topicId={found.topicId} />
@@ -110,12 +118,6 @@ export function LessonEditorPanel({
           <GlossaryCard lessonId={lesson.id} />
         </div>
       </div>
-
-      {!onClose && (
-        <Link to={courseUrl(courseId)} className={`${small} self-start`}>
-          Về nội dung khóa
-        </Link>
-      )}
     </div>
   )
 }
@@ -150,7 +152,7 @@ export function LessonEditModal({
         role="dialog"
         aria-modal="true"
         aria-label="Chỉnh sửa bài giảng"
-        className="max-h-[92dvh] w-full max-w-[96vw] overflow-y-auto rounded-xl border border-line bg-surface p-4 shadow-2xl md:p-6 xl:max-w-7xl"
+        className="max-h-[92dvh] w-full max-w-[96vw] overflow-y-auto rounded-[12px] border border-line bg-surface p-4 shadow-2xl md:p-6 xl:max-w-7xl"
       >
         <LessonEditorPanel tree={tree} courseId={courseId} lessonId={lessonId} onClose={onClose} />
       </div>
@@ -161,10 +163,16 @@ export function LessonEditModal({
 // FR-ADM-01: chỉnh sửa bài giảng (Figma 369:8154). Các thẻ gửi PATCH một phần; thẻ video có tải lên và phụ đề (D-171, D-172), thẻ glossary là D-173.
 export function LessonEditPage() {
   const { courseId = '', lessonId = '' } = useParams()
+  const bank = useBankModal()
   const q = useCourseTree(courseId)
   if (q.isPending) return <Loading />
   if (q.isError) return <RetryError error={q.error} onRetry={() => q.refetch()} />
-  return <LessonEditorPanel tree={q.data} courseId={courseId} lessonId={lessonId} />
+  return (
+    <>
+      <LessonEditorPanel tree={q.data} courseId={courseId} lessonId={lessonId} />
+      {bank.openId && <BankEditorModal bankId={bank.openId} onClose={bank.close} />}
+    </>
+  )
 }
 
 // Kết quả sau khi xuất bản (Figma 370:7578).
@@ -181,20 +189,27 @@ export function PublishedLessonPage() {
     return (
       <div className="flex flex-col gap-3">
         <p role="alert" className="font-bold text-ink-secondary">{found.lesson.title} chưa được xuất bản.</p>
-        <Link to={`${courseUrl(courseId)}/bai-giang/${lessonId}`} className={`${small} self-start`}>
+        <ButtonLink to={`${courseUrl(courseId)}/bai-giang/${lessonId}`} className="self-start">
           Về màn chỉnh sửa
-        </Link>
+        </ButtonLink>
       </div>
     )
   return (
     <div className="flex flex-col gap-4">
-      <PageHead title="Đã xuất bản bài giảng" />
-      <section role="status" className="flex flex-col gap-3 rounded-[18px] border border-line-brand bg-success-bg p-5">
-        <p className="break-words text-lg font-extrabold text-success-fg">{found.lesson.title}</p>
-        <Link to={courseUrl(courseId)} className={`${pillPrimary} self-start`}>
-          Về nội dung khóa
-        </Link>
-      </section>
+      <PageHeader
+        breadcrumb={[{ label: 'Khóa học', to: COURSES }, { label: q.data.course.title, to: courseUrl(courseId) }, { label: found.topicTitle }]}
+        title="Đã xuất bản bài giảng"
+        actions={
+          <ButtonLink to={courseUrl(courseId)} variant="primary">
+            Về nội dung khóa
+          </ButtonLink>
+        }
+      />
+      <Card>
+        <p role="status" className="break-words text-[14px] font-bold text-ink">
+          {found.lesson.title}
+        </p>
+      </Card>
     </div>
   )
 }

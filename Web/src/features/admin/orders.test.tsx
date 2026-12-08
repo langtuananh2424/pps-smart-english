@@ -45,7 +45,7 @@ describe('quyền order.view', () => {
   test('menu có Đơn hàng khi có quyền', async () => {
     mockApi({ ...base(['order.view']), [LIST]: empty })
     renderAt('/quan-tri/don-hang')
-    expect(await screen.findByRole('heading', { name: 'Danh sách đơn hàng' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Đơn hàng' })).toBeInTheDocument()
     const menu = screen.getByRole('navigation', { name: 'Điều hướng quản trị' })
     expect(within(menu).getByRole('link', { name: 'Vận hành' })).toHaveAttribute('href', '/quan-tri/don-hang') // nhóm trỏ vào mục đầu
   })
@@ -68,13 +68,13 @@ describe('danh sách đơn', () => {
     renderAt('/quan-tri/don-hang')
     const link = await screen.findByRole('link', { name: 'ORD-2' })
     expect(link).toHaveAttribute('href', '/quan-tri/don-hang/2')
-    const row = link.closest('li')!
+    const row = link.closest('tr')!
     expect(row).toHaveTextContent('Đã thanh toán')
     expect(row).toHaveTextContent('khach2@example.com')
     expect(row).toHaveTextContent('Nguyễn Văn A')
     expect(screen.getByText('Khoảng ngày tạo đơn tính cả ngày bắt đầu và ngày kết thúc.')).toBeInTheDocument()
     await userEvent.setup().click(screen.getByRole('button', { name: 'Tải thêm' }))
-    const second = (await screen.findByRole('link', { name: 'ORD-1' })).closest('li')!
+    const second = (await screen.findByRole('link', { name: 'ORD-1' })).closest('tr')!
     expect(second).toHaveTextContent('Chờ thanh toán')
     expect(second).toHaveTextContent('—')
     expect(screen.queryByRole('button', { name: 'Tải thêm' })).not.toBeInTheDocument()
@@ -192,11 +192,10 @@ describe('chi tiết đơn', () => {
       [D]: () => json(200, detail({ transactions: [tx('TX-1', 'APPLIED'), tx('TX-2', 'MISMATCH'), tx('TX-3', 'ORDER_ALREADY_PAID'), tx('TX-4', 'ORDER_NOT_FOUND'), tx('TX-5', 'ORDER_CANCELLED')] })),
     })
     renderAt('/quan-tri/don-hang/7')
-    expect(await screen.findByText('ORD-7')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Chi tiết đơn hàng' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Danh sách đơn hàng' })).toHaveAttribute('href', '/quan-tri/don-hang')
-    expect(screen.getByText('Gói khóa học (LEVEL)')).toBeInTheDocument()
-    expect(screen.getByText('Gói lượt AI (AI_ADDON)')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'ORD-7' })).toBeInTheDocument()
+    expect(within(screen.getByRole('navigation', { name: 'Đường dẫn' })).getByRole('link', { name: 'Đơn hàng' })).toHaveAttribute('href', '/quan-tri/don-hang')
+    expect(screen.getByText('Gói khóa học')).toBeInTheDocument()
+    expect(screen.getByText('Gói lượt chấm')).toBeInTheDocument()
     expect(screen.getByText('IELTS Foundation')).toBeInTheDocument()
     expect(screen.getByText('—')).toBeInTheDocument() // khóa học kèm theo của gói AI
     for (const t of ['Đã ghi nhận', 'Sai số tiền', 'Đơn đã thanh toán trước đó', 'Không tìm thấy đơn', 'Đơn đã hủy']) expect(screen.getByText(t)).toBeInTheDocument()
@@ -230,7 +229,7 @@ describe('chi tiết đơn', () => {
     expect(await screen.findByText('Không thể tải đơn hàng.')).toBeInTheDocument()
     fail = false
     await userEvent.setup().click(screen.getByRole('button', { name: 'Thử lại' }))
-    expect(await screen.findByText('ORD-7')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'ORD-7' })).toBeInTheDocument()
   })
 
   test('API trả 403 báo không có quyền', async () => {

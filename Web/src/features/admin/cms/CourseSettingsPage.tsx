@@ -1,27 +1,41 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { z } from 'zod'
 import { applyApiError } from '../../../auth/formErrors'
 import { ApiError } from '../../../lib/api'
-import { FieldText, Loading, PageHead, RetryError, Section } from '../ui'
+import { Button, ButtonLink, buttonClass, Card, PageHeader } from '../../../components/staff'
+import { FieldText, Loading, RetryError } from '../ui'
 import { cmsWrites, useCmsWrite, useCourseTree, type CourseView } from './api'
 import { uploadImage } from './questions/upload'
-import { courseUrl, pillOutline, pillPrimary, writeMessage } from './ui'
+import { COURSES, courseUrl, StatusPill, writeMessage } from './ui'
 
 const int = (min: number, max: number, label: string) =>
   z.string().regex(/^\d+$/, `${label} phải là số nguyên`).refine((v) => Number(v) >= min && Number(v) <= max, `${label} từ ${min} đến ${max}`)
-const schema = z.object({
+// Band: trống hoặc số 0–9 bước 0.5 (khớp backend); hai đầu cùng có hoặc cùng trống, đầu vào < đầu ra.
+const bandOk = (v: string) => v === '' || (/^\d(\.\d)?$/.test(v) && Number(v) % 0.5 === 0)
+const band = (label: string) => z.string().trim().refine(bandOk, `${label} từ 0 đến 9, bước 0.5`)
+const base = z.object({
   deliveryMode: z.enum(['SELF_PACED', 'CLASS_BASED']),
   sequential: z.boolean(),
   ielts: z.boolean(),
   lessonCompletePercent: int(1, 100, 'Tỷ lệ xem bài giảng'),
   examUnlockPercent: int(0, 100, 'Ngưỡng mở kiểm tra cuối khóa'),
   examRetakes: int(0, 1000, 'Số lần thi lại'),
+  bandFrom: band('Band đầu vào'),
+  bandTo: band('Band đầu ra'),
+})
+// Zod bỏ qua bước này khi một ô đã sai định dạng, nên ở đây hai giá trị luôn hợp lệ.
+const schema = base.superRefine((v, ctx) => {
+  if ((v.bandFrom === '') !== (v.bandTo === '')) {
+    ctx.addIssue({ code: 'custom', path: [v.bandFrom === '' ? 'bandFrom' : 'bandTo'], message: 'Nhập đủ cả band đầu vào và đầu ra' })
+  } else if (v.bandFrom !== '' && Number(v.bandFrom) >= Number(v.bandTo)) {
+    ctx.addIssue({ code: 'custom', path: ['bandTo'], message: 'Band đầu ra phải lớn hơn band đầu vào' })
+  }
 })
 type Values = z.infer<typeof schema>
-const FIELDS = Object.keys(schema.shape)
+const FIELDS = Object.keys(base.shape)
 
 const MODES = [
   { value: 'SELF_PACED', label: 'Tự học' },
@@ -41,6 +55,8 @@ function SettingsForm({ course }: { course: CourseView }) {
       lessonCompletePercent: String(course.lessonCompletePercent),
       examUnlockPercent: String(course.examUnlockPercent),
       examRetakes: String(course.examRetakes),
+      bandFrom: course.bandFrom == null ? '' : String(course.bandFrom),
+      bandTo: course.bandTo == null ? '' : String(course.bandTo),
     },
   })
   const { errors } = form.formState
@@ -55,6 +71,11 @@ function SettingsForm({ course }: { course: CourseView }) {
       if (d.sequential) body.sequential = v.sequential
       if (d.ielts) body.ielts = v.ielts
       for (const k of ['lessonCompletePercent', 'examUnlockPercent', 'examRetakes'] as const) if (d[k]) body[k] = Number(v[k])
+      // Backend cần đủ cặp band; xóa trắng cả hai thì gửi clearBand.
+      if (d.bandFrom || d.bandTo) {
+        if (v.bandFrom === '') body.clearBand = true
+        else Object.assign(body, { bandFrom: Number(v.bandFrom), bandTo: Number(v.bandTo) })
+      }
       await write.mutateAsync(body)
       form.reset(v) // giá trị vừa lưu thành mốc mới, để lần lưu sau so đúng với máy chủ
       setSaved(true)
@@ -63,47 +84,58 @@ function SettingsForm({ course }: { course: CourseView }) {
       setMsg(own ? applyApiError(e, form.setError, FIELDS) : writeMessage(e))
     }
   })
+  const row = 'flex min-h-10 items-center justify-between gap-4 text-[13px] font-bold text-ink'
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-      <Section title="Loại khóa">
-        <Controller
-          control={form.control}
-          name="deliveryMode"
-          render={({ field }) => (
-            <div role="radiogroup" aria-label="Loại khóa" className="flex flex-col gap-2 sm:flex-row">
-              {MODES.map((m) => (
-                <button
-                  key={m.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={field.value === m.value}
-                  onClick={() => field.onChange(m.value)}
-                  className={`min-h-12 flex-1 rounded-md border px-3 text-left font-extrabold text-ink ${field.value === m.value ? 'border-brand-strong bg-subtle' : 'border-line-input bg-input'}`}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-          )}
-        />
-      </Section>
-      <label className="flex min-h-12 items-center justify-between gap-4 rounded-md bg-input p-3 font-extrabold text-ink">
-        Học tuần tự
-        <input type="checkbox" role="switch" {...form.register('sequential')} className="size-6 accent-[#c2410c]" />
-      </label>
-      <label className="flex min-h-12 items-center justify-between gap-4 rounded-md bg-input p-3 font-extrabold text-ink">
-        Khóa IELTS
-        <input type="checkbox" role="switch" {...form.register('ielts')} className="size-6 accent-[#c2410c]" />
-      </label>
-      <Section title="Điều kiện và lịch">
-        <div className="grid gap-3 md:grid-cols-2">
-          <FieldText id="lessonCompletePercent" label="Tỷ lệ xem bài giảng để mở Unit" reg={form.register('lessonCompletePercent')} error={errors.lessonCompletePercent} placeholder="Nhập tỷ lệ %" hint="Từ 1 đến 100" />
-          <FieldText id="examUnlockPercent" label="Ngưỡng mở kiểm tra cuối khóa" reg={form.register('examUnlockPercent')} error={errors.examUnlockPercent} placeholder="80% mặc định" hint="Từ 0 đến 100" />
-        </div>
-      </Section>
-      <Section title="Bài kiểm tra trong khóa">
-        <FieldText id="examRetakes" label="Kiểm tra cuối khóa · Số lần thi lại" reg={form.register('examRetakes')} error={errors.examRetakes} placeholder="0 lần thi lại mặc định" hint="Không tính lần thi đầu" />
-      </Section>
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <Card title="Loại khóa">
+          <div className="flex flex-col gap-3">
+            <Controller
+              control={form.control}
+              name="deliveryMode"
+              render={({ field }) => (
+                <div role="radiogroup" aria-label="Loại khóa" className="flex flex-col gap-2 sm:flex-row">
+                  {MODES.map((m) => (
+                    <button
+                      key={m.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={field.value === m.value}
+                      onClick={() => field.onChange(m.value)}
+                      className={`min-h-11 flex-1 rounded-[8px] border px-3 text-left text-[13px] font-bold text-ink focus-visible:outline-2 focus-visible:outline-brand md:min-h-9 ${field.value === m.value ? 'border-brand-strong bg-subtle' : 'border-line-input bg-surface'}`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            />
+            <label className={row}>
+              Học tuần tự
+              <input type="checkbox" role="switch" {...form.register('sequential')} className="size-5 accent-[#c2410c]" />
+            </label>
+            <label className={row}>
+              Khóa IELTS
+              <input type="checkbox" role="switch" {...form.register('ielts')} className="size-5 accent-[#c2410c]" />
+            </label>
+          </div>
+        </Card>
+        <Card title="Dải band">
+          <div className="grid gap-3 md:grid-cols-2">
+            <FieldText id="bandFrom" label="Band đầu vào" reg={form.register('bandFrom')} error={errors.bandFrom} placeholder="Ví dụ 5.0" hint="Từ 0 đến 9, bước 0.5" />
+            <FieldText id="bandTo" label="Band đầu ra" reg={form.register('bandTo')} error={errors.bandTo} placeholder="Ví dụ 6.5" hint="Để trống cả hai nếu không có" />
+          </div>
+        </Card>
+        <Card title="Điều kiện và lịch">
+          <div className="grid gap-3 md:grid-cols-2">
+            <FieldText id="lessonCompletePercent" label="Tỷ lệ xem bài giảng để mở Unit" reg={form.register('lessonCompletePercent')} error={errors.lessonCompletePercent} placeholder="Nhập tỷ lệ %" hint="Từ 1 đến 100" />
+            <FieldText id="examUnlockPercent" label="Ngưỡng mở kiểm tra cuối khóa" reg={form.register('examUnlockPercent')} error={errors.examUnlockPercent} placeholder="80% mặc định" hint="Từ 0 đến 100" />
+          </div>
+        </Card>
+        <Card title="Bài kiểm tra trong khóa">
+          <FieldText id="examRetakes" label="Kiểm tra cuối khóa · Số lần thi lại" reg={form.register('examRetakes')} error={errors.examRetakes} placeholder="0 lần thi lại mặc định" hint="Không tính lần thi đầu" />
+        </Card>
+      </div>
       {msg && (
         <p role="alert" className="font-bold text-danger-fg">
           {msg}
@@ -114,13 +146,11 @@ function SettingsForm({ course }: { course: CourseView }) {
           Đã lưu cấu hình.
         </p>
       )}
-      <div className="flex flex-wrap gap-3">
-        <button type="submit" disabled={form.formState.isSubmitting || !form.formState.isDirty} className={pillPrimary}>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="primary" disabled={form.formState.isSubmitting || !form.formState.isDirty}>
           Lưu cấu hình
-        </button>
-        <Link to={courseUrl(course.id)} className={pillOutline}>
-          Hủy
-        </Link>
+        </Button>
+        <ButtonLink to={courseUrl(course.id)}>Hủy</ButtonLink>
       </div>
     </form>
   )
@@ -152,27 +182,27 @@ function ThumbnailSection({ course }: { course: CourseView }) {
     }
   }
   return (
-    <Section title="Ảnh bìa khóa học">
+    <Card title="Ảnh bìa khóa học">
       <div className="flex flex-wrap items-center gap-4">
         {course.thumbnailUrl ? (
-          <img src={course.thumbnailUrl} alt={course.title} className="h-24 w-40 rounded-md border border-line object-cover" />
+          <img src={course.thumbnailUrl} alt={course.title} className="h-24 w-40 rounded-[8px] border border-line object-cover" />
         ) : (
-          <div className="grid h-24 w-40 place-items-center rounded-md border border-dashed border-line bg-input text-xs font-bold text-ink-muted">Chưa có ảnh bìa</div>
+          <div className="grid h-24 w-40 place-items-center rounded-[8px] border border-dashed border-line bg-muted text-xs font-bold text-ink-muted">Chưa có ảnh bìa</div>
         )}
-        <div className="flex flex-col gap-2">
-          <label className={`${pillOutline} cursor-pointer ${busy ? 'pointer-events-none opacity-60' : ''}`}>
+        <div className="flex flex-col items-start gap-2">
+          <label className={`${buttonClass('secondary')} cursor-pointer ${busy ? 'pointer-events-none opacity-60' : ''}`}>
             {busy ? 'Đang tải...' : course.thumbnailUrl ? 'Đổi ảnh bìa' : 'Tải ảnh bìa'}
             <input type="file" accept="image/jpeg,image/png,image/gif" className="sr-only" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = '' }} />
           </label>
           {course.thumbnailUrl && (
-            <button type="button" disabled={write.isPending} onClick={() => void clear()} className="text-left text-sm font-extrabold text-danger-fg hover:underline">
+            <Button variant="danger" disabled={write.isPending} onClick={() => void clear()}>
               Xóa ảnh bìa
-            </button>
+            </Button>
           )}
         </div>
       </div>
-      {err && <p role="alert" className="font-bold text-danger-fg">{err}</p>}
-    </Section>
+      {err && <p role="alert" className="mt-2 font-bold text-danger-fg">{err}</p>}
+    </Card>
   )
 }
 
@@ -182,11 +212,17 @@ export function CourseSettingsPage() {
   const q = useCourseTree(courseId)
   if (q.isPending) return <Loading />
   if (q.isError) return <RetryError error={q.error} onRetry={() => q.refetch()} />
+  const { course } = q.data
   return (
     <div className="flex flex-col gap-4">
-      <PageHead title="Cấu hình học và kiểm tra" sub={q.data.course.title} />
-      <ThumbnailSection course={q.data.course} />
-      <SettingsForm course={q.data.course} />
+      <PageHeader
+        breadcrumb={[{ label: 'Khóa học', to: COURSES }, { label: course.title, to: courseUrl(course.id) }, { label: 'Cấu hình' }]}
+        title="Cấu hình học và kiểm tra"
+        status={<StatusPill status={course.status} />}
+        subtitle={course.title}
+      />
+      <ThumbnailSection course={course} />
+      <SettingsForm course={course} />
     </div>
   )
 }

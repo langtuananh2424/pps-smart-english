@@ -1,6 +1,8 @@
 import { useState } from 'react'
-import { btnPrimary, Section, WriteError } from '../../ui'
+import { WriteError } from '../../ui'
+import { btnPrimary, Block } from '../staffForm'
 import { send, useCmsWrite } from './api'
+import { useDirtyReport } from './dirty'
 import { Err, Labeled, smBtn, smInput } from './fields'
 import { toLayoutBody } from './layout/layoutModel'
 import { LayoutSection } from './layout/LayoutSection'
@@ -44,6 +46,8 @@ export function GroupForm({ bankId, group, nextSortOrder, groups = [], ielts = f
   const [videoErr, setVideoErr] = useState('')
   // D-154: null = không có bố cục; gửi null khi sửa nghĩa là gỡ.
   const [layout, setLayout] = useState<Obj | null>(group?.layout ?? null)
+
+  const markClean = useDirtyReport('g', { partId, playLimit, title, instruction, passage, transcript, audioId, videoId, youtube, duration, layout })
 
   const save = useCmsWrite(() => {
     // Sửa: chuỗi rỗng = xóa trường; audioAssetId null = gỡ audio. Tạo: bỏ trường rỗng.
@@ -91,10 +95,13 @@ export function GroupForm({ bankId, group, nextSortOrder, groups = [], ielts = f
       onSubmit={async (e) => {
         e.preventDefault()
         const g = await save.mutateAsync().catch(() => null)
-        if (g) onSaved(g.id)
+        if (g) {
+          markClean()
+          onSaved(g.id)
+        }
       }}
     >
-      <Section title={group ? 'Sửa nhóm câu' : 'Nhóm câu mới'}>
+      <Block title={group ? 'Sửa nhóm câu' : 'Nhóm câu mới'}>
         <Labeled label="Tiêu đề (ví dụ Part 1)" htmlFor="g-title">
           <input id="g-title" maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} className={smInput} />
           <Err list={errAt(errors, 'title')} />
@@ -183,9 +190,9 @@ export function GroupForm({ bankId, group, nextSortOrder, groups = [], ielts = f
         <Err list={errAt(errors, 'transcriptHtml')} />
         </>)}
         <LayoutSection value={layout} onChange={setLayout} errors={errors} />
-      </Section>
-      {save.isError && <WriteError error={save.error} />}
-      {remove.isError && <WriteError error={remove.error} />}
+      </Block>
+      {save.isError && <WriteError error={save.error} hideDetails />}
+      {remove.isError && <WriteError error={remove.error} hideDetails />}
       {save.isSuccess && !save.isPending && <p role="status" className="font-bold text-success-fg">Đã lưu.</p>}
       <div className="flex flex-wrap gap-2">
         <button type="submit" className={btnPrimary} disabled={save.isPending || uploading || videoPct !== null}>

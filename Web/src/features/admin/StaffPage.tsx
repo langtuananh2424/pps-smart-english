@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { DataTable, FilterBar, PageHeader, SearchInput, Select } from '../../components/staff'
 import { useRoles, useStaff } from './api'
+import { LoadMoreButton } from './staffFields'
 import { useDebounced } from './useDebounced'
-import { headCls, inputCls, labelCls, Loading, LoadMore, PageHead, RetryError, rowCls, Section } from './ui'
+import { Loading, RetryError } from './ui'
 
-// FR-ADM-04: danh sách nhân sự (Figma 482:16497, chỉ tab Nhân sự); lọc tên/email + vai trò, tải thêm theo cursor.
+// FR-ADM-04: danh sách nhân sự; lọc tên/email + vai trò, tải thêm theo cursor.
 export function StaffPage() {
   const [q, setQ] = useState('')
   const [role, setRole] = useState('')
@@ -12,63 +14,56 @@ export function StaffPage() {
   const list = useStaff({ q: useDebounced(q.trim()), role })
   const rows = list.data?.pages.flatMap((p) => p.data) ?? []
   return (
-    <>
-      <PageHead title="Quản lý nhân sự" sub="Tìm nhân sự và chỉnh quyền riêng của từng người." />
-      <Section title="Bộ lọc">
-        <div className="grid gap-3 md:grid-cols-2">
-          <div className="flex flex-col gap-2">
-            <label htmlFor="q" className={labelCls}>
-              Tên hoặc email
-            </label>
-            <input id="q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nhập để tìm" className={inputCls} />
-          </div>
-          <div className="flex flex-col gap-2">
-            <label htmlFor="role" className={labelCls}>
-              Vai trò
-            </label>
-            <select id="role" value={role} onChange={(e) => setRole(e.target.value)} className={inputCls}>
-              <option value="">Tất cả vai trò</option>
-              {roles.data?.map((r) => (
-                <option key={r.id} value={r.code}>
-                  {r.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </Section>
-      <Section title="Nhân sự">
-        {list.isPending ? (
-          <Loading />
-        ) : list.isError ? (
-          <RetryError error={list.error} onRetry={() => list.refetch()} />
-        ) : rows.length === 0 ? (
-          <p className="font-semibold text-ink-secondary">Không có nhân sự phù hợp.</p>
-        ) : (
-          <>
-            <div className={headCls}>
-              <span>Nhân sự</span>
-              <span>Vai trò</span>
-              <span>Phân quyền</span>
-            </div>
-            <ul>
-              {rows.map((u) => (
-                <li key={u.id} className={rowCls}>
-                  <span className="min-w-0 break-words font-extrabold text-ink">
-                    {u.displayName}
-                    <span className="block text-sm font-semibold text-ink-secondary">{u.email}</span>
-                  </span>
-                  <span className="font-semibold text-ink-secondary">{u.roles.join(', ')}</span>
-                  <Link to={`/quan-tri/nhan-su/${u.id}`} aria-label={`Phân quyền ${u.displayName}`} className="min-h-11 py-2.5 font-extrabold text-brand-strong underline md:py-0">
-                    Phân quyền
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </Section>
-      {list.hasNextPage && <LoadMore onClick={() => list.fetchNextPage()} busy={list.isFetchingNextPage} />}
-    </>
+    <div className="flex flex-col gap-4">
+      <PageHeader title="Quản lý nhân sự" subtitle="Tìm nhân sự và chỉnh quyền riêng của từng người." />
+      <FilterBar>
+        <SearchInput aria-label="Tên hoặc email" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tên hoặc email" className="w-full md:w-[260px]" />
+        <Select aria-label="Vai trò" value={role} onChange={(e) => setRole(e.target.value)} className="w-full md:w-48">
+          <option value="">Vai trò</option>
+          {roles.data?.map((r) => (
+            <option key={r.id} value={r.code}>
+              {r.name}
+            </option>
+          ))}
+        </Select>
+      </FilterBar>
+      {list.isPending ? (
+        <Loading />
+      ) : list.isError ? (
+        <RetryError error={list.error} onRetry={() => list.refetch()} />
+      ) : (
+        <DataTable
+          caption="Danh sách nhân sự"
+          rows={rows}
+          rowKey={(u) => u.id}
+          twoLine
+          empty={<p className="font-semibold text-ink-secondary">Không có nhân sự phù hợp.</p>}
+          columns={[
+            {
+              key: 'name',
+              header: 'Nhân sự',
+              render: (u) => (
+                <span className="min-w-0 break-words">
+                  {u.displayName}
+                  <span className="block text-xs font-normal text-ink-secondary">{u.email}</span>
+                </span>
+              ),
+            },
+            { key: 'roles', header: 'Vai trò', render: (u) => u.roles.join(', ') },
+            {
+              key: 'access',
+              header: 'Phân quyền',
+              width: 'w-32',
+              render: (u) => (
+                <Link to={`/quan-tri/nhan-su/${u.id}`} aria-label={`Phân quyền ${u.displayName}`} className="font-bold text-brand-strong hover:underline">
+                  Phân quyền
+                </Link>
+              ),
+            },
+          ]}
+        />
+      )}
+      {list.hasNextPage && <LoadMoreButton onClick={() => list.fetchNextPage()} busy={list.isFetchingNextPage} />}
+    </div>
   )
 }

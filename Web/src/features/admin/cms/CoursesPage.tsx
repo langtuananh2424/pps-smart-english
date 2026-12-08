@@ -1,39 +1,55 @@
-import { Link } from 'react-router'
-import { LoadMore, Loading, PageHead, RetryError } from '../ui'
-import { small } from './NodeRow'
-import { useCourses } from './api'
-import { courseUrl, CMS, pillPrimary, StatusPill } from './ui'
+import { Button, ButtonLink, DataTable, PageHeader, staffIcon } from '../../../components/staff'
+import { useState } from 'react'
+import { Loading, RetryError, WriteError } from '../ui'
+import { cmsWrites, useCmsWrite, useCourses, type CourseView } from './api'
+import { DeleteConfirm } from './DeleteConfirm'
+import { CMS, courseUrl, StatusPill } from './ui'
 
-// FR-ADM-01: danh sách khóa học (cả bản nháp), một thẻ, mỗi khóa một dòng (Figma 369:7990).
+// FR-ADM-01: danh sách khóa học (cả bản nháp), mỗi khóa một dòng, bấm vào mở cây nội dung.
 export function CoursesPage() {
   const q = useCourses()
   const courses = q.data?.pages.flatMap((p) => p.data) ?? []
+  const [deleting, setDeleting] = useState<CourseView | null>(null)
+  const remove = useCmsWrite((c: CourseView) => cmsWrites.remove('courses', c.id))
   return (
     <div className="flex flex-col gap-4">
-      <PageHead title="Khóa học" sub="Soạn và xuất bản nội dung học tập." />
-      <Link to={`${CMS}/khoa-hoc/moi`} className={`${pillPrimary} self-start`}>
-        Tạo khóa học
-      </Link>
+      <PageHeader
+        title="Khóa học"
+        subtitle={q.isSuccess ? `${courses.length}${q.hasNextPage ? '+' : ''} khóa` : 'Soạn và xuất bản nội dung học tập.'}
+        actions={
+          <ButtonLink to={`${CMS}/khoa-hoc/moi`} variant="primary" icon={staffIcon.plus}>
+            Tạo khóa học
+          </ButtonLink>
+        }
+      />
       {q.isPending && <Loading />}
       {q.isError && <RetryError error={q.error} onRetry={() => q.refetch()} />}
+      {remove.isError && <WriteError error={remove.error} />}
+      {deleting && (
+        <DeleteConfirm kind="courses" id={deleting.id} title={`khóa "${deleting.title}"`} pending={remove.isPending} className="rounded-[8px] px-3 py-2"
+          onConfirm={() => { remove.mutate(deleting); setDeleting(null) }} onCancel={() => setDeleting(null)} />
+      )}
       {q.isSuccess && courses.length === 0 && <p className="font-bold text-ink-secondary">Chưa có khóa học nào.</p>}
       {courses.length > 0 && (
-        <ul className="flex flex-col rounded-[18px] border border-line-brand bg-surface p-5">
-          {courses.map((c) => (
-            <li key={c.id} className="flex flex-wrap items-center gap-2.5 border-b border-line-brand py-3 first:pt-0 last:border-b-0 last:pb-0">
-              <div className="flex min-w-0 flex-1 basis-48 flex-col gap-[3px] break-words">
-                <span className="font-extrabold text-ink">{c.title}</span>
-                <span className="text-sm font-semibold text-ink-secondary">{c.description || c.slug}</span>
-              </div>
-              <StatusPill status={c.status} />
-              <Link to={courseUrl(c.id)} aria-label={`Mở nội dung ${c.title}`} className={small}>
-                Mở nội dung
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <DataTable
+          caption="Danh sách khóa học"
+          rows={courses}
+          rowKey={(c) => c.id}
+          rowHref={(c) => courseUrl(c.id)}
+          rowMenuLabel={(c) => `Thao tác khóa ${c.title}`}
+          rowMenu={(c) => [{ label: 'Xóa', icon: staffIcon.delete, danger: true, disabled: remove.isPending, onSelect: () => !remove.isPending && setDeleting(c) }]}
+          columns={[
+            { key: 'title', header: 'Khóa học', render: (c) => c.title },
+            { key: 'desc', header: 'Mô tả', render: (c) => <span className="text-ink-secondary">{c.description || c.slug}</span> },
+            { key: 'status', header: 'Trạng thái', width: 'w-32', render: (c) => <StatusPill status={c.status} /> },
+          ]}
+        />
       )}
-      {q.hasNextPage && <LoadMore onClick={() => q.fetchNextPage()} busy={q.isFetchingNextPage} />}
+      {q.hasNextPage && (
+        <Button className="self-start" disabled={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>
+          {q.isFetchingNextPage ? 'Đang tải...' : 'Tải thêm'}
+        </Button>
+      )}
     </div>
   )
 }

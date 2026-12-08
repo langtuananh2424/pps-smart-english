@@ -1,4 +1,4 @@
-import { labelCls } from '../../../ui'
+import { labelCls } from '../../staffForm'
 import { Err, LinesField, Labeled, smBtn, smInput } from '../fields'
 import { RichText } from '../RichText'
 import type { ChoiceDraft, Obj } from '../types'
