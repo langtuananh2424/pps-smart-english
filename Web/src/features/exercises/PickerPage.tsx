@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import hubAssigned from '../../assets/exercises/hub-assigned.webp'
 import hubExam from '../../assets/exercises/hub-exam.webp'
 import hubPractice from '../../assets/exercises/hub-practice.webp'
@@ -22,7 +22,8 @@ interface HubCard {
 // FR-EX-04 / Hub 3 mục: Bài tập được giao, Luyện tập, Kiểm tra (Figma 08A).
 export function ExercisePickerPage() {
   const q = useMyCourses()
-  const [pickedId, setPickedId] = useState<number | null>(null)
+  const [params] = useSearchParams()
+  const [pickedId, setPickedId] = useState<number | null>(() => Number(params.get('khoa')) || null) // trang con quay về giữ đúng khóa
   const courses = q.data ?? []
   const activeCourses = courses.filter((c) => c.status === 'ACTIVE')
   const selectable = activeCourses.length ? activeCourses : courses

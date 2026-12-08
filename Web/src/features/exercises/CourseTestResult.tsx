@@ -5,6 +5,7 @@ import { BlockError, Skeleton } from '../home/BlockState'
 import { fetchBank } from '../practice/api'
 import { describeAnswer } from '../practice/describe'
 import { btnNeutral, btnPrimary, chip, chipTone } from '../lectures/ui'
+import { ExerciseHead } from './ExerciseHead'
 import { useAttemptDetail, useCourseTests, useExamStatus } from './api'
 import type { AttemptDetail, ExamBands } from './types'
 
@@ -108,11 +109,15 @@ export function CourseTestResult() {
   const bands = last?.bands ?? null
   return (
     <div className="flex flex-col gap-4 lg:gap-6">
-      <header className="flex flex-col gap-2">
-        <span className={`${chip} ${chipTone.success}`}>Đã nộp</span>
-        <h1 className="text-2xl font-black text-ink lg:text-[30px]">Kết quả kiểm tra</h1>
-        <p className="font-semibold text-ink-secondary">Kết quả minh họa theo thang của chương trình.</p>
-      </header>
+      <ExerciseHead
+        courseId={courseId}
+        back={{ to: `/bai-tap/khoa/${courseId}/kiem-tra`, label: 'Bài kiểm tra' }}
+        crumbs={[{ to: `/bai-tap/khoa/${courseId}/kiem-tra`, label: 'Kiểm tra' }, 'Kết quả']}
+        title="Kết quả kiểm tra"
+        desc="Kết quả minh họa theo thang của chương trình."
+      >
+        <span className={`${chip} ${chipTone.success} self-start lg:self-end`}>Đã nộp</span>
+      </ExerciseHead>
       <div className="grid gap-3 md:grid-cols-3">
         <Stat label="Band tổng" value={bands?.overall != null ? band(bands.overall) : a.score != null ? `${a.score}/${a.maxScore ?? '—'} điểm` : '—'} />
         <Stat label="Số câu đúng" value={correctOf(a)} note="Xem chi tiết theo kỹ năng" />

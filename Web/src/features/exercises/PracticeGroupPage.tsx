@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ExerciseHead } from './ExerciseHead'
 import { Link, useParams } from 'react-router'
 import aiQuota from '../../assets/exercises/ai-quota.svg'
 import searchIcon from '../../assets/lectures/search.svg'
@@ -53,24 +54,12 @@ export function PracticeGroupPage() {
 
   return (
     <div className="flex flex-col gap-5 lg:gap-6">
-      <header className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <nav aria-label="Điều hướng" className="mb-1 flex flex-wrap items-center gap-1.5 text-sm font-extrabold text-ink-secondary">
-            <Link to="/bai-tap" className="text-brand-strong hover:underline">
-              Bài tập
-            </Link>
-            <span aria-hidden="true">/</span>
-            <Link to={`/bai-tap/khoa/${courseId}/luyen-tap`} className="text-brand-strong hover:underline">
-              Luyện tập
-            </Link>
-            <span aria-hidden="true">/</span>
-            <span className="text-ink">{skillLabel(skill)}</span>
-          </nav>
-          <h1 className="text-2xl font-black leading-[30px] text-ink lg:text-[30px] lg:leading-[38px]">
-            {skillLabel(skill)}
-          </h1>
-          {course && <p className="mt-0.5 text-sm font-semibold text-ink-secondary">{course.title}</p>}
-        </div>
+      <ExerciseHead
+        courseId={courseId}
+        back={{ to: `/bai-tap/khoa/${courseId}/luyen-tap`, label: 'Luyện tập' }}
+        crumbs={[...(course ? [course.title] : []), { to: `/bai-tap/khoa/${courseId}/luyen-tap`, label: 'Luyện tập' }, skillLabel(skill)]}
+        title={skillLabel(skill)}
+      >
 
         <label className="flex min-h-11 items-center gap-2 rounded-sm border-2 border-line bg-surface px-3.5 lg:w-64">
           <img src={searchIcon} alt="" width={18} height={18} />
@@ -83,7 +72,7 @@ export function PracticeGroupPage() {
             className="min-w-0 flex-1 bg-transparent font-bold text-ink outline-none placeholder:text-ink-muted"
           />
         </label>
-      </header>
+      </ExerciseHead>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">

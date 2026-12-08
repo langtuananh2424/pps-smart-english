@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError } from '../../lib/api'
+import { ExerciseHead } from '../exercises/ExerciseHead'
 import { BlockError, Skeleton } from '../home/BlockState'
 import { useRoadmap } from '../home/api'
 import { btnNeutral } from '../lectures/ui'
@@ -54,17 +55,13 @@ export function ExtraPracticePage() {
 
   return (
     <div className="flex flex-col gap-5 lg:gap-6">
-      <header className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-        <div className="flex flex-col gap-1">
-          <p className="text-sm font-bold text-ink-muted">Bài tập / {o.courseTitle}</p>
-          <h1 className="text-[32px] font-black leading-[38px] text-ink">Luyện thêm theo Topic</h1>
-          <p className="font-semibold text-ink-secondary">Ôn lại chủ đề đã học hoặc thử sức với Level và chủ đề mới, khó hơn.</p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <Link to={`/bai-tap/khoa/${courseId}`} className={btnNeutral}>← Bài tập theo bài giảng</Link>
-          <Link to="/bai-tap" className={btnNeutral}>Đổi khóa học</Link>
-        </div>
-      </header>
+      <ExerciseHead
+        courseId={courseId}
+        back={{ to: `/bai-tap/khoa/${courseId}/luyen-tap`, label: 'Luyện tập' }}
+        crumbs={[o.courseTitle, { to: `/bai-tap/khoa/${courseId}/luyen-tap`, label: 'Luyện tập' }, 'Luyện thêm theo Topic']}
+        title="Luyện thêm theo Topic"
+        desc="Ôn lại chủ đề đã học hoặc thử sức với Level và chủ đề mới, khó hơn."
+      />
 
       {o.openAttemptId != null && (
         <div role="status" className="flex flex-col gap-3 rounded-lg border border-line-subtle bg-reward-bg p-4 shadow-edge-card sm:flex-row sm:items-center sm:justify-between">
