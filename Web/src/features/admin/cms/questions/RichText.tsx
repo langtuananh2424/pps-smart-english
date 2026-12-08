@@ -3,7 +3,7 @@ import Image from '@tiptap/extension-image'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import StarterKit from '@tiptap/starter-kit'
 import { useRef, useState } from 'react'
-import { labelCls } from '../../ui'
+import { labelCls } from '../staffForm'
 import type { UploadedImage } from './upload'
 
 // Ảnh trong HTML trỏ tới tài sản nội bộ qua data-asset-id (backend không nhận URL ngoài).

@@ -41,7 +41,7 @@ describe('CMS đề luyện tập', () => {
     env({ [`${C}/practice-sets?limit=20`]: () => json(200, { data: [], nextCursor: null }) })
     renderAt('/quan-tri/cms/luyen-tap')
     expect(await screen.findByText('Chưa có đề luyện tập nào.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '+ Tạo đề luyện tập' })).toHaveAttribute('href', NEW)
+    expect(screen.getByRole('link', { name: 'Thêm đề' })).toHaveAttribute('href', NEW)
   })
 
   test('danh sách hiện thẻ và lọc kỹ năng gửi lên máy chủ', async () => {

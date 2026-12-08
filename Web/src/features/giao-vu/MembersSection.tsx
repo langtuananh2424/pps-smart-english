@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
-import { Section, WriteError } from '../admin/ui'
-import { btnOutline, Confirm } from '../teaching/ui'
+import { WriteError } from '../admin/ui'
+import { Card, DataTable } from '../../components/staff'
+import { Confirm } from '../teaching/ui'
 import { useWithdraw, type ClassRow, type MemberRow } from './api'
 import { PickClassDialog } from './PickClassDialog'
-import { classPath, Empty, linkBtn, Row, Rows } from './ui'
+import { classPath, Empty } from './ui'
 
-// Học viên đang học của lớp: chuyển lớp (gv-move), rút (gv-withdraw), xem lịch sử xếp/chuyển (gv-hist).
+// Học viên đang học của lớp: chuyển lớp, rút, xem lịch sử xếp/chuyển (menu ⋯ mỗi dòng).
 export function MembersSection({ info, members }: { info: ClassRow; members: MemberRow[] }) {
   const [move, setMove] = useState<MemberRow | null>(null)
   const [out, setOut] = useState<MemberRow | null>(null)
@@ -14,31 +14,37 @@ export function MembersSection({ info, members }: { info: ClassRow; members: Mem
   const open = info.status === 'OPEN'
   const active = members.filter((m) => m.status === 'ACTIVE')
   return (
-    <Section title={`Học viên đang học (${active.length})`}>
-      {active.length === 0 && <Empty text="Lớp chưa có học viên." />}
-      <Rows>
-        {active.map((m) => (
-          <Row key={m.userId}>
-            <span className="flex-1">
-              <strong className="block font-black">{m.displayName}</strong>
-              <span className="text-ink-secondary">{m.email}</span>
-            </span>
-            <Link to={classPath(info.id, `/hoc-vien/${m.userId}/lich-su`)} aria-label={`Lịch sử của ${m.displayName}`} className={linkBtn}>
-              Lịch sử
-            </Link>
-            {open && (
-              <>
-                <button type="button" className={btnOutline} onClick={() => setMove(m)} aria-label={`Chuyển lớp ${m.displayName}`}>
-                  Chuyển lớp
-                </button>
-                <button type="button" className={btnOutline} onClick={() => setOut(m)} aria-label={`Rút ${m.displayName}`}>
-                  Rút khỏi lớp
-                </button>
-              </>
-            )}
-          </Row>
-        ))}
-      </Rows>
+    <Card title={`Học viên đang học (${active.length})`} flush>
+      <DataTable
+        bare
+        caption="Học viên đang học"
+        rows={active}
+        rowKey={(m) => m.userId}
+        twoLine
+        empty={<div className="px-4"><Empty text="Lớp chưa có học viên." /></div>}
+        rowMenuLabel={(m) => `Thao tác ${m.displayName}`}
+        rowMenu={(m) => [
+          { label: 'Lịch sử', to: classPath(info.id, `/hoc-vien/${m.userId}/lich-su`) },
+          ...(open
+            ? [
+                { label: 'Chuyển lớp', onSelect: () => setMove(m) },
+                { label: 'Rút khỏi lớp', danger: true, onSelect: () => setOut(m) },
+              ]
+            : []),
+        ]}
+        columns={[
+          {
+            key: 'student',
+            header: 'Học viên',
+            render: (m) => (
+              <span>
+                <strong className="block">{m.displayName}</strong>
+                <span className="text-xs font-normal text-ink-secondary">{m.email}</span>
+              </span>
+            ),
+          },
+        ]}
+      />
       {move && <PickClassDialog userId={move.userId} courseId={info.courseId} studentName={move.displayName} fromClass={info} onClose={() => setMove(null)} />}
       {out && (
         <Confirm
@@ -54,6 +60,6 @@ export function MembersSection({ info, members }: { info: ClassRow; members: Mem
           onYes={() => withdraw.mutate(out.userId, { onSuccess: () => setOut(null) })}
         />
       )}
-    </Section>
+    </Card>
   )
 }

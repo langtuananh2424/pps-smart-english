@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { btnPrimary, Loading, RetryError, Section, WriteError } from '../../ui'
+import { Loading, RetryError, WriteError } from '../../ui'
+import { btnPrimary, Block } from '../staffForm'
 import { send, useCmsWrite, useRule } from './api'
 import { Err, Labeled, smInput } from './fields'
 import type { GroupView, RuleView } from './types'
@@ -57,7 +58,7 @@ function RuleForm({ bankId, rule, groups }: { bankId: number; rule: RuleView; gr
         field('fl-total', 'Ngưỡng đạt cả bài (%)', total, setTotal, 'passPctTotal', 100)
       )}
       <Err list={errAt(errors, 'groupThresholds')} />
-      {save.isError && <WriteError error={save.error} />}
+      {save.isError && <WriteError error={save.error} hideDetails />}
       {save.isSuccess && !save.isPending && <p role="status" className="font-bold text-success-fg">Đã lưu luật.</p>}
       <button type="submit" className={`${btnPrimary} self-start`} disabled={save.isPending}>
         Lưu luật Nghe ép
@@ -70,8 +71,8 @@ function RuleForm({ bankId, rule, groups }: { bankId: number; rule: RuleView; gr
 export function ForcedListeningPanel({ bankId, groups }: { bankId: number; groups: GroupView[] }) {
   const q = useRule(bankId)
   return (
-    <Section title="Luật Nghe ép">
+    <Block title="Luật Nghe ép">
       {q.isPending ? <Loading /> : q.isError ? <RetryError error={q.error} onRetry={() => q.refetch()} /> : <RuleForm bankId={bankId} rule={q.data} groups={groups.filter((g) => g.partId == null)} />}
-    </Section>
+    </Block>
   )
 }

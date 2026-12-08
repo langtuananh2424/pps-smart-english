@@ -1,41 +1,18 @@
 import type { ReactNode } from 'react'
 import type { FieldError, UseFormRegisterReturn } from 'react-hook-form'
-import { Link, useLocation } from 'react-router'
 import { z } from 'zod'
 import cam from '../../assets/cam-chao.png'
 import { NETWORK_ERROR } from '../../auth/formErrors'
 import { ApiError } from '../../lib/api'
+import type { OrderStatus } from '../checkout/api'
+import { STATUS_BADGE } from '../checkout/format'
 import { btnOutline, btnPrimary } from '../checkout/ui'
+import { Button, Field, labelClass, Status, type StatusTone } from '../../components/staff'
+import { fmtTime as fmtDateTime } from '../teaching/format'
 
 export { btnOutline, btnPrimary }
-export const inputCls =
-  'min-h-[52px] w-full min-w-0 rounded-md border-[1.5px] border-line-input bg-input px-4 font-bold text-ink outline-none placeholder:text-[#757575] focus:border-brand'
-export const labelCls = 'text-sm font-extrabold text-ink'
 
 export const reasonSchema = z.object({ reason: z.string().trim().min(1, 'Vui lòng nhập lý do thay đổi').max(500, 'Lý do tối đa 500 ký tự') })
-
-export function PageHead({ title, sub, kicker = 'Quản trị' }: { title: string; sub?: string; kicker?: string }) {
-  const { pathname } = useLocation()
-  const cmsSub = kicker === 'Quản trị' && pathname.startsWith('/quan-tri/cms/')
-  return (
-    <header className="flex flex-col gap-1.5">
-      <p className="text-sm font-semibold text-brand-strong">
-        {cmsSub ? (
-          <>
-            <Link to="/quan-tri/cms" className="hover:underline">
-              CMS
-            </Link>
-            <span className="text-ink-secondary"> / {title}</span>
-          </>
-        ) : (
-          kicker
-        )}
-      </p>
-      <h1 className="text-2xl font-black leading-[30px] text-ink lg:text-3xl lg:leading-[38px]">{title}</h1>
-      {sub && <p className="font-semibold text-ink-secondary">{sub}</p>}
-    </header>
-  )
-}
 
 export function Section({ title, children, tone = 'plain' }: { title: string; children: ReactNode; tone?: 'plain' | 'brand' }) {
   return (
@@ -79,12 +56,30 @@ export function RetryError({ onRetry, error, title }: { onRetry: () => void; err
 export const isLastAdmin = (e: unknown) => e instanceof ApiError && e.status === 409 && e.code === 'last_admin'
 
 // Lỗi lệnh ghi: 403 không có quyền, lỗi mạng kèm thử lại, còn lại hiện thông điệp của máy chủ (400, 409 role_taken...).
-export function WriteError({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+// Lỗi 400 kèm details hiện thêm lý do từng trường; form đã gắn lỗi vào ô thì truyền hideDetails để khỏi lặp.
+export function WriteError({ error, onRetry, hideDetails }: { error: unknown; onRetry?: () => void; hideDetails?: boolean }) {
   if (!(error instanceof ApiError)) return <RetryError onRetry={onRetry ?? (() => {})} />
+  if (error.status === 403) {
+    return (
+      <p role="alert" className="font-bold text-danger-fg">
+        Bạn không có quyền thực hiện thao tác này.
+      </p>
+    )
+  }
+  // 400 kèm details {trường: lý do}: chỉ hiện lý do (không hiện tên trường kỹ thuật), bỏ trùng thông điệp chính.
+  const d = error.details
+  const reasons = !hideDetails && d && typeof d === 'object' ? [...new Set(Object.values(d).filter((v): v is string => typeof v === 'string' && v !== error.message))] : []
   return (
-    <p role="alert" className="font-bold text-danger-fg">
-      {error.status === 403 ? 'Bạn không có quyền thực hiện thao tác này.' : error.message}
-    </p>
+    <div role="alert" className="font-bold text-danger-fg">
+      <p>{error.message}</p>
+      {reasons.length > 0 && (
+        <ul className="list-disc pl-5 text-sm font-semibold">
+          {reasons.map((r) => (
+            <li key={r}>{r}</li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }
 
@@ -99,14 +94,14 @@ interface FieldTextProps {
 
 export function FieldText({ id, label, reg, error, placeholder, hint }: FieldTextProps) {
   return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor={id} className={labelCls}>
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className={staffLabel}>
         {label}
       </label>
-      <input id={id} placeholder={placeholder} aria-invalid={!!error} aria-describedby={error ? `${id}-err` : undefined} className={inputCls} {...reg} />
-      {hint && !error && <p className="text-sm font-semibold text-ink-secondary">{hint}</p>}
+      <Field id={id} placeholder={placeholder} aria-invalid={!!error} aria-describedby={error ? `${id}-err` : undefined} {...reg} />
+      {hint && !error && <p className="text-xs text-ink-secondary">{hint}</p>}
       {error && (
-        <p id={`${id}-err`} role="alert" className="text-sm font-bold text-danger-fg">
+        <p id={`${id}-err`} role="alert" className="text-xs font-bold text-danger-fg">
           {error.message}
         </p>
       )}
@@ -125,19 +120,27 @@ export const ReasonSection = ({ reg, error }: { reg: UseFormRegisterReturn; erro
 )
 
 export const LoadMore = ({ onClick, busy }: { onClick: () => void; busy: boolean }) => (
-  <button type="button" onClick={onClick} disabled={busy} className={`${btnOutline} self-start`}>
+  <Button onClick={onClick} disabled={busy} className="self-start">
     {busy ? 'Đang tải...' : 'Tải thêm'}
-  </button>
+  </Button>
 )
+
+// dd/mm/yyyy HH:mm; rỗng thì gạch ngang.
+export const fmtTime = (iso: string | null) => (iso ? fmtDateTime(iso) : '—')
+
+const ORDER_TONE: Record<OrderStatus, StatusTone> = { PAID: 'success', PENDING: 'warning', EXPIRED: 'neutral', CANCELLED: 'neutral' }
+export const OrderStatusDot = ({ status }: { status: OrderStatus }) => <Status tone={ORDER_TONE[status]}>{STATUS_BADGE[status].label}</Status>
+
+export const staffLabel = labelClass
 
 // Figma 482:16225: thao tác bị chặn vì sẽ gỡ quyền quản trị cuối cùng.
 export function LastAdminBlock({ onBack }: { onBack: () => void }) {
   return (
     <section role="alert" className="mx-auto mt-6 flex w-full max-w-[400px] flex-col items-center gap-3 rounded-lg border border-line-brand bg-page p-6 text-center shadow-edge-card">
       <img src={cam} alt="" className="size-28 rounded-full bg-danger-bg object-contain" />
-      <span className="rounded-full bg-danger-bg px-2.5 py-[5px] text-[13px] font-extrabold text-danger-fg">Cập nhật bị chặn</span>
+      <Status tone="danger">Cập nhật bị chặn</Status>
       <p className="text-sm font-semibold text-ink-secondary">Quản trị</p>
-      <h2 className="text-2xl font-black leading-[30px] text-ink">Không thể gỡ quyền quản trị cuối cùng</h2>
+      <h2 className="text-lg font-bold text-ink">Không thể gỡ quyền quản trị cuối cùng</h2>
       <p className="font-semibold text-ink-secondary">Cần giữ ít nhất một người có quyền quản trị.</p>
       <p className="font-semibold text-ink-secondary">Gán quyền quản trị cho một nhân sự khác trước khi tiếp tục.</p>
       <button type="button" onClick={onBack} className={btnPrimary}>

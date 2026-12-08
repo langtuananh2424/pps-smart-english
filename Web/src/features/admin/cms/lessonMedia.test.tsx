@@ -87,7 +87,7 @@ describe('CMS bài giảng: từ nối và giải nghĩa', () => {
     expect(await screen.findByText('tuy nhiên')).toBeInTheDocument()
     expect(screen.getByText('Wiktionary')).toBeInTheDocument()
     expect(screen.queryByLabelText('Từ hoặc cụm từ')).toBeNull()
-    expect(screen.getByRole('button', { name: '+ Thêm từ vựng' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Thêm từ vựng' })).toBeInTheDocument()
   })
 
   test('gợi ý nghĩa điền sẵn và gửi source WIKTIONARY', async () => {
@@ -97,7 +97,7 @@ describe('CMS bài giảng: từ nối và giải nghĩa', () => {
       'POST /api/admin/cms/lessons/30/glossary': () => json(201, { ...item, id: 6 }),
     })
     open()
-    await userEvent.click(await screen.findByRole('button', { name: '+ Thêm từ vựng' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Thêm từ vựng' }))
     await userEvent.type(screen.getByLabelText('Từ hoặc cụm từ'), 'environment')
     await userEvent.click(screen.getByRole('button', { name: 'Gợi ý nghĩa' }))
     await userEvent.click(await screen.findByRole('button', { name: /môi trường/ }))
@@ -109,7 +109,7 @@ describe('CMS bài giảng: từ nối và giải nghĩa', () => {
   test('tự gõ nghĩa gửi MANUAL; 409 hiện thông điệp', async () => {
     const calls = mock({ ...base, 'POST /api/admin/cms/lessons/30/glossary': () => err(409, 'glossary_duplicate', 'Cụm từ đã có trong bài') })
     open()
-    await userEvent.click(await screen.findByRole('button', { name: '+ Thêm từ vựng' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Thêm từ vựng' }))
     await userEvent.type(screen.getByLabelText('Từ hoặc cụm từ'), 'so')
     await userEvent.type(screen.getByLabelText('Nghĩa tiếng Việt'), 'vì vậy')
     await userEvent.click(screen.getByRole('button', { name: 'Thêm mục' }))

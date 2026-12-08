@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { LoadMore, Loading, PageHead, RetryError, Section, inputCls, labelCls } from '../admin/ui'
-import { btnPrimary } from '../teaching/ui'
+import { Loading, RetryError } from '../admin/ui'
+import { Button, DataTable, FilterBar, PageHeader, Select } from '../../components/staff'
 import { fmtTime } from '../teaching/format'
 import { useCourses, useWaiting, type WaitingRow } from './api'
 import { PickClassDialog } from './PickClassDialog'
-import { Empty, Row, Rows } from './ui'
+import { Empty, More } from './ui'
 
-// FR-CLS-03, Figma gv-wait: học viên đã mua khóa có lớp mà chưa có lớp; chờ lâu nhất đứng đầu (B10).
+// FR-CLS-03: học viên đã mua khóa có lớp mà chưa có lớp; chờ lâu nhất đứng đầu (B10).
 export function WaitingPage() {
   const [courseId, setCourseId] = useState('')
   const [pick, setPick] = useState<WaitingRow | null>(null)
@@ -15,41 +15,53 @@ export function WaitingPage() {
   const rows = q.data?.pages.flatMap((p) => p.data) ?? []
   return (
     <>
-      <PageHead kicker="Giáo vụ" title="Danh sách chờ xếp lớp" sub="Học viên đã mua khóa có lớp và chưa được xếp lớp." />
-      <Section title="Bộ lọc">
-        <label htmlFor="f-course" className={labelCls}>
-          Khóa học
-        </label>
-        <select id="f-course" className={inputCls} value={courseId} onChange={(e) => setCourseId(e.target.value)}>
-          <option value="">Tất cả khóa có lớp</option>
+      <PageHeader title="Chờ xếp lớp" subtitle={q.data ? `${rows.length}${q.hasNextPage ? '+' : ''} học viên đã mua khóa, chưa có lớp` : 'Học viên đã mua khóa có lớp và chưa có lớp'} />
+      <FilterBar>
+        <Select aria-label="Khóa học" className="w-full sm:w-64" value={courseId} onChange={(e) => setCourseId(e.target.value)}>
+          <option value="">Khóa học</option>
           {courses.data?.map((c) => (
             <option key={c.id} value={c.id}>
               {c.title}
             </option>
           ))}
-        </select>
-      </Section>
-      <Section title="Học viên chờ xếp lớp">
-        {q.isPending && <Loading />}
-        {q.isError && <RetryError error={q.error} onRetry={() => q.refetch()} />}
-        {q.data && rows.length === 0 && <Empty text="Không có học viên nào đang chờ xếp lớp." />}
-        <Rows>
-          {rows.map((w) => (
-            <Row key={w.enrollmentId}>
-              <span className="flex-1">
-                <strong className="block font-black">{w.displayName}</strong>
-                <span className="text-ink-secondary">{w.email}</span>
-              </span>
-              <span className="flex-1 font-semibold">{w.courseTitle}</span>
-              <span className="flex-1 font-semibold text-ink-secondary">Mua lúc {fmtTime(w.purchasedAt)}</span>
-              <button type="button" className={btnPrimary} onClick={() => setPick(w)} aria-label={`Xếp lớp cho ${w.displayName}`}>
-                Xếp lớp
-              </button>
-            </Row>
-          ))}
-        </Rows>
-        {q.hasNextPage && <LoadMore onClick={() => q.fetchNextPage()} busy={q.isFetchingNextPage} />}
-      </Section>
+        </Select>
+      </FilterBar>
+      {q.isPending && <Loading />}
+      {q.isError && <RetryError error={q.error} onRetry={() => q.refetch()} />}
+      {q.data && (
+        <DataTable
+          caption="Học viên chờ xếp lớp"
+          rows={rows}
+          rowKey={(w) => w.enrollmentId}
+          twoLine
+          empty={<Empty text="Không có học viên nào đang chờ xếp lớp." />}
+          columns={[
+            {
+              key: 'student',
+              header: 'Học viên',
+              render: (w) => (
+                <span>
+                  <strong className="block">{w.displayName}</strong>
+                  <span className="text-xs font-normal text-ink-secondary">{w.email}</span>
+                </span>
+              ),
+            },
+            { key: 'course', header: 'Khóa học', render: (w) => w.courseTitle },
+            { key: 'at', header: 'Mua lúc', render: (w) => fmtTime(w.purchasedAt) },
+            {
+              key: 'act',
+              header: 'Thao tác',
+              width: 'w-28',
+              render: (w) => (
+                <Button variant="primary" onClick={() => setPick(w)} aria-label={`Xếp lớp cho ${w.displayName}`}>
+                  Xếp lớp
+                </Button>
+              ),
+            },
+          ]}
+        />
+      )}
+      {q.hasNextPage && <More onClick={() => q.fetchNextPage()} busy={q.isFetchingNextPage} />}
       {pick && <PickClassDialog userId={pick.userId} courseId={pick.courseId} studentName={pick.displayName} onClose={() => setPick(null)} />}
     </>
   )

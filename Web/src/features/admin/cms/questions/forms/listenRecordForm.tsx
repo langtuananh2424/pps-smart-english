@@ -1,3 +1,4 @@
+import { Textarea } from '../../../../../components/staff'
 import { Labeled, smInput } from '../fields'
 import type { EditorProps } from './props'
 
@@ -12,7 +13,7 @@ export function ListenRecordEditor({ draft, patch }: EditorProps) {
   return (
     <div className="flex flex-col gap-3">
       <Labeled label="Đề" htmlFor="lr-prompt">
-        <textarea id="lr-prompt" rows={3} value={p.prompt ?? ''} onChange={(e) => set({ prompt: e.target.value })} className={`${smInput} py-2`} />
+        <Textarea id="lr-prompt" rows={3} value={p.prompt ?? ''} onChange={(e) => set({ prompt: e.target.value })} />
       </Labeled>
       <Labeled label="Thời gian tối đa (giây, 10–180)" htmlFor="lr-seconds">
         <input id="lr-seconds" type="number" value={p.maxSeconds ?? ''} onChange={(e) => set({ maxSeconds: e.target.value === '' ? '' : Number(e.target.value) })} className={smInput} />

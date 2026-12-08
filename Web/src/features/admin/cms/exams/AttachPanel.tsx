@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { btnOutline, btnPrimary, inputCls, Loading, RetryError, Section } from '../../ui'
+import { Loading, RetryError } from '../../ui'
+import { Button, Card, Select } from '../../../../components/staff'
+import { labelCls } from '../staffForm'
 import { examApi, useCourses, useCourseTree, useExamWrite, type Bank, type Course, type Topic } from './api'
 import { ErrorText, Field } from './ui'
 
@@ -15,21 +17,21 @@ function FinalExam({ course, bank }: { course: Course; bank: Bank }) {
   const attached = course.examBankId === bank.id
   return (
     <div className="flex flex-col gap-3">
-      <h3 className="font-black text-ink">Đề thi cuối khóa</h3>
-      <p className="font-semibold text-ink-secondary">{attached ? 'Đề này đang là đề thi cuối khóa.' : course.examBankId ? 'Khóa đã có đề thi cuối khóa khác; gắn đề này sẽ thay thế.' : 'Khóa chưa có đề thi cuối khóa.'}</p>
+      <h3 className="text-[13px] font-extrabold text-ink">Đề thi cuối khóa</h3>
+      <p className="text-[13px] text-ink-secondary">{attached ? 'Đề này đang là đề thi cuối khóa.' : course.examBankId ? 'Khóa đã có đề thi cuối khóa khác; gắn đề này sẽ thay thế.' : 'Khóa chưa có đề thi cuối khóa.'}</p>
       <div className="flex flex-col gap-3 md:flex-row">
         <Field label="% bài học hoàn thành để mở đề" type="number" min={0} max={100} value={unlock} onChange={(e) => setUnlock(e.target.value)} />
         <Field label="Số lần thi lại" type="number" min={0} max={1000} value={retakes} onChange={(e) => setRetakes(e.target.value)} />
       </div>
       <ErrorText error={write.error} />
       <div className="flex flex-wrap gap-3">
-        <button type="button" disabled={u === null || r === null || write.isPending} onClick={() => write.mutate({ examBankId: bank.id, examUnlockPercent: u, examRetakes: r })} className={btnPrimary}>
+        <Button variant="primary" disabled={u === null || r === null || write.isPending} onClick={() => write.mutate({ examBankId: bank.id, examUnlockPercent: u, examRetakes: r })}>
           {attached ? 'Lưu cấu hình đề cuối khóa' : 'Gắn làm đề thi cuối khóa'}
-        </button>
+        </Button>
         {attached && (
-          <button type="button" disabled={write.isPending} onClick={() => write.mutate({ clearExamBank: true })} className={btnOutline}>
+          <Button disabled={write.isPending} onClick={() => write.mutate({ clearExamBank: true })}>
             Gỡ đề cuối khóa
-          </button>
+          </Button>
         )}
       </div>
     </div>
@@ -44,18 +46,18 @@ function ChapterTest({ topic, bank }: { topic: Topic; bank: Bank }) {
   const attached = topic.chapterTestBankId === bank.id
   return (
     <div className="flex flex-col gap-3">
-      <h3 className="font-black text-ink">Kiểm tra chương: {topic.title}</h3>
-      <p className="font-semibold text-ink-secondary">{attached ? 'Đề này đang là bài kiểm tra chương.' : topic.chapterTestBankId ? 'Chương đã có bài kiểm tra khác; gắn đề này sẽ thay thế.' : 'Chương chưa có bài kiểm tra.'}</p>
+      <h3 className="text-[13px] font-extrabold text-ink">Kiểm tra chương: {topic.title}</h3>
+      <p className="text-[13px] text-ink-secondary">{attached ? 'Đề này đang là bài kiểm tra chương.' : topic.chapterTestBankId ? 'Chương đã có bài kiểm tra khác; gắn đề này sẽ thay thế.' : 'Chương chưa có bài kiểm tra.'}</p>
       <Field label="Số lần làm lại" type="number" min={0} max={1000} value={retakes} onChange={(e) => setRetakes(e.target.value)} />
       <ErrorText error={write.error} />
       <div className="flex flex-wrap gap-3">
-        <button type="button" disabled={r === null || write.isPending} onClick={() => write.mutate({ chapterTestBankId: bank.id, chapterTestRetakes: r })} className={btnPrimary}>
+        <Button variant="primary" disabled={r === null || write.isPending} onClick={() => write.mutate({ chapterTestBankId: bank.id, chapterTestRetakes: r })}>
           {attached ? 'Lưu cấu hình kiểm tra chương' : 'Gắn làm kiểm tra chương'}
-        </button>
+        </Button>
         {attached && (
-          <button type="button" disabled={write.isPending} onClick={() => write.mutate({ clearChapterTest: true })} className={btnOutline}>
+          <Button disabled={write.isPending} onClick={() => write.mutate({ clearChapterTest: true })}>
             Gỡ kiểm tra chương
-          </button>
+          </Button>
         )}
       </div>
     </div>
@@ -69,20 +71,20 @@ export function AttachPanel({ bank }: { bank: Bank }) {
   const tree = useCourseTree(courseId)
   const topic = tree.data?.levels.flatMap((l) => l.topics.map((t) => t.topic)).find((t) => t.id === bank.topicId)
   return (
-    <Section title="Gắn đề vào khóa">
+    <Card title="Gắn đề vào khóa">
       {courses.isError ? (
         <RetryError error={courses.error} onRetry={() => courses.refetch()} />
       ) : (
-        <label className="flex flex-col gap-2">
-          <span className="text-sm font-extrabold text-ink">Khóa học</span>
-          <select value={courseId} onChange={(e) => setCourseId(e.target.value)} className={inputCls}>
+        <label className="flex flex-col gap-1.5">
+          <span className={labelCls}>Khóa học</span>
+          <Select value={courseId} onChange={(e) => setCourseId(e.target.value)}>
             <option value="">Chọn khóa học</option>
             {courses.data?.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.title}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
       {courseId &&
@@ -96,10 +98,10 @@ export function AttachPanel({ bank }: { bank: Bank }) {
             {topic ? (
               <ChapterTest key={`${topic.id}-${topic.chapterTestBankId}`} topic={topic} bank={bank} />
             ) : (
-              <p className="font-semibold text-ink-secondary">Đề không thuộc topic nào của khóa này nên không gắn làm kiểm tra chương được.</p>
+              <p className="text-[13px] text-ink-secondary">Đề không thuộc topic nào của khóa này nên không gắn làm kiểm tra chương được.</p>
             )}
           </>
         ))}
-    </Section>
+    </Card>
   )
 }

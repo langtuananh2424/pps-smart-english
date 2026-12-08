@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router'
-import { PageHead } from '../../ui'
+import { useParams } from 'react-router'
+import { PageHeader } from '../../../../components/staff'
 import type { ImportInput, ImportResult, PreviewResult } from './api'
 import { HistoryPanel } from './HistoryPanel'
 import { InputStep } from './InputStep'
@@ -32,10 +32,11 @@ export function ImportPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Link to={`/quan-tri/cms/ngan-hang/${bankId}`} className="min-h-11 self-start font-extrabold text-brand-strong underline">
-        Về bộ câu hỏi
-      </Link>
-      <PageHead title="Nhập câu hỏi" sub={SUBS[step]} />
+      <PageHeader
+        title="Nhập câu hỏi"
+        subtitle={SUBS[step]}
+        breadcrumb={[{ label: 'Bộ câu hỏi', to: `/quan-tri/cms/ngan-hang/${bankId}` }, { label: 'Nhập hàng loạt' }]}
+      />
       {step === 'input' && <InputStep bankId={bankId} text={text} onText={setText} onPreview={onPreview} />}
       {step === 'preview' && preview && <PreviewStep bankId={bankId} preview={preview} onBack={reset} onDone={setResult} />}
       {step === 'result' && result && <ResultStep bankId={bankId} result={result} onAgain={again} />}

@@ -1,7 +1,8 @@
 import { useId } from 'react'
 import { ApiError } from '../../../lib/api'
-import { labelCls, WriteError } from '../ui'
+import { WriteError } from '../ui'
 import { cmsWrites, useCmsWrite, type LessonView, type SubtitleLang } from './api'
+import { staffLabelCls } from './ui'
 import { DeleteButton } from './DeleteButton'
 
 const LANGS: { lang: SubtitleLang; label: string }[] = [
@@ -24,7 +25,7 @@ function Row({ lessonId, lang, label, cueCount }: { lessonId: number; lang: Subt
   const msg = failed && fileError(failed.error)
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-bold text-ink">
+      <label htmlFor={id} className="text-xs font-bold text-ink-secondary">
         {label}
       </label>
       <div className="flex flex-wrap items-center gap-2">
@@ -57,9 +58,9 @@ function Row({ lessonId, lang, label, cueCount }: { lessonId: number; lang: Subt
 // FR-LMS-02, D-172: phụ đề VTT/SRT cho từng ngôn ngữ.
 export function SubtitleRows({ lesson }: { lesson: LessonView }) {
   return (
-    <fieldset className="flex flex-col gap-3 rounded-md border border-line-brand bg-page p-3">
+    <fieldset className="flex flex-col gap-3 rounded-[8px] border border-line bg-page p-3">
       <legend className="sr-only">Phụ đề VTT hoặc SRT</legend>
-      <p aria-hidden="true" className={labelCls}>
+      <p aria-hidden="true" className={staffLabelCls}>
         Phụ đề VTT hoặc SRT
       </p>
       <div className="grid gap-3 sm:grid-cols-2">

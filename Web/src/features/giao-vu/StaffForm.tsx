@@ -3,9 +3,9 @@ import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { applyApiError } from '../../auth/formErrors'
-import { btnPrimary, Section } from '../admin/ui'
+import { Button, Card } from '../../components/staff'
 import { useCandidates, type StaffBody } from './api'
-import { Field } from './ui'
+import { Field, FormError } from './ui'
 
 const schema = z
   .object({ userId: z.string().min(1, 'Vui lòng chọn người phụ trách'), from: z.string(), to: z.string() })
@@ -35,28 +35,34 @@ export function StaffForm({ role, onSubmit, error, submitLabel }: Props) {
   })
   return (
     <form onSubmit={send} noValidate>
-      <Section title={teacher ? 'Giáo viên chính' : 'Trợ giảng'}>
-        <div className="grid gap-4 md:grid-cols-3">
-          <Field id={`${role}-user`} label={teacher ? 'Giáo viên' : 'Trợ giảng'} reg={register('userId')} error={errors.userId}>
-            <option value="">{teacher ? 'Chọn giáo viên' : 'Chọn trợ giảng'}</option>
-            {people.data?.map((c) => (
-              <option key={c.userId} value={c.userId}>
-                {c.displayName} ({c.email})
-              </option>
-            ))}
-          </Field>
+      <Card
+        title={teacher ? 'Giáo viên chính' : 'Trợ giảng'}
+        action={
+          <Button type="submit" variant="primary">
+            {submitLabel}
+          </Button>
+        }
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <Field id={`${role}-user`} label={teacher ? 'Giáo viên' : 'Trợ giảng'} reg={register('userId')} error={errors.userId}>
+              <option value="">{teacher ? 'Chọn giáo viên' : 'Chọn trợ giảng'}</option>
+              {people.data?.map((c) => (
+                <option key={c.userId} value={c.userId}>
+                  {c.displayName} ({c.email})
+                </option>
+              ))}
+            </Field>
+          </div>
           <Field id={`${role}-from`} type="date" label="Bắt đầu" reg={register('from')} error={errors.from} />
           <Field id={`${role}-to`} type="date" label="Kết thúc" reg={register('to')} error={errors.to} />
         </div>
         {msg && (
-          <p role="alert" className="font-bold text-danger-fg">
-            {msg}
-          </p>
+          <div className="mt-3">
+            <FormError>{msg}</FormError>
+          </div>
         )}
-        <button type="submit" className={`${btnPrimary} self-start`}>
-          {submitLabel}
-        </button>
-      </Section>
+      </Card>
     </form>
   )
 }

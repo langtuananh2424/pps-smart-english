@@ -1,16 +1,17 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
-import { btnOutline, Loading, RetryError, WriteError } from '../../ui'
+import { useNavigate, useParams } from 'react-router'
+import { Button, ButtonLink, PageHeader, Status, staffIcon } from '../../../../components/staff'
+import { Loading, RetryError, WriteError } from '../../ui'
 import { bankWrites, useBank, useCmsWrite, useGrammarElements } from './api'
 import { BankForm } from './BankForm'
-import { Pill, smBtn } from './fields'
 import { ForcedListeningPanel } from './ForcedListeningPanel'
 import { GroupForm } from './GroupForm'
 import { QuestionForm } from './QuestionForm'
 import { QuestionList, type Selection } from './QuestionList'
 import type { BankDetail } from './types'
 
-function Editor({ detail }: { detail: BankDetail }) {
+// inModal: đang ở popup (nút đóng do vỏ popup vẽ), bỏ "Quay lại" và breadcrumb để không rời popup.
+function Editor({ detail, inModal = false }: { detail: BankDetail; inModal?: boolean }) {
   const { bank, questions, groups } = detail
   const navigate = useNavigate()
   const elements = useGrammarElements().data ?? []
@@ -31,30 +32,31 @@ function Editor({ detail }: { detail: BankDetail }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <header className="flex flex-wrap items-center gap-3">
-        {isSet ? (
-          <Link to={`/quan-tri/cms/luyen-tap/${bank.id}`} className={smBtn}>
-            ← Về đề luyện tập
-          </Link>
-        ) : (
-          <button type="button" className={smBtn} onClick={() => navigate(-1)}>
-            ← Quay lại
-          </button>
-        )}
-        <h1 className="min-w-0 flex-1 truncate text-2xl font-black text-ink">{bank.title}</h1>
-        <Pill tone={live ? 'live' : 'draft'}>{live ? 'Đã xuất bản' : 'Bản nháp'}</Pill>
-        {!isSet && (
-          <button type="button" className={smBtn} onClick={() => setShowProps((v) => !v)}>
-            Thuộc tính bộ
-          </button>
-        )}
-        <Link to={`/quan-tri/cms/ngan-hang/${bank.id}/nhap-hang-loat`} className={btnOutline}>
-          Nhập hàng loạt
-        </Link>
-        <button type="button" className={smBtn} disabled={toggle.isPending} onClick={() => toggle.mutate()}>
-          {live ? 'Ngừng xuất bản' : 'Xuất bản'}
-        </button>
-      </header>
+      <PageHeader
+        title={bank.title}
+        status={<Status tone={live ? 'success' : 'neutral'}>{live ? 'Xuất bản' : 'Nháp'}</Status>}
+        breadcrumb={isSet && !inModal ? [{ label: 'Đề luyện tập', to: `/quan-tri/cms/luyen-tap/${bank.id}` }, { label: bank.title }] : undefined}
+        actions={
+          <>
+            {!isSet && !inModal && (
+              <Button variant="ghost" icon={staffIcon.chevronLeft} onClick={() => navigate(-1)}>
+                Quay lại
+              </Button>
+            )}
+            {!isSet && (
+              <Button onClick={() => setShowProps((v) => !v)} icon={staffIcon.settings}>
+                Thuộc tính bộ
+              </Button>
+            )}
+            <ButtonLink to={`/quan-tri/cms/ngan-hang/${bank.id}/nhap-hang-loat`} icon={staffIcon.upload}>
+              Nhập hàng loạt
+            </ButtonLink>
+            <Button variant={live ? 'secondary' : 'primary'} disabled={toggle.isPending} onClick={() => toggle.mutate()}>
+              {live ? 'Ngừng xuất bản' : 'Xuất bản'}
+            </Button>
+          </>
+        }
+      />
       {toggle.isError && <WriteError error={toggle.error} />}
       {showProps && (
         <BankForm
@@ -99,11 +101,15 @@ function Editor({ detail }: { detail: BankDetail }) {
   )
 }
 
-// FR-ADM-02, FR-EX-04/05: màn soạn bộ câu hỏi ba cột (danh sách câu, biểu mẫu, xem trước).
-export function BankEditorPage() {
-  const { bankId = '' } = useParams()
+// FR-ADM-02, FR-EX-04/05: soạn bộ câu hỏi ba cột (danh sách câu, biểu mẫu, xem trước); dùng cho trang và popup.
+export function BankEditorPanel({ bankId, inModal }: { bankId: string; inModal?: boolean }) {
   const q = useBank(bankId)
   if (q.isPending) return <Loading />
   if (q.isError) return <RetryError error={q.error} onRetry={() => q.refetch()} />
-  return <Editor key={bankId} detail={q.data} />
+  return <Editor key={bankId} detail={q.data} inModal={inModal} />
+}
+
+export function BankEditorPage() {
+  const { bankId = '' } = useParams()
+  return <BankEditorPanel bankId={bankId} />
 }

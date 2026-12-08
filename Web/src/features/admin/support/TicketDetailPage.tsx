@@ -1,14 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useRef } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { z } from 'zod'
-import { Pill } from '../../checkout/ui'
+import { Button, ButtonLink, Card, KeyValue, PageHeader, Status, Textarea } from '../../../components/staff'
 import { ApiError } from '../../../lib/api'
 import { useMyPermissions } from '../api'
 import { useStudent } from '../studentsApi'
-import { fmtTime } from '../OrdersPage'
-import { btnOutline, btnPrimary, inputCls, labelCls, Loading, PageHead, RetryError, Section, WriteError } from '../ui'
+import { fmtTime, Loading, RetryError, staffLabel, WriteError } from '../ui'
 import { useTicketActions, useTicketThread, type TicketMessage } from './api'
 import { STATUS } from './TicketInboxPage'
 
@@ -16,9 +15,9 @@ const schema = z.object({ body: z.string().trim().min(1, 'Vui lòng nhập nội
 
 function Bubble({ m }: { m: TicketMessage }) {
   return (
-    <li className={`flex max-w-[85%] flex-col gap-1 rounded-md p-3 ${m.fromStaff ? 'self-end bg-brand-soft' : 'self-start bg-muted'}`}>
-      <span className="text-[13px] font-extrabold text-ink-secondary">{m.fromStaff ? 'Nhân viên' : 'Học viên'} · {fmtTime(m.createdAt)}</span>
-      <p className="whitespace-pre-wrap break-words font-semibold text-ink">{m.body}</p>
+    <li className={`flex max-w-[85%] flex-col gap-1 rounded-[12px] p-3 ${m.fromStaff ? 'self-end bg-subtle' : 'self-start bg-muted'}`}>
+      <span className="text-xs font-semibold text-ink-secondary">{m.fromStaff ? 'Nhân viên' : 'Học viên'} · {fmtTime(m.createdAt)}</span>
+      <p className="whitespace-pre-wrap break-words text-[13px] text-ink">{m.body}</p>
     </li>
   )
 }
@@ -27,21 +26,23 @@ function Bubble({ m }: { m: TicketMessage }) {
 function StudentCard({ id, email, name }: { id: number; email: string; name: string | null }) {
   const canView = useMyPermissions().data?.has('student.view') ?? false
   const s = useStudent(String(id), canView).data
+  const items = [{ label: 'Học viên', value: name ?? email }, { label: 'Email', value: email }]
+  if (canView) {
+    items.push(
+      { label: 'Khóa đang học', value: s ? s.enrollments.filter((e) => e.status === 'ACTIVE').map((e) => e.courseTitle).join(', ') || 'Chưa có' : '…' },
+      { label: 'Đơn gần nhất', value: s ? (s.orders[0]?.code ?? 'Chưa có') : '…' },
+      { label: 'Lượt mua thêm còn lại', value: s ? String(s.quota.pool) : '…' },
+    )
+  }
   return (
-    <Section title="Thông tin học viên">
-      <p className="font-extrabold text-ink">{name ?? email}</p>
-      <p className="break-words font-semibold text-ink-secondary">{email}</p>
+    <Card title="Thông tin học viên">
+      <KeyValue columns={1} items={items} />
       {canView && (
-        <>
-          <p className="font-semibold text-ink-secondary">Khóa đang học: {s ? s.enrollments.filter((e) => e.status === 'ACTIVE').map((e) => e.courseTitle).join(', ') || 'Chưa có' : '…'}</p>
-          <p className="font-semibold text-ink-secondary">Đơn gần nhất: {s ? (s.orders[0]?.code ?? 'Chưa có') : '…'}</p>
-          <p className="font-semibold text-ink-secondary">Lượt chấm mua thêm còn lại: {s ? s.quota.pool : '…'}</p>
-          <Link to={`/quan-tri/hoc-vien/${id}`} className="inline-flex min-h-11 items-center font-extrabold text-brand-strong underline">
-            Xem hồ sơ
-          </Link>
-        </>
+        <ButtonLink to={`/quan-tri/hoc-vien/${id}`} variant="ghost" className="mt-3 -ml-3.5">
+          Xem hồ sơ
+        </ButtonLink>
       )}
-    </Section>
+    </Card>
   )
 }
 
@@ -64,65 +65,63 @@ export function TicketDetailPage() {
   })
   const error = act.claim.error ?? act.reply.error ?? act.close.error
 
+  if (q.isPending) return <Loading text="Đang tải ticket…" />
+  if (!t && q.error instanceof ApiError && q.error.status === 404) return <p role="alert" className="font-bold text-ink-secondary">Không tìm thấy ticket.</p>
+  if (!t) return <RetryError error={q.error} onRetry={() => q.refetch()} title="Không thể tải ticket" />
+
   return (
     <>
-      <Link to="/quan-tri/ticket" className="inline-flex min-h-11 items-center self-start font-extrabold text-brand-strong underline">
-        Hộp thư ticket
-      </Link>
-      {q.isPending ? (
-        <Loading text="Đang tải ticket…" />
-      ) : !t && q.error instanceof ApiError && q.error.status === 404 ? (
-        <p role="alert" className="font-bold text-ink-secondary">Không tìm thấy ticket.</p>
-      ) : !t ? (
-        <RetryError error={q.error} onRetry={() => q.refetch()} title="Không thể tải ticket" />
-      ) : (
-        <>
-          <PageHead kicker="Nhân viên hỗ trợ" title={`#${t.id} · ${t.subject}`} />
-          <div className="flex flex-wrap items-center gap-3">
-            <Pill className={STATUS[t.status].cls}>{STATUS[t.status].label}</Pill>
-            {t.status === 'OPEN' && (
-              <button type="button" onClick={() => act.claim.mutate()} disabled={act.claim.isPending} className={btnPrimary}>
-                Nhận xử lý
-              </button>
-            )}
-            {t.status !== 'CLOSED' && (
-              <button type="button" onClick={() => act.close.mutate()} disabled={act.close.isPending} className={btnOutline}>
+      <PageHeader
+        breadcrumb={[{ label: 'Hộp thư ticket', to: '/quan-tri/ticket' }, { label: `#${t.id}` }]}
+        title={`#${t.id} · ${t.subject}`}
+        status={<Status tone={STATUS[t.status].tone}>{STATUS[t.status].label}</Status>}
+        actions={
+          <>
+            {t.status === 'CLOSED' ? null : (
+              <Button onClick={() => act.close.mutate()} disabled={act.close.isPending}>
                 Đóng ticket
-              </button>
+              </Button>
             )}
-          </div>
-          {error && <WriteError error={error} />}
-          <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
-            <Section title="Trò chuyện">
-              <ul aria-label="Tin nhắn" aria-live="polite" className="flex max-h-[480px] flex-col gap-2 overflow-y-auto">
-                {q.data?.messages.map((m) => (
-                  <Bubble key={m.id} m={m} />
-                ))}
-                <li ref={end} aria-hidden="true" />
-              </ul>
-              {t.status === 'CLOSED' ? (
-                <p className="font-semibold text-ink-secondary">Ticket đã đóng.</p>
-              ) : (
-                <form onSubmit={send} noValidate className="flex flex-col gap-2">
-                  <label htmlFor="reply" className={labelCls}>
-                    Soạn tin nhắn
-                  </label>
-                  <textarea id="reply" rows={3} aria-invalid={!!form.formState.errors.body} className={`${inputCls} py-3`} {...form.register('body')} />
-                  {form.formState.errors.body && (
-                    <p role="alert" className="text-sm font-bold text-danger-fg">
-                      {form.formState.errors.body.message}
-                    </p>
-                  )}
-                  <button type="submit" disabled={act.reply.isPending} className={`${btnPrimary} self-start`}>
-                    {act.reply.isPending ? 'Đang gửi…' : 'Gửi phản hồi'}
-                  </button>
-                </form>
+            {t.status === 'OPEN' && (
+              <Button variant="primary" onClick={() => act.claim.mutate()} disabled={act.claim.isPending}>
+                Nhận xử lý
+              </Button>
+            )}
+          </>
+        }
+      />
+      {error && <WriteError error={error} />}
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+        <Card title="Trò chuyện" className="min-w-0 flex-1">
+          <ul aria-label="Tin nhắn" aria-live="polite" className="flex max-h-[480px] flex-col gap-2 overflow-y-auto">
+            {q.data?.messages.map((m) => (
+              <Bubble key={m.id} m={m} />
+            ))}
+            <li ref={end} aria-hidden="true" />
+          </ul>
+          {t.status === 'CLOSED' ? (
+            <p className="mt-4 text-[13px] text-ink-secondary">Ticket đã đóng.</p>
+          ) : (
+            <form onSubmit={send} noValidate className="mt-4 flex flex-col gap-1.5 border-t border-line pt-4">
+              <label htmlFor="reply" className={staffLabel}>
+                Soạn tin nhắn
+              </label>
+              <Textarea id="reply" rows={3} aria-invalid={!!form.formState.errors.body} {...form.register('body')} />
+              {form.formState.errors.body && (
+                <p role="alert" className="text-xs font-bold text-danger-fg">
+                  {form.formState.errors.body.message}
+                </p>
               )}
-            </Section>
-            <StudentCard id={t.studentId} email={t.studentEmail} name={t.studentName} />
-          </div>
-        </>
-      )}
+              <Button type="submit" variant="primary" disabled={act.reply.isPending} className="self-end">
+                {act.reply.isPending ? 'Đang gửi…' : 'Gửi'}
+              </Button>
+            </form>
+          )}
+        </Card>
+        <div className="lg:w-[360px] lg:shrink-0">
+          <StudentCard id={t.studentId} email={t.studentEmail} name={t.studentName} />
+        </div>
+      </div>
     </>
   )
 }

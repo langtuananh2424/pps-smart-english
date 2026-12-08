@@ -1,6 +1,8 @@
 import { useState } from 'react'
-import { btnOutline, btnPrimary, Section, WriteError } from '../../ui'
+import { WriteError } from '../../ui'
+import { btnOutline, btnPrimary, Block } from '../staffForm'
 import { bankWrites, useCmsWrite } from './api'
+import { useDirtyReport } from './dirty'
 import { Err, Labeled, smInput } from './fields'
 import type { BankView, LessonView } from './types'
 import { detailsOf, errAt } from './util'
@@ -25,6 +27,7 @@ export function BankForm({ bank, topicId, lessons, onDone, onCancel }: Props) {
   const [playLimit, setPlayLimit] = useState(bank?.playLimit ? String(bank.playLimit) : '')
   const [passPct, setPassPct] = useState(bank?.passPct ? String(bank.passPct) : '')
   const placement = bank?.purpose === 'PLACEMENT'
+  useDirtyReport('bank', { title, lessonId, isTrial, mode, timeLimit, playbackMode, playLimit, passPct })
 
   const save = useCmsWrite(() => {
     const body = {
@@ -56,7 +59,7 @@ export function BankForm({ bank, topicId, lessons, onDone, onCancel }: Props) {
         if (b) onDone(b)
       }}
     >
-      <Section title={bank ? 'Thuộc tính bộ câu hỏi' : 'Tạo bộ câu hỏi'}>
+      <Block title={bank ? 'Thuộc tính bộ câu hỏi' : 'Tạo bộ câu hỏi'}>
         <div className="grid gap-3 md:grid-cols-2">
           <Labeled label="Tên bộ câu hỏi" htmlFor="b-title">
             <input id="b-title" maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} className={smInput} aria-invalid={submitted && clientErr.length > 0} />
@@ -122,7 +125,7 @@ export function BankForm({ bank, topicId, lessons, onDone, onCancel }: Props) {
           <input type="checkbox" checked={isTrial} onChange={(e) => setIsTrial(e.target.checked)} />
           Cho học thử
         </label>
-        {save.isError && <WriteError error={save.error} />}
+        {save.isError && <WriteError error={save.error} hideDetails />}
         <div className="flex flex-wrap gap-2">
           <button type="submit" className={btnPrimary} disabled={save.isPending}>
             {bank ? 'Lưu thuộc tính' : 'Tạo bộ'}
@@ -131,7 +134,7 @@ export function BankForm({ bank, topicId, lessons, onDone, onCancel }: Props) {
             Hủy
           </button>
         </div>
-      </Section>
+      </Block>
     </form>
   )
 }

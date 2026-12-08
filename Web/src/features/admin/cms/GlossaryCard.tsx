@@ -1,8 +1,9 @@
 import { useId, useState } from 'react'
-import { inputCls, labelCls, Loading, RetryError, Section, WriteError, btnOutline, btnPrimary } from '../ui'
+import { Button, Card, Field, Status, staffIcon } from '../../../components/staff'
+import { Loading, RetryError, WriteError } from '../ui'
 import { cmsWrites, searchDictionary, useCmsWrite, useGlossary, type DictionaryHit, type GlossaryBody, type GlossaryItem } from './api'
 import { DeleteButton } from './DeleteButton'
-import { small } from './NodeRow'
+import { staffLabelCls } from './ui'
 
 const blank = { phrase: '', partOfSpeech: '', meaningVi: '', example: '' }
 
@@ -49,26 +50,26 @@ function GlossaryForm({ item, onSave, onCancel }: { item?: GlossaryItem; onSave:
   }
   const field = (k: keyof typeof blank, label: string, extra: { max: number; manual?: boolean }) => (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={`${uid}-${k}`} className={labelCls}>
+      <label htmlFor={`${uid}-${k}`} className={staffLabelCls}>
         {label}
       </label>
-      <input id={`${uid}-${k}`} value={v[k]} maxLength={extra.max} onChange={set(k, extra.manual)} className={inputCls} />
+      <Field id={`${uid}-${k}`} value={v[k]} maxLength={extra.max} onChange={set(k, extra.manual)} />
     </div>
   )
   return (
-    <form onSubmit={submit} aria-label={item ? 'Sửa mục giải nghĩa' : 'Thêm mục giải nghĩa'} className="flex flex-col gap-3 rounded-md border border-line-brand bg-page p-3">
+    <form onSubmit={submit} aria-label={item ? 'Sửa mục giải nghĩa' : 'Thêm mục giải nghĩa'} className="flex flex-col gap-3 rounded-[8px] border border-line bg-page p-3">
       {field('phrase', 'Từ hoặc cụm từ', { max: 100 })}
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={small} disabled={!v.phrase.trim()} onClick={suggest}>
+        <Button disabled={!v.phrase.trim()} onClick={suggest}>
           Gợi ý nghĩa
-        </button>
-        {hits?.length === 0 && <span className="text-sm font-semibold text-ink-secondary">Không có gợi ý.</span>}
+        </Button>
+        {hits?.length === 0 && <span className="text-[13px] text-ink-secondary">Không có gợi ý.</span>}
       </div>
       {hits && hits.length > 0 && (
         <ul aria-label="Gợi ý từ từ điển" className="flex flex-col gap-1">
           {hits.map((h, i) => (
             <li key={i}>
-              <button type="button" onClick={() => pick(h)} className="min-h-11 w-full rounded-md border border-line-brand bg-surface px-3 text-left text-sm font-bold text-ink">
+              <button type="button" onClick={() => pick(h)} className="min-h-11 w-full rounded-[8px] border border-line bg-surface px-3 text-left text-[13px] font-bold text-ink hover:bg-page">
                 {h.word}
                 {h.partOfSpeech ? ` (${h.partOfSpeech})` : ''} · {h.meaningVi}
               </button>
@@ -81,14 +82,10 @@ function GlossaryForm({ item, onSave, onCancel }: { item?: GlossaryItem; onSave:
       {field('example', 'Ví dụ', { max: 500 })}
       {error != null && <WriteError error={error} />}
       <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={busy} className={btnPrimary}>
+        <Button type="submit" variant="primary" disabled={busy}>
           {item ? 'Lưu mục' : 'Thêm mục'}
-        </button>
-        {onCancel && (
-          <button type="button" onClick={onCancel} className={btnOutline}>
-            Hủy
-          </button>
-        )}
+        </Button>
+        {onCancel && <Button onClick={onCancel}>Hủy</Button>}
       </div>
     </form>
   )
@@ -110,20 +107,20 @@ function Item({ item }: { item: GlossaryItem }) {
       />
     )
   return (
-    <li className="flex flex-col gap-2 rounded-md border border-line-brand bg-surface p-3 sm:flex-row sm:items-center sm:justify-between">
+    <li className="flex flex-col gap-2 rounded-[8px] border border-line bg-surface p-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="break-words font-extrabold text-ink">
           {item.phrase}
           {item.partOfSpeech && <span className="font-semibold text-ink-secondary"> ({item.partOfSpeech})</span>}
-          {item.source === 'WIKTIONARY' && <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-bold text-ink-secondary">Wiktionary</span>}
+          {item.source === 'WIKTIONARY' && <span className="ml-2"><Status>Wiktionary</Status></span>}
         </span>
         <span className="break-words font-semibold text-ink">{item.meaningVi}</span>
-        {item.example && <span className="break-words text-sm font-semibold text-ink-secondary">{item.example}</span>}
+        {item.example && <span className="break-words text-[13px] text-ink-secondary">{item.example}</span>}
       </div>
       <div className="flex flex-wrap gap-2">
-        <button type="button" aria-label={`Sửa ${item.phrase}`} className={small} onClick={() => setEditing(true)}>
+        <Button aria-label={`Sửa ${item.phrase}`} onClick={() => setEditing(true)}>
           Sửa
-        </button>
+        </Button>
         <DeleteButton label={item.phrase} pending={del.isPending} onConfirm={() => del.mutate(undefined)} />
       </div>
       {del.isError && <WriteError error={del.error} onRetry={() => del.reset()} />}
@@ -137,17 +134,20 @@ export function GlossaryCard({ lessonId }: { lessonId: number }) {
   const q = useGlossary(lessonId)
   const add = useCmsWrite((b: GlossaryBody) => cmsWrites.addGlossary(lessonId, b))
   return (
-    <Section title="Từ vựng & Giải nghĩa phụ đề (Tùy chọn)">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm font-semibold text-ink-secondary">
-          Các từ hoặc cụm từ xuất hiện trong phụ đề video để học viên chạm vào tạm dừng và xem nghĩa (có thể bỏ qua nếu không dùng).
-        </p>
-        {!adding && (
-          <button type="button" onClick={() => setAdding(true)} className={`${btnOutline} !h-11 shrink-0 self-start sm:self-auto`}>
-            + Thêm từ vựng
-          </button>
-        )}
-      </div>
+    <Card
+      title="Từ vựng"
+      action={
+        !adding && (
+          <Button icon={staffIcon.plus} onClick={() => setAdding(true)}>
+            Thêm từ vựng
+          </Button>
+        )
+      }
+    >
+      <div className="flex flex-col gap-3">
+      <p className="text-[13px] text-ink-secondary">
+        Các từ hoặc cụm từ xuất hiện trong phụ đề video để học viên chạm vào tạm dừng và xem nghĩa (có thể bỏ qua nếu không dùng).
+      </p>
       {q.isPending ? (
         <Loading />
       ) : q.isError ? (
@@ -155,7 +155,7 @@ export function GlossaryCard({ lessonId }: { lessonId: number }) {
       ) : (
         <>
           {q.data.length === 0 ? (
-            !adding && <p className="text-sm font-semibold text-ink-secondary">Chưa có mục nào.</p>
+            !adding && <p className="text-[13px] text-ink-secondary">Chưa có mục nào.</p>
           ) : (
             <ul className="grid gap-2 lg:grid-cols-2">
               {q.data.map((g) => (
@@ -166,6 +166,7 @@ export function GlossaryCard({ lessonId }: { lessonId: number }) {
         </>
       )}
       {adding && <GlossaryForm onSave={(b) => add.mutateAsync(b)} onCancel={() => setAdding(false)} />}
-    </Section>
+      </div>
+    </Card>
   )
 }

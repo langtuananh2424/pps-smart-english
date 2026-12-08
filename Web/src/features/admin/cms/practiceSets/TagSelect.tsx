@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { inputCls } from '../../ui'
+import { inputCls } from '../staffForm'
 
 export type TagOption = { value: number; label: string; group?: string }
 

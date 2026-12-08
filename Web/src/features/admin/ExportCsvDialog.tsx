@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import checkIcon from '../../assets/icons/check.svg'
 import { ApiError } from '../../lib/api'
-import { btnOutline, btnPrimary, inputCls, labelCls } from './ui'
+import { Button, Field, staffIcon } from '../../components/staff'
+import { staffLabel } from './ui'
 import { exportOrdersCsv } from './ordersApi'
 
 export const MAX_DAYS = 366
@@ -60,11 +61,12 @@ export function ExportCsvDialog({ onClose }: { onClose: () => void }) {
   }
 
   const field = (key: 'from' | 'to', label: string) => (
-    <div className="flex min-w-0 flex-col gap-2">
-      <label htmlFor={`x-${key}`} className={labelCls}>
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <label htmlFor={`x-${key}`} className={staffLabel}>
         {label}
       </label>
-      <input
+      <Field
+        icon={staffIcon.calendar}
         id={`x-${key}`}
         type="date"
         value={f[key]}
@@ -74,10 +76,9 @@ export function ExportCsvDialog({ onClose }: { onClose: () => void }) {
           setF((s) => ({ ...s, [key]: e.target.value }))
           setDone(false)
         }}
-        className={inputCls}
       />
       {errors[key] && (
-        <p id={`x-${key}-err`} role="alert" className="text-sm font-bold text-danger-fg">
+        <p id={`x-${key}-err`} role="alert" className="text-xs font-bold text-danger-fg">
           {errors[key]}
         </p>
       )}
@@ -86,7 +87,7 @@ export function ExportCsvDialog({ onClose }: { onClose: () => void }) {
 
   const shell = (children: React.ReactNode) => (
     <div className="fixed inset-0 z-30 grid place-items-center overflow-y-auto bg-ink/50 p-4">
-      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="export-title" className="flex w-full max-w-lg flex-col gap-4 rounded-lg bg-surface p-5 outline-none md:p-6">
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="export-title" className="flex w-full max-w-lg flex-col gap-4 rounded-[12px] bg-surface p-5 outline-none md:p-6">
         {children}
       </div>
     </div>
@@ -97,10 +98,10 @@ export function ExportCsvDialog({ onClose }: { onClose: () => void }) {
     return shell(
       <>
         <header className="flex items-center justify-between gap-3">
-          <h2 id="export-title" className="text-2xl font-black text-ink">
+          <h2 id="export-title" className="text-[18px] font-extrabold text-ink">
             Xuất CSV
           </h2>
-          <button type="button" onClick={onClose} aria-label="Đóng hộp thoại" className="inline-flex size-11 items-center justify-center rounded-full text-xl font-black text-ink-secondary hover:bg-subtle">
+          <button type="button" onClick={onClose} aria-label="Đóng hộp thoại" className="inline-flex size-11 items-center justify-center rounded-[8px] text-xl font-bold text-ink-secondary hover:bg-page md:size-8">
             ×
           </button>
         </header>
@@ -108,12 +109,12 @@ export function ExportCsvDialog({ onClose }: { onClose: () => void }) {
           <span className="grid size-14 place-items-center rounded-full bg-success-bg">
             <img src={checkIcon} alt="" className="size-7" />
           </span>
-          <p className="text-lg font-black text-ink">Đã xuất CSV</p>
-          <p className="font-semibold text-ink-secondary">Trình duyệt đã bắt đầu tải file về.</p>
+          <p className="text-[14px] font-bold text-ink">Đã xuất CSV</p>
+          <p className="text-[13px] text-ink-secondary">Trình duyệt đã bắt đầu tải file về.</p>
         </div>
-        <button type="button" onClick={onClose} className={`${btnOutline} self-center`}>
+        <Button onClick={onClose} className="self-center">
           Đóng
-        </button>
+        </Button>
       </>,
     )
   }
@@ -121,42 +122,42 @@ export function ExportCsvDialog({ onClose }: { onClose: () => void }) {
   return shell(
     <>
         <header className="flex flex-col gap-1">
-          <h2 id="export-title" className="text-2xl font-black text-ink">
+          <h2 id="export-title" className="text-[18px] font-extrabold text-ink">
             Xuất CSV đơn đã thanh toán
           </h2>
-          <p className="font-semibold text-ink-secondary">Chọn khoảng ngày thanh toán, tối đa {MAX_DAYS} ngày.</p>
+          <p className="text-[13px] text-ink-secondary">Chọn khoảng ngày thanh toán, tối đa {MAX_DAYS} ngày.</p>
         </header>
         <div className="grid gap-3 sm:grid-cols-2">
           {field('from', 'Từ ngày')}
           {field('to', 'Đến ngày')}
         </div>
-        <section aria-label="Các cột trong file" className="flex flex-col gap-1.5 rounded-md bg-subtle p-4">
-          <h3 className="font-extrabold text-ink">Các cột trong file</h3>
-          <p className="text-sm font-semibold text-ink-secondary">Mỗi sản phẩm trong đơn là một dòng.</p>
+        <section aria-label="Các cột trong file" className="flex flex-col gap-1.5 rounded-[8px] bg-subtle p-3">
+          <h3 className="text-[13px] font-bold text-ink">Các cột trong file</h3>
+          <p className="text-xs text-ink-secondary">Mỗi sản phẩm trong đơn là một dòng.</p>
           <ul className="flex flex-wrap gap-1.5">
             {COLUMNS.map((c) => (
-              <li key={c} className="rounded-full bg-surface px-2.5 py-1 text-[13px] font-bold text-ink-secondary">
+              <li key={c} className="rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-ink-secondary">
                 {c}
               </li>
             ))}
           </ul>
         </section>
-        <section aria-label="Nhật ký" className="rounded-md bg-reward-bg p-4">
-          <p className="font-extrabold text-ink">Sẽ ghi nhật ký</p>
-          <p className="text-sm font-semibold text-ink-secondary">Mỗi lần xuất được ghi với thao tác EXPORT.</p>
+        <section aria-label="Nhật ký" className="rounded-[8px] bg-reward-bg p-3">
+          <p className="text-[13px] font-bold text-ink">Sẽ ghi nhật ký</p>
+          <p className="text-xs text-ink-secondary">Mỗi lần xuất được ghi với thao tác EXPORT.</p>
         </section>
         {failure && (
-          <p role="alert" className="font-bold text-danger-fg">
+          <p role="alert" className="text-[13px] font-bold text-danger-fg">
             {failure}
           </p>
         )}
         <div className="flex justify-end gap-3">
-          <button type="button" onClick={onClose} disabled={busy} className={btnOutline}>
+          <Button onClick={onClose} disabled={busy}>
             Hủy
-          </button>
-          <button type="button" onClick={submit} disabled={busy} className={btnPrimary}>
+          </Button>
+          <Button variant="primary" icon={staffIcon.download} onClick={submit} disabled={busy}>
             {busy ? 'Đang xuất…' : 'Xuất CSV'}
-          </button>
+          </Button>
         </div>
 
     </>,

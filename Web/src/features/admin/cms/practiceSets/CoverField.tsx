@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { SetCover } from '../../../exercises/practiceSets/SetCover'
 import type { PracticeSkill } from '../../../exercises/practiceSets/skills'
 import { uploadImage } from '../questions/upload'
-import { pillOutline, writeMessage } from '../ui'
+import { buttonClass } from '../../../../components/staff'
+import { writeMessage } from '../ui'
 
 export interface Cover { assetId: number | null; url: string | null }
 const MAX = 2 * 1024 * 1024
@@ -27,23 +28,23 @@ export function CoverField({ skill, value, onChange }: { skill: PracticeSkill; v
   }
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-sm font-extrabold text-ink">Ảnh bìa</span>
+      <span className="sr-only">Ảnh bìa</span>
       <div className="flex flex-col items-start gap-2">
         <SetCover skill={skill} url={value.url} className="w-full" />
         <div className="flex flex-col gap-2">
-          <label className={`${pillOutline} cursor-pointer ${busy ? 'pointer-events-none opacity-60' : ''}`}>
+          <label className={`${buttonClass('secondary')} cursor-pointer ${busy ? 'pointer-events-none opacity-60' : ''}`}>
             {busy ? 'Đang tải...' : 'Tải ảnh lên'}
             <input type="file" accept="image/jpeg,image/png,image/gif" className="sr-only" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = '' }} />
           </label>
           {value.url && (
-            <button type="button" onClick={() => onChange({ assetId: null, url: null })} className="text-left text-sm font-extrabold text-danger-fg hover:underline">
+            <button type="button" onClick={() => onChange({ assetId: null, url: null })} className="text-left text-[13px] font-bold text-danger-fg hover:underline">
               Gỡ ảnh
             </button>
           )}
         </div>
       </div>
-      <p className="text-sm font-semibold text-ink-secondary">Ảnh 16:9, tối đa 2 MB. Bỏ trống: dùng ảnh mặc định.</p>
-      {err && <p role="alert" className="text-sm font-bold text-danger-fg">{err}</p>}
+      <p className="text-xs text-ink-muted">Ảnh 16:9, tối đa 2 MB. Bỏ trống: dùng ảnh mặc định.</p>
+      {err && <p role="alert" className="text-[13px] font-bold text-danger-fg">{err}</p>}
     </div>
   )
 }

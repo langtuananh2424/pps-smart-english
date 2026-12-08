@@ -1,8 +1,8 @@
 import type { InputHTMLAttributes } from 'react'
 import { ApiError } from '../../../../lib/api'
-import { inputCls, labelCls } from '../../ui'
+import { Field as KitField } from '../../../../components/staff'
+import { labelCls } from '../staffForm'
 
-export const STATUS_LABEL: Record<string, string> = { PUBLISHED: 'Đã xuất bản', DRAFT: 'Bản nháp' }
 export const bankPath = (id: number) => `/quan-tri/cms/de-thi/${id}`
 
 // Lỗi ghi: thông điệp máy chủ kèm chi tiết từng trường (error.details là map trường -> lý do).
@@ -26,12 +26,13 @@ export function ErrorText({ error }: { error: unknown }) {
   )
 }
 
+// Ô có nhãn, bọc kit Field (36px).
 export function Field({ label, hint, ...rest }: { label: string; hint?: string } & InputHTMLAttributes<HTMLInputElement>) {
   return (
-    <label className="flex min-w-0 flex-1 flex-col gap-2">
+    <label className="flex min-w-0 flex-1 flex-col gap-1.5">
       <span className={labelCls}>{label}</span>
-      <input {...rest} className={inputCls} />
-      {hint && <span className="text-sm font-semibold text-ink-secondary">{hint}</span>}
+      <KitField {...rest} />
+      {hint && <span className="text-xs text-ink-muted">{hint}</span>}
     </label>
   )
 }

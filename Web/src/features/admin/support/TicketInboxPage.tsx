@@ -1,21 +1,13 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
-import { Pill } from '../../checkout/ui'
-import { Loading, LoadMore, PageHead, RetryError, Section } from '../ui'
+import { DataTable, FilterBar, PageHeader, Select, Status, type StatusTone } from '../../../components/staff'
+import { Loading, LoadMore, RetryError } from '../ui'
 import { useTickets, type TicketRow, type TicketStatus } from './api'
 
-export const STATUS: Record<TicketStatus, { label: string; cls: string }> = {
-  OPEN: { label: 'Chờ xử lý', cls: 'bg-reward-bg text-ink' },
-  IN_PROGRESS: { label: 'Đang xử lý', cls: 'bg-brand-soft text-brand-strong' },
-  CLOSED: { label: 'Đã đóng', cls: 'bg-muted text-ink-secondary' },
+export const STATUS: Record<TicketStatus, { label: string; tone: StatusTone }> = {
+  OPEN: { label: 'Chờ xử lý', tone: 'warning' },
+  IN_PROGRESS: { label: 'Đang xử lý', tone: 'brand' },
+  CLOSED: { label: 'Đã đóng', tone: 'neutral' },
 }
-const FILTERS: { value: TicketStatus | ''; label: string }[] = [
-  { value: '', label: 'Tất cả' },
-  { value: 'OPEN', label: STATUS.OPEN.label },
-  { value: 'IN_PROGRESS', label: STATUS.IN_PROGRESS.label },
-  { value: 'CLOSED', label: STATUS.CLOSED.label },
-]
-const COLS = 'md:grid-cols-[2fr_2fr_1fr_1fr]'
 
 // Thời gian chờ tính từ tin gần nhất; ticket đã đóng không còn chờ.
 export function waited(t: TicketRow, now = Date.now()) {
@@ -33,55 +25,39 @@ export function TicketInboxPage() {
 
   return (
     <>
-      <PageHead kicker="Nhân viên hỗ trợ" title="Hộp thư ticket" sub="Theo dõi yêu cầu và thời gian chờ." />
-      <div role="group" aria-label="Lọc theo trạng thái" className="flex flex-wrap gap-2">
-        {FILTERS.map((f) => (
-          <button
-            key={f.value}
-            type="button"
-            aria-pressed={status === f.value}
-            onClick={() => setStatus(f.value)}
-            className={`inline-flex min-h-11 items-center rounded-md border px-3.5 font-extrabold ${status === f.value ? 'border-brand bg-subtle text-ink' : 'border-line-brand bg-surface text-ink-secondary'}`}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
-      <Section title="Danh sách ticket">
-        {list.isPending ? (
-          <Loading text="Đang tải ticket…" />
-        ) : list.isError ? (
-          <RetryError error={list.error} onRetry={() => list.refetch()} title="Không thể tải ticket" />
-        ) : rows.length === 0 ? (
-          <p className="font-semibold text-ink-secondary">Không có ticket nào.</p>
-        ) : (
-          <>
-            <div className={`hidden gap-4 rounded-sm bg-muted p-2.5 text-[15px] font-extrabold text-ink-secondary md:grid ${COLS}`} aria-hidden="true">
-              <span>Ticket</span>
-              <span>Học viên</span>
-              <span>Trạng thái</span>
-              <span>Thời gian chờ</span>
-            </div>
-            <ul>
-              {rows.map((t) => (
-                <li key={t.id} className="border-b border-line-brand last:border-b-0">
-                  <Link to={`/quan-tri/ticket/${t.id}`} className={`grid min-h-11 gap-1 p-2.5 hover:bg-subtle md:items-center md:gap-4 ${COLS}`}>
-                    <span className="font-extrabold text-ink">
-                      #{t.id} · {t.subject}
-                    </span>
-                    <span className="font-semibold text-ink-secondary">{t.studentName ?? t.studentEmail}</span>
-                    <span>
-                      <Pill className={STATUS[t.status].cls}>{STATUS[t.status].label}</Pill>
-                    </span>
-                    <span className="font-semibold text-ink-secondary">{waited(t)}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            {list.hasNextPage && <LoadMore onClick={() => list.fetchNextPage()} busy={list.isFetchingNextPage} />}
-          </>
-        )}
-      </Section>
+      <PageHeader title="Hộp thư ticket" subtitle="Theo dõi yêu cầu và thời gian chờ." />
+      <FilterBar>
+        <Select aria-label="Trạng thái" value={status} onChange={(e) => setStatus(e.target.value as TicketStatus | '')} className="w-full sm:w-44">
+          <option value="">Trạng thái</option>
+          {(Object.keys(STATUS) as TicketStatus[]).map((s) => (
+            <option key={s} value={s}>
+              {STATUS[s].label}
+            </option>
+          ))}
+        </Select>
+      </FilterBar>
+      {list.isPending ? (
+        <Loading text="Đang tải ticket…" />
+      ) : list.isError ? (
+        <RetryError error={list.error} onRetry={() => list.refetch()} title="Không thể tải ticket" />
+      ) : (
+        <>
+          <DataTable
+            caption="Danh sách ticket"
+            rows={rows}
+            rowKey={(t) => t.id}
+            rowHref={(t) => `/quan-tri/ticket/${t.id}`}
+            empty={<p className="font-semibold text-ink-secondary">Không có ticket nào.</p>}
+            columns={[
+              { key: 'ticket', header: 'Ticket', render: (t) => <span>#{t.id} · {t.subject}</span> },
+              { key: 'student', header: 'Học viên', render: (t) => <span>{t.studentName ?? t.studentEmail}</span> },
+              { key: 'status', header: 'Trạng thái', render: (t) => <Status tone={STATUS[t.status].tone}>{STATUS[t.status].label}</Status> },
+              { key: 'wait', header: 'Thời gian chờ', render: (t) => waited(t) },
+            ]}
+          />
+          {list.hasNextPage && <LoadMore onClick={() => list.fetchNextPage()} busy={list.isFetchingNextPage} />}
+        </>
+      )}
     </>
   )
 }

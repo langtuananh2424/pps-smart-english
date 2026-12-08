@@ -218,9 +218,9 @@ describe('danh sách bộ câu hỏi', () => {
     await screen.findByRole('option', { name: 'Level 1 › Topic X' })
     await userEvent.selectOptions(screen.getByLabelText('Topic'), '2')
     expect(await screen.findByText('Bộ A')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Chỉnh sửa' })).toHaveAttribute('href', '/quan-tri/cms/ngan-hang/5')
+    expect(screen.getByRole('link', { name: 'Bộ A' })).toHaveAttribute('href', '/quan-tri/cms/ngan-hang/5')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Tạo bộ câu hỏi' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Thêm bộ' }))
     expect(screen.getByLabelText('Ngưỡng đạt (%)')).toHaveValue(null)
     await userEvent.click(screen.getByRole('button', { name: 'Tạo bộ' }))
     expect(await screen.findByText('Vui lòng nhập tên bộ câu hỏi')).toBeInTheDocument()

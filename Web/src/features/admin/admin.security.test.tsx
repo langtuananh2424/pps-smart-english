@@ -40,7 +40,7 @@ const PAGES: [string, string, string][] = [
   ['/quan-tri/cms/khoa-hoc', 'cms.content', 'Khóa học'],
   ['/quan-tri/vai-tro', 'rbac.manage', 'Vai trò và quyền'],
   ['/quan-tri/vai-tro/moi', 'rbac.manage', 'Tạo vai trò'],
-  ['/quan-tri/vai-tro/1', 'rbac.manage', 'Chi tiết vai trò'],
+  ['/quan-tri/vai-tro/1', 'rbac.manage', 'Admin'],
   ['/quan-tri/nhan-su', 'rbac.manage', 'Quản lý nhân sự'],
   ['/quan-tri/nhan-su/1', 'rbac.manage', 'Quyền của nhân sự'],
   ['/quan-tri/nhat-ky', 'audit.view', 'Nhật ký thao tác'],
@@ -112,8 +112,8 @@ describe('danh sách nhân sự', () => {
     const user = userEvent.setup()
     const link = await screen.findByRole('link', { name: 'Phân quyền Nguyễn Lan' })
     expect(link).toHaveAttribute('href', '/quan-tri/nhan-su/7')
-    expect(link.closest('li')).toHaveTextContent('lan@x.vn')
-    expect(link.closest('li')).toHaveTextContent('EDITOR, SUPPORT')
+    expect(link.closest('tr')).toHaveTextContent('lan@x.vn')
+    expect(link.closest('tr')).toHaveTextContent('EDITOR, SUPPORT')
 
     await user.click(screen.getByRole('button', { name: 'Tải thêm' }))
     expect(await screen.findByRole('link', { name: 'Phân quyền Minh' })).toBeInTheDocument()

@@ -49,13 +49,13 @@ describe('tra cứu học viên', () => {
     const calls = mockApi({ ...base(['student.view']), [SEARCH('abc')]: () => json(200, [student()]) })
     renderAt('/quan-tri/hoc-vien')
     const user = userEvent.setup()
-    expect(await screen.findByText('Nhân viên hỗ trợ')).toBeInTheDocument()
+    await screen.findByLabelText('Tiêu chí')
     await user.type(screen.getByLabelText('Tiêu chí'), 'ab')
     expect(screen.getByText('Nhập ít nhất 3 ký tự để tìm.')).toBeInTheDocument()
     await user.type(screen.getByLabelText('Tiêu chí'), 'c')
-    const link = await screen.findByRole('link', { name: 'Xem hồ sơ' })
+    const link = await screen.findByRole('link', { name: /hv@example.com/ })
     expect(link).toHaveAttribute('href', '/quan-tri/hoc-vien/3')
-    const row = link.closest('li')!
+    const row = link.closest('tr')!
     expect(row).toHaveTextContent('hv@example.com')
     expect(row).toHaveTextContent('IELTS Foundation, Giao tiếp')
     expect(calls.filter((c) => c.startsWith('/api/admin/support')).every((c) => c === SEARCH('abc'))).toBe(true)
@@ -84,7 +84,7 @@ describe('tra cứu học viên', () => {
     expect(await screen.findByText('Không thể tra cứu.', {}, { timeout: 5000 })).toBeInTheDocument()
     fail = false
     await user.click(screen.getByRole('button', { name: 'Thử lại' }))
-    expect(await screen.findByRole('link', { name: 'Xem hồ sơ' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /hv@example.com/ })).toBeInTheDocument()
   })
 
   test('API trả 403 hiện không có quyền', async () => {
@@ -101,11 +101,11 @@ describe('hồ sơ học viên', () => {
   test('hiện tài khoản, khóa, đơn hết hạn, ví AI và không có nút thao tác', async () => {
     mockApi({ ...base(['student.view']), [URL]: () => json(200, detail()) })
     renderAt('/quan-tri/hoc-vien/3')
-    expect(await screen.findByRole('heading', { name: 'Hồ sơ học viên' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Nguyễn Văn A' })).toBeInTheDocument()
     expect(await screen.findByText('hv@example.com')).toBeInTheDocument()
     expect(screen.getByText('Chưa xác thực')).toBeInTheDocument()
     expect(screen.getByText('Còn hiệu lực')).toBeInTheDocument()
-    expect(screen.getByText('ORD-9').closest('li')).toHaveTextContent('Hết hạn')
+    expect(screen.getByText('ORD-9').closest('tr')).toHaveTextContent('Hết hạn')
     expect(screen.getByText('Lượt mua thêm còn lại: 7')).toBeInTheDocument()
     expect(screen.getByText('Còn 25/30 lượt')).toBeInTheDocument()
     expect(within(screen.getByRole('main')).queryByRole('button')).not.toBeInTheDocument()

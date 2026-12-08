@@ -1,48 +1,46 @@
-import { Link } from 'react-router'
+import { ButtonLink, DataTable, PageHeader, staffIcon } from '../../components/staff'
 import { useRoles } from './api'
-import { btnPrimary, headCls, Loading, PageHead, RetryError, rowCls, Section } from './ui'
+import { Loading, RetryError } from './ui'
 
-// FR-ADM-04: danh sách vai trò (Figma 482:15642 / 482:15717).
+// FR-ADM-04: danh sách vai trò.
 export function RolesPage() {
   const q = useRoles()
   return (
-    <>
-      <PageHead title="Vai trò và quyền" sub="Quản lý vai trò của nhân sự." />
-      <Section title="Vai trò">
-        {q.isPending ? (
-          <Loading />
-        ) : q.isError ? (
-          <RetryError error={q.error} onRetry={() => q.refetch()} />
-        ) : (
-          <>
-            <div className={headCls}>
-              <span>Vai trò</span>
-              <span>Số quyền</span>
-              <span>Số người</span>
-            </div>
-            <ul>
-              {q.data.map((r) => (
-                <li key={r.id} className={rowCls}>
-                  <Link to={`/quan-tri/vai-tro/${r.id}`} className="min-h-11 break-words py-2.5 font-extrabold text-ink hover:text-brand-strong md:py-0">
-                    {r.name} <span className="font-semibold text-ink-secondary">({r.code})</span>
-                  </Link>
-                  <span className="font-semibold text-ink-secondary">
-                    <span className="md:hidden">Số quyền · </span>
-                    {r.permissions.length}
-                  </span>
-                  <span className="font-semibold text-ink-secondary">
-                    <span className="md:hidden">Số người · </span>
-                    {r.memberCount}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </Section>
-      <Link to="/quan-tri/vai-tro/moi" className={`${btnPrimary} self-start`}>
-        Tạo vai trò
-      </Link>
-    </>
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title="Vai trò và quyền"
+        subtitle={q.data && `${q.data.length} vai trò`}
+        actions={
+          <ButtonLink to="/quan-tri/vai-tro/moi" variant="primary" icon={staffIcon.plus}>
+            Tạo vai trò
+          </ButtonLink>
+        }
+      />
+      {q.isPending ? (
+        <Loading />
+      ) : q.isError ? (
+        <RetryError error={q.error} onRetry={() => q.refetch()} />
+      ) : (
+        <DataTable
+          caption="Danh sách vai trò"
+          rows={q.data}
+          rowKey={(r) => r.id}
+          rowHref={(r) => `/quan-tri/vai-tro/${r.id}`}
+          columns={[
+            {
+              key: 'name',
+              header: 'Vai trò',
+              render: (r) => (
+                <>
+                  {r.name} <span className="font-normal text-ink-muted">({r.code})</span>
+                </>
+              ),
+            },
+            { key: 'perms', header: 'Số quyền', numeric: true, width: 'w-32', render: (r) => r.permissions.length },
+            { key: 'members', header: 'Số người', numeric: true, width: 'w-32', render: (r) => r.memberCount },
+          ]}
+        />
+      )}
+    </div>
   )
 }

@@ -1,3 +1,4 @@
+import { Textarea } from '../../../../../components/staff'
 import { Labeled, LinesField, smInput } from '../fields'
 import type { Obj } from '../types'
 import type { EditorProps } from './props'
@@ -42,7 +43,7 @@ export function WritingEditor({ draft, patch }: EditorProps) {
   return (
     <div className="flex flex-col gap-3">
       <Labeled label="Đề bài viết" htmlFor="task">
-        <textarea id="task" rows={3} value={p.task ?? ''} onChange={(e) => set({ task: e.target.value })} className={`${smInput} py-2`} />
+        <Textarea id="task" rows={3} value={p.task ?? ''} onChange={(e) => set({ task: e.target.value })} />
       </Labeled>
       <div className="grid gap-3 sm:grid-cols-2">
         <Text id="required-words" type="number" label="Số từ yêu cầu" value={p.requiredWords ?? ''} onChange={(v) => set({ requiredWords: v === '' ? '' : Number(v) })} />
@@ -87,7 +88,7 @@ export function SpeakingEditor({ draft, patch }: EditorProps) {
         </select>
       </Labeled>
       <Labeled label="Đề nói" htmlFor="speak-prompt">
-        <textarea id="speak-prompt" rows={3} maxLength={2000} value={p.prompt ?? ''} onChange={(e) => set({ prompt: e.target.value })} className={`${smInput} py-2`} />
+        <Textarea id="speak-prompt" rows={3} maxLength={2000} value={p.prompt ?? ''} onChange={(e) => set({ prompt: e.target.value })} />
       </Labeled>
       {p.part === 2 && <LinesField id="cue" label="Cue card" hint="Mỗi dòng một gạch đầu dòng." value={p.cueCard ?? []} onChange={(v) => (v.length ? set({ cueCard: v }) : drop('cueCard'))} />}
       <Text id="max-seconds" type="number" label="Thời gian nói tối đa (10 đến 180 giây, để trống = mặc định theo Part)" value={p.maxSeconds ?? ''} onChange={(v) => (v === '' ? drop('maxSeconds') : set({ maxSeconds: Number(v) }))} />

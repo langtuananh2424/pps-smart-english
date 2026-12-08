@@ -3,10 +3,10 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { applyApiError } from '../../auth/formErrors'
-import { btnPrimary, PageHead, Section } from '../admin/ui'
+import { Button, Card, PageHeader } from '../../components/staff'
 import { Gate } from '../teaching/ui'
 import { useReminderSettings, useSaveReminderSettings, type ReminderSettings } from './api'
-import { Field } from './ui'
+import { Field, FormError } from './ui'
 
 const MIN = 5
 const MAX = 10080 // 7 ngày
@@ -30,7 +30,7 @@ export function SettingsPage() {
   const q = useReminderSettings()
   return (
     <>
-      <PageHead kicker="Giáo vụ" title="Cài đặt nhắc lịch" sub="Nhắc gửi cho học viên và người dạy của buổi." />
+      <PageHeader title="Nhắc lịch" subtitle="Nhắc gửi cho học viên và người dạy của buổi" />
       <Gate q={q}>{(s) => <SettingsForm initial={s} />}</Gate>
     </>
   )
@@ -62,35 +62,31 @@ function SettingsForm({ initial }: { initial: ReminderSettings }) {
     )
   })
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-      <Section title="Nhắc buổi học">
-        <div className="grid gap-4 md:max-w-lg md:grid-cols-2">
-          <Field id="reminderValue" type="number" label="Nhắc buổi học trước" reg={register('reminderValue')} error={errors.reminderValue} />
-          <Field id="reminderUnit" label="Đơn vị" reg={register('reminderUnit')}>
-            <option value="m">Phút</option>
-            <option value="h">Giờ</option>
-          </Field>
-        </div>
-        <p className="font-semibold text-ink-secondary">Giới hạn từ 5 phút đến 7 ngày.</p>
-      </Section>
-      <Section title="Nhắc hạn nộp bài">
-        <div className="md:max-w-xs">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card title="Nhắc buổi học">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field id="reminderValue" type="number" label="Nhắc buổi học trước" reg={register('reminderValue')} error={errors.reminderValue} />
+            <Field id="reminderUnit" label="Đơn vị" reg={register('reminderUnit')}>
+              <option value="m">Phút</option>
+              <option value="h">Giờ</option>
+            </Field>
+          </div>
+          <p className="mt-3 text-xs text-ink-secondary">Giới hạn từ 5 phút đến 7 ngày.</p>
+        </Card>
+        <Card title="Nhắc hạn nộp bài">
           <Field id="assignmentReminderHours" type="number" label="Nhắc hạn nộp bài giao trước (giờ)" reg={register('assignmentReminderHours')} error={errors.assignmentReminderHours} />
-        </div>
-      </Section>
-      {msg && (
-        <p role="alert" className="font-bold text-danger-fg">
-          {msg}
-        </p>
-      )}
+        </Card>
+      </div>
+      {msg && <FormError>{msg}</FormError>}
       {saved && (
-        <p role="status" className="font-bold text-brand-strong">
+        <p role="status" className="text-[13px] font-bold text-brand-strong">
           Đã lưu cài đặt.
         </p>
       )}
-      <button type="submit" disabled={save.isPending} className={`${btnPrimary} self-start`}>
+      <Button type="submit" variant="primary" disabled={save.isPending} className="self-start">
         Lưu cài đặt
-      </button>
+      </Button>
     </form>
   )
 }

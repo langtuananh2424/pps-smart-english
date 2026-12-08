@@ -1,6 +1,8 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
-import { btnPrimary, Loading, PageHead, RetryError, Section } from '../../ui'
+import { Button, Card, PageHeader, Status, staffIcon } from '../../../../components/staff'
+import { Loading, RetryError } from '../../ui'
+import { BankEditorModal, useBankModal } from '../questions/BankEditorModal'
 import { AttachPanel } from './AttachPanel'
 import { examApi, isPlacement, SKILL_LABEL, useBankDetail, useExamWrite, usePlacementConfig, type Bank } from './api'
 import { BankBandRules } from './BankBandRules'
@@ -22,9 +24,16 @@ function PropsForm({ bank }: { bank: Bank }) {
     if (valid) write.mutate({ title: title.trim(), ...(minutes === '' ? {} : { timeLimitSec: Math.round(mins * 60) }) })
   }
   return (
-    <Section title="Thuộc tính đề">
-      <form onSubmit={submit} className="flex flex-col gap-3">
-        <div className="flex flex-col gap-3 md:flex-row">
+    <form onSubmit={submit}>
+      <Card
+        title="Thuộc tính đề"
+        action={
+          <Button type="submit" variant="primary" disabled={!valid || write.isPending}>
+            Lưu
+          </Button>
+        }
+      >
+        <div className="mb-3 flex flex-col gap-3 md:flex-row">
           <Field label="Tên đề" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
           <Field
             label="Thời gian làm bài (phút)"
@@ -37,12 +46,9 @@ function PropsForm({ bank }: { bank: Bank }) {
           />
         </div>
         <ErrorText error={write.error} />
-        {write.isSuccess && <p role="status" className="font-bold text-brand-strong">Đã lưu.</p>}
-        <button type="submit" disabled={!valid || write.isPending} className={`${btnPrimary} self-start`}>
-          Lưu thuộc tính
-        </button>
-      </form>
-    </Section>
+        {write.isSuccess && <p role="status" className="mt-3 text-[13px] font-bold text-brand-strong">Đã lưu.</p>}
+      </Card>
+    </form>
   )
 }
 
@@ -50,14 +56,14 @@ function RetakeSummary() {
   const q = usePlacementConfig()
   if (!q.data) return null
   return (
-    <Section title="Cấu hình đề đầu vào">
-      <p className="font-semibold text-ink-secondary">
+    <Card title="Cấu hình đề đầu vào">
+      <p className="text-[13px] text-ink-secondary">
         Số lần làm lại tối đa: {q.data.maxRetakes === null ? 'không cho làm lại' : q.data.maxRetakes}.{' '}
-        <Link to="/quan-tri/cms/de-thi/quy-doi" className="font-extrabold text-brand-strong underline">
-          Sửa bảng quy đổi và số lần làm lại
+        <Link to="/quan-tri/cms/de-thi/quy-doi" className="font-bold text-brand-strong hover:underline">
+          Sửa quy đổi và số lần làm lại
         </Link>
       </p>
-    </Section>
+    </Card>
   )
 }
 
@@ -65,38 +71,54 @@ function RetakeSummary() {
 export function ExamEditPage() {
   const { bankId = '' } = useParams()
   const q = useBankDetail(bankId)
+  const modal = useBankModal('soan')
+  const open = modal.openId !== null
+  const wasOpen = useRef(false)
+  const { refetch } = q
+  // Câu hỏi sửa trong popup nằm ở query khác (cms-exams); làm mới khi popup đóng, kể cả đóng bằng nút Back.
+  useEffect(() => {
+    if (wasOpen.current && !open) void refetch()
+    wasOpen.current = open
+  }, [open, refetch])
   if (q.isPending) return <Loading />
   if (q.isError) return <RetryError error={q.error} onRetry={() => q.refetch()} />
   const { bank, questions } = q.data
   return (
-    <>
-      <PageHead title="Soạn đề thi" sub={bank.title} />
-      <Link to="/quan-tri/cms/de-thi" className="min-h-11 self-start font-extrabold text-brand-strong underline">
-        Quay lại danh sách đề
-      </Link>
-      <PropsForm key={`${bank.id}-${bank.title}-${bank.timeLimitSec}`} bank={bank} />
-      <Section title={`Câu hỏi (${questions.length})`}>
-        {questions.length === 0 ? (
-          <p className="font-semibold text-ink-secondary">Đề chưa có câu hỏi.</p>
-        ) : (
-          <ol className="list-decimal pl-6">
-            {questions.map((c) => (
-              <li key={c.id} className="py-1.5 font-semibold text-ink">
-                <span className="break-words">{c.prompt}</span>{' '}
-                <span className="text-sm text-ink-secondary">
-                  ({SKILL_LABEL[c.skill] ?? c.skill} · {c.type})
-                </span>
-              </li>
-            ))}
-          </ol>
-        )}
-        <Link to={`/quan-tri/cms/ngan-hang/${bank.id}`} className="min-h-11 self-start font-extrabold text-brand-strong underline">
-          Soạn câu hỏi của đề
-        </Link>
-      </Section>
-      {isPlacement(bank) ? <RetakeSummary /> : <AttachPanel bank={bank} />}
-      {!isPlacement(bank) && <BankBandRules bankId={bank.id} />}
-      <PublishPanel detail={q.data} />
-    </>
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        breadcrumb={[{ label: 'Đề thi', to: '/quan-tri/cms/de-thi' }, { label: bank.title }]}
+        title={bank.title}
+        status={<Status tone={bank.status === 'PUBLISHED' ? 'success' : 'neutral'}>{bank.status === 'PUBLISHED' ? 'Xuất bản' : 'Nháp'}</Status>}
+        subtitle={`${isPlacement(bank) ? 'Đề đầu vào' : 'Đề trong khóa'} · ${bank.questionCount} câu`}
+        actions={
+          <Button icon={staffIcon.edit} onClick={() => modal.open(1)}>
+            Soạn câu hỏi
+          </Button>
+        }
+      />
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <PropsForm key={`${bank.id}-${bank.title}-${bank.timeLimitSec}`} bank={bank} />
+        <Card title={`Câu hỏi (${questions.length})`}>
+          {questions.length === 0 ? (
+            <p className="text-[13px] text-ink-secondary">Đề chưa có câu hỏi.</p>
+          ) : (
+            <ol className="list-decimal pl-6">
+              {questions.map((c) => (
+                <li key={c.id} className="py-1 text-[13px] text-ink">
+                  <span className="break-words">{c.prompt}</span>{' '}
+                  <span className="text-xs text-ink-muted">
+                    ({SKILL_LABEL[c.skill] ?? c.skill} · {c.type})
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </Card>
+        {isPlacement(bank) ? <RetakeSummary /> : <AttachPanel bank={bank} />}
+        {!isPlacement(bank) && <BankBandRules bankId={bank.id} />}
+        <PublishPanel detail={q.data} />
+      </div>
+      {open && <BankEditorModal bankId={String(bank.id)} onClose={modal.close} />}
+    </div>
   )
 }

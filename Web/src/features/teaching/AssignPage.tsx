@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import cam from '../../assets/cam-chao.png'
 import { ApiError } from '../../lib/api'
-import { PageHead, Section, WriteError, btnPrimary, inputCls, labelCls } from '../admin/ui'
+import { Button, ButtonLink, Card, Field, KeyValue, PageHeader } from '../../components/staff'
+import { WriteError } from '../admin/ui'
 import { useAssignable, useClassDetail, useCreateAssignment, type AsgMode } from './api'
-import { ASG_MODE_LABEL, classPath, KICKER, localToIso } from './format'
+import { ASG_MODE_LABEL, base, classPath, localToIso } from './format'
 import type { Picked } from './pick'
 import { PickStep } from './PickStep'
 import { Recipients, toggled, type Scope } from './Recipients'
-import { Gate, NavLinkBtn, btnOutline, useNum } from './ui'
+import { Gate, Labeled, useNum } from './ui'
 
 type Step = 1 | 2 | 3
 // Trường lỗi của backend (details) quay về bước chứa nó.
@@ -18,12 +19,12 @@ const STEP_OF: Record<string, Step> = { bankId: 1, questionId: 1, dueAt: 2, stud
 function Blocked({ error, onEdit }: { error: ApiError; onEdit: () => void }) {
   const items = error.details && typeof error.details === 'object' ? Object.values(error.details).filter((v): v is string => typeof v === 'string') : []
   return (
-    <section role="alert" className="mx-auto mt-4 flex w-full max-w-[420px] flex-col items-center gap-3 rounded-lg border border-line-brand bg-page p-6 text-center shadow-edge-card">
+    <section role="alert" className="mx-auto mt-4 flex w-full max-w-[420px] flex-col items-center gap-3 rounded-[12px] border border-line bg-surface p-6 text-center">
       <img src={cam} alt="" className="size-24 rounded-full bg-danger-bg object-contain" />
-      <h2 className="text-2xl font-black text-ink">Chưa thể giao bài</h2>
+      <h2 className="text-[18px] font-extrabold text-ink">Chưa thể giao bài</h2>
       <p className="font-semibold text-ink-secondary">{error.message}</p>
       {items.length > 0 && <ul className="list-disc text-left font-semibold text-ink-secondary">{items.map((m) => <li key={m}>{m}</li>)}</ul>}
-      <button type="button" onClick={onEdit} className={btnPrimary}>Chỉnh sửa</button>
+      <Button variant="primary" onClick={onEdit}>Chỉnh sửa</Button>
     </section>
   )
 }
@@ -70,61 +71,69 @@ export function AssignPage() {
 
   return (
     <>
-      <PageHead kicker={KICKER} title="Giao bài" sub={blocked ? 'Kiểm tra dữ liệu trước khi giao.' : `Bước ${step}/3 · ${['Chọn bài đã xuất bản trong khóa', 'Người nhận và hạn nộp', 'Kiểm tra trước khi thông báo cho học viên.'][step - 1]}`} />
+      <PageHeader
+        title="Giao bài"
+        subtitle={blocked ? 'Kiểm tra dữ liệu trước khi giao' : `Bước ${step}/3 · ${['Chọn bài đã xuất bản trong khóa', 'Người nhận và hạn nộp', 'Kiểm tra trước khi thông báo cho học viên'][step - 1]}`}
+        breadcrumb={[{ label: 'Lớp của tôi', to: base }, { label: detail.data?.info.name ?? 'Lớp', to: classPath(classId) }, { label: 'Giao bài' }]}
+      />
       {blocked ? (
         <Blocked error={blocked} onEdit={edit} />
       ) : (
         <>
           {step === 1 && <Gate q={tree}>{(t) => <PickStep tree={t} pick={pick} onPick={setPick} />}</Gate>}
           {step === 2 && (
-            <Section title="Người nhận và hạn nộp">
-              <Recipients members={members} scope={scope} onScope={setScope} selected={picked} onToggle={(id) => setPicked((s) => toggled(s, id))} />
-              <div className="grid gap-3 md:grid-cols-2">
-                <div className="flex flex-col gap-2">
-                  <label htmlFor="due-date" className={labelCls}>Hạn nộp (ngày)</label>
-                  <input id="due-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} />
+            <Card title="Người nhận và hạn nộp">
+              <div className="flex flex-col gap-4">
+                <Recipients members={members} scope={scope} onScope={setScope} selected={picked} onToggle={(id) => setPicked((s) => toggled(s, id))} />
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Labeled id="due-date" label="Hạn nộp (ngày)">
+                    <Field id="due-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+                  </Labeled>
+                  <Labeled id="due-time" label="Hạn nộp (giờ)">
+                    <Field id="due-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+                  </Labeled>
                 </div>
-                <div className="flex flex-col gap-2">
-                  <label htmlFor="due-time" className={labelCls}>Hạn nộp (giờ)</label>
-                  <input id="due-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} className={inputCls} />
-                </div>
+                {isBank && (
+                  <fieldset className="flex flex-col gap-1">
+                    <legend className="mb-1 text-xs font-bold text-ink-secondary">Chế độ</legend>
+                    {(['PRACTICE', 'EXAM'] as const).map((m) => (
+                      <label key={m} className="flex min-h-11 items-center gap-2 text-[13px] font-bold text-ink md:min-h-9">
+                        <input type="radio" name="mode" checked={mode === m} disabled={examBank && m === 'PRACTICE'} onChange={() => setChosen(m)} className="size-4 accent-brand-strong" />
+                        {ASG_MODE_LABEL[m]}
+                      </label>
+                    ))}
+                  </fieldset>
+                )}
               </div>
-              {isBank && (
-                <fieldset className="flex flex-col gap-1">
-                  <legend className="text-sm font-extrabold text-ink">Chế độ</legend>
-                  {(['PRACTICE', 'EXAM'] as const).map((m) => (
-                    <label key={m} className="flex min-h-11 items-center gap-2 font-bold text-ink">
-                      <input type="radio" name="mode" checked={mode === m} disabled={examBank && m === 'PRACTICE'} onChange={() => setChosen(m)} className="size-5 accent-brand-strong" />
-                      {ASG_MODE_LABEL[m]}
-                    </label>
-                  ))}
-                </fieldset>
-              )}
-            </Section>
+            </Card>
           )}
           {step === 3 && pick && (
-            <Section title="Xác nhận giao bài">
-              <dl className="grid gap-2 font-semibold text-ink md:grid-cols-2">
-                <div><dt className="text-[13px] font-extrabold text-ink-secondary">Bài</dt><dd>{pick.title}</dd></div>
-                <div><dt className="text-[13px] font-extrabold text-ink-secondary">Người nhận</dt><dd>{scope === 'ALL' ? 'Cả lớp' : `${picked.size} học viên`}</dd></div>
-                <div><dt className="text-[13px] font-extrabold text-ink-secondary">Hạn nộp</dt><dd>{due}</dd></div>
-                {isBank && <div><dt className="text-[13px] font-extrabold text-ink-secondary">Chế độ</dt><dd>{ASG_MODE_LABEL[mode]}</dd></div>}
-              </dl>
-              <div className="rounded-md bg-subtle p-3 font-semibold text-ink-secondary">
-                <p className="font-extrabold text-ink">Bài thuộc Unit đang khóa</p>
-                <p>Chỉ bài được giao sẽ mở cho người nhận.</p>
+            <Card title="Xác nhận giao bài">
+              <div className="flex flex-col gap-3">
+                <KeyValue
+                  items={[
+                    { label: 'Bài', value: pick.title },
+                    { label: 'Người nhận', value: scope === 'ALL' ? 'Cả lớp' : `${picked.size} học viên` },
+                    { label: 'Hạn nộp', value: due },
+                    ...(isBank ? [{ label: 'Chế độ', value: ASG_MODE_LABEL[mode] }] : []),
+                  ]}
+                />
+                <div className="rounded-[8px] bg-subtle p-3 text-[13px] text-ink-secondary">
+                  <p className="font-bold text-ink">Bài thuộc Unit đang khóa</p>
+                  <p>Chỉ bài được giao sẽ mở cho người nhận.</p>
+                </div>
+                {create.isError && !blocked && <WriteError error={create.error} onRetry={submit} />}
               </div>
-              {create.isError && !blocked && <WriteError error={create.error} onRetry={submit} />}
-            </Section>
+            </Card>
           )}
-          <div className="flex flex-wrap gap-2">
-            {step > 1 && <button type="button" onClick={() => setStep((s) => (s - 1) as Step)} className={btnOutline}>Quay lại</button>}
+          <div className="flex flex-wrap justify-end gap-2">
+            <ButtonLink to={classPath(classId)} variant="ghost">Hủy</ButtonLink>
+            {step > 1 && <Button onClick={() => setStep((s) => (s - 1) as Step)}>Quay lại</Button>}
             {step < 3 ? (
-              <button type="button" disabled={!stepOk} onClick={() => setStep((s) => (s + 1) as Step)} className={btnPrimary}>{step === 1 ? 'Tiếp tục' : 'Xem lại'}</button>
+              <Button variant="primary" disabled={!stepOk} onClick={() => setStep((s) => (s + 1) as Step)}>{step === 1 ? 'Tiếp tục' : 'Xem lại'}</Button>
             ) : (
-              <button type="button" disabled={create.isPending} onClick={submit} className={btnPrimary}>Giao bài</button>
+              <Button variant="primary" disabled={create.isPending} onClick={submit}>Giao bài</Button>
             )}
-            <NavLinkBtn to={classPath(classId)}>Hủy</NavLinkBtn>
           </div>
         </>
       )}

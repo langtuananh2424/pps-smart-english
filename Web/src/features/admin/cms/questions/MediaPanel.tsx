@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { labelCls } from '../../ui'
+import { labelCls } from '../staffForm'
 import { Err, smBtn, smInput } from './fields'
 import { DISPLAY_SIZES, type MediaDraft } from './types'
 import { uploadImage } from './upload'

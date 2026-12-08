@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { WriteError, btnOutline, btnPrimary, inputCls, labelCls, Section } from '../../ui'
+import { WriteError } from '../../ui'
+import { btnOutline, btnPrimary, inputCls, labelCls, Block } from '../staffForm'
 import {
   MAX_FILE_BYTES,
   TEMPLATE_TYPES,
@@ -21,7 +22,7 @@ interface Props {
 }
 
 const tab = (on: boolean) =>
-  `inline-flex min-h-11 items-center rounded-md border px-3.5 font-extrabold ${on ? 'border-brand bg-subtle text-ink' : 'border-line-brand bg-surface text-ink-secondary'}`
+  `inline-flex min-h-11 items-center rounded-[8px] border px-3.5 text-[13px] font-bold md:min-h-9 ${on ? 'border-brand bg-subtle text-ink' : 'border-line bg-surface text-ink-secondary'}`
 
 // Bước 1+2: chọn cách nhập rồi dán/tải lên; gửi xem trước, chưa ghi câu nào.
 export function InputStep({ bankId, text, onText, onPreview }: Props) {
@@ -58,8 +59,8 @@ export function InputStep({ bankId, text, onText, onPreview }: Props) {
       </nav>
 
       {mode === 'PASTE' ? (
-        <Section title="Dán nội dung câu hỏi">
-          <p className="font-semibold text-ink-secondary">
+        <Block title="Dán nội dung câu hỏi">
+          <p className="text-[13px] text-ink-secondary">
             Hỗ trợ {pasteTypes().length} dạng: {pasteTypes().map((t) => t.label).join(', ')}. Mỗi dạng mở bằng dòng "# Tên dạng", mỗi câu bắt đầu bằng "Q:".
           </p>
           <label htmlFor="paste" className={labelCls}>
@@ -75,16 +76,16 @@ export function InputStep({ bankId, text, onText, onPreview }: Props) {
             </button>
           </div>
           {showGuide && (
-            <div className="rounded-md border border-line-brand bg-muted p-3">
+            <div className="rounded-[8px] border border-line bg-muted p-3">
               {guide.isPending && <p role="status">Đang tải...</p>}
               {guide.isError && <p role="alert">Không tải được hướng dẫn.</p>}
               {guide.data && <pre className="whitespace-pre-wrap break-words text-sm font-semibold text-ink">{guide.data}</pre>}
             </div>
           )}
-        </Section>
+        </Block>
       ) : (
-        <Section title="Tải file Excel">
-          <p className="font-semibold text-ink-secondary">File .xlsx, tối đa 2 MB; mỗi dạng một sheet đúng mẫu.</p>
+        <Block title="Tải file Excel">
+          <p className="text-[13px] text-ink-secondary">File .xlsx, tối đa 2 MB; mỗi dạng một sheet đúng mẫu.</p>
           <div className="flex flex-wrap items-end gap-2">
             <div className="flex flex-col gap-2">
               <label htmlFor="tpl" className={labelCls}>
@@ -112,7 +113,7 @@ export function InputStep({ bankId, text, onText, onPreview }: Props) {
               {fileErr}
             </p>
           )}
-        </Section>
+        </Block>
       )}
 
       {preview.isError && <WriteError error={preview.error} />}

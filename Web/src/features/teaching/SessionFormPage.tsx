@@ -1,15 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate, useSearchParams } from 'react-router'
 import { z } from 'zod'
 import { ApiError } from '../../lib/api'
-import { FieldText, PageHead, Section, WriteError, btnPrimary, inputCls, labelCls } from '../admin/ui'
+import { Button, ButtonLink, Card, Field, PageHeader, Select } from '../../components/staff'
+import { WriteError } from '../admin/ui'
 import { useClassDetail, useTeachingClasses } from './api'
-import { base, KICKER, localToIso, MODE_LABEL } from './format'
+import { base, localToIso, MODE_LABEL } from './format'
 import { useClassSessions, useCreateSession, usePatchSession, type Session } from './scheduleApi'
 import { fmtDay, fmtRange, toDateInput, toTimeInput } from './scheduleFormat'
-import { Gate, NavLinkBtn, useNum } from './ui'
+import { Gate, Labeled, useNum } from './ui'
 
 const schema = z
   .object({
@@ -104,114 +105,120 @@ function SessionForm({ session }: { session?: Session }) {
   })
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-      <Section title="Lớp và thời gian">
-        <div className="flex flex-col gap-2">
-          <label htmlFor="s-class" className={labelCls}>Lớp</label>
-          {edit ? (
-            <>
-              <input type="hidden" {...register('classId')} />
-              <p id="s-class" className="font-extrabold text-ink">{classes.data?.find((c) => c.id === session?.classId)?.name ?? `Lớp #${session?.classId}`}</p>
-            </>
-          ) : (
-            <select id="s-class" aria-invalid={!!errors.classId} className={inputCls} {...register('classId')}>
-              <option value="">Chọn lớp</option>
-              {classes.data?.filter((c) => c.status === 'OPEN').map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-          )}
-          {errors.classId && <p role="alert" className="text-sm font-bold text-danger-fg">{errors.classId.message}</p>}
-        </div>
-        <div className="grid gap-3 md:grid-cols-3">
-          <div className="flex flex-col gap-2">
-            <label htmlFor="s-date" className={labelCls}>Ngày học</label>
-            <input id="s-date" type="date" aria-invalid={!!errors.date} className={inputCls} {...register('date')} />
-            {errors.date && <p role="alert" className="text-sm font-bold text-danger-fg">{errors.date.message}</p>}
-          </div>
-          <div className="flex flex-col gap-2">
-            <label htmlFor="s-start" className={labelCls}>Giờ bắt đầu</label>
-            <input id="s-start" type="time" aria-invalid={!!errors.start} className={inputCls} {...register('start')} />
-            {errors.start && <p role="alert" className="text-sm font-bold text-danger-fg">{errors.start.message}</p>}
-          </div>
-          <div className="flex flex-col gap-2">
-            <label htmlFor="s-end" className={labelCls}>Giờ kết thúc</label>
-            <input id="s-end" type="time" aria-invalid={!!errors.end} className={inputCls} {...register('end')} />
-            {errors.end && <p role="alert" className="text-sm font-bold text-danger-fg">{errors.end.message}</p>}
-          </div>
-        </div>
-      </Section>
-      <Section title="Hình thức">
-        <fieldset className="flex flex-wrap gap-4">
-          <legend className="sr-only">Hình thức</legend>
-          {(['ONLINE', 'OFFLINE'] as const).map((m) => (
-            <label key={m} className="flex min-h-11 items-center gap-2 font-bold text-ink">
-              <input type="radio" value={m} className="size-5 accent-brand-strong" {...register('mode')} />
-              {MODE_LABEL[m]}
-            </label>
-          ))}
-        </fieldset>
-      </Section>
-      <Section title={edit ? 'Link học' : 'Người dạy và link'}>
-        <div className="grid gap-3 md:grid-cols-2">
-          {!edit && (
-            <div className="flex flex-col gap-2">
-              <label htmlFor="s-teacher" className={labelCls}>Người dạy</label>
-              <select id="s-teacher" className={inputCls} {...register('taughtBy')}>
-                <option value="">Chính tôi</option>
-                {staff.data?.staff.filter((s) => s.active !== false).map((s) => <option key={s.userId} value={s.userId}>{s.displayName}</option>)}
-              </select>
-              {errors.taughtBy && <p role="alert" className="text-sm font-bold text-danger-fg">{errors.taughtBy.message}</p>}
+    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <FormHead edit={edit} actions={<><ButtonLink to={`${base}/lich`}>Hủy</ButtonLink><Button type="submit" variant="primary" disabled={pending}>Lưu buổi học</Button></>} />
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <Card title="Lớp và thời gian">
+          <div className="flex flex-col gap-3">
+            <Labeled id="s-class" label="Lớp" error={errors.classId?.message}>
+              {edit ? (
+                <>
+                  <input type="hidden" {...register('classId')} />
+                  <p id="s-class" className="text-[13px] font-bold text-ink">{classes.data?.find((c) => c.id === session?.classId)?.name ?? `Lớp #${session?.classId}`}</p>
+                </>
+              ) : (
+                <Select id="s-class" aria-invalid={!!errors.classId} {...register('classId')}>
+                  <option value="">Chọn lớp</option>
+                  {classes.data?.filter((c) => c.status === 'OPEN').map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </Select>
+              )}
+            </Labeled>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Labeled id="s-date" label="Ngày học" error={errors.date?.message}>
+                <Field id="s-date" type="date" aria-invalid={!!errors.date} {...register('date')} />
+              </Labeled>
+              <Labeled id="s-start" label="Giờ bắt đầu" error={errors.start?.message}>
+                <Field id="s-start" type="time" aria-invalid={!!errors.start} {...register('start')} />
+              </Labeled>
+              <Labeled id="s-end" label="Giờ kết thúc" error={errors.end?.message}>
+                <Field id="s-end" type="time" aria-invalid={!!errors.end} {...register('end')} />
+              </Labeled>
             </div>
-          )}
-          {online && <FieldText id="s-url" label="Link học trực tuyến" reg={register('meetingUrl')} error={errors.meetingUrl} placeholder="Nhập link Meet hoặc Zoom" />}
-        </div>
-      </Section>
-      {!edit && (
-        <div className="flex flex-col gap-2 rounded-md bg-page p-3">
-          <label className="flex min-h-11 items-center gap-2 font-bold text-ink">
-            <input type="checkbox" className="size-5 accent-brand-strong" {...register('repeat')} />
-            Lặp hằng tuần đến ngày
-          </label>
-          {watch('repeat') && (
-            <div className="flex flex-col gap-2">
-              <label htmlFor="s-until" className={labelCls}>Lặp đến hết ngày</label>
-              <input id="s-until" type="date" aria-invalid={!!errors.repeatUntil} className={inputCls} {...register('repeatUntil')} />
-              {errors.repeatUntil && <p role="alert" className="text-sm font-bold text-danger-fg">{errors.repeatUntil.message}</p>}
+          </div>
+        </Card>
+        <Card title="Hình thức">
+          <div className="flex flex-col gap-3">
+            <fieldset className="flex flex-wrap gap-4">
+              <legend className="sr-only">Hình thức</legend>
+              {(['ONLINE', 'OFFLINE'] as const).map((m) => (
+                <label key={m} className="flex min-h-11 items-center gap-2 text-[13px] font-bold text-ink md:min-h-9">
+                  <input type="radio" value={m} className="size-4 accent-brand-strong" {...register('mode')} />
+                  {MODE_LABEL[m]}
+                </label>
+              ))}
+            </fieldset>
+            {!edit && (
+              <Labeled id="s-teacher" label="Người dạy" error={errors.taughtBy?.message}>
+                <Select id="s-teacher" {...register('taughtBy')}>
+                  <option value="">Chính tôi</option>
+                  {staff.data?.staff.filter((s) => s.active !== false).map((s) => <option key={s.userId} value={s.userId}>{s.displayName}</option>)}
+                </Select>
+              </Labeled>
+            )}
+            {online && (
+              <Labeled id="s-url" label="Link học trực tuyến" error={errors.meetingUrl?.message}>
+                <Field id="s-url" placeholder="Nhập link Meet hoặc Zoom" aria-invalid={!!errors.meetingUrl} {...register('meetingUrl')} />
+              </Labeled>
+            )}
+          </div>
+        </Card>
+        {!edit && (
+          <Card title="Lặp lại">
+            <div className="flex flex-col gap-3">
+              <label className="flex min-h-11 items-center gap-2 text-[13px] font-bold text-ink md:min-h-9">
+                <input type="checkbox" className="size-4 accent-brand-strong" {...register('repeat')} />
+                Lặp hằng tuần đến ngày
+              </label>
+              {watch('repeat') && (
+                <Labeled id="s-until" label="Lặp đến hết ngày" error={errors.repeatUntil?.message}>
+                  <Field id="s-until" type="date" aria-invalid={!!errors.repeatUntil} {...register('repeatUntil')} />
+                </Labeled>
+              )}
             </div>
-          )}
-        </div>
-      )}
-      <Section title="Ghi chú">
-        <FieldText id="s-note" label="Ghi chú" reg={register('note')} error={errors.note} placeholder="Tùy chọn" />
-      </Section>
-      {formError?.code === 'session_overlap' ? <Overlap e={formError} /> : formError && <WriteError error={formError} />}
-      <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={pending} className={btnPrimary}>Lưu buổi học</button>
-        <NavLinkBtn to={`${base}/lich`}>Hủy</NavLinkBtn>
+          </Card>
+        )}
+        <Card title="Ghi chú">
+          <Labeled id="s-note" label="Ghi chú" error={errors.note?.message}>
+            <Field id="s-note" placeholder="Tùy chọn" aria-invalid={!!errors.note} {...register('note')} />
+          </Labeled>
+        </Card>
       </div>
+      {formError?.code === 'session_overlap' ? <Overlap e={formError} /> : formError && <WriteError error={formError} />}
     </form>
   )
 }
 
-// #60, FR-SES-01/02: tạo buổi nhóm (kèm lặp hằng tuần) hoặc sửa giờ/link/ghi chú. Figma tc-edit, tc-invalid.
+function FormHead({ edit, actions }: { edit: boolean; actions?: ReactNode }) {
+  return (
+    <PageHeader
+      title={edit ? 'Sửa buổi học' : 'Tạo buổi học'}
+      subtitle="Giáo viên được phân công hoặc giáo vụ có thể cập nhật lịch nhóm"
+      breadcrumb={[{ label: 'Lịch buổi học', to: `${base}/lich` }, { label: edit ? 'Sửa buổi' : 'Tạo buổi' }]}
+      actions={actions}
+    />
+  )
+}
+
+// #60, FR-SES-01/02: tạo buổi nhóm (kèm lặp hằng tuần) hoặc sửa giờ/link/ghi chú. Mẫu FORM.
 export function SessionFormPage() {
   const classId = useNum('classId')
   const sessionId = useNum('sessionId')
   const editing = sessionId > 0
   const sessions = useClassSessions(classId, editing, useSearchParams()[0].get('ngay'))
-  return (
+  if (!editing) return <SessionForm />
+  const note = (text: string) => (
     <>
-      <PageHead kicker={KICKER} title={editing ? 'Sửa buổi học' : 'Tạo buổi học'} sub="Giáo viên được phân công hoặc giáo vụ có thể cập nhật lịch nhóm." />
-      {editing ? (
-        <Gate q={sessions}>
-          {(list) => {
-            const s = list.find((x) => x.id === sessionId)
-            if (!s) return <p role="alert" className="font-bold text-ink-secondary">Không tìm thấy buổi học.</p>
-            return s.marked ? <p role="alert" className="font-bold text-ink-secondary">Buổi đã điểm danh, không đổi giờ hoặc hủy được.</p> : <SessionForm session={s} />
-          }}
-        </Gate>
-      ) : (
-        <SessionForm />
-      )}
+      <FormHead edit />
+      <p role="alert" className="font-bold text-ink-secondary">{text}</p>
     </>
+  )
+  return (
+    <Gate q={sessions}>
+      {(list) => {
+        const s = list.find((x) => x.id === sessionId)
+        if (!s) return note('Không tìm thấy buổi học.')
+        return s.marked ? note('Buổi đã điểm danh, không đổi giờ hoặc hủy được.') : <SessionForm session={s} />
+      }}
+    </Gate>
   )
 }

@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import { send, useCmsWrite } from './api'
+import { Card } from '../../../../components/staff'
+import { MoveButton } from '../staffForm'
 import { smBtn } from './fields'
 import { typeLabel, type GroupView, type QuestionDetail } from './types'
 
@@ -28,18 +30,14 @@ export function QuestionList({ questions, groups, sel, ielts = false, onSelect }
     const i = peers.indexOf(q)
     const active = sel.k === 'q' && sel.id === q.id
     return (
-      <li key={q.id} className={`flex items-center gap-1 rounded-sm ${active ? 'bg-subtle' : ''}`}>
-        <button type="button" aria-current={active} onClick={() => onSelect({ k: 'q', id: q.id })} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 px-2 text-left font-bold text-ink">
+      <li key={q.id} className={`flex items-center gap-1 rounded-[8px] ${active ? 'bg-subtle' : ''}`}>
+        <button type="button" aria-current={active} onClick={() => onSelect({ k: 'q', id: q.id })} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 px-2 text-left text-[13px] font-bold text-ink md:min-h-9">
           <span className="text-ink-secondary">{n}</span>
           <span className="truncate">{typeLabel(q.type)}</span>
           {q.regradeRequired && <span title="Cần chấm lại" aria-label="Cần chấm lại">⚠</span>}
         </button>
-        <button type="button" className={smBtn} aria-label={`Đưa câu ${n} lên`} disabled={i === 0 || move.isPending} onClick={() => move.mutate({ a: q, b: peers[i - 1] })}>
-          ↑
-        </button>
-        <button type="button" className={smBtn} aria-label={`Đưa câu ${n} xuống`} disabled={i === peers.length - 1 || move.isPending} onClick={() => move.mutate({ a: q, b: peers[i + 1] })}>
-          ↓
-        </button>
+        <MoveButton dir="up" aria-label={`Đưa câu ${n} lên`} disabled={i === 0 || move.isPending} onClick={() => move.mutate({ a: q, b: peers[i - 1] })} />
+        <MoveButton dir="down" aria-label={`Đưa câu ${n} xuống`} disabled={i === peers.length - 1 || move.isPending} onClick={() => move.mutate({ a: q, b: peers[i + 1] })} />
       </li>
     )
   }
@@ -48,8 +46,8 @@ export function QuestionList({ questions, groups, sel, ielts = false, onSelect }
     const peers = ordered.filter((q) => q.groupId === g.id)
     const kids = groups.filter((c) => c.partId === g.id)
     return (
-      <div key={g.id} className={`flex flex-col gap-1 ${nested ? 'ml-3 border-l border-line-brand pl-2' : ''}`}>
-        <button type="button" onClick={() => onSelect({ k: 'g', id: g.id })} className={`min-h-11 rounded-sm px-2 text-left font-black text-brand-strong ${sel.k === 'g' && sel.id === g.id ? 'bg-subtle' : ''}`}>
+      <div key={g.id} className={`flex flex-col gap-1 ${nested ? 'ml-3 border-l border-line pl-2' : ''}`}>
+        <button type="button" onClick={() => onSelect({ k: 'g', id: g.id })} className={`min-h-11 rounded-[8px] px-2 text-left text-[13px] font-extrabold text-brand-strong md:min-h-9 ${sel.k === 'g' && sel.id === g.id ? 'bg-subtle' : ''}`}>
           {g.title || `Nhóm ${groups.indexOf(g) + 1}`}
         </button>
         <ul>{peers.map((q) => row(q, peers))}</ul>
@@ -65,7 +63,8 @@ export function QuestionList({ questions, groups, sel, ielts = false, onSelect }
 
   const loose = ordered.filter((q) => q.groupId === null || !groups.some((g) => g.id === q.groupId))
   return (
-    <nav aria-label="Danh sách câu" className="flex min-w-0 flex-col gap-3 rounded-lg border border-line-brand bg-surface p-3">
+    <Card className="min-w-0">
+    <nav aria-label="Danh sách câu" className="flex flex-col gap-3">
       {groups.filter((g) => g.partId == null).map((g) => group(g))}
       <ul>{loose.map((q) => row(q, loose))}</ul>
       {move.isError && <p role="alert" className="text-sm font-bold text-danger-fg">Không đổi được thứ tự, vui lòng thử lại.</p>}
@@ -78,5 +77,6 @@ export function QuestionList({ questions, groups, sel, ielts = false, onSelect }
         </button>
       </div>
     </nav>
+    </Card>
   )
 }

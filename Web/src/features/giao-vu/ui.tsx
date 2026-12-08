@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react'
 import type { FieldError, UseFormRegisterReturn } from 'react-hook-form'
 import { Link } from 'react-router'
-import { inputCls, labelCls } from '../admin/ui'
+import { Button, Field as KitField, Select, labelClass } from '../../components/staff'
 import { ApiError } from '../../lib/api'
 import type { ClassRow } from './api'
 
 export const GV = '/giao-vu'
 export const classPath = (id: number, sub = '') => `${GV}/lop/${id}${sub}`
 export const isFull = (c: Pick<ClassRow, 'activeMembers' | 'capacity'>) => c.activeMembers >= c.capacity
-export const fmtDate = (v: string | null | undefined) => (v ? new Date(v).toLocaleDateString('vi-VN') : '—')
+export const fmtDate = (v: string | null | undefined) => (v ? new Date(v).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—')
 export const MEMBER_STATUS: Record<string, string> = { ACTIVE: 'Đang học', TRANSFERRED: 'Đã chuyển lớp', WITHDRAWN: 'Đã rút', COMPLETED: 'Đã học xong' }
 
 interface FieldProps {
@@ -21,17 +21,19 @@ interface FieldProps {
   children?: ReactNode // có children thì là ô chọn (select)
 }
 
-// Ô nhập hoặc ô chọn kèm nhãn và lỗi theo field (FieldText của admin không có type/select).
+export const fieldLabel = labelClass
+
+// Ô nhập hoặc ô chọn kèm nhãn và lỗi theo field, dựng từ ô của bộ kit (cao 36px).
 export function Field({ id, label, reg, error, type = 'text', placeholder, children }: FieldProps) {
-  const common = { id, 'aria-invalid': !!error, 'aria-describedby': error ? `${id}-err` : undefined, className: inputCls, ...reg }
+  const common = { id, 'aria-invalid': !!error, 'aria-describedby': error ? `${id}-err` : undefined, ...reg }
   return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <label htmlFor={id} className={labelCls}>
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <label htmlFor={id} className={fieldLabel}>
         {label}
       </label>
-      {children ? <select {...common}>{children}</select> : <input type={type} placeholder={placeholder} {...common} />}
+      {children ? <Select {...common}>{children}</Select> : <KitField type={type} placeholder={placeholder} {...common} />}
       {error && (
-        <p id={`${id}-err`} role="alert" className="text-sm font-bold text-danger-fg">
+        <p id={`${id}-err`} role="alert" className="text-xs font-bold text-danger-fg">
           {error.message}
         </p>
       )}
@@ -39,16 +41,16 @@ export function Field({ id, label, reg, error, type = 'text', placeholder, child
   )
 }
 
-// Hai thẻ chọn Online/Offline (Figma gv-edit).
+// Hai thẻ chọn Online/Offline.
 export function ModePick({ reg }: { reg: UseFormRegisterReturn }) {
   return (
-    <fieldset className="grid gap-3 sm:grid-cols-2">
+    <fieldset className="grid gap-2 sm:grid-cols-2">
       <legend className="sr-only">Hình thức</legend>
       {[
         ['ONLINE', 'Online'],
         ['OFFLINE', 'Offline'],
       ].map(([v, l]) => (
-        <label key={v} className="flex min-h-12 cursor-pointer items-center gap-2 rounded-md border-[1.5px] border-line-brand px-4 font-extrabold has-[:checked]:border-brand has-[:checked]:bg-brand-soft">
+        <label key={v} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[8px] border border-line-input px-3 text-[13px] font-bold has-[:checked]:border-brand has-[:checked]:bg-subtle md:min-h-9">
           <input type="radio" value={v} className="accent-brand" {...reg} />
           {l}
         </label>
@@ -57,17 +59,31 @@ export function ModePick({ reg }: { reg: UseFormRegisterReturn }) {
   )
 }
 
-export const Rows = ({ children }: { children: ReactNode }) => <ul className="flex flex-col divide-y divide-line-brand">{children}</ul>
+export const Rows = ({ children }: { children: ReactNode }) => <ul className="flex flex-col divide-y divide-line">{children}</ul>
 export const Row = ({ children }: { children: ReactNode }) => (
-  <li className="flex flex-col gap-2 py-3 md:flex-row md:items-center md:justify-between md:gap-4">{children}</li>
+  <li className="flex flex-col gap-2 py-2.5 text-[13px] md:flex-row md:items-center md:justify-between md:gap-4">{children}</li>
 )
-export const Empty = ({ text }: { text: string }) => <p className="font-semibold text-ink-secondary">{text}</p>
+export const Empty = ({ text }: { text: string }) => <p className="py-2 text-[13px] text-ink-secondary">{text}</p>
 export const BackLink = ({ to, children }: { to: string; children: ReactNode }) => (
-  <Link to={to} className="inline-flex min-h-11 items-center self-start font-extrabold text-brand-strong underline">
+  <Link to={to} className="inline-flex min-h-11 items-center self-start text-[13px] font-bold text-brand-strong hover:underline md:min-h-9">
     {children}
   </Link>
 )
-export const linkBtn = 'inline-flex min-h-11 items-center font-extrabold text-brand-strong underline'
+export const linkBtn = 'inline-flex min-h-11 items-center text-[13px] font-bold text-brand-strong hover:underline md:min-h-9'
+
+// Nút phân trang của danh sách.
+export const More = ({ onClick, busy }: { onClick: () => void; busy: boolean }) => (
+  <Button variant="secondary" className="self-start" onClick={onClick} disabled={busy}>
+    {busy ? 'Đang tải...' : 'Xem thêm'}
+  </Button>
+)
+
+// Lỗi chung của form (lỗi theo ô nằm dưới từng ô).
+export const FormError = ({ children }: { children: ReactNode }) => (
+  <p role="alert" className="text-[13px] font-bold text-danger-fg">
+    {children}
+  </p>
+)
 
 // Lỗi nghiệp vụ 409 (lớp đầy, chưa mua, đã có lớp...) hiện lý do của máy chủ trong khung riêng; lỗi khác để WriteError.
 export const isRejected = (e: unknown) => e instanceof ApiError && e.status === 409

@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Pill } from '../../../checkout/ui'
-import { WriteError, btnOutline, btnPrimary, Section } from '../../ui'
+import { Status } from '../../../../components/staff'
+import { WriteError } from '../../ui'
+import { btnOutline, btnPrimary, Block } from '../staffForm'
 import { errorReportCsv, saveBlob, useConfirmImport, type Duplicate, type ImportMode, type ImportResult, type PreviewResult } from './api'
 
 const dupText = (d: Duplicate) =>
@@ -41,8 +42,8 @@ export function PreviewStep({ bankId, preview, onBack, onDone }: Props) {
 
   return (
     <>
-      <Section title="Kết quả kiểm tra" tone="brand">
-        <p role="status" className="text-lg font-black text-ink">
+      <Block title="Kết quả kiểm tra">
+        <p role="status" className="text-[15px] font-extrabold text-ink">
           {valid.length} hợp lệ, {invalid.length} lỗi
         </p>
         {preview.warnings.map((w) => (
@@ -51,7 +52,7 @@ export function PreviewStep({ bankId, preview, onBack, onDone }: Props) {
           </p>
         ))}
         <div className="flex flex-wrap gap-2">
-          <label className="inline-flex min-h-11 items-center gap-2 font-extrabold">
+          <label className="inline-flex min-h-11 items-center gap-2 text-[13px] font-bold md:min-h-9">
             <input type="checkbox" checked={onlyErrors} onChange={(e) => setOnlyErrors(e.target.checked)} />
             Chỉ dòng lỗi
           </label>
@@ -61,18 +62,18 @@ export function PreviewStep({ bankId, preview, onBack, onDone }: Props) {
             </button>
           )}
         </div>
-      </Section>
+      </Block>
 
       <ul className="flex flex-col gap-2">
         {shown.map(({ r, i }) => (
-          <li key={i} className={`flex flex-col gap-1.5 rounded-md border p-3 ${r.valid ? 'border-line-brand bg-surface' : 'border-danger-fg bg-danger-bg'}`}>
+          <li key={i} className={`flex flex-col gap-1.5 rounded-[12px] border p-3 ${r.valid ? 'border-line bg-surface' : 'border-danger-fg bg-danger-bg'}`}>
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[13px] font-extrabold text-ink-secondary">
                 {r.sheet ? `${r.sheet} · ` : ''}Dòng {r.line}
               </span>
-              {r.type && <Pill className="bg-muted text-ink-secondary">{r.type}</Pill>}
-              <Pill className={r.valid ? 'bg-subtle text-brand-strong' : 'bg-surface text-danger-fg'}>{r.valid ? 'Hợp lệ' : 'Có lỗi'}</Pill>
-              <button type="button" className="ml-auto min-h-11 font-extrabold text-brand-strong underline" onClick={() => drop(i)} aria-label={`Bỏ dòng ${r.line}`}>
+              {r.type && <span className="text-xs text-ink-muted">{r.type}</span>}
+              <Status tone={r.valid ? 'success' : 'danger'}>{r.valid ? 'Hợp lệ' : 'Có lỗi'}</Status>
+              <button type="button" className="ml-auto min-h-11 text-[13px] font-bold text-brand-strong hover:underline md:min-h-9" onClick={() => drop(i)} aria-label={`Bỏ dòng ${r.line}`}>
                 Bỏ dòng này
               </button>
             </div>
@@ -93,7 +94,7 @@ export function PreviewStep({ bankId, preview, onBack, onDone }: Props) {
         {shown.length === 0 && <li className="font-semibold text-ink-secondary">Không có dòng nào để hiển thị.</li>}
       </ul>
 
-      <Section title="Xác nhận nhập">
+      <Block title="Xác nhận nhập">
         <fieldset className="flex flex-col gap-2">
           <legend className="sr-only">Chế độ nhập</legend>
           <label className="flex items-center gap-2 font-bold">
@@ -117,7 +118,7 @@ export function PreviewStep({ bankId, preview, onBack, onDone }: Props) {
             Chọn lại
           </button>
         </div>
-      </Section>
+      </Block>
     </>
   )
 }

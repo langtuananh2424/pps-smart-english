@@ -1,7 +1,10 @@
 import { useRef, useState } from 'react'
+import { Button, Textarea } from '../../../../components/staff'
 import { ApiError } from '../../../../lib/api'
-import { btnPrimary, labelCls, Section, WriteError } from '../../ui'
+import { WriteError } from '../../ui'
+import { labelCls, Block } from '../staffForm'
 import { send, useCmsWrite } from './api'
+import { useDirtyReport } from './dirty'
 import { emptyDraft, fromDetail, toRequest } from './draft'
 import { Err, Labeled, smBtn, smInput } from './fields'
 import { REGISTRY } from './forms/registry'
@@ -29,6 +32,7 @@ const KNOWN = ['type', 'prompt', 'promptHtml', 'instruction', 'explanation', 'sk
 export function QuestionForm({ bank, question, groups, elements, nextSortOrder, onSaved, onDeleted }: Props) {
   const [draft, setDraft] = useState<Draft>(() => (question ? fromDetail(question) : emptyDraft()))
   const savedId = useRef<number | null>(question?.id ?? null)
+  const markClean = useDirtyReport('q', draft)
   const patch = (p: Partial<Draft>) => setDraft((d) => ({ ...d, ...p }))
   const { Editor } = REGISTRY[draft.type]
   const layout = groups.find((g) => g.id === draft.groupId)?.layout ?? null
@@ -69,15 +73,25 @@ export function QuestionForm({ bank, question, groups, elements, nextSortOrder, 
         onSubmit={async (e) => {
           e.preventDefault()
           const q = await save.mutateAsync().catch(() => null)
-          if (q) onSaved(q.id)
+          if (q) {
+            markClean()
+            onSaved(q.id)
+          }
         }}
       >
         {question?.regradeRequired && (
-          <p role="status" className="rounded-sm bg-reward-bg p-3 font-extrabold text-reward-fg">
+          <p role="status" className="rounded-[8px] bg-reward-bg p-3 text-[13px] font-bold text-reward-fg">
             Đã có học viên làm câu này. Đổi đáp án cần chấm lại.
           </p>
         )}
-        <Section title={question ? 'Sửa câu hỏi' : 'Câu hỏi mới'}>
+        <Block
+          title={question ? 'Sửa câu hỏi' : 'Câu hỏi mới'}
+          action={
+            <Button type="submit" variant="primary" disabled={save.isPending}>
+              Lưu câu hỏi
+            </Button>
+          }
+        >
           <Labeled label="Dạng câu" htmlFor="q-type">
             <select id="q-type" value={draft.type} onChange={(e) => changeType(e.target.value as QuestionType)} className={smInput}>
               {FAMILIES
@@ -132,21 +146,21 @@ export function QuestionForm({ bank, question, groups, elements, nextSortOrder, 
               <Err list={errAt(errors, 'skill')} />
             </Labeled>
           )}
-        </Section>
+        </Block>
 
-        <Section title="Đáp án">
+        <Block title="Đáp án">
           <Editor draft={draft} patch={patch} errors={errors} elements={elements} layout={layout} />
           <Err list={errAt(errors, 'payload', 'answerKey')} />
-        </Section>
+        </Block>
 
-        <Section title="Giải thích và thẻ">
+        <Block title="Giải thích và thẻ">
           <Labeled label="Giải thích (hiện sau khi chấm)" htmlFor="q-explanation">
-            <textarea id="q-explanation" rows={3} maxLength={5000} value={draft.explanation} onChange={(e) => patch({ explanation: e.target.value })} className={`${smInput} py-2`} />
+            <Textarea id="q-explanation" rows={3} maxLength={5000} value={draft.explanation} onChange={(e) => patch({ explanation: e.target.value })} />
             <Err list={errAt(errors, 'explanation')} />
           </Labeled>
           {draft.groupId !== null && (
             <Labeled label="Script riêng của câu (để trống = dùng script của nhóm)" htmlFor="q-transcript">
-              <textarea id="q-transcript" rows={2} maxLength={5000} value={draft.transcriptExcerpt} onChange={(e) => patch({ transcriptExcerpt: e.target.value })} className={`${smInput} py-2`} />
+              <Textarea id="q-transcript" rows={2} maxLength={5000} value={draft.transcriptExcerpt} onChange={(e) => patch({ transcriptExcerpt: e.target.value })} />
               <Err list={errAt(errors, 'transcriptExcerpt')} />
             </Labeled>
           )}
@@ -154,7 +168,7 @@ export function QuestionForm({ bank, question, groups, elements, nextSortOrder, 
             <legend className={labelCls}>Thẻ yếu tố ngữ pháp (tối đa 8)</legend>
             <div className="flex flex-wrap gap-2">
               {elements.map((el) => (
-                <label key={el.code} className="flex min-h-9 items-center gap-1.5 rounded-sm border border-line px-2.5 font-bold text-ink">
+                <label key={el.code} className="flex min-h-9 items-center gap-1.5 rounded-[8px] border border-line px-2.5 text-[13px] font-bold text-ink">
                   <input type="checkbox" checked={draft.grammarCodes.includes(el.code)} onChange={() => toggleCode(el.code)} />
                   {el.name}
                 </label>
@@ -162,17 +176,14 @@ export function QuestionForm({ bank, question, groups, elements, nextSortOrder, 
             </div>
             <Err list={errAt(errors, 'grammarElementCodes')} />
           </fieldset>
-        </Section>
+        </Block>
 
         {leftover.length > 0 && <Err list={leftover.map(([, v]) => v)} />}
-        {save.isError && <WriteError error={save.error} />}
-        {remove.isError && <WriteError error={remove.error} />}
+        {save.isError && <WriteError error={save.error} hideDetails />}
+        {remove.isError && <WriteError error={remove.error} hideDetails />}
         {save.isPending && <p role="status" className="font-bold text-ink-secondary">Đang lưu...</p>}
         {save.isSuccess && !save.isPending && <p role="status" className="font-bold text-success-fg">Đã lưu.</p>}
         <div className="flex flex-wrap gap-2">
-          <button type="submit" className={btnPrimary} disabled={save.isPending}>
-            Lưu câu hỏi
-          </button>
           {question && (
             <button
               type="button"

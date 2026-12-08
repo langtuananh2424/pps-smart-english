@@ -3,10 +3,10 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { applyApiError } from '../../auth/formErrors'
-import { btnPrimary, inputCls, labelCls, PageHead, Section } from '../admin/ui'
+import { Button, Card, PageHeader, Select } from '../../components/staff'
 import { Gate } from '../teaching/ui'
 import { useCourses, useSaveThresholds, useThresholds, type Thresholds } from './api'
-import { BackLink, Field, GV } from './ui'
+import { Field, fieldLabel, FormError, GV } from './ui'
 
 const int = (min: number, max: number, label: string) =>
   z.string().regex(/^\d+$/, 'Nhập số nguyên không âm').refine((s) => Number(s) >= min && Number(s) <= max, `${label} từ ${min} đến ${max}`)
@@ -26,20 +26,19 @@ export function LagPage() {
   const q = useThresholds(courseId)
   return (
     <>
-      <BackLink to={`${GV}/lop`}>Về danh sách lớp</BackLink>
-      <PageHead kicker="Giáo vụ" title="Ngưỡng theo dõi học viên" sub="Giá trị áp dụng cho khóa đang chọn." />
-      <div className="flex flex-col gap-2 md:max-w-sm">
-        <label htmlFor="lag-course" className={labelCls}>
+      <PageHeader breadcrumb={[{ label: 'Lớp học', to: `${GV}/lop` }, { label: 'Ngưỡng theo dõi' }]} title="Ngưỡng theo dõi" subtitle="Giá trị áp dụng cho khóa đang chọn" />
+      <div className="flex flex-col gap-1.5 md:max-w-sm">
+        <label htmlFor="lag-course" className={fieldLabel}>
           Khóa học
         </label>
-        <select id="lag-course" className={inputCls} value={courseId} onChange={(e) => setCourseId(Number(e.target.value))}>
+        <Select id="lag-course" value={courseId} onChange={(e) => setCourseId(Number(e.target.value))}>
           <option value={0}>Chọn khóa</option>
           {courses.data?.map((c) => (
             <option key={c.id} value={c.id}>
               {c.title}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
       {courseId > 0 && <Gate q={q}>{(t) => <LagForm key={courseId} courseId={courseId} initial={t} />}</Gate>}
     </>
@@ -63,32 +62,30 @@ function LagForm({ courseId, initial }: { courseId: number; initial: Thresholds 
     )
   })
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-      <Section title="Chuyên cần và hạn nộp">
-        <div className="grid gap-4 md:grid-cols-2">
-          <Field id="overdueAssignments" type="number" label="Số bài quá hạn chưa nộp" reg={register('overdueAssignments')} error={errors.overdueAssignments} />
-          <Field id="absences" type="number" label="Số buổi vắng" reg={register('absences')} error={errors.absences} />
-        </div>
-      </Section>
-      <Section title="Tiến độ và kết quả">
-        <div className="grid gap-4 md:grid-cols-2">
-          <Field id="unitsBehind" type="number" label="Số unit chậm hơn lớp" reg={register('unitsBehind')} error={errors.unitsBehind} />
-          <Field id="minAvgPercent" type="number" label="Điểm TB dưới (%)" reg={register('minAvgPercent')} error={errors.minAvgPercent} />
-        </div>
-      </Section>
-      {msg && (
-        <p role="alert" className="font-bold text-danger-fg">
-          {msg}
-        </p>
-      )}
+    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card title="Chuyên cần và hạn nộp">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field id="overdueAssignments" type="number" label="Số bài quá hạn chưa nộp" reg={register('overdueAssignments')} error={errors.overdueAssignments} />
+            <Field id="absences" type="number" label="Số buổi vắng" reg={register('absences')} error={errors.absences} />
+          </div>
+        </Card>
+        <Card title="Tiến độ và kết quả">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field id="unitsBehind" type="number" label="Số unit chậm hơn lớp" reg={register('unitsBehind')} error={errors.unitsBehind} />
+            <Field id="minAvgPercent" type="number" label="Điểm TB dưới (%)" reg={register('minAvgPercent')} error={errors.minAvgPercent} />
+          </div>
+        </Card>
+      </div>
+      {msg && <FormError>{msg}</FormError>}
       {saved && (
-        <p role="status" className="font-bold text-brand-strong">
+        <p role="status" className="text-[13px] font-bold text-brand-strong">
           Đã lưu ngưỡng.
         </p>
       )}
-      <button type="submit" disabled={save.isPending} className={`${btnPrimary} self-start`}>
+      <Button type="submit" variant="primary" disabled={save.isPending} className="self-start">
         Lưu ngưỡng
-      </button>
+      </Button>
     </form>
   )
 }

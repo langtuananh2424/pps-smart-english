@@ -6,7 +6,8 @@ import { applyApiError } from '../../../auth/formErrors'
 import { ApiError } from '../../../lib/api'
 import { useMyPermissions } from '../api'
 import type { StudentDetail } from '../studentsApi'
-import { btnOutline, btnPrimary, FieldText, inputCls, labelCls, reasonSchema, Section } from '../ui'
+import { Button, Card, Select } from '../../../components/staff'
+import { FieldText, reasonSchema, staffLabel } from '../ui'
 import { supportWrites, useSupportAction } from './api'
 
 // Backend chỉ từ chối đơn đã hủy; đơn hết hạn vẫn kích hoạt được (khách chuyển khoản trễ)
@@ -67,30 +68,30 @@ function ActionDialog({ kind, student, onClose, onDone }: { kind: Kind; student:
 
   return (
     <div className="fixed inset-0 z-30 grid place-items-center overflow-y-auto bg-ink/50 p-4">
-      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="act-title" className="flex w-full max-w-lg flex-col gap-4 rounded-lg bg-surface p-5 outline-none md:p-6">
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="act-title" className="flex w-full max-w-lg flex-col gap-4 rounded-[12px] bg-surface p-5 outline-none md:p-6">
         <header className="flex flex-col gap-1">
-          <h2 id="act-title" className="text-2xl font-black text-ink">
+          <h2 id="act-title" className="text-[18px] font-extrabold text-ink">
             {TITLE[kind]}
           </h2>
-          <p className="font-semibold text-ink-secondary">Kiểm tra đúng học viên trước khi xác nhận: {student.student.email}</p>
+          <p className="text-[13px] text-ink-secondary">Kiểm tra đúng học viên trước khi xác nhận: {student.student.email}</p>
         </header>
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           {kind === 'activate' && (
             // Chỉ chọn trong đơn chưa thanh toán của chính học viên đang xem.
-            <div className="flex flex-col gap-2">
-              <label htmlFor="orderCode" className={labelCls}>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="orderCode" className={staffLabel}>
                 Mã đơn
               </label>
-              <select id="orderCode" aria-invalid={!!errors.orderCode} className={inputCls} {...form.register('orderCode')}>
+              <Select id="orderCode" aria-invalid={!!errors.orderCode} {...form.register('orderCode')}>
                 <option value="">Chọn đơn chưa thanh toán</option>
                 {unpaidOrders(student).map((o) => (
                   <option key={o.code} value={o.code}>
                     {o.code}
                   </option>
                 ))}
-              </select>
+              </Select>
               {errors.orderCode && (
-                <p role="alert" className="text-sm font-bold text-danger-fg">
+                <p role="alert" className="text-xs font-bold text-danger-fg">
                   {errors.orderCode.message}
                 </p>
               )}
@@ -98,28 +99,28 @@ function ActionDialog({ kind, student, onClose, onDone }: { kind: Kind; student:
           )}
           {kind === 'bonus' && <FieldText id="amount" label="Lượt bù" reg={form.register('amount')} error={errors.amount} placeholder="1 đến 500" />}
           {kind === 'resend' ? (
-            <p className="font-semibold text-ink-secondary">Hệ thống gửi email xác thực mới tới địa chỉ trên (tối đa 3 lần mỗi giờ).</p>
+            <p className="text-[13px] text-ink-secondary">Hệ thống gửi email xác thực mới tới địa chỉ trên (tối đa 3 lần mỗi giờ).</p>
           ) : (
             <>
               <FieldText id="reason" label="Lý do · Bắt buộc" reg={form.register('reason')} error={errors.reason} placeholder="Nhập lý do" />
-              <section aria-label="Nhật ký" className="rounded-md bg-reward-bg p-4">
-                <p className="font-extrabold text-ink">Sẽ ghi nhật ký</p>
-                <p className="text-sm font-semibold text-ink-secondary">Nhật ký lưu người thực hiện và lý do.</p>
+              <section aria-label="Nhật ký" className="rounded-[8px] bg-reward-bg p-3">
+                <p className="text-[13px] font-bold text-ink">Sẽ ghi nhật ký</p>
+                <p className="text-xs text-ink-secondary">Nhật ký lưu người thực hiện và lý do.</p>
               </section>
             </>
           )}
           {formError && (
-            <p role="alert" className="font-bold text-danger-fg">
+            <p role="alert" className="text-[13px] font-bold text-danger-fg">
               {formError}
             </p>
           )}
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={onClose} disabled={isSubmitting} className={btnOutline}>
+            <Button onClick={onClose} disabled={isSubmitting}>
               Hủy
-            </button>
-            <button type="submit" disabled={isSubmitting} className={btnPrimary}>
+            </Button>
+            <Button type="submit" variant="primary" disabled={isSubmitting}>
               {isSubmitting ? 'Đang xử lý…' : 'Xác nhận'}
-            </button>
+            </Button>
           </div>
         </form>
       </div>
@@ -137,23 +138,23 @@ export function StudentActions({ student }: { student: StudentDetail }) {
   const kinds: Kind[] = ['activate', 'bonus', ...(student.student.status === 'LOCKED' ? (['unlock'] as const) : []), ...(student.student.emailVerified ? [] : (['resend'] as const))]
 
   return (
-    <Section title="Thao tác hỗ trợ">
-      <div className="flex flex-wrap gap-2">
+    <Card title="Thao tác hỗ trợ">
+      <div className="flex flex-col items-stretch gap-2">
         {kinds.map((k) => (
-          <button key={k} type="button" disabled={k === 'activate' && noOrders} onClick={() => { setDone(''); setOpen(k) }} className={btnOutline}>
+          <Button key={k} disabled={k === 'activate' && noOrders} onClick={() => { setDone(''); setOpen(k) }}>
             {TITLE[k]}
-          </button>
+          </Button>
         ))}
       </div>
       {noOrders && (
-        <p className="font-semibold text-ink-secondary">Học viên chưa có đơn chờ thanh toán.</p>
+        <p className="mt-3 text-xs text-ink-secondary">Học viên chưa có đơn chờ thanh toán.</p>
       )}
       {done && (
-        <p role="status" className="font-bold text-ink">
+        <p role="status" className="mt-3 text-[13px] font-bold text-ink">
           {done}
         </p>
       )}
       {open && <ActionDialog kind={open} student={student} onClose={() => setOpen(null)} onDone={(m) => { setOpen(null); setDone(m) }} />}
-    </Section>
+    </Card>
   )
 }

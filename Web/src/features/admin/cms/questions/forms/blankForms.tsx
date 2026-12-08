@@ -1,3 +1,4 @@
+import { Textarea } from '../../../../../components/staff'
 import { useRef } from 'react'
 import { LinesField, Labeled, smBtn, smInput } from '../fields'
 import type { Obj } from '../types'
@@ -23,7 +24,7 @@ function BlankText({ text, onChange }: BlankTextProps) {
   }
   return (
     <Labeled label="Văn bản" htmlFor="blank-text" hint="Chỗ trống viết dạng {1}, {2}...">
-      <textarea ref={ref} id="blank-text" rows={4} value={text} onChange={(e) => onChange(e.target.value)} className={`${smInput} py-2`} />
+      <Textarea ref={ref} id="blank-text" rows={4} value={text} onChange={(e) => onChange(e.target.value)} />
       <button type="button" className={`${smBtn} self-start`} onClick={insert}>
         Chèn chỗ trống
       </button>

@@ -38,7 +38,7 @@ describe('khung quản trị và quyền', () => {
     expect(await screen.findByRole('heading', { name: 'Nhật ký thao tác' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/quan-tri/nhat-ky')
     expect(within(menu()!).getAllByRole('link').map((a) => a.textContent)).toEqual(['Nhân sự'])
-    expect(screen.getByRole('navigation', { name: 'Nhân sự' }).textContent).toBe('Nhật ký')
+    expect(screen.queryByRole('navigation', { name: 'Nhân sự' })).not.toBeInTheDocument() // một tab thì ẩn
 
     await act(() => router.navigate('/quan-tri/vai-tro'))
     expect(await screen.findByRole('heading', { name: 'Không có quyền truy cập' })).toBeInTheDocument()
@@ -60,9 +60,9 @@ describe('vai trò', () => {
     renderAt('/quan-tri/vai-tro')
     const link = await screen.findByRole('link', { name: /Biên tập viên/ })
     expect(link).toHaveAttribute('href', '/quan-tri/vai-tro/2')
-    const row = link.closest('li')!
-    expect(row).toHaveTextContent('Số quyền · 1')
-    expect(row).toHaveTextContent('Số người · 3')
+    const cells = within(link.closest('tr')!).getAllByRole('cell')
+    expect(cells[1]).toHaveTextContent('1') // Số quyền
+    expect(cells[2]).toHaveTextContent('3') // Số người
     expect(screen.getByRole('link', { name: 'Tạo vai trò' })).toHaveAttribute('href', '/quan-tri/vai-tro/moi')
   })
 
@@ -83,7 +83,7 @@ describe('vai trò', () => {
     })
     renderAt('/quan-tri/vai-tro/2')
     const user = userEvent.setup()
-    await user.click(await screen.findByRole('switch', { name: 'report.view' }))
+    await user.click(await screen.findByRole('checkbox', { name: 'report.view' }))
     await user.click(screen.getByRole('button', { name: 'Lưu vai trò' }))
     expect(await screen.findByText('Vui lòng nhập lý do thay đổi')).toBeInTheDocument()
     expect(puts).toBe(0)
@@ -105,7 +105,7 @@ describe('vai trò', () => {
     })
     renderAt('/quan-tri/vai-tro/1')
     const user = userEvent.setup()
-    await user.click(await screen.findByRole('switch', { name: 'cms.content' }))
+    await user.click(await screen.findByRole('checkbox', { name: 'cms.content' }))
     await user.type(reasonBox(), 'Thử gỡ')
     await user.click(screen.getByRole('button', { name: 'Lưu vai trò' }))
     expect(await screen.findByRole('heading', { name: 'Không thể gỡ quyền quản trị cuối cùng' })).toBeInTheDocument()

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
-import { Section, WriteError } from '../ui'
+import { Card } from '../../../components/staff'
+import { WriteError } from '../ui'
 import { cmsWrites, useCmsWrite, type LessonView } from './api'
 import { NodeForm, type FieldDef } from './NodeForm'
 import { uploadVideo } from './questions/upload'
@@ -33,18 +34,18 @@ function UploadPicker({ lesson }: { lesson: LessonView }) {
     }
   }
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-line-brand bg-page p-3">
+    <div className="flex flex-col gap-2 rounded-[8px] border border-line bg-page p-3">
       {lesson.videoSource === 'STORAGE' && (
-        <p className="flex flex-wrap items-center gap-2 font-bold text-ink">
+        <p className="flex flex-wrap items-center gap-2 text-[13px] font-bold text-ink">
           Video đã tải lên
           {url && (
-            <a href={url} target="_blank" rel="noopener noreferrer" className="font-extrabold text-brand-strong underline">
+            <a href={url} target="_blank" rel="noopener noreferrer" className="font-bold text-brand-strong underline">
               Xem thử
             </a>
           )}
         </p>
       )}
-      <label htmlFor="lesson-video-file" className="text-sm font-extrabold text-ink">
+      <label htmlFor="lesson-video-file" className="text-xs font-bold text-ink-secondary">
         Chọn tệp video (mp4)
       </label>
       <input id="lesson-video-file" type="file" accept="video/mp4" disabled={pct !== null} className="min-w-0 max-w-full text-sm font-semibold" onChange={(e) => {
@@ -72,11 +73,11 @@ export function LessonVideoCard({ lesson, children }: { lesson: LessonView; chil
   const [source, setSource] = useState<Source>(lesson.videoSource === 'STORAGE' ? 'STORAGE' : 'YOUTUBE')
   const patch = useCmsWrite((b: object) => cmsWrites.patch('lessons', lesson.id, b))
   return (
-    <Section title="Video và phụ đề">
+    <Card title="Video & phụ đề" className="flex flex-col"><div className="flex flex-col gap-3">
       <fieldset className="flex flex-wrap gap-4">
         <legend className="sr-only">Nguồn video</legend>
         {(['YOUTUBE', 'STORAGE'] as const).map((s) => (
-          <label key={s} className="flex min-h-11 items-center gap-2 font-bold text-ink">
+          <label key={s} className="flex min-h-11 items-center gap-2 text-[13px] font-bold text-ink md:min-h-9">
             <input type="radio" name="video-source" checked={source === s} onChange={() => setSource(s)} className="size-5" />
             {s === 'YOUTUBE' ? 'YouTube' : 'Tải video lên'}
           </label>
@@ -96,6 +97,7 @@ export function LessonVideoCard({ lesson, children }: { lesson: LessonView; chil
       )}
       <SubtitleRows lesson={lesson} />
       {children}
-    </Section>
+    </div>
+    </Card>
   )
 }

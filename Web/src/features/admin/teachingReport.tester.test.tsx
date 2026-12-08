@@ -82,7 +82,7 @@ test('báo cáo lỗi 500: hiện thử lại, nút xuất bị khóa; danh sác
   renderAt('/quan-tri/buoi-day')
   expect(await screen.findByRole('button', { name: /Thử lại/ })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Xuất file' })).toBeDisabled()
-  expect(within(screen.getByLabelText('Lớp')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Tất cả lớp'])
+  expect(within(screen.getByLabelText('Lớp')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Lớp'])
 })
 
 test('một người hai vai hiện hai dòng; bảng có caption, tiêu đề cột; không có chữ AI', async () => {
