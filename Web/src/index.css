@@ -382,6 +382,21 @@
     transform: none;
   }
 
+  /* Đáp án ở màn làm bài: nâng nhẹ khi rê chuột, theo "Hiệu ứng khi rê chuột & bấm" trong Cài đặt */
+  @media (hover: hover) {
+    .answer-hover:not(:disabled):hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px -6px rgba(232, 89, 12, 0.28);
+    }
+    :root[data-pps-btn-effect='bounce'] .answer-hover:not(:disabled):hover {
+      transform: translateY(-2px) scale(1.01);
+    }
+    :root[data-pps-btn-effect='none'] .answer-hover:not(:disabled):hover {
+      transform: none;
+      box-shadow: none;
+    }
+  }
+
   @media (max-width: 1023px) {
     button[class*='max-lg:text-transparent']:not(:disabled),
     a[class*='max-lg:text-transparent'],
@@ -415,3 +430,33 @@
     transform: none !important;
   }
 }
+
+/* Thanh tua audio: track xám, phần đã nghe màu cam (--pct đặt từ GroupAudio); track gốc của trình duyệt bị tối */
+.audio-range { -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; }
+.audio-range:disabled { opacity: 0.45; cursor: default; }
+.audio-range::-webkit-slider-runnable-track { height: 10px; border-radius: 9999px; background: linear-gradient(to right, #f76707 var(--pct, 0%), #e2d9d1 var(--pct, 0%)); }
+.audio-range::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -4px; border-radius: 9999px; background: #f76707; border: 3px solid #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.25); }
+.audio-range::-moz-range-track { height: 10px; border-radius: 9999px; background: #e2d9d1; }
+.audio-range::-moz-range-progress { height: 10px; border-radius: 9999px; background: #f76707; }
+.audio-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 9999px; background: #f76707; border: 3px solid #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.25); }
+
+/* Quầng sáng cam quanh ô đang chọn/đang chờ điền. Màu brand là biến CSS nên Tailwind không làm nhạt được (ring-brand/20 ra xanh mặc định): dùng color-mix. */
+.focus-halo,
+.focus-halo-pulse,
+.focus-halo-on:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pps-brand, #e8590c) 22%, transparent);
+}
+.focus-halo-pulse {
+  animation: pps-halo-pulse 1.6s ease-in-out infinite;
+}
+@keyframes pps-halo-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--pps-brand, #e8590c) 30%, transparent); }
+  50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--pps-brand, #e8590c) 12%, transparent); }
+}
+/* Giảm chuyển động: giữ quầng tĩnh (luật chung chỉ rút thời lượng, vòng lặp vô hạn sẽ nháy loạn) */
+:root[data-pps-reduce-motion='1'] .focus-halo-pulse { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .focus-halo-pulse { animation: none; }
+}
+/* Đã kiểm tra: màu đúng/sai thay quầng chờ */
+[data-check-result] .focus-halo-pulse { animation: none; box-shadow: none; }

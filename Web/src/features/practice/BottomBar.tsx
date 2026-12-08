@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { SendAction } from './ai/answer'
-import { pillNeutral, pillPrimary } from './questions/ui'
+import { pillGhost, pillNeutral, pillPrimary } from './questions/ui'
 
 interface Props {
   count: number
@@ -12,16 +12,18 @@ interface Props {
   disabled?: boolean
   submitDisabled?: boolean // đang tải bản ghi lên: chưa cho nộp
   send?: SendAction | null // "Gửi chấm" của câu Viết/Nói chưa gửi
-  check?: { onCheck: () => void; disabled: boolean } // câu tự chấm chưa khóa: nút chính là "Kiểm tra" (D-150, D-163)
+  check?: { onCheck: () => void; disabled: boolean; ready?: boolean } // câu tự chấm chưa khóa (D-150, D-163); ready: đã trả lời đủ để kiểm tra (mặc định = !disabled)
   embedded?: boolean
   inShell?: boolean // false: màn nằm ngoài AppShell (kiểm tra đầu vào) giữ thanh cố định đáy
 }
 
-// Thanh dưới (D-190): ô số câu bên trái, MỘT nút chính bên phải (Kiểm tra → Câu tiếp → Nộp bài; câu Viết/Nói thì Gửi chấm kèm nút trung tính). Khi nhúng trong bài giảng thì nằm gọn trong section làm bài.
+// Thanh dưới (D-190): ô số câu bên trái, MỘT nút hành động bên phải. Câu tự chấm: chưa trả lời → "Bỏ qua" dạng chữ (câu cuối: "Nộp bài"),
+// đã trả lời → "Kiểm tra", đã kiểm tra → "Câu tiếp"/"Nộp bài". Câu Viết/Nói: Gửi chấm kèm nút trung tính. Nhúng trong bài giảng thì nằm gọn trong section làm bài.
 export function BottomBar({ count, index, answered, checked, onGo, onSubmit, disabled, submitDisabled, send, check, embedded, inShell = true }: Props) {
   const last = index === count - 1
-  // Có nút chính khác (Kiểm tra, Gửi chấm) thì "Câu tiếp"/"Nộp bài" chuyển sang trung tính
-  const next = check || send ? pillNeutral : pillPrimary
+  const ready = check ? (check.ready ?? !check.disabled) : false
+  // Câu tự chấm chưa trả lời: bỏ qua bằng nút chữ, nộp ở câu cuối bằng nút trung tính; câu Viết/Nói: nút trung tính cạnh Gửi chấm
+  const next = check ? (last ? pillNeutral : pillGhost) : send ? pillNeutral : pillPrimary
   const list = useRef<HTMLOListElement>(null)
   const [fade, setFade] = useState({ left: false, right: false })
   const measure = () => {
@@ -74,10 +76,14 @@ export function BottomBar({ count, index, answered, checked, onGo, onSubmit, dis
         {Array.from({ length: count }, (_, i) => {
           const correct = checked?.[i]
           const label = correct === true ? ', đúng' : correct === false ? ', sai' : answered[i] ? ', đã làm' : ''
-          let color = i === index ? 'border-brand bg-page text-brand-strong' : 'border-line bg-muted text-ink-secondary'
+          const cur = i === index
+          const pending = answered[i] && correct === null // đã trả lời, chưa kiểm tra
+          let color = 'border-line bg-muted text-ink-secondary'
           if (correct === true || (correct === undefined && answered[i])) color = 'border-success bg-success-bg text-success-fg'
           else if (correct === false) color = 'border-danger bg-danger-bg text-danger-fg'
-          else if (answered[i]) color = 'border-ink-muted bg-surface text-ink'
+          else if (cur) color = 'border-brand bg-brand-soft text-brand-strong'
+          else if (answered[i]) color = 'border-ink-muted bg-[#e4dbd3] text-ink'
+          if (cur) color += ' font-black ring-2 ring-brand ring-offset-1'
 
           return (
             <li key={i}>
@@ -89,8 +95,9 @@ export function BottomBar({ count, index, answered, checked, onGo, onSubmit, dis
                 onClick={() => onGo(i)}
                 className="grid size-11 shrink-0 place-items-center"
               >
-                <span className={`grid size-9 place-items-center rounded-[10px] border text-[15px] font-extrabold ${color}`}>
+                <span className={`relative grid size-9 place-items-center rounded-[10px] border text-[15px] font-extrabold ${color}`}>
                   {i + 1}
+                  {pending && <span aria-hidden="true" className="absolute right-1 top-1 size-1.5 rounded-full bg-ink-secondary" />}
                 </span>
               </button>
             </li>
@@ -98,19 +105,17 @@ export function BottomBar({ count, index, answered, checked, onGo, onSubmit, dis
         })}
       </ol>
       <div className="flex shrink-0 justify-end gap-1.5 md:gap-2">
-        {check && (
-          <button type="button" disabled={disabled || check.disabled} onClick={check.onCheck} className={pillPrimary}>
+        {check && ready ? (
+          <button type="button" disabled={disabled || check.disabled} onClick={check.onCheck} data-key-enter className={pillPrimary}>
             Kiểm tra
           </button>
-        )}
-        {/* Kiểm tra khóa vì chưa trả lời: vẫn cho bỏ qua câu hoặc nộp bài (hộp xác nhận liệt kê câu trống) */}
-        {check && !check.disabled ? null : last ? (
-          <button type="button" disabled={disabled || submitDisabled} onClick={onSubmit} className={next}>
+        ) : last ? (
+          <button type="button" disabled={disabled || submitDisabled} onClick={onSubmit} data-key-enter className={next}>
             Nộp bài
           </button>
         ) : (
-          <button type="button" disabled={disabled} onClick={() => onGo(index + 1)} className={next}>
-            Câu tiếp
+          <button type="button" disabled={disabled} onClick={() => onGo(index + 1)} data-key-enter={check ? undefined : true} className={next}>
+            {check ? 'Bỏ qua' : 'Câu tiếp'}
           </button>
         )}
         {send && (

@@ -82,10 +82,10 @@ describe('thử lại kèm gợi ý', () => {
   test('sai lần thứ 2 còn lượt: Cam tự mở với gợi ý', async () => {
     const calls = wire(retry(), { questionId: 1, correct: false, checksLeft: 1, wrongCount: 2 })
     renderAt('/bai-tap/7')
-    const check = await screen.findByRole('button', { name: 'Kiểm tra' })
-    expect(check).toBeDisabled() // chưa chọn đáp án
+    await screen.findByRole('radio', { name: /But/ })
+    expect(screen.queryByRole('button', { name: 'Kiểm tra' })).not.toBeInTheDocument() // chưa chọn đáp án: chỉ có Bỏ qua/Nộp bài
     await userEvent.click(screen.getByRole('radio', { name: /But/ }))
-    await userEvent.click(check)
+    await userEvent.click(screen.getByRole('button', { name: 'Kiểm tra' }))
     expect(calls).toEqual([{ answer: { choiceId: 6 } }])
     const cam = await screen.findByRole('region', { name: 'Gợi ý của Cam' })
     expect(cam).toHaveTextContent('Chưa đúng, thử lại nhé (còn 1 lượt).')
@@ -111,7 +111,7 @@ describe('thử lại kèm gợi ý', () => {
     await screen.findByText('Đúng rồi!')
     await userEvent.click(screen.getByRole('button', { name: 'Câu tiếp' }))
     expect(await screen.findByRole('article', { name: 'Câu 2' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Kiểm tra' })).toBeDisabled() // câu 2 chưa chọn
+    expect(screen.queryByRole('button', { name: 'Kiểm tra' })).not.toBeInTheDocument() // câu 2 chưa chọn
     expect(screen.getByRole('button', { name: 'Nộp bài' })).toBeEnabled() // bỏ trống câu cuối vẫn nộp được
   })
 

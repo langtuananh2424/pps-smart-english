@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router'
+import { ExerciseHead, hubPath } from './ExerciseHead'
 import topicArt from '../../assets/exercises/practice-topic.webp'
 import { BlockError, Skeleton } from '../home/BlockState'
 import { useMyCourses, useQuota } from '../home/api'
@@ -35,28 +36,19 @@ export function PracticeSkillsPage() {
 
   return (
     <div className="flex flex-col gap-5 lg:gap-6">
-      <header className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <nav aria-label="Điều hướng" className="mb-1 flex flex-wrap items-center gap-1.5 text-sm font-extrabold text-ink-secondary">
-            <Link to="/bai-tap" className="text-brand-strong hover:underline">
-              Bài tập
-            </Link>
-            <span aria-hidden="true">/</span>
-            {course && <span>{course.title}</span>}
-            {course && <span aria-hidden="true">/</span>}
-            <span className="text-ink">Luyện tập</span>
-          </nav>
-          <h1 className="text-2xl font-black leading-[30px] text-ink lg:text-[30px] lg:leading-[38px]">Chọn dạng luyện tập</h1>
-          <p className="mt-1 text-sm font-semibold text-ink-secondary lg:text-[15px]">
-            Chọn kỹ năng hoặc chủ đề bạn muốn rèn luyện thêm.
-          </p>
-        </div>
+      <ExerciseHead
+        courseId={courseId}
+        back={{ to: hubPath(courseId), label: 'Bài tập' }}
+        crumbs={[...(course ? [course.title] : []), 'Luyện tập']}
+        title="Chọn dạng luyện tập"
+        desc="Chọn kỹ năng hoặc chủ đề bạn muốn rèn luyện thêm."
+      >
         {q && (
           <span className="self-start rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-extrabold text-ink-secondary">
             Lượt chấm AI: <strong className="text-brand-strong">{q.remaining}/{q.quota}</strong> {quotaPeriod[q.period] ?? ''}
           </span>
         )}
-      </header>
+      </ExerciseHead>
 
       {sets.isError ? (
         <BlockError onRetry={() => sets.refetch()} />

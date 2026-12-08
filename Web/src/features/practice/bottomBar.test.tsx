@@ -16,13 +16,17 @@ describe('BottomBar', () => {
     expect(screen.getByRole('button', { name: 'Nộp bài' })).toBeDisabled()
   })
 
-  test('câu cần kiểm tra: nút chính là Kiểm tra, disabled theo điều kiện', async () => {
+  test('câu cần kiểm tra: một nút — chưa trả lời là Bỏ qua, trả lời rồi là Kiểm tra (khóa khi đang chấm)', async () => {
     const onCheck = vi.fn()
-    const { rerender } = render(<BottomBar {...base} index={0} check={{ onCheck, disabled: true }} />)
+    const onGo = vi.fn()
+    const { rerender } = render(<BottomBar {...base} onGo={onGo} index={0} check={{ onCheck, disabled: true, ready: false }} />)
+    expect(screen.queryByRole('button', { name: 'Kiểm tra' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Bỏ qua' }))
+    expect(onGo).toHaveBeenCalledWith(1)
+    rerender(<BottomBar {...base} index={0} check={{ onCheck, disabled: true, ready: true }} />)
     expect(screen.getByRole('button', { name: 'Kiểm tra' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Câu tiếp' })).toBeEnabled() // chưa trả lời: vẫn bỏ qua được
-    rerender(<BottomBar {...base} index={0} check={{ onCheck, disabled: false }} />)
-    expect(screen.queryByRole('button', { name: 'Câu tiếp' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Bỏ qua' })).not.toBeInTheDocument()
+    rerender(<BottomBar {...base} index={0} check={{ onCheck, disabled: false, ready: true }} />)
     await userEvent.click(screen.getByRole('button', { name: 'Kiểm tra' }))
     expect(onCheck).toHaveBeenCalledOnce()
   })

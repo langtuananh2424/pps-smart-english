@@ -52,7 +52,7 @@ export function CamHint({ hints, notice, openKey, closeKey, faqBankId, reveal, m
   const popups = (
     <>
       {!open && praise && (
-        <p role="status" className="rounded-full border border-success bg-success-bg px-3.5 py-1.5 text-sm font-black text-success-fg shadow-edge-card">
+        <p role="status" className="w-max max-w-[calc(100vw-2rem)] rounded-full border border-success bg-success-bg px-3.5 py-1.5 text-sm font-black text-success-fg shadow-edge-card">
           {praise}
         </p>
       )}

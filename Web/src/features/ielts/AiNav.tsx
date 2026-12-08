@@ -26,7 +26,7 @@ export function AiNav({ tabs, currentId, onGo, onSubmit, submitLabel, disabled }
           </button>
         ))}
       </div>
-      <button type="button" disabled={disabled} onClick={onSubmit} className="min-h-11 land:min-h-9 shrink-0 rounded-full bg-gradient-to-r from-[#e8590c] to-[#ff8a3d] px-5 text-base font-black text-white disabled:opacity-45">
+      <button type="button" disabled={disabled} onClick={onSubmit} className="min-h-11 land:min-h-9 shrink-0 rounded-full bg-brand shadow-edge-primary disabled:shadow-none px-5 text-base font-black text-white disabled:opacity-45">
         {submitLabel}
       </button>
     </nav>

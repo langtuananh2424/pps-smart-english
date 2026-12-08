@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ExerciseHead, hubPath } from './ExerciseHead'
 import { Link, useParams } from 'react-router'
 import searchIcon from '../../assets/lectures/search.svg'
 import { BlockError, Skeleton } from '../home/BlockState'
@@ -27,19 +28,12 @@ export function LecturePracticePage() {
 
   return (
     <div className="flex flex-col gap-5 lg:gap-6">
-      <header className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <nav aria-label="Điều hướng" className="mb-1 flex flex-wrap items-center gap-1.5 text-sm font-extrabold text-ink-secondary">
-            <Link to="/bai-tap" className="text-brand-strong hover:underline">
-              Bài tập
-            </Link>
-            <span aria-hidden="true">/</span>
-            {course && <span>{course.title}</span>}
-            {course && <span aria-hidden="true">/</span>}
-            <span className="text-ink">Ôn theo bài</span>
-          </nav>
-          <h1 className="text-2xl font-black leading-[30px] text-ink lg:text-[30px] lg:leading-[38px]">Ôn theo bài</h1>
-        </div>
+      <ExerciseHead
+        courseId={courseId}
+        back={{ to: hubPath(courseId), label: 'Bài tập' }}
+        crumbs={[...(course ? [course.title] : []), 'Ôn theo bài']}
+        title="Ôn theo bài"
+      >
         <label className="flex min-h-11 items-center gap-2 rounded-sm border-2 border-line bg-surface px-3.5 lg:w-64">
           <img src={searchIcon} alt="" width={18} height={18} />
           <input
@@ -51,7 +45,7 @@ export function LecturePracticePage() {
             className="min-w-0 flex-1 bg-transparent font-bold text-ink outline-none placeholder:text-ink-muted"
           />
         </label>
-      </header>
+      </ExerciseHead>
 
       {roadmap.isError ? (
         <BlockError onRetry={() => roadmap.refetch()} />

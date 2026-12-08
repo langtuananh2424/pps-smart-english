@@ -18,7 +18,7 @@ export function AdaptiveShell() {
           <img src={logo} alt="PPS Smart English" className="h-10 w-auto" />
         </Link>
         <nav aria-label="Tài khoản" className="flex items-center gap-2">
-          <Link to={`/dang-nhap?next=${next}`} className="flex min-h-11 items-center rounded-md border-2 border-line-input bg-surface px-4 font-extrabold text-ink">
+          <Link to={`/dang-nhap?next=${next}`} className="flex min-h-11 items-center rounded-md border-2 border-line-input bg-surface px-4 font-extrabold text-ink shadow-edge-neutral">
             Đăng nhập
           </Link>
           <Link to={`/dang-ky?next=${next}`} className="flex min-h-11 items-center rounded-md bg-brand px-4 font-extrabold text-white shadow-edge-primary">

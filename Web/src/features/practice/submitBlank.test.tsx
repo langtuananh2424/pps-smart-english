@@ -21,6 +21,6 @@ test('câu cuối bỏ trống ở chế độ có Kiểm tra: thanh dưới v�
   const nav = within(await screen.findByRole('navigation', { name: 'Điều hướng câu hỏi' }))
   nav.getByRole('button', { name: /^Câu 2\b/ }).click()
   await screen.findByRole('article', { name: 'Câu 2' })
-  expect(nav.getByRole('button', { name: 'Kiểm tra' })).toBeDisabled()
+  expect(nav.queryByRole('button', { name: 'Kiểm tra' })).not.toBeInTheDocument()
   expect(nav.getByRole('button', { name: 'Nộp bài' })).toBeEnabled()
 })

@@ -87,7 +87,7 @@ export function WordBank({ question, value, onChange, disabled }: QuestionProps)
                 aria-pressed={isActive}
                 onClick={() => { sfx('pop'); setSelectedId(id) }}
                 className={`mx-1 my-0.5 inline-flex h-10 min-w-[108px] items-center justify-center rounded-[12px] border-2 border-dashed px-3 align-baseline text-sm font-bold transition-colors ${
-                  isActive ? 'border-brand bg-brand-soft/40 text-brand-strong ring-2 ring-brand/20' : 'border-line-input bg-muted/80 text-ink-muted hover:border-line-brand'
+                  isActive ? 'border-brand bg-brand-soft text-brand-strong focus-halo-pulse' : 'border-line-input bg-muted text-ink-muted hover:border-line-brand'
                 }`}
               >
                 {isActive ? 'Chọn từ…' : ' '}
