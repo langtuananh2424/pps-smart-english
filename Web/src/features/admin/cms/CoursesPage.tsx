@@ -26,7 +26,7 @@ export function CoursesPage() {
       {q.isError && <RetryError error={q.error} onRetry={() => q.refetch()} />}
       {remove.isError && <WriteError error={remove.error} />}
       {deleting && (
-        <DeleteConfirm kind="courses" id={deleting.id} title={`khóa "${deleting.title}"`} pending={remove.isPending} className="rounded-[8px] px-3 py-2"
+        <DeleteConfirm kind="courses" id={deleting.id} title={`khóa "${deleting.title}"`} published={deleting.status === 'PUBLISHED'} pending={remove.isPending} className="rounded-[8px] px-3 py-2"
           onConfirm={() => { remove.mutate(deleting); setDeleting(null) }} onCancel={() => setDeleting(null)} />
       )}
       {q.isSuccess && courses.length === 0 && <p className="font-bold text-ink-secondary">Chưa có khóa học nào.</p>}

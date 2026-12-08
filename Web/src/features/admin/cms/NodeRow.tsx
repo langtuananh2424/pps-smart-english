@@ -100,7 +100,7 @@ export function NodeRow({ kind, id, depth, lead, title, meta, typeLabel, exercis
         </div>
       </div>
       {confirming && (
-        <DeleteConfirm kind={kind} id={id} title={title} pending={remove.isPending} className={`py-2 pr-3 ${INDENT[depth]}`}
+        <DeleteConfirm kind={kind} id={id} title={title} published={published} pending={remove.isPending} className={`py-2 pr-3 ${INDENT[depth]}`}
           onConfirm={() => remove.mutate(undefined)} onCancel={() => setConfirming(false)} />
       )}
       {failed.isError && (

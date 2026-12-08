@@ -75,7 +75,7 @@ export function BankListPage() {
           {toggle.isError && <WriteError error={toggle.error} />}
           {remove.isError && <WriteError error={remove.error} />}
           {deleting && (
-            <DeleteConfirm kind="banks" id={deleting.id} title={`bộ "${deleting.title}"`} pending={remove.isPending} className="rounded-[8px] px-3 py-2"
+            <DeleteConfirm kind="banks" id={deleting.id} title={`bộ "${deleting.title}"`} published={deleting.status === 'PUBLISHED'} pending={remove.isPending} className="rounded-[8px] px-3 py-2"
               onConfirm={() => { remove.mutate(deleting); setDeleting(null) }} onCancel={() => setDeleting(null)} />
           )}
           {banks.isPending ? (
