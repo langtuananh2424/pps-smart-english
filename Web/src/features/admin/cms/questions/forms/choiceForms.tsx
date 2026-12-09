@@ -3,6 +3,8 @@ import { Err, LinesField, Labeled, smBtn, smInput } from '../fields'
 import { RichText } from '../RichText'
 import type { ChoiceDraft, Obj } from '../types'
 import { uid } from '../util'
+import { ChoiceImage } from './ChoiceImage'
+import { joinChoiceHtml, splitChoiceHtml } from './choiceImg'
 import type { EditorProps } from './props'
 
 export const newChoice = (i: number): ChoiceDraft => ({ uid: uid(), label: String.fromCharCode(65 + i), contentHtml: '', isCorrect: false, explanation: '' })
@@ -38,7 +40,9 @@ export function ChoiceEditor({ draft, patch, errors }: EditorProps) {
               Xóa
             </button>
           </div>
-          <RichText compact label={`Nội dung lựa chọn ${i + 1}`} value={c.contentHtml} onChange={(contentHtml) => set(i, { contentHtml })} />
+          {/* Ảnh tách khỏi RichText để giữ thuộc tính alt, cỡ, vị trí (D-196) */}
+          <RichText compact label={`Nội dung lựa chọn ${i + 1}`} value={splitChoiceHtml(c.contentHtml).text} onChange={(text) => set(i, { contentHtml: joinChoiceHtml(text, splitChoiceHtml(c.contentHtml).img) })} />
+          <ChoiceImage n={i + 1} img={splitChoiceHtml(c.contentHtml).img} onChange={(img) => set(i, { contentHtml: joinChoiceHtml(splitChoiceHtml(c.contentHtml).text, img) })} />
           <input aria-label={`Giải thích lựa chọn ${i + 1}`} placeholder="Giải thích riêng (không bắt buộc)" value={c.explanation} onChange={(e) => set(i, { explanation: e.target.value })} className={smInput} />
           <Err list={Object.entries(errors).filter(([k]) => k.startsWith(`choices[${i}]`)).map(([, v]) => v)} />
         </div>
