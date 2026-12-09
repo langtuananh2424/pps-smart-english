@@ -83,10 +83,11 @@ Vì sao `SPEAKING_REFLEX` vẫn tách riêng: nó chấm cả bộ một lần q
 4. Bỏ dấu câu ở cuối (`. , ! ? ; :`).
 5. Biến thể `DICTATION` bỏ thêm mọi dấu câu ở giữa.
 6. Không bỏ dấu tiếng Việt hay dấu của chữ nước ngoài.
+7. Chuỗi chỉ gồm dấu câu (vd sửa "," thành ";") thì giữ nguyên dấu, không thành rỗng; trừ biến thể `DICTATION`.
 
 Mỗi chỗ có danh sách đáp án chấp nhận `accepted` (≥ 1). Có thể giới hạn số từ `maxWords` (IELTS: "NO MORE THAN TWO WORDS").
 
-Mã lựa chọn (`id`) so nguyên văn, không chuẩn hóa.
+Mã lựa chọn (`id`) so nguyên văn, không chuẩn hóa. PR 1 chưa đổi cách so mã của chọn giá trị, hộp từ, sắp xếp chữ cái (vẫn bỏ khoảng trắng đầu cuối, không phân biệt hoa thường); PR 4 đưa về như trên.
 
 ### 4.2 Điểm lẻ (`scoring`)
 
