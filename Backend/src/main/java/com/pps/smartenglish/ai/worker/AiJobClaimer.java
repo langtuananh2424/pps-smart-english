@@ -40,7 +40,9 @@ public class AiJobClaimer {
             // đọc lại: worker khác có thể đã xong job này trong lúc chờ; fail() còn điều kiện RUNNING và attempts nên an toàn
             jobs.findById(id).filter(j -> AiJob.RUNNING.equals(j.getStatus())).ifPresent(j -> finisher.fail(j, false, "Hết số lần thử"));
         }
-        return c.ids().isEmpty() ? List.of() : jobs.findAllById(c.ids());
+        // findAllById không giữ thứ tự: trả đúng thứ tự khóa (run_after, id) để job chờ (bộ phản xạ) chạy sau job nó chờ
+        return c.ids().isEmpty() ? List.of() : jobs.findAllById(c.ids()).stream()
+                .sorted(java.util.Comparator.comparingInt(j -> c.ids().indexOf(j.getId()))).toList();
     }
 
     private Claimed claimInTx(int limit) {
