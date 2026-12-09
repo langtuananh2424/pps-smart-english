@@ -32,7 +32,7 @@ class LearnAccessZoneTest extends ApiTestBase {
             "POST /api/auth/logout", "POST /api/auth/verify-email", "POST /api/auth/forgot-password",
             "POST /api/auth/reset-password",
             "GET /api/catalog/courses", "GET /api/catalog/courses/*", "GET /api/lessons/*",
-            "POST /api/placement/attempts", "POST /api/placement/attempts/*/submit", "PUT /api/placement/attempts/*/draft",
+            "GET /api/placement/preview", "POST /api/placement/attempts", "POST /api/placement/attempts/*/submit", "PUT /api/placement/attempts/*/draft",
             "POST /api/catalog/course-suggestions", "GET /api/products", "GET /api/activation-links/*",
             "POST /api/payments/webhook/*");
     private static final List<String> ZONE_PREFIXES = List.of("/api/admin/", "/api/teaching/");
