@@ -1,7 +1,7 @@
 import { popBounce } from '../motionFx'
 import { useSfx } from '../sfx'
 import type { Answer, QuestionProps } from '../types'
-import { option, optionCode } from './ui'
+import { choiceHtml, option, optionCode } from './ui'
 
 const idsOf = (v: Answer | undefined) => (v?.choiceIds ?? []) as number[]
 
@@ -25,7 +25,7 @@ export function ChoiceMulti({ question, value, onChange, disabled }: QuestionPro
               <button key={c.id} type="button" role="checkbox" aria-checked={active} disabled={disabled} onClick={(e) => toggle(c.id, e.currentTarget)} className={option(active)}>
                 <span className={optionCode}>{c.label}</span>
                 {/* contentHtml do máy chủ đã làm sạch */}
-                {c.contentHtml ? <span dangerouslySetInnerHTML={{ __html: c.contentHtml }} /> : <span>{c.content}</span>}
+                {c.contentHtml ? <span className={choiceHtml} dangerouslySetInnerHTML={{ __html: c.contentHtml }} /> : <span>{c.content}</span>}
               </button>
               )
       })}

@@ -65,6 +65,13 @@ public class ImageConverter {
 
     /** Đọc kích thước từ header trước khi giải mã đầy đủ để chặn ảnh bom nén (vài chục nghìn px mỗi cạnh). */
     private void requireSaneSize(byte[] source) {
+        long[] webp = webpSize(source);
+        if (webp != null) {
+            if (webp[0] * webp[1] > cfg.maxPixels()) {
+                throw new InvalidImageException("Ảnh quá lớn (vượt " + cfg.maxPixels() + " điểm ảnh)");
+            }
+            return;
+        }
         try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(source))) {
             Iterator<ImageReader> readers = ImageIO.getImageReaders(in);
             if (!readers.hasNext()) {
@@ -83,6 +90,31 @@ public class ImageConverter {
         } catch (IOException e) {
             throw new InvalidImageException("Không đọc được file ảnh");
         }
+    }
+
+    /** ImageIO không đọc được WebP nên lấy rộng x cao từ header (VP8, VP8L, VP8X); null nếu không phải WebP hợp lệ. */
+    private static long[] webpSize(byte[] b) {
+        if (b.length < 30 || b[0] != 'R' || b[1] != 'I' || b[2] != 'F' || b[3] != 'F' || b[8] != 'W' || b[9] != 'E' || b[10] != 'B' || b[11] != 'P') {
+            return null;
+        }
+        String kind = new String(b, 12, 4, java.nio.charset.StandardCharsets.US_ASCII);
+        return switch (kind) {
+            case "VP8 " -> new long[] {le(b, 26, 2) & 0x3FFF, le(b, 28, 2) & 0x3FFF};
+            case "VP8L" -> {
+                long bits = le(b, 21, 4);
+                yield new long[] {(bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1};
+            }
+            case "VP8X" -> new long[] {le(b, 24, 3) + 1, le(b, 27, 3) + 1};
+            default -> null;
+        };
+    }
+
+    private static long le(byte[] b, int off, int n) {
+        long v = 0;
+        for (int i = n - 1; i >= 0; i--) {
+            v = (v << 8) | (b[off + i] & 0xFF);
+        }
+        return v;
     }
 
     /** PNG hoặc GIF theo chữ ký file. */

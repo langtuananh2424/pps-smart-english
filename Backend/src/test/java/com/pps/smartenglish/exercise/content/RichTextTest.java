@@ -2,6 +2,7 @@ package com.pps.smartenglish.exercise.content;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.mock;
@@ -9,6 +10,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.media.dto.MediaDtos.MediaFile;
 import com.pps.smartenglish.media.service.MediaService;
 import java.util.Arrays;
@@ -44,6 +46,36 @@ class RichTextTest {
         assertEquals(List.of(7L, 9L), out.assetIds());
         assertEquals("<p><img data-asset-id=\"7\"><img data-asset-id=\"7\"><img data-asset-id=\"9\"></p>", out.html());
         assertFalse(out.html().contains("evil"));
+    }
+
+    @Test
+    void imageKeepsAltSizeAndPositionButDropsUnknownValues() {
+        var out = rich.sanitize("<img data-asset-id=\"1\" alt=\" Mèo \" data-size=\"SM\" data-pos=\"left\">"
+                + "<img data-asset-id=\"2\" alt=\"\" data-size=\"XL\" data-pos=\"url(x)\">"
+                + "<img data-asset-id=\"3\" alt=\"<b>x\" data-size=\"MD\">");
+        assertEquals("<img data-asset-id=\"1\" alt=\"Mèo\" data-size=\"SM\" data-pos=\"left\"><img data-asset-id=\"2\">"
+                + "<img data-asset-id=\"3\" alt=\"&lt;b&gt;x\" data-size=\"MD\">", out.html());
+        assertEquals(RichText.ALT_MAX, rich.sanitize("<img data-asset-id=\"1\" alt=\"" + "a".repeat(400) + "\">").html()
+                .replaceAll(".*alt=\"(a+)\".*", "$1").length());
+    }
+
+    @Test
+    void choiceAcceptsImageOnlyWithAltAndTakesTextFromAlt() {
+        var s = rich.sanitizeChoice("f", "<img data-asset-id=\"1\" alt=\"Mèo\">", 500, 1);
+        assertEquals("Mèo", s.text());
+        assertEquals(List.of(1L), s.assetIds());
+        assertEquals("Hi", rich.sanitizeChoice("f", "<p>Hi</p>", 500, 1).text());
+    }
+
+    @Test
+    void choiceRejectsMissingAltTooManyImagesAndEmpty() {
+        var noAlt = assertThrows(ApiException.class, () -> rich.sanitizeChoice("f", "<img data-asset-id=\"1\">", 500, 1));
+        assertEquals(Map.of("f", "Ảnh cần mô tả"), noAlt.getDetails());
+        assertThrows(ApiException.class, () -> rich.sanitizeChoice("f",
+                "<img data-asset-id=\"1\" alt=\"a\"><img data-asset-id=\"2\" alt=\"b\">", 500, 1));
+        assertThrows(ApiException.class, () -> rich.sanitizeChoice("f", "<p> </p>", 500, 1));
+        assertEquals(2, rich.sanitizeChoice("f", "<img data-asset-id=\"1\" alt=\"a\"><img data-asset-id=\"2\" alt=\"b\">", 500, 2)
+                .assetIds().size());
     }
 
     @Test
