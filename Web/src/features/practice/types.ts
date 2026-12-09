@@ -100,12 +100,19 @@ export interface PlayGrant { playbackMode: PlaybackMode; playNo?: number; playLi
 export interface PlayState { playNo: number; completed: boolean; playLimit?: number | null; remaining?: number | null }
 export interface ScriptView { questionId: number; text?: string | null; html?: string | null }
 
+export interface AttemptBands {
+  skills: Record<string, { correct: number; total: number; percent: number; band: number | null }>
+  overall: number | null
+  gradingPending: boolean
+}
+
 export interface AttemptResult {
   id: number
   bankId: number
   submittedAt?: string
   score?: number
   maxScore?: number
+  bands?: AttemptBands | null
   results?: QuestionResult[]
   pendingJobs?: number[]
   aiQuotaRequired?: boolean

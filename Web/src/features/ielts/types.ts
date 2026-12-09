@@ -1,14 +1,9 @@
 import type { AttemptResult, BankGroup, Hint, Question } from '../practice/types'
+export type { AttemptBands } from '../practice/types'
 
 export type IeltsMode = 'PRACTICE' | 'EXAM'
 
-// FR-EXAM-03: band quy đổi của lượt đã nộp; vắng khi bộ chưa có bảng quy đổi hoặc còn câu AI chưa chốt.
-export interface AttemptBands {
-  skills: Record<string, { correct: number; total: number; percent: number; band: number | null }>
-  overall: number | null
-  gradingPending: boolean
-}
-export type IeltsResult = AttemptResult & { bands?: AttemptBands | null }
+export type IeltsResult = AttemptResult
 
 // GET /attempts/{id}/hints: chỉ lượt Luyện tập (D-151).
 export interface QuestionHints { questionId: number; hints: Hint[] }

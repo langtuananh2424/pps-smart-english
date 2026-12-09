@@ -130,6 +130,10 @@ app:
       cache-read: 0.01
       cache-write: 0.125
 
+  exam-band:
+    # Ngưỡng % theo band 0–9, bước 0,5. Mặc định D-199: ceil(band / 9 * 100).
+    writing-default: ${EXAM_BAND_WRITING_DEFAULT:0,6,12,17,23,28,34,39,45,50,56,62,67,73,78,84,89,95,100}
+
   speaking:
     # http (engine thật) hoặc fake (local/test). URL và token chỉ lấy từ cấu hình, không bao giờ từ request.
     engine: ${SPEAKING_ENGINE:http}

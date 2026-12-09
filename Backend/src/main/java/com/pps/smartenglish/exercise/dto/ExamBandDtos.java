@@ -4,8 +4,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -20,7 +18,7 @@ public final class ExamBandDtos {
 
     public record RuleInput(
             @NotNull @Pattern(regexp = "LISTENING|READING|GRAMMAR|WRITING|SPEAKING", message = "Chỉ nhận LISTENING, READING, GRAMMAR, WRITING hoặc SPEAKING") String skill,
-            @NotNull @Min(0) @Max(100) Integer minPercent,
+            @NotNull @DecimalMin("0") @DecimalMax("100") BigDecimal minPercent,
             @NotNull @DecimalMin("0") @DecimalMax("9999") @Digits(integer = 4, fraction = 1, message = "Band chỉ nhận tối đa 1 chữ số thập phân") BigDecimal band) {}
 
     public record ReplaceRules(@NotNull @Size(max = 200) List<@Valid @NotNull RuleInput> rules) {}

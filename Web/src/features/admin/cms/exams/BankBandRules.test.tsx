@@ -5,6 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { setAccessToken } from '../../../../lib/api'
 import { makeQueryClient } from '../../../../lib/queryClient'
 import { apiError, json, mockApi } from '../../../../testUtils'
+import type { BandRule } from './api'
 import { examRoutes } from './routes'
 
 const B = '/api/admin/cms'
@@ -13,7 +14,7 @@ const bank = { id: 3, topicId: 2, lessonId: null, title: 'Thi khóa', status: 'D
 beforeEach(() => setAccessToken(null))
 afterEach(() => vi.unstubAllGlobals())
 
-function setup(putRes: (body: unknown) => Response, puts: unknown[]) {
+function setup(putRes: (body: unknown) => Response, puts: unknown[], rules: BandRule[] = [{ skill: 'READING', minPercent: 50, band: 5.5 }]) {
   mockApi({
     [`${B}/banks/3`]: () => json(200, { bank, questions: [], groups: [] }),
     [`${B}/banks/3/band-rules`]: (body, init) => {
@@ -21,7 +22,7 @@ function setup(putRes: (body: unknown) => Response, puts: unknown[]) {
         puts.push(body)
         return putRes(body)
       }
-      return json(200, [{ skill: 'READING', minPercent: 50, band: 5.5 }])
+      return json(200, rules)
     },
     [`${B}/courses`]: () => json(200, { data: [] }),
   })
@@ -58,6 +59,23 @@ describe('bảng quy đổi band đề thi khóa', () => {
     await user.click(screen.getByRole('button', { name: 'Lưu bảng quy đổi' }))
     await screen.findByText('Đã lưu bảng quy đổi.')
     expect(puts).toEqual([{ rules: [{ skill: 'READING', minPercent: 50, band: 5.5 }, { skill: 'WRITING', minPercent: 60, band: 5.5 }, { skill: 'SPEAKING', minPercent: 0, band: 3 }] }])
+  })
+
+  test('sửa ngưỡng và band của dòng Viết đã lưu', async () => {
+    const puts: unknown[] = []
+    setup((b) => json(200, (b as { rules: unknown[] }).rules), puts, [{ skill: 'WRITING', minPercent: 60, band: 5.5 }])
+    const user = userEvent.setup()
+    const threshold = await screen.findByLabelText('Viết dòng 1 từ %')
+    const band = screen.getByLabelText('Viết dòng 1 band')
+    expect(threshold).toHaveValue(60)
+    expect(band).toHaveValue(5.5)
+    await user.clear(threshold)
+    await user.type(threshold, '67')
+    await user.clear(band)
+    await user.type(band, '6')
+    await user.click(screen.getByRole('button', { name: 'Lưu bảng quy đổi' }))
+    await screen.findByText('Đã lưu bảng quy đổi.')
+    expect(puts).toEqual([{ rules: [{ skill: 'WRITING', minPercent: 67, band: 6 }] }])
   })
 
   test.each([
