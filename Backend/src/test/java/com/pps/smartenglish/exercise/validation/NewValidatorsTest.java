@@ -47,12 +47,15 @@ class NewValidatorsTest {
     @Test
     void multiChoice() {
         ok(multi, new QuestionDraft(null, null, List.of(c("A", true), c("B", true), c("C", false))));
+        ok(multi, new QuestionDraft(j("{}"), null, List.of(c("A", true), c("B", false))));
+        ok(multi, new QuestionDraft(j("{\"scoring\":\"PARTIAL\"}"), null, List.of(c("A", true), c("B", false))));
         ok(multi, new QuestionDraft(j("{\"scoring\":\"ALL\"}"), null, List.of(c("A", true), c("B", false))));
         bad(multi, new QuestionDraft(null, null, List.of(c("A", true)))); // dưới 2 lựa chọn
         bad(multi, new QuestionDraft(null, null, List.of(c("A", false), c("B", false)))); // không có đáp án đúng
         bad(multi, new QuestionDraft(null, null, List.of(c("A", true), c("B", true)))); // không có lựa chọn sai
         bad(multi, new QuestionDraft(null, null, List.of(c("A", true), c("A", false)))); // nhãn lặp
         bad(multi, new QuestionDraft(j("{\"scoring\":\"HALF\"}"), null, List.of(c("A", true), c("B", false))));
+        bad(multi, new QuestionDraft(j("{\"scoring\":null}"), null, List.of(c("A", true), c("B", false))));
         bad(multi, new QuestionDraft(j("{\"x\":1}"), null, List.of(c("A", true), c("B", false))));
         bad(multi, new QuestionDraft(null, j("{\"a\":1}"), List.of(c("A", true), c("B", false)))); // không có answerKey
     }
@@ -90,6 +93,33 @@ class NewValidatorsTest {
         bad(fill, d("{\"maxWords\":\"2\"}", "{\"accepted\":[\"x\"]}"));
         bad(fill, d("{\"maxWords\":1}", "{\"accepted\":[\"ice cream\"]}")); // đáp án vượt giới hạn
         bad(fill, d("{\"limit\":1}", "{\"accepted\":[\"x\"]}"));
+    }
+
+    @Test
+    void fillTextChecksEmptinessAndWordCountAfterNormalization() {
+        ok(fill, d("{\"maxWords\":2}", "{\"accepted\":[\"Ice\u00a0\u202f  cream ! ;\"]}"));
+        bad(fill, d("{\"maxWords\":1}", "{\"accepted\":[\"Ice\u00a0cream ;\"]}"));
+        bad(fill, d(null, "{\"accepted\":[\"\u00a0 \u202f \"]}"));
+        ok(fill, d(null, "{\"accepted\":[\"\u00a0 . ? ;\"]}")); // chỉ dấu câu: giữ dấu
+    }
+
+    @Test
+    void clozeSpotFixAndRewriteRejectOnlyWhitespaceAsSampleAnswer() {
+        var cloze = new ClozeValidator();
+        String clozePayload = "{\"text\":\"I {1} home\",\"blanks\":[\"1\"]}";
+        ok(cloze, d(clozePayload, "{\"blanks\":{\"1\":[\"went.\"]}}"));
+        bad(cloze, d(clozePayload, "{\"blanks\":{\"1\":[\"went\",\"  \"]}}"));
+
+        var spotFix = new TokenValidators.SpotFix();
+        String spotPayload = "{\"tokens\":[\"We\",\"goes\"]}";
+        ok(spotFix, d(spotPayload, "{\"position\":1,\"corrections\":[\"go!\"]}"));
+        bad(spotFix, d(spotPayload, "{\"position\":1,\"corrections\":[\"    \"]}"));
+
+        var rewrite = new RewriteValidators.Connective();
+        String rewritePayload = "{\"sentence\":\"We are leaving.\",\"requiredWord\":\"because\"}";
+        ok(rewrite, d(rewritePayload, "{\"acceptedAnswers\":[\"We are leaving because it is late.\"]}"));
+        ok(rewrite, d(rewritePayload, null));
+        bad(rewrite, d(rewritePayload, "{\"acceptedAnswers\":[\"    \"]}"));
     }
 
     // ---- WORD_BANK ----

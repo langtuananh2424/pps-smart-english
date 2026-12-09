@@ -55,6 +55,12 @@ describe('5 kiểu chấm mới', () => {
     expect(isAnswered('FILL_TEXT', { text: '  ' })).toBe(false)
   })
 
+  test('FILL_TEXT: maxWords chỉ đếm nội dung sau khi bỏ dấu câu ở cuối', () => {
+    mount(q('FILL_TEXT', { maxWords: 2 }), { text: 'Ice\u00a0  cream . ?' })
+    expect(screen.getByText(/Tối đa 2 từ/)).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   test('WORD_BANK khóa từ đã dùng khi không cho trùng', async () => {
     const payload = { text: 'A {1}. B {2}.', blanks: ['1', '2'], words: ['because', 'however'], allowReuse: false }
     const out = mount(q('WORD_BANK', payload))
