@@ -55,6 +55,16 @@ test('bands null: không có band, số câu đúng lấy từ breakdown, bảng
   expect(screen.getByText('Câu 2 · Sai')).toBeInTheDocument()
 })
 
+test('lượt cũ vẫn hiện band Viết và band tổng của chính lượt đó', async () => {
+  open(30, false, undefined, {
+    ...attempt,
+    bands: { skills: { WRITING: { correct: 0.67, total: 1, percent: 67, band: 6 } }, overall: 6, gradingPending: false },
+  })
+  expect(await screen.findByText('67% · Band 6.0')).toBeInTheDocument()
+  expect(screen.getByText('Viết')).toBeInTheDocument()
+  expect(screen.getByText('6.0', { selector: 'p' })).toBeInTheDocument()
+})
+
 test('câu sai có correctAnswer thì hiện đáp án đúng bằng chữ', async () => {
   const withKey = { ...attempt, results: [{ questionId: 2, isCorrect: false, correctAnswer: { choiceId: 22 } }] }
   open(30, false, undefined, withKey)

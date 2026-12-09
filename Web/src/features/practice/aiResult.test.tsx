@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { setAccessToken } from '../../lib/api'
@@ -64,6 +64,44 @@ describe('kết quả bộ có Viết/Nói', () => {
     expect(screen.getByRole('link', { name: /Về danh mục/ })).toHaveAttribute('href', '/bai-tap')
     expect(screen.getByText('Có kết quả mình sẽ báo bạn nhé!')).toBeInTheDocument()
     expect(screen.queryByLabelText('Kết quả từng câu')).not.toBeInTheDocument()
+  })
+
+  test('bài luyện có bảng riêng hiện band Viết và band tổng từ lượt làm', async () => {
+    show(done, {
+      ...done,
+      bands: { skills: { WRITING: { correct: 0.72, total: 2, percent: 36, band: 2.5 } }, overall: 2.5, gradingPending: false },
+    })
+    const summary = screen.getByRole('region', { name: 'Điểm' })
+    expect(await within(summary).findByText('Band Viết 2.5')).toBeInTheDocument()
+    expect(within(summary).getByText('Band tổng 2.5')).toBeInTheDocument()
+  })
+
+  test('bài luyện không có bảng riêng vẫn hiện điểm Viết theo phần trăm', async () => {
+    show({ ...done, bands: null })
+    const list = await screen.findByLabelText('Kết quả từng câu')
+    expect(await within(list).findByText('72%')).toBeInTheDocument()
+    const summary = screen.getByRole('region', { name: 'Điểm' })
+    expect(within(summary).queryByText(/Band Viết|Band tổng/)).not.toBeInTheDocument()
+  })
+
+  test('band Viết còn chờ chấm (null) thì không hiện dòng band', async () => {
+    show(done, {
+      ...done,
+      bands: { skills: { WRITING: { correct: 0, total: 1, percent: 0, band: null } }, overall: null, gradingPending: true },
+    })
+    const summary = screen.getByRole('region', { name: 'Điểm' })
+    await waitFor(() => expect(within(summary).queryByText(/Band Viết/)).not.toBeInTheDocument())
+    expect(within(summary).queryByText(/Band tổng/)).not.toBeInTheDocument()
+  })
+
+  test('band Viết 0 từ bảng riêng vẫn hiện', async () => {
+    show(done, {
+      ...done,
+      bands: { skills: { WRITING: { correct: 0, total: 1, percent: 0, band: 0 } }, overall: 0, gradingPending: false },
+    })
+    const summary = screen.getByRole('region', { name: 'Điểm' })
+    expect(await within(summary).findByText('Band Viết 0.0')).toBeInTheDocument()
+    expect(within(summary).getByText('Band tổng 0.0')).toBeInTheDocument()
   })
 
   test('danh sách từng câu: Đúng, %, Band, không chấm được kèm lý do, bỏ qua; tóm tắt câu lỗi', async () => {
