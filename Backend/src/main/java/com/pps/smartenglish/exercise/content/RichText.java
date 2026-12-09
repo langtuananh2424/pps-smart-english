@@ -9,9 +9,11 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
+import org.jsoup.select.Elements;
 import org.jsoup.safety.Safelist;
 import org.springframework.stereotype.Component;
 
@@ -29,7 +31,12 @@ public class RichText {
             .addTags("p", "br", "strong", "b", "em", "i", "u", "s", "sub", "sup", "ul", "ol", "li", "blockquote", "h3", "h4",
                     "table", "thead", "tbody", "tr", "th", "td", "img")
             .addAttributes("th", "colspan", "rowspan").addAttributes("td", "colspan", "rowspan")
-            .addAttributes("img", "data-asset-id");
+            .addAttributes("img", "data-asset-id", "alt", "data-size", "data-pos");
+
+    /** D-196: ảnh lựa chọn; các thuộc tính này dùng chung policy ảnh nên câu hỏi/đề bài cũng giữ được (không hại, giá trị đã lọc). */
+    private static final Set<String> SIZES = Set.of("SM", "MD", "LG");
+    private static final Set<String> POSITIONS = Set.of("center", "top", "bottom", "left", "right");
+    public static final int ALT_MAX = 250;
 
     private static final Document.OutputSettings COMPACT = new Document.OutputSettings().prettyPrint(false);
 
@@ -48,6 +55,7 @@ public class RichText {
                 img.remove();
             } else {
                 ids.add(id);
+                cleanImageAttrs(img);
             }
         }
         doc.outputSettings(COMPACT);
@@ -67,6 +75,45 @@ public class RichText {
             throw ApiException.validation(field, "Tối đa " + maxChars + " ký tự chữ");
         }
         return s;
+    }
+
+    /**
+     * D-196: lựa chọn hợp lệ khi có chữ hoặc ít nhất một ảnh; mọi ảnh phải có mô tả (alt), tối đa maxImages ảnh.
+     * Lựa chọn chỉ có ảnh thì chữ thuần lấy từ alt để cột content (NOT NULL) và người chấm vẫn có nội dung.
+     */
+    public Sanitized sanitizeChoice(String field, String html, int maxChars, int maxImages) {
+        Sanitized s = sanitize(html);
+        Elements imgs = Jsoup.parseBodyFragment(s.html()).body().select("img");
+        if (s.text().isEmpty() && imgs.isEmpty()) {
+            throw ApiException.validation(field, "Không được để trống");
+        }
+        if (s.text().length() > maxChars) {
+            throw ApiException.validation(field, "Tối đa " + maxChars + " ký tự chữ");
+        }
+        if (imgs.size() > maxImages) {
+            throw ApiException.validation(field, "Tối đa " + maxImages + " ảnh mỗi lựa chọn");
+        }
+        if (imgs.stream().anyMatch(i -> i.attr("alt").isBlank())) {
+            throw ApiException.validation(field, "Ảnh cần mô tả");
+        }
+        String text = s.text().isEmpty() ? imgs.stream().map(i -> i.attr("alt")).collect(Collectors.joining(" ")) : s.text();
+        return new Sanitized(s.html(), text, s.assetIds());
+    }
+
+    /** Alt gọn lại; size/pos ngoài danh sách thì bỏ (về mặc định) thay vì báo lỗi, như cách bỏ ảnh sai id. */
+    private static void cleanImageAttrs(Element img) {
+        String alt = img.attr("alt").strip();
+        if (alt.isEmpty()) {
+            img.removeAttr("alt");
+        } else {
+            img.attr("alt", alt.length() > ALT_MAX ? alt.substring(0, ALT_MAX) : alt);
+        }
+        if (!SIZES.contains(img.attr("data-size"))) {
+            img.removeAttr("data-size");
+        }
+        if (!POSITIONS.contains(img.attr("data-pos"))) {
+            img.removeAttr("data-pos");
+        }
     }
 
     /** Mọi ảnh trong HTML phải là ảnh READY (400 media_not_ready). Một lần gọi cho cả request. */

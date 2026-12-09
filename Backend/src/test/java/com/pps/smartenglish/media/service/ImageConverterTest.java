@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 class ImageConverterTest {
 
     private static MediaProperties props(long maxPixels, long targetBytes) {
-        return new MediaProperties(new MediaProperties.Image(10_485_760, 1600, 80, 70, targetBytes, maxPixels), new MediaProperties.Video(104_857_600), new MediaProperties.LessonVideo(314_572_800), 20,
+        return new MediaProperties(new MediaProperties.Image(10_485_760, 1600, 80, 70, targetBytes, maxPixels), new MediaProperties.Video(104_857_600), new MediaProperties.LessonVideo(314_572_800), 20, 1,
                 Duration.ofMinutes(120), Duration.ofMinutes(15), Duration.ofHours(24), false);
     }
 
@@ -52,6 +52,15 @@ class ImageConverterTest {
     private static void assertWebp(byte[] b) {
         assertArrayEquals("RIFF".getBytes(StandardCharsets.US_ASCII), java.util.Arrays.copyOfRange(b, 0, 4));
         assertArrayEquals("WEBP".getBytes(StandardCharsets.US_ASCII), java.util.Arrays.copyOfRange(b, 8, 12));
+    }
+
+    @Test
+    void webpInputIsAccepted() throws Exception { // D-196: người soạn có thể tải ảnh WebP (vd ảnh đã cắt)
+        var webp = converter(40_000_000, 307_200).convert(encode(400, 300, "png", false)).webp();
+        var out = converter(40_000_000, 307_200).convert(webp);
+        assertWebp(out.webp());
+        assertEquals(400, out.width());
+        assertEquals(300, out.height());
     }
 
     @Test

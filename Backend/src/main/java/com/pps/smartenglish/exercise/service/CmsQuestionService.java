@@ -5,6 +5,7 @@ import com.pps.smartenglish.exercise.domain.GrammarElement;
 import com.pps.smartenglish.exercise.domain.Question;
 import com.pps.smartenglish.exercise.domain.QuestionBank;
 import com.pps.smartenglish.exercise.content.RichText;
+import com.pps.smartenglish.media.config.MediaProperties;
 import com.pps.smartenglish.exercise.domain.QuestionChoice;
 import com.pps.smartenglish.exercise.domain.QuestionTag;
 import com.pps.smartenglish.exercise.domain.QuestionType;
@@ -66,12 +67,14 @@ public class CmsQuestionService {
     private final RichText rich;
     private final GroupLayoutCheck layoutCheck;
     private final ExamBandRuleRepository bandRules;
+    private final MediaProperties media;
 
     CmsQuestionService(QuestionRepository questions, QuestionBankRepository banks, QuestionChoiceRepository choices,
                        QuestionTagRepository tags, GrammarElementRepository grammar, StudentAnswerRepository answers,
                        QuestionValidators validators, QuestionDetails details, CmsWrites writes, AuditRecorder audit,
                        GraderRegistry graders, QuestionGroupRepository groups, RichText rich,
-                       GroupLayoutCheck layoutCheck, ExamBandRuleRepository bandRules) {
+                       GroupLayoutCheck layoutCheck, ExamBandRuleRepository bandRules, MediaProperties media) {
+        this.media = media;
         this.bandRules = bandRules;
         this.layoutCheck = layoutCheck;
         this.groups = groups;
@@ -355,7 +358,14 @@ public class CmsQuestionService {
         for (int i = 0; i < rows.size(); i++) {
             ChoiceInput c = rows.get(i);
             String at = "choices[" + i + "].content";
-            Text t = text(at, at, c.content(), c.contentHtml(), CHOICE_TEXT_MAX, assets);
+            Text t;
+            if (c.contentHtml() != null) {
+                var s = rich.sanitizeChoice(at, c.contentHtml(), CHOICE_TEXT_MAX, media.maxImagesPerChoice());
+                assets.addAll(s.assetIds());
+                t = new Text(s.text(), s.html());
+            } else {
+                t = text(at, at, c.content(), null, CHOICE_TEXT_MAX, assets);
+            }
             out.add(new ChoiceDraft(c.label(), t.plain(), t.html(), Boolean.TRUE.equals(c.isCorrect()), c.explanation()));
         }
         return out;

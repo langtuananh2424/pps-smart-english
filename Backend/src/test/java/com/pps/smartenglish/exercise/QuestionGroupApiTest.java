@@ -179,6 +179,51 @@ class QuestionGroupApiTest extends ApiTestBase {
         assertFalse(res.andReturn().getResponse().getContentAsString().contains("isCorrect"));
     }
 
+    /** D-196: lựa chọn chỉ có ảnh + mô tả; cỡ/vị trí giữ, giá trị lạ bỏ; thiếu mô tả, quá số ảnh, thuộc tính độc bị chặn. */
+    @Test
+    void imageOnlyChoiceNeedsAltAndKeepsSizeAndPosition() throws Exception {
+        var admin = withRole("ADMIN");
+        long bank = newBank(admin);
+        long img = readyImage(admin);
+        String tag = "<img data-asset-id=\"" + img + "\"";
+        java.util.function.Function<String, ResultActions> add = html -> {
+            try {
+                return addQuestion(admin, bank, Map.of("prompt", "Q", "choices", List.of(
+                        Map.of("label", "A", "contentHtml", html, "isCorrect", true),
+                        Map.of("label", "B", "content", "x", "isCorrect", false))));
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        };
+
+        add.apply("<p>" + tag + " alt=\"Con mèo\" data-size=\"LG\" data-pos=\"top\" onerror=\"x()\" style=\"a:b\"></p>")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.choices[0].content").value("Con mèo"))
+                .andExpect(jsonPath("$.choices[0].contentHtml").value(containsString("alt=\"Con mèo\"")))
+                .andExpect(jsonPath("$.choices[0].contentHtml").value(containsString("data-size=\"LG\"")))
+                .andExpect(jsonPath("$.choices[0].contentHtml").value(containsString("data-pos=\"top\"")))
+                .andExpect(jsonPath("$.choices[0].contentHtml").value(not(containsString("onerror"))))
+                .andExpect(jsonPath("$.choices[0].contentHtml").value(not(containsString("style"))));
+
+        add.apply("<p>" + tag + " alt=\"x\" data-size=\"HUGE\" data-pos=\"javascript:1\"></p>").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.choices[0].contentHtml").value(not(containsString("data-size"))))
+                .andExpect(jsonPath("$.choices[0].contentHtml").value(not(containsString("data-pos"))));
+
+        add.apply("<p>" + tag + "></p>").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.details[\"choices[0].content\"]").value("Ảnh cần mô tả"));
+        add.apply("<p>" + tag + " alt=\"  \"></p>").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.details[\"choices[0].content\"]").exists());
+        add.apply("<p>" + tag + " alt=\"a\">" + tag + " alt=\"b\"></p>").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.details[\"choices[0].content\"]").value(containsString("Tối đa 1 ảnh")));
+        add.apply("<p> </p>").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.details[\"choices[0].content\"]").exists());
+        // chữ kèm ảnh vẫn cần mô tả cho ảnh
+        add.apply("<p>Mèo " + tag + "></p>").andExpect(status().isBadRequest());
+        // ảnh chưa READY vẫn bị chặn
+        add.apply("<p><img data-asset-id=\"999999\" alt=\"x\"></p>").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("media_not_ready"));
+    }
+
     @Test
     void groupFromAnotherBankIsRejectedAndPatchCanMoveOrRemoveTheGroup() throws Exception {
         var admin = withRole("ADMIN");

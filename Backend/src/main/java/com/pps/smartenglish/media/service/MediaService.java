@@ -29,7 +29,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class MediaService {
 
-    private static final Set<String> IMAGE_TYPES = Set.of("image/jpeg", "image/png", "image/gif");
+    private static final Set<String> IMAGE_TYPES = Set.of("image/jpeg", "image/png", "image/gif", "image/webp");
     private static final String WEBP = "image/webp";
 
     private final MediaAssetRepository assets;
@@ -48,7 +48,7 @@ public class MediaService {
 
     public UploadPermit createImageUpload(long userId, String contentType) {
         if (!IMAGE_TYPES.contains(contentType)) {
-            throw bad("image_type_unsupported", "Chỉ nhận ảnh JPEG, PNG hoặc GIF");
+            throw bad("image_type_unsupported", "Chỉ nhận ảnh JPEG, PNG, GIF hoặc WebP");
         }
         long maxBytes = props.image().maxUploadBytes();
         Instant expires = Instant.now(clock).plus(props.uploadTtl());
