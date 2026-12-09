@@ -3,6 +3,7 @@ package com.pps.smartenglish.exercise.service;
 import com.pps.smartenglish.exercise.domain.ExamBandRule;
 import com.pps.smartenglish.exercise.domain.QuestionBank;
 import com.pps.smartenglish.exercise.domain.Question;
+import com.pps.smartenglish.exercise.domain.QuestionType;
 import com.pps.smartenglish.exercise.grading.GraderRegistry;
 import com.pps.smartenglish.exercise.repository.QuestionRepository;
 import com.pps.smartenglish.exercise.dto.ExamBandDtos.RuleInput;
@@ -11,6 +12,7 @@ import com.pps.smartenglish.exercise.repository.ExamBandRuleRepository;
 import com.pps.smartenglish.exercise.repository.QuestionBankRepository;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
+import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +27,8 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class CmsExamBandService {
+
+    private static final BigDecimal WRITING_BAND_MAX = BigDecimal.valueOf(9);
 
     private final QuestionBankRepository banks;
     private final ExamBandRuleRepository rules;
@@ -52,9 +56,18 @@ public class CmsExamBandService {
     public List<RuleView> replace(long bankId, List<RuleInput> input) {
         requireExamBank(bankId);
         Set<String> seen = new HashSet<>();
-        for (RuleInput r : input) {
-            if (!seen.add(r.skill() + ":" + r.minPercent())) {
-                throw ApiException.validation("rules", "Trùng (kỹ năng, % tối thiểu): " + r.skill() + " " + r.minPercent());
+        for (int i = 0; i < input.size(); i++) {
+            RuleInput r = input.get(i);
+            if (r.minPercent().stripTrailingZeros().scale() > 0) {
+                throw ApiException.validation("rules[" + i + "].minPercent", "Mốc % là số nguyên từ 0 đến 100.");
+            }
+            if (QuestionType.WRITING.name().equals(r.skill()) && (r.band().compareTo(WRITING_BAND_MAX) > 0
+                    || r.band().multiply(BigDecimal.TWO).stripTrailingZeros().scale() > 0)) {
+                throw ApiException.validation("rules[" + i + "].band", "Band Viết từ 0 đến 9, bước 0,5.");
+            }
+            int minPercent = r.minPercent().intValueExact();
+            if (!seen.add(r.skill() + ":" + minPercent)) {
+                throw ApiException.validation("rules", "Trùng (kỹ năng, % tối thiểu): " + r.skill() + " " + minPercent);
             }
         }
         if (!input.isEmpty()) {
@@ -62,7 +75,7 @@ public class CmsExamBandService {
         }
         var before = views(bankId);
         rules.deleteByBank(bankId);
-        rules.saveAll(input.stream().map(r -> new ExamBandRule(bankId, r.skill(), r.minPercent(), r.band().setScale(1, java.math.RoundingMode.HALF_UP))).toList());
+        rules.saveAll(input.stream().map(r -> new ExamBandRule(bankId, r.skill(), r.minPercent().intValueExact(), r.band().setScale(1, java.math.RoundingMode.HALF_UP))).toList());
         rules.flush();
         var after = views(bankId);
         audit.record("UPDATE", "EXAM_BAND_RULES", bankId, before, after);
