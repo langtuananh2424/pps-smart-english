@@ -12,7 +12,7 @@ export type StartFailure = 'unavailable' | 'exhausted' | { text: string }
 
 // Lỗi lúc bắt đầu lượt: hai trường hợp có màn riêng, còn lại là câu thông báo.
 export function startFailure(e: unknown): StartFailure {
-  if (e instanceof ApiError && e.code === 'placement_unavailable') return 'unavailable'
+  if (e instanceof ApiError && e.status === 404 && e.code === 'placement_unavailable') return 'unavailable'
   if (e instanceof ApiError && e.code === 'placement_retakes_exhausted') return 'exhausted'
   if (e instanceof ApiError && e.status === 429) return { text: 'Bạn đã bắt đầu quá nhiều lần, hãy thử lại sau.' }
   return { text: inlineMessage(e) }

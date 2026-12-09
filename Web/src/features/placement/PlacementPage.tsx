@@ -8,7 +8,7 @@ import { pillNeutral } from '../practice/questions/ui'
 import { claimPlacement, fetchMine, isNetworkError, startPlacement } from './api'
 import { inlineMessage, startFailure, type StartFailure } from './errors'
 import { GuestGate } from './GuestGate'
-import { Intro } from './Intro'
+import { Intro, PlacementUnavailable } from './Intro'
 import { ResultCard } from './ResultCard'
 import { Session } from './Session'
 import { panelCard, Shell } from './Shell'
@@ -32,7 +32,10 @@ export function PlacementPage() {
   const { user, loading } = useAuth()
   const qc = useQueryClient()
   const [view, setView] = useState<View>({ k: 'intro' })
-  const [local, setLocal] = useState<Saved | null>(null) // lượt dở dang trên máy
+  const [local, setLocal] = useState(() => {
+    const saved = loadLocal()
+    return saved && !saved.submitted ? saved : null
+  })
   const [starting, setStarting] = useState(false)
   const [failure, setFailure] = useState<StartFailure | null>(null)
   const booted = useRef(false)
@@ -64,14 +67,13 @@ export function PlacementPage() {
     }
   }, [finish])
 
-  // Khôi phục sau khi biết đã đăng nhập hay chưa: đã nộp thì claim/chờ đăng nhập, chưa nộp thì mời tiếp tục.
+  // Lượt đã nộp cần biết trạng thái đăng nhập để claim hoặc chờ đăng nhập.
   useEffect(() => {
     if (loading || booted.current) return
     booted.current = true
     const s = loadLocal()
-    if (!s) return
-    if (!s.submitted) setLocal(s)
-    else if (user) void claim(s)
+    if (!s?.submitted) return
+    if (user) void claim(s)
     else setView({ k: 'gate' })
   }, [loading, user, claim])
 
@@ -130,13 +132,7 @@ export function PlacementPage() {
           {!view.result && <Link to="/khoa-hoc" className={`${pillNeutral} self-center`}>Xem các khóa học</Link>}
         </div>
       )}
-      {view.k === 'intro' && failure === 'unavailable' && (
-        <section role="alert" className={panelCard}>
-          <h1 className="text-2xl font-black text-ink">Chưa có đề kiểm tra</h1>
-          <p className="font-semibold text-ink-secondary">Đề kiểm tra đầu vào chưa được mở. Bạn vui lòng quay lại sau.</p>
-          <Link to="/khoa-hoc" className={pillNeutral}>Xem các khóa học</Link>
-        </section>
-      )}
+      {view.k === 'intro' && failure === 'unavailable' && <PlacementUnavailable />}
       {view.k === 'intro' && failure !== 'unavailable' && (
         <div className="flex flex-col gap-6">
           {mine.data && <ResultCard result={mine.data} />}

@@ -111,6 +111,98 @@ describe('màn Kiểm tra đầu vào', () => {
     await u.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Nộp bài' }))
   }
 
+  test('giới thiệu hiện số câu, thời gian và kỹ năng của đề, chưa tạo lượt', async () => {
+    const calls = mockApi({
+      '/api/placement/preview': () => json(200, { questionCount: 30, timeLimitSec: 2400, questionsBySkill: { READING: 20, GRAMMAR: 10 } }),
+    })
+    renderAt('/kiem-tra-dau-vao')
+
+    expect(await screen.findByText('30 câu')).toBeInTheDocument()
+    expect(screen.getByText('40 phút')).toBeInTheDocument()
+    expect(screen.getByText('Đọc · Ngữ pháp')).toBeInTheDocument()
+    expect(screen.queryByText('Nghe · Đọc · Ngữ pháp')).not.toBeInTheDocument()
+    expect(calls).not.toContain('/api/placement/attempts')
+  })
+
+  test.each(['mạng', '5xx'])('preview lỗi %s vẫn hiện chip cũ và bắt đầu được', async (failure) => {
+    const u = userEvent.setup()
+    const failedPreview = vi.fn(() => {
+      if (failure === 'mạng') throw new TypeError('Failed to fetch')
+      return err(503, 'busy')
+    })
+    mockApi({
+      '/api/placement/preview': failedPreview,
+      '/api/placement/attempts': () => json(201, started()),
+    })
+    renderAt('/kiem-tra-dau-vao')
+
+    await waitFor(() => expect(failedPreview).toHaveBeenCalled())
+    expect(screen.getByText('Nghe · Đọc · Ngữ pháp')).toBeInTheDocument()
+    expect(screen.getByText('Có giới hạn thời gian')).toBeInTheDocument()
+    await u.click(screen.getByRole('button', { name: 'Bắt đầu' }))
+    expect(await screen.findByText(/Câu 1\/1 · Đọc/)).toBeInTheDocument()
+  })
+
+  test('preview báo chưa có đề thì hiện thông báo và ẩn nút bắt đầu', async () => {
+    const calls = mockApi({ '/api/placement/preview': () => err(404, 'placement_unavailable') })
+    renderAt('/kiem-tra-dau-vao')
+
+    expect(await screen.findByRole('heading', { name: 'Chưa có đề kiểm tra' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Bắt đầu' })).not.toBeInTheDocument()
+    expect(calls).not.toContain('/api/placement/attempts')
+  })
+
+  test('đang có lượt dở thì không gọi xem trước (đề xuất bản có thể khác đề của lượt)', async () => {
+    saveLocal(saved())
+    const calls = mockApi({ '/api/placement/preview': () => json(200, { questionCount: 30, timeLimitSec: 2400, questionsBySkill: {} }) })
+    renderAt('/kiem-tra-dau-vao')
+
+    expect(await screen.findByRole('button', { name: 'Tiếp tục bài đang làm' })).toBeInTheDocument()
+    expect(calls).not.toContain('/api/placement/preview')
+    expect(screen.queryByText('30 câu')).not.toBeInTheDocument()
+  })
+
+  test('học viên đã đăng nhập: xem trước gửi kèm Bearer để không tính vào hạn mức IP của khách', async () => {
+    const auths: (string | null)[] = []
+    // Refresh chậm như mạng thật: mọi request bắt đầu trước khi có access token sẽ đi như khách.
+    const slowRefresh = () => new Promise<Response>((r) => setTimeout(() => r(json(200, auth)), 50)) as unknown as Response
+    mockApi({
+      '/api/auth/refresh': slowRefresh,
+      '/api/me/placement': () => json(200, { result: null }),
+      '/api/placement/preview': (_b, init) => {
+        auths.push(new Headers(init?.headers).get('Authorization'))
+        return json(200, { questionCount: 30, timeLimitSec: 2400, questionsBySkill: { READING: 30 } })
+      },
+    })
+    renderAt('/kiem-tra-dau-vao')
+
+    expect(await screen.findByText('30 câu')).toBeInTheDocument()
+    expect(auths.length).toBeGreaterThan(0)
+    expect(auths.every((a) => a === 'Bearer t')).toBe(true)
+  })
+
+  test('xem trước bị giới hạn 429 thì vẫn hiện chip chung và bắt đầu được, không báo lỗi', async () => {
+    const u = userEvent.setup()
+    mockApi({
+      '/api/placement/preview': () => err(429, 'rate_limited'),
+      '/api/placement/attempts': () => json(201, started()),
+    })
+    renderAt('/kiem-tra-dau-vao')
+
+    expect(await screen.findByText('Có giới hạn thời gian')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await u.click(screen.getByRole('button', { name: 'Bắt đầu' }))
+    expect(await screen.findByText(/Câu 1\/1 · Đọc/)).toBeInTheDocument()
+  })
+
+  test('thời gian không chẵn phút hiện theo giây', async () => {
+    mockApi({ '/api/placement/preview': () => json(200, { questionCount: 1, timeLimitSec: 90, questionsBySkill: { LISTENING: 1 } }) })
+    renderAt('/kiem-tra-dau-vao')
+
+    expect(await screen.findByText('90 giây')).toBeInTheDocument()
+    expect(screen.getByText('Nghe')).toBeInTheDocument()
+  })
+
   test('khách: bắt đầu → làm → nộp → đăng nhập/đăng ký để xem; token và attemptId nằm trên máy', async () => {
     const u = userEvent.setup()
     let submitHeader: string | null = null
@@ -226,6 +318,7 @@ describe('màn Kiểm tra đầu vào', () => {
     let n = 0
     vi.stubGlobal('fetch', async (url: string) => {
       if (url === '/api/auth/refresh') return err(401, 'no')
+      if (url === '/api/placement/preview') return err(503, 'busy')
       if (n++ === 0) return err(429, 'rate_limited')
       throw new TypeError('Failed to fetch')
     })

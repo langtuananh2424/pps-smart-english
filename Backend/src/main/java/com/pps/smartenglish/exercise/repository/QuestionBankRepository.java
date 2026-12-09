@@ -32,6 +32,8 @@ public interface QuestionBankRepository extends JpaRepository<QuestionBank, Long
     /** Đề kiểm tra đầu vào đang hoạt động: PLACEMENT + PUBLISHED, mới nhất trước. */
     List<QuestionBank> findByPurposeAndStatusOrderByIdDesc(String purpose, String status);
 
+    Optional<QuestionBank> findFirstByPurposeAndStatusOrderByIdDesc(String purpose, String status);
+
     @Query("""
             select new com.pps.smartenglish.exercise.dto.BankInfo(b.id, b.title, b.lessonId, b.trial, t.freeTrial, lv.id,
                    b.timeLimitSec, b.mode, t.id)

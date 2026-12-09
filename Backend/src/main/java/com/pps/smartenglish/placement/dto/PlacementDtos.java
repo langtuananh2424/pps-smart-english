@@ -24,6 +24,8 @@ public final class PlacementDtos {
 
     // ---- người làm bài ----
 
+    public record Preview(long questionCount, int timeLimitSec, Map<String, Long> questionsBySkill) {}
+
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record QuestionOut(Long id, String skill, String type, String prompt, String promptHtml, JsonNode payload,
                               List<ChoiceView> choices, List<QuestionMediaView> media) {}
