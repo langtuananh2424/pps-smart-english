@@ -1,6 +1,7 @@
 package com.pps.smartenglish.exercise.validation;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.pps.smartenglish.exercise.grading.TextMatch;
 import com.pps.smartenglish.shared.error.ApiException;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -93,6 +94,22 @@ final class JsonRules {
             }
         }
         return out;
+    }
+
+    static void acceptedTexts(JsonNode arr, String field) {
+        acceptedTexts(arr, field, false, Integer.MAX_VALUE);
+    }
+
+    static void acceptedTexts(JsonNode arr, String field, boolean dropPunct, int maxWords) {
+        for (String answer : texts(arr, field, false)) {
+            String normalized = TextMatch.normalize(answer, dropPunct);
+            if (normalized.isEmpty()) {
+                throw bad(field, "Đáp án \"" + answer + "\" rỗng sau khi bỏ khoảng trắng và dấu câu");
+            }
+            if (TextMatch.wordCount(normalized) > maxWords) {
+                throw bad(field, "Đáp án \"" + answer + "\" vượt giới hạn " + maxWords + " từ");
+            }
+        }
     }
 
     /** Mảng {id, text}: trả tập id (không lặp). */

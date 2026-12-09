@@ -73,6 +73,25 @@ class NewGradersTest {
     }
 
     @Test
+    void multiChoiceWithoutScoringDefaultsToPartial() {
+        var answer = j("{\"choiceIds\":[1]}");
+        assertCredit("0.5", multi.credit(choices(null, 1L, 2L), answer));
+        assertCredit("0.5", multi.credit(choices("{}", 1L, 2L), answer));
+    }
+
+    @Test
+    void identifyCountsUniqueSpansAndUsesTheLargerSide() {
+        var identify = new IdentifyGrader();
+        String first = "{\"start\":0,\"end\":1,\"element\":\"PASSIVE\"}";
+        String second = "{\"start\":2,\"end\":3,\"element\":\"INVERSION\"}";
+        String extra = "{\"start\":3,\"end\":4,\"element\":\"PASSIVE\"}";
+        var input = in(null, "{\"spans\":[" + first + "," + second + "]}");
+        assertCredit("0.5", identify.credit(input, j("{\"spans\":[" + first + "," + first + "]}")));
+        assertCredit("0.6667", identify.credit(input, j("{\"spans\":[" + first + "," + second + "," + extra + "]}")));
+        assertCredit("0", identify.credit(input, j("{\"spans\":[{}]}")));
+    }
+
+    @Test
     void multiChoiceEmptyOrMalformedIsZero() {
         var input = choices(null, 1L, 2L);
         for (String bad : new String[] {"{}", "{\"choiceIds\":[]}", "{\"choiceIds\":\"1\"}", "{\"choiceIds\":[\"x\"]}",
@@ -125,6 +144,55 @@ class NewGradersTest {
         assertTrue(fill.isCorrect(input, j("{\"text\":\"gelato\"}")));
         assertFalse(fill.isCorrect(input, j("{\"text\":\"ice cream\"}"))); // đúng đáp án nhưng vượt giới hạn
         assertTrue(fill.isCorrect(in(null, "{\"accepted\":[\"ice cream\"]}"), j("{\"text\":\"ice cream\"}"))); // không giới hạn
+    }
+
+    @Test
+    void fillTextCountsWordsAfterRemovingTrailingPunctuation() {
+        var input = in("{\"maxWords\":2}", "{\"accepted\":[\"WE DON’T.\"]}");
+        assertTrue(fill.isCorrect(input, j("{\"text\":\"we\u00a0don't . !\"}")));
+        assertFalse(fill.isCorrect(input, j("{\"text\":\"we dont\"}")));
+        assertFalse(fill.isCorrect(input, j("{\"text\":\"we , don't\"}")));
+    }
+
+    @Test
+    void clozeNormalizesTextAndStillRequiresAllBlanksCorrect() {
+        var cloze = new ClozeGrader();
+        var input = in(null, "{\"blanks\":{\"1\":[\"went\"],\"2\":[\"by bus;\"]}}");
+        assertTrue(cloze.isCorrect(input, j("{\"blanks\":{\"1\":\"  Went \",\"2\":\"BY\u00a0  BUS\"}}")));
+        assertTrue(cloze.isCorrect(input, j("{\"blanks\":{\"1\":\"went.\",\"2\":\"by bus\"}}")));
+        assertCredit("0", cloze.credit(input, j("{\"blanks\":{\"1\":\"went.\",\"2\":\"car\"}}")));
+        assertFalse(cloze.isCorrect(in(null, "{\"blanks\":{\"1\":[\".\"]}}"), j("{\"blanks\":{\"1\":\"?\"}}")));
+    }
+
+    @Test
+    void spotFixNormalizesTheCorrectionButStillChecksPosition() {
+        var spotFix = new SpotFixGrader();
+        var input = in(null, "{\"position\":2,\"corrections\":[\"IT’S READY!\"]}");
+        assertTrue(spotFix.isCorrect(input, j("{\"position\":2,\"correction\":\" it's\u202f ready. \"}")));
+        assertFalse(spotFix.isCorrect(input, j("{\"position\":1,\"correction\":\"it's ready\"}")));
+        assertFalse(spotFix.isCorrect(input, j("{\"position\":2,\"correction\":\"its ready\"}")));
+        assertFalse(spotFix.isCorrect(in(null, "{\"position\":2,\"corrections\":[\".\"]}"), j("{\"position\":2,\"correction\":\"?\"}")));
+    }
+
+    @Test
+    void spotFixPunctuationOnlyCorrectionIsGradedExactly() {
+        var spotFix = new SpotFixGrader();
+        var input = in(null, "{\"position\":1,\"corrections\":[\";\"]}");
+        assertTrue(spotFix.isCorrect(input, j("{\"position\":1,\"correction\":\" ; \"}")));
+        assertFalse(spotFix.isCorrect(input, j("{\"position\":1,\"correction\":\",\"}")));
+    }
+
+    @Test
+    void connectiveMatchAndVideoStillRequireFullCredit() {
+        var match = new MatchGrader();
+        var pairs = in(null, "{\"pairs\":{\"1\":\"a\",\"2\":\"b\"}}");
+        assertCredit("1", match.credit(pairs, j("{\"pairs\":{\"1\":\"a\",\"2\":\"b\"}}")));
+        assertCredit("0", match.credit(pairs, j("{\"pairs\":{\"1\":\"a\"}}")));
+        assertCredit("0", match.credit(pairs, j("{\"pairs\":{\"1\":\"A\",\"2\":\"b\"}}")));
+        var video = new VideoConnectiveGrader();
+        var choices = choices(null, 1L, 2L);
+        assertCredit("1", video.credit(choices, j("{\"choiceIds\":[1,2]}")));
+        assertCredit("0", video.credit(choices, j("{\"choiceIds\":[1]}")));
     }
 
     // ---- WORD_BANK ----

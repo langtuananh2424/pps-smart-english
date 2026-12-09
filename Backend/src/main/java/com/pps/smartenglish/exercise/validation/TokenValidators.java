@@ -60,7 +60,7 @@ final class TokenValidators {
             if (position < 0 || position >= n) {
                 throw JsonRules.bad("answerKey.position", "Phải nằm trong 0.." + (n - 1));
             }
-            JsonRules.texts(JsonRules.array(key, "corrections", "answerKey", 1), "answerKey.corrections", false);
+            JsonRules.acceptedTexts(JsonRules.array(key, "corrections", "answerKey", 1), "answerKey.corrections");
         }
     }
 }

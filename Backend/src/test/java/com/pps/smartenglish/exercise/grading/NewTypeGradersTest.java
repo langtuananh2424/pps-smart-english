@@ -7,6 +7,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.MissingNode;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 /** D-154, D-157: mỗi kiểu mới một grader; đúng, sai, hoa thường, maxWords, dấu câu của chép chính tả. */
@@ -45,6 +47,19 @@ class NewTypeGradersTest {
     }
 
     @Test
+    void letterOrderRejectsAnOtherwiseCorrectOrderAboveThirtyLetters() {
+        var grader = new LetterOrderGrader();
+        assertTrue(gradeRepeatedLetters(grader, 30));
+        assertFalse(gradeRepeatedLetters(grader, 31));
+    }
+
+    private static boolean gradeRepeatedLetters(LetterOrderGrader grader, int count) {
+        String letters = IntStream.range(0, count).mapToObj(i -> "{'id':'" + i + "','ch':'a'}").collect(Collectors.joining(","));
+        String order = IntStream.range(0, count).mapToObj(i -> "'" + i + "'").collect(Collectors.joining(","));
+        return grade(grader, "{'letters':[" + letters + "]}", "{'word':'" + "a".repeat(count) + "'}", "{'order':[" + order + "]}");
+    }
+
+    @Test
     void dictationIgnoresCaseSpacesAndPunctuation() {
         var g = new NewTypeGraders.Dictation();
         String k = "{'accepted':['It is a nice day.']}";
@@ -55,12 +70,14 @@ class NewTypeGradersTest {
         assertFalse(grade(g, null, k, "{'text':''}"));
         assertFalse(grade(g, "{'maxWords':3}", k, "{'text':'It is a nice day'}")); // vượt maxWords
         assertTrue(grade(g, "{'maxWords':5}", k, "{'text':'It is a nice day'}"));
-        assertFalse(grade(g, null, k, "{'text':'" + "a".repeat(TypedText.MAX_CHARS + 1) + "'}")); // trần độ dài
+        assertFalse(grade(g, null, k, "{'text':'" + "a".repeat(TextMatch.MAX_CHARS + 1) + "'}")); // trần độ dài
         assertFalse(g.isCorrect(in(null, k), MissingNode.getInstance()));
+        assertTrue(grade(g, "{'maxWords':2}", "{'accepted':['Don’t ; stop!']}", "{'text':'DON’T ,\u00a0STOP ?'}"));
+        assertFalse(grade(g, null, "{'accepted':['.']} ", "{'text':'?!'}"));
     }
 
     @Test
-    void typedTextTypesKeepPunctuationButNotCase() {
+    void typedTextTypesKeepInternalPunctuationButIgnoreTrailingPunctuationAndCase() {
         QuestionGrader[] graders = {new NewTypeGraders.ListenForm(), new NewTypeGraders.Sentence(), new NewTypeGraders.Summary(),
                 new NewTypeGraders.Note(), new NewTypeGraders.Table(), new NewTypeGraders.Flowchart(), new NewTypeGraders.Form(),
                 new NewTypeGraders.Diagram(), new NewTypeGraders.Short()};
@@ -70,7 +87,8 @@ class NewTypeGradersTest {
             assertTrue(grade(g, "{'maxWords':2}", k, "{'text':'dam'}"));
             assertFalse(grade(g, "{'maxWords':2}", k, "{'text':'the old dam'}"));
             assertFalse(grade(g, "{'maxWords':1}", k, "{'text':'the dam'}")); // đúng đáp án nhưng vượt maxWords
-            assertFalse(grade(g, null, k, "{'text':'dam.'}")); // dấu câu không bị bỏ ở IELTS
+            assertTrue(grade(g, null, k, "{'text':'dam.'}")); // D-202 bỏ dấu câu cuối
+            assertFalse(grade(g, null, k, "{'text':'the, dam'}")); // giữ dấu câu ở giữa
             assertFalse(grade(g, null, k, "{'text':5}"));
             assertFalse(g.isCorrect(in(null, k), MissingNode.getInstance()));
         }

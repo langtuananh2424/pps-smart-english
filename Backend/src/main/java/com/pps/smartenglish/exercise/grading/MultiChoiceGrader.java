@@ -33,11 +33,10 @@ class MultiChoiceGrader implements QuestionGrader {
         if (given == null || correct.isEmpty()) {
             return Credit.ZERO;
         }
-        if (isAllOrNothing(input.payload())) {
+        if (PartialScoring.isAll(input.payload())) {
             return Credit.of(correct.equals(given));
         }
-        int hits = (int) given.stream().filter(correct::contains).count();
-        return Credit.ratio(hits, Math.max(correct.size(), given.size()));
+        return PartialScoring.credit(correct, given);
     }
 
     @Override
@@ -45,10 +44,6 @@ class MultiChoiceGrader implements QuestionGrader {
         var ids = JsonNodeFactory.instance.arrayNode();
         input.correctChoiceIds().stream().sorted().forEach(ids::add);
         return JsonNodeFactory.instance.objectNode().set("choiceIds", ids);
-    }
-
-    private static boolean isAllOrNothing(JsonNode payload) {
-        return payload != null && "ALL".equals(payload.path("scoring").asText());
     }
 
     /** Tập id đã chọn (trùng lặp chỉ tính một lần); null khi sai định dạng. */

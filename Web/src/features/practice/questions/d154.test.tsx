@@ -47,6 +47,13 @@ describe('D-154 kiểu luyện tập', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Tối đa 3 từ')
   })
 
+  test('DICTATION: maxWords bỏ dấu câu ở giữa và giữ nguyên chữ gửi lên', async () => {
+    const out = mount(q(1, 'DICTATION', { maxWords: 2 }))
+    await userEvent.type(screen.getByRole('textbox'), 'Do ; not .')
+    expect(out.at(-1)).toEqual({ text: 'Do ; not .' })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   test('LISTEN_FORM đứng riêng và trong phiếu', async () => {
     const form: GroupLayout = { kind: 'FORM', title: 'Booking', rows: [{ label: 'Name', slot: 's1' }, { label: 'City', value: 'Hanoi' }, { label: 'Phone', slot: 's2' }] }
     const get = mountLayout(form, [q(1, 'LISTEN_FORM', { slot: 's1' }), q(2, 'LISTEN_FORM', { slot: 's2' })])
@@ -119,6 +126,18 @@ describe('D-154 kiểu IELTS', () => {
     await userEvent.type(price, '5')
     expect(get()).toEqual({ 11: { text: '5' }, 12: { text: '30' } })
     expect(screen.getByLabelText('Câu 2').closest('td')).toHaveTextContent('per day')
+  })
+
+  test('TABLE: maxWords tính trên chữ đã bỏ dấu câu ở cuối', async () => {
+    const layout: GroupLayout = { kind: 'TABLE', title: 'Costs', header: ['Item', 'Price'], rows: [['Bus', '{p1}']] }
+    const get = mountLayout(layout, [q(11, 'IELTS_TABLE', { slot: 'p1', maxWords: 1 })])
+    const input = screen.getByLabelText('Câu 1')
+    await userEvent.type(input, '30 .')
+    expect(get()[11]).toEqual({ text: '30 .' })
+    expect(input).not.toHaveAttribute('aria-invalid')
+    await userEvent.clear(input)
+    await userEvent.type(input, 'buy now')
+    expect(input).toHaveAttribute('aria-invalid', 'true')
   })
 
   test('NOTE: ô nhập nằm trong html, thẻ không bị cắt', async () => {

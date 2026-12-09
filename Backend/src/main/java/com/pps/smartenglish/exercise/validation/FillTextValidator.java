@@ -25,10 +25,6 @@ class FillTextValidator implements QuestionValidator {
             }
         }
         JsonNode key = JsonRules.object(d.answerKey(), "answerKey", Set.of("accepted"));
-        for (String a : JsonRules.texts(JsonRules.boundedArray(key, "accepted", "answerKey", 1), "answerKey.accepted", false)) {
-            if (a.replaceAll("(?U)^\\s+|\\s+$", "").split("(?U)\\s+").length > maxWords) {
-                throw JsonRules.bad("answerKey.accepted", "Đáp án \"" + a + "\" vượt giới hạn " + maxWords + " từ");
-            }
-        }
+        JsonRules.acceptedTexts(JsonRules.boundedArray(key, "accepted", "answerKey", 1), "answerKey.accepted", false, maxWords);
     }
 }

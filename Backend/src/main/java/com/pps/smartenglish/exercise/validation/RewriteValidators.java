@@ -17,7 +17,7 @@ final class RewriteValidators {
         JsonRules.text(payload, "sentence", "payload");
         if (d.answerKey() != null) {
             JsonNode key = JsonRules.object(d.answerKey(), "answerKey", Set.of("acceptedAnswers"));
-            JsonRules.texts(JsonRules.array(key, "acceptedAnswers", "answerKey", 0), "answerKey.acceptedAnswers", false);
+            JsonRules.acceptedTexts(JsonRules.array(key, "acceptedAnswers", "answerKey", 0), "answerKey.acceptedAnswers");
         }
     }
 

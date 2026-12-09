@@ -8,6 +8,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pps.smartenglish.shared.error.ApiException;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 /** D-154, D-157: mỗi kiểu mới một validator; hợp lệ và không hợp lệ. */
@@ -46,10 +48,23 @@ class NewTypeValidatorsTest {
     }
 
     @Test
+    void letterOrderRejectsThirtyOneLetters() {
+        var v = new LetterOrderValidator();
+        ok(v, repeatedLetters(30), "{'word':'" + "a".repeat(30) + "'}");
+        bad(v, repeatedLetters(31), "{'word':'" + "a".repeat(31) + "'}");
+    }
+
+    private static String repeatedLetters(int count) {
+        String letters = IntStream.range(0, count).mapToObj(i -> "{'id':'" + i + "','ch':'a'}").collect(Collectors.joining(","));
+        return "{'letters':[" + letters + "]}";
+    }
+
+    @Test
     void dictation() {
         var v = new NewTypeValidators.Dictation();
         ok(v, null, "{'accepted':['I am here.']}");
         ok(v, "{'maxWords':4}", "{'accepted':['I am here.']}");
+        ok(v, "{'maxWords':3}", "{'accepted':['I\u00a0   am ; here.']}");
         bad(v, "{'maxWords':2}", "{'accepted':['I am here.']}"); // vượt maxWords
         bad(v, null, "{'accepted':['...']}"); // rỗng sau khi bỏ dấu câu
         bad(v, "{'maxWords':0}", "{'accepted':['x']}");
@@ -64,7 +79,9 @@ class NewTypeValidatorsTest {
         for (var v : slotTypes) {
             ok(v, "{'slot':'q1'}", "{'accepted':['dam']}");
             ok(v, "{'slot':'q1','maxWords':2}", "{'accepted':['the dam','dam']}");
+            ok(v, "{'slot':'q1','maxWords':2}", "{'accepted':['the\u00a0 dam . !']}");
             bad(v, "{'slot':'q1','maxWords':1}", "{'accepted':['the dam']}");
+            bad(v, "{'slot':'q1'}", "{'accepted':['   ']}");
             bad(v, null, "{'accepted':['dam']}"); // thiếu slot
             bad(v, "{'slot':'q1'}", "{'accepted':[]}");
             bad(v, "{'slot':'q1'}", "{'answer':'dam'}");

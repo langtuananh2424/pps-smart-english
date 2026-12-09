@@ -2,15 +2,21 @@ package com.pps.smartenglish.exercise.grading;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.math.BigDecimal;
+import java.util.Set;
 import java.util.function.Function;
 
-/** Chấm từng phần cho kiểu "map id -> giá trị" (WORD_BANK, MATCH_OPTIONS); payload.scoring PARTIAL (mặc định) hoặc ALL (D-140). */
+/** Điểm lẻ mặc định PARTIAL, có thể chọn ALL cho dạng hỗ trợ payload.scoring (D-202). */
 final class PartialScoring {
 
     private PartialScoring() {}
 
     static boolean isAll(JsonNode payload) {
         return payload != null && "ALL".equals(payload.path("scoring").asText());
+    }
+
+    static BigDecimal credit(Set<?> expected, Set<?> given) {
+        int hits = (int) given.stream().filter(expected::contains).count();
+        return ratio(hits, expected.size(), given.size());
     }
 
     /** ALL: 1 khi khớp hết. PARTIAL: số mục đúng ÷ max(số mục của key, số mục đã trả lời), nên khóa thừa không cộng điểm. */
@@ -28,6 +34,10 @@ final class PartialScoring {
                 hits++;
             }
         }
-        return Credit.ratio(hits, Math.max(expected.size(), given.size()));
+        return ratio(hits, expected.size(), given.size());
+    }
+
+    private static BigDecimal ratio(int hits, int expectedSize, int givenSize) {
+        return Credit.ratio(hits, Math.max(expectedSize, givenSize));
     }
 }

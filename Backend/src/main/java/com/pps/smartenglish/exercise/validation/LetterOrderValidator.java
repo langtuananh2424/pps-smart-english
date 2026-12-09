@@ -14,8 +14,6 @@ import org.springframework.stereotype.Component;
 @Component
 class LetterOrderValidator implements QuestionValidator {
 
-    private static final int MAX_LETTERS = 30;
-
     @Override
     public QuestionType type() {
         return QuestionType.LETTER_ORDER;
@@ -25,8 +23,8 @@ class LetterOrderValidator implements QuestionValidator {
     public void validate(QuestionDraft d, Set<String> grammarCodes) {
         JsonNode payload = JsonRules.object(d.payload(), "payload", Set.of("letters"));
         JsonNode letters = JsonRules.array(payload, "letters", "payload", 2);
-        if (letters.size() > MAX_LETTERS) {
-            throw JsonRules.bad("payload.letters", "Tối đa " + MAX_LETTERS + " chữ cái");
+        if (letters.size() > QuestionType.MAX_LETTER_ORDER_LETTERS) {
+            throw JsonRules.bad("payload.letters", "Tối đa " + QuestionType.MAX_LETTER_ORDER_LETTERS + " chữ cái");
         }
         Set<String> ids = new HashSet<>();
         List<String> chars = new ArrayList<>();

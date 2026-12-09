@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.pps.smartenglish.exercise.domain.QuestionType;
 import org.springframework.stereotype.Component;
 
-/** key {position,corrections:[...]}, answer {position,correction}; bản sửa so như cloze (trim, không phân biệt hoa thường). */
+/** key {position,corrections:[...]}, answer {position,correction}. */
 @Component
 class SpotFixGrader implements QuestionGrader {
 
@@ -16,15 +16,7 @@ class SpotFixGrader implements QuestionGrader {
     @Override
     public boolean isCorrect(GradingInput input, JsonNode answer) {
         Long position = JsonValues.integer(input.answerKey().path("position"));
-        String correction = JsonValues.normalized(answer.path("correction"));
-        if (position == null || correction == null || !position.equals(JsonValues.integer(answer.path("position")))) {
-            return false;
-        }
-        for (JsonNode c : input.answerKey().path("corrections")) {
-            if (correction.equals(JsonValues.normalized(c))) {
-                return true;
-            }
-        }
-        return false;
+        return position != null && position.equals(JsonValues.integer(answer.path("position")))
+                && TextMatch.matches(answer.path("correction"), input.answerKey().path("corrections"));
     }
 }
