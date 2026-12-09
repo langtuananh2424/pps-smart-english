@@ -186,6 +186,7 @@ class ChoiceImageD196TesterTest extends ApiTestBase {
         storage.put(permit.get("fields").get("key").asText(), "RIFF\0\0\0\0WEBPVP8 <script>alert(1)</script>".getBytes());
         call(post(CMS + "/media/" + permit.get("assetId").asLong() + "/complete"), editor, null)
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.code").value("image_invalid"));
+        jdbc.update("delete from media_assets where id = ?", permit.get("assetId").asLong()); // không để lại lượt tải dở cho test dọn media
     }
 
     @Test
