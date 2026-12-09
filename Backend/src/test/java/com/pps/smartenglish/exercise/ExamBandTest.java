@@ -140,7 +140,7 @@ class ExamBandTest extends ApiTestBase {
         assertEquals(5.5, examStatus(u, w).at("/lastResult/bands/overall").asDouble());
     }
 
-    /** D-167 mục 5: câu Viết còn đang chấm (chưa có credit) thì band Viết và band tổng chờ, % vẫn có. */
+    /** D-167 mục 5, D-147: câu Viết còn đang chấm thì chưa có band nào trên API kết quả. */
     @Test
     void pendingWritingHoldsWritingAndOverallBand() throws Exception {
         var w = world();
@@ -151,10 +151,9 @@ class ExamBandTest extends ApiTestBase {
         insert("student_answers", Map.of("attempt_id", a, "question_id", writing));
 
         send(get("/api/attempts/" + a), u.accessToken()).andExpect(status().isOk())
-                .andExpect(jsonPath("$.bands.skills.READING.band").value(5.0))
-                .andExpect(jsonPath("$.bands.skills.WRITING.band").doesNotExist())
-                .andExpect(jsonPath("$.bands.overall").doesNotExist())
-                .andExpect(jsonPath("$.bands.gradingPending").value(true));
+                // D-147: còn câu Viết chưa chấm thì API ẩn điểm, kể cả mọi band.
+                .andExpect(jsonPath("$.score").doesNotExist())
+                .andExpect(jsonPath("$.bands").doesNotExist());
     }
 
     /** D-199 biên: 100% Viết ra band 9.0; Viết không làm (không có câu trả lời) tính 0% và band 0.0. */
