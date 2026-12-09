@@ -4,6 +4,11 @@ import type { Answers, Question } from '../practice/types'
 export interface PlacementQuestion extends Question {
   skill: string
 }
+export interface PlacementPreview {
+  questionCount: number
+  timeLimitSec: number
+  questionsBySkill: Partial<Record<string, number>>
+}
 export interface Started {
   attemptId: number
   guestToken?: string

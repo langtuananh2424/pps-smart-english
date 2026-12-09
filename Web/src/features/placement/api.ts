@@ -1,12 +1,13 @@
 import { api, ApiError, postJson } from '../../lib/api'
 import { toItems } from '../practice/api'
 import type { Answers } from '../practice/types'
-import type { PlacementResult, Started, Submitted } from './types'
+import type { PlacementPreview, PlacementResult, Started, Submitted } from './types'
 
 // Khách xác thực lượt bằng header này (token chỉ nhận một lần lúc bắt đầu); học viên dùng Bearer.
 const withToken = (token?: string): RequestInit => ({ headers: token ? { 'X-Placement-Token': token } : {} })
 
 export const startPlacement = () => postJson<Started>('/placement/attempts', {})
+export const fetchPlacementPreview = (signal: AbortSignal) => api<PlacementPreview>('/placement/preview', { signal })
 export const fetchMine = async () => (await api<{ result: PlacementResult | null }>('/me/placement')).result
 
 export const saveDraft = (id: number, answers: Answers, token?: string) =>
