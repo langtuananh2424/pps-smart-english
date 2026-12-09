@@ -40,6 +40,7 @@ class MediaApiTest extends ApiTestBase {
     private static final String CMS = "/api/admin/cms";
 
     @Autowired FakeStorage storage;
+    @Autowired com.pps.smartenglish.media.service.ImageConverter converter;
     @Autowired MediaCleanupJob cleanup;
     @Autowired MutableClockConfig.MutableClock clock;
 
@@ -131,6 +132,18 @@ class MediaApiTest extends ApiTestBase {
         // thay bằng danh sách rỗng gỡ hết ảnh
         call(put(CMS + "/questions/" + q + "/media"), admin, Map.of("items", List.of())).andExpect(jsonPath("$", hasSize(0)));
         assertEquals(0, count("select count(*) from question_media where question_id = ?", q));
+    }
+
+    /** D-196: WebP tải lên được cấp phép và hoàn tất (vd ảnh đã cắt ở trình duyệt). */
+    @Test
+    void webpUploadIsPermittedAndCompleted() throws Exception {
+        var admin = withRole("ADMIN");
+        var permit = body(call(post(CMS + "/media/images"), admin, Map.of("contentType", "image/webp")).andExpect(status().isCreated()));
+        assertEquals("image/webp", storage.lastPost.contentType());
+        var webp = converter.convert(png(320, 240)).webp();
+        storage.put(permit.get("fields").get("key").asText(), webp);
+        call(post(CMS + "/media/" + permit.get("assetId").asLong() + "/complete"), admin, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.width").value(320)).andExpect(jsonPath("$.height").value(240));
     }
 
     @Test

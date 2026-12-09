@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { ApiError } from '../../../lib/api'
 import { QuestionStem } from '../QuestionStem'
-import { option, optionCode, pillNeutral, pillPrimary } from '../questions/ui'
+import { choiceHtml, option, optionCode, pillNeutral, pillPrimary } from '../questions/ui'
 import type { Answer, BankGroup, Question } from '../types'
 import { fetchVideoQuiz, submitVideoQuiz } from './api'
 import type { VideoGroupState, VideoQuizState, WatchProgress } from './types'
@@ -118,7 +118,7 @@ export function VideoQuizGroup({ attemptId, group, questions, answers, onChange,
                     return (
                       <button key={c.id} type="button" role={q.payload?.multiple ? 'checkbox' : 'radio'} aria-checked={mine.includes(c.id)} disabled={locked} onClick={() => toggle(q, c.id)} className={`${option(mine.includes(c.id))} ${tone}`}>
                         <span className={optionCode}>{c.label}</span>
-                        {c.contentHtml ? <span dangerouslySetInnerHTML={{ __html: c.contentHtml }} /> : <span>{c.content}</span>}
+                        {c.contentHtml ? <span className={choiceHtml} dangerouslySetInnerHTML={{ __html: c.contentHtml }} /> : <span>{c.content}</span>}
                       </button>
                     )
                   })}

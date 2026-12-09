@@ -5,6 +5,7 @@ import com.pps.smartenglish.exercise.domain.GrammarElement;
 import com.pps.smartenglish.exercise.domain.Question;
 import com.pps.smartenglish.exercise.domain.QuestionBank;
 import com.pps.smartenglish.exercise.content.RichText;
+import com.pps.smartenglish.media.config.MediaProperties;
 import com.pps.smartenglish.exercise.domain.QuestionChoice;
 import com.pps.smartenglish.exercise.domain.QuestionTag;
 import com.pps.smartenglish.exercise.domain.QuestionType;
@@ -67,13 +68,16 @@ public class CmsQuestionService {
     private final GroupLayoutCheck layoutCheck;
     private final ExamBandRuleRepository bandRules;
     private final ReflexSetRules reflexRules;
+    private final MediaProperties media;
 
     CmsQuestionService(QuestionRepository questions, QuestionBankRepository banks, QuestionChoiceRepository choices,
                        QuestionTagRepository tags, GrammarElementRepository grammar, StudentAnswerRepository answers,
                        QuestionValidators validators, QuestionDetails details, CmsWrites writes, AuditRecorder audit,
                        GraderRegistry graders, QuestionGroupRepository groups, RichText rich,
-                       GroupLayoutCheck layoutCheck, ExamBandRuleRepository bandRules, ReflexSetRules reflexRules) {
+                       GroupLayoutCheck layoutCheck, ExamBandRuleRepository bandRules, ReflexSetRules reflexRules,
+                       MediaProperties media) {
         this.reflexRules = reflexRules;
+        this.media = media;
         this.bandRules = bandRules;
         this.layoutCheck = layoutCheck;
         this.groups = groups;
@@ -171,8 +175,11 @@ public class CmsQuestionService {
             JsonNode key = QuestionValidators.normalize(req.answerKey() != null ? req.answerKey() : q.getAnswerKey());
             List<ChoiceDraft> newChoices = req.choices() != null ? drafts(req.choices(), assets) : draftsOf(oldChoices);
 
-            boolean contentChanged = !Objects.equals(payload, QuestionValidators.normalize(q.getPayload()))
-                    || !Objects.equals(key, QuestionValidators.normalize(q.getAnswerKey())) || !sameChoices(newChoices, oldChoices);
+            boolean dataChanged = !Objects.equals(payload, QuestionValidators.normalize(q.getPayload()))
+                    || !Objects.equals(key, QuestionValidators.normalize(q.getAnswerKey()));
+            boolean contentChanged = dataChanged || !sameChoices(newChoices, oldChoices);
+            // Đổi thuần hiển thị ảnh (cỡ, vị trí) vẫn lưu nhưng không tăng phiên bản đáp án (D-196).
+            boolean gradingChanged = dataChanged || !sameChoices(newChoices, oldChoices, true);
             if (type != q.getType() || contentChanged) {
                 rich.requireReady(assets);
                 requireUnlocked(id, q, type, newChoices, oldChoices);
@@ -181,7 +188,7 @@ public class CmsQuestionService {
                 q.setPayload(LetterIds.scramble(type, payload, q.getPayload()));
                 q.setAnswerKey(key);
                 syncChoices(id, newChoices, oldChoices);
-                if (contentChanged && type != QuestionType.WRITING) {
+                if (gradingChanged && type != QuestionType.WRITING) {
                     q.bumpAnswerVersion(); // WRITING sửa đề tự do: không chấm lại nên không cần phiên bản
                 }
             }
@@ -360,7 +367,14 @@ public class CmsQuestionService {
         for (int i = 0; i < rows.size(); i++) {
             ChoiceInput c = rows.get(i);
             String at = "choices[" + i + "].content";
-            Text t = text(at, at, c.content(), c.contentHtml(), CHOICE_TEXT_MAX, assets);
+            Text t;
+            if (c.contentHtml() != null) {
+                var s = rich.sanitizeChoice(at, c.contentHtml(), CHOICE_TEXT_MAX, media.maxImagesPerChoice());
+                assets.addAll(s.assetIds());
+                t = new Text(s.text(), s.html());
+            } else {
+                t = text(at, at, c.content(), null, CHOICE_TEXT_MAX, assets);
+            }
             out.add(new ChoiceDraft(c.label(), t.plain(), t.html(), Boolean.TRUE.equals(c.isCorrect()), c.explanation()));
         }
         return out;
@@ -406,11 +420,19 @@ public class CmsQuestionService {
     }
 
     /** So sánh không phụ thuộc thứ tự gửi lên. */
-    private static boolean sameChoices(List<ChoiceDraft> wanted, List<QuestionChoice> current) {
+    static boolean sameChoices(List<ChoiceDraft> wanted, List<QuestionChoice> current) {
+        return sameChoices(wanted, current, false);
+    }
+
+    /** ignoreDisplay: bỏ qua data-size/data-pos của ảnh, chỉ so phần ảnh hưởng nội dung/đáp án. */
+    static boolean sameChoices(List<ChoiceDraft> wanted, List<QuestionChoice> current, boolean ignoreDisplay) {
         Comparator<ChoiceDraft> byLabel = Comparator.comparing(c -> c.label().strip());
-        return wanted.stream().map(c -> new ChoiceDraft(c.label().strip(), c.content(), c.contentHtml(), c.correct(), c.explanation()))
+        java.util.function.UnaryOperator<String> html = ignoreDisplay ? RichText::withoutDisplayAttrs : h -> h;
+        return wanted.stream().map(c -> new ChoiceDraft(c.label().strip(), c.content(), html.apply(c.contentHtml()), c.correct(), c.explanation()))
                 .sorted(byLabel)
-                .toList().equals(draftsOf(current).stream().sorted(byLabel).toList());
+                .toList().equals(draftsOf(current).stream()
+                        .map(c -> new ChoiceDraft(c.label(), c.content(), html.apply(c.contentHtml()), c.correct(), c.explanation()))
+                        .sorted(byLabel).toList());
     }
 
     private static String blankToNull(String s) {

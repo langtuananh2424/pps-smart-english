@@ -8,6 +8,11 @@ export const option = (active: boolean) =>
   `flex min-h-[52px] w-full items-center gap-2.5 rounded-md border-[1.5px] py-2 pl-2 pr-5 text-left text-base font-semibold text-ink answer-hover motion-safe:transition-[transform,colors,box-shadow] motion-safe:active:scale-[0.985] disabled:opacity-60 ${
     active ? `border-brand bg-subtle ${answerResult}` : 'border-line bg-surface hover:border-line-brand hover:bg-page'
   }`
+// D-196: ảnh trong lựa chọn cùng khung 4:3, cắt vừa khung (cover); cỡ và vị trí lấy từ data-size, data-pos (mặc định Vừa, giữa).
+export const choiceHtml =
+  'min-w-0 flex-1 break-words [&_img]:aspect-[4/3] [&_img]:h-auto [&_img]:w-1/2 [&_img]:max-w-full [&_img]:rounded-md [&_img]:object-cover ' +
+  '[&_img[data-size=SM]]:w-1/3 [&_img[data-size=LG]]:w-3/4 ' +
+  '[&_img[data-pos=top]]:object-top [&_img[data-pos=bottom]]:object-bottom [&_img[data-pos=left]]:object-left [&_img[data-pos=right]]:object-right'
 export const optionCode = 'grid size-8 shrink-0 place-items-center rounded-sm bg-subtle text-[13px] font-extrabold text-ink-secondary'
 
 // Ô nhập: cao 52, nền input, viền input.

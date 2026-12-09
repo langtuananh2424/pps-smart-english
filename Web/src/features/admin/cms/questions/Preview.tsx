@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { rendererOf } from '../../../practice/questions/registry'
+import { choiceHtml } from '../../../practice/questions/ui'
 import type { GroupLayout } from '../../../practice/types'
 import { SIZE_PCT, typeLabel, type Draft, type GrammarElement, type Obj } from './types'
 
@@ -28,7 +29,7 @@ function Body({ d, elements, layout }: { d: Draft; elements: GrammarElement[]; l
             <li key={c.uid} className={`${box} flex gap-2`}>
               <input type={d.type === 'CHOICE_MULTI' ? 'checkbox' : 'radio'} disabled aria-label={`Lựa chọn ${c.label}`} />
               <b>{c.label}.</b>
-              <span dangerouslySetInnerHTML={{ __html: c.contentHtml }} />
+              <span className={choiceHtml} dangerouslySetInnerHTML={{ __html: c.contentHtml }} />
             </li>
           ))}
         </ul>
