@@ -48,9 +48,15 @@ public interface SpeakingSubmissionRepository extends JpaRepository<SpeakingSubm
     @Transactional
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update SpeakingSubmission s set s.status = 'GRADING', s.jobId = :jobId, s.sizeBytes = :size, s.durationSec = :duration, "
-            + "s.updatedAt = :now, s.submittedAt = :now where s.id = :id and s.status = 'AWAITING_UPLOAD'")
+            + "s.updatedAt = :now, s.submittedAt = :now, s.reflexMs = :reflexMs where s.id = :id and s.status = 'AWAITING_UPLOAD'")
     int claimUpload(@Param("id") Long id, @Param("jobId") Long jobId, @Param("size") long size,
-                    @Param("duration") BigDecimal duration, @Param("now") Instant now);
+                    @Param("duration") BigDecimal duration, @Param("reflexMs") Integer reflexMs, @Param("now") Instant now);
+
+    /** Job chấm bộ ghi "đúng ý" và điểm vào kết quả đã GRADED của từng câu (D-198). */
+    @Transactional
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update SpeakingSubmission s set s.result = :result, s.updatedAt = :now where s.id = :id and s.status = 'GRADED'")
+    int updateResult(@Param("id") Long id, @Param("result") JsonNode result, @Param("now") Instant now);
 
     /** Ghi kết quả khi job xong; chỉ khi còn GRADING. */
     @Transactional

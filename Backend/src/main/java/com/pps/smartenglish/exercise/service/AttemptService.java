@@ -43,11 +43,13 @@ public class AttemptService {
     private final AttemptModes modes;
     private final QuestionBankRepository banks;
     private final PracticeSetStartCheck practiceStart;
+    private final ReflexSetRules reflexRules;
 
     AttemptService(BankGate gate, StudentAttemptRepository attempts, StudentAnswerRepository answers,
                    AnswerGradingRepository gradings, AiJobService aiJobs, QuestionLoader loader, ResultAssembler assembler,
                    ExamService exam, LearningStatsService stats, Clock clock, ForcedAttempts forced, ExamBands bands,
-                   AttemptModes modes, QuestionBankRepository banks, PracticeSetStartCheck practiceStart) {
+                   AttemptModes modes, QuestionBankRepository banks, PracticeSetStartCheck practiceStart, ReflexSetRules reflexRules) {
+        this.reflexRules = reflexRules;
         this.practiceStart = practiceStart;
         this.modes = modes;
         this.banks = banks;
@@ -79,6 +81,7 @@ public class AttemptService {
             throw new ApiException(HttpStatus.CONFLICT, "bank_assigned_as_exam", "Bộ này đang được giao làm bài thi, hãy làm bài được giao trước");
         }
         requireNoOpenAttempt(userId, bankId);
+        reflexRules.requireQuotaToStart(userId, bankId, attemptCourse != null ? attemptCourse : banks.findCourseId(bankId).orElse(null)); // D-198: hết lượt thì không mở lượt mới
         var mode = modes.resolve(banks.findById(bankId).orElseThrow(), null); // gate vừa tìm thấy bộ; tự học theo chế độ của bộ
         var a = attempts.save(forced.applySelfStudy(new StudentAttempt(userId, bankId, Instant.now(clock), bank.timeLimitSec()).withMode(mode).withCourse(attemptCourse)));
         return new AttemptStarted(a.getId(), a.getBankId(), a.getStartedAt(), a.getTimeLimitSec(), a.getMode());

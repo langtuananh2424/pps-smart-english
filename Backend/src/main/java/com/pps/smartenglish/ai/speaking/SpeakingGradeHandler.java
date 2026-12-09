@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pps.smartenglish.ai.domain.AiJob;
 import com.pps.smartenglish.ai.domain.AiJobKind;
+import com.pps.smartenglish.ai.config.SpeakingReflexProperties;
 import com.pps.smartenglish.ai.provider.AiCallException;
 import com.pps.smartenglish.ai.provider.AiUsage;
 import com.pps.smartenglish.ai.service.AiAutoRetry;
@@ -17,6 +18,7 @@ import com.pps.smartenglish.shared.storage.ObjectStorage;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 /**
@@ -36,11 +38,13 @@ class SpeakingGradeHandler implements AiJobHandler {
     private final AttemptAiScores scores;
     private final AttemptLinks attempts;
     private final AiAutoRetry autoRetry;
+    private final SpeakingReflexProperties reflexProps;
     private final Clock clock;
 
     SpeakingGradeHandler(SpeakingEngineClient engine, List<SpeakingGradingStrategy> strategies, SpeakingScorer scorer,
                          ObjectStorage storage, SpeakingSubmissionRepository submissions, AiQuotaService quota,
-                         ObjectMapper mapper, AttemptAiScores scores, AttemptLinks attempts, AiAutoRetry autoRetry, Clock clock) {
+                         ObjectMapper mapper, AttemptAiScores scores, AttemptLinks attempts, AiAutoRetry autoRetry, SpeakingReflexProperties reflexProps, Clock clock) {
+        this.reflexProps = reflexProps;
         this.attempts = attempts;
         this.scores = scores;
         this.autoRetry = autoRetry;
@@ -73,7 +77,8 @@ class SpeakingGradeHandler implements AiJobHandler {
             throw engineFailure(e);
         }
         List<String> spoken = SpeakingScorer.normalize(transcript.words());
-        var unclear = transcript.words().isEmpty() ? java.util.Optional.of("too_few_words") : scorer.unclearReason(transcript, duration, spoken);
+        var unclear = AiAutoRetry.isReflexSet(in) ? silentReason(spoken, duration)
+                : transcript.words().isEmpty() ? Optional.of("too_few_words") : scorer.unclearReason(transcript, duration, spoken);
         AiUsage engineUsage = new AiUsage("speaking-engine", "whisper", 0, 0, 0, 0, duration);
         if (unclear.isPresent() && autoRetry.applies(job)) {
             // D-147: lượt đã nộp thì chấm lại một lần trước khi hoàn lượt; finisher.fail đưa job về hàng đợi
@@ -105,6 +110,14 @@ class SpeakingGradeHandler implements AiJobHandler {
                 scores.onSpeakingGraded(submissionId);
             }
         });
+    }
+
+    /** D-197 mục 3: câu phản xạ thường ngắn nên chỉ im lặng hoặc quá ngắn mới "không chấm" (không áp ngưỡng 3 giây, 5 từ của Nói thường). */
+    private Optional<String> silentReason(List<String> spoken, double duration) {
+        if (spoken.isEmpty()) {
+            return Optional.of("too_few_words");
+        }
+        return duration < reflexProps.silentBelowSeconds() ? Optional.of("too_short") : Optional.empty();
     }
 
     private EngineModels.Analysis analyze(Audio audio, List<String> spoken) throws AiCallException {

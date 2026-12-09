@@ -18,6 +18,8 @@ export type UnclearReason = 'too_short' | 'too_few_words' | 'low_confidence' | '
 export interface Fluency { wordsPerMinute: number; longPauses: number; pausesPerMinute: number; speechRatio: number; band: number }
 export interface WrongWord { word: string; score: number; issues: string[]; expectedIpa?: string | null; heardIpa?: string | null }
 export interface Suggestion { original: string; improved: string; reason: string }
+// D-183: kết quả phản xạ của một câu trong bộ; meaning/meaningNote có sau khi chấm cả bộ.
+export interface ReflexResult { ms: number | null; speed: 'FAST' | 'NORMAL' | 'SLOW' | null; meaning?: 'RIGHT' | 'PARTIAL' | 'WRONG' | null; meaningNote?: string | null }
 export interface SpeakingResult {
   status: 'GRADED' | 'UNCLEAR'
   reason?: UnclearReason
@@ -29,6 +31,7 @@ export interface SpeakingResult {
   mispronounced?: WrongWord[]
   feedback?: string
   suggestions?: Suggestion[]
+  reflex?: ReflexResult | null
 }
 
 export interface SubmissionView {

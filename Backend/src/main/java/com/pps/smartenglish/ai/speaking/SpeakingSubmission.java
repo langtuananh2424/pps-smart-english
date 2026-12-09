@@ -77,6 +77,10 @@ public class SpeakingSubmission extends Auditable {
     @Column(name = "attempt_id", updatable = false)
     private Long attemptId;
 
+    /** D-198: thời gian phản xạ (ms) do trình duyệt đo, đã kiểm khoảng hợp lệ; null = không có hoặc ngoài khoảng. Chỉ ghi qua claimUpload. */
+    @Column(name = "reflex_ms")
+    private Integer reflexMs;
+
     /** Lúc xác nhận nộp chấm; chỉ ghi qua claimUpload. */
     @Column(name = "submitted_at")
     private Instant submittedAt;
@@ -111,6 +115,7 @@ public class SpeakingSubmission extends Auditable {
 
     public Long getId() { return id; }
     public Long getAttemptId() { return attemptId; }
+    public Integer getReflexMs() { return reflexMs; }
     public Long getAssignmentId() { return assignmentId; }
     public Instant getSubmittedAt() { return submittedAt; }
     public Long getUserId() { return userId; }

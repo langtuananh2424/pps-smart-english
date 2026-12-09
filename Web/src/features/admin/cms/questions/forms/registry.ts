@@ -10,6 +10,7 @@ import type { EditorProps } from './props'
 import { RewriteEditor, SpeakingEditor, WritingEditor } from './textForms'
 import { BuildEditor, IdentifyEditor, SpotFixEditor } from './tokenForms'
 import { TypedTextEditor } from './typedForms'
+import { SpeakingReflexEditor } from './speakingReflexForm'
 import { VideoConnectiveEditor } from './videoConnectiveForm'
 import { VideoReflexEditor } from './videoReflexForm'
 
@@ -61,6 +62,7 @@ export const REGISTRY: Record<QuestionType, Entry> = {
   WRITING: { Editor: WritingEditor, empty: plain({ task: '', requiredWords: 150, ieltsTask: 'TASK2' }) },
   SPEAKING: { Editor: SpeakingEditor, empty: plain({ part: 1, prompt: '' }) },
   VIDEO_CONNECTIVE: { Editor: VideoConnectiveEditor, empty: () => ({ payload: {}, answerKey: {}, choices: two() }) },
+  SPEAKING_REFLEX: { Editor: SpeakingReflexEditor, empty: plain({ prompt: '' }) },
   LISTEN_RECORD: { Editor: ListenRecordEditor, empty: plain({ prompt: '' }) },
   VIDEO_SHORT: { Editor: VideoReflexEditor, empty: plain({ prompt: '' }) },
   VIDEO_CUE: { Editor: VideoReflexEditor, empty: plain({ prompt: '', cue: '' }) },

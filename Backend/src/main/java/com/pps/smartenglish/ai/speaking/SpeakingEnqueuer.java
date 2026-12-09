@@ -43,7 +43,7 @@ class SpeakingEnqueuer {
 
     /** Hết lượt thì 402 và không để lại gì; hai request xác nhận đồng thời thì bên thua rollback cả lượt đã trừ. */
     @Transactional
-    public long enqueue(SpeakingSubmission s, SpeakingQuestion q, long sizeBytes, double durationSec) {
+    public long enqueue(SpeakingSubmission s, SpeakingQuestion q, long sizeBytes, double durationSec, Integer reflexMs) {
         attemptLinks.requireOpenLocked(s.getAttemptId()); // D-147: trước khi trừ lượt, cùng transaction
         if (s.getAttemptId() != null) {
             reflex.requireRecordingSlot(s.getAttemptId(), q); // D-158: kiểm sau khi khóa lượt nên hai lần ghi đồng thời không cùng vượt giới hạn
@@ -60,17 +60,21 @@ class SpeakingEnqueuer {
         if (q.reflexType() != null) {
             in.put("reflexType", q.reflexType()); // D-177: chọn nhánh chấm GV, DM, P
         }
+        if (reflexMs != null) {
+            in.put("reflexMs", reflexMs);
+        }
         var cue = in.putArray("cueCard");
         q.cueCard().forEach(cue::add);
         // D-130: bài giáo viên giao không trừ lượt, vẫn qua giới hạn tần suất và hàng đợi
-        long jobId = s.getAssignmentId() != null || attemptLinks.isAssigned(s.getAttemptId())
+        // D-198: từng câu của bộ phản xạ chỉ chấm bằng engine, lượt trừ một lần ở job chấm bộ khi nộp lượt
+        long jobId = q.isReflexSet() || s.getAssignmentId() != null || attemptLinks.isAssigned(s.getAttemptId())
                 ? aiJobs.enqueueUncharged(s.getUserId(), AiJobKind.SPEAKING_GRADE, in, null, s.getAttemptId())
                 : aiJobs.enqueueCharged(s.getUserId(), AiJobKind.SPEAKING_GRADE, in, null, s.getAttemptId(), AiTask.SPEAKING_PART, q.courseId())
                         .orElseThrow(quota::exhausted);
         BigDecimal duration = BigDecimal.valueOf(durationSec).setScale(2, RoundingMode.HALF_UP);
         int claimed;
         try {
-            claimed = submissions.claimUpload(s.getId(), jobId, sizeBytes, duration, Instant.now(clock));
+            claimed = submissions.claimUpload(s.getId(), jobId, sizeBytes, duration, reflexMs, Instant.now(clock));
         } catch (DataIntegrityViolationException e) { // uq_speaking_assignment_submitted (PostgreSQL): hai lượt cùng nộp một bài giao
             throw new ApiException(HttpStatus.CONFLICT, "assignment_submitted", "Bạn đã nộp bài được giao này");
         }

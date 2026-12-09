@@ -13,9 +13,9 @@ enum ExtraKind {
         return t == QuestionType.WRITING ? WRITING : t == QuestionType.SPEAKING ? SPEAKING : AUTO;
     }
 
-    /** Dạng câu được dùng: loại câu viết lại. */
+    /** Dạng câu được dùng: loại câu viết lại và câu phản xạ nói (D-183: chỉ làm trong lượt của cả bộ, không trừ lượt từng câu). */
     static boolean usable(QuestionType t) {
-        return !ResultAssembler.REWRITE_TYPES.contains(t) && !t.groupBound();
+        return !ResultAssembler.REWRITE_TYPES.contains(t) && !t.groupBound() && t != QuestionType.SPEAKING_REFLEX;
     }
 
     List<String> types() {

@@ -50,7 +50,9 @@ public enum QuestionType {
     VIDEO_DISCUSS("Video phản xạ · Thảo luận", null, QuestionFamily.SPEAKING),
     VIDEO_PICTURE("Video phản xạ · Tả tranh", null, QuestionFamily.SPEAKING),
     // D-192: trắc nghiệm thường (câu nghe, đọc hiểu...); CONNECTIVE_MCQ chỉ cho trắc nghiệm từ nối. Cuối enum để thứ tự template cũ giữ nguyên.
-    MCQ("Trắc nghiệm một đáp án", null, QuestionFamily.CHOICE_FILL);
+    MCQ("Trắc nghiệm một đáp án", null, QuestionFamily.CHOICE_FILL),
+    // D-183, D-197 (FR-AI-03, #28): câu của bộ luyện phản xạ nói; máy phát câu hỏi, học viên trả lời ngay, engine chấm nền.
+    SPEAKING_REFLEX("Phản xạ nói", null, QuestionFamily.SPEAKING);
 
     private final String label;
     private final String ieltsName;
@@ -76,9 +78,9 @@ public enum QuestionType {
         return family;
     }
 
-    /** Chấm lại bài cũ chỉ cho dạng có đáp án: WRITING chấm theo phiên riêng, SPEAKING, LISTEN_RECORD và Video phản xạ chưa có. */
+    /** Chấm lại bài cũ chỉ cho dạng có đáp án: WRITING chấm theo phiên riêng, các dạng nói chưa có. */
     public boolean regradable() {
-        return this != WRITING && this != SPEAKING && this != LISTEN_RECORD && !isVideoReflex();
+        return this != WRITING && !isSpeakingLike();
     }
 
     /** Video phản xạ: câu nói theo mốc video của nhóm (VIDEO_SHORT có thêm bước Viết trước). */
@@ -86,9 +88,9 @@ public enum QuestionType {
         return this == VIDEO_SHORT || this == VIDEO_CUE || this == VIDEO_DISCUSS || this == VIDEO_PICTURE;
     }
 
-    /** Câu chấm bằng bản ghi Nói gắn lượt (D-145): Nói, nghe rồi nộp bản ghi, Video phản xạ. */
+    /** Câu chấm bằng bản ghi Nói gắn lượt (D-145): Nói, nghe rồi nộp bản ghi, Video phản xạ, phản xạ nói. */
     public boolean isSpeakingLike() {
-        return this == SPEAKING || this == LISTEN_RECORD || isVideoReflex();
+        return this == SPEAKING || this == LISTEN_RECORD || this == SPEAKING_REFLEX || isVideoReflex();
     }
 
     /** Bố cục nhóm mà dạng này cần; null = không cần layout. */

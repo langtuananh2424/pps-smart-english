@@ -23,7 +23,14 @@ public class AttemptAiSessions {
     public enum State { NOT_SUBMITTED, GRADING, GRADED, FAILED }
 
     /** kind: WRITING | SPEAKING. id: sessionId (Viết) hoặc submissionId (Nói) của phiên mới nhất của câu. */
-    public record Item(long questionId, String kind, long id, State status) {}
+    public record Item(long questionId, String kind, long id, State status, String reason) {
+        Item(long questionId, String kind, long id, State status) {
+            this(questionId, kind, id, status, null);
+        }
+    }
+
+    /** Bản ghi Nói không rõ/im lặng: vẫn status FAILED (chưa có điểm) nhưng kèm reason để web nói "Không chấm" thay vì "Chưa chấm được". */
+    public static final String REASON_UNCLEAR = "UNCLEAR";
 
     private final AttemptLinks attempts;
     private final WritingSessionRepository writing;
@@ -51,7 +58,8 @@ public class AttemptAiSessions {
             latest.put(s.getQuestionId(), new Item(s.getQuestionId(), "WRITING", s.getId(), writingState(s)));
         }
         for (var s : speaking.findByAttemptIdOrderByIdAsc(attemptId)) {
-            latest.put(s.getQuestionId(), new Item(s.getQuestionId(), "SPEAKING", s.getId(), speakingState(s.getStatus())));
+            latest.put(s.getQuestionId(), new Item(s.getQuestionId(), "SPEAKING", s.getId(), speakingState(s.getStatus()),
+                    SpeakingSubmission.UNCLEAR.equals(s.getStatus()) ? REASON_UNCLEAR : null));
         }
         return new ArrayList<>(latest.values());
     }
