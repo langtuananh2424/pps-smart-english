@@ -11,9 +11,10 @@ import { useGrammarElements } from './elements'
 import { describeAnswer } from './describe'
 import { BuildDetail, IdentifyDetail } from './ResultDetails'
 import { isAnswerable } from './questions/registry'
-import { isAiType, isReflexType } from '../exercises/format'
+import { isAiType, isReflexSet, isReflexType } from '../exercises/format'
 import { ChoiceNotes } from './ChoiceNotes'
 import { AiReview } from './AiReview'
+import { ReflexSetResult } from './speakingReflex/ReflexSetResult'
 import { PendingCard } from './PendingCard'
 import { VideoResult } from './video/VideoResult'
 import { QuestionStem } from './QuestionStem'
@@ -162,7 +163,9 @@ export function ResultView({ bank, initial, answers, onRetry, onExit, embedded =
         {split ? (
           <div className="grid items-start gap-[18px] md:grid-cols-[344px_minmax(0,1fr)] md:gap-5">
             {summary}
-            <ResultList bank={bank} results={r.results ?? []} outcomes={ai.outcomes} ready={ai.ready} onReview={setReview} />
+            {bank.questions.some((x) => isReflexSet(x.type))
+              ? <ReflexSetResult bank={bank} outcomes={ai.outcomes} ready={ai.ready} />
+              : <ResultList bank={bank} results={r.results ?? []} outcomes={ai.outcomes} ready={ai.ready} onReview={setReview} />}
           </div>
         ) : summary}
 

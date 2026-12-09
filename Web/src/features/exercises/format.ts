@@ -9,7 +9,9 @@ export { labelOf, familyOf, familyLabel, type Family } from './questionTypes'
 // Viết/Nói do AI chấm: không có độ chính xác đúng/sai.
 // Video phản xạ (D-158): câu nói theo mốc video của nhóm, chấm như Nói gắn lượt.
 export const isReflexType = (type: string) => type === 'VIDEO_SHORT' || type === 'VIDEO_CUE' || type === 'VIDEO_DISCUSS' || type === 'VIDEO_PICTURE'
-export const isAiType = (type: string) => type === 'WRITING' || type === 'SPEAKING' || type === 'LISTEN_RECORD' || isReflexType(type)
+// D-183: bộ Luyện phản xạ nói, cả bộ là một màn riêng, chấm khi nộp bài.
+export const isReflexSet = (type: string) => type === 'SPEAKING_REFLEX'
+export const isAiType = (type: string) => type === 'WRITING' || type === 'SPEAKING' || type === 'LISTEN_RECORD' || isReflexType(type) || isReflexSet(type)
 
 export const percent = (n: number | null | undefined) => (n == null ? '—' : `${Math.round(n)}%`)
 

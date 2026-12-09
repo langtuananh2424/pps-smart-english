@@ -65,7 +65,7 @@ function Runner({ bank, reloadBank, openAttemptId, courseId, embedded, onExit }:
 
   // Khóa/hết lượt thi là lỗi chặn; lỗi khác (mạng, 429) chỉ báo ngay trên nút Bắt đầu.
   if (startError instanceof ApiError && startError.status === 403) return <ErrorCard error={startError} />
-  if (startError instanceof ApiError && (startError.code === 'exam_attempts_exhausted' || startError.code === 'bank_assigned_as_exam' || startError.code === 'practice_set_course_required')) return <ErrorCard error={startError} />
+  if (startError instanceof ApiError && (startError.code === 'exam_attempts_exhausted' || startError.code === 'bank_assigned_as_exam' || startError.code === 'practice_set_course_required' || startError.status === 402)) return <ErrorCard error={startError} />
   if (done) return <ResultView bank={bank} initial={done.result} answers={done.answers} embedded={embedded} onExit={onExit} onRetry={() => { setDone(null); setAttemptId(null) }} />
   if (attemptId != null) return <Player key={attemptId} bank={bank} attemptId={attemptId} embedded={embedded} back={onExit ? { to: '#', label: 'Quay lại bài giảng', onClick: onExit } : undefined} onDone={(result, answers) =>
     // Nghe ép có kết quả riêng (D-142): không chuyển sang màn kiểm tra khóa.

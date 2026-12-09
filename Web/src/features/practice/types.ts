@@ -56,7 +56,7 @@ export type Answers = Record<number, Answer | undefined>
 export interface AnswerItem { questionId: number; answer: Answer }
 
 // D-145: phiên Viết/Nói mới nhất của một câu trong lượt; id là sessionId (Viết) hoặc submissionId (Nói). Không có điểm.
-export interface AiSession { questionId: number; kind: 'WRITING' | 'SPEAKING'; id: number; status: 'NOT_SUBMITTED' | 'GRADING' | 'GRADED' | 'FAILED' }
+export interface AiSession { questionId: number; kind: 'WRITING' | 'SPEAKING'; id: number; status: 'NOT_SUBMITTED' | 'GRADING' | 'GRADED' | 'FAILED'; reason?: 'UNCLEAR' | null }
 // D-158: khớp ReflexProgress.View của backend. Không có điểm hay bản sửa (D-147), chỉ cờ đạt và số lần.
 export interface ReflexProgress {
   writingFirst: boolean

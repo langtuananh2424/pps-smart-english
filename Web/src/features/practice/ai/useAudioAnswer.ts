@@ -9,7 +9,7 @@ import { toWav16k } from '../../speaking/wav'
 export interface PickedAudio { wav: Blob; url: string; seconds: number; name?: string }
 
 // Bản ghi của câu Nói: ghi micro hoặc chọn tệp → WAV 16 kHz → gửi (xin quyền tải → tải lên có tiến độ → xác nhận).
-export function useAudioAnswer(p: { questionId: number; attemptId: number; maxSeconds: number; onQuota: (e: ApiError) => void; onSent: (submissionId: number) => void; track?: (ctl: AbortController) => () => void }) {
+export function useAudioAnswer(p: { questionId: number; attemptId: number; maxSeconds: number; onQuota: (e: ApiError) => void; onSent: (submissionId: number) => void; reflexMs?: () => number | null; onSilent?: () => void; track?: (ctl: AbortController) => () => void }) {
   const [audio, setAudio] = useState<PickedAudio | null>(null)
   const [converting, setConverting] = useState(false)
   const [progress, setProgress] = useState<number | null>(null) // null: không tải lên
@@ -44,11 +44,12 @@ export function useAudioAnswer(p: { questionId: number; attemptId: number; maxSe
     try {
       const pm = (permit.current ??= await createSubmission(p.questionId, p.attemptId))
       await uploadAudioWithProgress(pm, audio.wav, setProgress, ctl.signal)
-      const r = await completeSubmission(pm.submissionId)
+      const r = await completeSubmission(pm.submissionId, p.reflexMs?.())
       permit.current = null
       p.onSent(r.submissionId)
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') return // người dùng hủy: giữ bản ghi, không báo lỗi
+      if (p.onSilent && e instanceof ApiError && e.code === 'audio_too_short') { permit.current = null; return p.onSilent() } // câu phản xạ: không nghe thấy gì thì coi như bỏ qua
       // Hết hạn hoặc bản ghi bị từ chối: lần sau phải xin quyền tải mới.
       if (e instanceof ApiError && (e.status === 410 || e.code.startsWith('audio_'))) permit.current = null
       if (e instanceof ApiError && e.status === 402) p.onQuota(e)

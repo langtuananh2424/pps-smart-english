@@ -2,8 +2,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ApiError } from '../../lib/api'
 import { pillPrimary } from './questions/ui'
-import { isAiType, isReflexType, labelOf } from '../exercises/format'
+import { isAiType, isReflexSet, isReflexType, labelOf } from '../exercises/format'
 import { ReflexSession } from './reflex/ReflexSession'
+import { ReflexSetSession } from './speakingReflex/ReflexSetSession'
 import { AiAnswer } from './ai/AiAnswer'
 import { isSent, writingKey, type SendAction } from './ai/answer'
 import { useAiRefs } from './ai/useAiRefs'
@@ -72,6 +73,8 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
   const [busy, setBusy] = useState(false)
   const [send, setSend] = useState<SendAction | null>(null) // "Gửi chấm" của câu Viết/Nói đang mở
   const [error, setError] = useState<string | null>(null)
+  const [autoSubmitted, setAutoSubmitted] = useState(false) // bộ phản xạ tự nộp: session đã hiện lỗi nộp nên bỏ banner trùng
+  const [submitError, setSubmitError] = useState<string | null>(null) // riêng lần nộp: bộ phản xạ tự hiện lỗi này, lỗi tạm dừng/kiểm tra không lẫn vào
   const [camError, setCamError] = useState<{ questionId: number; text: string; n: number } | null>(null)
   const [camSlot, setCamSlot] = useState<HTMLDivElement | null>(null)
   const [camCloseKey, setCamCloseKey] = useState(0)
@@ -114,6 +117,7 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
     submitting.current = true
     setBusy(true)
     setError(null)
+    setSubmitError(null)
     try {
       draft.discard()
       const result = await submitOrFetch(attemptId, answersRef.current)
@@ -123,7 +127,9 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
       submitting.current = false
       setBusy(false)
       // 429/503: lượt vẫn mở, cho nộp lại.
-      setError(e instanceof ApiError && (e.status === 429 || e.status === 503) ? 'Hệ thống đang bận, vui lòng nộp lại sau ít giây.' : e instanceof ApiError ? e.message : 'Không nộp được, kiểm tra kết nối rồi nộp lại.')
+      const msg = e instanceof ApiError && (e.status === 429 || e.status === 503) ? 'Hệ thống đang bận, vui lòng nộp lại sau ít giây.' : e instanceof ApiError ? e.message : 'Không nộp được, kiểm tra kết nối rồi nộp lại.'
+      setError(msg)
+      setSubmitError(msg)
     }
   }, [attemptId, bank.questions, onDone])
   const answersRef = useRef(answers)
@@ -164,15 +170,16 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
   const zeroAi = pending.filter((i) => isAiType(bank.questions[i].type)).length
   const grading = Object.values(ai.refs).filter((s) => s.status === 'GRADING').length
   const isReflex = isReflexType(question.type) // D-158: cả nhóm Video phản xạ là một màn toàn màn hình
-  const aiQ = isAiType(question.type) && !isReflex
+  const isSet = isReflexSet(question.type) // D-183: cả bộ phản xạ nói là một màn
+  const aiQ = isAiType(question.type) && !isReflex && !isSet
   const isVideoQuiz = question.type === 'VIDEO_CONNECTIVE' // D-159: cả nhóm video là một màn, câu hỏi nằm trong màn đó
   const last = index === bank.questions.length - 1
   const { Component } = rendererOf(question.type)
   const group = question.groupId != null ? bank.groups?.find((g) => g.id === question.groupId) : undefined
-  const centerCard = checkable && !group && !question.media?.length && !aiQ && !isReflex && !isVideoQuiz
+  const centerCard = checkable && !group && !question.media?.length && !aiQ && !isReflex && !isSet && !isVideoQuiz
   const twoCol = !!group?.passageHtml // Figma 10.15: bài đọc bên trái, thẻ câu bên phải từ md
   const { soundEnabled } = useUiSettings()
-  const allowSfx = soundEnabled && bank.mode === 'PRACTICE' && !group?.hasAudio && !isReflex && !isVideoQuiz && question.type !== 'SPEAKING'
+  const allowSfx = soundEnabled && bank.mode === 'PRACTICE' && !group?.hasAudio && !isReflex && !isSet && !isVideoQuiz && question.type !== 'SPEAKING'
   useEffect(() => {
     setSfxAvailable(allowSfx) // công tắc âm thanh nằm ở Cài đặt nhanh của AppShell
     return () => setSfxAvailable(false)
@@ -239,7 +246,7 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
       {!embedded && <LeaveGuard active={() => !submitting.current} clock={secondsLeft != null && !paused} />}
       {!embedded && <PlayHeader title={bank.title} secondsLeft={secondsLeft} draft={draft.status} canPause={canPause} paused={paused} onPause={() => toggle(pauseAttempt)} back={back} camSlot={setCamSlot} />}
       <main className={embedded ? 'relative mx-auto flex w-full flex-1 flex-col' : `relative mx-auto w-full px-4 py-3 ${twoCol ? 'max-w-[1200px]' : 'max-w-[900px]'} ${centerCard ? 'flex w-full flex-1 flex-col' : ''}`}>
-        {error && !confirm && <p role="alert" className="mb-3 rounded-md bg-danger-bg px-4 py-2 text-sm font-bold text-danger">{error}</p>}
+        {error && !confirm && !(isSet && autoSubmitted && submitError) &&<p role="alert" className="mb-3 rounded-md bg-danger-bg px-4 py-2 text-sm font-bold text-danger">{error}</p>}
         <div className={twoCol || aiQ ? 'grid items-start gap-3 md:grid-cols-2' : `flex flex-col gap-3 ${centerCard ? 'md:my-auto' : ''}`}>
           {group && twoCol && (
             <div className="md:sticky md:top-[88px] md:max-h-[calc(100dvh-180px)] md:overflow-y-auto">
@@ -251,7 +258,13 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
             {group && !isVideoQuiz && !isReflex && <GroupVideo group={group} />}
             {isHeadLayout(layout) && <LayoutHead layout={layout} />}
             {group?.hasAudio && <GroupAudio key={group.id} attemptId={attemptId} group={group} mode={bank.playbackMode ?? 'FREE'} defaultLimit={bank.playLimit} disabled={paused || busy} sticky={!embedded} />}
-        {isReflex && group ? (
+        {isSet ? (
+          <ReflexSetSession
+            key="reflex-set" attemptId={attemptId} questions={bank.questions.filter((x) => isReflexSet(x.type))}
+            refs={ai.refs} onSpoken={(id, sub) => ai.set(id, sub, 'SPEAKING', 'GRADING')} track={track}
+            onFinished={() => { setAutoSubmitted(true); void submit() }} submitError={submitError} //câu cuối xong thì tự nộp; submit chặn nộp hai lần
+          />
+        ) : isReflex && group ? (
           <ReflexSession
             key={group.id} attemptId={attemptId} group={group} questions={bank.questions.filter((x) => x.groupId === group.id && isReflexType(x.type)).sort((a, b) => (a.payload?.at ?? 0) - (b.payload?.at ?? 0))}
             refs={ai.refs} disabled={paused || busy} onSpoken={(id, sub) => ai.set(id, sub, 'SPEAKING', 'GRADING')} track={track}
@@ -328,7 +341,7 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
         closeKey={camCloseKey}
         mood={camMood}
         praise={paused ? null : praise}
-        showMascot={bank.mode === 'PRACTICE' && !isReflex && !isVideoQuiz}
+        showMascot={bank.mode === 'PRACTICE' && !isReflex && !isSet && !isVideoQuiz}
         embedded={embedded}
       />
       <BottomBar embedded={embedded} count={bank.questions.length} index={index} answered={answered} checked={checked} onGo={go} onSubmit={openConfirm} disabled={paused || busy} submitDisabled={uploading} send={aiQ ? send : null}

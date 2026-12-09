@@ -51,6 +51,7 @@
     {"code":"VIDEO_CUE","label":"Video phản xạ · Cue card","ieltsName":null,"family":"SPEAKING","autoGraded":false,"importTemplate":false,"paste":false},
     {"code":"VIDEO_DISCUSS","label":"Video phản xạ · Thảo luận","ieltsName":null,"family":"SPEAKING","autoGraded":false,"importTemplate":false,"paste":false},
     {"code":"VIDEO_PICTURE","label":"Video phản xạ · Tả tranh","ieltsName":null,"family":"SPEAKING","autoGraded":false,"importTemplate":false,"paste":false},
-    {"code":"MCQ","label":"Trắc nghiệm một đáp án","ieltsName":null,"family":"CHOICE_FILL","autoGraded":true,"importTemplate":true,"paste":true}
+    {"code":"MCQ","label":"Trắc nghiệm một đáp án","ieltsName":null,"family":"CHOICE_FILL","autoGraded":true,"importTemplate":true,"paste":true},
+    {"code":"SPEAKING_REFLEX","label":"Phản xạ nói","ieltsName":null,"family":"SPEAKING","autoGraded":false,"importTemplate":false,"paste":false}
   ]
 }

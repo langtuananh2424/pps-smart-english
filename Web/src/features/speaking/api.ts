@@ -14,7 +14,8 @@ export const latestSubmission = async (questionId: number, assignmentId?: number
 export const fetchSubmission = (id: number) => api<SubmissionView>(`/speaking/submissions/${id}`)
 export const createSubmission = (questionId: number, attemptId?: number, assignmentId?: number) =>
   postJson<UploadPermit>('/speaking/submissions', { questionId, attemptId, assignmentId })
-export const completeSubmission = (id: number) => postJson<Completed>(`/speaking/submissions/${id}/complete`, {})
+// reflexMs (D-183): thời gian từ lúc bắt đầu ghi đến lúc bắt đầu nói; chỉ gửi cho câu phản xạ.
+export const completeSubmission = (id: number, reflexMs?: number | null) => postJson<Completed>(`/speaking/submissions/${id}/complete`, reflexMs == null ? {} : { reflexMs })
 
 // Lỗi tải lên MinIO: status 0 là lỗi mạng hoặc CORS (trình duyệt không cho biết nguyên nhân).
 export class UploadError extends Error {
