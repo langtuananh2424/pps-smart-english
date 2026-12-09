@@ -45,6 +45,7 @@ class PlacementTest extends ApiTestBase {
     private static final String PASSWORD = "Password123!";
     private static final String CMS = "/api/admin/cms";
     private static final String PL = "/api/placement/attempts";
+    private static final String PREVIEW = "/api/placement/preview";
 
     @Autowired MutableClock clock;
     @Autowired PlacementTimeoutJob timeoutJob;
@@ -250,6 +251,41 @@ class PlacementTest extends ApiTestBase {
     }
 
     // ---- luồng khách ----
+
+    @Test
+    void previewReturnsOnlyActiveExamMetadataWithoutCreatingAnAttempt() throws Exception {
+        long bank = publishedBank();
+        jdbc.update("update questions set archived_at = current_timestamp where bank_id = ? and skill = 'GRAMMAR'", bank);
+        call(MockMvcRequestBuilders.post(CMS + "/placement/banks"), admin, Map.of("title", "Đề nháp", "timeLimitSec", 2400))
+                .andExpect(status().isCreated());
+        long attemptsBefore = count("select count(*) from placement_attempts");
+
+        var expected = json.readTree("""
+                {"questionCount":3,"timeLimitSec":1800,"questionsBySkill":{"LISTENING":2,"READING":1}}
+                """);
+        var guest = body(mvc.perform(get(PREVIEW).header("X-Real-IP", newIp())).andExpect(status().isOk()));
+        var student = register(newEmail(), PASSWORD);
+        var signedIn = body(send(get(PREVIEW), student.accessToken()).andExpect(status().isOk()));
+        assertEquals(expected, guest);
+        assertEquals(expected, signedIn);
+        assertEquals(attemptsBefore, count("select count(*) from placement_attempts"));
+
+        startAsGuest(newIp()).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.timeLimitSec").value(1800))
+                .andExpect(jsonPath("$.questions.length()").value(3));
+    }
+
+    @Test
+    void guestPreviewRateLimitDoesNotConsumeStartQuota() throws Exception {
+        publishedBank();
+        String ip = newIp();
+        for (int i = 0; i < 60; i++) {
+            mvc.perform(get(PREVIEW).header("X-Real-IP", ip)).andExpect(status().isOk());
+        }
+        mvc.perform(get(PREVIEW).header("X-Real-IP", ip)).andExpect(status().isTooManyRequests());
+        mvc.perform(get(PREVIEW).header("X-Real-IP", newIp())).andExpect(status().isOk());
+        startAsGuest(ip).andExpect(status().isCreated());
+    }
 
     /** D-134/D-135: phản hồi bắt đầu bài mang promptHtml (đã làm sạch) và ảnh của câu. */
     @Test
@@ -465,10 +501,51 @@ class PlacementTest extends ApiTestBase {
         startAsGuest(newIp()).andExpect(status().isCreated());
     }
 
+    /** #55: đề nháp mới hơn (có câu) không lộ qua xem trước; phản hồi không chứa nội dung câu, đáp án, tiêu đề. */
+    @Test
+    void previewIgnoresNewerDraftBankAndLeaksNoContent() throws Exception {
+        publishedBank();
+        long draft = body(call(MockMvcRequestBuilders.post(CMS + "/placement/banks"), admin,
+                Map.of("title", "Đề nháp bí mật", "timeLimitSec", 600)).andExpect(status().isCreated())).get("id").asLong();
+        for (int i = 0; i < 5; i++) {
+            call(MockMvcRequestBuilders.post(CMS + "/banks/" + draft + "/questions"), admin, mcq("READING")).andExpect(status().isCreated());
+        }
+
+        mvc.perform(get(PREVIEW).header("X-Real-IP", newIp())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.questionCount").value(4))
+                .andExpect(jsonPath("$.timeLimitSec").value(1800))
+                .andExpect(content().string(not(containsString("BÍ MẬT"))))
+                .andExpect(content().string(not(containsString("Đề "))))
+                .andExpect(content().string(not(containsString("bankId"))));
+    }
+
+    /** #55: học viên đăng nhập không bị giới hạn IP của khách khi xem trước. */
+    @Test
+    void signedInPreviewIsNotLimitedByGuestIpQuota() throws Exception {
+        publishedBank();
+        var student = register(newEmail(), PASSWORD);
+        String ip = newIp();
+        for (int i = 0; i < 61; i++) {
+            send(get(PREVIEW).header("X-Real-IP", ip), student.accessToken()).andExpect(status().isOk());
+        }
+    }
+
+    /** #55 (a): câu cũ không có kỹ năng (dữ liệu trước ràng buộc CMS) không được làm xem trước 500. */
+    @Test
+    void previewSurvivesQuestionWithoutSkill() throws Exception {
+        long bank = publishedBank();
+        jdbc.update("update questions set skill = null where id = (select min(id) from questions where bank_id = ?)", bank);
+
+        mvc.perform(get(PREVIEW).header("X-Real-IP", newIp())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.questionCount").value(4));
+    }
+
     @Test
     void noActiveBankMeansNotFound() throws Exception {
         jdbc.update("update question_banks set status = 'DRAFT' where purpose = 'PLACEMENT'");
         startAsGuest(newIp()).andExpect(status().isNotFound()).andExpect(jsonPath("$.error.code").value("placement_unavailable"));
+        mvc.perform(get(PREVIEW).header("X-Real-IP", newIp())).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error.code").value("placement_unavailable"));
     }
 
     // ---- dải band của khóa (FR-GOAL-03) ----
