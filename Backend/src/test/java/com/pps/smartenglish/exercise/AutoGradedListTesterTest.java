@@ -17,7 +17,7 @@ class AutoGradedListTesterTest extends ApiTestBase {
 
     // Bản sao của NOT_AUTO_GRADED phía Web; đổi một bên thì đổi cả hai.
     private static final Set<String> WEB_NOT_AUTO = Set.of("WRITING", "SPEAKING", "CONNECTIVE_REWRITE", "GRAMMAR_REWRITE", "LISTEN_RECORD",
-            "VIDEO_SHORT", "VIDEO_CUE", "VIDEO_DISCUSS", "VIDEO_PICTURE");
+            "VIDEO_SHORT", "VIDEO_CUE", "VIDEO_DISCUSS", "VIDEO_PICTURE", "SPEAKING_REFLEX");
 
     @Autowired private GraderRegistry graders;
 
