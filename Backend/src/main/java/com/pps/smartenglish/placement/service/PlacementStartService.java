@@ -5,12 +5,15 @@ import com.pps.smartenglish.exercise.content.RichText;
 import com.pps.smartenglish.exercise.domain.QuestionBank;
 import com.pps.smartenglish.exercise.domain.QuestionChoice;
 import com.pps.smartenglish.exercise.dto.BankResponse.QuestionView;
+import com.pps.smartenglish.exercise.dto.QuestionSkillCount;
 import com.pps.smartenglish.exercise.repository.QuestionBankRepository;
+import com.pps.smartenglish.exercise.repository.QuestionRepository;
 import com.pps.smartenglish.exercise.service.BankService;
 import com.pps.smartenglish.exercise.service.QuestionLoader;
 import com.pps.smartenglish.exercise.service.QuestionMediaService;
 import com.pps.smartenglish.placement.domain.PlacementAttempt;
 import com.pps.smartenglish.placement.domain.PlacementConfig;
+import com.pps.smartenglish.placement.dto.PlacementDtos.Preview;
 import com.pps.smartenglish.placement.dto.PlacementDtos.QuestionOut;
 import com.pps.smartenglish.placement.dto.PlacementDtos.Started;
 import com.pps.smartenglish.placement.repository.PlacementAttemptRepository;
@@ -22,6 +25,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Value;
@@ -40,6 +44,7 @@ public class PlacementStartService {
 
     private final PlacementAttemptRepository attempts;
     private final QuestionBankRepository banks;
+    private final QuestionRepository questions;
     private final PlacementConfigRepository config;
     private final QuestionLoader loader;
     private final QuestionMediaService media;
@@ -48,14 +53,18 @@ public class PlacementStartService {
     private final RateLimiter limiter;
     private final Clock clock;
     private final int ipLimit;
+    private final int previewIpLimit;
     private final int globalLimit;
 
-    PlacementStartService(PlacementAttemptRepository attempts, QuestionBankRepository banks, PlacementConfigRepository config,
+    PlacementStartService(PlacementAttemptRepository attempts, QuestionBankRepository banks, QuestionRepository questions,
+                          PlacementConfigRepository config,
                           QuestionLoader loader, QuestionMediaService media, RichText rich, PlacementSubmitService submits, RateLimiter limiter, Clock clock,
                           @Value("${app.placement.guest-ip-limit:5}") int ipLimit,
+                          @Value("${app.placement.preview-ip-limit:60}") int previewIpLimit,
                           @Value("${app.placement.guest-global-limit:500}") int globalLimit) {
         this.attempts = attempts;
         this.banks = banks;
+        this.questions = questions;
         this.config = config;
         this.loader = loader;
         this.media = media;
@@ -64,14 +73,36 @@ public class PlacementStartService {
         this.limiter = limiter;
         this.clock = clock;
         this.ipLimit = ipLimit;
+        this.previewIpLimit = previewIpLimit;
         this.globalLimit = globalLimit;
+    }
+
+    private QuestionBank publishedBank() {
+        return banks.findFirstByPurposeAndStatusOrderByIdDesc(QuestionBank.PLACEMENT, QuestionBank.PUBLISHED)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "placement_unavailable",
+                        "Chưa có đề kiểm tra đầu vào"));
+    }
+
+    @Transactional(readOnly = true)
+    public Preview preview(Long userId, String ip) {
+        if (userId == null) {
+            limitGuestIp("placement:preview", ip, previewIpLimit);
+        }
+        QuestionBank bank = publishedBank();
+        return summarize(bank.getTimeLimitSec(), questions.countActiveBySkill(bank.getId()));
+    }
+
+    static Preview summarize(int timeLimitSec, List<QuestionSkillCount> counts) {
+        long total = counts.stream().mapToLong(QuestionSkillCount::count).sum();
+        var bySkill = counts.stream()
+                .filter(count -> count.skill() != null)
+                .collect(Collectors.toUnmodifiableMap(QuestionSkillCount::skill, QuestionSkillCount::count));
+        return new Preview(total, timeLimitSec, bySkill);
     }
 
     @Transactional
     public Started start(Long userId, String ip) {
-        QuestionBank bank = banks.findByPurposeAndStatusOrderByIdDesc(QuestionBank.PLACEMENT, QuestionBank.PUBLISHED).stream()
-                .findFirst().orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "placement_unavailable",
-                        "Chưa có đề kiểm tra đầu vào"));
+        QuestionBank bank = publishedBank();
         Instant now = Instant.now(clock);
         if (userId == null) {
             limitGuest(ip);
@@ -100,8 +131,13 @@ public class PlacementStartService {
 
     /** Hai cửa sổ cố định theo giờ: theo IP, rồi toàn hệ thống (chặn xoay IP làm đầy bảng lượt). */
     private void limitGuest(String ip) {
-        limiter.requireHit("placement:ip:" + ip, ipLimit, WINDOW, "placement:ip:" + ip);
+        limitGuestIp("placement", ip, ipLimit);
         limiter.requireHit("placement:global", globalLimit, WINDOW, "placement:global");
+    }
+
+    private void limitGuestIp(String scope, String ip, int limit) {
+        String key = scope + ":ip:" + ip;
+        limiter.requireHit(key, limit, WINDOW, key);
     }
 
     private Started view(PlacementAttempt a, QuestionBank bank, String guestToken, Instant now) {

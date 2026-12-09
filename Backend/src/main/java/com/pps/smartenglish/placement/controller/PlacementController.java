@@ -3,6 +3,7 @@ package com.pps.smartenglish.placement.controller;
 import com.pps.smartenglish.shared.security.LearnerApi;
 import com.pps.smartenglish.exercise.dto.SubmitRequest;
 import com.pps.smartenglish.placement.dto.PlacementDtos.MyPlacement;
+import com.pps.smartenglish.placement.dto.PlacementDtos.Preview;
 import com.pps.smartenglish.placement.dto.PlacementDtos.Progress;
 import com.pps.smartenglish.placement.dto.PlacementDtos.Recommendation;
 import com.pps.smartenglish.placement.dto.PlacementDtos.Result;
@@ -45,6 +46,11 @@ class PlacementController {
         this.start = start;
         this.submits = submits;
         this.results = results;
+    }
+
+    @GetMapping("/api/placement/preview")
+    Preview preview(Authentication auth, HttpServletRequest req) {
+        return start.preview(CurrentUser.idOrNull(auth), ClientIp.of(req));
     }
 
     @PostMapping("/api/placement/attempts")

@@ -1,6 +1,7 @@
 package com.pps.smartenglish.exercise.repository;
 
 import com.pps.smartenglish.exercise.domain.Question;
+import com.pps.smartenglish.exercise.dto.QuestionSkillCount;
 import jakarta.persistence.LockModeType;
 import java.util.Collection;
 import java.util.List;
@@ -40,6 +41,12 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
     /** Chỉ đếm câu còn hiệu lực (chưa lưu trữ). */
     @Query("select count(q) from Question q where q.bankId = :bankId and q.archivedAt is null")
     long countByBankId(@Param("bankId") Long bankId);
+
+    @Query("""
+            select new com.pps.smartenglish.exercise.dto.QuestionSkillCount(q.skill, count(q))
+            from Question q where q.bankId = :bankId and q.archivedAt is null group by q.skill
+            """)
+    List<QuestionSkillCount> countActiveBySkill(@Param("bankId") Long bankId);
 
     /** Số câu còn hiệu lực của một dạng trong bộ (luật bộ phản xạ nói, D-183). */
     @Query("select count(q) from Question q where q.bankId = :bankId and q.type = :type and q.archivedAt is null")
