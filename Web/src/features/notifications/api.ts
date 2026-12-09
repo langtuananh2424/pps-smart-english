@@ -44,3 +44,31 @@ function useReadMutation<V>(fn: (v: V) => Promise<unknown>) {
 
 export const useMarkRead = () => useReadMutation((id: number) => api(`/me/notifications/${id}/read`, { method: 'POST' }))
 export const useMarkAllRead = () => useReadMutation(() => api('/me/notifications/read-all', { method: 'POST' }))
+
+interface NotificationSetting {
+  group: 'REMINDERS' | 'GRADING' | 'CLASS' | 'SUPPORT'
+  label: string
+  enabled: boolean
+}
+
+const settingsPath = '/me/notification-settings'
+
+export function useNotificationSettings(userId: number | undefined) {
+  const qc = useQueryClient()
+  const queryKey = ['me', 'notification-settings', userId] as const
+  const settings = useQuery({
+    queryKey,
+    enabled: userId !== undefined,
+    queryFn: ({ signal }) => api<NotificationSetting[]>(settingsPath, { signal }),
+  })
+  const save = useMutation({
+    mutationKey: queryKey,
+    mutationFn: (setting: Pick<NotificationSetting, 'group' | 'enabled'>) =>
+      api<NotificationSetting[]>(settingsPath, { method: 'PUT', body: JSON.stringify(setting) }),
+    onSuccess: async (data) => {
+      await qc.cancelQueries({ queryKey })
+      qc.setQueryData<NotificationSetting[]>(queryKey, (previous) => previous ? data : undefined)
+    },
+  })
+  return { settings, save }
+}
