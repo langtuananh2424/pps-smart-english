@@ -1,5 +1,5 @@
 // Kiểu dữ liệu khớp JSON backend: thống kê bài tập (D-62, D-63) và bài thi khóa (FR-EXAM-02).
-import type { Answer } from '../practice/types'
+import type { Answer, AttemptBands } from '../practice/types'
 
 export type BandSource = 'EXAM' | 'PLACEMENT'
 
@@ -21,13 +21,7 @@ export interface ExerciseStats {
   band: { value: number; source: BandSource; at: string } | null
 }
 
-// Band quy đổi của lượt thi khóa; null khi đề chưa có bảng quy đổi.
-export interface ExamBands {
-  // D-167: percent theo từng kỹ năng; band null khi kỹ năng chưa có bảng quy đổi hoặc còn câu đang chấm
-  skills: Record<string, { correct: number; total: number; percent: number; band: number | null }>
-  overall: number | null
-  gradingPending: boolean
-}
+export type ExamBands = AttemptBands
 export interface LastResult {
   attemptId: number
   score?: number | null // vắng khi còn câu AI chấm dở (D-147)
@@ -43,6 +37,7 @@ export interface AttemptDetail {
   bankId: number
   score?: number
   maxScore?: number
+  bands?: ExamBands | null
   results?: { questionId: number; isCorrect: boolean | null; explanation?: string | null; correctAnswer?: Answer | null }[]
   breakdown?: { correct: number; wrong: number; ungraded: number; bySkill: Metric[] }
   forced?: { correctCount: number; totalCount: number }

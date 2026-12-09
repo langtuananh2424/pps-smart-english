@@ -104,9 +104,8 @@ export function CourseTestResult() {
   if (attempt.isError) return <BlockError onRetry={() => attempt.refetch()} />
   if (attempt.isPending) return <Skeleton className="h-60 w-full" />
   const a = attempt.data
-  // shortcut: band chỉ có ở lastResult (bài thi khóa /exam và kiểm tra chương /tests), nên chỉ hiện cho lượt gần nhất; nâng cấp: backend trả band trong GET /attempts/{id}.
   const last = [exam.data?.lastResult, ...(tests.data ?? []).map((t) => t.lastResult)].find((r) => r?.attemptId === attemptId)
-  const bands = last?.bands ?? null
+  const bands = a.score == null ? null : a.bands ?? last?.bands ?? null
   return (
     <div className="flex flex-col gap-4 lg:gap-6">
       <ExerciseHead

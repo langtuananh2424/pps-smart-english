@@ -118,6 +118,8 @@ export function ResultView({ bank, initial, answers, onRetry, onExit, embedded =
   if (review != null) return <AiReview bank={bank} questionId={review} outcomes={ai.outcomes} onGo={setReview} onBack={() => setReview(null)} />
   // Có câu Viết/Nói: hai cột theo Figma 608-17885 (tóm tắt trái, "Kết quả từng câu" phải); còn lại một cột giữa (Figma 294-38468).
   const split = hasAi && !hidden
+  const writingBand = r.bands?.skills.WRITING?.band
+  const overallBand = r.bands?.overall
   const summary = (
     <section aria-label="Điểm" className={split ? 'flex items-center gap-4 rounded-lg border-[1.5px] border-line bg-surface p-4 md:sticky md:top-4 md:flex-col md:p-6 md:text-center' : 'flex flex-col items-center gap-2.5 p-6 text-center'}>
       <img src={cam} alt="" width={120} height={120} className={split ? 'size-[76px] shrink-0 md:size-[135px]' : undefined} />
@@ -128,6 +130,12 @@ export function ResultView({ bank, initial, answers, onRetry, onExit, embedded =
             {r.score != null ? formatScore(shownScore ?? r.score) : '—'}
             <span className="text-2xl text-ink-muted">/{r.maxScore ?? '—'}</span>
           </p>
+        )}
+        {!hidden && writingBand != null && (
+          <div className="text-sm font-bold text-ink-secondary">
+            <p>Band Viết {writingBand.toFixed(1)}</p>
+            {overallBand != null && <p>Band tổng {overallBand.toFixed(1)}</p>}
+          </div>
         )}
         {!hidden && r.passed != null && (
           <p className={`text-lg font-black ${r.passed ? 'text-success-fg' : 'text-danger-fg'}`}>
