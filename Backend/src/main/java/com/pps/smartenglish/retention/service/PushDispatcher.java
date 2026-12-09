@@ -2,6 +2,7 @@ package com.pps.smartenglish.retention.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.pps.smartenglish.retention.config.RetentionProperties;
+import com.pps.smartenglish.retention.domain.NotificationGroup;
 import com.pps.smartenglish.retention.domain.PushSubscription;
 import com.pps.smartenglish.retention.push.PushSender;
 import com.pps.smartenglish.retention.repository.NotificationRepository;
@@ -11,12 +12,15 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 
 /**
@@ -47,22 +51,38 @@ public class PushDispatcher {
                 Thread.ofPlatform().name("push-", 0).daemon().factory(), new ThreadPoolExecutor.CallerRunsPolicy());
     }
 
-    /** payload là {title, body, url}. Future hoàn tất khi mọi lần gửi xong (production không cần chờ). */
-    public CompletableFuture<Void> dispatch(long userId, long notificationId, JsonNode payload, Duration ttl) {
-        List<PushSubscription> targets = subscriptions.findByUserIdOrderByIdAsc(userId);
-        if (targets.isEmpty()) {
-            return CompletableFuture.completedFuture(null);
+    void dispatch(NotificationGroup group, List<Delivery> deliveries, Duration ttl) {
+        if (deliveries.isEmpty()) {
+            return;
         }
-        String body = payload.toString();
+        var recipients = deliveries.stream().map(Delivery::userId).distinct().toList();
+        Map<Long, List<PushSubscription>> targets;
+        try {
+            targets = subscriptions.findEnabledWebPushTargets(recipients, group.name()).stream()
+                    .collect(Collectors.groupingBy(PushSubscription::getUserId));
+        } catch (DataAccessException e) {
+            log.warn("Đọc đầu nhận push lỗi: {}", e.getClass().getSimpleName());
+            return;
+        }
+        deliveries.forEach(d -> dispatch(d, targets.getOrDefault(d.userId(), List.of()), ttl));
+    }
+
+    private void dispatch(Delivery delivery, List<PushSubscription> targets, Duration ttl) {
+        if (targets.isEmpty()) {
+            return;
+        }
+        String body = delivery.payload().toString();
         var sends = targets.stream()
                 .map(s -> CompletableFuture.supplyAsync(() -> sendOne(s, body, ttl), executor))
                 .toList();
-        return CompletableFuture.allOf(sends.toArray(CompletableFuture[]::new)).thenRun(() -> {
+        CompletableFuture.allOf(sends.toArray(CompletableFuture[]::new)).thenRun(() -> {
             if (sends.stream().anyMatch(f -> f.join() == PushSender.Result.SENT)) {
-                notifications.markSent(notificationId, Instant.now(clock));
+                notifications.markSent(delivery.notificationId(), Instant.now(clock));
             }
         });
     }
+
+    record Delivery(long userId, long notificationId, JsonNode payload) {}
 
     private PushSender.Result sendOne(PushSubscription s, String body, Duration ttl) {
         try {

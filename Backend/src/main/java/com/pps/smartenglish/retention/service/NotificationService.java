@@ -2,18 +2,28 @@ package com.pps.smartenglish.retention.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.pps.smartenglish.profile.domain.UserProfile;
 import com.pps.smartenglish.retention.domain.Notification;
+import com.pps.smartenglish.retention.domain.NotificationGroup;
 import com.pps.smartenglish.retention.dto.NotificationView;
 import com.pps.smartenglish.retention.repository.NotificationRepository;
+import com.pps.smartenglish.retention.service.PushDispatcher.Delivery;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.web.CursorPage;
 import com.pps.smartenglish.shared.web.Cursors;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.function.LongFunction;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -27,6 +37,8 @@ public class NotificationService {
     public static final int DEFAULT_LIMIT = 20;
     public static final int MAX_LIMIT = 100;
     static final Duration WRITING_TTL = Duration.ofDays(1);
+    private static final int PUSH_BATCH_SIZE = 500;
+    private static final Logger log = LoggerFactory.getLogger(NotificationService.class);
 
     private final NotificationRepository notifications;
     private final NotificationWriter writer;
@@ -49,15 +61,60 @@ public class NotificationService {
      */
     public Optional<Long> notifyOnce(long userId, Notification.Type type, String title, String body, String url, String dedupeKey,
                                      Duration pushTtl) {
-        JsonNode payload = mapper.createObjectNode().put("title", title).put("body", body).put("url", url);
-        Optional<Long> id;
+        var delivery = recordOnce(userId, type, payload(title, body, url), dedupeKey);
+        delivery.ifPresent(d -> push.dispatch(NotificationGroup.of(type), List.of(d), pushTtl));
+        return delivery.map(Delivery::notificationId);
+    }
+
+    private JsonNode payload(String title, String body, String url) {
+        return mapper.createObjectNode().put("title", title).put("body", body).put("url", url);
+    }
+
+    private Optional<Delivery> recordOnce(long userId, Notification.Type type, JsonNode payload, String dedupeKey) {
         try {
-            id = writer.insertIfAbsent(userId, type, payload, dedupeKey);
+            return writer.insertIfAbsent(userId, type, payload, dedupeKey).map(id -> new Delivery(userId, id, payload));
         } catch (DataIntegrityViolationException e) {
             return Optional.empty(); // request đồng thời đã tạo trước
         }
-        id.ifPresent(nid -> push.dispatch(userId, nid, payload, pushTtl));
-        return id;
+    }
+
+    private <T> int notifyBatch(Collection<T> recipients, Notification.Type type, Duration ttl,
+                                Function<T, Optional<Delivery>> record) {
+        var group = NotificationGroup.of(type);
+        var batch = new ArrayList<Delivery>();
+        int created = 0;
+        try {
+            for (T recipient : recipients) {
+                record.apply(recipient).ifPresent(batch::add);
+                if (batch.size() == PUSH_BATCH_SIZE) {
+                    var ready = batch;
+                    batch = new ArrayList<>();
+                    created += ready.size();
+                    push.dispatch(group, ready, ttl);
+                }
+            }
+        } finally {
+            push.dispatch(group, batch, ttl);
+        }
+        return created + batch.size();
+    }
+
+    private void notifyMany(Collection<Long> userIds, Notification.Type type, JsonNode payload, LongFunction<String> dedupeKey) {
+        notifyBatch(userIds, type, WRITING_TTL, id -> recordOnce(id, type, payload, dedupeKey.apply(id)));
+    }
+
+    int streakReminders(List<UserProfile> profiles, LocalDate day, Duration ttl) {
+        var type = Notification.Type.STREAK_REMINDER;
+        return notifyBatch(profiles, type, ttl, profile -> {
+            var payload = payload("Giữ chuỗi " + profile.getStreakCurrent() + " ngày nhé!",
+                    "Học một bài hôm nay để không mất chuỗi.", "/");
+            try {
+                return recordOnce(profile.getUserId(), type, payload, "STREAK:" + day);
+            } catch (RuntimeException e) {
+                log.warn("Nhắc streak lỗi cho một người dùng: {}", e.getClass().getSimpleName());
+                return Optional.empty();
+            }
+        });
     }
 
     /** Bài viết chấm xong (dedupe theo job). Nội dung bài viết không bao giờ nằm trong thông báo. */
@@ -97,33 +154,38 @@ public class NotificationService {
     }
 
     /** Buổi học đổi giờ/link hoặc bị hủy (FR-SES-03). Mỗi lần đổi là một thông báo riêng (khóa theo thời điểm). */
-    public void sessionChanged(long userId, long classId, long sessionId, boolean cancelled) {
-        notifyOnce(userId, Notification.Type.SESSION_CHANGED, cancelled ? "Buổi học đã hủy" : "Buổi học đã đổi lịch",
-                "Mở để xem lịch học mới.", "/lop-cua-toi/lich", "SESSION_CHANGED:" + sessionId + ":" + Instant.now(clock).toEpochMilli(), WRITING_TTL);
+    public void sessionChanged(Collection<Long> userIds, long sessionId, boolean cancelled) {
+        String key = "SESSION_CHANGED:" + sessionId + ":" + Instant.now(clock).toEpochMilli();
+        notifyMany(userIds, Notification.Type.SESSION_CHANGED,
+                payload(cancelled ? "Buổi học đã hủy" : "Buổi học đã đổi lịch", "Mở để xem lịch học mới.", "/lop-cua-toi/lich"),
+                id -> key);
     }
 
     /** Nhắc buổi học sắp diễn ra (FR-SES-03), một lần cho mỗi buổi và mỗi lần đổi giờ. */
-    public void sessionReminder(long userId, long classId, long sessionId, long startsAtMillis) {
-        notifyOnce(userId, Notification.Type.SESSION_REMINDER, "Sắp đến giờ học", "Mở để xem giờ và link buổi học.",
-                "/lop-cua-toi/lich", "SESSION_REMINDER:" + sessionId + ":" + startsAtMillis, WRITING_TTL);
+    public void sessionReminder(Collection<Long> userIds, long sessionId, long startsAtMillis) {
+        notifyMany(userIds, Notification.Type.SESSION_REMINDER,
+                payload("Sắp đến giờ học", "Mở để xem giờ và link buổi học.", "/lop-cua-toi/lich"),
+                id -> "SESSION_REMINDER:" + sessionId + ":" + startsAtMillis);
     }
 
     /** Nhắc người dạy trước buổi (FR-SES-03, D-181); cùng khóa chống trùng với học viên, khóa theo từng người nhận. */
-    public void sessionReminderStaff(long userId, long classId, long sessionId, long startsAtMillis, String body) {
-        notifyOnce(userId, Notification.Type.SESSION_REMINDER, "Sắp đến giờ dạy", body,
-                "/giang-day/lich?lop=" + classId + "&ngay=" + Instant.ofEpochMilli(startsAtMillis).atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toLocalDate(), "SESSION_REMINDER:" + sessionId + ":" + startsAtMillis, WRITING_TTL);
+    public void sessionReminderStaff(Collection<Long> userIds, long classId, long sessionId, long startsAtMillis, String body) {
+        var day = Instant.ofEpochMilli(startsAtMillis).atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toLocalDate();
+        notifyMany(userIds, Notification.Type.SESSION_REMINDER,
+                payload("Sắp đến giờ dạy", body, "/giang-day/lich?lop=" + classId + "&ngay=" + day),
+                id -> "SESSION_REMINDER:" + sessionId + ":" + startsAtMillis);
     }
 
     /** Giáo viên giao bài mới (FR-ASG-01), dedupe theo bài và người nhận. */
-    public void assignmentNew(long userId, long classId, long assignmentId) {
-        notifyOnce(userId, Notification.Type.ASSIGNMENT_NEW, "Bạn có bài tập mới", "Mở để xem bài và hạn nộp.",
-                "/lop/" + classId + "/bai-giao/" + assignmentId, "ASSIGNMENT_NEW:" + assignmentId + ":" + userId, WRITING_TTL);
+    public void assignmentNew(Collection<Long> userIds, long classId, long assignmentId) {
+        notifyMany(userIds, Notification.Type.ASSIGNMENT_NEW, payload("Bạn có bài tập mới", "Mở để xem bài và hạn nộp.",
+                "/lop/" + classId + "/bai-giao/" + assignmentId), id -> "ASSIGNMENT_NEW:" + assignmentId + ":" + id);
     }
 
     /** Nhắc hạn nộp bài được giao (FR-ASG-02). */
-    public void assignmentDue(long userId, long classId, long assignmentId) {
-        notifyOnce(userId, Notification.Type.ASSIGNMENT_DUE, "Sắp đến hạn nộp bài", "Mở để làm và nộp bài được giao.",
-                "/lop/" + classId + "/bai-giao/" + assignmentId, "ASSIGNMENT_DUE:" + assignmentId + ":" + userId, WRITING_TTL);
+    public void assignmentDue(Collection<Long> userIds, long classId, long assignmentId) {
+        notifyMany(userIds, Notification.Type.ASSIGNMENT_DUE, payload("Sắp đến hạn nộp bài", "Mở để làm và nộp bài được giao.",
+                "/lop/" + classId + "/bai-giao/" + assignmentId), id -> "ASSIGNMENT_DUE:" + assignmentId + ":" + id);
     }
 
     /** Giáo viên sửa điểm hoặc nhận xét (FR-ASG-03); mỗi lần sửa một thông báo (khóa theo bản ghi sửa). */

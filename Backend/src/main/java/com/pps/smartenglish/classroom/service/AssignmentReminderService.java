@@ -42,9 +42,11 @@ public class AssignmentReminderService {
             if (assignments.claimReminder(a.getId(), now) == 1) {
                 // r[2] null = chưa có lượt đã nộp; bài Viết/Nói thì người đã nộp lấy từ phiên viết, lượt nói
                 Set<Long> submitted = a.isAiQuestion() ? aiSubmissions.latestByUser(a).keySet() : Set.of();
-                assignments.progress(a.getId(), a.getClassId()).stream()
+                var recipients = assignments.progress(a.getId(), a.getClassId()).stream()
                         .filter(r -> r[2] == null && !submitted.contains(((Number) r[0]).longValue()))
-                        .forEach(r -> notifications.assignmentDue(((Number) r[0]).longValue(), a.getClassId(), a.getId()));
+                        .map(r -> ((Number) r[0]).longValue())
+                        .toList();
+                notifications.assignmentDue(recipients, a.getClassId(), a.getId());
                 sent++;
             }
         }

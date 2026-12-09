@@ -15,6 +15,15 @@ public interface PushSubscriptionRepository extends JpaRepository<PushSubscripti
 
     List<PushSubscription> findByUserIdOrderByIdAsc(Long userId);
 
+    @Query(value = """
+            select s.* from push_subscriptions s
+            where s.user_id in (:userIds) and s.channel = 'WEBPUSH'
+              and not exists (select 1 from notification_opt_outs o
+                              where o.user_id = s.user_id and o.group_key = :groupKey)
+            order by s.id
+            """, nativeQuery = true)
+    List<PushSubscription> findEnabledWebPushTargets(@Param("userIds") List<Long> userIds, @Param("groupKey") String groupKey);
+
     /** Chỉ xóa của chính mình: endpoint của người khác không bị đụng tới. */
     @Transactional
     @Modifying(flushAutomatically = true, clearAutomatically = true)
