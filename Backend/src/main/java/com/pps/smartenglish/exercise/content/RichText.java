@@ -106,7 +106,8 @@ public class RichText {
         if (alt.isEmpty()) {
             img.removeAttr("alt");
         } else {
-            img.attr("alt", alt.length() > ALT_MAX ? alt.substring(0, ALT_MAX) : alt);
+            // Cắt theo code point để không tách cặp surrogate (emoji).
+            img.attr("alt", alt.codePointCount(0, alt.length()) > ALT_MAX ? alt.substring(0, alt.offsetByCodePoints(0, ALT_MAX)) : alt);
         }
         if (!SIZES.contains(img.attr("data-size"))) {
             img.removeAttr("data-size");
@@ -114,6 +115,16 @@ public class RichText {
         if (!POSITIONS.contains(img.attr("data-pos"))) {
             img.removeAttr("data-pos");
         }
+    }
+
+    /** HTML bỏ data-size/data-pos của ảnh: dùng để so "đổi nội dung chấm" khỏi tính đổi thuần hiển thị (D-196). */
+    public static String withoutDisplayAttrs(String html) {
+        if (html == null) {
+            return null;
+        }
+        Document d = Jsoup.parseBodyFragment(html);
+        d.select("img").forEach(i -> i.removeAttr("data-size").removeAttr("data-pos"));
+        return d.body().html();
     }
 
     /** Mọi ảnh trong HTML phải là ảnh READY (400 media_not_ready). Một lần gọi cho cả request. */

@@ -8,17 +8,19 @@ interface Props {
   n: number // số thứ tự lựa chọn (từ 1), dùng cho nhãn
   img: ChoiceImg | null
   onChange: (img: ChoiceImg | null) => void
+  // Gọi khi tải xong: cha áp lên state mới nhất, không dùng ảnh chụp lúc bắt đầu tải.
+  onAsset: (assetId: string, src: string) => void
 }
 
 // D-196: khối ảnh của một lựa chọn. Thay ảnh/cắt ảnh chỉ đổi data-asset-id, giữ mô tả, cỡ, vị trí.
-export function ChoiceImage({ n, img, onChange }: Props) {
+export function ChoiceImage({ n, img, onChange, onAsset }: Props) {
   const file = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
   const [cropping, setCropping] = useState(false)
 
   const upload = async (f: File) => {
     const up = await uploadImage(f)
-    onChange({ alt: '', size: 'MD', pos: 'center', ...img, assetId: String(up.id), src: up.url })
+    onAsset(String(up.id), up.url)
   }
   const pick = async (f?: File) => {
     if (!f) return

@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Button } from '../../../../components/staff'
 import { BankEditorPanel } from './BankEditorPage'
 import { DirtyContext } from './dirty'
+import { trapTab } from './focusTrap'
 
 // Trạng thái popup nằm ở query string (mặc định ?bo=<bankId>) để gửi link và bấm Back được.
 // Mở = push history; đóng = lùi lại nếu popup do ta mở, còn vào thẳng bằng link thì xóa param.
@@ -49,6 +50,9 @@ export function BankEditorModal({ bankId, onClose }: { bankId: string; onClose: 
   // Bắt ở giai đoạn capture để popup này nuốt Esc, không đóng luôn popup bài giảng bên dưới.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Hộp thoại con (vd. cắt ảnh) tự xử lý phím của nó.
+      // Kiểm theo DOM chứ không theo e.target: tiêu điểm có thể rơi ra body.
+      if (dialog.current?.querySelector('[role="dialog"]')) return
       if (e.key === 'Tab') return trapTab(e, confirming ? dialog.current?.querySelector('[role="alertdialog"]') : dialog.current)
       if (e.key !== 'Escape' || (e.target as Element).closest?.('[role="menu"]')) return
       e.stopPropagation()
@@ -108,24 +112,4 @@ export function BankEditorModal({ bankId, onClose }: { bankId: string; onClose: 
       </div>
     </div>
   )
-}
-
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [contenteditable="true"], [tabindex]:not([tabindex="-1"])'
-
-// Giữ Tab trong lớp trên cùng: đi quá phần tử cuối thì quay về đầu và ngược lại.
-function trapTab(e: KeyboardEvent, layer: Element | null | undefined) {
-  if (!layer) return
-  const items = [...layer.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.checkVisibility?.() ?? true)
-  if (!items.length) return
-  const first = items[0]
-  const last = items[items.length - 1]
-  const active = document.activeElement
-  const inside = active instanceof Node && layer.contains(active)
-  if (e.shiftKey && (!inside || active === first || active === layer)) {
-    e.preventDefault()
-    last.focus()
-  } else if (!e.shiftKey && (!inside || active === last)) {
-    e.preventDefault()
-    first.focus()
-  }
 }

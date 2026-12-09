@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { labelCls } from '../../staffForm'
 import { Err, LinesField, Labeled, smBtn, smInput } from '../fields'
 import { RichText } from '../RichText'
@@ -24,6 +25,17 @@ export function ChoiceEditor({ draft, patch, errors }: EditorProps) {
   const rows = draft.choices
   const set = (i: number, p: Partial<ChoiceDraft>) =>
     patch({ choices: rows.map((c, j) => (j === i ? { ...c, ...p } : !multi && p.isCorrect ? { ...c, isCorrect: false } : c)) })
+  // Tải ảnh xong sau khi người dùng đã sửa tiếp: chỉ đổi assetId/src của đúng lựa chọn (theo uid) trên bản mới nhất.
+  const latest = useRef(rows)
+  latest.current = rows
+  const setAsset = (id: string, assetId: string, src: string) =>
+    patch({
+      choices: latest.current.map((c) => {
+        if (c.uid !== id) return c
+        const { text, img } = splitChoiceHtml(c.contentHtml)
+        return { ...c, contentHtml: joinChoiceHtml(text, { alt: '', size: 'MD', pos: 'center', ...img, assetId, src }) }
+      }),
+    })
   return (
     <div className="flex flex-col gap-3">
       {draft.type === 'CHOICE_MULTI' && <ScoringSelect id="scoring" value={draft.payload.scoring} onChange={(scoring) => patch({ payload: { ...draft.payload, scoring } })} />}
@@ -42,7 +54,7 @@ export function ChoiceEditor({ draft, patch, errors }: EditorProps) {
           </div>
           {/* Ảnh tách khỏi RichText để giữ thuộc tính alt, cỡ, vị trí (D-196) */}
           <RichText compact label={`Nội dung lựa chọn ${i + 1}`} value={splitChoiceHtml(c.contentHtml).text} onChange={(text) => set(i, { contentHtml: joinChoiceHtml(text, splitChoiceHtml(c.contentHtml).img) })} />
-          <ChoiceImage n={i + 1} img={splitChoiceHtml(c.contentHtml).img} onChange={(img) => set(i, { contentHtml: joinChoiceHtml(splitChoiceHtml(c.contentHtml).text, img) })} />
+          <ChoiceImage n={i + 1} img={splitChoiceHtml(c.contentHtml).img} onChange={(img) => set(i, { contentHtml: joinChoiceHtml(splitChoiceHtml(c.contentHtml).text, img) })} onAsset={(assetId, src) => setAsset(c.uid, assetId, src)} />
           <input aria-label={`Giải thích lựa chọn ${i + 1}`} placeholder="Giải thích riêng (không bắt buộc)" value={c.explanation} onChange={(e) => set(i, { explanation: e.target.value })} className={smInput} />
           <Err list={Object.entries(errors).filter(([k]) => k.startsWith(`choices[${i}]`)).map(([, v]) => v)} />
         </div>

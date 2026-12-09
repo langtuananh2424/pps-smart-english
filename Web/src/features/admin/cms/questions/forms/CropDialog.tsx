@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { smBtn } from '../fields'
+import { trapTab } from '../focusTrap'
 
 interface Rect {
   x: number
@@ -24,10 +25,27 @@ export function CropDialog({ src, onCancel, onDone }: Props) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
+  const dialog = useRef<HTMLDivElement>(null)
+
+  // Vào hộp thoại khi mở, trả tiêu điểm về nút đã mở khi đóng.
   useEffect(() => {
-    const esc = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && onCancel()
-    document.addEventListener('keydown', esc)
-    return () => document.removeEventListener('keydown', esc)
+    const opener = document.activeElement as HTMLElement | null
+    dialog.current?.focus()
+    return () => {
+      if (opener?.isConnected) opener.focus()
+    }
+  }, [])
+
+  // Capture trên window + stopPropagation: Esc/Tab chỉ thuộc hộp thoại này, không lọt xuống popup bên dưới.
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Tab') return trapTab(e, dialog.current)
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      onCancel()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
   }, [onCancel])
 
   const bounds = () => ({ w: img.current?.clientWidth ?? 0, h: img.current?.clientHeight ?? 0 })
@@ -76,7 +94,7 @@ export function CropDialog({ src, onCancel, onDone }: Props) {
   }
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="crop-title" className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4">
+    <div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="crop-title" className="outline-none fixed inset-0 z-50 grid place-items-center bg-black/50 p-4">
       <div className="flex max-h-full w-full max-w-2xl flex-col gap-3 overflow-auto rounded-md bg-surface p-4">
         <h2 id="crop-title" className="text-lg font-extrabold text-ink">
           Cắt ảnh
