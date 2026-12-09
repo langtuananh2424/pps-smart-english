@@ -25,7 +25,7 @@ class ReflexSetRulesTest {
             new SpeakingReflexProperties(5, 10, 15, 30, 30, 3, 2000, 4000, 1.0, Duration.ofSeconds(3), Duration.ofMinutes(15), 1500));
 
     private void bank(long reflex, long total) {
-        when(questions.countByBankIdAndType(1L, QuestionType.SPEAKING_REFLEX)).thenReturn(reflex);
+        when(questions.countByBankIdAndType(1L, QuestionType.SPEAKING_REFLEX.name())).thenReturn(reflex);
         when(questions.countByBankId(1L)).thenReturn(total);
     }
 

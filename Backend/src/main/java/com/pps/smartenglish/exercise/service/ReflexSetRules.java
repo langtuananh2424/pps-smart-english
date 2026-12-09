@@ -25,7 +25,7 @@ class ReflexSetRules {
 
     /** Bộ có câu phản xạ nói thì: không trộn kiểu khác, số câu trong [minQuestions, maxQuestions]. Bộ khác bỏ qua. */
     void requirePublishable(long bankId) {
-        long reflex = questions.countByBankIdAndType(bankId, QuestionType.SPEAKING_REFLEX);
+        long reflex = questions.countByBankIdAndType(bankId, QuestionType.SPEAKING_REFLEX.name());
         if (reflex == 0) {
             return;
         }
@@ -46,7 +46,7 @@ class ReflexSetRules {
 
     /** Hết lượt lúc vào bộ thì 402 (lỗi hết lượt như hiện có) và không mở lượt mới; bộ khác bỏ qua. */
     void requireQuotaToStart(long userId, long bankId, Long courseId) {
-        if (questions.countByBankIdAndType(bankId, QuestionType.SPEAKING_REFLEX) > 0) {
+        if (questions.countByBankIdAndType(bankId, QuestionType.SPEAKING_REFLEX.name()) > 0) {
             quota.requireAvailable(userId, courseId, AiTask.REFLEX_SET);
         }
     }
