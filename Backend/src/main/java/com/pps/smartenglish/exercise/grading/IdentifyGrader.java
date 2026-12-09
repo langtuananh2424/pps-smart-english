@@ -30,8 +30,7 @@ class IdentifyGrader implements QuestionGrader {
         if (expected == null || given == null) {
             return Credit.ZERO;
         }
-        int hits = (int) given.stream().filter(expected::contains).count();
-        return Credit.ratio(hits, Math.max(expected.size(), given.size()));
+        return PartialScoring.credit(expected, given);
     }
 
     /** null khi sai định dạng, nên không bao giờ bằng tập đáp án hợp lệ. */

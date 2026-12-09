@@ -16,8 +16,6 @@ import org.springframework.stereotype.Component;
 @Component
 class LetterOrderGrader implements QuestionGrader {
 
-    private static final int MAX_LETTERS = 100;
-
     @Override
     public QuestionType type() {
         return QuestionType.LETTER_ORDER;
@@ -29,7 +27,7 @@ class LetterOrderGrader implements QuestionGrader {
         JsonNode order = answer.path("order");
         String want = JsonValues.normalized(input.answerKey().path("word"));
         if (want == null || letters == null || !letters.isArray() || !order.isArray() || order.size() != letters.size()
-                || letters.size() > MAX_LETTERS) {
+                || letters.size() > QuestionType.MAX_LETTER_ORDER_LETTERS) {
             return false;
         }
         Map<String, String> chOf = new HashMap<>();

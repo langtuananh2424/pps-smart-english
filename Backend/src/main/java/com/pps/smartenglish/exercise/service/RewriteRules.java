@@ -2,7 +2,7 @@ package com.pps.smartenglish.exercise.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.pps.smartenglish.exercise.domain.Question;
-import java.util.Locale;
+import com.pps.smartenglish.exercise.grading.TextMatch;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 
@@ -23,24 +23,24 @@ class RewriteRules {
     record Result(Verdict verdict, String feedback, String corrected) {}
 
     Result check(Question q, JsonNode answer) {
-        String text = answer != null && answer.path("text").isTextual() ? answer.path("text").asText().strip() : "";
+        String raw = answer != null && answer.path("text").isTextual() ? answer.path("text").asText() : "";
+        String text = raw.strip();
         String accepted = firstAccepted(q);
-        if (text.isEmpty()) {
-            return new Result(Verdict.WRONG, "Bạn chưa viết câu trả lời.", accepted);
-        }
         if (text.length() > MAX_CHARS) {
             return new Result(Verdict.WRONG, "Câu trả lời quá dài.", accepted);
+        }
+        String normalized = TextMatch.normalize(raw, false);
+        if (text.isEmpty() || normalized.isEmpty()) {
+            return new Result(Verdict.WRONG, "Bạn chưa viết câu trả lời.", accepted);
         }
         String required = q.getPayload() == null ? "" : q.getPayload().path("requiredWord").asText("");
         if (!required.isBlank() && !containsWord(text, required)) {
             return new Result(Verdict.WRONG, "Câu chưa dùng từ nối bắt buộc: " + required + ".", accepted);
         }
         if (q.getAnswerKey() != null) {
-            String normalized = normalize(text);
-            for (JsonNode a : q.getAnswerKey().path("acceptedAnswers")) {
-                if (a.isTextual() && normalize(a.asText()).equals(normalized)) {
-                    return new Result(Verdict.CORRECT, "Chính xác.", a.asText());
-                }
+            String matched = TextMatch.matchingAnswer(normalized, q.getAnswerKey().path("acceptedAnswers"), false);
+            if (matched != null) {
+                return new Result(Verdict.CORRECT, "Chính xác.", matched);
             }
         }
         return new Result(Verdict.NEEDS_AI, null, accepted);
@@ -56,11 +56,6 @@ class RewriteRules {
             }
         }
         return null;
-    }
-
-    /** Chữ thường, gom khoảng trắng, bỏ dấu câu cuối. */
-    static String normalize(String s) {
-        return s.strip().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ").replaceAll("[\\p{Punct}\\s]+$", "");
     }
 
     static boolean containsWord(String text, String word) {

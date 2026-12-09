@@ -21,9 +21,7 @@ class MultiChoiceValidator implements QuestionValidator {
     public void validate(QuestionDraft d, Set<String> grammarCodes) {
         if (d.payload() != null) {
             JsonNode payload = JsonRules.object(d.payload(), "payload", Set.of("scoring"));
-            if (!payload.has("scoring") || !Set.of("PARTIAL", "ALL").contains(payload.get("scoring").asText())) {
-                throw JsonRules.bad("payload.scoring", "Chỉ nhận PARTIAL hoặc ALL");
-            }
+            JsonRules.scoring(payload);
         }
         JsonRules.requireNone(d.answerKey(), "answerKey", "Đáp án nằm ở choices, không có answerKey");
         long correct = McqValidator.countCorrect(d.choices());

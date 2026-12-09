@@ -40,7 +40,7 @@ class ClozeValidator implements QuestionValidator {
             if (!e.getValue().isArray() || e.getValue().isEmpty()) {
                 throw JsonRules.bad("answerKey.blanks." + e.getKey(), "Cần ít nhất một đáp án chấp nhận");
             }
-            JsonRules.texts(e.getValue(), "answerKey.blanks." + e.getKey(), false);
+            JsonRules.acceptedTexts(e.getValue(), "answerKey.blanks." + e.getKey());
         });
     }
 

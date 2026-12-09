@@ -54,6 +54,8 @@ public enum QuestionType {
     // D-183, D-197 (FR-AI-03, #28): câu của bộ luyện phản xạ nói; máy phát câu hỏi, học viên trả lời ngay, engine chấm nền.
     SPEAKING_REFLEX("Phản xạ nói", null, QuestionFamily.SPEAKING);
 
+    public static final int MAX_LETTER_ORDER_LETTERS = 30;
+
     private final String label;
     private final String ieltsName;
     private final QuestionFamily family;
