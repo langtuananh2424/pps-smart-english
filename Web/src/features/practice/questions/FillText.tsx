@@ -4,7 +4,15 @@ import type { Answer, Question, QuestionProps } from '../types'
 import { answerResult, field, fieldLabel } from './ui'
 
 const textOf = (v: Answer | undefined) => String(v?.text ?? '')
-export const wordCount = (s: string) => s.trim().split(/\s+/).filter(Boolean).length
+
+// Giữ cách đếm từ của cảnh báo maxWords đồng nhất với TextMatch ở backend.
+export function wordCount(raw: string, dropPunct = false) {
+  const text = (dropPunct ? raw.replace(/[.,!?;:]/g, '') : raw).replace(/\p{White_Space}+/gu, ' ')
+  let end = text.length
+  while (end > 0 && ' .,!?;:'.includes(text.charAt(end - 1))) end--
+  // Chỉ gồm dấu câu thì giữ nguyên, như TextMatch
+  return (end > 0 ? text.slice(0, end) : text).split(' ').filter(Boolean).length
+}
 
 export const fillTextAnswered = (v: Answer | undefined) => textOf(v).trim() !== ''
 
@@ -16,7 +24,8 @@ export const hasInlineBlank = (q: Pick<Question, 'prompt' | 'promptHtml'>) =>
 export function FillText({ question, value, onChange, disabled, inlinePrompt }: QuestionProps) {
   const text = textOf(value)
   const max = question.payload?.maxWords as number | undefined
-  const over = max != null && wordCount(text) > max
+  const count = max == null ? 0 : wordCount(text)
+  const over = max != null && count > max
   const inline = inlinePrompt && hasInlineBlank(question)
   const input = useRef<HTMLInputElement>(null)
   useEffect(() => {
@@ -26,7 +35,7 @@ export function FillText({ question, value, onChange, disabled, inlinePrompt }: 
   const change = (v: string) => onChange(v.trim() ? { text: v } : undefined)
   const hint = max != null && (
     <span role={over ? 'alert' : undefined} className={`text-[13px] font-semibold ${over ? 'text-red-600' : 'text-ink-muted'}`}>
-      Tối đa {max} từ{over ? ` · bạn đã nhập ${wordCount(text)} từ, có thể bị tính sai` : ''}
+      Tối đa {max} từ{over ? ` · bạn đã nhập ${count} từ, có thể bị tính sai` : ''}
     </span>
   )
 

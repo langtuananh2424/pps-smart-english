@@ -6,10 +6,11 @@ const textOf = (v: Answer | undefined) => String(v?.text ?? '')
 export const typedAnswered = (v: Answer | undefined) => textOf(v).trim() !== ''
 const emit = (onChange: QuestionProps['onChange'], s: string) => onChange(s.trim() ? { text: s } : undefined)
 
-function Limit({ max, text }: { max?: number; text: string }) {
+function Limit({ max, text, dropPunct }: { max?: number; text: string; dropPunct?: boolean }) {
   if (max == null) return null
-  const over = wordCount(text) > max
-  return <span role={over ? 'alert' : undefined} className={`font-semibold ${over ? 'text-red-600' : 'text-ink-muted'}`}>Tối đa {max} từ{over ? ` · bạn đã nhập ${wordCount(text)} từ` : ''}</span>
+  const count = wordCount(text, dropPunct)
+  const over = count > max
+  return <span role={over ? 'alert' : undefined} className={`font-semibold ${over ? 'text-red-600' : 'text-ink-muted'}`}>Tối đa {max} từ{over ? ` · bạn đã nhập ${count} từ` : ''}</span>
 }
 
 // DICTATION (Figma 10.34): ô nhiều dòng để chép lại đoạn nghe được.
@@ -19,7 +20,7 @@ export function Dictation({ question, value, onChange, disabled }: QuestionProps
     <label className={`${fieldLabel} flex flex-col gap-1.5`}>
       Chép lại những gì bạn nghe được
       <textarea value={text} rows={4} maxLength={1000} disabled={disabled} onChange={(e) => emit(onChange, e.target.value)} className={`${field} resize-y ${text.trim() ? answerResult : ''}`} />
-      <Limit max={question.payload?.maxWords} text={text} />
+      <Limit max={question.payload?.maxWords} text={text} dropPunct />
     </label>
   )
 }

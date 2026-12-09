@@ -94,7 +94,7 @@ export function SlotCell({ item, layout, answers, onChange, onFocus, anchor, act
   const wordId = answers[q.id]?.word as string | undefined
   const wordText = layout.kind === 'TEXT_BANK' && wordId ? (layout.words.find((w) => w.id === wordId)?.text ?? wordId) : undefined
   const max = q.payload?.maxWords as number | undefined
-  const over = max != null && wordCount(text) > max
+  const over = max != null && wordCount(text, q.type === 'DICTATION') > max
   const feedback = item.checkState ? (item.checkState.correct ? 'correct' : 'incorrect') : undefined
   const body =
     layout.kind === 'TEXT_BANK' ? (
