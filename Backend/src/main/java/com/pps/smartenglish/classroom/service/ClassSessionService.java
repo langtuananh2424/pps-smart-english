@@ -200,7 +200,7 @@ public class ClassSessionService {
 
     private void notifyParticipants(ClassSession s, boolean cancelled) {
         var ids = participants(s);
-        AfterCommit.run(() -> ids.forEach(uid -> notifications.sessionChanged(uid, s.getClassId(), s.getId(), cancelled)));
+        AfterCommit.run(() -> notifications.sessionChanged(ids, s.getId(), cancelled));
     }
 
     /** Giờ kết thúc sau giờ bắt đầu; cả hai nằm trong ngày của lớp (giờ Việt Nam). */

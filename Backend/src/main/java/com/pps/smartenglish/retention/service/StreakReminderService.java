@@ -2,12 +2,9 @@ package com.pps.smartenglish.retention.service;
 
 import com.pps.smartenglish.profile.domain.UserProfile;
 import com.pps.smartenglish.profile.repository.UserProfileRepository;
-import com.pps.smartenglish.retention.domain.Notification;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
@@ -20,7 +17,6 @@ public class StreakReminderService {
 
     static final int BATCH = 500;
     static final Duration PUSH_TTL = Duration.ofHours(4);
-    private static final Logger log = LoggerFactory.getLogger(StreakReminderService.class);
 
     private final UserProfileRepository profiles;
     private final NotificationService notifications;
@@ -40,21 +36,11 @@ public class StreakReminderService {
         List<UserProfile> batch;
         do {
             batch = profiles.findStreakReminderBatch(d.minusDays(1), after, PageRequest.of(0, BATCH));
-            for (UserProfile p : batch) {
-                after = p.getUserId();
-                try {
-                    created += remind(p, d) ? 1 : 0;
-                } catch (RuntimeException e) {
-                    log.warn("Nhắc streak lỗi cho một người dùng: {}", e.getClass().getSimpleName());
-                }
+            if (!batch.isEmpty()) {
+                after = batch.getLast().getUserId();
+                created += notifications.streakReminders(batch, d, PUSH_TTL);
             }
         } while (batch.size() == BATCH);
         return created;
-    }
-
-    private boolean remind(UserProfile p, LocalDate d) {
-        return notifications.notifyOnce(p.getUserId(), Notification.Type.STREAK_REMINDER,
-                "Giữ chuỗi " + p.getStreakCurrent() + " ngày nhé!", "Học một bài hôm nay để không mất chuỗi.", "/",
-                "STREAK:" + d, PUSH_TTL).isPresent();
     }
 }

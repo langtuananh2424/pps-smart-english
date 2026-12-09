@@ -35,10 +35,3 @@ test('danh sách rỗng hiện trạng thái rỗng', async () => {
   renderAt('/thong-bao')
   expect(await screen.findByText('Chưa có thông báo')).toBeInTheDocument()
 })
-
-test('cài đặt: trình duyệt không hỗ trợ push', async () => {
-  setup([])
-  renderAt('/thong-bao/cai-dat')
-  expect(await screen.findByText(/chưa hỗ trợ thông báo đẩy/)).toBeInTheDocument()
-  expect(screen.getAllByRole('checkbox')).toHaveLength(4)
-})

@@ -107,12 +107,10 @@ public class SessionReminderService {
             return false;
         }
         long at = s.getStartsAt().toEpochMilli();
-        sessionService.participants(s).forEach(uid -> notifications.sessionReminder(uid, s.getClassId(), s.getId(), at));
+        notifications.sessionReminder(sessionService.participants(s), s.getId(), at);
         String body = staffBody(s);
         // dedupe theo từng người nhận nên người trùng vai vẫn chỉ một thông báo
-        for (long uid : recipients(s, live)) {
-            notifications.sessionReminderStaff(uid, s.getClassId(), s.getId(), at, body);
-        }
+        notifications.sessionReminderStaff(recipients(s, live), s.getClassId(), s.getId(), at, body);
         return true;
     }
 

@@ -7,6 +7,7 @@ import static org.mockito.Mockito.doThrow;
 
 import com.pps.smartenglish.classroom.service.SessionReminderService;
 import com.pps.smartenglish.retention.service.NotificationService;
+import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -41,7 +42,8 @@ class SessionReminderIsolationTest extends ClassTestBase {
         staffOf(good, t2, "TEACHER");
         long badSession = createGroup(t1, bad, at(60), 60);
         createGroup(t2, good, at(70), 60);
-        doThrow(new IllegalStateException("boom")).when(notifications).sessionReminderStaff(eq(t1.id()), anyLong(), anyLong(), anyLong(), org.mockito.ArgumentMatchers.anyString());
+        doThrow(new IllegalStateException("boom")).when(notifications)
+                .sessionReminderStaff(eq(Set.of(t1.id())), anyLong(), anyLong(), anyLong(), org.mockito.ArgumentMatchers.anyString());
 
         reminders.sendDue();
         assertEquals(1, count(t2.id()), "buổi khác vẫn được nhắc");
