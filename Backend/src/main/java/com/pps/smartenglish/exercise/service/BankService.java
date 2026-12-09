@@ -39,6 +39,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class BankService {
 
+    private static final java.time.Duration REFLEX_AUDIO_TTL = java.time.Duration.ofHours(2);
+
     private final BankGate gate;
     private final QuestionLoader loader;
     private final ExamService exam;
@@ -106,8 +108,8 @@ public class BankService {
         var videoUrls = video.signedUrls(groupRows.stream().map(QuestionGroup::getVideoAssetId).filter(java.util.Objects::nonNull).toList());
         var layoutByGroup = layouts.render(groupRows);
         return new BankResponse(bank.id(), bank.title(), bank.lessonId(), bank.trial(), bank.mode(),
-                bank.timeLimitSec(), questionViews(set, hintsByQuestion,
-                        media.forQuestions(set.questions().stream().map(Question::getId).toList()), html, attemptId),
+                bank.timeLimitSec(), withReflexAudio(questionViews(set, hintsByQuestion,
+                        media.forQuestions(set.questions().stream().map(Question::getId).toList()), html, attemptId)),
                 groupRows.stream().map(g -> new GroupView(g.getId(), g.getTitle(), g.getInstruction(),
                         rendered(html, g.getPassageHtml()), g.getSortOrder(), g.getAudioAssetId() != null && durations.containsKey(g.getAudioAssetId()),
                         g.getAudioAssetId() == null ? null : durations.getOrDefault(g.getAudioAssetId(), java.util.Optional.empty()).orElse(null),
@@ -115,6 +117,22 @@ public class BankService {
                         layoutByGroup.get(g.getId()), g.getPartId(), g.getPlayLimit())).toList(),
                 playback.getPlaybackMode(), audioPlays.limitOf(playback), banks.findSkill(bankId).orElse(null),
                 banks.findIelts(bankId).orElse(false));
+    }
+
+    /** D-183: audio thu sẵn của câu phản xạ nói đi kèm link ký ngắn hạn (audioUrl); audio không còn READY thì bỏ, web đọc chữ bằng giọng thiết bị. */
+    private List<QuestionView> withReflexAudio(List<QuestionView> views) {
+        return views.stream().map(v -> {
+            if (!QuestionType.SPEAKING_REFLEX.name().equals(v.type()) || v.payload() == null || !v.payload().path("audioAssetId").isIntegralNumber()) {
+                return v;
+            }
+            var url = audio.ready(v.payload().get("audioAssetId").asLong()).map(a -> audio.signedUrl(a, REFLEX_AUDIO_TTL));
+            if (url.isEmpty()) {
+                return v;
+            }
+            var payload = ((ObjectNode) v.payload()).deepCopy();
+            payload.put("audioUrl", url.get());
+            return new QuestionView(v.id(), v.type(), v.instruction(), v.prompt(), payload, v.choices(), v.hints(), v.media(), v.groupId(), v.promptHtml());
+        }).toList();
     }
 
     /** Kiểm tra đầu vào dùng bản này: chưa có HTML giàu định dạng. */

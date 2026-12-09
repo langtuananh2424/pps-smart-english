@@ -43,11 +43,13 @@ public class CmsBankService {
     private final CmsExamBandService bands;
     private final PracticeSetRepository practiceSets;
     private final ContentTreeDeleter deleter;
+    private final ReflexSetRules reflexRules;
 
     CmsBankService(QuestionBankRepository banks, QuestionRepository questions, GrammarElementRepository grammar,
                    CatalogReferences catalog, QuestionDetails details, CmsWrites writes, AuditRecorder audit, CmsGroupService groups,
                    ListeningProperties listening, CmsExamBandService bands, PracticeSetRepository practiceSets,
-                   ContentTreeDeleter deleter) {
+                   ContentTreeDeleter deleter, ReflexSetRules reflexRules) {
+        this.reflexRules = reflexRules;
         this.deleter = deleter;
         this.practiceSets = practiceSets;
         this.bands = bands;
@@ -196,6 +198,7 @@ public class CmsBankService {
             throw ApiException.validation("courseIds", "Đề luyện tập cần gắn ít nhất một khóa học trước khi xuất bản");
         }
         if (published) {
+            reflexRules.requirePublishable(id);
             bands.requireSkillsIfBanded(bank);
         }
         var before = full(bank, count);

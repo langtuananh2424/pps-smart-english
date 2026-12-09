@@ -3,6 +3,7 @@ package com.pps.smartenglish.ai.provider;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pps.smartenglish.ai.dto.ReflexCriterion;
+import com.pps.smartenglish.ai.dto.ReflexMeaningGrades;
 import com.pps.smartenglish.ai.dto.ReflexSpeakingGrade;
 import com.pps.smartenglish.ai.dto.ReflexWritingGrade;
 import com.pps.smartenglish.ai.dto.RewriteGrades;
@@ -107,11 +108,27 @@ public class FakeAiGradingProvider implements AiGradingProvider {
             var c = new ReflexCriterion(List.of(1.0, 1.0, 0.5, 1.0, 0.5), 100);
             return new ReflexSpeakingGrade(c, c, List.of(), 0, "Fake feedback.");
         }
+        if (type == ReflexMeaningGrades.class) { // câu trả lời chứa "wrong" thì WRONG, chứa "part" thì PARTIAL, còn lại RIGHT
+            return reflexMeaning(delimited);
+        }
         if (type == ReflexWritingGrade.class) {
             return new ReflexWritingGrade(new ReflexCriterion(List.of(1.0, 1.0, 1.0, 0.5, 0.5), 100), List.of(), 0, "Fake feedback.",
                     delimited, "Fake tip.");
         }
         throw new IllegalArgumentException("Fake chưa hỗ trợ " + type);
+    }
+
+    private ReflexMeaningGrades reflexMeaning(String json) {
+        try {
+            List<ReflexMeaningGrades.Item> out = new ArrayList<>();
+            for (JsonNode n : mapper.readTree(json)) {
+                String a = n.path("answer").asText().toLowerCase();
+                out.add(new ReflexMeaningGrades.Item(n.path("id").asLong(), a.contains("wrong") ? "WRONG" : a.contains("part") ? "PARTIAL" : "RIGHT", "Fake note."));
+            }
+            return new ReflexMeaningGrades(out);
+        } catch (Exception e) {
+            throw new IllegalArgumentException("Prompt chấm đúng ý không phải JSON", e);
+        }
     }
 
     /** Mục nào có câu trả lời chứa "wrong" thì chấm sai, còn lại đúng. */

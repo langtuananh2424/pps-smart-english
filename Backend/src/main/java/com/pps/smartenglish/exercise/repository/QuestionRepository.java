@@ -41,6 +41,10 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
     @Query("select count(q) from Question q where q.bankId = :bankId and q.archivedAt is null")
     long countByBankId(@Param("bankId") Long bankId);
 
+    /** Số câu còn hiệu lực của một dạng trong bộ (luật bộ phản xạ nói, D-183). */
+    @Query("select count(q) from Question q where q.bankId = :bankId and q.type = :type and q.archivedAt is null")
+    long countByBankIdAndType(@Param("bankId") Long bankId, @Param("type") com.pps.smartenglish.exercise.domain.QuestionType type);
+
     /** [bankId, số câu còn hiệu lực] cho nhiều bộ trong một truy vấn (danh sách CMS). */
     @Query("select q.bankId, count(q) from Question q where q.bankId in :bankIds and q.archivedAt is null group by q.bankId")
     List<Object[]> countByBankIds(@Param("bankIds") Collection<Long> bankIds);

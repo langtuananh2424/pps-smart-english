@@ -5,6 +5,7 @@ import com.pps.smartenglish.ai.domain.AiJob;
 import com.pps.smartenglish.ai.domain.WritingSession;
 import com.pps.smartenglish.ai.repository.AiJobRepository;
 import com.pps.smartenglish.ai.repository.WritingSessionRepository;
+import com.pps.smartenglish.ai.speaking.ReflexSetResults;
 import com.pps.smartenglish.ai.speaking.SpeakingProperties;
 import com.pps.smartenglish.ai.speaking.SpeakingSubmission;
 import com.pps.smartenglish.ai.speaking.SpeakingSubmissionRepository;
@@ -39,9 +40,11 @@ public class AttemptAiScores {
     private final AiJobRepository jobs;
     private final AttemptCreditSink sink;
     private final SpeakingProperties speakingProps;
+    private final ReflexSetResults reflexSet;
 
     AttemptAiScores(WritingSessionRepository writing, SpeakingSubmissionRepository speaking, AiJobRepository jobs,
-                    AttemptCreditSink sink, SpeakingProperties speakingProps) {
+                    AttemptCreditSink sink, SpeakingProperties speakingProps, ReflexSetResults reflexSet) {
+        this.reflexSet = reflexSet;
         this.writing = writing;
         this.speaking = speaking;
         this.jobs = jobs;
@@ -81,6 +84,11 @@ public class AttemptAiScores {
             BigDecimal credit = speakingCredit(s.getResult(), s.getStatus());
             if (credit != null) {
                 sink.applyCredit(s.getAttemptId(), s.getQuestionId(), credit);
+            } else if (s.getResult() != null && s.getResult().has("reflex") && jobs.countReflexSetEnded(s.getAttemptId()) > 0) {
+                // D-198: engine về sau khi job chấm bộ đã DONE/FAILED: tự chốt điểm đúng câu này (phát âm + trôi chảy), không gọi Cam, không trừ thêm lượt.
+                // Finisher.complete đã khóa dòng lượt trước khi tới đây, cùng khóa với complete/fail của job bộ nên hai bên tuần tự:
+                // engine xong trước thì settle của job bộ gom câu này, job bộ xong trước thì nhánh này thấy DONE/FAILED.
+                reflexSet.settleOne(s.getAttemptId(), submissionId);
             }
         });
     }
@@ -100,6 +108,7 @@ public class AttemptAiScores {
                     .ifPresent(s -> sink.applyFailure(s.getAttemptId(), s.getQuestionId(), REASON_AI_FAILED, job.isCharged()));
             case SPEAKING_GRADE -> speaking.findByJobId(job.getId()).filter(s -> s.getAttemptId() != null).filter(this::latestSpeaking)
                     .ifPresent(s -> sink.applyFailure(s.getAttemptId(), s.getQuestionId(), REASON_AI_FAILED, job.isCharged()));
+            case REFLEX_SET_GRADE -> reflexSet.settle(job.getAttemptId(), java.util.Map.of(), null); // D-198: job bộ lỗi hẳn, câu tính theo phát âm và trôi chảy
             case REWRITE_GRADE -> {
                 if (job.getAttemptId() != null && job.getRegradeItemId() == null) { // job chấm lại bài cũ có đường riêng
                     sink.applyRewriteFailure(job.getAttemptId(), REASON_AI_FAILED, job.isCharged());
@@ -140,6 +149,9 @@ public class AttemptAiScores {
             case SpeakingSubmission.GRADING -> new Linked(null, null, false);
             case SpeakingSubmission.GRADED -> {
                 BigDecimal credit = speakingCredit(s.getResult(), s.getStatus());
+                if (credit == null && s.getResult() != null && s.getResult().has("reflex")) {
+                    yield new Linked(null, null, false); // D-198: câu phản xạ chờ job chấm bộ chốt "đúng ý" rồi mới có điểm
+                }
                 yield new Linked(credit == null ? ZERO : credit, null, false);
             }
             case SpeakingSubmission.UNCLEAR -> new Linked(ZERO, REASON_UNCLEAR, speakingRefunded(s));

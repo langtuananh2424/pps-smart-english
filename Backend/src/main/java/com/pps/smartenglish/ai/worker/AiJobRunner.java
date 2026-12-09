@@ -5,6 +5,7 @@ import com.pps.smartenglish.ai.config.AiProperties;
 import com.pps.smartenglish.ai.domain.AiJob;
 import com.pps.smartenglish.ai.domain.AiJobKind;
 import com.pps.smartenglish.ai.provider.AiCallException;
+import com.pps.smartenglish.ai.provider.AiJobDeferred;
 import com.pps.smartenglish.shared.event.AiGradingFinished;
 import com.pps.smartenglish.shared.event.AiJobFailed;
 import com.pps.smartenglish.shared.event.AttemptGradingSettled;
@@ -98,6 +99,8 @@ public class AiJobRunner {
                             : new AttemptGradingSettled(job.getAttemptId(), job.getUserId()));
                 }
             }
+        } catch (AiJobDeferred e) {
+            finisher.defer(job, e.delay()); // chờ job khác: không phải lỗi, không ghi token
         } catch (AiCallException e) {
             usage.record(job, e.usage());
             failed(job, e.isRetryable(), e.getMessage());

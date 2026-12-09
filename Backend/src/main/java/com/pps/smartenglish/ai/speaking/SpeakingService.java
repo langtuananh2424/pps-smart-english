@@ -94,12 +94,15 @@ public class SpeakingService {
         if (attemptId == null && assignmentId == null) {
             attemptLinks.requireNotInOpenAttempt(userId, questionId); // D-147: không luyện riêng câu đang nằm trong lượt mở
         }
+        if (q.isReflexSet() && attemptId == null) {
+            throw ApiException.validation("attemptId", "Câu phản xạ nói chỉ làm trong lượt làm bộ"); // D-198: không có lượt thì không có chỗ trừ lượt
+        }
         if (attemptId != null) {
             reflex.requireSpeakable(attemptId, q); // D-158: Video phản xạ: bước Viết xong và còn lần ghi (không áp cho câu Nói thường)
         }
         if (assignmentId == null) {
             guard.rateLimit(userId);
-            if (!attemptLinks.isAssigned(attemptId)) { // D-130: lượt của bài giao không trừ lượt AI
+            if (!q.isReflexSet() && !attemptLinks.isAssigned(attemptId)) { // D-130: lượt của bài giao không trừ lượt AI; D-198: bộ phản xạ trừ lúc nộp lượt
                 quota.requireAvailable(userId, q.courseId(), AiTask.SPEAKING_PART);
             }
         } else {
@@ -124,7 +127,7 @@ public class SpeakingService {
     }
 
     /** Idempotent: đã xác nhận rồi thì trả trạng thái hiện tại, không trừ lượt lần hai. */
-    public CompleteResponse complete(long userId, long id) {
+    public CompleteResponse complete(long userId, long id, Integer reflexMs) {
         var s = load(userId, id);
         if (!SpeakingSubmission.AWAITING_UPLOAD.equals(s.getStatus())) {
             if (SpeakingSubmission.EXPIRED.equals(s.getStatus())) {
@@ -142,8 +145,13 @@ public class SpeakingService {
             requireNotSubmitted(s.getAssignmentId(), userId, s.getId());
         }
         var audio = inspect(s);
-        enqueuer.enqueue(s, q, audio.size(), audio.duration());
+        enqueuer.enqueue(s, q, audio.size(), audio.duration(), validReflexMs(q, s, reflexMs));
         return response(load(userId, id));
+    }
+
+    /** D-198 mục 4: client tự đo nên không tin; chỉ nhận 0..maxSeconds*1000 và chỉ với câu phản xạ nói, còn lại bỏ (null). */
+    static Integer validReflexMs(SpeakingQuestionSource.SpeakingQuestion q, SpeakingSubmission s, Integer reflexMs) {
+        return q.isReflexSet() && reflexMs != null && reflexMs >= 0 && reflexMs <= s.getMaxSeconds() * 1000L ? reflexMs : null;
     }
 
     /**

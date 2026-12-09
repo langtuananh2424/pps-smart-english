@@ -80,6 +80,13 @@ public class AiJobFinisher {
         return AiJob.FAILED;
     }
 
+    /** Job chờ việc khác: về PENDING chạy lại sau delay, trả lại lượt thử (xem AiJobRepository.markDefer). */
+    @Transactional
+    public void defer(AiJob job, Duration delay) {
+        Instant now = Instant.now(clock);
+        jobs.markDefer(job.getId(), job.getAttempts(), now.plus(delay), now);
+    }
+
     private static Duration backoff(int attempts) {
         long millis = Math.min(MAX_BACKOFF.toMillis(), BASE_BACKOFF.toMillis() << (attempts - 1));
         return Duration.ofMillis((long) (millis * (0.5 + ThreadLocalRandom.current().nextDouble())));

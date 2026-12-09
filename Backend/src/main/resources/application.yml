@@ -170,6 +170,22 @@ app:
     short-seconds: 30
     other-seconds: 60
 
+  # Luyện phản xạ nói (D-183, D-197, D-198): mặc định theo docs/ba/speaking-reflex-spec.md, mọi con số chỉnh được
+  speaking-reflex:
+    min-questions: 5
+    max-questions: 10
+    min-seconds: 15
+    max-seconds: 30
+    default-seconds: 30
+    max-recordings: 3
+    fast-below-ms: 2000
+    slow-above-ms: 4000
+    silent-below-seconds: 1.0
+    # job chấm bộ chờ job engine của lượt xong: thử lại sau defer-delay, quá defer-max thì chấm với phần đã có
+    defer-delay: 3s
+    defer-max: 15m
+    meaning-max-tokens: 1500
+
   regrade:
     # chấm lại bài cũ khi Admin sửa đáp án; false để tắt worker (test gọi RegradeRunner.tick() trực tiếp)
     enabled: ${REGRADE_ENABLED:true}

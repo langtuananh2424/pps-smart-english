@@ -19,6 +19,9 @@ public final class SpeakingDtos {
     public record UploadPermit(long submissionId, String url, Map<String, String> fields, long maxBytes, String contentType,
                                int maxSeconds, Instant expiresAt) {}
 
+    /** D-198: reflexMs do trình duyệt đo (câu phản xạ nói); body có thể vắng. */
+    public record CompleteRequest(Integer reflexMs) {}
+
     public record CompleteResponse(long submissionId, String status, Long jobId, Integer quotaRemaining) {}
 
     /** audioUrl: URL ký ngắn hạn, null khi chưa có hoặc đã xóa audio. */

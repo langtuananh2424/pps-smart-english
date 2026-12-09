@@ -36,7 +36,7 @@ class ReflexSpeakingStrategy implements SpeakingGradingStrategy {
 
     @Override
     public boolean supports(JsonNode input) {
-        return input.hasNonNull("reflexType");
+        return input.hasNonNull("reflexType") && !SpeakingQuestionSource.SpeakingQuestion.REFLEX_SET.equals(input.path("reflexType").asText());
     }
 
     @Override

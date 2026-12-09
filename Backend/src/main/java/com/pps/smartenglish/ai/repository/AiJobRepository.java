@@ -27,6 +27,21 @@ public interface AiJobRepository extends JpaRepository<AiJob, Long> {
             + "and j.status in ('PENDING', 'RUNNING') order by j.id")
     List<Long> findPendingIdsByAttempt(@Param("attemptId") Long attemptId);
 
+    /** D-198: job engine chấm từng câu của bộ phản xạ chưa xong; job chấm bộ phải chờ số này về 0. */
+    @Query("select count(j) from AiJob j where j.attemptId = :attemptId and j.kind = 'SPEAKING_GRADE' and j.status in ('PENDING', 'RUNNING')")
+    long countSpeakingInFlight(@Param("attemptId") Long attemptId);
+
+    /** Job chấm bộ của lượt đã kết thúc (DONE/FAILED): kết quả engine đến sau đó phải tự chốt điểm câu (không còn ai chờ). RUNNING chưa tính: job bộ còn gom câu. */
+    @Query("select count(j) from AiJob j where j.attemptId = :attemptId and j.kind = 'REFLEX_SET_GRADE' and j.status in ('DONE', 'FAILED')")
+    long countReflexSetEnded(@Param("attemptId") Long attemptId);
+
+    /** Hoãn job chưa làm được việc (chờ job khác): về PENDING, trả lại lượt thử đã tính ở markRunning để chờ không làm cạn số lần thử. */
+    @Transactional
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update AiJob j set j.status = 'PENDING', j.attempts = j.attempts - 1, j.runAfter = :runAfter, j.lockedUntil = null, "
+            + "j.updatedAt = :now where j.id = :id and j.status = 'RUNNING' and j.attempts = :attempts")
+    int markDefer(@Param("id") Long id, @Param("attempts") int attempts, @Param("runAfter") Instant runAfter, @Param("now") Instant now);
+
     /** [id, status] của các job, để hòa giải item chấm lại đang chờ AI. */
     @Query("select j.id, j.status from AiJob j where j.id in :ids")
     List<Object[]> findStatuses(@Param("ids") java.util.Collection<Long> ids);

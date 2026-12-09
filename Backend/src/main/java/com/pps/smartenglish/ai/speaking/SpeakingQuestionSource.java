@@ -30,5 +30,13 @@ public interface SpeakingQuestionSource {
      * reflexType: tên QuestionType của câu Video phản xạ (D-177, chọn cách chấm), null với câu Nói thường.
      */
     record SpeakingQuestion(long id, int part, String prompt, List<String> cueCard, int maxSeconds, String courseTitle, Long courseId,
-                            int maxRecordings, boolean writingFirst, String reflexType) {}
+                            int maxRecordings, boolean writingFirst, String reflexType) {
+
+        /** reflexType của câu thuộc bộ luyện phản xạ nói (D-183): chấm engine, không trừ lượt từng câu, không đi nhánh Video phản xạ. */
+        public static final String REFLEX_SET = "SPEAKING_REFLEX";
+
+        public boolean isReflexSet() {
+            return REFLEX_SET.equals(reflexType);
+        }
+    }
 }

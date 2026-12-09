@@ -66,12 +66,14 @@ public class CmsQuestionService {
     private final RichText rich;
     private final GroupLayoutCheck layoutCheck;
     private final ExamBandRuleRepository bandRules;
+    private final ReflexSetRules reflexRules;
 
     CmsQuestionService(QuestionRepository questions, QuestionBankRepository banks, QuestionChoiceRepository choices,
                        QuestionTagRepository tags, GrammarElementRepository grammar, StudentAnswerRepository answers,
                        QuestionValidators validators, QuestionDetails details, CmsWrites writes, AuditRecorder audit,
                        GraderRegistry graders, QuestionGroupRepository groups, RichText rich,
-                       GroupLayoutCheck layoutCheck, ExamBandRuleRepository bandRules) {
+                       GroupLayoutCheck layoutCheck, ExamBandRuleRepository bandRules, ReflexSetRules reflexRules) {
+        this.reflexRules = reflexRules;
         this.bandRules = bandRules;
         this.layoutCheck = layoutCheck;
         this.groups = groups;
@@ -140,6 +142,7 @@ public class CmsQuestionService {
         var question = writes.save(questions, entity, "conflict", "Không lưu được câu hỏi");
         saveChoices(question.getId(), p.draft().choices());
         saveTags(question.getId(), p.tagIds());
+        reflexRules.requireStillValid(bank.getId(), bank.getStatus()); // cả nhập hàng loạt: vi phạm thì rollback cả lô
         return question;
     }
 
@@ -213,6 +216,7 @@ public class CmsQuestionService {
         }
         layoutCheck.checkQuestion(q.getType(), q.getPayload(), q.getAnswerKey(), q.getGroupId(), id, q.getSortOrder());
         var after = one(writes.save(questions, q, "conflict", "Không lưu được câu hỏi"));
+        reflexRules.requireStillValid(bank.getId(), bank.getStatus());
         audit.record("UPDATE", "QUESTION", id, before, after);
         return after;
     }
@@ -226,6 +230,7 @@ public class CmsQuestionService {
         tags.deleteByQuestionId(id);
         choices.flush();
         writes.delete(questions, q);
+        banks.findById(q.getBankId()).ifPresent(b -> reflexRules.requireStillValid(b.getId(), b.getStatus()));
     }
 
     /** D-161: kiểu IELTS_* chỉ dùng trong bộ của khóa IELTS. */

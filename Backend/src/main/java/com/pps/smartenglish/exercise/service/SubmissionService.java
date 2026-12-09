@@ -8,10 +8,12 @@ import com.pps.smartenglish.ai.domain.AiTask;
 import com.pps.smartenglish.ai.service.AddonCatalog;
 import com.pps.smartenglish.ai.service.AiJobService;
 import com.pps.smartenglish.ai.service.AttemptAiScores;
+import com.pps.smartenglish.ai.speaking.ReflexSetService;
 import com.pps.smartenglish.commerce.dto.ProductView;
 import com.pps.smartenglish.exercise.config.LearningStatsProperties;
 import com.pps.smartenglish.exercise.domain.AnswerGrading;
 import com.pps.smartenglish.exercise.domain.Question;
+import com.pps.smartenglish.exercise.domain.QuestionType;
 import com.pps.smartenglish.exercise.domain.StudentAnswer;
 import com.pps.smartenglish.exercise.domain.StudentAttempt;
 import com.pps.smartenglish.exercise.dto.AttemptResponse;
@@ -67,12 +69,14 @@ public class SubmissionService {
     private final AttemptCheckService checkService;
     private final AssignedBanks assigned;
     private final VideoQuizService videoQuiz;
+    private final ReflexSetService reflexSets;
 
     SubmissionService(StudentAttemptRepository attempts, StudentAnswerRepository answers, AnswerGradingRepository gradings,
                       QuestionLoader loader, GraderRegistry graders, RewriteRules rewriteRules, RewriteJobInput rewriteInput,
                       ResultAssembler assembler, AiJobService aiJobs, AttemptAiScores aiScores, AddonCatalog addons, QuestionBankRepository banks, ObjectMapper mapper, Clock clock,
                       ApplicationEventPublisher events, LearningStatsProperties props, AttemptCheckService checkService,
-                      AssignedBanks assigned, VideoQuizService videoQuiz) {
+                      AssignedBanks assigned, VideoQuizService videoQuiz, ReflexSetService reflexSets) {
+        this.reflexSets = reflexSets;
         this.videoQuiz = videoQuiz;
         this.assigned = assigned;
         this.props = props;
@@ -164,6 +168,10 @@ public class SubmissionService {
                 attempt.getAssignmentId() != null);
         if (quotaProducts != null) {
             zeroUnchecked(rows, needsAi.keySet()); // D-147: hết lượt thì câu viết lại tính 0 ngay, không treo chờ
+        }
+        if (aiQuestions.stream().anyMatch(q -> q.getType() == QuestionType.SPEAKING_REFLEX)) { // D-198: có câu đã trả lời thì trừ 1 lượt và chấm cả bộ một lần
+            reflexSets.enqueueOnSubmit(userId, attemptId, banks.findCourseId(attempt.getBankId()).orElse(attempt.getCourseId()),
+                    attempt.getAssignmentId() != null).ifPresent(pending::add);
         }
         answers.saveAll(rows);
         if (sessionScore.signum() > 0) {

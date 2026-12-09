@@ -1,6 +1,7 @@
 package com.pps.smartenglish.ai.speaking;
 
 import com.pps.smartenglish.shared.security.LearnerApi;
+import com.pps.smartenglish.ai.speaking.SpeakingDtos.CompleteRequest;
 import com.pps.smartenglish.ai.speaking.SpeakingDtos.CompleteResponse;
 import com.pps.smartenglish.ai.speaking.SpeakingDtos.CreateRequest;
 import com.pps.smartenglish.ai.speaking.SpeakingDtos.QuestionView;
@@ -49,8 +50,8 @@ class SpeakingController {
 
     @PostMapping("/api/speaking/submissions/{id}/complete")
     @ResponseStatus(HttpStatus.ACCEPTED)
-    CompleteResponse complete(Authentication auth, @PathVariable String id) {
-        return speaking.complete(CurrentUser.id(auth), submissionId(id));
+    CompleteResponse complete(Authentication auth, @PathVariable String id, @RequestBody(required = false) CompleteRequest req) {
+        return speaking.complete(CurrentUser.id(auth), submissionId(id), req == null ? null : req.reflexMs());
     }
 
     @GetMapping("/api/speaking/submissions/{id}")

@@ -17,6 +17,7 @@ public class Prompts {
     private final String speakingRubric = load("speaking-rubric-ielts.md");
     private final String reflexSpeakingRubric = load("reflex-speaking-rubric.md");
     private final String reflexWritingRubric = load("reflex-writing-gv.md");
+    private final String reflexMeaning = load("reflex-meaning.md");
 
     public String writingRubric() { return writingRubric; }
     public String scaffoldFollowup() { return scaffoldFollowup; }
@@ -25,6 +26,7 @@ public class Prompts {
     public String speakingRubric() { return speakingRubric; }
     public String reflexSpeakingRubric() { return reflexSpeakingRubric; }
     public String reflexWritingRubric() { return reflexWritingRubric; }
+    public String reflexMeaning() { return reflexMeaning; }
 
     private static String load(String name) {
         try {
