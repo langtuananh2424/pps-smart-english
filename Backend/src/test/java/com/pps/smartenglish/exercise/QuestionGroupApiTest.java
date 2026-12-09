@@ -270,7 +270,7 @@ class QuestionGroupApiTest extends ApiTestBase {
         addQuestion(admin, bank, Map.of("promptHtml", "<p>Q<img data-asset-id=\"" + pending.get("assetId").asLong() + "\"></p>"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.code").value("media_not_ready"));
         addQuestion(admin, bank, Map.of("prompt", "Q", "choices", List.of(
-                Map.of("label", "A", "contentHtml", "<p>x<img data-asset-id=\"999999\"></p>", "isCorrect", true),
+                Map.of("label", "A", "contentHtml", "<p>x<img data-asset-id=\"999999\" alt=\"a\"></p>", "isCorrect", true),
                 Map.of("label", "B", "content", "x", "isCorrect", false)))).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("media_not_ready"));
         call(post(CMS + "/banks/" + bank + "/groups"), admin, Map.of("passageHtml", "<p><img data-asset-id=\"999999\"></p>"))
