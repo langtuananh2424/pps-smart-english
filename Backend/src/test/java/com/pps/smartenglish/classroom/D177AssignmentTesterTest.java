@@ -40,7 +40,7 @@ class D177AssignmentTesterTest extends VideoReflexTestSupport {
         if (video) {
             reflexQuestion(bank, "VIDEO_SHORT", "{\"at\":45,\"prompt\":\"What did you do after school?\"}");
         } else {
-            insert("questions", Map.of("bank_id", bank, "type", "CONNECTIVE_MCQ", "prompt", "Câu thường"));
+            insert("questions", Map.of("bank_id", bank, "type", "CHOICE_ONE", "prompt", "Câu thường"));
         }
         long cls = insert("classes", Map.of("course_id", c, "name", "Lớp " + UUID.randomUUID().toString().substring(0, 4),
                 "starts_on", LocalDate.now(ClassService.VN).minusDays(10), "ends_on", LocalDate.now(ClassService.VN).plusDays(60), "mode", "ONLINE", "capacity", 20));

@@ -25,11 +25,11 @@ vi.mock('../../lectures/youtube', async (orig) => {
 
 const group: BankGroup = { id: 9, title: 'Từ nối', instruction: null, passageHtml: null, sortOrder: 0, hasAudio: false, audioDurationMs: null, videoUrl: 'https://cdn/v.mp4' }
 const qs: Question[] = [
-  { id: 1, type: 'VIDEO_CONNECTIVE', prompt: 'Chọn từ nối', payload: {}, groupId: 9, choices: [{ id: 11, label: 'A', content: 'And' }, { id: 12, label: 'B', content: 'However' }] },
+  { id: 1, type: 'CHOICE_ONE', prompt: 'Chọn từ nối', payload: {}, groupId: 9, choices: [{ id: 11, label: 'A', content: 'And' }, { id: 12, label: 'B', content: 'However' }] },
 ]
 const base: VideoGroupState = { groupId: 9, watchedSec: 0, durationSec: 100, watched: false, submits: 0, maxSubmits: 2, finalized: false, passed: false }
 
-function mount(g: VideoGroupState, answers: Record<number, { choiceIds: number[] } | undefined> = {}, onChange = vi.fn()) {
+function mount(g: VideoGroupState, answers: Record<number, { choiceId: number } | undefined> = {}, onChange = vi.fn()) {
   vi.spyOn(api, 'fetchVideoQuiz').mockResolvedValue({ attemptNo: 1, passedAttempts: 0, requiredAttempts: 1, groups: [g] })
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(<QueryClientProvider client={qc}><VideoQuizGroup attemptId={5} group={group} questions={qs} answers={answers} onChange={onChange} /></QueryClientProvider>)
@@ -57,21 +57,21 @@ describe('video từ nối (Figma 10.32, 11.32)', () => {
   })
 
   test('xem đủ: nộp sai lần 1 thì còn 1 lần, tô đỏ lựa chọn sai, chưa lộ đáp án', async () => {
-    const onChange = mount({ ...base, watched: true, watchedSec: 100 }, { 1: { choiceIds: [11] } })
+    const onChange = mount({ ...base, watched: true, watchedSec: 100 }, { 1: { choiceId: 11 } })
     const next: VideoGroupState = { ...base, watched: true, submits: 1, results: [{ questionId: 1, correct: false }] }
     const submit = vi.spyOn(api, 'submitVideoQuiz').mockResolvedValue(next)
     expect(await screen.findByText('ĐÃ XEM 100% · LẦN NỘP 1 / 2')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('radio', { name: /However/ }))
-    expect(onChange).toHaveBeenCalledWith(1, { choiceIds: [12] })
+    expect(onChange).toHaveBeenCalledWith(1, { choiceId: 12 })
     await userEvent.click(screen.getByRole('button', { name: 'Nộp câu trả lời' }))
-    expect(submit).toHaveBeenCalledWith(5, 9, [{ questionId: 1, answer: { choiceIds: [11] } }])
+    expect(submit).toHaveBeenCalledWith(5, 9, [{ questionId: 1, answer: { choiceId: 11 } }])
     expect(await screen.findByText('Còn 1 lần nộp')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: /And/ }).className).toContain('!border-danger')
     expect(screen.queryByText('Lượt xem đã được tính')).not.toBeInTheDocument()
   })
 
   test('đã chốt: đáp án đúng xanh, giải thích của Cam, lượt chưa đạt, số lượt đã đạt', async () => {
-    mount({ ...base, watched: true, finalized: true, passed: false, submits: 2, results: [{ questionId: 1, correct: false, correctAnswer: { choiceIds: [12] }, explanation: 'Vì tương phản' }] }, { 1: { choiceIds: [11] } })
+    mount({ ...base, watched: true, finalized: true, passed: false, submits: 2, results: [{ questionId: 1, correct: false, correctAnswer: { choiceId: 12 }, explanation: 'Vì tương phản' }] }, { 1: { choiceId: 11 } })
     expect(await screen.findByText('ĐÃ XEM 100% · LƯỢT ĐÃ CHỐT')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: /However/ }).className).toContain('!border-success-fg')
     expect(screen.getByText('Lượt xem này chưa đạt')).toBeInTheDocument()

@@ -49,7 +49,7 @@ class ExamSkillBandCmsTest extends ApiTestBase {
 
     /** Câu trắc nghiệm đáp án đúng là A; skill null thì không gửi. */
     private ResultActions question(Account admin, long bank, String skill) throws Exception {
-        var body = new java.util.HashMap<String, Object>(Map.of("type", "CONNECTIVE_MCQ", "prompt", "Câu " + UUID.randomUUID(),
+        var body = new java.util.HashMap<String, Object>(Map.of("type", "CHOICE_ONE", "prompt", "Câu " + UUID.randomUUID(),
                 "choices", List.of(Map.of("label", "A", "content", "x", "isCorrect", true), Map.of("label", "B", "content", "y", "isCorrect", false))));
         if (skill != null) {
             body.put("skill", skill);

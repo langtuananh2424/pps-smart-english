@@ -38,7 +38,7 @@ class AssignmentListLimitTesterTest extends ApiTestBase {
         long lv = insert("course_levels", Map.of("course_id", c, "code", "A", "title", "Level A", "status", "PUBLISHED", "sort_order", 0));
         long t = insert("topics", Map.of("level_id", lv, "title", "Unit", "is_free_trial", false, "status", "PUBLISHED", "sort_order", 0));
         long bank = insert("question_banks", Map.of("topic_id", t, "title", "Bộ", "is_trial", false, "status", "PUBLISHED", "mode", "PRACTICE"));
-        insert("questions", Map.of("bank_id", bank, "type", "CONNECTIVE_MCQ", "prompt", "Câu"));
+        insert("questions", Map.of("bank_id", bank, "type", "CHOICE_ONE", "prompt", "Câu"));
         long cls = insert("classes", Map.of("course_id", c, "name", "Lớp", "starts_on", LocalDate.now(ClassService.VN).minusDays(10),
                 "ends_on", LocalDate.now(ClassService.VN).plusDays(400), "mode", "ONLINE", "capacity", 20));
         var tu = register(newEmail(), PASSWORD);

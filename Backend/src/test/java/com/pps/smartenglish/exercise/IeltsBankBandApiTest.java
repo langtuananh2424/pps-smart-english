@@ -61,8 +61,8 @@ class IeltsBankBandApiTest extends ApiTestBase {
     void attemptBandsFollowRulesAndHideWhileAiPending() throws Exception {
         var u = register(newEmail(), PASSWORD);
         long b = bank("READING");
-        long q1 = question(b, "CONNECTIVE_MCQ");
-        long q2 = question(b, "CONNECTIVE_MCQ");
+        long q1 = question(b, "CHOICE_ONE");
+        long q2 = question(b, "CHOICE_ONE");
         long a = attempt(u, b, q1, null);
         assertTrue(get200("/api/attempts/" + a, u).path("bands").isMissingNode()); // chưa có bảng quy đổi
         jdbc.update("insert into exam_band_rules (bank_id, skill, min_percent, band) values (?, 'READING', 0, 4.0), (?, 'READING', 50, 6.5)", b, b);

@@ -14,7 +14,7 @@ public final class QuestionGroupDtos {
                               @Size(max = 100000) String passageHtml, @Min(0) Integer sortOrder, Long audioAssetId,
                               @Size(max = 100000) String transcriptHtml,
                               Long videoAssetId, @Size(max = 300) String videoYoutube,
-                              /** D-159: thời lượng video YouTube (giây), bắt buộc khi nhóm có câu VIDEO_CONNECTIVE. */
+                              /** D-159: thời lượng video YouTube (giây), bắt buộc khi nhóm có câu trắc nghiệm làm quiz video. */
                               Integer videoDurationSec,
                               /** D-154: bố cục dùng chung của dạng câu; xem LayoutValidator. */
                               JsonNode layout,

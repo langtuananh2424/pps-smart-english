@@ -217,7 +217,7 @@ class AssignmentAiApiTest extends AiTestSupport {
         assign(f, f.teacher(), f.qB(), Instant.now().minusSeconds(60), null).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.details.dueAt").exists());
         assign(f, f.teacher(), 999999L, due, null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.details.questionId").exists());
-        long mcq = question(jdbc.queryForObject("select bank_id from questions where id = ?", Long.class, f.qA()), "CONNECTIVE_MCQ", 5, "Câu", "{}", "{}");
+        long mcq = question(jdbc.queryForObject("select bank_id from questions where id = ?", Long.class, f.qA()), "CHOICE_ONE", 5, "Câu", "{}", "{}");
         assign(f, f.teacher(), mcq, due, null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.details.questionId").exists());
         assign(f, f.teacher(), f.qB(), due, List.of(999999L)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.details.studentIds").exists());
         // thiếu cả hai, hoặc có cả hai

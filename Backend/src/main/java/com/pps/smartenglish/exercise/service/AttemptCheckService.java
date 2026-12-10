@@ -14,6 +14,7 @@ import com.pps.smartenglish.exercise.dto.SubmitRequest.AnswerInput;
 import com.pps.smartenglish.exercise.grading.Credit;
 import com.pps.smartenglish.exercise.grading.GraderRegistry;
 import com.pps.smartenglish.exercise.repository.QuestionCheckRepository;
+import com.pps.smartenglish.exercise.repository.QuestionGroupRepository;
 import com.pps.smartenglish.exercise.repository.StudentAttemptRepository;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.ratelimit.RateLimiter;
@@ -40,6 +41,7 @@ public class AttemptCheckService {
     private final StudentAttemptRepository attempts;
     private final AttemptModes modes;
     private final QuestionCheckRepository checks;
+    private final QuestionGroupRepository groups;
     private final QuestionLoader loader;
     private final GraderRegistry graders;
     private final RateLimiter limiter;
@@ -50,11 +52,12 @@ public class AttemptCheckService {
 
     AttemptCheckService(StudentAttemptRepository attempts, AttemptModes modes, QuestionCheckRepository checks,
                         QuestionLoader loader, GraderRegistry graders, RateLimiter limiter, RetryProperties props,
-                        ObjectMapper mapper, Clock clock, AssignedBanks assigned) {
+                        ObjectMapper mapper, Clock clock, AssignedBanks assigned, QuestionGroupRepository groups) {
         this.assigned = assigned;
         this.attempts = attempts;
         this.modes = modes;
         this.checks = checks;
+        this.groups = groups;
         this.loader = loader;
         this.graders = graders;
         this.limiter = limiter;
@@ -82,7 +85,8 @@ public class AttemptCheckService {
         var set = loader.load(a);
         var q = set.questions().stream().filter(x -> x.getId() == questionId).findFirst()
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "question_not_found", "Câu hỏi không thuộc bộ này"));
-        if (q.getType().needsVideo()) { // D-159: quiz video nộp theo nhóm, sau khi xem đủ
+        if (q.getType().usesChoices() && q.getGroupId() != null
+                && groups.findById(q.getGroupId()).filter(g -> g.isVideoQuiz(q.getType())).isPresent()) {
             throw new ApiException(HttpStatus.CONFLICT, "video_quiz_group", "Câu này nộp theo nhóm video, không kiểm tra từng câu");
         }
         if (!graders.isAutoGraded(q.getType())) {

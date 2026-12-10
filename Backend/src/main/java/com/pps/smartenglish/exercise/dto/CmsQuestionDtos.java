@@ -14,7 +14,7 @@ import java.util.List;
 
 /**
  * DTO CMS bộ câu hỏi và câu hỏi (FR-ADM-02). Khác DTO của học viên (BankResponse): ở đây CÓ answerKey và isCorrect, nên chỉ
- * được trả cho ADMIN/EDITOR. PATCH: trường null = vắng mặt = giữ nguyên; payload/answerKey gửi JSON null nghĩa là xóa.
+ * được trả cho ADMIN/EDITOR. PATCH: trường vắng mặt giữ nguyên; payload, answerKey, variant gửi JSON null nghĩa là xóa.
  */
 public final class CmsQuestionDtos {
 
@@ -63,7 +63,9 @@ public final class CmsQuestionDtos {
             @Size(max = 8) List<String> grammarElementCodes,
             @Pattern(regexp = SKILL, message = "Chỉ nhận LISTENING, READING hoặc GRAMMAR") String skill,
             @Size(max = 300) String instruction,
-            @Size(max = 5000) String transcriptExcerpt) {}
+            @Size(max = 5000) String transcriptExcerpt,
+            String variant,
+            @Size(max = 5) List<String> topicTags) {}
 
     public record PatchQuestion(
             String type,
@@ -80,7 +82,9 @@ public final class CmsQuestionDtos {
             @Pattern(regexp = SKILL, message = "Chỉ nhận LISTENING, READING hoặc GRAMMAR") String skill,
             @Size(max = 300) String instruction,
             /** Vắng mặt = giữ; chuỗi rỗng = xóa (về dùng script của nhóm). */
-            @Size(max = 5000) String transcriptExcerpt) {}
+            @Size(max = 5000) String transcriptExcerpt,
+            JsonNode variant,
+            @Size(max = 5) List<String> topicTags) {}
 
     // ---- phản hồi ----
 
@@ -94,7 +98,8 @@ public final class CmsQuestionDtos {
     public record QuestionDetail(Long id, Long bankId, String type, String prompt, JsonNode payload, JsonNode answerKey,
                                  List<ChoiceView> choices, String explanation, int sortOrder, List<String> grammarElementCodes,
                                  int answerVersion, boolean regradeRequired, String skill, String instruction,
-                                 List<QuestionMediaView> media, Long groupId, String promptHtml, String transcriptExcerpt) {}
+                                 List<QuestionMediaView> media, Long groupId, String promptHtml, String transcriptExcerpt,
+                                 String variant, List<String> topicTags) {}
 
     public record BankDetail(BankView bank, List<QuestionDetail> questions, List<GroupView> groups,
                              List<com.pps.smartenglish.catalog.service.CatalogReferences.LessonRef> topicLessons) {}

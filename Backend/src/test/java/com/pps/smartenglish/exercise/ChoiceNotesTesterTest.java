@@ -34,7 +34,7 @@ class ChoiceNotesTesterTest extends ApiTestBase {
         long lv = insert("course_levels", Map.of("course_id", c, "code", "A", "title", "Level A", "status", "PUBLISHED"));
         long t = insert("topics", Map.of("level_id", lv, "title", "Topic", "is_free_trial", true, "status", "PUBLISHED"));
         long bank = insert("question_banks", Map.of("topic_id", t, "title", "Bộ", "is_trial", false, "status", "PUBLISHED", "mode", mode));
-        long q = insert("questions", Map.of("bank_id", bank, "type", "CONNECTIVE_MCQ", "prompt", "Đề", "sort_order", 1));
+        long q = insert("questions", Map.of("bank_id", bank, "type", "CHOICE_ONE", "prompt", "Đề", "sort_order", 1));
         long right = insert("question_choices", Map.of("question_id", q, "label", "B", "content", "Đúng", "is_correct", true, "explanation", NOTE_B));
         long wrong = insert("question_choices", Map.of("question_id", q, "label", "A", "content", "Sai", "is_correct", false, "explanation", NOTE_A));
         return new Bank(bank, q, right, wrong);

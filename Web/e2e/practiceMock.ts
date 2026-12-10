@@ -6,7 +6,7 @@ const err = (status: number, code: string, details?: unknown) => ({ status, cont
 export const bank = {
   id: 7, title: 'Bộ 1 · Từ nối', lessonId: 101, isTrial: false, mode: 'PRACTICE', timeLimitSec: null,
   questions: [
-    { id: 1, type: 'CONNECTIVE_MCQ', instruction: 'Chọn từ nối thích hợp.', prompt: 'It rained, ___ we stayed home.', payload: {}, choices: [{ id: 11, label: 'A', content: 'so' }, { id: 12, label: 'B', content: 'but' }], hints: [{ id: 1, content: 'Mưa dẫn đến ở nhà: kết quả.', detail: null }] },
+    { id: 1, type: 'CHOICE_ONE', instruction: 'Chọn từ nối thích hợp.', prompt: 'It rained, ___ we stayed home.', payload: {}, choices: [{ id: 11, label: 'A', content: 'so' }, { id: 12, label: 'B', content: 'but' }], hints: [{ id: 1, content: 'Mưa dẫn đến ở nhà: kết quả.', detail: null }] },
     { id: 2, type: 'GRAMMAR_BUILD', prompt: 'Xếp thành câu.', payload: { blocks: [{ id: 'b1', text: 'I' }, { id: 'b2', text: 'like' }, { id: 'b3', text: 'tea' }] } },
     { id: 3, type: 'GRAMMAR_REWRITE', prompt: 'Viết lại với bị động.', payload: { sentence: 'They built it.', requiredElement: 'PASSIVE' } },
   ],

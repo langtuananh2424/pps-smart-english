@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 /** FR-EX-08, FR-EX-09, D-137, NFR-SEC-05: kết quả cuối bài, hồ sơ năng lực, time_spent_ms, test tải. */
 class LearningStatsApiTest extends AiTestSupport {
 
-    /** Bộ luyện trong topic học thử (skill GRAMMAR_VOCAB): 3 câu MCQ, q1 và q2 gắn yếu tố ngữ pháp RELATIVE_CLAUSE. */
+    /** Bộ luyện trong topic học thử (skill GRAMMAR_VOCAB): 3 câu CHOICE_ONE, q1 và q2 gắn yếu tố ngữ pháp RELATIVE_CLAUSE. */
     private record World(long course, long bank, long[] q, long[] right, long[] wrong) {}
 
     private World world() {
@@ -33,7 +33,7 @@ class LearningStatsApiTest extends AiTestSupport {
         long[] right = new long[3];
         long[] wrong = new long[3];
         for (int i = 0; i < 3; i++) {
-            q[i] = question(b, "CONNECTIVE_MCQ", i + 1, "Câu " + i, "{}", "{}");
+            q[i] = question(b, "CHOICE_ONE", i + 1, "Câu " + i, "{}", "{}");
             right[i] = insert("question_choices", Map.of("question_id", q[i], "label", "B", "content", "đúng", "is_correct", true));
             wrong[i] = insert("question_choices", Map.of("question_id", q[i], "label", "A", "content", "sai", "is_correct", false));
         }
@@ -83,7 +83,7 @@ class LearningStatsApiTest extends AiTestSupport {
         assertEquals(1, n.get("correct").asInt());
         assertEquals(2, n.get("wrong").asInt());
         assertEquals(0, n.get("ungraded").asInt());
-        var mcq = metric(n.get("byType"), "CONNECTIVE_MCQ");
+        var mcq = metric(n.get("byType"), "CHOICE_ONE");
         assertEquals(3, mcq.get("answered").asInt());
         assertEquals(33, mcq.get("accuracy").asInt());
         assertEquals(3, metric(n.get("bySkill"), "GRAMMAR_VOCAB").get("answered").asInt());
@@ -149,7 +149,7 @@ class LearningStatsApiTest extends AiTestSupport {
         assertEquals(60.0, writing.get("aiAverageScore").asDouble()); // D-167: % 0..100
         assertEquals(1, p.get("answered").asInt()); // chỉ q1 vào tỉ lệ
         assertEquals(100, p.get("accuracy").asInt());
-        assertEquals(1, metric(p.get("byType"), "CONNECTIVE_MCQ").get("ungraded").asInt());
+        assertEquals(1, metric(p.get("byType"), "CHOICE_ONE").get("ungraded").asInt());
     }
 
     @Test
@@ -268,7 +268,7 @@ class LearningStatsApiTest extends AiTestSupport {
         long g = jdbc.queryForObject("select id from grammar_elements where code = 'PASSIVE'", Long.class);
         long[] q = new long[questions];
         for (int i = 0; i < questions; i++) {
-            q[i] = question(b, i % 2 == 0 ? "CONNECTIVE_MCQ" : "WRITING", i + 1, "Câu " + i, "{}", "{}");
+            q[i] = question(b, i % 2 == 0 ? "CHOICE_ONE" : "WRITING", i + 1, "Câu " + i, "{}", "{}");
             if (i % 2 == 0) {
                 insert("question_choices", Map.of("question_id", q[i], "label", "B", "content", "đúng", "is_correct", true));
             }

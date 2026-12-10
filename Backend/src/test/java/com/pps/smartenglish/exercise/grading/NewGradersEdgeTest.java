@@ -79,7 +79,7 @@ class NewGradersEdgeTest {
 
     @Test
     void trueFalseRejectsValuesOutsideOptionsAndNonStrings() {
-        var input = in("{\"options\":[\"YES\",\"NO\",\"NOT_GIVEN\"]}", "{\"answer\":\"NO\"}");
+        var input = new GradingInput(j("{\"value\":\"NO\"}"), Set.of(), null, "YNNG");
         assertTrue(tf.isCorrect(input, j("{\"value\":\"  no \"}")));
         assertFalse(tf.isCorrect(input, j("{\"value\":false}")));
         assertFalse(tf.isCorrect(input, j("{\"value\":[\"NO\"]}")));

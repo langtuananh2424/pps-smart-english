@@ -5,7 +5,7 @@ import { GroupLayoutView, LayoutHead } from '../layout'
 import type { Answer, Answers, GroupLayout, Question } from '../types'
 import { isAnswered, rendererOf } from './registry'
 
-const q = (id: number, type: string, payload: unknown): Question => ({ id, type, prompt: 'P', payload })
+const q = (id: number, type: string, payload: unknown, variant?: string): Question => ({ id, type, variant, prompt: 'P', payload })
 
 function mount(question: Question, layout?: GroupLayout, initial?: Answer) {
   const out: (Answer | undefined)[] = []
@@ -67,12 +67,12 @@ describe('D-154 kiểu luyện tập', () => {
 
 describe('D-154 kiểu IELTS', () => {
   test('TFNG và YNNG giữ mã giá trị', async () => {
-    const a = mount(q(1, 'IELTS_TFNG', { statement: 's' }))
+    const a = mount(q(1, 'TRUE_FALSE', { statement: 's' }, 'TFNG'))
     await userEvent.click(screen.getByRole('radio', { name: /Not given/ }))
     expect(a.at(-1)).toEqual({ value: 'NOT_GIVEN' })
   })
   test('YNNG', async () => {
-    const a = mount(q(1, 'IELTS_YNNG', { statement: 's' }))
+    const a = mount(q(1, 'TRUE_FALSE', { statement: 's' }, 'YNNG'))
     await userEvent.click(screen.getByRole('radio', { name: /Yes/ }))
     expect(a.at(-1)).toEqual({ value: 'YES' })
   })
@@ -194,7 +194,7 @@ describe('D-154 màn kết quả', () => {
     expect(describeAnswer(q(1, 'IELTS_SUMMARY_BANK', {}), { word: 'w1' }, undefined, { kind: 'TEXT_BANK', html: '', words: [{ id: 'w1', text: 'sunny' }] })).toBe('sunny')
     expect(describeAnswer(q(1, 'IELTS_TABLE', {}), { accepted: ['30', 'thirty'] })).toBe('30')
     expect(describeAnswer(q(1, 'IELTS_TABLE', {}), { text: 'abc' })).toBe('abc')
-    expect(describeAnswer(q(1, 'IELTS_TFNG', {}), { value: 'NOT_GIVEN' })).toBe('Not given')
+    expect(describeAnswer(q(1, 'TRUE_FALSE', {}, 'TFNG'), { value: 'NOT_GIVEN' })).toBe('Not given')
     expect(describeAnswer(q(1, 'IELTS_MAP', {}), { option: 'B' }, undefined, { kind: 'MAP', options: [{ id: 'B', x: 0, y: 0 }] })).toBe('B')
     expect(describeAnswer(q(1, 'DICTATION', {}), { accepted: ['Hello there'] })).toBe('Hello there')
     const lo = q(1, 'LETTER_ORDER', { letters: [{ id: 'a', ch: 'c' }, { id: 'b', ch: 'a' }, { id: 'c', ch: 't' }] })

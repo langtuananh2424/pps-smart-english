@@ -48,7 +48,7 @@ class ExamBandTesterTest extends ApiTestBase {
     }
 
     private long question(long bank, String skill) {
-        return insert("questions", Map.of("bank_id", bank, "type", "CONNECTIVE_MCQ", "prompt", "Câu", "skill", skill));
+        return insert("questions", Map.of("bank_id", bank, "type", "CHOICE_ONE", "prompt", "Câu", "skill", skill));
     }
 
     private Account withRole(String role) throws Exception {

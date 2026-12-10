@@ -12,7 +12,7 @@ import { MediaPanel } from './MediaPanel'
 import { Preview } from './Preview'
 import { RichText } from './RichText'
 import { FAMILIES, TYPES, cmsLabelOf } from '../../../exercises/questionTypes'
-import { SKILLS, takesSkill, type BankView, type Draft, type GrammarElement, type GroupView, type QuestionDetail, type QuestionType } from './types'
+import { SKILLS, TOPIC_TAGS, takesSkill, type BankView, type Draft, type GrammarElement, type GroupView, type QuestionDetail, type QuestionType, type TopicTag } from './types'
 import { uploadImage } from './upload'
 import { detailsOf, errAt } from './util'
 
@@ -26,7 +26,7 @@ interface Props {
   onDeleted: () => void
 }
 
-const KNOWN = ['type', 'prompt', 'promptHtml', 'instruction', 'explanation', 'skill', 'groupId', 'choices', 'payload', 'answerKey', 'media', 'grammarElementCodes', 'transcriptExcerpt']
+const KNOWN = ['type', 'variant', 'topicTags', 'prompt', 'promptHtml', 'instruction', 'explanation', 'skill', 'groupId', 'choices', 'payload', 'answerKey', 'media', 'grammarElementCodes', 'transcriptExcerpt']
 
 // Cột giữa (biểu mẫu) và cột phải (xem trước) của màn soạn; là fragment để nằm thẳng trong lưới ba cột.
 export function QuestionForm({ bank, question, groups, elements, nextSortOrder, onSaved, onDeleted }: Props) {
@@ -62,6 +62,8 @@ export function QuestionForm({ bank, question, groups, elements, nextSortOrder, 
   }
   const toggleCode = (code: string) =>
     patch({ grammarCodes: draft.grammarCodes.includes(code) ? draft.grammarCodes.filter((c) => c !== code) : [...draft.grammarCodes, code] })
+  const toggleTopicTag = (tag: TopicTag) =>
+    patch({ topicTags: draft.topicTags.includes(tag) ? draft.topicTags.filter((t) => t !== tag) : [...draft.topicTags, tag] })
   const placement = bank.purpose === 'PLACEMENT'
   const leftover = Object.entries(errors).filter(([k]) => !KNOWN.some((p) => k === p || k.startsWith(`${p}.`) || k.startsWith(`${p}[`)))
 
@@ -123,7 +125,7 @@ export function QuestionForm({ bank, question, groups, elements, nextSortOrder, 
           <Err list={errAt(errors, 'prompt', 'promptHtml')} />
           <MediaPanel media={draft.media} onChange={(media) => patch({ media })} allowDiagram={draft.type === 'FILL_TEXT'} errors={errAt(errors, 'media')} />
           {groups.length > 0 && (
-            <Labeled label="Nhóm câu (bài đọc / audio dùng chung)" htmlFor="q-group">
+            <Labeled label="Nhóm câu" htmlFor="q-group">
               <select id="q-group" value={draft.groupId ?? ''} onChange={(e) => patch({ groupId: e.target.value ? Number(e.target.value) : null })} className={smInput}>
                 <option value="">Không thuộc nhóm</option>
                 {groups.map((g, i) => (
@@ -150,7 +152,7 @@ export function QuestionForm({ bank, question, groups, elements, nextSortOrder, 
 
         <Block title="Đáp án">
           <Editor draft={draft} patch={patch} errors={errors} elements={elements} layout={layout} />
-          <Err list={errAt(errors, 'payload', 'answerKey')} />
+          <Err list={errAt(errors, 'payload', 'answerKey', 'variant')} />
         </Block>
 
         <Block title="Giải thích và thẻ">
@@ -164,6 +166,18 @@ export function QuestionForm({ bank, question, groups, elements, nextSortOrder, 
               <Err list={errAt(errors, 'transcriptExcerpt')} />
             </Labeled>
           )}
+          <fieldset className="flex flex-col gap-1.5">
+            <legend className={labelCls}>Thẻ chủ đề</legend>
+            <div className="flex flex-wrap gap-2">
+              {TOPIC_TAGS.map(({ code, label }) => (
+                <label key={code} className="flex min-h-9 items-center gap-1.5 rounded-[8px] border border-line px-2.5 text-[13px] font-bold text-ink">
+                  <input type="checkbox" checked={draft.topicTags.includes(code)} onChange={() => toggleTopicTag(code)} />
+                  {label}
+                </label>
+              ))}
+            </div>
+            <Err list={errAt(errors, 'topicTags')} />
+          </fieldset>
           <fieldset className="flex flex-col gap-1.5">
             <legend className={labelCls}>Thẻ yếu tố ngữ pháp (tối đa 8)</legend>
             <div className="flex flex-wrap gap-2">

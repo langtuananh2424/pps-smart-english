@@ -73,7 +73,7 @@ class QuestionGroupApiTest extends ApiTestBase {
     }
 
     private ResultActions addQuestion(Account admin, long bank, Map<String, Object> extra) throws Exception {
-        Map<String, Object> req = new HashMap<>(Map.of("type", "CONNECTIVE_MCQ",
+        Map<String, Object> req = new HashMap<>(Map.of("type", "CHOICE_ONE",
                 "choices", List.of(Map.of("label", "A", "content", "Therefore", "isCorrect", false),
                         Map.of("label", "B", "content", "However", "isCorrect", true))));
         req.putAll(extra);

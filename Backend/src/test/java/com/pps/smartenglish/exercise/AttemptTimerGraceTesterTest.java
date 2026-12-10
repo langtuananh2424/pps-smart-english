@@ -53,7 +53,7 @@ class AttemptTimerGraceTesterTest extends ApiTestBase {
         long t = insert("topics", Map.of("level_id", lv, "title", "Topic", "is_free_trial", true, "status", "PUBLISHED"));
         long bank = insert("question_banks", Map.of("topic_id", t, "title", "Bộ", "is_trial", false, "status", "PUBLISHED",
                 "mode", mode, "time_limit_sec", 60));
-        long q = insert("questions", Map.of("bank_id", bank, "type", "CONNECTIVE_MCQ", "prompt", "Đề", "sort_order", 1));
+        long q = insert("questions", Map.of("bank_id", bank, "type", "CHOICE_ONE", "prompt", "Đề", "sort_order", 1));
         long right = insert("question_choices", Map.of("question_id", q, "label", "B", "content", "Đúng", "is_correct", true));
         insert("question_choices", Map.of("question_id", q, "label", "A", "content", "Sai", "is_correct", false));
         return new Bank(bank, q, right);

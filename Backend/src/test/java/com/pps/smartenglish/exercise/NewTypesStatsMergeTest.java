@@ -24,7 +24,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 /**
  * Tester: điểm ghép #67 (5 kiểu chấm mới) với #68 (breakdown, hồ sơ năng lực, answer_version) và chấm lại.
- * Câu kiểu mới phải đi qua thống kê đúng, chấm lại phải dùng payload (maxWords, options) như lúc nộp.
+ * Câu kiểu mới phải đi qua thống kê đúng, chấm lại phải dùng payload (maxWords) và variant như lúc nộp.
  */
 class NewTypesStatsMergeTest extends AiTestSupport {
 
@@ -94,13 +94,13 @@ class NewTypesStatsMergeTest extends AiTestSupport {
     void newTypesFlowIntoBreakdownAndProfile() throws Exception {
         var admin = admin();
         long bank = bank(true);
-        var multi = create(admin, bank, Map.of("type", "CHOICE_MULTI", "prompt", "Chọn hai",
+        var multi = create(admin, bank, Map.of("type", "CHOICE_MANY", "prompt", "Chọn hai",
                 "choices", List.of(choice("A", true), choice("B", true), choice("C", false))));
         long multiId = multi.get("id").asLong();
         long a = multi.at("/choices/0/id").asLong();
         long c = multi.at("/choices/2/id").asLong();
         long tf = create(admin, bank, Map.of("type", "TRUE_FALSE", "prompt", "Sky is green",
-                "payload", Map.of("options", List.of("TRUE", "FALSE", "NOT_GIVEN")), "answerKey", Map.of("answer", "FALSE"))).get("id").asLong();
+                "variant", "TFNG", "answerKey", Map.of("value", "FALSE"))).get("id").asLong();
         long fill = create(admin, bank, Map.of("type", "FILL_TEXT", "prompt", "Dessert", "payload", Map.of("maxWords", 2),
                 "answerKey", Map.of("accepted", List.of("ice cream")))).get("id").asLong();
 
@@ -113,8 +113,8 @@ class NewTypesStatsMergeTest extends AiTestSupport {
         var r = body(getJson("/api/attempts/" + att, u).andExpect(status().isOk()));
         var bd = r.get("breakdown");
         assertEquals(1, bd.get("correct").asInt()); // chỉ TRUE_FALSE đúng trọn
-        assertEquals(2, bd.get("wrong").asInt()); // CHOICE_MULTI được 0.5 vẫn là "chưa đúng", FILL_TEXT vượt maxWords
-        var m = metric(bd.get("byType"), "CHOICE_MULTI");
+        assertEquals(2, bd.get("wrong").asInt()); // CHOICE_MANY được 0.5 vẫn là "chưa đúng", FILL_TEXT vượt maxWords
+        var m = metric(bd.get("byType"), "CHOICE_MANY");
         assertEquals(0, new BigDecimal("0.5").compareTo(m.get("credit").decimalValue()));
         assertEquals(0, m.get("accuracy").asInt());
         assertEquals(1, metric(bd.get("byType"), "TRUE_FALSE").get("correct").asInt());
@@ -134,21 +134,20 @@ class NewTypesStatsMergeTest extends AiTestSupport {
     }
 
     @Test
-    void regradeOfTrueFalseUsesPayloadOptionsAndBumpsAnswerVersion() throws Exception {
+    void regradeOfTrueFalseUsesVariantAndBumpsAnswerVersion() throws Exception {
         var admin = admin();
         long bank = bank(true);
-        Map<String, Object> payload = Map.of("options", List.of("YES", "NO", "NOT_GIVEN"));
-        long tf = create(admin, bank, Map.of("type", "TRUE_FALSE", "prompt", "Claim", "payload", payload,
-                "answerKey", Map.of("answer", "NO"))).get("id").asLong();
+        long tf = create(admin, bank, Map.of("type", "TRUE_FALSE", "prompt", "Claim", "variant", "YNNG",
+                "answerKey", Map.of("value", "NO"))).get("id").asLong();
         var u = student(0);
         long att = submit(u, bank, List.of(Map.of("questionId", tf, "answer", Map.of("value", "yes"))));
         assertEquals(Boolean.FALSE, correct(att, tf));
         assertEquals(1, body(getJson("/api/attempts/" + att, u)).at("/breakdown/wrongQuestions").size());
 
-        edit(admin, tf, Map.of("answerKey", Map.of("answer", "YES"))).andExpect(status().isOk());
+        edit(admin, tf, Map.of("answerKey", Map.of("value", "YES"))).andExpect(status().isOk());
         regrade(admin, tf, 2);
 
-        assertEquals(Boolean.TRUE, correct(att, tf)); // chấm lại phải thấy payload.options
+        assertEquals(Boolean.TRUE, correct(att, tf)); // chấm lại phải thấy variant
         assertEquals(2, version(att, tf));
         var bd = body(getJson("/api/attempts/" + att, u)).get("breakdown");
         assertEquals(1, bd.get("correct").asInt());

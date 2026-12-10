@@ -36,8 +36,8 @@ function mount(question: Question, initial?: Answer, disabled = false) {
 }
 
 describe('renderer tạo đúng answer', () => {
-  test('MCQ', async () => {
-    const out = mount(q('CONNECTIVE_MCQ', {}, { choices: [{ id: 5, label: 'A', content: 'However' }, { id: 6, label: 'B', content: 'Because' }] }))
+  test('CHOICE_ONE', async () => {
+    const out = mount(q('CHOICE_ONE', {}, { choices: [{ id: 5, label: 'A', content: 'However' }, { id: 6, label: 'B', content: 'Because' }] }))
     await userEvent.click(screen.getByRole('radio', { name: /Because/ }))
     expect(out.at(-1)).toEqual({ choiceId: 6 })
   })
@@ -195,7 +195,7 @@ describe('đồng hồ', () => {
 const bank: Bank = {
   id: 7, title: 'Bộ 1', lessonId: 1, isTrial: false, mode: 'PRACTICE', timeLimitSec: null,
   questions: [
-    q('CONNECTIVE_MCQ', {}, { id: 1, instruction: 'Chọn từ nối thích hợp.', prompt: 'Chọn', choices: [{ id: 5, label: 'A', content: 'So' }] }),
+    q('CHOICE_ONE', {}, { id: 1, instruction: 'Chọn từ nối thích hợp.', prompt: 'Chọn', choices: [{ id: 5, label: 'A', content: 'So' }] }),
     q('GRAMMAR_REWRITE', { sentence: 's' }, { id: 2, prompt: 'Viết lại' }),
     q('WRITING', {}, { id: 3, prompt: 'Viết bài' }),
   ],

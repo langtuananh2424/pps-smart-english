@@ -1,7 +1,7 @@
 // Ví dụ dán nhanh (question-editor-spec 5.2); tiêu đề dạng là nhãn chuẩn lấy từ danh mục dạng câu.
 import { labelOf } from '../../../exercises/questionTypes'
 
-export const PASTE_SAMPLE = `# ${labelOf('CONNECTIVE_MCQ')}
+export const PASTE_SAMPLE = `# ${labelOf('CHOICE_ONE')}
 Q: She was tired ___ she kept working.
 A) because
 *B) although

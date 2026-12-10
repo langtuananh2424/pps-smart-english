@@ -3,7 +3,7 @@ import type { Bank } from '../practice/types'
 import { buildParts } from './parts'
 
 // Tester D-182: chia Phần/section từ groups có partId.
-const q = (id: number, groupId: number | null) => ({ id, type: 'IELTS_TFNG', groupId }) as unknown as Bank['questions'][number]
+const q = (id: number, groupId: number | null) => ({ id, type: 'TRUE_FALSE', variant: 'TFNG', groupId }) as unknown as Bank['questions'][number]
 const g = (id: number, sortOrder: number, partId: number | null = null) => ({ id, sortOrder, partId, title: 'G' + id }) as unknown as NonNullable<Bank['groups']>[number]
 const bank = (groups: ReturnType<typeof g>[], questions: ReturnType<typeof q>[]) => ({ groups, questions }) as unknown as Bank
 

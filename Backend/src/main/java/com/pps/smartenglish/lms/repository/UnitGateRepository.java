@@ -29,16 +29,22 @@ public interface UnitGateRepository extends Repository<Topic, Long> {
     /** Một dòng [tổng bộ PRACTICE/COURSE có câu hỏi, số bộ đã hoàn thành: nộp một lần, hoặc đủ lượt đạt với bộ video từ nối (D-159)]. */
     @Query(nativeQuery = true, value = """
             SELECT COUNT(*), COUNT(CASE WHEN (
-                    (NOT EXISTS (SELECT 1 FROM questions vq WHERE vq.bank_id = b.id AND vq.type = 'VIDEO_CONNECTIVE' AND vq.archived_at IS NULL)
+                    (NOT EXISTS (SELECT 1 FROM questions vq JOIN question_groups vg ON vg.id = vq.group_id
+                        WHERE vq.bank_id = b.id AND vq.type IN ('CHOICE_ONE', 'CHOICE_MANY')
+                          AND (vg.video_asset_id IS NOT NULL OR vg.video_youtube_id IS NOT NULL) AND vq.archived_at IS NULL)
                      AND EXISTS (SELECT 1 FROM student_exercise_attempts a
                                  WHERE a.bank_id = b.id AND a.user_id = :userId AND a.submitted_at IS NOT NULL))
-                    OR (EXISTS (SELECT 1 FROM questions vq WHERE vq.bank_id = b.id AND vq.type = 'VIDEO_CONNECTIVE' AND vq.archived_at IS NULL)
+                    OR (EXISTS (SELECT 1 FROM questions vq JOIN question_groups vg ON vg.id = vq.group_id
+                        WHERE vq.bank_id = b.id AND vq.type IN ('CHOICE_ONE', 'CHOICE_MANY')
+                          AND (vg.video_asset_id IS NOT NULL OR vg.video_youtube_id IS NOT NULL) AND vq.archived_at IS NULL)
                         AND (SELECT COUNT(*) FROM student_exercise_attempts a
                              WHERE a.bank_id = b.id AND a.user_id = :userId AND a.submitted_at IS NOT NULL
-                               AND NOT EXISTS (SELECT 1 FROM questions vq WHERE vq.bank_id = b.id AND vq.type = 'VIDEO_CONNECTIVE'
-                                               AND vq.archived_at IS NULL
-                                               AND NOT EXISTS (SELECT 1 FROM attempt_video_groups v
-                                                               WHERE v.attempt_id = a.id AND v.group_id = vq.group_id AND v.passed)))
+                               AND NOT EXISTS (SELECT 1 FROM questions vq JOIN question_groups vg ON vg.id = vq.group_id
+                                   WHERE vq.bank_id = b.id AND vq.type IN ('CHOICE_ONE', 'CHOICE_MANY')
+                                     AND (vg.video_asset_id IS NOT NULL OR vg.video_youtube_id IS NOT NULL)
+                                     AND vq.archived_at IS NULL
+                                     AND NOT EXISTS (SELECT 1 FROM attempt_video_groups v
+                                                     WHERE v.attempt_id = a.id AND v.group_id = vq.group_id AND v.passed)))
                             >= :#{@videoPassRequirement.required()})
                 ) THEN 1 END)
             FROM question_banks b

@@ -3,7 +3,7 @@ package com.pps.smartenglish.exercise.bulk;
 import org.springframework.stereotype.Component;
 
 /**
- * Tài liệu markdown hướng dẫn nhờ AI (ChatGPT, Claude...) đổi đề Word sang Excel đúng mẫu (D-133). Phần cột sinh từ
+ * Tài liệu markdown hướng dẫn dùng công cụ ngoài để đổi đề Word sang Excel đúng mẫu (D-133). Phần cột sinh từ
  * template nên không bao giờ lệch với file mẫu. Trả qua endpoint thay vì file tĩnh để luôn khớp bản đang chạy.
  */
 @Component
@@ -19,20 +19,20 @@ public class ImportGuide {
 
     public String markdown() {
         StringBuilder md = new StringBuilder("""
-                # Đổi đề Word sang Excel bằng AI
+                # Đổi đề Word sang Excel
 
-                Soạn đề trên Word rồi nhờ một công cụ AI (ChatGPT, Claude...) sắp lại thành bảng đúng mẫu, sau đó tải bảng lên mục
+                Soạn đề trên Word rồi dùng công cụ như ChatGPT hoặc Claude để định dạng bảng theo mẫu, sau đó tải bảng lên mục
                 "Nhập hàng loạt". Hệ thống luôn cho xem trước và báo lỗi từng dòng, chưa ghi gì cho tới khi bạn xác nhận; nhập nhầm
                 thì hoàn tác được cả lô.
 
                 ## Cách làm
 
                 1. Tải file mẫu Excel của dạng câu hỏi cần nhập (mỗi dạng một sheet).
-                2. Mở công cụ AI, dán nội dung đề từ Word kèm lời nhắn mẫu bên dưới.
-                3. Nhờ AI trả bảng, chép vào đúng sheet của file mẫu (giữ nguyên dòng tiêu đề), lưu .xlsx.
+                2. Mở công cụ, dán nội dung đề từ Word kèm lời nhắn mẫu bên dưới.
+                3. Chép bảng kết quả vào đúng sheet của file mẫu (giữ nguyên dòng tiêu đề), lưu .xlsx.
                 4. Tải lên, xem trước, sửa lỗi, rồi xác nhận.
 
-                ## Lời nhắn mẫu cho AI
+                ## Lời nhắn mẫu
 
                 > Hãy chuyển đề dưới đây thành bảng để dán vào Excel, mỗi câu một dòng, đúng các cột và quy ước ở phần "Cột từng dạng"
                 > mà tôi gửi kèm. Chỉ trả bảng (các cột ngăn bằng tab), không giải thích thêm. Ô nào không có dữ liệu thì để trống.

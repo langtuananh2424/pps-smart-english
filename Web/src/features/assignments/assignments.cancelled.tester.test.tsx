@@ -10,7 +10,7 @@ const asg = (extra: Partial<Assignment> = {}): Assignment => ({
   id: 1, classId: 3, bankId: 41, bankTitle: 'Bộ 1', questionId: null, questionType: null, dueAt: inH(72), status: 'ACTIVE', wholeClass: true, myStatus: 'NOT_SUBMITTED', ...extra,
 })
 const bank = { id: 41, title: 'Bộ 1', lessonId: null, isTrial: false, timeLimitSec: null,
-  questions: [{ id: 1, type: 'CONNECTIVE_MCQ', prompt: 'Câu hỏi một', payload: {}, choices: [{ id: 11, label: 'A', content: 'Yes' }, { id: 12, label: 'B', content: 'No' }] }] }
+  questions: [{ id: 1, type: 'CHOICE_ONE', prompt: 'Câu hỏi một', payload: {}, choices: [{ id: 11, label: 'A', content: 'Yes' }, { id: 12, label: 'B', content: 'No' }] }] }
 const member = { '/api/auth/refresh': () => json(200, auth), '/api/me': () => json(200, { displayName: 'Lan' }) }
 const cancelled409 = () => json(409, { error: { code: 'assignment_cancelled', message: 'Bài này đã được giáo viên hủy' } })
 const NOTE = 'Bài này đã được giáo viên hủy'

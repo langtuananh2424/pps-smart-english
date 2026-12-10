@@ -9,7 +9,7 @@ import type { Bank, CheckState, Progress } from './types'
 const bank = (mode: 'PRACTICE' | 'EXAM' = 'PRACTICE', hints = true): Bank => ({
   id: 7, title: 'Bộ 1', lessonId: 1, isTrial: false, mode, timeLimitSec: null,
   questions: [{
-    id: 1, type: 'CONNECTIVE_MCQ', prompt: 'Chọn', payload: {},
+    id: 1, type: 'CHOICE_ONE', prompt: 'Chọn', payload: {},
     choices: [{ id: 5, label: 'A', content: 'So' }, { id: 6, label: 'B', content: 'But' }],
     hints: hints ? [{ id: 1, content: 'Nghĩ về quan hệ nguyên nhân', detail: null }] : [],
   }],

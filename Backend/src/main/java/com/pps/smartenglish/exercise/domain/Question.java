@@ -10,6 +10,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.LinkedHashSet;
+import java.util.List;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -30,6 +32,14 @@ public class Question extends Auditable {
     private Long bankId;
 
     private String type;
+
+    @Column(length = 20)
+    private String variant;
+
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "topic_tags", nullable = false, columnDefinition = "varchar(20)[]")
+    private List<String> topicTags = List.of();
+
     private String prompt;
 
     /** HTML đã làm sạch (D-133); null = chỉ có prompt chữ thường. prompt luôn được server suy ra từ đây. */
@@ -55,7 +65,7 @@ public class Question extends Auditable {
     @Column(name = "sort_order")
     private int sortOrder;
 
-    /** Tăng khi payload, answerKey hoặc lựa chọn thật sự đổi (trừ WRITING); chấm lại bài cũ bám theo số này. */
+    /** Tăng khi dữ liệu ảnh hưởng cách chấm đổi (trừ WRITING); chấm lại bài cũ bám theo số này. */
     @Column(name = "answer_version")
     private int answerVersion = 1;
 
@@ -95,6 +105,10 @@ public class Question extends Auditable {
     public Long getId() { return id; }
     public Long getBankId() { return bankId; }
     public QuestionType getType() { return QuestionType.valueOf(type); }
+    public String getVariant() { return variant; }
+    public void setVariant(String variant) { this.variant = variant; }
+    public List<String> getTopicTags() { return List.copyOf(topicTags); }
+    public void setTopicTags(List<String> tags) { this.topicTags = List.copyOf(new LinkedHashSet<>(tags)); }
     public String getPrompt() { return prompt; }
     public String getPromptHtml() { return promptHtml; }
     public Long getGroupId() { return groupId; }

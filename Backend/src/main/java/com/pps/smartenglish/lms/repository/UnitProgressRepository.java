@@ -41,16 +41,22 @@ public interface UnitProgressRepository extends Repository<Topic, Long> {
                            AND b.mode = 'PRACTICE' AND b.purpose = 'COURSE'
                            AND EXISTS (SELECT 1 FROM questions q WHERE q.bank_id = b.id)
                            AND NOT (
-                    (NOT EXISTS (SELECT 1 FROM questions vq WHERE vq.bank_id = b.id AND vq.type = 'VIDEO_CONNECTIVE' AND vq.archived_at IS NULL)
+                    (NOT EXISTS (SELECT 1 FROM questions vq JOIN question_groups vg ON vg.id = vq.group_id
+                        WHERE vq.bank_id = b.id AND vq.type IN ('CHOICE_ONE', 'CHOICE_MANY')
+                          AND (vg.video_asset_id IS NOT NULL OR vg.video_youtube_id IS NOT NULL) AND vq.archived_at IS NULL)
                      AND EXISTS (SELECT 1 FROM student_exercise_attempts a
                                  WHERE a.bank_id = b.id AND a.user_id = u.id AND a.submitted_at IS NOT NULL))
-                    OR (EXISTS (SELECT 1 FROM questions vq WHERE vq.bank_id = b.id AND vq.type = 'VIDEO_CONNECTIVE' AND vq.archived_at IS NULL)
+                    OR (EXISTS (SELECT 1 FROM questions vq JOIN question_groups vg ON vg.id = vq.group_id
+                        WHERE vq.bank_id = b.id AND vq.type IN ('CHOICE_ONE', 'CHOICE_MANY')
+                          AND (vg.video_asset_id IS NOT NULL OR vg.video_youtube_id IS NOT NULL) AND vq.archived_at IS NULL)
                         AND (SELECT COUNT(*) FROM student_exercise_attempts a
                              WHERE a.bank_id = b.id AND a.user_id = u.id AND a.submitted_at IS NOT NULL
-                               AND NOT EXISTS (SELECT 1 FROM questions vq WHERE vq.bank_id = b.id AND vq.type = 'VIDEO_CONNECTIVE'
-                                               AND vq.archived_at IS NULL
-                                               AND NOT EXISTS (SELECT 1 FROM attempt_video_groups v
-                                                               WHERE v.attempt_id = a.id AND v.group_id = vq.group_id AND v.passed)))
+                               AND NOT EXISTS (SELECT 1 FROM questions vq JOIN question_groups vg ON vg.id = vq.group_id
+                                   WHERE vq.bank_id = b.id AND vq.type IN ('CHOICE_ONE', 'CHOICE_MANY')
+                                     AND (vg.video_asset_id IS NOT NULL OR vg.video_youtube_id IS NOT NULL)
+                                     AND vq.archived_at IS NULL
+                                     AND NOT EXISTS (SELECT 1 FROM attempt_video_groups v
+                                                     WHERE v.attempt_id = a.id AND v.group_id = vq.group_id AND v.passed)))
                             >= :#{@videoPassRequirement.required()})
                 ))
                 OR (t.chapter_test_bank_id IS NOT NULL

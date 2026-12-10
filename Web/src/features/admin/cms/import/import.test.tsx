@@ -8,9 +8,9 @@ import { json } from '../../../../testUtils'
 import { importRoutes } from './routes'
 
 const BASE = '/api/admin/cms/banks/5'
-const q = { type: 'CONNECTIVE_MCQ', prompt: 'x' }
+const q = { type: 'CHOICE_ONE', prompt: 'x' }
 const row = (line: number, ok: boolean, extra = {}) => ({
-  sheet: 'Trắc nghiệm', line, type: 'CONNECTIVE_MCQ', prompt: `Câu ${line}`, valid: ok,
+  sheet: 'Trắc nghiệm', line, type: 'CHOICE_ONE', prompt: `Câu ${line}`, valid: ok,
   errors: ok ? [] : [{ field: 'Đáp án đúng', message: 'Thiếu đáp án đúng.' }], duplicates: [], question: q, ...extra,
 })
 const preview = {
@@ -28,7 +28,7 @@ function stub(history: unknown[] = []) {
     if (url === `${BASE}/imports/preview`) return json(200, preview)
     if (url === `${BASE}/imports`) return json(201, { batchId: 3, imported: 1, skipped: [{ line: 4, errors: [{ field: null, message: 'Lỗi X' }] }] })
     if (url === '/api/admin/cms/imports/2/undo') return json(200, { batchId: 2, deleted: 4, archived: 1 })
-    if (url === '/api/admin/cms/import/guide') return new Response('# Hướng dẫn AI')
+    if (url === '/api/admin/cms/import/guide') return new Response('# Đổi đề Word sang Excel')
     return json(404)
   })
   return writes
@@ -57,7 +57,7 @@ describe('nhập hàng loạt', () => {
     stub()
     mount()
     await userEvent.click(await screen.findByRole('button', { name: 'Xem hướng dẫn' }))
-    expect(await screen.findByText('# Hướng dẫn AI')).toBeInTheDocument()
+    expect(await screen.findByText('# Đổi đề Word sang Excel')).toBeInTheDocument()
   })
 
   test('preview có lỗi và trùng: lọc dòng lỗi, ALL_OR_NOTHING bị chặn tới khi bỏ dòng lỗi', async () => {
@@ -65,7 +65,7 @@ describe('nhập hàng loạt', () => {
     mount()
     await previewPasted()
     expect(writes[0].body).toBeInstanceOf(FormData)
-    expect((writes[0].body as FormData).get('text')).toContain('# Trắc nghiệm')
+    expect((writes[0].body as FormData).get('text')).toContain('# Trắc nghiệm một đáp án')
     expect(screen.getByText('Cảnh báo: Trùng câu #9 trong bộ này')).toBeInTheDocument()
     expect(screen.getByText('Đáp án đúng: Thiếu đáp án đúng.')).toBeInTheDocument()
 

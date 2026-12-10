@@ -55,7 +55,7 @@ class ExamPercentBandTest extends AiTestSupport {
     }
 
     private long mcq(Account admin, long bank, String skill) throws Exception {
-        return id(call(MockMvcRequestBuilders.post(CMS + "/banks/" + bank + "/questions"), admin, Map.of("type", "CONNECTIVE_MCQ",
+        return id(call(MockMvcRequestBuilders.post(CMS + "/banks/" + bank + "/questions"), admin, Map.of("type", "CHOICE_ONE",
                 "prompt", "Câu " + UUID.randomUUID(), "skill", skill, "choices",
                 List.of(Map.of("label", "A", "content", "x", "isCorrect", true), Map.of("label", "B", "content", "y", "isCorrect", false)))));
     }

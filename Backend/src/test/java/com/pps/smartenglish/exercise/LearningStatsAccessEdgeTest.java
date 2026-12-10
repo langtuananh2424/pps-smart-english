@@ -38,7 +38,7 @@ class LearningStatsAccessEdgeTest extends AiTestSupport {
             cols.put("time_limit_sec", timeLimitSec);
         }
         long b = insert("question_banks", cols);
-        long q = question(b, "CONNECTIVE_MCQ", 1, "Câu", "{}", "{}");
+        long q = question(b, "CHOICE_ONE", 1, "Câu", "{}", "{}");
         long right = insert("question_choices", Map.of("question_id", q, "label", "B", "content", "đúng", "is_correct", true));
         long wrong = insert("question_choices", Map.of("question_id", q, "label", "A", "content", "sai", "is_correct", false));
         return new World(c, b, q, right, wrong);

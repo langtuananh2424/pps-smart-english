@@ -6,7 +6,7 @@ import type { Bank, CheckState } from '../practice/types'
 
 // D-163 (tester): Cam trong khung IELTS theo ngưỡng sai; hết lượt thì không còn mời "thử lại".
 const mcq = (id: number) => ({
-  id, type: 'CONNECTIVE_MCQ', prompt: `Câu ${id}?`, payload: {}, groupId: 1,
+  id, type: 'CHOICE_ONE', prompt: `Câu ${id}?`, payload: {}, groupId: 1,
   choices: [{ id: id * 10 + 1, label: 'A', content: `Đúng ${id}` }, { id: id * 10 + 2, label: 'B', content: `Sai ${id}` }],
 })
 const reading = (): Bank => ({

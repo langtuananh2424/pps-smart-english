@@ -69,9 +69,9 @@ class AssignmentApiTest extends ApiTestBase {
         long ta = insert("topics", Map.of("level_id", lv, "title", "Unit A", "is_free_trial", false, "status", "PUBLISHED", "sort_order", 0));
         long tb = insert("topics", Map.of("level_id", lv, "title", "Unit B", "is_free_trial", false, "status", "PUBLISHED", "sort_order", 1));
         long bankA = bank(ta, "PUBLISHED");
-        insert("questions", Map.of("bank_id", bankA, "type", "CONNECTIVE_MCQ", "prompt", "Câu A"));
+        insert("questions", Map.of("bank_id", bankA, "type", "CHOICE_ONE", "prompt", "Câu A"));
         long bankB = bank(tb, "PUBLISHED");
-        long qB = insert("questions", Map.of("bank_id", bankB, "type", "CONNECTIVE_MCQ", "prompt", "Câu B"));
+        long qB = insert("questions", Map.of("bank_id", bankB, "type", "CHOICE_ONE", "prompt", "Câu B"));
         long bankR = bank(tb, "PUBLISHED");
         var rewrite = new HashMap<String, Object>(Map.of("bank_id", bankR, "type", "CONNECTIVE_REWRITE", "prompt", "Viết lại"));
         rewrite.put("payload", "{\"sentence\":\"It was hard. We won.\",\"requiredWord\":\"although\"}");
@@ -272,7 +272,7 @@ class AssignmentApiTest extends ApiTestBase {
         var s = student(f);
         long topic = jdbc.queryForObject("select topic_id from question_banks where id = ?", Long.class, f.bankA());
         long exam = insert("question_banks", Map.of("topic_id", topic, "title", "Thi cuối khóa", "is_trial", false, "status", "PUBLISHED", "mode", "EXAM"));
-        insert("questions", Map.of("bank_id", exam, "type", "CONNECTIVE_MCQ", "prompt", "Câu thi"));
+        insert("questions", Map.of("bank_id", exam, "type", "CHOICE_ONE", "prompt", "Câu thi"));
         jdbc.update("update courses set exam_bank_id = ?, exam_unlock_percent = 0, exam_retakes = 0 where id = ?", exam, f.course());
         long asg = create(f, exam, inHours(48), null);
         submitBlank(start(f, asg, s), s);

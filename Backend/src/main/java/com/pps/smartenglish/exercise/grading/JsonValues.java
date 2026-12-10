@@ -17,7 +17,7 @@ final class JsonValues {
     }
 
     static Long integer(JsonNode n) {
-        return n != null && n.isIntegralNumber() ? n.asLong() : null;
+        return n != null && n.isIntegralNumber() && n.canConvertToLong() ? n.asLong() : null;
     }
 
     /** Giá trị đơn (số hoặc chuỗi) dưới dạng chuỗi để so id; object, mảng, null thì null. */

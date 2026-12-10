@@ -3,6 +3,7 @@ package com.pps.smartenglish.exercise.bulk;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.pps.smartenglish.exercise.domain.QuestionType;
+import com.pps.smartenglish.exercise.domain.TrueFalseVariant;
 import com.pps.smartenglish.exercise.dto.CmsQuestionDtos.ChoiceInput;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -72,16 +73,19 @@ final class NewTypeTemplates {
         return payload;
     }
 
-    /** Chọn nhiều đáp án (CHOICE_MULTI): đáp án đúng ghi nhiều nhãn, vd "A, C". */
+    /** Chọn nhiều đáp án: đáp án đúng ghi nhiều nhãn, vd "A, C". */
     @Component
     static class Multi extends BaseTemplate {
 
+        private static final String PICK = "Số đáp án cần chọn";
+
         Multi() {
-            super(QuestionType.CHOICE_MULTI, cols(List.of(PROMPT), lettered("Lựa chọn ", 10), List.of("Đáp án đúng", SCORING)),
+            super(QuestionType.CHOICE_MANY, cols(List.of(PROMPT), lettered("Lựa chọn ", 10), List.of("Đáp án đúng", SCORING, PICK)),
                     List.of("Đề: câu hỏi", "Lựa chọn A…J: nội dung từng lựa chọn (cần ít nhất 2, có cả đúng lẫn sai)",
-                            "Đáp án đúng: các nhãn đúng, ngăn bằng dấu phẩy (vd A, C)", SCORING_NOTE, EXPLAIN_NOTE, TAGS_NOTE),
-                    List.of(row(new int[] {1, 10, 2}, List.of("Chọn các số chẵn."), List.of("1", "2", "3", "4"), List.of("B, D")),
-                            row(new int[] {1, 10, 2}, List.of("Chọn các màu."), List.of("red", "dog", "blue"), List.of("A, C", "Cả câu"))));
+                            "Đáp án đúng: các nhãn đúng, ngăn bằng dấu phẩy (vd A, C)", SCORING_NOTE,
+                            "Số đáp án cần chọn (tùy chọn): số nguyên từ 2 đến số lựa chọn, dùng làm hướng dẫn", EXPLAIN_NOTE, TAGS_NOTE),
+                    List.of(row(new int[] {1, 10, 3}, List.of("Chọn các số chẵn."), List.of("1", "2", "3", "4"), List.of("B, D")),
+                            row(new int[] {1, 10, 3}, List.of("Chọn các màu."), List.of("red", "dog", "blue"), List.of("A, C", "Cả câu", "2"))));
         }
 
         @Override
@@ -97,8 +101,16 @@ final class NewTypeTemplates {
             }
             List<ChoiceInput> choices = new ArrayList<>();
             options.forEach((k, v) -> choices.add(choice(k.toUpperCase(Locale.ROOT), v, correct.contains(k.toUpperCase(Locale.ROOT)))));
-            String scoring = scoring(row);
-            return new Content(prompt, scoring == null ? null : withScoring(obj(), scoring), null, choices);
+            ObjectNode payload = withScoring(obj(), scoring(row));
+            String pick = row.get(PICK);
+            if (pick != null) {
+                int count = positive(PICK, pick);
+                if (count < 2 || count > choices.size()) {
+                    throw new RowException(PICK, "Phải từ 2 đến số lựa chọn");
+                }
+                payload.put("pick", count);
+            }
+            return new Content(prompt, payload.isEmpty() ? null : payload, null, choices);
         }
     }
 
@@ -106,30 +118,40 @@ final class NewTypeTemplates {
     @Component
     static class TrueFalse extends BaseTemplate {
 
-        private static final Map<String, List<String>> SETS = Map.of("TF", List.of("TRUE", "FALSE"),
-                "TFNG", List.of("TRUE", "FALSE", "NOT_GIVEN"), "YNNG", List.of("YES", "NO", "NOT_GIVEN"));
+        private static final String VARIANT = "Biến thể";
+        private static final String LEGACY_VARIANT = "Bộ lựa chọn";
+        private static final String STATEMENT = "Nhận định";
+        private static final String ANSWER = "Đáp án";
         private static final Map<String, String> SHORT = Map.of("T", "TRUE", "F", "FALSE", "NG", "NOT_GIVEN", "Y", "YES", "N", "NO");
 
         TrueFalse() {
-            super(QuestionType.TRUE_FALSE, List.of(PROMPT, "Bộ lựa chọn", "Đáp án"),
-                    List.of("Đề: nhận định cần xét", "Bộ lựa chọn: TF (Đúng/Sai), TFNG (Đúng/Sai/Không nêu) hoặc YNNG (Có/Không/Không nêu)",
-                            "Đáp án: TRUE, FALSE, YES, NO, NOT_GIVEN (hoặc viết tắt T, F, Y, N, NG) thuộc bộ đã chọn", EXPLAIN_NOTE, TAGS_NOTE),
+            super(QuestionType.TRUE_FALSE, List.of(PROMPT, VARIANT, ANSWER, STATEMENT),
+                    List.of("Đề: câu hỏi", "Biến thể: TF (Đúng/Sai), TFNG (Đúng/Sai/Không nêu) hoặc YNNG (Có/Không/Không nêu)",
+                            "Đáp án: TRUE, FALSE, YES, NO, NOT_GIVEN (hoặc viết tắt T, F, Y, N, NG) thuộc biến thể đã chọn",
+                            "Nhận định (tùy chọn): nếu trống, dùng đề câu", EXPLAIN_NOTE, TAGS_NOTE),
                     List.of(List.of("The sun rises in the west.", "TF", "FALSE"), List.of("The writer likes tea.", "YNNG", "NG")));
         }
 
         @Override
         Content content(RowCells row) {
-            String set = row.need("Bộ lựa chọn").toUpperCase(Locale.ROOT);
-            List<String> options = SETS.get(set);
-            if (options == null) {
-                throw new RowException("Bộ lựa chọn", "Chỉ nhận TF, TFNG hoặc YNNG");
+            String field = row.get(VARIANT) == null && row.get(LEGACY_VARIANT) != null ? LEGACY_VARIANT : VARIANT;
+            String code = row.get(field);
+            String legacy = row.legacyVariant();
+            TrueFalseVariant variant = TrueFalseVariant.fromCode(code == null ? legacy : code.toUpperCase(Locale.ROOT));
+            if (variant == null) {
+                throw new RowException(field, "Chỉ nhận TF, TFNG hoặc YNNG");
             }
-            String answer = row.need("Đáp án").toUpperCase(Locale.ROOT).replace(' ', '_');
-            ArrayNode opts = arr();
-            options.forEach(opts::add);
-            ObjectNode payload = obj();
-            payload.set("options", opts);
-            return Content.of(row.need(PROMPT), payload, obj().put("answer", SHORT.getOrDefault(answer, answer)));
+            if (legacy != null && !legacy.equals(variant.name())) {
+                throw new RowException(field, "Biến thể không khớp với mẫu cũ");
+            }
+            String answer = row.need(ANSWER).toUpperCase(Locale.ROOT).replace(' ', '_');
+            String value = SHORT.getOrDefault(answer, answer);
+            if (!variant.options().contains(value)) {
+                throw new RowException(ANSWER, "Đáp án phải thuộc biến thể đã chọn");
+            }
+            String statement = row.get(STATEMENT);
+            ObjectNode payload = statement == null ? null : obj().put("statement", statement);
+            return new Content(row.need(PROMPT), payload, obj().put("value", value), null, variant.name());
         }
     }
 

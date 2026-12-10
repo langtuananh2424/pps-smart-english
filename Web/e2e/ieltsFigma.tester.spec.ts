@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 // Tester đợt Figma #25 (FR-EX-05, FR-AI-06): xoay màn hình, thanh audio Listening ở mobile, Cam thu lên header không chồng nút.
 const ok = (body: unknown, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) })
-const mcq = (id: number, groupId: number) => ({ id, type: 'CONNECTIVE_MCQ', prompt: `Question ${id}: which statement matches?`, payload: {}, groupId,
+const mcq = (id: number, groupId: number) => ({ id, type: 'CHOICE_ONE', prompt: `Question ${id}: which statement matches?`, payload: {}, groupId,
   choices: [{ id: id * 10 + 1, label: 'A', content: 'True' }, { id: id * 10 + 2, label: 'B', content: 'False' }, { id: id * 10 + 3, label: 'C', content: 'Not given' }] })
 const reading = {
   id: 7, title: 'The Mill Lane tool library', ielts: true, lessonId: null, isTrial: false, mode: 'PRACTICE', timeLimitSec: 3600, skill: 'READING',

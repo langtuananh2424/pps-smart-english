@@ -16,7 +16,7 @@ const review = {
   bank: {
     id: 41, title: 'Bộ Unit 1', lessonId: null, isTrial: false, mode: 'PRACTICE', timeLimitSec: null,
     questions: [
-      { id: 1, type: 'CONNECTIVE_MCQ', prompt: 'Chọn từ nối cho câu một', payload: {}, choices: [{ id: 11, label: 'A', content: 'although' }, { id: 12, label: 'B', content: 'so' }] },
+      { id: 1, type: 'CHOICE_ONE', prompt: 'Chọn từ nối cho câu một', payload: {}, choices: [{ id: 11, label: 'A', content: 'although' }, { id: 12, label: 'B', content: 'so' }] },
       { id: 2, type: 'FILL_TEXT', prompt: 'Điền từ nối cho câu hai', payload: {} },
     ],
   },

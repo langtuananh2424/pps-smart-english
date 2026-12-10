@@ -55,7 +55,7 @@ export function useQuizKeys({ article, enabled, index, count, onGo }: Opts) {
         e.preventDefault()
         return s.onGo(n)
       }
-      // Chỉ câu có một nhóm lựa chọn (MCQ, chọn nhiều); câu nhiều nhóm (nối đáp án) bỏ qua
+      // Phím chọn đáp án áp dụng cho câu có một nhóm lựa chọn.
       const groups = art?.querySelectorAll('[role="radiogroup"]') ?? []
       const opts = art?.querySelectorAll('[role="radio"], [role="checkbox"]') ?? []
       if (groups.length > 1 || !opts.length) return

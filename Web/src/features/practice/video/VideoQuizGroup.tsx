@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { ApiError } from '../../../lib/api'
 import { QuestionStem } from '../QuestionStem'
+import { ChoicePickHint } from '../questions/ChoiceMulti'
 import { choiceHtml, option, optionCode, pillNeutral, pillPrimary } from '../questions/ui'
 import type { Answer, BankGroup, Question } from '../types'
 import { fetchVideoQuiz, submitVideoQuiz } from './api'
@@ -17,7 +18,10 @@ interface Props {
   disabled?: boolean
 }
 
-const idsOf = (v: Answer | undefined) => (v?.choiceIds ?? []) as number[]
+const idsOf = (type: string, v?: Answer | null): number[] => {
+  if (type === 'CHOICE_MANY') return Array.isArray(v?.choiceIds) ? v.choiceIds : []
+  return typeof v?.choiceId === 'number' ? [v.choiceId] : []
+}
 const pctOf = (watched: number, duration?: number | null) => (duration ? Math.min(100, Math.floor((watched / duration) * 100)) : 0)
 const card = 'flex flex-col gap-3 rounded-lg border-[1.5px] border-line bg-surface p-4 md:p-6'
 const kicker = 'text-[13px] font-extrabold leading-[18px] text-brand-strong'
@@ -55,14 +59,14 @@ export function VideoQuizGroup({ attemptId, group, questions, answers, onChange,
     if (p.watched && !g.watched) void qc.invalidateQueries({ queryKey: key })
   }
   const outcome = (id: number) => g.results?.find((r) => r.questionId === id)
-  const complete = questions.every((q) => idsOf(answers[q.id]).length > 0)
+  const complete = questions.every((q) => idsOf(q.type, answers[q.id]).length > 0)
   const locked = disabled || busy || g.finalized
 
   const submit = async () => {
     setBusy(true)
     setError(null)
     try {
-      const next = await submitVideoQuiz(attemptId, group.id, questions.map((q) => ({ questionId: q.id, answer: { choiceIds: idsOf(answers[q.id]) } })))
+      const next = await submitVideoQuiz(attemptId, group.id, questions.map((q) => ({ questionId: q.id, answer: answers[q.id] })))
       qc.setQueryData<VideoQuizState>(key, (old) => old && { ...old, groups: old.groups.map((x) => (x.groupId === next.groupId ? next : x)) })
       if (next.finalized) void qc.invalidateQueries({ queryKey: key })
     } catch (e) {
@@ -75,8 +79,9 @@ export function VideoQuizGroup({ attemptId, group, questions, answers, onChange,
   }
 
   const toggle = (q: Question, id: number) => {
-    const ids = idsOf(answers[q.id])
-    const next = q.payload?.multiple === true ? (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]) : [id]
+    if (q.type === 'CHOICE_ONE') return onChange(q.id, { choiceId: id })
+    const ids = idsOf(q.type, answers[q.id])
+    const next = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]
     onChange(q.id, next.length ? { choiceIds: next } : undefined)
   }
 
@@ -107,16 +112,18 @@ export function VideoQuizGroup({ attemptId, group, questions, answers, onChange,
         <ol className="flex flex-col gap-4">
           {questions.map((q, i) => {
             const o = outcome(q.id)
-            const mine = idsOf(answers[q.id])
-            const right = o?.correctAnswer?.choiceIds ?? []
+            const mine = idsOf(q.type, answers[q.id])
+            const right = idsOf(q.type, o?.correctAnswer)
+            const multi = q.type === 'CHOICE_MANY'
             return (
               <li key={q.id} aria-label={`Câu quiz ${i + 1}`} className="flex flex-col gap-3">
                 <QuestionStem question={q} className="text-base font-black leading-6 text-ink" />
-                <div role="group" aria-label="Các lựa chọn" className="flex flex-col gap-3">
+                <div role={multi ? 'group' : 'radiogroup'} aria-label="Các lựa chọn" className="flex flex-col gap-3">
+                  {multi && <ChoicePickHint pick={q.payload?.pick} />}
                   {(q.choices ?? []).map((c) => {
                     const tone = g.finalized && right.includes(c.id) ? RIGHT : o && !o.correct && mine.includes(c.id) ? WRONG : ''
                     return (
-                      <button key={c.id} type="button" role={q.payload?.multiple ? 'checkbox' : 'radio'} aria-checked={mine.includes(c.id)} disabled={locked} onClick={() => toggle(q, c.id)} className={`${option(mine.includes(c.id))} ${tone}`}>
+                      <button key={c.id} type="button" role={multi ? 'checkbox' : 'radio'} aria-checked={mine.includes(c.id)} disabled={locked} onClick={() => toggle(q, c.id)} className={`${option(mine.includes(c.id))} ${tone}`}>
                         <span className={optionCode}>{c.label}</span>
                         {c.contentHtml ? <span className={choiceHtml} dangerouslySetInnerHTML={{ __html: c.contentHtml }} /> : <span>{c.content}</span>}
                       </button>

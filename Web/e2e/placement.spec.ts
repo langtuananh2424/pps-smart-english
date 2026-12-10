@@ -11,7 +11,7 @@ async function shot(page: Page, name: string) {
 }
 
 const questions = [
-  { id: 11, skill: 'READING', type: 'CONNECTIVE_MCQ', prompt: 'Đọc đoạn văn rồi chọn đáp án đúng.\n\nMai usually walks to school because it is only ten minutes from her house.\n\nWhy does Mai usually walk?', payload: null,
+  { id: 11, skill: 'READING', type: 'CHOICE_ONE', prompt: 'Đọc đoạn văn rồi chọn đáp án đúng.\n\nMai usually walks to school because it is only ten minutes from her house.\n\nWhy does Mai usually walk?', payload: null,
     choices: [{ id: 1, label: 'A', content: 'She likes the rain' }, { id: 2, label: 'B', content: 'Her school is close' }, { id: 3, label: 'C', content: 'Her father is busy' }] },
   { id: 12, skill: 'GRAMMAR', type: 'CONNECTIVE_CLOZE', prompt: 'Điền dạng đúng của động từ trong ngoặc.',
     payload: { text: 'She suggested {b1} (go) by taxi.', blanks: ['b1'], labels: { b1: 'Dạng động từ sau suggest' } }, choices: [] },

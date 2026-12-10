@@ -1,6 +1,7 @@
 package com.pps.smartenglish.exercise.bulk;
 
 import com.pps.smartenglish.exercise.domain.QuestionType;
+import com.pps.smartenglish.exercise.domain.TopicTag;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -30,9 +31,9 @@ public class TemplateRegistry {
     }
 
     /** Kết quả tra tên: legacy = khớp bảng tên cũ, bên gọi nên cảnh báo cho người nhập kiểm tra. */
-    public record Resolved(ImportTemplate template, boolean legacy) {}
+    public record Resolved(ImportTemplate template, boolean legacy, String variant, TopicTag topicTag) {}
 
-    /** Khớp theo nhãn chuẩn, rồi tên enum (CONNECTIVE_MCQ...), rồi bảng tên cũ. */
+    /** Khớp theo nhãn chuẩn, rồi tên enum, rồi bảng tên cũ. */
     public Optional<Resolved> resolve(String name) {
         String k = RowCells.key(name);
         ImportTemplate t = byLabel.get(k);
@@ -40,9 +41,18 @@ public class TemplateRegistry {
             t = all.stream().filter(x -> RowCells.key(x.type().name()).equals(k)).findFirst().orElse(null);
         }
         if (t != null) {
-            return Optional.of(new Resolved(t, false));
+            return Optional.of(new Resolved(t, false, null, null));
         }
-        return LegacySheetNames.find(name).flatMap(this::templateOf).map(x -> new Resolved(x, true));
+        return resolveLegacy(name);
+    }
+
+    Optional<Resolved> resolveCode(String code) {
+        return byType(code).map(t -> new Resolved(t, false, null, null)).or(() -> resolveLegacy(code));
+    }
+
+    private Optional<Resolved> resolveLegacy(String name) {
+        return LegacySheetNames.find(name).flatMap(a -> templateOf(a.type())
+                .map(t -> new Resolved(t, true, a.variant(), a.topicTag())));
     }
 
     Optional<ImportTemplate> templateOf(QuestionType type) {
@@ -66,7 +76,7 @@ public class TemplateRegistry {
 
     /** Các dạng dán nhanh hỗ trợ (spec 5.2). */
     public static boolean pasteSupported(QuestionType type) {
-        return type == QuestionType.CONNECTIVE_MCQ || type == QuestionType.MCQ || type == QuestionType.CONNECTIVE_MATCH
+        return type == QuestionType.CHOICE_ONE || type == QuestionType.CONNECTIVE_MATCH
                 || type == QuestionType.CONNECTIVE_CLOZE || type == QuestionType.GRAMMAR_BUILD;
     }
 }

@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 // Tester US-508 / FR-EX-05: IELTS Reading ở điện thoại xoay ngang (screen land), dọc và desktop. Backend giả ở tầng mạng.
 const ok = (body: unknown, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) })
 const para = (i: number) => `<p>Paragraph ${i}. The history of tea in Asia spans thousands of years, from ancient rituals to modern daily life across many regions.</p>`
-const mcq = (id: number) => ({ id, type: 'CONNECTIVE_MCQ', prompt: `Question ${id}: which statement matches the passage?`, payload: {}, groupId: 1,
+const mcq = (id: number) => ({ id, type: 'CHOICE_ONE', prompt: `Question ${id}: which statement matches the passage?`, payload: {}, groupId: 1,
   choices: [{ id: id * 10 + 1, label: 'A', content: 'True' }, { id: id * 10 + 2, label: 'B', content: 'False' }, { id: id * 10 + 3, label: 'C', content: 'Not given' }] })
 const bank = {
   id: 7, title: 'Reading 1', ielts: true, lessonId: null, isTrial: false, mode: 'PRACTICE', timeLimitSec: 3600, skill: 'READING',

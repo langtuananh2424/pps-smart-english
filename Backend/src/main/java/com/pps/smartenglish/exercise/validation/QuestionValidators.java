@@ -2,7 +2,9 @@ package com.pps.smartenglish.exercise.validation;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.pps.smartenglish.exercise.domain.QuestionType;
+import com.pps.smartenglish.exercise.domain.TopicTag;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -31,6 +33,36 @@ public class QuestionValidators {
         if (!type.usesChoices() && !draft.choices().isEmpty()) {
             throw JsonRules.bad("choices", "Chỉ câu trắc nghiệm (một hoặc nhiều đáp án) dùng choices");
         }
+        if (type != QuestionType.TRUE_FALSE && draft.variant() != null) {
+            throw JsonRules.bad("variant", "Dạng câu này không có biến thể");
+        }
+        validateTopicTags(draft.topicTags());
         validator.validate(draft, grammarCodes);
+    }
+
+    public static void validateTopicTags(List<String> tags) {
+        if (tags == null) {
+            return;
+        }
+        if (tags.size() > 5) {
+            throw JsonRules.bad("topicTags", "Tối đa 5 thẻ chủ đề");
+        }
+        Set<TopicTag> seen = EnumSet.noneOf(TopicTag.class);
+        for (int i = 0; i < tags.size(); i++) {
+            String code = tags.get(i);
+            String field = "topicTags[" + i + "]";
+            TopicTag tag;
+            try {
+                tag = code == null ? null : TopicTag.valueOf(code);
+            } catch (IllegalArgumentException e) {
+                tag = null;
+            }
+            if (tag == null) {
+                throw JsonRules.bad(field, "Thẻ chủ đề không hợp lệ");
+            }
+            if (!seen.add(tag)) {
+                throw JsonRules.bad(field, "Thẻ chủ đề bị lặp");
+            }
+        }
     }
 }

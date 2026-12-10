@@ -21,10 +21,12 @@ public interface VideoProgressRepository extends JpaRepository<VideoProgress, Lo
     @Query(nativeQuery = true, value = """
             SELECT COUNT(*) FROM student_exercise_attempts a
             WHERE a.user_id = :userId AND a.bank_id = :bankId AND a.submitted_at IS NOT NULL
-              AND NOT EXISTS (SELECT 1 FROM questions q WHERE q.bank_id = a.bank_id AND q.type = 'VIDEO_CONNECTIVE'
-                              AND q.archived_at IS NULL
-                              AND NOT EXISTS (SELECT 1 FROM attempt_video_groups v
-                                              WHERE v.attempt_id = a.id AND v.group_id = q.group_id AND v.passed))
+              AND NOT EXISTS (SELECT 1 FROM questions q JOIN question_groups vg ON vg.id = q.group_id
+                  WHERE q.bank_id = a.bank_id AND q.type IN ('CHOICE_ONE', 'CHOICE_MANY')
+                    AND (vg.video_asset_id IS NOT NULL OR vg.video_youtube_id IS NOT NULL)
+                    AND q.archived_at IS NULL
+                    AND NOT EXISTS (SELECT 1 FROM attempt_video_groups v
+                                    WHERE v.attempt_id = a.id AND v.group_id = q.group_id AND v.passed))
             """)
     long passedAttempts(@Param("userId") long userId, @Param("bankId") long bankId);
 }

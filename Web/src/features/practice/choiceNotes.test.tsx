@@ -13,7 +13,7 @@ const notes: ChoiceNote[] = [
   { label: 'A', correct: false, explanation: 'A sai vì thiếu liên từ' },
   { label: 'B', correct: true, explanation: 'B đúng vì chỉ tương phản' },
 ]
-const question = { id: 1, type: 'CONNECTIVE_MCQ', prompt: 'Chọn', payload: {}, choices: [{ id: 5, label: 'B', content: 'But' }] } as Question
+const question = { id: 1, type: 'CHOICE_ONE', prompt: 'Chọn', payload: {}, choices: [{ id: 5, label: 'B', content: 'But' }] } as Question
 
 const wrap = (ui: React.ReactNode) => (
   <QueryClientProvider client={makeQueryClient()}>

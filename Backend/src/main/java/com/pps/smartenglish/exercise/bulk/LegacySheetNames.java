@@ -1,18 +1,27 @@
 package com.pps.smartenglish.exercise.bulk;
 
 import com.pps.smartenglish.exercise.domain.QuestionType;
+import com.pps.smartenglish.exercise.domain.TopicTag;
 import java.util.Map;
 import java.util.Optional;
 
 /**
- * Tên sheet/tiêu đề của file mẫu cũ (trước D-193), chưa ghi mã dạng. Chỉ tra khi không có mã, không khớp nhãn chuẩn
- * và không khớp tên enum; nhãn chuẩn mới không được thêm vào đây. "Trắc nghiệm" cũ nay là MCQ (cách dùng thực tế).
+ * Tên và mã dạng cũ. Các bí danh đã gộp có thể mang biến thể hoặc thẻ chủ đề theo mẫu gốc.
  */
 final class LegacySheetNames {
 
-    private static final Map<String, QuestionType> BY_NAME = Map.ofEntries(
-            entry("Trắc nghiệm", QuestionType.MCQ),
-            entry("Trắc nghiệm thường", QuestionType.MCQ),
+    record Alias(QuestionType type, String variant, TopicTag topicTag) {}
+
+    private static final Alias CONNECTIVE_CHOICE = new Alias(QuestionType.CHOICE_ONE, null, TopicTag.CONNECTIVE);
+    private static final Alias TFNG = new Alias(QuestionType.TRUE_FALSE, "TFNG", null);
+    private static final Alias YNNG = new Alias(QuestionType.TRUE_FALSE, "YNNG", null);
+
+    private static final Map<String, Alias> BY_NAME = Map.ofEntries(
+            entry("Trắc nghiệm", QuestionType.CHOICE_ONE),
+            entry("Trắc nghiệm thường", QuestionType.CHOICE_ONE),
+            entry("MCQ", QuestionType.CHOICE_ONE),
+            entry("CONNECTIVE_MCQ", CONNECTIVE_CHOICE),
+            entry("Trắc nghiệm từ nối", CONNECTIVE_CHOICE),
             entry("Ghép hai vế", QuestionType.CONNECTIVE_MATCH),
             entry("Ghép", QuestionType.CONNECTIVE_MATCH), // tiêu đề rút gọn trong ví dụ của spec 5.2
             entry("Điền từ", QuestionType.CONNECTIVE_CLOZE),
@@ -21,19 +30,32 @@ final class LegacySheetNames {
             entry("Viết lại (cấu trúc)", QuestionType.GRAMMAR_REWRITE),
             entry("Viết", QuestionType.WRITING),
             entry("Nói", QuestionType.SPEAKING),
-            entry("Chọn nhiều đáp án", QuestionType.CHOICE_MULTI),
+            entry("Chọn nhiều đáp án", QuestionType.CHOICE_MANY),
+            entry("CHOICE_MULTI", QuestionType.CHOICE_MANY),
             entry("Đúng Sai", QuestionType.TRUE_FALSE),
+            entry("IELTS_TFNG", TFNG),
+            entry("True / False / Not Given", TFNG),
+            entry("True - False - Not Given", TFNG),
+            entry("True False Not Given", TFNG),
+            entry("IELTS_YNNG", YNNG),
+            entry("Yes / No / Not Given", YNNG),
+            entry("Yes - No - Not Given", YNNG),
+            entry("Yes No Not Given", YNNG),
             entry("Điền chữ", QuestionType.FILL_TEXT),
             entry("Hộp từ", QuestionType.WORD_BANK),
             entry("Chọn mục", QuestionType.MATCH_OPTIONS));
 
     private LegacySheetNames() {}
 
-    private static Map.Entry<String, QuestionType> entry(String name, QuestionType type) {
-        return Map.entry(RowCells.key(name), type);
+    private static Map.Entry<String, Alias> entry(String name, QuestionType type) {
+        return entry(name, new Alias(type, null, null));
     }
 
-    static Optional<QuestionType> find(String name) {
+    private static Map.Entry<String, Alias> entry(String name, Alias alias) {
+        return Map.entry(RowCells.key(name), alias);
+    }
+
+    static Optional<Alias> find(String name) {
         return Optional.ofNullable(BY_NAME.get(RowCells.key(name)));
     }
 }

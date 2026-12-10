@@ -100,7 +100,7 @@ class RegradeTest extends AiTestSupport {
     }
 
     private static Map<String, Object> mcqBody(String correct) {
-        return Map.of("type", "CONNECTIVE_MCQ", "prompt", "Chọn từ nối", "choices", List.of(choice("A", "A".equals(correct)), choice("B", "B".equals(correct))));
+        return Map.of("type", "CHOICE_ONE", "prompt", "Chọn từ nối", "choices", List.of(choice("A", "A".equals(correct)), choice("B", "B".equals(correct))));
     }
 
     private static Map<String, Object> mcqChoices(String correct) {

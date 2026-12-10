@@ -3,6 +3,7 @@ package com.pps.smartenglish.exercise.domain;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Arrays;
+import java.util.List;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -16,6 +17,16 @@ public final class QuestionCatalog {
 
     private QuestionCatalog() {}
 
+    private record Variant(String code, String label, List<String> values) {}
+
+    private static String variants(QuestionType type) {
+        if (type != QuestionType.TRUE_FALSE) {
+            return "";
+        }
+        return ",\"variants\":" + jsonValue(Arrays.stream(TrueFalseVariant.values())
+                .map(v -> new Variant(v.name(), v.label(), v.options())).toList());
+    }
+
     /** Mỗi mục một dòng, 2 khoảng trắng, xuống dòng cuối: diff gọn và không đổi giữa các lần sinh. */
     public static String json(Predicate<QuestionType> autoGraded, Predicate<QuestionType> importTemplate, Predicate<QuestionType> paste) {
         String families = Arrays.stream(QuestionFamily.values())
@@ -24,14 +35,18 @@ public final class QuestionCatalog {
         String types = Arrays.stream(QuestionType.values())
                 .map(t -> "    {\"code\":" + str(t.name()) + ",\"label\":" + str(t.label()) + ",\"ieltsName\":" + str(t.ieltsName())
                         + ",\"family\":" + str(t.family().name()) + ",\"autoGraded\":" + autoGraded.test(t)
-                        + ",\"importTemplate\":" + importTemplate.test(t) + ",\"paste\":" + paste.test(t) + "}")
+                        + ",\"importTemplate\":" + importTemplate.test(t) + ",\"paste\":" + paste.test(t) + variants(t) + "}")
                 .collect(Collectors.joining(",\n"));
         return "{\n  \"families\": [\n" + families + "\n  ],\n  \"types\": [\n" + types + "\n  ]\n}\n";
     }
 
     private static String str(String s) {
+        return jsonValue(s);
+    }
+
+    private static String jsonValue(Object value) {
         try {
-            return JSON.writeValueAsString(s); // null -> "null"
+            return JSON.writeValueAsString(value); // null -> "null"
         } catch (JsonProcessingException e) {
             throw new IllegalStateException(e);
         }

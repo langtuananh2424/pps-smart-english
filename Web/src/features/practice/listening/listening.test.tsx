@@ -139,7 +139,7 @@ describe('GroupAudio', () => {
 const bank: Bank = {
   id: 7, title: 'Bài nghe', lessonId: null, isTrial: false, mode: 'PRACTICE', timeLimitSec: null, playbackMode: 'LOCKED', playLimit: 2,
   groups: [group],
-  questions: [{ id: 1, type: 'CONNECTIVE_MCQ', prompt: 'Câu một', payload: {}, groupId: 4, choices: [{ id: 5, label: 'A', content: 'So' }] }],
+  questions: [{ id: 1, type: 'CHOICE_ONE', prompt: 'Câu một', payload: {}, groupId: 4, choices: [{ id: 5, label: 'A', content: 'So' }] }],
 }
 
 test('Player hiện bài đọc và audio của nhóm', async () => {

@@ -20,23 +20,23 @@ const choices = [{ id: 5, label: 'A', content: 'One' }, { id: 6, label: 'B', con
 
 describe('5 kiểu chấm mới', () => {
   test('đều đăng ký', () => {
-    for (const t of ['CHOICE_MULTI', 'TRUE_FALSE', 'FILL_TEXT', 'WORD_BANK', 'MATCH_OPTIONS']) expect(isAnswerable(t)).toBe(true)
+    for (const t of ['CHOICE_MANY', 'TRUE_FALSE', 'FILL_TEXT', 'WORD_BANK', 'MATCH_OPTIONS']) expect(isAnswerable(t)).toBe(true)
   })
 
-  test('CHOICE_MULTI bật/tắt, tắt hết thì undefined', async () => {
-    const out = mount(q('CHOICE_MULTI', null, { choices }))
+  test('CHOICE_MANY bật/tắt, tắt hết thì undefined', async () => {
+    const out = mount(q('CHOICE_MANY', null, { choices }))
     await userEvent.click(screen.getByRole('checkbox', { name: /One/ }))
     await userEvent.click(screen.getByRole('checkbox', { name: /Three/ }))
     expect(out.at(-1)).toEqual({ choiceIds: [5, 7] })
     await userEvent.click(screen.getByRole('checkbox', { name: /One/ }))
     await userEvent.click(screen.getByRole('checkbox', { name: /Three/ }))
     expect(out.at(-1)).toBeUndefined()
-    expect(isAnswered('CHOICE_MULTI', { choiceIds: [] })).toBe(false)
-    expect(isAnswered('CHOICE_MULTI', { choiceIds: [5] })).toBe(true)
+    expect(isAnswered('CHOICE_MANY', { choiceIds: [] })).toBe(false)
+    expect(isAnswered('CHOICE_MANY', { choiceIds: [5] })).toBe(true)
   })
 
   test('TRUE_FALSE giữ nguyên mã option', async () => {
-    const out = mount(q('TRUE_FALSE', { options: ['TRUE', 'FALSE', 'NOT_GIVEN'] }))
+    const out = mount(q('TRUE_FALSE', null, { variant: 'TFNG' }))
     await userEvent.click(screen.getByRole('radio', { name: /Not given/ }))
     expect(out.at(-1)).toEqual({ value: 'NOT_GIVEN' })
     expect(isAnswered('TRUE_FALSE', undefined)).toBe(false)
@@ -124,21 +124,21 @@ describe('5 kiểu chấm mới', () => {
 
   test('disabled khóa tương tác', () => {
     const { Component } = rendererOf('TRUE_FALSE')
-    render(<Component question={q('TRUE_FALSE', { options: ['TRUE', 'FALSE'] })} value={undefined} onChange={() => {}} disabled />)
+    render(<Component question={q('TRUE_FALSE', null, { variant: 'TF' })} value={undefined} onChange={() => {}} disabled />)
     expect(screen.getByRole('radio', { name: /True/ })).toBeDisabled()
   })
 })
 
 describe('describeAnswer cho 5 kiểu mới', () => {
-  test('CHOICE_MULTI', () => {
-    const question = q('CHOICE_MULTI', null, { choices })
+  test('CHOICE_MANY', () => {
+    const question = q('CHOICE_MANY', null, { choices })
     expect(describeAnswer(question, { choiceIds: [5, 7] })).toBe('A. One; C. Three')
     expect(describeAnswer(question, { choiceIds: [] })).toBeNull()
   })
-  test('TRUE_FALSE: bài làm {value}, đáp án {answer}', () => {
-    const question = q('TRUE_FALSE', { options: ['YES', 'NO', 'NOT_GIVEN'] })
+  test('TRUE_FALSE: bài làm và đáp án đều dùng {value}', () => {
+    const question = q('TRUE_FALSE', null, { variant: 'YNNG' })
     expect(describeAnswer(question, { value: 'NOT_GIVEN' })).toBe('Not given')
-    expect(describeAnswer(question, { answer: 'YES' })).toBe('Yes')
+    expect(describeAnswer(question, { value: 'YES' })).toBe('Yes')
   })
   test('FILL_TEXT: bài làm {text}, đáp án {accepted}', () => {
     const question = q('FILL_TEXT', null)

@@ -57,17 +57,17 @@ class IeltsCourseFlagTest extends ApiTestBase {
         return idOf(call(post(CMS + "/topics/" + topic + "/banks"), a, Map.of("title", "Bộ", "isTrial", false)).andExpect(status().isCreated()));
     }
 
-    private static Map<String, Object> tfng() {
-        return Map.of("type", "IELTS_TFNG", "prompt", "p", "payload", Map.of("statement", "The dam is old."), "answerKey", Map.of("value", "TRUE"));
+    private static Map<String, Object> shortAnswer() {
+        return Map.of("type", "IELTS_SHORT", "prompt", "p", "payload", Map.of("question", "When was it built?"), "answerKey", Map.of("accepted", java.util.List.of("1996")));
     }
 
     @Test
     void ieltsQuestionTypeRejectedInPlainCourseAcceptedInIeltsCourse() throws Exception {
         var a = admin();
         long plain = bank(a, place(false).topic());
-        call(post(CMS + "/banks/" + plain + "/questions"), a, tfng()).andExpect(status().isBadRequest());
+        call(post(CMS + "/banks/" + plain + "/questions"), a, shortAnswer()).andExpect(status().isBadRequest());
         long ielts = bank(a, place(true).topic());
-        call(post(CMS + "/banks/" + ielts + "/questions"), a, tfng()).andExpect(status().isCreated());
+        call(post(CMS + "/banks/" + ielts + "/questions"), a, shortAnswer()).andExpect(status().isCreated());
     }
 
     @Test
@@ -75,9 +75,9 @@ class IeltsCourseFlagTest extends ApiTestBase {
         var a = admin();
         var p = place(false);
         long bank = bank(a, p.topic());
-        long q = idOf(call(post(CMS + "/banks/" + bank + "/questions"), a, Map.of("type", "CONNECTIVE_MCQ", "prompt", "p", "choices", java.util.List.of(
+        long q = idOf(call(post(CMS + "/banks/" + bank + "/questions"), a, Map.of("type", "CHOICE_ONE", "prompt", "p", "choices", java.util.List.of(
                 Map.of("label", "A", "content", "Therefore", "isCorrect", false), Map.of("label", "B", "content", "However", "isCorrect", true)))));
-        call(patch(CMS + "/questions/" + q), a, Map.of("type", "IELTS_TFNG", "payload", Map.of("statement", "s"), "answerKey", Map.of("value", "FALSE")))
+        call(patch(CMS + "/questions/" + q), a, Map.of("type", "IELTS_SHORT", "payload", Map.of("question", "When was it built?"), "answerKey", Map.of("accepted", java.util.List.of("1996"))))
                 .andExpect(status().isBadRequest());
         call(patch(CMS + "/questions/" + q), a, Map.of("explanation", "ok")).andExpect(status().isOk());
     }

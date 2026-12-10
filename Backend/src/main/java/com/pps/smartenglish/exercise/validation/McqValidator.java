@@ -6,43 +6,31 @@ import java.util.List;
 import java.util.Set;
 import org.springframework.stereotype.Component;
 
-/** Trắc nghiệm (CONNECTIVE_MCQ và MCQ, D-192): đáp án nằm ở choices (is_correct); không có payload và answerKey. */
+/** Trắc nghiệm một đáp án: đáp án nằm ở choices (is_correct). */
 @Component
 class McqValidator implements QuestionValidator {
 
-    private final QuestionType type;
-
-    McqValidator() {
-        this(QuestionType.CONNECTIVE_MCQ);
-    }
-
-    McqValidator(QuestionType type) {
-        this.type = type;
-    }
-
-    @Component
-    static class Plain extends McqValidator {
-        Plain() { super(QuestionType.MCQ); }
-    }
-
     @Override
     public QuestionType type() {
-        return type;
+        return QuestionType.CHOICE_ONE;
     }
 
     @Override
     public void validate(QuestionDraft d, Set<String> grammarCodes) {
-        JsonRules.requireNone(d.payload(), "payload", "Trắc nghiệm không có payload");
-        JsonRules.requireNone(d.answerKey(), "answerKey", "Đáp án trắc nghiệm nằm ở choices, không có answerKey");
+        JsonRules.requireNone(QuestionValidators.normalize(d.payload()), "payload", "Trắc nghiệm một đáp án không có cấu hình riêng");
+        JsonRules.requireNone(QuestionValidators.normalize(d.answerKey()), "answerKey", "Đáp án trắc nghiệm nằm ở danh sách lựa chọn");
         if (countCorrect(d.choices()) != 1) {
             throw JsonRules.bad("choices", "Phải có đúng 1 lựa chọn đúng");
         }
     }
 
-    /** Kiểm số lượng, nhãn, nội dung các lựa chọn (dùng chung với CHOICE_MULTI); trả số lựa chọn đúng. */
+    /** Kiểm số lượng, nhãn, nội dung và trả số lựa chọn đúng. */
     static long countCorrect(List<QuestionDraft.ChoiceDraft> choices) {
         if (choices.size() < 2) {
             throw JsonRules.bad("choices", "Cần ít nhất 2 lựa chọn");
+        }
+        if (choices.size() > 10) {
+            throw JsonRules.bad("choices", "Tối đa 10 lựa chọn");
         }
         Set<String> labels = new HashSet<>();
         long correct = 0;

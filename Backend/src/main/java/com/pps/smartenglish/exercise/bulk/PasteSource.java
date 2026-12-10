@@ -23,17 +23,18 @@ final class PasteSource implements ImportSource {
     private static final Pattern EXPLAIN = Pattern.compile("^(?iu:giải thích)\\s*:\\s*(.*)$");
     private static final Pattern SKILL = Pattern.compile("^(?iu:kỹ năng)\\s*:\\s*(.*)$");
     private static final Pattern TAGS = Pattern.compile("^(?iu:thẻ)\\s*:\\s*(.*)$");
+    private static final Pattern TOPIC_TAGS = Pattern.compile("^(?iu:thẻ chủ đề)\\s*:\\s*(.*)$");
 
     private record Line(int no, String text) {}
 
     private static final class Block {
-        final ImportTemplate template;
+        final TemplateRegistry.Resolved section;
         final int line;
         final String question;
         final List<Line> lines = new ArrayList<>();
 
-        Block(ImportTemplate template, int line, String question) {
-            this.template = template;
+        Block(TemplateRegistry.Resolved section, int line, String question) {
+            this.section = section;
             this.line = line;
             this.question = question;
         }
@@ -61,7 +62,7 @@ final class PasteSource implements ImportSource {
         }
         List<SourceRow> rows = new ArrayList<>();
         List<String> warnings = new ArrayList<>();
-        ImportTemplate section = null;
+        TemplateRegistry.Resolved section = null;
         boolean ignoring = false; // sau một tiêu đề sai: bỏ qua tới tiêu đề kế để không báo lỗi dây chuyền
         Block cur = null;
         String[] lines = text.split("\\R", -1);
@@ -75,9 +76,9 @@ final class PasteSource implements ImportSource {
                 flush(cur, rows);
                 cur = null;
                 var found = templates.resolve(t.substring(1)).filter(r -> TemplateRegistry.pasteSupported(r.template().type()));
-                section = found.map(TemplateRegistry.Resolved::template).orElse(null);
+                section = found.orElse(null);
                 if (found.isPresent() && found.get().legacy()) {
-                    warnings.add("Tiêu đề «" + t.substring(1).strip() + "» theo mẫu cũ, đã hiểu là «" + section.label() + "»");
+                    warnings.add("Tiêu đề «" + t.substring(1).strip() + "» theo mẫu cũ, đã hiểu là «" + section.template().label() + "»");
                 }
                 ignoring = section == null;
                 if (ignoring) {
@@ -93,7 +94,7 @@ final class PasteSource implements ImportSource {
                 flush(cur, rows);
                 cur = section == null ? null : new Block(section, no, q.group(1).strip());
                 if (section == null) {
-                    rows.add(SourceRow.bad("", no, "Thiếu dòng tiêu đề dạng phía trên, vd \"# " + QuestionType.MCQ.label() + "\""));
+                    rows.add(SourceRow.bad("", no, "Thiếu dòng tiêu đề dạng phía trên, vd \"# " + QuestionType.CHOICE_ONE.label() + "\""));
                     ignoring = true;
                 }
             } else if (cur == null) {
@@ -124,9 +125,9 @@ final class PasteSource implements ImportSource {
     }
 
     private static SourceRow toRow(Block b) {
-        String sheet = b.template.label();
+        String sheet = b.section.template().label();
         Map<String, String> cells = new LinkedHashMap<>();
-        QuestionType type = b.template.type();
+        QuestionType type = b.section.template().type();
         cells.put(type == QuestionType.GRAMMAR_BUILD ? "Các khối" : BaseTemplate.PROMPT, b.question);
         List<String> pairs = new ArrayList<>();
         String correct = null;
@@ -136,9 +137,11 @@ final class PasteSource implements ImportSource {
                 cells.put(BaseTemplate.EXPLAIN, m.group(1));
             } else if ((m = TAGS.matcher(l.text)).matches()) {
                 cells.put(BaseTemplate.TAGS, m.group(1));
+            } else if ((m = TOPIC_TAGS.matcher(l.text)).matches()) {
+                cells.put(BaseTemplate.TOPIC_TAGS, m.group(1));
             } else if ((m = SKILL.matcher(l.text)).matches()) {
                 cells.put(BaseTemplate.SKILL, m.group(1));
-            } else if ((type == QuestionType.CONNECTIVE_MCQ || type == QuestionType.MCQ) && (m = OPTION.matcher(l.text)).matches()) {
+            } else if (type == QuestionType.CHOICE_ONE && (m = OPTION.matcher(l.text)).matches()) {
                 cells.put("Lựa chọn " + m.group(2), m.group(3));
                 if (!m.group(1).isEmpty()) {
                     if (correct != null) {
@@ -167,7 +170,7 @@ final class PasteSource implements ImportSource {
         if (!pairs.isEmpty()) {
             cells.put("Cặp", String.join(", ", pairs));
         }
-        return new SourceRow(sheet, b.line, b.template, cells, null);
+        return SourceRow.parsed(sheet, b.line, b.section, cells);
     }
 
     private static String abbreviate(String s) {

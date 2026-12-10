@@ -22,8 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AttemptPass {
 
-    private static final List<String> TRACKED = Arrays.stream(QuestionType.values())
-            .filter(t -> t == QuestionType.VIDEO_CONNECTIVE || t.isVideoReflex()).map(Enum::name).toList();
+    private static final List<String> VIDEO_REFLEX_TYPES = Arrays.stream(QuestionType.values())
+            .filter(QuestionType::isVideoReflex).map(Enum::name).toList();
 
     private final AttemptPassRepository rows;
     private final QuestionBankRepository banks;
@@ -36,7 +36,7 @@ public class AttemptPass {
     /** Trong bankIds, những bộ cần lượt đạt. */
     @Transactional(readOnly = true)
     public Set<Long> trackedBanks(Collection<Long> bankIds) {
-        return bankIds.isEmpty() ? Set.of() : Set.copyOf(rows.bankIdsWithTypes(bankIds, TRACKED));
+        return bankIds.isEmpty() ? Set.of() : Set.copyOf(rows.trackedBankIds(bankIds, VIDEO_REFLEX_TYPES));
     }
 
     /**

@@ -5,6 +5,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.pps.smartenglish.exercise.config.VideoQuizProperties;
 import com.pps.smartenglish.exercise.domain.Question;
+import com.pps.smartenglish.exercise.domain.QuestionGroup;
+import com.pps.smartenglish.exercise.domain.QuestionType;
 import com.pps.smartenglish.exercise.domain.StudentAttempt;
 import com.pps.smartenglish.exercise.domain.VideoProgress;
 import com.pps.smartenglish.exercise.dto.SubmitRequest;
@@ -31,7 +33,9 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -77,8 +81,9 @@ public class VideoQuizService {
     public ProgressResult report(long userId, long attemptId, ProgressRequest req) {
         limiter.requireHit("rl:video-progress:" + userId, props.reportsPerMinute(), Duration.ofMinutes(1), "video-progress:" + userId);
         var a = openAttempt(userId, attemptId);
-        groupQuestions(a, req.groupId()); // 404 nếu nhóm không phải nhóm video của bộ này
-        double duration = durationOf(req.groupId());
+        var group = requireGroup(req.groupId());
+        groupQuestions(group, loader.load(a));
+        double duration = durationOf(group);
         var p = rows.findByAttemptIdAndGroupId(attemptId, req.groupId()).orElseGet(() -> new VideoProgress(attemptId, req.groupId()));
         p.watch(req.position(), duration, Instant.now(clock), props.toleranceSec());
         rows.save(p);
@@ -90,7 +95,7 @@ public class VideoQuizService {
     public GroupState submitQuiz(long userId, long attemptId, long groupId, List<QuizAnswer> answers) {
         var a = openAttempt(userId, attemptId);
         var set = loader.load(a);
-        var questions = groupQuestions(a, groupId, set);
+        var questions = groupQuestions(requireGroup(groupId), set);
         var p = rows.findByAttemptIdAndGroupId(attemptId, groupId).orElse(null);
         if (p == null || !p.watched(props.watchPct())) {
             throw new ApiException(HttpStatus.CONFLICT, "video_not_watched", "Hãy xem hết video trước khi làm quiz");
@@ -206,8 +211,7 @@ public class VideoQuizService {
     }
 
     /** Thời lượng do máy chủ giữ: mvhd của file lúc tải lên, hoặc số CMS nhập cho YouTube. Thiếu thì 409, không tin client. */
-    private double durationOf(long groupId) {
-        var g = groups.findById(groupId).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "group_not_found", "Không tìm thấy nhóm video trong lượt này"));
+    private double durationOf(QuestionGroup g) {
         Integer sec = g.getVideoAssetId() != null ? videos.durationSec(g.getVideoAssetId()).orElse(null) : g.getVideoDurationSec();
         if (sec == null || sec < 1) {
             throw new ApiException(HttpStatus.CONFLICT, "video_duration_missing", "Video chưa có thời lượng, hãy báo người soạn đề");
@@ -215,23 +219,35 @@ public class VideoQuizService {
         return sec;
     }
 
-    private List<Question> groupQuestions(StudentAttempt a, long groupId) {
-        return groupQuestions(a, groupId, loader.load(a));
+    private QuestionGroup requireGroup(long groupId) {
+        return groups.findById(groupId).orElseThrow(VideoQuizService::groupNotFound);
     }
 
-    private List<Question> groupQuestions(StudentAttempt a, long groupId, QuestionSet set) {
-        var qs = videoQuestions(set.questions()).get(groupId);
-        if (qs == null) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "group_not_found", "Không tìm thấy nhóm video trong lượt này");
+    private static List<Question> groupQuestions(QuestionGroup group, QuestionSet set) {
+        var qs = set.questions().stream().filter(q -> group.getId().equals(q.getGroupId()) && group.isVideoQuiz(q.getType())).toList();
+        if (qs.isEmpty()) {
+            throw groupNotFound();
         }
         return qs;
     }
 
+    private static ApiException groupNotFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "group_not_found", "Không tìm thấy nhóm video trong lượt này");
+    }
+
     /** Câu video còn hiệu lực theo nhóm, giữ thứ tự bộ. */
-    private static Map<Long, List<Question>> videoQuestions(List<Question> questions) {
+    private Map<Long, List<Question>> videoQuestions(List<Question> questions) {
+        Set<Long> groupIds = questions.stream().filter(q -> q.getType().usesChoices()).map(Question::getGroupId)
+                .filter(Objects::nonNull).collect(Collectors.toSet());
+        if (groupIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, QuestionGroup> byId = groups.findAllById(groupIds).stream()
+                .collect(Collectors.toMap(QuestionGroup::getId, Function.identity()));
         Map<Long, List<Question>> out = new LinkedHashMap<>();
         for (Question q : questions) {
-            if (q.getType().needsVideo() && q.getGroupId() != null) {
+            var group = byId.get(q.getGroupId());
+            if (group != null && group.isVideoQuiz(q.getType())) {
                 out.computeIfAbsent(q.getGroupId(), k -> new ArrayList<>()).add(q);
             }
         }
@@ -240,24 +256,34 @@ public class VideoQuizService {
 
     /** Mỗi câu của nhóm có đúng một câu trả lời, có ít nhất một lựa chọn: thiếu thì 400 và không tốn lần nộp. */
     private static Map<Long, JsonNode> indexAnswers(List<QuizAnswer> answers, List<Question> questions) {
-        Set<Long> valid = questions.stream().map(Question::getId).collect(Collectors.toSet());
+        Map<Long, QuestionType> types = questions.stream().collect(Collectors.toMap(Question::getId, Question::getType));
         Map<Long, JsonNode> out = new HashMap<>();
         for (int i = 0; i < answers.size(); i++) {
             var in = answers.get(i);
             String field = "answers[" + i + "]";
-            if (!valid.contains(in.questionId())) {
+            var type = types.get(in.questionId());
+            if (type == null) {
                 throw ApiException.validation(field + ".questionId", "Câu hỏi không thuộc nhóm video này");
             }
-            if (in.answer() == null || !in.answer().path("choiceIds").isArray() || in.answer().get("choiceIds").isEmpty()) {
+            if (in.answer() == null || !hasChoice(type, in.answer())) {
                 throw ApiException.validation(field + ".answer", "Hãy chọn ít nhất một đáp án");
             }
             if (out.put(in.questionId(), in.answer()) != null) {
                 throw ApiException.validation(field + ".questionId", "Câu hỏi bị lặp");
             }
         }
-        if (out.size() != valid.size()) {
+        if (out.size() != types.size()) {
             throw ApiException.validation("answers", "Cần trả lời hết các câu của video");
         }
         return out;
+    }
+
+    private static boolean hasChoice(QuestionType type, JsonNode answer) {
+        if (type == QuestionType.CHOICE_ONE) {
+            var choiceId = answer.path("choiceId");
+            return choiceId.isIntegralNumber() && choiceId.canConvertToLong();
+        }
+        var choices = answer.path("choiceIds");
+        return choices.isArray() && !choices.isEmpty();
     }
 }

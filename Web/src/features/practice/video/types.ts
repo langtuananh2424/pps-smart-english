@@ -1,5 +1,7 @@
+import type { Answer } from '../types'
+
 // D-159: video từ nối. Khớp VideoQuizDtos của backend.
-export interface QuizOutcome { questionId: number; correct: boolean; correctAnswer?: { choiceIds: number[] }; explanation?: string }
+export interface QuizOutcome { questionId: number; correct: boolean; correctAnswer?: Answer | null; explanation?: string }
 export interface VideoGroupState {
   groupId: number
   watchedSec: number
@@ -9,7 +11,7 @@ export interface VideoGroupState {
   maxSubmits: number
   finalized: boolean
   passed: boolean
-  answers?: { questionId: number; answer: { choiceIds: number[] } }[]
+  answers?: { questionId: number; answer: Answer }[]
   results?: QuizOutcome[]
 }
 export interface VideoQuizState { attemptNo: number; passedAttempts: number; requiredAttempts: number; groups: VideoGroupState[] }

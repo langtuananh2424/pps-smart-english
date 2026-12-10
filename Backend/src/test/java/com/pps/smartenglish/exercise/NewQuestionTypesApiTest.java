@@ -43,7 +43,7 @@ class NewQuestionTypesApiTest extends AiTestSupport {
         var admin = admin();
         long bank = bank(true);
 
-        var multi = create(admin, bank, Map.of("type", "CHOICE_MULTI", "prompt", "Chọn hai đáp án đúng",
+        var multi = create(admin, bank, Map.of("type", "CHOICE_MANY", "prompt", "Chọn hai đáp án đúng",
                 "choices", List.of(choice("A", true), choice("B", true), choice("C", false))));
         long multiId = multi.get("id").asLong();
         long a = multi.get("choices").get(0).get("id").asLong();
@@ -51,7 +51,7 @@ class NewQuestionTypesApiTest extends AiTestSupport {
         long c = multi.get("choices").get(2).get("id").asLong();
 
         long tf = create(admin, bank, Map.of("type", "TRUE_FALSE", "prompt", "The sky is green.",
-                "payload", Map.of("options", List.of("TRUE", "FALSE", "NOT_GIVEN")), "answerKey", Map.of("answer", "FALSE"))).get("id").asLong();
+                "variant", "TFNG", "answerKey", Map.of("value", "FALSE"))).get("id").asLong();
         long fill = create(admin, bank, Map.of("type", "FILL_TEXT", "prompt", "A cold dessert",
                 "payload", Map.of("maxWords", 2), "answerKey", Map.of("accepted", List.of("ice cream", "gelato")))).get("id").asLong();
         long words = create(admin, bank, Map.of("type", "WORD_BANK", "prompt", "Điền từ",
@@ -63,7 +63,7 @@ class NewQuestionTypesApiTest extends AiTestSupport {
                 "answerKey", Map.of("matches", Map.of("q1", "A", "q2", "A")))).get("id").asLong();
 
         var u = student(0);
-        // đề cho học viên: có lựa chọn của CHOICE_MULTI nhưng không có đáp án ở bất kỳ kiểu nào
+        // đề cho học viên: có lựa chọn của CHOICE_MANY nhưng không có đáp án ở bất kỳ kiểu nào
         getJson("/api/banks/" + bank, u).andExpect(status().isOk())
                 .andExpect(jsonPath("$.questions[0].choices.length()").value(3))
                 .andExpect(jsonPath("$.questions[0].choices[0].isCorrect").doesNotExist())
@@ -103,12 +103,12 @@ class NewQuestionTypesApiTest extends AiTestSupport {
         var admin = admin();
         long bank = bank(true);
         for (Map<String, Object> bad : List.<Map<String, Object>>of(
-                Map.of("type", "TRUE_FALSE", "prompt", "p", "payload", Map.of("options", List.of("TRUE", "NO")), "answerKey", Map.of("answer", "TRUE")),
+                Map.of("type", "TRUE_FALSE", "prompt", "p", "variant", "UNKNOWN", "answerKey", Map.of("value", "TRUE")),
                 Map.of("type", "FILL_TEXT", "prompt", "p", "answerKey", Map.of("accepted", List.of())),
                 Map.of("type", "WORD_BANK", "prompt", "p", "payload", Map.of("text", "x", "blanks", List.of("1"), "words", List.of("a")),
                         "answerKey", Map.of("blanks", Map.of("1", "a"))),
                 Map.of("type", "MATCH_OPTIONS", "prompt", "p"),
-                Map.of("type", "CHOICE_MULTI", "prompt", "p", "choices", List.of(choice("A", true), choice("B", true))),
+                Map.of("type", "CHOICE_MANY", "prompt", "p", "choices", List.of(choice("A", true), choice("B", true))),
                 // choices chỉ dành cho trắc nghiệm
                 Map.of("type", "FILL_TEXT", "prompt", "p", "answerKey", Map.of("accepted", List.of("x")), "choices", List.of(choice("A", true))))) {
             postJson(CMS + "/banks/" + bank + "/questions", admin, bad).andExpect(status().isBadRequest());

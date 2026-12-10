@@ -173,7 +173,7 @@ class CmsImportTest extends ApiTestBase {
         var preview = body(previewPaste(admin, bank, PASTE).andExpect(status().isOk()).andExpect(jsonPath("$.source").value("PASTE"))
                 .andExpect(jsonPath("$.total").value(4)).andExpect(jsonPath("$.valid").value(4)).andExpect(jsonPath("$.invalid").value(0))
                 .andExpect(jsonPath("$.warnings", hasSize(4))) // 4 tiêu đề theo tên cũ
-                .andExpect(jsonPath("$.rows[0].type").value("MCQ")).andExpect(jsonPath("$.rows[1].type").value("CONNECTIVE_CLOZE"))
+                .andExpect(jsonPath("$.rows[0].type").value("CHOICE_ONE")).andExpect(jsonPath("$.rows[1].type").value("CONNECTIVE_CLOZE"))
                 .andExpect(jsonPath("$.rows[2].type").value("CONNECTIVE_MATCH")).andExpect(jsonPath("$.rows[3].type").value("GRAMMAR_BUILD")));
         assertEquals(0, questionCount(bank), "xem trước không được ghi câu nào");
         assertEquals(0, count("select count(*) from import_batches where bank_id = ?", bank));
@@ -234,7 +234,7 @@ class CmsImportTest extends ApiTestBase {
         // dòng lỗi vẫn gửi lại ở bước xác nhận (giao diện sửa dở): mặc định không ghi gì
         var good = (Map<String, Object>) json.convertValue(preview.at("/rows/0/question"), Map.class);
         var bad = new LinkedHashMap<>(good);
-        bad.put("type", "CONNECTIVE_MCQ");
+        bad.put("type", "CHOICE_ONE");
         bad.put("choices", List.of(Map.of("label", "A", "content", "chỉ một lựa chọn", "isCorrect", true)));
         var rows = List.of(Map.of("line", 1, "question", good), Map.of("line", 6, "question", bad));
         confirm(admin, bank, Map.of("source", "PASTE", "rows", rows)).andExpect(status().isBadRequest())
@@ -309,11 +309,11 @@ class CmsImportTest extends ApiTestBase {
     void newLabelsCodesAndHiddenMarkerNeedNoLegacyWarning() throws Exception {
         var admin = withRole("ADMIN");
         long bank = bank(admin, topic());
-        previewPaste(admin, bank, "# Trắc nghiệm từ nối\nQ: a ___ b\nA) x\n*B) y\n\n# GRAMMAR_BUILD\nQ: a / b\n\n# Trắc nghiệm một đáp án\nQ: q\n*A) x\nB) y\n")
+        previewPaste(admin, bank, "# CHOICE_ONE\nQ: a ___ b\nA) x\n*B) y\n\n# GRAMMAR_BUILD\nQ: a / b\n\n# Trắc nghiệm một đáp án\nQ: q\n*A) x\nB) y\n")
                 .andExpect(status().isOk()).andExpect(jsonPath("$.warnings", hasSize(0))).andExpect(jsonPath("$.invalid").value(0))
-                .andExpect(jsonPath("$.rows[0].type").value("CONNECTIVE_MCQ")).andExpect(jsonPath("$.rows[2].type").value("MCQ"));
+                .andExpect(jsonPath("$.rows[0].type").value("CHOICE_ONE")).andExpect(jsonPath("$.rows[2].type").value("CHOICE_ONE"));
         previewPaste(admin, bank, "# Đúng / Sai\nQ: x\n").andExpect(status().isOk())
-                .andExpect(jsonPath("$.rows[0].errors[0].message", containsString("Trắc nghiệm từ nối, Ghép hai vế bằng từ nối")));
+                .andExpect(jsonPath("$.rows[0].errors[0].message", containsString("Trắc nghiệm một đáp án")));
 
         // sheet đổi tên tùy ý vẫn nhận ra nhờ mã trong ô ẩn (cột CV, dòng tiêu đề)
         try (var wb = new XSSFWorkbook(); var out = new ByteArrayOutputStream()) {
@@ -336,14 +336,14 @@ class CmsImportTest extends ApiTestBase {
                 .andExpect(content().contentTypeCompatibleWith(XLSX)).andReturn().getResponse().getContentAsByteArray();
         var preview = body(previewFile(admin, bank, file).andExpect(status().isOk()));
         assertEquals(0, preview.get("invalid").asInt(), preview.toString());
-        assertEquals(16, preview.get("rows").findValues("type").stream().map(JsonNode::asText).distinct().count(), "đủ 16 dạng");
+        assertEquals(15, preview.get("rows").findValues("type").stream().map(JsonNode::asText).distinct().count(), "đủ 15 dạng");
 
         // một dạng
         call(get(CMS + "/import/templates.xlsx").param("type", "WRITING"), admin, null).andExpect(status().isOk());
         call(get(CMS + "/import/templates.xlsx").param("type", "NOPE"), admin, null).andExpect(status().isBadRequest());
 
         // mọi dạng có nhãn, cột và hướng dẫn; tài liệu nhờ AI nhắc đủ dạng
-        call(get(CMS + "/import/templates"), admin, null).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(16)));
+        call(get(CMS + "/import/templates"), admin, null).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(15)));
         call(get(CMS + "/import/guide"), admin, null).andExpect(status().isOk()).andExpect(content().string(containsString("Đổi đề Word sang Excel")))
                 .andExpect(content().string(containsString("### Trắc nghiệm"))).andExpect(content().string(containsString("### Luyện nói"))).andExpect(content().string(containsString("### Chọn từ trong hộp từ")))
                 .andExpect(content().string(containsString("### Chọn đáp án từ danh sách chung")));
@@ -461,7 +461,7 @@ class CmsImportTest extends ApiTestBase {
         more.put("Hộp từ", List.of(List.of("Đề", "Hộp từ", "Đáp án chỗ 1"), List.of("A {1}", "a | b", "zzz")));
         more.put("Chọn nhiều đáp án", List.of(List.of("Đề", "Lựa chọn A", "Lựa chọn B", "Đáp án đúng", "Cách chấm"), List.of("x", "1", "2", "A", "Tùy")));
         var r2 = body(previewFile(admin, bank, xlsx(more)).andExpect(status().isOk())).get("rows");
-        assertEquals("answerKey.answer", r2.at("/0/errors/0/field").asText());
+        assertEquals("Đáp án", r2.at("/0/errors/0/field").asText());
         assertEquals("answerKey.blanks.1", r2.at("/1/errors/0/field").asText());
         assertEquals("Cách chấm", r2.at("/2/errors/0/field").asText());
         assertEquals(0, questionCount(bank));
@@ -479,9 +479,9 @@ class CmsImportTest extends ApiTestBase {
         var detail = body(call(get(CMS + "/banks/" + bank), admin, null).andExpect(status().isOk()));
         var byType = new LinkedHashMap<String, JsonNode>();
         detail.get("questions").forEach(q -> byType.put(q.get("type").asText(), q));
-        assertEquals("ALL", byType.get("CHOICE_MULTI").at("/payload/scoring").asText());
+        assertEquals("ALL", byType.get("CHOICE_MANY").at("/payload/scoring").asText());
         List<Long> evenIds = new ArrayList<>();
-        for (JsonNode c : byType.get("CHOICE_MULTI").get("choices")) {
+        for (JsonNode c : byType.get("CHOICE_MANY").get("choices")) {
             if (c.get("isCorrect").asBoolean()) {
                 evenIds.add(c.get("id").asLong());
             }
@@ -490,7 +490,7 @@ class CmsImportTest extends ApiTestBase {
 
         long attempt = idOf(call(post("/api/banks/" + bank + "/attempts"), student, null).andExpect(status().isCreated()));
         call(post("/api/attempts/" + attempt + "/submit"), student, Map.of("answers", List.of(
-                Map.of("questionId", byType.get("CHOICE_MULTI").get("id").asLong(), "answer", Map.of("choiceIds", evenIds)),
+                Map.of("questionId", byType.get("CHOICE_MANY").get("id").asLong(), "answer", Map.of("choiceIds", evenIds)),
                 Map.of("questionId", byType.get("TRUE_FALSE").get("id").asLong(), "answer", Map.of("value", "FALSE")),
                 Map.of("questionId", byType.get("FILL_TEXT").get("id").asLong(), "answer", Map.of("text", " PARIS ")),
                 Map.of("questionId", byType.get("WORD_BANK").get("id").asLong(), "answer", Map.of("blanks", Map.of("1", "cat", "2", "mat"))),
@@ -528,7 +528,7 @@ class CmsImportTest extends ApiTestBase {
     void oldQuestionsWithoutHashAreHashedLazilyWhenCompared() throws Exception {
         var admin = withRole("ADMIN");
         long bank = bank(admin, topic());
-        long qid = idOf(call(post(CMS + "/banks/" + bank + "/questions"), admin, Map.of("type", "CONNECTIVE_MCQ", "prompt", "Câu cũ trước #70",
+        long qid = idOf(call(post(CMS + "/banks/" + bank + "/questions"), admin, Map.of("type", "CHOICE_ONE", "prompt", "Câu cũ trước #70",
                 "choices", List.of(Map.of("label", "A", "content", "a", "isCorrect", true), Map.of("label", "B", "content", "b", "isCorrect", false))))
                 .andExpect(status().isCreated()));
         jdbc.update("update questions set prompt_hash = null where id = ?", qid);
@@ -543,7 +543,7 @@ class CmsImportTest extends ApiTestBase {
         var admin = withRole("ADMIN");
         long bank = bank(admin, topic());
         previewPaste(admin, bank, "# Trắc nghiệm thường\nQ: Where is the meeting?\nA) Room 1\n*B) Room 2\n").andExpect(status().isOk())
-                .andExpect(jsonPath("$.rows[0].type").value("MCQ")).andExpect(jsonPath("$.rows[0].valid").value(true));
+                .andExpect(jsonPath("$.rows[0].type").value("CHOICE_ONE")).andExpect(jsonPath("$.rows[0].valid").value(true));
     }
 
     // ---- hoàn tác ----
@@ -578,7 +578,7 @@ class CmsImportTest extends ApiTestBase {
         var admin = withRole("ADMIN");
         var student = register(newEmail(), PASSWORD);
         long bank = bank(admin, topic());
-        call(post(CMS + "/banks/" + bank + "/questions"), admin, Map.of("type", "CONNECTIVE_MCQ", "prompt", "Câu soạn tay",
+        call(post(CMS + "/banks/" + bank + "/questions"), admin, Map.of("type", "CHOICE_ONE", "prompt", "Câu soạn tay",
                 "choices", List.of(Map.of("label", "A", "content", "a", "isCorrect", true), Map.of("label", "B", "content", "b", "isCorrect", false))))
                 .andExpect(status().isCreated());
         long batch = importPaste(admin, bank, "# Xếp khối\nQ: one / two / three\n\nQ: four / five / six\n");

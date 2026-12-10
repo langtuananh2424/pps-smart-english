@@ -151,10 +151,10 @@ class ForcedListeningApiTest extends ListeningTestSupport {
         long bankA = insert("question_banks", Map.of("topic_id", ta, "title", "Nghe ép", "is_trial", false, "status", "PUBLISHED",
                 "mode", "PRACTICE", "playback_mode", "LOCKED"));
         long bankB = insert("question_banks", Map.of("topic_id", tb, "title", "Unit kế", "is_trial", false, "status", "PUBLISHED", "mode", "PRACTICE"));
-        long qa = question(bankA, "CONNECTIVE_MCQ", 1, "Câu A", "{}", "{}");
+        long qa = question(bankA, "CHOICE_ONE", 1, "Câu A", "{}", "{}");
         insert("question_choices", Map.of("question_id", qa, "label", "B", "content", "đúng", "is_correct", true));
         long wrong = insert("question_choices", Map.of("question_id", qa, "label", "A", "content", "sai", "is_correct", false));
-        question(bankB, "CONNECTIVE_MCQ", 1, "Câu B", "{}", "{}");
+        question(bankB, "CHOICE_ONE", 1, "Câu B", "{}", "{}");
         var u = student(0);
         jdbc.update("insert into user_course_enrollments (user_id, course_id, status, starts_at, expires_at) values (?, ?, 'ACTIVE', "
                 + "TIMESTAMP '2020-01-01 00:00:00', TIMESTAMP '2099-01-01 00:00:00')", u.id(), c);

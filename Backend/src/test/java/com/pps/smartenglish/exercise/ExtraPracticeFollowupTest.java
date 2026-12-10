@@ -44,7 +44,7 @@ class ExtraPracticeFollowupTest extends AiTestSupport {
         var u = student(0);
         setup(u);
         for (int i = 0; i < 4; i++) {
-            question(bank, "CONNECTIVE_MCQ", i + 1, "Đề " + i, "{}", "{}");
+            question(bank, "CHOICE_ONE", i + 1, "Đề " + i, "{}", "{}");
         }
         long e1 = startExtra(u, Map.of("scope", "CHALLENGE", "topicId", topic));
         submit(u, e1);
@@ -61,12 +61,29 @@ class ExtraPracticeFollowupTest extends AiTestSupport {
     void overviewReportsTheOpenExtraAttemptUntilItIsSubmitted() throws Exception {
         var u = student(0);
         setup(u);
-        question(bank, "CONNECTIVE_MCQ", 1, "Đề", "{}", "{}");
+        question(bank, "CHOICE_ONE", 1, "Đề", "{}", "{}");
         getJson("/api/me/courses/" + course + "/extra-practice", u).andExpect(jsonPath("$.openAttemptId").doesNotExist());
         long e = startExtra(u, Map.of("scope", "CHALLENGE", "topicId", topic));
         getJson("/api/me/courses/" + course + "/extra-practice", u).andExpect(jsonPath("$.openAttemptId").value(e));
         submit(u, e);
         getJson("/api/me/courses/" + course + "/extra-practice", u).andExpect(jsonPath("$.openAttemptId").doesNotExist());
+    }
+
+    @Test
+    void extraPracticeCountsAndDrawsTfButExcludesTfngAndYnngEvenWithoutGroups() throws Exception {
+        var u = student(0);
+        setup(u);
+        long tf = question(bank, "TRUE_FALSE", 1, "TF", null, "{\"value\":\"TRUE\"}");
+        long tfng = question(bank, "TRUE_FALSE", 2, "TFNG", null, "{\"value\":\"NOT_GIVEN\"}");
+        long ynng = question(bank, "TRUE_FALSE", 3, "YNNG", null, "{\"value\":\"YES\"}");
+        jdbc.update("""
+                update questions set variant = case id when ? then 'TF' when ? then 'TFNG' else 'YNNG' end
+                where id in (?, ?, ?)
+                """, tf, tfng, tf, tfng, ynng);
+        getJson("/api/me/courses/" + course + "/extra-practice", u).andExpect(status().isOk())
+                .andExpect(jsonPath("$.challenge[0].available.AUTO").value(1));
+        long extra = startExtra(u, Map.of("scope", "CHALLENGE", "topicId", topic, "kind", "AUTO"));
+        assertEquals(List.of(tf), jdbc.queryForList("select question_id from attempt_questions where attempt_id = ?", Long.class, extra));
     }
 
     @Test

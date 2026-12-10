@@ -176,7 +176,7 @@ class LearningProfileAssignmentSessionsTesterTest extends AiTestSupport {
         long b = bank(true);
         long wq = writingQuestion(b);
         jdbc.update("update questions set skill = 'WRITING' where id = ?", wq);
-        long mcq = question(b, "CONNECTIVE_MCQ", 2, "Chọn từ nối", "{}", "{}");
+        long mcq = question(b, "CHOICE_ONE", 2, "Chọn từ nối", "{}", "{}");
         long right = insert("question_choices", Map.of("question_id", mcq, "label", "A", "content", "although", "is_correct", true));
         insert("question_choices", Map.of("question_id", mcq, "label", "B", "content", "so", "is_correct", false));
         long attempt = idOf(postJson("/api/banks/" + b + "/attempts", u, Map.of()).andExpect(status().isCreated()), "id");

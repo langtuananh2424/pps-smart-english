@@ -90,6 +90,8 @@ public class QuestionGroup extends Auditable {
     public String getTranscriptHtml() { return transcriptHtml; }
     public Long getVideoAssetId() { return videoAssetId; }
     public String getVideoYoutubeId() { return videoYoutubeId; }
+    public boolean hasVideo() { return videoAssetId != null || videoYoutubeId != null; }
+    public boolean isVideoQuiz(QuestionType type) { return hasVideo() && type.usesChoices(); }
     public void setVideoAssetId(Long videoAssetId) { this.videoAssetId = videoAssetId; }
     public void setVideoYoutubeId(String videoYoutubeId) { this.videoYoutubeId = videoYoutubeId; }
     public Integer getVideoDurationSec() { return videoDurationSec; }

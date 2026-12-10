@@ -54,7 +54,7 @@ class CmsImportAbuseTest extends ApiTestBase {
     }
 
     private static Map<String, Object> mcq(String prompt, Long groupId) {
-        var q = new java.util.HashMap<String, Object>(Map.of("type", "CONNECTIVE_MCQ", "prompt", prompt, "choices",
+        var q = new java.util.HashMap<String, Object>(Map.of("type", "CHOICE_ONE", "prompt", prompt, "choices",
                 List.of(Map.of("label", "A", "content", "a", "isCorrect", true), Map.of("label", "B", "content", "b", "isCorrect", false))));
         if (groupId != null) {
             q.put("groupId", groupId);

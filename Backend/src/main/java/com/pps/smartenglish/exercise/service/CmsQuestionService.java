@@ -1,6 +1,8 @@
 package com.pps.smartenglish.exercise.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.pps.smartenglish.exercise.domain.QuestionGroup;
 import com.pps.smartenglish.exercise.domain.GrammarElement;
 import com.pps.smartenglish.exercise.domain.Question;
 import com.pps.smartenglish.exercise.domain.QuestionBank;
@@ -123,10 +125,10 @@ public class CmsQuestionService {
         Text prompt = text("promptHtml", "prompt", req.prompt(), req.promptHtml(), QUESTION_TEXT_MAX, assets);
         requireGroupInBank(req.groupId(), bank.getId());
         var draft = new QuestionDraft(QuestionValidators.normalize(req.payload()), QuestionValidators.normalize(req.answerKey()),
-                drafts(req.choices(), assets));
+                drafts(req.choices(), assets), req.variant(), req.topicTags());
         rich.requireReady(assets);
         validators.validate(type, draft, elements.keySet());
-        draft = new QuestionDraft(LetterIds.scramble(type, draft.payload()), draft.answerKey(), draft.choices());
+        draft = new QuestionDraft(LetterIds.scramble(type, draft.payload()), draft.answerKey(), draft.choices(), draft.variant(), draft.topicTags());
         layoutCheck.checkQuestion(type, draft.payload(), draft.answerKey(), req.groupId(), null, null);
         return new Prepared(req, type, prompt.plain(), prompt.html(), draft, tagIds(req.grammarElementCodes(), elements));
     }
@@ -138,6 +140,10 @@ public class CmsQuestionService {
         var entity = new Question(bank.getId(), p.type(), p.prompt(), p.draft().payload(), p.draft().answerKey(), req.explanation(),
                 sortOrder);
         entity.setSkill(req.skill());
+        entity.setVariant(p.draft().variant());
+        if (p.draft().topicTags() != null) {
+            entity.setTopicTags(p.draft().topicTags());
+        }
         entity.setPromptHtml(p.promptHtml());
         entity.setGroupId(req.groupId());
         entity.setInstruction(blankToNull(req.instruction()));
@@ -168,27 +174,35 @@ public class CmsQuestionService {
         q.setSkill(skill);
         Set<Long> assets = new LinkedHashSet<>();
         List<QuestionChoice> oldChoices = choices.findByQuestionIdInOrderByLabelAscIdAsc(List.of(id));
-        boolean touchesContent = req.type() != null || req.payload() != null || req.answerKey() != null || req.choices() != null;
+        if (req.topicTags() != null) {
+            QuestionValidators.validateTopicTags(req.topicTags());
+            q.setTopicTags(req.topicTags());
+        }
+        boolean touchesContent = req.type() != null || req.payload() != null || req.answerKey() != null
+                || req.choices() != null || req.variant() != null;
         if (touchesContent) {
-            QuestionType type = req.type() != null ? parseType(req.type()) : q.getType();
+            String variant = req.variant() == null ? (newType == q.getType() ? q.getVariant() : null) : variantOf(req.variant());
             JsonNode payload = QuestionValidators.normalize(req.payload() != null ? req.payload() : q.getPayload());
             JsonNode key = QuestionValidators.normalize(req.answerKey() != null ? req.answerKey() : q.getAnswerKey());
             List<ChoiceDraft> newChoices = req.choices() != null ? drafts(req.choices(), assets) : draftsOf(oldChoices);
 
-            boolean dataChanged = !Objects.equals(payload, QuestionValidators.normalize(q.getPayload()))
-                    || !Objects.equals(key, QuestionValidators.normalize(q.getAnswerKey()));
-            boolean contentChanged = dataChanged || !sameChoices(newChoices, oldChoices);
-            // Đổi thuần hiển thị ảnh (cỡ, vị trí) vẫn lưu nhưng không tăng phiên bản đáp án (D-196).
-            boolean gradingChanged = dataChanged || !sameChoices(newChoices, oldChoices, true);
-            if (type != q.getType() || contentChanged) {
+            JsonNode oldPayload = QuestionValidators.normalize(q.getPayload());
+            boolean keyChanged = !Objects.equals(key, QuestionValidators.normalize(q.getAnswerKey()))
+                    || !Objects.equals(variant, q.getVariant());
+            boolean contentChanged = keyChanged || !Objects.equals(payload, oldPayload) || !sameChoices(newChoices, oldChoices);
+            // Thay cỡ, vị trí ảnh hoặc hướng dẫn số đáp án cần chọn không đổi cách chấm (D-196, D-202).
+            boolean gradingChanged = keyChanged || !sameChoices(newChoices, oldChoices, true)
+                    || !Objects.equals(gradingPayload(newType, payload), gradingPayload(newType, oldPayload));
+            if (newType != q.getType() || contentChanged) {
                 rich.requireReady(assets);
-                requireUnlocked(id, q, type, newChoices, oldChoices);
-                validators.validate(type, new QuestionDraft(payload, key, newChoices), elements().keySet());
-                q.setType(type);
-                q.setPayload(LetterIds.scramble(type, payload, q.getPayload()));
+                requireUnlocked(id, q, newType, newChoices, oldChoices);
+                validators.validate(newType, new QuestionDraft(payload, key, newChoices, variant, q.getTopicTags()), elements().keySet());
+                q.setType(newType);
+                q.setVariant(variant);
+                q.setPayload(LetterIds.scramble(newType, payload, q.getPayload()));
                 q.setAnswerKey(key);
                 syncChoices(id, newChoices, oldChoices);
-                if (gradingChanged && type != QuestionType.WRITING) {
+                if (gradingChanged && newType != QuestionType.WRITING) {
                     q.bumpAnswerVersion(); // WRITING sửa đề tự do: không chấm lại nên không cần phiên bản
                 }
             }
@@ -204,7 +218,9 @@ public class CmsQuestionService {
             q.setPromptHtml(null); // sửa chữ thuần thì bản HTML cũ không còn đúng
         }
         if (req.groupId() != null) {
-            q.setGroupId(groupIdOf(req.groupId(), q.getBankId()));
+            Long newGroup = groupIdOf(req.groupId(), q.getBankId());
+            requireQuizScopeUnchanged(id, q, newGroup);
+            q.setGroupId(newGroup);
         }
         if (req.instruction() != null) {
             q.setInstruction(blankToNull(req.instruction())); // chuỗi rỗng = xóa
@@ -289,6 +305,39 @@ public class CmsQuestionService {
         } catch (IllegalArgumentException e) {
             throw ApiException.validation("type", "Dạng câu hỏi không hợp lệ");
         }
+    }
+
+    private static String variantOf(JsonNode node) {
+        if (node.isNull()) {
+            return null;
+        }
+        if (!node.isTextual()) {
+            throw ApiException.validation("variant", "Phải là mã biến thể hoặc giá trị rỗng");
+        }
+        return node.textValue();
+    }
+
+    /** Thiếu scoring hoặc payload null của CHOICE_MANY chấm như PARTIAL (D-202). */
+    private static JsonNode gradingPayload(QuestionType type, JsonNode payload) {
+        if (type != QuestionType.CHOICE_MANY) {
+            return payload;
+        }
+        JsonNode s = payload == null ? null : payload.get("scoring");
+        return s == null || s.isNull() ? JsonNodeFactory.instance.textNode("PARTIAL") : s;
+    }
+
+    /** D-202: chuyển câu chọn đã có bài nộp giữa nhóm có video và không có video đổi nghĩa quiz, nên bị chặn. */
+    private void requireQuizScopeUnchanged(long id, Question q, Long newGroup) {
+        if (!q.getType().usesChoices() || Objects.equals(q.getGroupId(), newGroup) || !answers.existsByQuestionId(id)) {
+            return;
+        }
+        if (hasVideo(q.getGroupId()) != hasVideo(newGroup)) {
+            throw new ApiException(HttpStatus.CONFLICT, "has_submissions", "Câu hỏi đã có bài nộp: không chuyển giữa nhóm có và không có video được");
+        }
+    }
+
+    private boolean hasVideo(Long groupId) {
+        return groupId != null && groups.findById(groupId).filter(QuestionGroup::hasVideo).isPresent();
     }
 
     private Map<String, GrammarElement> elements() {

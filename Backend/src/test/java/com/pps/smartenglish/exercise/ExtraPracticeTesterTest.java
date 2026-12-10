@@ -28,7 +28,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
  */
 class ExtraPracticeTesterTest extends AiTestSupport {
 
-    private static final String MCQ = "CONNECTIVE_MCQ";
+    private static final String CHOICE_ONE = "CHOICE_ONE";
 
     private long course;
     private long level;
@@ -57,7 +57,7 @@ class ExtraPracticeTesterTest extends AiTestSupport {
 
     private long topicWithQuestions(String title, int order, int n) {
         long t = topic(title, order, false);
-        questions(bank(t, "PRACTICE", "PUBLISHED"), n, MCQ);
+        questions(bank(t, "PRACTICE", "PUBLISHED"), n, CHOICE_ONE);
         return t;
     }
 

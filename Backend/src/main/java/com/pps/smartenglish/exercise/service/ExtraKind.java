@@ -14,16 +14,16 @@ enum ExtraKind {
     }
 
     /** Dạng câu được dùng: loại câu viết lại và câu phản xạ nói (D-183: chỉ làm trong lượt của cả bộ, không trừ lượt từng câu). */
-    static boolean usable(QuestionType t) {
-        return !ResultAssembler.REWRITE_TYPES.contains(t) && !t.groupBound() && t != QuestionType.SPEAKING_REFLEX;
+    static boolean usable(QuestionType t, String variant) {
+        return !ResultAssembler.REWRITE_TYPES.contains(t) && !t.groupBound(variant) && t != QuestionType.SPEAKING_REFLEX;
     }
 
     List<String> types() {
-        return Arrays.stream(QuestionType.values()).filter(t -> usable(t) && of(t) == this).map(Enum::name).toList();
+        return Arrays.stream(QuestionType.values()).filter(t -> usable(t, null) && of(t) == this).map(Enum::name).toList();
     }
 
     static List<String> allTypes() {
-        return Arrays.stream(QuestionType.values()).filter(ExtraKind::usable).map(Enum::name).toList();
+        return Arrays.stream(QuestionType.values()).filter(t -> usable(t, null)).map(Enum::name).toList();
     }
 
     static ExtraKind parse(String raw) {

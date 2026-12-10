@@ -233,7 +233,7 @@ class ListeningCmsApiTest extends ListeningTestSupport {
         play(self, own, w.g1()).andExpect(jsonPath("$.playLimit").value(5));
 
         long free = insert("question_banks", Map.of("topic_id", w.topic(), "title", "Bộ thường", "is_trial", false, "status", "PUBLISHED"));
-        question(free, "CONNECTIVE_MCQ", 1, "Câu", "{}", "{}");
+        question(free, "CHOICE_ONE", 1, "Câu", "{}", "{}");
         call(post(base), teacher, Map.of("bankId", free, "dueAt", due, "forcedListening", Map.of("playLimit", 2))).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("forced_listening_off"));
     }

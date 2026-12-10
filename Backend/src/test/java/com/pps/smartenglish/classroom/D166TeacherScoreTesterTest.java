@@ -61,7 +61,7 @@ class D166TeacherScoreTesterTest extends AiTestSupport {
         long lv = insert("course_levels", Map.of("course_id", c, "code", "A", "title", "Level A", "status", "PUBLISHED", "sort_order", 0));
         long t = insert("topics", Map.of("level_id", lv, "title", "Unit A", "is_free_trial", false, "status", "PUBLISHED", "sort_order", 0));
         long bank = insert("question_banks", Map.of("topic_id", t, "title", "Bộ", "is_trial", false, "status", "PUBLISHED", "mode", mode, "pass_pct", 50));
-        long mcq = question(bank, "CONNECTIVE_MCQ", 1, "Chọn từ nối", "{}", "{}");
+        long mcq = question(bank, "CHOICE_ONE", 1, "Chọn từ nối", "{}", "{}");
         long right = insert("question_choices", Map.of("question_id", mcq, "label", "A", "content", "although", "is_correct", true));
         insert("question_choices", Map.of("question_id", mcq, "label", "B", "content", "so", "is_correct", false));
         long rw = question(bank, "CONNECTIVE_REWRITE", 2, "Viết lại với however",

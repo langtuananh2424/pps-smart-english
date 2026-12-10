@@ -42,6 +42,9 @@ public class GroupLayoutCheck {
      */
     public void checkQuestion(QuestionType type, JsonNode payload, JsonNode key, Long groupId, Long selfId, Integer sortOrder) {
         if (type.layoutKind() == null && !type.needsAudio() && !type.needsGroupVideo()) {
+            if (type.usesChoices() && groupId != null) {
+                groups.findById(groupId).ifPresent(g -> checkVideo(type, g));
+            }
             return;
         }
         QuestionGroup g = groupId == null ? null : groups.findById(groupId).orElse(null);
@@ -114,16 +117,20 @@ public class GroupLayoutCheck {
         }
     }
 
+    private static void checkVideo(QuestionType type, QuestionGroup g) {
+        if (type.needsGroupVideo() && !g.hasVideo()) {
+            throw ApiException.validation("groupId", "Dạng " + type.label() + " cần nhóm có video");
+        }
+        if ((type.needsGroupVideo() || g.isVideoQuiz(type)) && g.getVideoYoutubeId() != null && g.getVideoDurationSec() == null) {
+            throw ApiException.validation("videoDurationSec", "Video YouTube của nhóm có câu " + type.label() + " cần nhập thời lượng (giây)");
+        }
+    }
+
     private static void one(QuestionType type, JsonNode payload, JsonNode key, QuestionGroup g, boolean hasAudio, Set<String> taken) {
         if (type.needsAudio() && !hasAudio) {
             throw ApiException.validation("groupId", "Dạng " + type.label() + " cần nhóm có audio");
         }
-        if (type.needsGroupVideo() && g.getVideoAssetId() == null && g.getVideoYoutubeId() == null) {
-            throw ApiException.validation("groupId", "Dạng " + type.label() + " cần nhóm có video");
-        }
-        if (type.needsGroupVideo() && g.getVideoYoutubeId() != null && g.getVideoDurationSec() == null) {
-            throw ApiException.validation("videoDurationSec", "Video YouTube của nhóm có câu " + type.label() + " cần nhập thời lượng (giây)");
-        }
+        checkVideo(type, g);
         LayoutKind kind = type.layoutKind();
         if (kind == null) {
             return;

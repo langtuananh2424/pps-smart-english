@@ -12,7 +12,7 @@ vi.mock('../../speaking/wav', async (orig) => ({ ...(await orig<object>()), toWa
 const bank: Bank = {
   id: 7, title: 'Bộ 1', lessonId: 1, isTrial: false, mode: 'PRACTICE', timeLimitSec: null,
   questions: [
-    { id: 1, type: 'CONNECTIVE_MCQ', prompt: 'Chọn', payload: {}, choices: [{ id: 5, label: 'A', content: 'So' }] },
+    { id: 1, type: 'CHOICE_ONE', prompt: 'Chọn', payload: {}, choices: [{ id: 5, label: 'A', content: 'So' }] },
     { id: 2, type: 'WRITING', prompt: 'Viết bài', payload: {} },
     { id: 3, type: 'SPEAKING', prompt: 'Nói đi', payload: {} },
   ],

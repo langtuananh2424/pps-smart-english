@@ -1,13 +1,6 @@
 import { PickSelect, pickAnswered, pickKey, pickOptions } from '../layout/controls'
 import { useSfx } from '../sfx'
 import type { QuestionProps } from '../types'
-import { TrueFalse } from './TrueFalse'
-
-const withOptions = (q: QuestionProps['question'], options: string[]) => ({ ...q, payload: { ...q.payload, options } })
-
-// Đúng/Sai/Không có thông tin và Có/Không/Không có thông tin dùng lại thẻ chọn một của TRUE_FALSE; đáp án {value}.
-export const Tfng = (p: QuestionProps) => <TrueFalse {...p} question={withOptions(p.question, ['TRUE', 'FALSE', 'NOT_GIVEN'])} />
-export const Ynng = (p: QuestionProps) => <TrueFalse {...p} question={withOptions(p.question, ['YES', 'NO', 'NOT_GIVEN'])} />
 export { pickAnswered }
 
 // Câu chọn một mục từ danh sách chung của nhóm (heading, đoạn, đặc điểm, đuôi câu, điểm trên bản đồ, từ trong hộp).

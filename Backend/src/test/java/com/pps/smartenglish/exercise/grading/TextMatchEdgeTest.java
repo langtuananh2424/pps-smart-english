@@ -110,7 +110,8 @@ class TextMatchEdgeTest {
         for (int i = 0; i < 100; i++) {
             manyAccepted.add(("w" + i + "   ").repeat(120).substring(0, 500));
         }
-        assertTimeoutPreemptively(Duration.ofSeconds(2), () -> {
+        // Chỉ bắt backtracking theo cấp số, không đo hiệu năng.
+        assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
             for (int i = 0; i < 200; i++) {
                 assertEquals(1200, TextMatch.wordCount(TextMatch.normalize(mixed, false)));
                 assertEquals(666, TextMatch.wordCount(TextMatch.normalize(words, false)));

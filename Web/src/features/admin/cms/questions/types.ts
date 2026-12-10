@@ -7,8 +7,14 @@ import { cmsLabelOf, isAutoGraded, type QuestionType } from '../../../exercises/
 
 // Danh mục dạng câu lấy từ questionTypes.generated.json (D-193); CMS hiện nhãn Việt kèm tên IELTS gốc.
 export type { QuestionType }
+export { usesChoices } from '../../../exercises/questionTypes'
 export const typeLabel = cmsLabelOf
-export const usesChoices = (t: QuestionType) => t === 'CONNECTIVE_MCQ' || t === 'MCQ' || t === 'CHOICE_MULTI' || t === 'VIDEO_CONNECTIVE'
+
+export const TOPIC_TAGS = [
+  { code: 'CONNECTIVE', label: 'Từ nối' },
+  { code: 'GRAMMAR', label: 'Ngữ pháp' },
+] as const
+export type TopicTag = (typeof TOPIC_TAGS)[number]['code']
 
 export const SKILLS = ['LISTENING', 'READING', 'GRAMMAR'] as const
 // Dạng không tự chấm không gắn kỹ năng (D-164).
@@ -74,6 +80,8 @@ export interface QuestionDetail {
   id: number
   bankId: number
   type: QuestionType
+  variant?: string | null
+  topicTags?: TopicTag[]
   prompt: string
   payload: Obj | null
   answerKey: Obj | null
@@ -148,6 +156,8 @@ export interface MediaDraft {
 // Trạng thái soạn một câu; payload/answerKey giữ đúng dạng JSON gửi lên backend.
 export interface Draft {
   type: QuestionType
+  variant: string | null
+  topicTags: TopicTag[]
   promptHtml: string
   instruction: string
   explanation: string
