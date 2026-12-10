@@ -72,9 +72,9 @@ class ExerciseStatsApiTest extends AiTestSupport {
         assertTrue(n.get("accuracy").isNull());
         assertEquals(0, n.get("typesPracticed").asInt());
         assertEquals(2, n.get("byType").size()); // bộ EXAM không thêm dòng
-        assertEquals("CHOICE_ONE", n.at("/byType/0/type").asText());
-        assertEquals(2, n.at("/byType/0/questionCount").asInt());
-        assertTrue(n.at("/byType/0/accuracy").isNull());
+        assertEquals("CHOICE_ONE", n.at("/byType/1/type").asText()); // thứ tự theo enum QuestionType: GRAMMAR_BUILD đứng trước CHOICE_ONE
+        assertEquals(2, n.at("/byType/1/questionCount").asInt());
+        assertTrue(n.at("/byType/1/accuracy").isNull());
         assertTrue(n.get("weakest").isNull());
         assertTrue(n.get("band").isNull());
         assertEquals(0, myCourses(u).get(0).get("answeredQuestions").asInt());
@@ -99,12 +99,12 @@ class ExerciseStatsApiTest extends AiTestSupport {
         assertEquals(3, n.get("correct").asInt());
         assertEquals(60, n.get("accuracy").asInt());
         assertEquals(2, n.get("typesPracticed").asInt());
-        assertEquals(3, n.at("/byType/0/answered").asInt());
-        assertEquals(2, n.at("/byType/0/correct").asInt());
-        assertEquals(67, n.at("/byType/0/accuracy").asInt());
-        assertEquals("GRAMMAR_BUILD", n.at("/byType/1/type").asText());
-        assertEquals(1, n.at("/byType/1/questionCount").asInt());
-        assertEquals(50, n.at("/byType/1/accuracy").asInt());
+        assertEquals(3, n.at("/byType/1/answered").asInt());
+        assertEquals(2, n.at("/byType/1/correct").asInt());
+        assertEquals(67, n.at("/byType/1/accuracy").asInt());
+        assertEquals("GRAMMAR_BUILD", n.at("/byType/0/type").asText());
+        assertEquals(1, n.at("/byType/0/questionCount").asInt());
+        assertEquals(50, n.at("/byType/0/accuracy").asInt());
         assertTrue(n.get("weakest").isNull()); // chưa dạng nào đủ 10 câu
 
         assertEquals(5, myCourses(u).get(0).get("answeredQuestions").asInt());
