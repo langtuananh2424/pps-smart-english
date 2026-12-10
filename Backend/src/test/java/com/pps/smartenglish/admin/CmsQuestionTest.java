@@ -88,7 +88,7 @@ class CmsQuestionTest extends ApiTestBase {
     }
 
     private static Map<String, Object> mcq() {
-        return q("CONNECTIVE_MCQ", Map.of("choices", List.of(Map.of("label", "A", "content", "Therefore", "isCorrect", false),
+        return q("CHOICE_ONE", Map.of("choices", List.of(Map.of("label", "A", "content", "Therefore", "isCorrect", false),
                 Map.of("label", "B", "content", "Nevertheless", "isCorrect", true, "explanation", "Đối lập"))));
     }
 
@@ -232,12 +232,12 @@ class CmsQuestionTest extends ApiTestBase {
         var no = Map.of("label", "B", "content", "y", "isCorrect", false);
 
         // trắc nghiệm
-        rejected(admin, bank, q("CONNECTIVE_MCQ", Map.of("choices", List.of(ok))), "choices");
-        rejected(admin, bank, q("CONNECTIVE_MCQ", Map.of("choices", List.of(no, Map.of("label", "C", "content", "z", "isCorrect", false)))), "choices");
-        rejected(admin, bank, q("CONNECTIVE_MCQ", Map.of("choices", List.of(ok, Map.of("label", "B", "content", "z", "isCorrect", true)))), "choices");
-        rejected(admin, bank, q("CONNECTIVE_MCQ", Map.of("choices", List.of(ok, Map.of("label", "A", "content", "z", "isCorrect", false)))), "choices[1].label");
-        rejected(admin, bank, q("CONNECTIVE_MCQ", Map.of("choices", List.of(ok, no), "payload", Map.of("x", 1))), "payload");
-        rejected(admin, bank, q("CONNECTIVE_MCQ", Map.of("choices", List.of(ok, no), "answerKey", Map.of("choiceId", 1))), "answerKey");
+        rejected(admin, bank, q("CHOICE_ONE", Map.of("choices", List.of(ok))), "choices");
+        rejected(admin, bank, q("CHOICE_ONE", Map.of("choices", List.of(no, Map.of("label", "C", "content", "z", "isCorrect", false)))), "choices");
+        rejected(admin, bank, q("CHOICE_ONE", Map.of("choices", List.of(ok, Map.of("label", "B", "content", "z", "isCorrect", true)))), "choices");
+        rejected(admin, bank, q("CHOICE_ONE", Map.of("choices", List.of(ok, Map.of("label", "A", "content", "z", "isCorrect", false)))), "choices[1].label");
+        rejected(admin, bank, q("CHOICE_ONE", Map.of("choices", List.of(ok, no), "payload", Map.of("x", 1))), "payload");
+        rejected(admin, bank, q("CHOICE_ONE", Map.of("choices", List.of(ok, no), "answerKey", Map.of("choiceId", 1))), "answerKey");
         // ghép cặp
         var side = Map.of("left", List.of(Map.of("id", "l1", "text", "a"), Map.of("id", "l2", "text", "b")),
                 "right", List.of(Map.of("id", "r1", "text", "c"), Map.of("id", "r2", "text", "d")));
@@ -281,7 +281,7 @@ class CmsQuestionTest extends ApiTestBase {
         rejected(admin, bank, q("SPEAKING", Map.of("payload", Map.of("part", 2, "prompt", "p"), "answerKey", Map.of("x", 1))), "answerKey");
         rejected(admin, bank, q("NOPE", Map.of()), "type");
         rejected(admin, bank, q("WRITING", Map.of("payload", Map.of("task", "t", "requiredWords", 50), "choices", List.of(ok, no))), "choices");
-        question(admin, bank, Map.of("type", "CONNECTIVE_MCQ")).andExpect(status().isBadRequest()); // thiếu prompt
+        question(admin, bank, Map.of("type", "CHOICE_ONE")).andExpect(status().isBadRequest()); // thiếu prompt
         question(admin, 999999999L, mcq()).andExpect(status().isNotFound());
         assertEquals(0, count("select count(*) from questions where bank_id = ?", bank));
     }
@@ -464,7 +464,7 @@ class CmsQuestionTest extends ApiTestBase {
         question(admin, bank, second).andExpect(status().isCreated());
         question(admin, bank, first).andExpect(status().isCreated());
         call(get(CMS + "/banks/" + bank), admin, null).andExpect(status().isOk())
-                .andExpect(jsonPath("$.bank.questionCount").value(2)).andExpect(jsonPath("$.questions[0].type").value("CONNECTIVE_MCQ"))
+                .andExpect(jsonPath("$.bank.questionCount").value(2)).andExpect(jsonPath("$.questions[0].type").value("CHOICE_ONE"))
                 .andExpect(jsonPath("$.questions[0].grammarElementCodes[0]").value("INVERSION"))
                 .andExpect(jsonPath("$.questions[0].choices[1].isCorrect").value(true))
                 .andExpect(jsonPath("$.questions[1].type").value("GRAMMAR_BUILD")).andExpect(jsonPath("$.questions[1].answerKey.order", hasSize(3)));

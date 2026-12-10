@@ -6,7 +6,7 @@ import type { Bank } from '../practice/types'
 
 // Tester D-150/D-151: Nghe ở lượt Mô phỏng thi trên bộ FREE, khôi phục trạng thái khi tải lại, lỗi mạng.
 const mcq = (id: number, groupId: number) => ({
-  id, type: 'CONNECTIVE_MCQ', prompt: `Câu ${id}?`, payload: {}, groupId,
+  id, type: 'CHOICE_ONE', prompt: `Câu ${id}?`, payload: {}, groupId,
   choices: [{ id: id * 10 + 1, label: 'A', content: `Đúng ${id}` }, { id: id * 10 + 2, label: 'B', content: `Sai ${id}` }],
 })
 const listening = (): Bank => ({

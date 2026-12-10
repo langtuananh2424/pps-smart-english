@@ -12,7 +12,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-/** D-159: thời lượng video do máy chủ giữ. Nhóm YouTube có câu VIDEO_CONNECTIVE bắt buộc có thời lượng CMS nhập. */
+/** D-159: thời lượng video do máy chủ giữ. Nhóm YouTube có câu trắc nghiệm bắt buộc có thời lượng CMS nhập. */
 class VideoGroupDurationApiTest extends ListeningTestSupport {
 
     private static final String CMS = "/api/admin/cms";
@@ -24,7 +24,7 @@ class VideoGroupDurationApiTest extends ListeningTestSupport {
     }
 
     private Map<String, Object> question(long group) {
-        return Map.of("type", "VIDEO_CONNECTIVE", "prompt", "Chọn từ nối", "groupId", group, "choices", List.of(
+        return Map.of("type", "CHOICE_ONE", "prompt", "Chọn từ nối", "groupId", group, "choices", List.of(
                 Map.of("label", "A", "content", "And", "isCorrect", false), Map.of("label", "B", "content", "However", "isCorrect", true)));
     }
 

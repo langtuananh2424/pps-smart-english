@@ -46,7 +46,7 @@ class AttemptCheckApiTest extends ApiTestBase {
         long lv = insert("course_levels", Map.of("course_id", c, "code", "A", "title", "Level A", "status", "PUBLISHED"));
         long t = insert("topics", Map.of("level_id", lv, "title", "Topic", "is_free_trial", true, "status", "PUBLISHED"));
         long bank = insert("question_banks", Map.of("topic_id", t, "title", "Bộ", "is_trial", false, "status", "PUBLISHED", "mode", "PRACTICE"));
-        long q = question(bank, "CONNECTIVE_MCQ", 1);
+        long q = question(bank, "CHOICE_ONE", 1);
         long right = insert("question_choices", Map.of("question_id", q, "label", "B", "content", "Đúng", "is_correct", true));
         long wrong = insert("question_choices", Map.of("question_id", q, "label", "A", "content", "Sai", "is_correct", false));
         jdbc.update("update questions set explanation = 'Vì B đúng' where id = ?", q);

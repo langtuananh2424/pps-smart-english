@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.pps.smartenglish.exercise.service.AttemptPass;
 import com.pps.smartenglish.support.ApiTestBase;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +28,7 @@ class VideoConnectiveApiTest extends ApiTestBase {
 
     @Autowired UnitGateRepository gate;
     @Autowired UnitProgressRepository units;
+    @Autowired AttemptPass pass;
 
     private static final String PASSWORD = "Password123!";
     private static final double DURATION = 100;
@@ -38,28 +40,35 @@ class VideoConnectiveApiTest extends ApiTestBase {
                 .usingColumns(cols.keySet().toArray(String[]::new)).executeAndReturnKey(cols).longValue();
     }
 
-    private long question(long bank, long group, int sort) {
+    private long question(long bank, long group, int sort, String type) {
         var kh = new GeneratedKeyHolder();
         jdbc.update(con -> {
             var ps = con.prepareStatement("insert into questions (bank_id, group_id, type, prompt, payload, answer_key, explanation, sort_order)"
-                    + " values (?, ?, 'VIDEO_CONNECTIVE', 'Chọn từ nối', '{}', '{}', 'Giải thích VN', ?)", new String[] {"id"});
+                    + " values (?, ?, ?, 'Chọn từ nối', null, null, 'Giải thích VN', ?)", new String[] {"id"});
             ps.setLong(1, bank);
             ps.setLong(2, group);
-            ps.setInt(3, sort);
+            ps.setString(3, type);
+            ps.setInt(4, sort);
             return ps;
         }, kh);
         return kh.getKey().longValue();
     }
 
-    /** Bộ có một nhóm video YouTube, hai câu quiz một đáp án. */
+    /** Bộ có một nhóm video YouTube với cả hai kiểu câu chọn. */
     private Bank bank() {
+        return bank(true);
+    }
+
+    private Bank bank(boolean hasVideo) {
         long c = insert("courses", Map.of("slug", "vc-" + UUID.randomUUID(), "title", "Khóa", "status", "PUBLISHED"));
         long lv = insert("course_levels", Map.of("course_id", c, "code", "A", "title", "Level A", "status", "PUBLISHED"));
         long t = insert("topics", Map.of("level_id", lv, "title", "Topic", "is_free_trial", true, "status", "PUBLISHED"));
         long bank = insert("question_banks", Map.of("topic_id", t, "title", "Video từ nối", "is_trial", false, "status", "PUBLISHED", "mode", "PRACTICE"));
-        long g = insert("question_groups", Map.of("bank_id", bank, "sort_order", 1, "title", "Video", "video_youtube_id", "dQw4w9WgXcQ", "video_duration_sec", 100));
-        long q1 = question(bank, g, 1);
-        long q2 = question(bank, g, 2);
+        long g = hasVideo
+                ? insert("question_groups", Map.of("bank_id", bank, "sort_order", 1, "title", "Video", "video_youtube_id", "dQw4w9WgXcQ", "video_duration_sec", 100))
+                : insert("question_groups", Map.of("bank_id", bank, "sort_order", 1, "title", "Đọc hiểu"));
+        long q1 = question(bank, g, 1, "CHOICE_ONE");
+        long q2 = question(bank, g, 2, "CHOICE_MANY");
         return new Bank(bank, t, g, q1, choice(q1, true), choice(q1, false), q2, choice(q2, true), choice(q2, false));
     }
 
@@ -98,11 +107,11 @@ class VideoConnectiveApiTest extends ApiTestBase {
 
     private ResultActions quiz(long attempt, Bank b, String token, boolean first, boolean second) throws Exception {
         return post("/api/attempts/" + attempt + "/groups/" + b.group() + "/video-quiz", token, Map.of("answers", List.of(
-                Map.of("questionId", b.q1(), "answer", Map.of("choiceIds", List.of(first ? b.q1right() : b.q1wrong()))),
+                Map.of("questionId", b.q1(), "answer", Map.of("choiceId", first ? b.q1right() : b.q1wrong())),
                 Map.of("questionId", b.q2(), "answer", Map.of("choiceIds", List.of(second ? b.q2right() : b.q2wrong()))))));
     }
 
-    /** CHECK questions.type phải nhận mọi giá trị enum hiện có (V48 từng làm rơi VIDEO_CONNECTIVE; migration sau không được lặp lỗi). */
+    /** CHECK questions.type phải nhận mọi giá trị enum hiện có. */
     @Test
     void typeCheckAcceptsEveryQuestionType() {
         var b = bank();
@@ -154,12 +163,13 @@ class VideoConnectiveApiTest extends ApiTestBase {
         // lần 2 đúng: chốt, đạt, hiện đáp án và giải thích
         quiz(id, b, u, true, true).andExpect(status().isOk()).andExpect(jsonPath("$.finalized").value(true))
                 .andExpect(jsonPath("$.passed").value(true)).andExpect(jsonPath("$.results[1].explanation").value("Giải thích VN"))
+                .andExpect(jsonPath("$.results[0].correctAnswer.choiceId").value(b.q1right()))
                 .andExpect(jsonPath("$.results[1].correctAnswer.choiceIds[0]").value(b.q2right()));
         quiz(id, b, u, true, true).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("video_quiz_finalized"));
 
         // client gửi đáp án sai khi nộp lượt: vẫn chấm theo đáp án quiz đã chốt
         post("/api/attempts/" + id + "/submit", u, Map.of("answers", List.of(
-                Map.of("questionId", b.q1(), "answer", Map.of("choiceIds", List.of(b.q1wrong())))))).andExpect(status().isOk())
+                Map.of("questionId", b.q1(), "answer", Map.of("choiceId", b.q1wrong()))))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.score").value(2.0)).andExpect(jsonPath("$.passed").value(true));
         send(get("/api/attempts/" + id + "/video-quiz"), u).andExpect(status().isOk()).andExpect(jsonPath("$.attemptNo").value(1))
                 .andExpect(jsonPath("$.passedAttempts").value(1)).andExpect(jsonPath("$.requiredAttempts").value(1))
@@ -188,7 +198,7 @@ class VideoConnectiveApiTest extends ApiTestBase {
         var u = register(newEmail(), PASSWORD).accessToken();
         long id = start(b, u);
         post("/api/attempts/" + id + "/submit", u, Map.of("answers", List.of(
-                Map.of("questionId", b.q1(), "answer", Map.of("choiceIds", List.of(b.q1right()))),
+                Map.of("questionId", b.q1(), "answer", Map.of("choiceId", b.q1right())),
                 Map.of("questionId", b.q2(), "answer", Map.of("choiceIds", List.of(b.q2right())))))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.score").value(0.0)).andExpect(jsonPath("$.passed").value(false));
     }
@@ -200,7 +210,7 @@ class VideoConnectiveApiTest extends ApiTestBase {
         long id = start(b, u);
         watchAll(id, b, u);
         post("/api/attempts/" + id + "/groups/" + b.group() + "/video-quiz", u, Map.of("answers", List.of(
-                Map.of("questionId", b.q1(), "answer", Map.of("choiceIds", List.of(b.q1right())))))).andExpect(status().isBadRequest());
+                Map.of("questionId", b.q1(), "answer", Map.of("choiceId", b.q1right()))))).andExpect(status().isBadRequest());
         assertEquals(0, jdbc.queryForObject("select submits from attempt_video_groups where attempt_id = ?", Integer.class, id));
     }
 
@@ -225,8 +235,33 @@ class VideoConnectiveApiTest extends ApiTestBase {
         var b = bank();
         var u = register(newEmail(), PASSWORD).accessToken();
         long id = start(b, u);
-        post("/api/attempts/" + id + "/questions/" + b.q1() + "/check", u, Map.of("answer", Map.of("choiceIds", List.of(b.q1right()))))
+        post("/api/attempts/" + id + "/questions/" + b.q1() + "/check", u, Map.of("answer", Map.of("choiceId", b.q1right())))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("video_quiz_group"));
+    }
+
+    @Test
+    void choiceQuestionsWithoutGroupVideoDoNotRequireAQuizOrAPassedRun() throws Exception {
+        var plain = bank(false);
+        var video = bank();
+        var student = register(newEmail(), PASSWORD);
+        var token = student.accessToken();
+        long attempt = start(plain, token);
+
+        assertEquals(java.util.Set.of(video.id()), pass.trackedBanks(List.of(plain.id(), video.id())));
+        send(get("/api/attempts/" + attempt + "/video-quiz"), token).andExpect(status().isOk())
+                .andExpect(jsonPath("$.groups").isEmpty());
+        progress(attempt, plain, token, 0).andExpect(status().isNotFound());
+        post("/api/attempts/" + attempt + "/questions/" + plain.q1() + "/check", token,
+                Map.of("answer", Map.of("choiceId", plain.q1right()))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.correct").value(true));
+        post("/api/attempts/" + attempt + "/submit", token, Map.of("answers", List.of(
+                Map.of("questionId", plain.q1(), "answer", Map.of("choiceId", plain.q1right())),
+                Map.of("questionId", plain.q2(), "answer", Map.of("choiceIds", List.of(plain.q2wrong()))))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.score").value(1.0))
+                .andExpect(jsonPath("$.passed").value(false));
+        assertEquals(Map.of(attempt, false), pass.passed(List.of(attempt)));
+        assertEquals(1, done(plain, student.id()));
+        assertFalse(units.unfinishedTopicIds(courseOf(plain), student.id()).contains(plain.topic()));
     }
 
     @Test

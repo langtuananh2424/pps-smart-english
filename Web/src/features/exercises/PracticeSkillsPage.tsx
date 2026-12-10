@@ -45,7 +45,7 @@ export function PracticeSkillsPage() {
       >
         {q && (
           <span className="self-start rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-extrabold text-ink-secondary">
-            Lượt chấm AI: <strong className="text-brand-strong">{q.remaining}/{q.quota}</strong> {quotaPeriod[q.period] ?? ''}
+            Lượt Cam chấm: <strong className="text-brand-strong">{q.remaining}/{q.quota}</strong> {quotaPeriod[q.period] ?? ''}
           </span>
         )}
       </ExerciseHead>

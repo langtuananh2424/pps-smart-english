@@ -60,7 +60,7 @@ class AttemptTimerTest extends ApiTestBase {
         var kh = new GeneratedKeyHolder();
         jdbc.update(con -> {
             var ps = con.prepareStatement("insert into questions (bank_id, type, prompt, payload, answer_key, sort_order)"
-                    + " values (?, 'CONNECTIVE_MCQ', 'Đề', '{}', '{}', 1)", new String[] {"id"});
+                    + " values (?, 'CHOICE_ONE', 'Đề', '{}', '{}', 1)", new String[] {"id"});
             ps.setLong(1, bank);
             return ps;
         }, kh);

@@ -11,7 +11,7 @@ const ch = (label: string, contentHtml = '') => ({ uid: label, label, contentHtm
 
 // Giống QuestionForm: patch cập nhật theo hàm (setDraft((d) => ...)).
 function Harness({ initial }: { initial: string }) {
-  const [draft, setDraft] = useState({ type: 'MCQ', payload: {}, answerKey: {}, choices: [ch('A', initial), ch('B')] } as unknown as Draft)
+  const [draft, setDraft] = useState({ type: 'CHOICE_ONE', payload: {}, answerKey: {}, choices: [ch('A', initial), ch('B')] } as unknown as Draft)
   return (
     <>
       <ChoiceEditor draft={draft} patch={(p) => setDraft((d) => ({ ...d, ...p }))} errors={{}} elements={[]} layout={null} />

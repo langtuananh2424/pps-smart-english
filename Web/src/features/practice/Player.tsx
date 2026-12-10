@@ -17,6 +17,7 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { GroupPassage } from './GroupPassage'
 import { GroupVideo } from './GroupVideo'
 import { VideoQuizGroup } from './video/VideoQuizGroup'
+import { isVideoQuizQuestion } from './video/quizQuestions'
 import { GroupAudio } from './listening/GroupAudio'
 import { useQuizKeys } from './useQuizKeys'
 import { LeaveGuard } from './LeaveGuard'
@@ -109,6 +110,9 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
   useEffect(() => () => uploads.current.forEach((c) => c.abort()), []) // rời Player thì hủy tải lên đang dở
   const ai = useAiRefs(attemptId)
   const question = bank.questions[index]
+  const groupOf = (q: typeof question) => bank.groups?.find((g) => g.id === q.groupId)
+  const group = groupOf(question)
+  const isVideoQuiz = isVideoQuizQuestion(question, group)
   const paused = progress.paused
   const canPause = bank.mode === 'PRACTICE' && bank.timeLimitSec != null // D-67
 
@@ -138,7 +142,7 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
 
   const retry = useCheck(attemptId, progress.retry, () => void submit())
   const checkState = retry.checks[question.id]
-  const checkable = retry.enabled && isCheckable(question.type)
+  const checkable = retry.enabled && isCheckable(question.type) && !isVideoQuiz
   const locked = checkable && isLocked(checkState)
   const feedback = checkable ? checkState : undefined
   const checkEvent = !paused && !busy && retry.lastCheck?.questionId === question.id ? retry.lastCheck : undefined
@@ -164,7 +168,7 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
   // D-147: câu Viết/Nói chỉ tính là đã làm khi đã gửi chấm; bản mở mà chưa gửi (NOT_SUBMITTED, AWAITING_UPLOAD) hay chấm lỗi tính 0 điểm.
   const answered = bank.questions.map((x) => (isAiType(x.type) ? isSent(ai.refs[x.id]) : isAnswered(x.type, answers[x.id])))
   const checked = retry.enabled && (progress.mode ?? bank.mode) === 'PRACTICE'
-    ? bank.questions.map((x) => isCheckable(x.type) ? (retry.checks[x.id]?.correct ?? null) : undefined)
+    ? bank.questions.map((x) => isCheckable(x.type) && !isVideoQuizQuestion(x, groupOf(x)) ? (retry.checks[x.id]?.correct ?? null) : undefined)
     : undefined
   const pending = bank.questions.flatMap((x, i) => (!answered[i] && (isAiType(x.type) || isAnswerable(x.type)) ? [i] : []))
   const zeroAi = pending.filter((i) => isAiType(bank.questions[i].type)).length
@@ -172,10 +176,8 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
   const isReflex = isReflexType(question.type) // D-158: cả nhóm Video phản xạ là một màn toàn màn hình
   const isSet = isReflexSet(question.type) // D-183: cả bộ phản xạ nói là một màn
   const aiQ = isAiType(question.type) && !isReflex && !isSet
-  const isVideoQuiz = question.type === 'VIDEO_CONNECTIVE' // D-159: cả nhóm video là một màn, câu hỏi nằm trong màn đó
   const last = index === bank.questions.length - 1
   const { Component } = rendererOf(question.type)
-  const group = question.groupId != null ? bank.groups?.find((g) => g.id === question.groupId) : undefined
   const centerCard = checkable && !group && !question.media?.length && !aiQ && !isReflex && !isSet && !isVideoQuiz
   const twoCol = !!group?.passageHtml // Figma 10.15: bài đọc bên trái, thẻ câu bên phải từ md
   const { soundEnabled } = useUiSettings()
@@ -185,7 +187,7 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
     return () => setSfxAvailable(false)
   }, [allowSfx])
   // Nút chính của thanh dưới là "Kiểm tra" khi câu tự chấm chưa khóa; nhóm video/phản xạ không có thẻ câu để kiểm tra.
-  const needsCheck = checkable && !locked && !isVideoQuiz && !isReflex
+  const needsCheck = checkable && !locked && !isReflex
   const openConfirm = () => {
     ai.refresh() // số câu đang chấm theo trạng thái mới nhất
     setConfirm(true)
@@ -228,7 +230,7 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
   const layout = group?.layout
   const inline = !aiQ && isInlineLayout(layout) ? layout : null
   const layoutItems: LayoutItem[] = inline
-    ? bank.questions.flatMap((x, i) => x.groupId === group!.id ? [{
+    ? bank.questions.flatMap((x, i) => x.groupId === group!.id && !isVideoQuizQuestion(x, group) ? [{
         question: x, n: i + 1,
         disabled: paused || busy || (retry.enabled && isCheckable(x.type) && (retry.pending || isLocked(retry.checks[x.id]))),
         checkState: retry.enabled ? retry.checks[x.id] : undefined,
@@ -270,7 +272,7 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
             refs={ai.refs} disabled={paused || busy} onSpoken={(id, sub) => ai.set(id, sub, 'SPEAKING', 'GRADING')} track={track}
           />
         ) : isVideoQuiz && group ? (
-          <VideoQuizGroup attemptId={attemptId} group={group} questions={bank.questions.filter((x) => x.groupId === group.id)} answers={answers} onChange={(id, v) => setAnswers((a) => ({ ...a, [id]: v }))} disabled={paused || busy} />
+          <VideoQuizGroup key={group.id} attemptId={attemptId} group={group} questions={bank.questions.filter((x) => isVideoQuizQuestion(x, group))} answers={answers} onChange={(id, v) => setAnswers((a) => ({ ...a, [id]: v }))} disabled={paused || busy} />
         ) : (
         <article ref={article} aria-label={`Câu ${index + 1}`} data-check-result={feedback && (locked || !edited[question.id]) ? (feedback.correct ? 'correct' : 'incorrect') : undefined} data-check-locked={locked || undefined} className="group/question flex flex-col gap-3 rounded-lg border-[1.5px] border-line bg-surface p-4 md:p-6">
           <p className="text-[13px] font-extrabold leading-[18px] text-brand-strong">

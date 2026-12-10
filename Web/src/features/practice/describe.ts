@@ -12,8 +12,7 @@ export function describeAnswer(q: Question, a: Answer | null | undefined, elemen
   if (added !== undefined) return added
   const p = q.payload ?? {}
   switch (q.type) {
-    case 'CONNECTIVE_MCQ':
-    case 'MCQ': {
+    case 'CHOICE_ONE': {
       const c = q.choices?.find((x) => x.id === a.choiceId)
       return c ? `${c.label}. ${c.content}` : null
     }
@@ -44,17 +43,17 @@ export function describeAnswer(q: Question, a: Answer | null | undefined, elemen
       const blocks = (p.blocks ?? []) as Block[]
       return ((a.order ?? []) as Id[]).map((id) => blocks.find((b) => same(b.id, id))?.text ?? id).join(' ')
     }
-    case 'CHOICE_MULTI':
-    case 'VIDEO_CONNECTIVE':
+    case 'CHOICE_MANY':
+      if (!Array.isArray(a.choiceIds)) return null
       return (
-        ((a.choiceIds ?? []) as number[])
+        a.choiceIds
           .map((id) => q.choices?.find((x) => x.id === id))
           .filter((c) => c)
           .map((c) => `${c!.label}. ${c!.content}`)
           .join('; ') || null
       )
     case 'TRUE_FALSE': {
-      const v = a.value ?? a.answer
+      const v = a.value
       return typeof v === 'string' ? tfLabel(v) : null
     }
     case 'FILL_TEXT':

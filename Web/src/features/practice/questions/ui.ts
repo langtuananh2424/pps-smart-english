@@ -3,7 +3,7 @@
 export const answerResult = 'group-data-[check-result=correct]/question:border-success group-data-[check-result=correct]/question:bg-success-bg group-data-[check-result=correct]/question:opacity-100 group-data-[check-result=incorrect]/question:border-danger group-data-[check-result=incorrect]/question:bg-danger-bg group-data-[check-result=incorrect]/question:opacity-100'
 export const answerResultRing = `${answerResult} group-data-[check-result=correct]/question:ring-1 group-data-[check-result=correct]/question:ring-inset group-data-[check-result=correct]/question:ring-success group-data-[check-result=incorrect]/question:ring-1 group-data-[check-result=incorrect]/question:ring-inset group-data-[check-result=incorrect]/question:ring-danger`
 
-// Dòng lựa chọn (MCQ, chọn từ sai): cao 52, viền 1.5, mã chữ trong ô 32.
+// Dòng lựa chọn (trắc nghiệm, chọn từ sai): cao 52, viền 1.5, mã chữ trong ô 32.
 export const option = (active: boolean) =>
   `flex min-h-[52px] w-full items-center gap-2.5 rounded-md border-[1.5px] py-2 pl-2 pr-5 text-left text-base font-semibold text-ink answer-hover motion-safe:transition-[transform,colors,box-shadow] motion-safe:active:scale-[0.985] disabled:opacity-60 ${
     active ? `border-brand bg-subtle ${answerResult}` : 'border-line bg-surface hover:border-line-brand hover:bg-page'

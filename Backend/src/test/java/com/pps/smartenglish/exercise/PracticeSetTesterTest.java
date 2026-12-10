@@ -68,10 +68,10 @@ class PracticeSetTesterTest extends AiTestSupport {
         call(HttpMethod.POST, CMS + "/banks/" + id + "/publish", cms, null).andExpect(status().isOk());
     }
 
-    /** Đề đã xuất bản có một câu MCQ (đáp án B đúng); trả [bankId, questionId, choiceĐúng]. */
+    /** Đề đã xuất bản có một câu CHOICE_ONE (đáp án B đúng); trả [bankId, questionId, choiceĐúng]. */
     private long[] mcqSet(Account cms, Map<String, Object> extra) throws Exception {
         long id = create(cms, extra);
-        long q = question(id, "CONNECTIVE_MCQ", 1, "Chọn", "{}", "{}");
+        long q = question(id, "CHOICE_ONE", 1, "Chọn", "{}", "{}");
         long right = insert("question_choices", Map.of("question_id", q, "label", "B", "content", "Nevertheless", "is_correct", true));
         insert("question_choices", Map.of("question_id", q, "label", "A", "content", "Therefore", "is_correct", false));
         publish(cms, id);
@@ -413,7 +413,7 @@ class PracticeSetTesterTest extends AiTestSupport {
         var cms = editor();
         var a = course();
         long draft = create(cms, Map.of("courseIds", List.of(a.id())));
-        question(draft, "CONNECTIVE_MCQ", 1, "Chọn", "{}", "{}");
+        question(draft, "CHOICE_ONE", 1, "Chọn", "{}", "{}");
         long[] live = mcqSet(cms, Map.of("courseIds", List.of(a.id())));
         var u = student(0);
         enroll(u, a.id(), "ACTIVE");
@@ -510,7 +510,7 @@ class PracticeSetTesterTest extends AiTestSupport {
         long id = create(cms, Map.of("courseIds", List.of(a.id())));
         call(HttpMethod.GET, CMS + "/banks/" + id, cms, null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.bank.purpose").value("PRACTICE_SET"));
-        var mcq = Map.of("type", "CONNECTIVE_MCQ", "prompt", "Chọn", "choices", List.of(Map.of("label", "A", "content", "a", "isCorrect", false),
+        var mcq = Map.of("type", "CHOICE_ONE", "prompt", "Chọn", "choices", List.of(Map.of("label", "A", "content", "a", "isCorrect", false),
                 Map.of("label", "B", "content", "b", "isCorrect", true)));
         for (var q : List.of(mcq,
                 Map.of("type", "WRITING", "prompt", "Viết", "payload", Map.of("task", "Do you agree?", "requiredWords", 120)),

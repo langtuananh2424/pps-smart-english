@@ -12,7 +12,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Dữ liệu chung cho test #69: bộ Listening hai part (mỗi part 2 câu MCQ, có audio và script), chấm theo cờ đúng/sai. */
+/** Dữ liệu chung cho test #69: bộ Listening hai part (mỗi part 2 câu CHOICE_ONE, có audio và script), chấm theo cờ đúng/sai. */
 abstract class ListeningTestSupport extends AiTestSupport {
 
     static final String SECRET_EXPLANATION = "GIAI-THICH-BI-MAT";
@@ -55,7 +55,7 @@ abstract class ListeningTestSupport extends AiTestSupport {
         long[] right = new long[4];
         long[] wrong = new long[4];
         for (int i = 0; i < 4; i++) {
-            q[i] = question(b, "CONNECTIVE_MCQ", i + 1, "Câu " + i, "{}", "{}");
+            q[i] = question(b, "CHOICE_ONE", i + 1, "Câu " + i, "{}", "{}");
             jdbc.update("update questions set group_id = ?, explanation = ? where id = ?", i < 2 ? g1 : g2, SECRET_EXPLANATION + i, q[i]);
             right[i] = insert("question_choices", Map.of("question_id", q[i], "label", "B", "content", "đúng", "is_correct", true));
             wrong[i] = insert("question_choices", Map.of("question_id", q[i], "label", "A", "content", "sai", "is_correct", false));

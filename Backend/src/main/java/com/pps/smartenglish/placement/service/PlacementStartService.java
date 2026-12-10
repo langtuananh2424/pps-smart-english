@@ -150,7 +150,7 @@ public class PlacementStartService {
         List<QuestionView> views = BankService.questionViews(set, Map.of(), mediaByQuestion, html, a.getId());
         List<QuestionOut> out = IntStream.range(0, qs.size()).mapToObj(i -> {
             var v = views.get(i);
-            return new QuestionOut(v.id(), qs.get(i).getSkill(), v.type(), v.prompt(), v.promptHtml(), v.payload(), v.choices(), v.media());
+            return new QuestionOut(v.id(), qs.get(i).getSkill(), v.type(), v.prompt(), v.promptHtml(), v.payload(), v.choices(), v.media(), v.variant());
         }).toList();
         return new Started(a.getId(), guestToken, bank.getTitle(), a.getStartedAt(), a.getDeadlineAt(), a.getTimeLimitSec(),
                 PlacementSubmitService.remainingSec(a, now), a.getDraftAnswers(), out);

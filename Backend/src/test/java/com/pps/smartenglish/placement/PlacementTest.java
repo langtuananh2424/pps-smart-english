@@ -90,7 +90,7 @@ class PlacementTest extends ApiTestBase {
     }
 
     private static Map<String, Object> mcq(String skill) {
-        var m = new java.util.HashMap<String, Object>(Map.of("type", "CONNECTIVE_MCQ", "prompt", "Đề " + skill,
+        var m = new java.util.HashMap<String, Object>(Map.of("type", "CHOICE_ONE", "prompt", "Đề " + skill,
                 "choices", List.of(Map.of("label", "A", "content", "Sai", "isCorrect", false),
                         Map.of("label", "B", "content", "Đúng", "isCorrect", true, "explanation", "BÍ MẬT"))));
         if (skill != null) {

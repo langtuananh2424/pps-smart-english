@@ -13,7 +13,7 @@ const tree = {
 const view = { id: 55, topicId: 20, lessonId: 30, title: 'Bộ 55', isTrial: false, status: 'DRAFT', questionCount: 1, timeLimitSec: null, mode: 'PRACTICE', purpose: 'COURSE', playbackMode: 'FREE', playLimit: null }
 const imgChoice = '<img src="http://s/7" data-asset-id="7" alt="mèo" data-size="MD" data-pos="center">'
 const question = {
-  id: 11, bankId: 55, type: 'MCQ', prompt: 'Đề', payload: null, answerKey: null,
+  id: 11, bankId: 55, type: 'CHOICE_ONE', prompt: 'Đề', payload: null, answerKey: null,
   choices: [
     { id: 1, label: 'A', content: 'mèo', contentHtml: imgChoice, isCorrect: true, explanation: null },
     { id: 2, label: 'B', content: 'chó', contentHtml: null, isCorrect: false, explanation: null },

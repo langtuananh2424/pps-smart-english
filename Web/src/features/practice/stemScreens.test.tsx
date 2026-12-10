@@ -30,7 +30,7 @@ test('AiReview hiện HTML và ảnh của đề', () => {
 })
 
 test('IeltsResult hiện HTML và ảnh của câu', async () => {
-  const bank = { id: 1, title: 'B', skill: 'READING', questions: [q({ type: 'CONNECTIVE_MCQ', promptHtml: evil })] } as unknown as Bank
+  const bank = { id: 1, title: 'B', skill: 'READING', questions: [q({ type: 'CHOICE_ONE', promptHtml: evil })] } as unknown as Bank
   const { container } = render(
     <QueryClientProvider client={makeQueryClient()}><MemoryRouter><IeltsResult bank={bank} attemptId={1} onRetry={() => {}} /></MemoryRouter></QueryClientProvider>,
   )
@@ -39,7 +39,7 @@ test('IeltsResult hiện HTML và ảnh của câu', async () => {
 })
 
 test('placement Session hiện HTML và ảnh của câu', () => {
-  const question = { ...q({ type: 'CONNECTIVE_MCQ', promptHtml: evil }), skill: 'READING' }
+  const question = { ...q({ type: 'CHOICE_ONE', promptHtml: evil }), skill: 'READING' }
   const started = { attemptId: 7, guestToken: 't', title: 'KT', startedAt: 'x', deadlineAt: 'y', timeLimitSec: 900, remainingSec: 900, questions: [question] }
   const saved = { attemptId: 7, guestToken: 't', submitted: false, started, answers: {}, deadlineMs: Date.now() + 900_000 }
   const { container } = render(<MemoryRouter><Session saved={saved} onDone={() => {}} /></MemoryRouter>)

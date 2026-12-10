@@ -147,6 +147,7 @@ class GroupVideoApiTest extends ListeningTestSupport {
         var swap = new HashMap<String, Object>();
         swap.put("videoAssetId", null);
         swap.put("videoYoutube", "https://www.youtube.com/watch?v=" + YT);
+        swap.put("videoDurationSec", 120); // câu chọn trong nhóm có video là quiz: YouTube cần thời lượng (D-202)
         patchGroup(admin, w.g1(), swap).andExpect(status().isOk()).andExpect(jsonPath("$.videoYoutubeId").value(YT));
         var yt = get("/api/banks/" + w.bank(), student(0), 200).get("groups").get(0);
         assertEquals(YT, yt.get("videoYoutubeId").asText());

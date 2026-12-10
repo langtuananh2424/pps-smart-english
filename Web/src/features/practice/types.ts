@@ -9,6 +9,7 @@ export interface Hint { id: number; content: string; detail?: string | null }
 export interface Question {
   id: number
   type: string
+  variant?: string | null
   instruction?: string
   prompt: string
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- payload khác nhau theo dạng, mỗi renderer tự đọc
@@ -32,7 +33,7 @@ export type GroupLayout =
   | { kind: 'FORM'; title?: string; rows: { label: string; slot?: string; value?: string }[] }
   | { kind: 'DIAGRAM'; title?: string; image?: LayoutImage; points: { slot: string; x: number; y: number }[] }
   | { kind: 'MAP'; title?: string; image?: LayoutImage; options: { id: string; x: number; y: number }[] }
-export interface BankGroup { id: number; title: string | null; instruction: string | null; passageHtml: string | null; sortOrder: number; hasAudio: boolean; audioDurationMs: number | null; videoUrl?: string | null; videoYoutubeId?: string | null; layout?: GroupLayout | null; partId?: number | null; playLimit?: number | null }
+export interface BankGroup { id: number; title: string | null; instruction: string | null; passageHtml: string | null; sortOrder: number; hasAudio: boolean; audioDurationMs: number | null; hasVideo?: boolean; videoUrl?: string | null; videoYoutubeId?: string | null; layout?: GroupLayout | null; partId?: number | null; playLimit?: number | null }
 // D-135: FREE tự do · EXAM tự phát, ít lượt · LOCKED (Nghe ép) không tua, nghe lại khi audio đã hết.
 export type PlaybackMode = 'FREE' | 'EXAM' | 'LOCKED'
 export interface Bank {

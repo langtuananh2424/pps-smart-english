@@ -66,7 +66,7 @@ class ExerciseTest extends ApiTestBase {
     private Bank fullBank(boolean topicFree, boolean bankTrial) {
         long b = bankRow(topicFree, bankTrial);
         long[] q = new long[7];
-        q[0] = question(b, "CONNECTIVE_MCQ", 1, "{}", "{}", "EXPL-SECRET-1");
+        q[0] = question(b, "CHOICE_ONE", 1, "{}", "{}", "EXPL-SECRET-1");
         long right = insert("question_choices", Map.of("question_id", q[0], "label", "B", "content", "Nevertheless", "is_correct", true, "explanation", "CHOICE-EXPL-SECRET"));
         long wrong = insert("question_choices", Map.of("question_id", q[0], "label", "A", "content", "Therefore", "is_correct", false));
         q[1] = question(b, "CONNECTIVE_MATCH", 2, "{\"left\":[{\"id\":\"l1\",\"text\":\"x\"},{\"id\":\"l2\",\"text\":\"y\"}],\"right\":[{\"id\":\"r1\",\"text\":\"p\"},{\"id\":\"r2\",\"text\":\"q\"}]}",
@@ -136,7 +136,7 @@ class ExerciseTest extends ApiTestBase {
         var u = register(newEmail(), PASSWORD);
         var res = getAuth("/api/banks/" + bank.id, u.accessToken()).andExpect(status().isOk())
                 .andExpect(jsonPath("$.questions", hasSize(7)))
-                .andExpect(jsonPath("$.questions[0].type").value("CONNECTIVE_MCQ"))
+                .andExpect(jsonPath("$.questions[0].type").value("CHOICE_ONE"))
                 .andExpect(jsonPath("$.questions[0].choices", hasSize(2)))
                 .andExpect(jsonPath("$.questions[0].choices[0].label").value("A")) // sắp theo nhãn, không lộ đáp án qua thứ tự id
                 .andExpect(jsonPath("$.questions[1].payload.left", hasSize(2)))

@@ -31,19 +31,20 @@ class NewGradersTest {
         assertEquals(0, new BigDecimal(expected).compareTo(actual), "expected " + expected + " but was " + actual);
     }
 
-    // ---- MCQ (D-192): chấm như CONNECTIVE_MCQ ----
+    // ---- CHOICE_ONE ----
 
     @Test
-    void plainMcqGradesSingleChoice() {
-        var grader = new McqGrader.Plain();
+    void choiceOneGradesSingleChoice() {
+        var grader = new McqGrader();
         var input = choices(null, 7L);
-        assertEquals(com.pps.smartenglish.exercise.domain.QuestionType.MCQ, grader.type());
+        assertEquals(com.pps.smartenglish.exercise.domain.QuestionType.CHOICE_ONE, grader.type());
         assertTrue(grader.isCorrect(input, j("{\"choiceId\":7}")));
         assertFalse(grader.isCorrect(input, j("{\"choiceId\":8}")));
+        assertFalse(grader.isCorrect(input, j("{\"choiceId\":18446744073709551623}")));
         assertEquals(7, grader.correctAnswer(input).get("choiceId").asInt());
     }
 
-    // ---- CHOICE_MULTI ----
+    // ---- CHOICE_MANY ----
 
     private final MultiChoiceGrader multi = new MultiChoiceGrader();
 
@@ -106,11 +107,19 @@ class NewGradersTest {
     // ---- TRUE_FALSE ----
 
     private final TrueFalseGrader tf = new TrueFalseGrader();
-    private static final String TFNG = "{\"options\":[\"TRUE\",\"FALSE\",\"NOT_GIVEN\"]}";
+
+    @Test
+    void trueFalseGradingUsesVariantAndRejectsMissingOrUnknownVariants() {
+        var yes = j("{\"value\":\"YES\"}");
+        assertTrue(tf.isCorrect(new GradingInput(yes, Set.of(), null, "YNNG"), j("{\"value\":\"yes\"}")));
+        assertFalse(tf.isCorrect(new GradingInput(yes, Set.of(), null, "TFNG"), yes));
+        assertFalse(tf.isCorrect(new GradingInput(yes, Set.of(), null, "UNKNOWN"), yes));
+        assertFalse(tf.isCorrect(new GradingInput(yes, Set.of()), yes));
+    }
 
     @Test
     void trueFalse() {
-        var input = in(TFNG, "{\"answer\":\"NOT_GIVEN\"}");
+        var input = new GradingInput(j("{\"value\":\"NOT_GIVEN\"}"), Set.of(), null, "TFNG");
         assertTrue(tf.isCorrect(input, j("{\"value\":\"NOT_GIVEN\"}")));
         assertTrue(tf.isCorrect(input, j("{\"value\":\" not_given \"}")));
         assertFalse(tf.isCorrect(input, j("{\"value\":\"TRUE\"}")));
@@ -189,8 +198,8 @@ class NewGradersTest {
         assertCredit("1", match.credit(pairs, j("{\"pairs\":{\"1\":\"a\",\"2\":\"b\"}}")));
         assertCredit("0", match.credit(pairs, j("{\"pairs\":{\"1\":\"a\"}}")));
         assertCredit("0", match.credit(pairs, j("{\"pairs\":{\"1\":\"A\",\"2\":\"b\"}}")));
-        var video = new VideoConnectiveGrader();
-        var choices = choices(null, 1L, 2L);
+        var video = new MultiChoiceGrader();
+        var choices = choices("{\"scoring\":\"ALL\"}", 1L, 2L);
         assertCredit("1", video.credit(choices, j("{\"choiceIds\":[1,2]}")));
         assertCredit("0", video.credit(choices, j("{\"choiceIds\":[1]}")));
     }
@@ -269,7 +278,7 @@ class NewGradersTest {
     @Test
     void registryRoutesEveryNewTypeAndSwallowsGraderErrors() {
         var registry = new GraderRegistry(java.util.List.of(multi, tf, fill, bank, match));
-        for (var t : java.util.List.of(com.pps.smartenglish.exercise.domain.QuestionType.CHOICE_MULTI,
+        for (var t : java.util.List.of(com.pps.smartenglish.exercise.domain.QuestionType.CHOICE_MANY,
                 com.pps.smartenglish.exercise.domain.QuestionType.TRUE_FALSE, com.pps.smartenglish.exercise.domain.QuestionType.FILL_TEXT,
                 com.pps.smartenglish.exercise.domain.QuestionType.WORD_BANK, com.pps.smartenglish.exercise.domain.QuestionType.MATCH_OPTIONS)) {
             assertTrue(registry.isAutoGraded(t), t.name());

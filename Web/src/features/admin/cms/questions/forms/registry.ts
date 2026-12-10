@@ -11,10 +11,10 @@ import { RewriteEditor, SpeakingEditor, WritingEditor } from './textForms'
 import { BuildEditor, IdentifyEditor, SpotFixEditor } from './tokenForms'
 import { TypedTextEditor } from './typedForms'
 import { SpeakingReflexEditor } from './speakingReflexForm'
-import { VideoConnectiveEditor } from './videoConnectiveForm'
 import { VideoReflexEditor } from './videoReflexForm'
 
 interface Shape {
+  variant: string | null
   payload: Obj
   answerKey: Obj
   choices: ChoiceDraft[]
@@ -25,7 +25,8 @@ interface Entry {
 }
 
 const two = () => [newChoice(0), newChoice(1)]
-const plain = (payload: Obj = {}, answerKey: Obj = {}): (() => Shape) => () => ({ payload, answerKey, choices: [] })
+const plain = (payload: Obj = {}, answerKey: Obj = {}, variant: string | null = null): (() => Shape) =>
+  () => ({ variant, payload, answerKey, choices: [] })
 const blocks = [
   { id: 'b1', text: '' },
   { id: 'b2', text: '' },
@@ -36,10 +37,9 @@ const pick = (answerKey: Obj = {}): Entry => ({ Editor: PickEditor, empty: plain
 
 // Mỗi dạng: biểu mẫu riêng và dữ liệu rỗng ban đầu (payload/answerKey đúng dạng backend).
 export const REGISTRY: Record<QuestionType, Entry> = {
-  CONNECTIVE_MCQ: { Editor: ChoiceEditor, empty: () => ({ payload: {}, answerKey: {}, choices: two() }) },
-  MCQ: { Editor: ChoiceEditor, empty: () => ({ payload: {}, answerKey: {}, choices: two() }) },
-  CHOICE_MULTI: { Editor: ChoiceEditor, empty: () => ({ payload: { scoring: 'PARTIAL' }, answerKey: {}, choices: two() }) },
-  TRUE_FALSE: { Editor: TrueFalseEditor, empty: plain({ options: ['TRUE', 'FALSE'] }, { answer: 'TRUE' }) },
+  CHOICE_ONE: { Editor: ChoiceEditor, empty: () => ({ variant: null, payload: {}, answerKey: {}, choices: two() }) },
+  CHOICE_MANY: { Editor: ChoiceEditor, empty: () => ({ variant: null, payload: { scoring: 'PARTIAL' }, answerKey: {}, choices: two() }) },
+  TRUE_FALSE: { Editor: TrueFalseEditor, empty: plain({}, { value: 'TRUE' }, 'TF') },
   FILL_TEXT: { Editor: FillTextEditor, empty: plain({}, { accepted: [] }) },
   WORD_BANK: { Editor: WordBankEditor, empty: plain({ text: '', blanks: [], words: [], allowReuse: false, scoring: 'PARTIAL' }, { blanks: {} }) },
   MATCH_OPTIONS: {
@@ -61,7 +61,6 @@ export const REGISTRY: Record<QuestionType, Entry> = {
   GRAMMAR_REWRITE: { Editor: RewriteEditor, empty: plain({ sentence: '', requiredElement: '' }) },
   WRITING: { Editor: WritingEditor, empty: plain({ task: '', requiredWords: 150, ieltsTask: 'TASK2' }) },
   SPEAKING: { Editor: SpeakingEditor, empty: plain({ part: 1, prompt: '' }) },
-  VIDEO_CONNECTIVE: { Editor: VideoConnectiveEditor, empty: () => ({ payload: {}, answerKey: {}, choices: two() }) },
   SPEAKING_REFLEX: { Editor: SpeakingReflexEditor, empty: plain({ prompt: '' }) },
   LISTEN_RECORD: { Editor: ListenRecordEditor, empty: plain({ prompt: '' }) },
   VIDEO_SHORT: { Editor: VideoReflexEditor, empty: plain({ prompt: '' }) },
@@ -80,8 +79,6 @@ export const REGISTRY: Record<QuestionType, Entry> = {
   IELTS_FORM: TYPED,
   IELTS_DIAGRAM: TYPED,
   IELTS_SHORT: TYPED,
-  IELTS_TFNG: pick({ value: 'TRUE' }),
-  IELTS_YNNG: pick({ value: 'YES' }),
   IELTS_MATCH_INFO: pick(),
   IELTS_MATCH_HEADINGS: pick(),
   IELTS_MATCH_FEATURES: pick(),

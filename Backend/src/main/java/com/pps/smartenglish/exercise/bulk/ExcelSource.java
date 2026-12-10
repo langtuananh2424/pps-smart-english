@@ -80,8 +80,7 @@ final class ExcelSource implements ImportSource {
                            org.apache.poi.xssf.model.StylesTable styles, List<SourceRow> out, List<String> warnings) throws Exception {
         var byName = templates.resolve(sheetName);
         // Tên sheet không phải dạng câu (Ghi chú...): chỉ đọc dòng tiêu đề để tìm ô mã, phần còn lại không đọc và không tính trần.
-        var collector = new Collector(props.maxRows() + 1 - out.size(),
-                byName.isEmpty() ? m -> SheetMarker.read(m).flatMap(templates::templateOf).isPresent() : null); // +1: dòng tiêu đề
+        var collector = new Collector(props.maxRows() + 1 - out.size(), byName.isEmpty()); // +1: dòng tiêu đề
         var xml = XMLHelper.newXMLReader();
         xml.setContentHandler(new XSSFSheetXMLHandler(styles, strings, collector, new DataFormatter(Locale.ROOT), false));
         try {
@@ -92,10 +91,15 @@ final class ExcelSource implements ImportSource {
             }
         }
         // Ưu tiên mã dạng trong ô ẩn; không có mới tra theo tên sheet (nhãn chuẩn, tên enum, tên cũ).
-        var byCode = SheetMarker.read(collector.marker).flatMap(templates::templateOf);
-        var resolved = byCode.map(t -> new TemplateRegistry.Resolved(t, false)).or(() -> byName);
+        var resolved = collector.marker == null ? byName : SheetMarker.read(collector.marker).flatMap(templates::resolveCode);
         if (resolved.isEmpty()) {
-            warnings.add("Bỏ qua sheet \"" + sheetName + "\": không phải tên một dạng câu hỏi");
+            if (collector.marker == null) {
+                warnings.add("Bỏ qua sheet \"" + sheetName + "\": không phải tên một dạng câu hỏi");
+            } else {
+                for (var raw : collector.rows.stream().skip(1).toList()) {
+                    out.add(SourceRow.bad(sheetName, raw.rowNum + 1, "Mã dạng hoặc phiên bản trong mẫu không hợp lệ"));
+                }
+            }
             return;
         }
         var template = resolved.get().template();
@@ -114,7 +118,7 @@ final class ExcelSource implements ImportSource {
                     cells.put(h, value);
                 }
             });
-            out.add(new SourceRow(sheetName, raw.rowNum + 1, template, cells, null));
+            out.add(SourceRow.parsed(sheetName, raw.rowNum + 1, resolved.get(), cells));
         }
     }
 
@@ -156,13 +160,13 @@ final class ExcelSource implements ImportSource {
 
         final List<RawRow> rows = new ArrayList<>();
         private final int limit;
-        private java.util.function.Predicate<String> knownMarker; // khác null: tên sheet lạ, chỉ đọc tiếp nếu ô mã ra một dạng
+        private boolean headerOnly; // tên sheet lạ, chỉ đọc tiếp nếu có ô mã
         private RawRow current;
         String marker; // nội dung ô mã dạng (SheetMarker) ở dòng tiêu đề, null nếu sheet không có
 
-        Collector(int limit, java.util.function.Predicate<String> knownMarker) {
+        Collector(int limit, boolean headerOnly) {
             this.limit = limit;
-            this.knownMarker = knownMarker;
+            this.headerOnly = headerOnly;
         }
 
         @Override
@@ -178,11 +182,11 @@ final class ExcelSource implements ImportSource {
                     throw new TooManyRows();
                 }
             }
-            if (knownMarker != null && (!rows.isEmpty() || marker != null)) {
-                if (!knownMarker.test(marker)) {
+            if (headerOnly && (!rows.isEmpty() || marker != null)) {
+                if (marker == null) {
                     throw new HeaderRead();
                 }
-                knownMarker = null;
+                headerOnly = false;
             }
         }
 

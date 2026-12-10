@@ -6,7 +6,7 @@ import { auth, json, mockApi, renderAt } from '../../../testUtils'
 // #113: màn /bai-tap/:id (Làm lại, tải lại trang, mở link) gửi lượt không courseId; backend tự chọn khóa hoặc trả 400 practice_set_course_required.
 const bank = {
   id: 7, title: 'Đề ngữ pháp', lessonId: null, isTrial: false, mode: 'PRACTICE', timeLimitSec: null,
-  questions: [{ id: 1, type: 'CONNECTIVE_MCQ', prompt: 'Câu một?', payload: {}, choices: [{ id: 11, label: 'A', content: 'a' }, { id: 12, label: 'B', content: 'b' }] }],
+  questions: [{ id: 1, type: 'CHOICE_ONE', prompt: 'Câu một?', payload: {}, choices: [{ id: 11, label: 'A', content: 'a' }, { id: 12, label: 'B', content: 'b' }] }],
   groups: [],
 }
 

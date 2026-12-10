@@ -40,7 +40,7 @@ class NewValidatorsTest {
         return new ChoiceDraft(label, "text " + label, null, correct, null);
     }
 
-    // ---- CHOICE_MULTI ----
+    // ---- CHOICE_MANY ----
 
     private final MultiChoiceValidator multi = new MultiChoiceValidator();
 
@@ -66,15 +66,60 @@ class NewValidatorsTest {
 
     @Test
     void trueFalse() {
-        ok(tf, d("{\"options\":[\"TRUE\",\"FALSE\"]}", "{\"answer\":\"FALSE\"}"));
-        ok(tf, d("{\"options\":[\"TRUE\",\"FALSE\",\"NOT_GIVEN\"]}", "{\"answer\":\"NOT_GIVEN\"}"));
-        ok(tf, d("{\"options\":[\"YES\",\"NO\",\"NOT_GIVEN\"]}", "{\"answer\":\"YES\"}"));
-        bad(tf, d(null, "{\"answer\":\"TRUE\"}"));
-        bad(tf, d("{\"options\":[\"TRUE\",\"NO\"]}", "{\"answer\":\"TRUE\"}")); // tập lạ
-        bad(tf, d("{\"options\":[\"FALSE\",\"TRUE\"]}", "{\"answer\":\"TRUE\"}")); // sai thứ tự hiển thị
-        bad(tf, d("{\"options\":[\"TRUE\",\"FALSE\"]}", "{\"answer\":\"NOT_GIVEN\"}")); // ngoài tập
-        bad(tf, d("{\"options\":[\"TRUE\",\"FALSE\"]}", null));
-        bad(tf, d("{\"options\":[\"TRUE\",\"FALSE\"],\"answer\":\"TRUE\"}", "{\"answer\":\"TRUE\"}")); // đáp án lọt vào payload
+        ok(tf, tfDraft("TF", null, "{\"value\":\"FALSE\"}"));
+        ok(tf, tfDraft("TFNG", "{\"statement\":\"The sky is blue.\"}", "{\"value\":\"NOT_GIVEN\"}"));
+        ok(tf, tfDraft("YNNG", null, "{\"value\":\"YES\"}"));
+        ok(tf, tfDraft("YNNG", "{\"statement\":\"x\"}", "{\"value\":\"NO\"}"));
+        bad(tf, tfDraft(null, null, "{\"value\":\"TRUE\"}"));
+        bad(tf, tfDraft("TFYN", null, "{\"value\":\"TRUE\"}"));
+        bad(tf, tfDraft("TF", "{\"options\":[\"FALSE\",\"TRUE\"]}", "{\"value\":\"TRUE\"}"));
+        bad(tf, tfDraft("TF", null, "{\"value\":\"NOT_GIVEN\"}"));
+        bad(tf, tfDraft("TFNG", "{\"statement\":\"x\"}", "{\"value\":\"YES\"}"));
+        bad(tf, tfDraft("TFNG", null, "{\"value\":\"true\"}"));
+        bad(tf, tfDraft("YNNG", null, "{\"value\":\"TRUE\"}"));
+        bad(tf, tfDraft("TF", null, null));
+        bad(tf, tfDraft("TF", "{\"statement\":\"x\",\"answer\":\"TRUE\"}", "{\"value\":\"TRUE\"}"));
+        bad(tf, tfDraft("TF", "{\"statement\":12}", "{\"value\":\"TRUE\"}"));
+    }
+
+    private static QuestionDraft tfDraft(String variant, String payload, String key) {
+        return new QuestionDraft(j(payload), j(key), List.of(), variant, List.of());
+    }
+
+    @Test
+    void choiceOneRequiresExactlyOneCorrectAndNoConfiguration() {
+        var one = new McqValidator();
+        var valid = List.of(c("A", true), c("B", false));
+        ok(one, new QuestionDraft(null, null, valid));
+        bad(one, new QuestionDraft(j("{\"shuffle\":true}"), null, valid));
+        bad(one, new QuestionDraft(null, null, List.of(c("A", true), c("B", true))));
+        bad(one, new QuestionDraft(null, null, List.of(c("A", true))));
+        var tooMany = java.util.stream.IntStream.rangeClosed(1, 11).mapToObj(i -> c(String.valueOf(i), i == 1)).toList();
+        bad(one, new QuestionDraft(null, null, tooMany));
+    }
+
+    @Test
+    void multiChoicePickMustBeAnIntegerBetweenTwoAndChoiceCount() {
+        var choices = List.of(c("A", true), c("B", false), c("C", true));
+        ok(multi, new QuestionDraft(j("{\"scoring\":\"ALL\",\"pick\":3}"), null, choices));
+        for (String pick : List.of("1", "4", "2.5", "\"2\"", "null")) {
+            bad(multi, new QuestionDraft(j("{\"pick\":" + pick + "}"), null, choices));
+        }
+    }
+
+    @Test
+    void choiceRegistryRejectsVariantsOutsideTrueFalseAndInvalidTopicTags() {
+        var one = new McqValidator();
+        var validators = new QuestionValidators(List.of(one));
+        var choices = List.of(c("A", true), c("B", false));
+        assertDoesNotThrow(() -> validators.validate(one.type(),
+                new QuestionDraft(null, null, choices, null, List.of("CONNECTIVE", "GRAMMAR")), Set.of()));
+        assertThrows(ApiException.class, () -> validators.validate(one.type(),
+                new QuestionDraft(null, null, choices, "TF", List.of()), Set.of()));
+        for (var tags : List.of(List.of("UNKNOWN"), List.of("GRAMMAR", "GRAMMAR"), java.util.Collections.nCopies(6, "GRAMMAR"))) {
+            assertThrows(ApiException.class, () -> validators.validate(one.type(),
+                    new QuestionDraft(null, null, choices, null, tags), Set.of()));
+        }
     }
 
     // ---- FILL_TEXT ----

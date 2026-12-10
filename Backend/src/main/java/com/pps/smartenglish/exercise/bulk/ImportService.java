@@ -111,7 +111,7 @@ public class ImportService {
         }
         CreateQuestion req;
         try {
-            var cells = new RowCells();
+            var cells = new RowCells(sr.legacyVariant(), sr.legacyTopicTag());
             sr.cells().forEach(cells::put);
             req = sr.template().toRequest(cells);
         } catch (RowException e) {

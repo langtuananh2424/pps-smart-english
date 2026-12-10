@@ -29,6 +29,7 @@ final class ChoiceTemplates {
         List<String> cols = new ArrayList<>(List.of(BaseTemplate.PROMPT));
         "ABCDEFGHIJ".chars().forEach(c -> cols.add("Lựa chọn " + (char) c));
         cols.add("Đáp án đúng");
+        cols.add(BaseTemplate.TOPIC_TAGS);
         return cols;
     }
 
@@ -36,30 +37,26 @@ final class ChoiceTemplates {
         return IntStream.rangeClosed(1, n).mapToObj(i -> prefix + i).toList();
     }
 
-    /** Trắc nghiệm một đáp án (CONNECTIVE_MCQ): đáp án đúng ghi nhãn A–J. */
+    /** Trắc nghiệm một đáp án: đáp án đúng ghi nhãn A–J. */
     @Component
     static class Mcq extends BaseTemplate {
 
         Mcq() {
-            this(QuestionType.CONNECTIVE_MCQ, List.of(
-                    sample("She was tired ___ she kept working.", "B", "because", "although", "so"),
-                    sample("He is rich; ___, he is unhappy.", "B", "Therefore", "However")));
-        }
-
-        Mcq(QuestionType type, List<List<String>> samples) {
-            super(type, mcqColumns(),
+            super(QuestionType.CHOICE_ONE, mcqColumns(),
                     List.of("Đề: câu hỏi", "Lựa chọn A…J: nội dung từng lựa chọn, để trống ô không dùng (cần ít nhất 2)",
-                            "Đáp án đúng: nhãn của đúng một lựa chọn (A–J)", EXPLAIN_NOTE, TAGS_NOTE),
-                    samples);
+                            "Đáp án đúng: nhãn của đúng một lựa chọn (A–J)",
+                            "Thẻ chủ đề (tùy chọn): Từ nối, Ngữ pháp; ngăn bằng dấu phẩy", EXPLAIN_NOTE, TAGS_NOTE),
+                    List.of(sample("She was tired ___ she kept working.", "B", "Từ nối", "because", "although", "so"),
+                            sample("Where will the meeting be held?", "B", "", "Room 1", "Room 2", "Room 3")));
         }
 
-        /** Dòng mẫu: đề, các lựa chọn từ A (điền thiếu thì để trống tới J), rồi đáp án đúng. */
-        static List<String> sample(String prompt, String correct, String... options) {
+        private static List<String> sample(String prompt, String correct, String topicTag, String... options) {
             List<String> row = new ArrayList<>(List.of(prompt));
             for (int i = 0; i < 10; i++) {
                 row.add(i < options.length ? options[i] : "");
             }
             row.add(correct);
+            row.add(topicTag);
             return row;
         }
 
@@ -74,14 +71,6 @@ final class ChoiceTemplates {
             List<ChoiceInput> choices = new ArrayList<>();
             options.forEach((k, v) -> choices.add(choice(k.toUpperCase(Locale.ROOT), v, k.toUpperCase(Locale.ROOT).equals(correct))));
             return new Content(prompt, null, null, choices);
-        }
-    }
-
-    /** Trắc nghiệm một đáp án (MCQ, D-192): cùng cột với Mcq. */
-    @Component
-    static class PlainMcq extends Mcq {
-        PlainMcq() {
-            super(QuestionType.MCQ, List.of(Mcq.sample("Where will the meeting be held?", "B", "Room 1", "Room 2", "Room 3")));
         }
     }
 

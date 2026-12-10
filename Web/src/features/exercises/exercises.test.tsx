@@ -10,7 +10,7 @@ import { StatTiles } from './StatTiles'
 import type { ExamStatus, ExerciseStats, TypeStat } from './types'
 
 const ts = (type: string, accuracy: number | null, answered = 10): TypeStat => ({ type, questionCount: 20, answered, correct: 0, accuracy })
-const byType = [ts('CONNECTIVE_MCQ', 80), ts('GRAMMAR_IDENTIFY', 40), ts('GRAMMAR_BUILD', null, 0), ts('WRITING', null, 3), ts('SPEAKING', null, 0)]
+const byType = [ts('CONNECTIVE_MATCH', 80), ts('GRAMMAR_IDENTIFY', 40), ts('GRAMMAR_BUILD', null, 0), ts('WRITING', null, 3), ts('SPEAKING', null, 0)]
 const exam = (extra: Partial<ExamStatus> = {}): ExamStatus => ({
   bankId: 50, progressPercent: 40, requiredPercent: 80, unlocked: false, reason: 'PROGRESS', attemptsUsed: 0, attemptsAllowed: 2, inProgressAttemptId: null, lastResult: null, ...extra,
 })

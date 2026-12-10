@@ -58,7 +58,7 @@ class D174AttemptResultTest extends AiTestSupport {
         var qs = new ArrayList<Long>();
         var rights = new ArrayList<Long>();
         for (int i = 0; i < n; i++) {
-            long q = question(bank, "CONNECTIVE_MCQ", i + 1, "Chọn từ nối " + i, "{}", "{}");
+            long q = question(bank, "CHOICE_ONE", i + 1, "Chọn từ nối " + i, "{}", "{}");
             rights.add(insert("question_choices", Map.of("question_id", q, "label", "A", "content", "although", "is_correct", true)));
             insert("question_choices", Map.of("question_id", q, "label", "B", "content", "so", "is_correct", false));
             qs.add(q);

@@ -12,7 +12,7 @@ import { Rewrite, rewriteAnswered } from './Rewrite'
 import { SpotFix, spotFixAnswered } from './SpotFix'
 import { TrueFalse, trueFalseAnswered } from './TrueFalse'
 import { LetterOrder, letterOrderAnswered } from './LetterOrder'
-import { MatchPick, Tfng, Ynng, pickAnswered } from './PickKinds'
+import { MatchPick, pickAnswered } from './PickKinds'
 import { Dictation, Sentence, typedAnswered } from './TypedText'
 import { Unsupported } from './Unsupported'
 import { WordBank, wordBankAnswered } from './WordBank'
@@ -25,8 +25,6 @@ interface Renderer {
 
 // Strategy: thêm dạng mới chỉ cần thêm một dòng ở đây.
 const renderers: Record<string, Renderer> = {
-  CONNECTIVE_MCQ: { Component: Mcq, answered: mcqAnswered },
-  MCQ: { Component: Mcq, answered: mcqAnswered },
   CONNECTIVE_MATCH: { Component: Match, answered: matchAnswered, readyToCheck: matchComplete },
   CONNECTIVE_CLOZE: { Component: Cloze, answered: clozeAnswered },
   CONNECTIVE_REWRITE: { Component: Rewrite, answered: rewriteAnswered },
@@ -34,9 +32,8 @@ const renderers: Record<string, Renderer> = {
   GRAMMAR_SPOT_FIX: { Component: SpotFix, answered: spotFixAnswered },
   GRAMMAR_BUILD: { Component: Build, answered: buildAnswered },
   GRAMMAR_REWRITE: { Component: Rewrite, answered: rewriteAnswered },
-  CHOICE_MULTI: { Component: ChoiceMulti, answered: choiceMultiAnswered },
-  // D-159: Player dựng cả nhóm bằng VideoQuizGroup; ở đây chỉ để đếm câu đã làm và hiện kết quả.
-  VIDEO_CONNECTIVE: { Component: ChoiceMulti, answered: choiceMultiAnswered },
+  CHOICE_ONE: { Component: Mcq, answered: mcqAnswered },
+  CHOICE_MANY: { Component: ChoiceMulti, answered: choiceMultiAnswered },
   TRUE_FALSE: { Component: TrueFalse, answered: trueFalseAnswered },
   FILL_TEXT: { Component: FillText, answered: fillTextAnswered },
   WORD_BANK: { Component: WordBank, answered: wordBankAnswered },
@@ -45,8 +42,6 @@ const renderers: Record<string, Renderer> = {
   LETTER_ORDER: { Component: LetterOrder, answered: letterOrderAnswered },
   DICTATION: { Component: Dictation, answered: typedAnswered },
   IELTS_SENTENCE: { Component: Sentence, answered: typedAnswered },
-  IELTS_TFNG: { Component: Tfng, answered: trueFalseAnswered },
-  IELTS_YNNG: { Component: Ynng, answered: trueFalseAnswered },
   ...Object.fromEntries(
     ['LISTEN_FORM', 'IELTS_SHORT', 'IELTS_SUMMARY', 'IELTS_NOTE', 'IELTS_TABLE', 'IELTS_FLOWCHART', 'IELTS_FORM', 'IELTS_DIAGRAM'].map((t) => [t, { Component: FillText, answered: fillTextAnswered }]),
   ),

@@ -6,20 +6,14 @@ import type { EditorProps } from './props'
 interface Cfg {
   // Trường chữ của payload (không có thì dạng dùng chỗ trống {slot}).
   field?: readonly [string, string]
-  key: 'value' | 'option' | 'word'
-  // Giá trị cố định (TFNG, YNNG) hoặc id lấy từ layout của nhóm.
-  values?: readonly string[]
-  from?: 'options' | 'words'
+  key: 'option' | 'word'
+  from: 'options' | 'words'
 }
 
-const TFNG = ['TRUE', 'FALSE', 'NOT_GIVEN']
-const YNNG = ['YES', 'NO', 'NOT_GIVEN']
 const STATEMENT = ['statement', 'Phát biểu'] as const
 
-// Các dạng chọn một giá trị: answerKey {value} hoặc {option} hoặc {word}.
+// Các dạng chọn từ bố cục nhóm: answerKey {option} hoặc {word}.
 const CFG: Partial<Record<QuestionType, Cfg>> = {
-  IELTS_TFNG: { field: STATEMENT, key: 'value', values: TFNG },
-  IELTS_YNNG: { field: STATEMENT, key: 'value', values: YNNG },
   IELTS_MATCH_INFO: { field: STATEMENT, key: 'option', from: 'options' },
   IELTS_MATCH_HEADINGS: { field: ['paragraph', 'Đoạn (ví dụ Paragraph B)'], key: 'option', from: 'options' },
   IELTS_MATCH_FEATURES: { field: STATEMENT, key: 'option', from: 'options' },
@@ -35,7 +29,7 @@ export function PickEditor({ draft, patch, layout }: EditorProps) {
   const setPayload = (k: string, v: string) => patch({ payload: { ...draft.payload, [k]: v } })
   const chosen: string = draft.answerKey[cfg.key] ?? ''
   const slots = layoutSlots(layout)
-  const choices = cfg.from ? layoutChoices(layout, cfg.from) : []
+  const choices = layoutChoices(layout, cfg.from)
   return (
     <div className="flex flex-col gap-3">
       {cfg.field ? (
@@ -52,29 +46,17 @@ export function PickEditor({ draft, patch, layout }: EditorProps) {
           </select>
         </Labeled>
       )}
-      {cfg.values ? (
-        <fieldset className="flex flex-wrap gap-3">
-          <legend className="text-sm font-extrabold text-ink">Đáp án đúng</legend>
-          {cfg.values.map((v) => (
-            <label key={v} className="flex min-h-9 items-center gap-1.5 font-bold text-ink">
-              <input type="radio" name="pick" checked={chosen === v} onChange={() => patch({ answerKey: { [cfg.key]: v } })} />
-              {v}
-            </label>
+      <Labeled label="Đáp án đúng" htmlFor="q-pick" hint={choices.length ? undefined : 'Chọn nhóm câu có bố cục lựa chọn trước.'}>
+        <select id="q-pick" className={smInput} value={chosen} onChange={(e) => patch({ answerKey: { [cfg.key]: e.target.value } })}>
+          <option value="">Chọn đáp án</option>
+          {choices.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.id}
+              {c.text ? `. ${c.text}` : ''}
+            </option>
           ))}
-        </fieldset>
-      ) : (
-        <Labeled label="Đáp án đúng" htmlFor="q-pick" hint={choices.length ? undefined : 'Chọn nhóm câu có bố cục lựa chọn trước.'}>
-          <select id="q-pick" className={smInput} value={chosen} onChange={(e) => patch({ answerKey: { [cfg.key]: e.target.value } })}>
-            <option value="">Chọn đáp án</option>
-            {choices.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.id}
-                {c.text ? `. ${c.text}` : ''}
-              </option>
-            ))}
-          </select>
-        </Labeled>
-      )}
+        </select>
+      </Labeled>
     </div>
   )
 }

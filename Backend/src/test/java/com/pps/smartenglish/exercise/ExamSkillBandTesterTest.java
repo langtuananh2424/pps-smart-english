@@ -52,7 +52,7 @@ class ExamSkillBandTesterTest extends ApiTestBase {
     }
 
     private ResultActions mcq(Account admin, long bank, String skill) throws Exception {
-        var body = new HashMap<String, Object>(Map.of("type", "CONNECTIVE_MCQ", "prompt", "Câu " + UUID.randomUUID(),
+        var body = new HashMap<String, Object>(Map.of("type", "CHOICE_ONE", "prompt", "Câu " + UUID.randomUUID(),
                 "choices", List.of(Map.of("label", "A", "content", "x", "isCorrect", true), Map.of("label", "B", "content", "y", "isCorrect", false))));
         if (skill != null) {
             body.put("skill", skill);

@@ -114,7 +114,7 @@ public class BankService {
                         rendered(html, g.getPassageHtml()), g.getSortOrder(), g.getAudioAssetId() != null && durations.containsKey(g.getAudioAssetId()),
                         g.getAudioAssetId() == null ? null : durations.getOrDefault(g.getAudioAssetId(), java.util.Optional.empty()).orElse(null),
                         g.getVideoAssetId() == null ? null : videoUrls.get(g.getVideoAssetId()), g.getVideoYoutubeId(),
-                        layoutByGroup.get(g.getId()), g.getPartId(), g.getPlayLimit())).toList(),
+                        layoutByGroup.get(g.getId()), g.getPartId(), g.getPlayLimit(), g.hasVideo())).toList(),
                 playback.getPlaybackMode(), audioPlays.limitOf(playback), banks.findSkill(bankId).orElse(null),
                 banks.findIelts(bankId).orElse(false));
     }
@@ -131,7 +131,8 @@ public class BankService {
             }
             var payload = ((ObjectNode) v.payload()).deepCopy();
             payload.put("audioUrl", url.get());
-            return new QuestionView(v.id(), v.type(), v.instruction(), v.prompt(), payload, v.choices(), v.hints(), v.media(), v.groupId(), v.promptHtml());
+            return new QuestionView(v.id(), v.type(), v.instruction(), v.prompt(), payload, v.choices(), v.hints(),
+                    v.media(), v.groupId(), v.promptHtml(), v.variant());
         }).toList();
     }
 
@@ -152,7 +153,7 @@ public class BankService {
                                 rendered(html, c.getContentHtml()))).toList()
                         : null,
                 hintsByQuestion.getOrDefault(q.getId(), List.of()),
-                mediaByQuestion.getOrDefault(q.getId(), List.of()), q.getGroupId(), rendered(html, q.getPromptHtml()))).toList();
+                mediaByQuestion.getOrDefault(q.getId(), List.of()), q.getGroupId(), rendered(html, q.getPromptHtml()), q.getVariant())).toList();
     }
 
     private static String rendered(Map<String, String> html, String stored) {

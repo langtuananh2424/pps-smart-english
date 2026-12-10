@@ -19,7 +19,7 @@ const C = '/api/admin/cms'
 const bank = { id: 5, topicId: 2, lessonId: null, title: 'Bộ A', isTrial: false, status: 'DRAFT', questionCount: 2, timeLimitSec: null, mode: 'PRACTICE', purpose: 'COURSE', playbackMode: 'FREE', playLimit: null }
 const choice = (id: number, label: string, ok: boolean) => ({ id, label, content: `nd ${label}`, contentHtml: null, isCorrect: ok, explanation: null })
 const q = (id: number, sortOrder: number, extra: object = {}) => ({
-  id, bankId: 5, type: 'CONNECTIVE_MCQ', prompt: `Đề ${id}`, payload: null, answerKey: null, choices: [choice(1, 'A', true), choice(2, 'B', false)],
+  id, bankId: 5, type: 'CHOICE_ONE', prompt: `Đề ${id}`, payload: null, answerKey: null, choices: [choice(1, 'A', true), choice(2, 'B', false)],
   explanation: null, sortOrder, grammarElementCodes: [], answerVersion: 1, regradeRequired: false, skill: null, instruction: null, media: [], groupId: null,
   promptHtml: null, transcriptExcerpt: null, ...extra,
 })

@@ -41,11 +41,14 @@ public class CmsGroupService {
     private final GroupLayoutCheck layoutCheck;
     private final LayoutRenderer layoutRenderer;
     private final com.pps.smartenglish.exercise.config.VideoQuizProperties videoProps;
+    private final com.pps.smartenglish.exercise.repository.StudentAnswerRepository answers;
 
     CmsGroupService(QuestionGroupRepository groups, com.pps.smartenglish.exercise.listening.GroupThresholdRepository thresholds, QuestionBankRepository banks, QuestionRepository questions, RichText rich,
                     CmsWrites writes, AuditRecorder audit, AudioMediaService audio, VideoMediaService video,
                     LayoutValidator layoutValidator, GroupLayoutCheck layoutCheck, LayoutRenderer layoutRenderer,
-                    com.pps.smartenglish.exercise.config.VideoQuizProperties videoProps) {
+                    com.pps.smartenglish.exercise.config.VideoQuizProperties videoProps,
+                    com.pps.smartenglish.exercise.repository.StudentAnswerRepository answers) {
+        this.answers = answers;
         this.videoProps = videoProps;
         this.layoutValidator = layoutValidator;
         this.layoutCheck = layoutCheck;
@@ -87,6 +90,7 @@ public class CmsGroupService {
     public GroupView patch(long id, PatchGroup req) {
         QuestionGroup g = find(id);
         var before = view(g);
+        boolean hadVideo = g.hasVideo();
         if (req.title() != null) {
             g.setTitle(blankToNull(req.title()));
         }
@@ -115,6 +119,9 @@ public class CmsGroupService {
             g.setVideoDurationSec(null); // chỉ video YouTube có thời lượng nhập tay
         }
         requireOneVideo(g);
+        if (hadVideo != g.hasVideo()) {
+            requireQuizScopeUnlocked(id); // thêm/gỡ hết video đổi câu chọn thành/khỏi quiz video, tiến độ cũ bị tính lại
+        }
         if (req.layout() != null) {
             g.setLayout(layoutOf(req.layout()));
         }
@@ -135,6 +142,12 @@ public class CmsGroupService {
         var after = view(writes.save(groups, g, "conflict", "Không lưu được nhóm câu hỏi"));
         audit.record("UPDATE", AUDIT_TYPE, id, before, after);
         return after;
+    }
+
+    private void requireQuizScopeUnlocked(long groupId) {
+        if (answers.existsChoiceAnswerInGroup(groupId)) {
+            throw new ApiException(HttpStatus.CONFLICT, "has_submissions", "Nhóm có câu chọn đã có bài nộp: không thêm hoặc gỡ hết video được");
+        }
     }
 
     /** Còn câu hỏi trong nhóm thì in_use; khóa ngoại là chốt cuối cho trường hợp tranh chấp. */

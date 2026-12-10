@@ -6,7 +6,7 @@ import type { Bank } from '../practice/types'
 import { buildParts, isIeltsBank, navState } from './parts'
 
 const mcq = (id: number, prompt: string, groupId: number) => ({
-  id, type: 'CONNECTIVE_MCQ', prompt, payload: {}, groupId,
+  id, type: 'CHOICE_ONE', prompt, payload: {}, groupId,
   choices: [{ id: id * 10 + 1, label: 'A', content: `Đúng ${id}` }, { id: id * 10 + 2, label: 'B', content: `Sai ${id}` }],
 })
 const bank = (extra: Partial<Bank> = {}): Bank => ({
@@ -46,7 +46,7 @@ function wire(mode: 'PRACTICE' | 'EXAM', over: Record<string, (b: unknown) => Re
 
 describe('parts', () => {
   test('chia theo nhóm đúng thứ tự sortOrder, câu lẻ thành phần cuối', () => {
-    const { parts, ordered } = buildParts(bank({ questions: [...bank().questions, { id: 4, type: 'CONNECTIVE_MCQ', prompt: 'Lẻ', payload: {} }] }))
+    const { parts, ordered } = buildParts(bank({ questions: [...bank().questions, { id: 4, type: 'CHOICE_ONE', prompt: 'Lẻ', payload: {} }] }))
     expect(parts.map((p) => [p.key, p.first, p.questions.length])).toEqual([['g1', 0, 2], ['g2', 2, 1], ['rest', 3, 1]])
     expect(ordered.map((q) => q.id)).toEqual([1, 2, 3, 4])
   })
@@ -142,7 +142,7 @@ describe('khung thi IELTS', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'Bài đọc' }))
     expect(passage).not.toHaveClass('hidden')
     expect(questions).toHaveClass('hidden')
-    expect(screen.getByRole('heading', { name: 'Trắc nghiệm từ nối' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Trắc nghiệm một đáp án' })).toBeInTheDocument()
   })
 
   test('điện thoại ngang: Xem lại trước khi nộp là popup Làm tiếp / Nộp bài (Figma 283:5899)', async () => {

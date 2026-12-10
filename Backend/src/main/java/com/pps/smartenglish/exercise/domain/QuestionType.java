@@ -2,7 +2,6 @@ package com.pps.smartenglish.exercise.domain;
 
 /** Giá trị questions.type (FR-EX-01, FR-EX-02). */
 public enum QuestionType {
-    CONNECTIVE_MCQ("Trắc nghiệm từ nối", null, QuestionFamily.CONNECTIVE),
     CONNECTIVE_MATCH("Ghép hai vế bằng từ nối", null, QuestionFamily.CONNECTIVE),
     CONNECTIVE_CLOZE("Điền từ nối vào đoạn văn", null, QuestionFamily.CONNECTIVE),
     CONNECTIVE_REWRITE("Viết lại câu với từ nối", null, QuestionFamily.CONNECTIVE),
@@ -13,7 +12,8 @@ public enum QuestionType {
     WRITING("Viết tự luận", null, QuestionFamily.WRITING),
     SPEAKING("Luyện nói", null, QuestionFamily.SPEAKING),
     // Kiểu chấm mới (FR-EX-04, FR-EX-05): dạng hiển thị khác nhau dùng chung các kiểu này.
-    CHOICE_MULTI("Trắc nghiệm nhiều đáp án", null, QuestionFamily.CHOICE_FILL),
+    CHOICE_ONE("Trắc nghiệm một đáp án", null, QuestionFamily.CHOICE_FILL),
+    CHOICE_MANY("Trắc nghiệm nhiều đáp án", null, QuestionFamily.CHOICE_FILL),
     TRUE_FALSE("Đúng / Sai", null, QuestionFamily.CHOICE_FILL),
     FILL_TEXT("Gõ đáp án vào chỗ trống", null, QuestionFamily.CHOICE_FILL),
     WORD_BANK("Chọn từ trong hộp từ", null, QuestionFamily.CHOICE_FILL),
@@ -25,8 +25,6 @@ public enum QuestionType {
     // D-154 mục 4 (Figma 10.23): nghe audio mẫu của nhóm rồi nộp tệp audio, chấm như SPEAKING.
     LISTEN_RECORD("Nghe rồi ghi âm câu trả lời", null, QuestionFamily.SPEAKING),
     // D-157: mỗi dạng IELTS Reading/Listening một kiểu; phần dùng chung nằm ở question_groups.layout.
-    IELTS_TFNG("True / False / Not Given", "True / False / Not Given", QuestionFamily.IELTS),
-    IELTS_YNNG("Yes / No / Not Given", "Yes / No / Not Given", QuestionFamily.IELTS),
     IELTS_MATCH_INFO("Nối thông tin với đoạn", "Matching information", QuestionFamily.IELTS),
     IELTS_MATCH_HEADINGS("Nối tiêu đề với đoạn", "Matching headings", QuestionFamily.IELTS),
     IELTS_MATCH_FEATURES("Nối đặc điểm", "Matching features", QuestionFamily.IELTS),
@@ -42,15 +40,11 @@ public enum QuestionType {
     IELTS_DIAGRAM("Gắn nhãn sơ đồ", "Diagram label completion", QuestionFamily.IELTS),
     IELTS_MAP("Gắn nhãn bản đồ", "Plan / Map labelling", QuestionFamily.IELTS),
     IELTS_SHORT("Trả lời ngắn", "Short-answer questions", QuestionFamily.IELTS),
-    // D-159 (Figma 10.32, 11.32): quiz sau video từ nối, nhóm có video.
-    VIDEO_CONNECTIVE("Video từ kết nối", null, QuestionFamily.CONNECTIVE),
     // D-154 mục 5, D-158 (Figma 10.28–10.31): Video phản xạ, mỗi câu là một mốc 'at' trong video của nhóm, chấm như Nói.
     VIDEO_SHORT("Video phản xạ · Câu ngắn", null, QuestionFamily.SPEAKING),
     VIDEO_CUE("Video phản xạ · Cue card", null, QuestionFamily.SPEAKING),
     VIDEO_DISCUSS("Video phản xạ · Thảo luận", null, QuestionFamily.SPEAKING),
     VIDEO_PICTURE("Video phản xạ · Tả tranh", null, QuestionFamily.SPEAKING),
-    // D-192: trắc nghiệm thường (câu nghe, đọc hiểu...); CONNECTIVE_MCQ chỉ cho trắc nghiệm từ nối. Cuối enum để thứ tự template cũ giữ nguyên.
-    MCQ("Trắc nghiệm một đáp án", null, QuestionFamily.CHOICE_FILL),
     // D-183, D-197 (FR-AI-03, #28): câu của bộ luyện phản xạ nói; máy phát câu hỏi, học viên trả lời ngay, engine chấm nền.
     SPEAKING_REFLEX("Phản xạ nói", null, QuestionFamily.SPEAKING);
 
@@ -116,23 +110,19 @@ public enum QuestionType {
         return this == DICTATION || this == LISTEN_FORM || this == LISTEN_RECORD;
     }
 
-    /** Quiz sau video: nhóm bắt buộc có video (D-156, D-159). */
-    public boolean needsVideo() {
-        return this == VIDEO_CONNECTIVE;
-    }
-
-    /** Nhóm bắt buộc có video: quiz sau video hoặc Video phản xạ. */
+    /** Video phản xạ bắt buộc thuộc nhóm có video. */
     public boolean needsGroupVideo() {
-        return needsVideo() || isVideoReflex();
+        return isVideoReflex();
     }
 
     /** Phụ thuộc nhóm (bài đọc, audio, layout) nên không đưa vào Luyện thêm vì lượt đó không mang nhóm. */
-    public boolean groupBound() {
-        return name().startsWith("IELTS_") || needsAudio() || needsGroupVideo();
+    public boolean groupBound(String variant) {
+        return name().startsWith("IELTS_") || needsAudio() || needsGroupVideo()
+                || (this == TRUE_FALSE && ("TFNG".equals(variant) || "YNNG".equals(variant)));
     }
 
     /** Đáp án nằm ở question_choices (is_correct) thay vì answer_key. */
     public boolean usesChoices() {
-        return this == CONNECTIVE_MCQ || this == MCQ || this == CHOICE_MULTI || this == VIDEO_CONNECTIVE;
+        return this == CHOICE_ONE || this == CHOICE_MANY;
     }
 }

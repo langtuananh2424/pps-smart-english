@@ -82,7 +82,7 @@ class StreakXpTest extends AiTestSupport {
     /** Bank gồm một câu trắc nghiệm; trả [bankId, questionId, idLựaChọnĐúng]. */
     private long[] mcqBank() {
         long b = bank(true);
-        long q = question(b, "CONNECTIVE_MCQ", 1, "p", "{}", "{}");
+        long q = question(b, "CHOICE_ONE", 1, "p", "{}", "{}");
         long right = insert("question_choices", Map.of("question_id", q, "label", "A", "content", "đúng", "is_correct", true));
         insert("question_choices", Map.of("question_id", q, "label", "B", "content", "sai", "is_correct", false));
         return new long[] {b, q, right};
@@ -226,7 +226,7 @@ class StreakXpTest extends AiTestSupport {
     void lateAiGradedRewriteStillEarnsTheHighScoreBonus() throws Exception {
         var u = student(1);
         long b = bank(true);
-        long mcq = question(b, "CONNECTIVE_MCQ", 1, "p", "{}", "{}");
+        long mcq = question(b, "CHOICE_ONE", 1, "p", "{}", "{}");
         long right = insert("question_choices", Map.of("question_id", mcq, "label", "A", "content", "đúng", "is_correct", true));
         List<Map<String, Object>> answers = new ArrayList<>();
         answers.add(Map.of("questionId", mcq, "answer", Map.of("choiceId", right)));

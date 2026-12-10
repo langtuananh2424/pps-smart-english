@@ -105,9 +105,6 @@ class NewTypeGradersTest {
             assertFalse(grade(g, null, "{'option':'iv'}", "{'option':4}"));
             assertFalse(g.isCorrect(in(null, "{'option':'iv'}"), MissingNode.getInstance()));
         }
-        assertTrue(grade(new NewTypeGraders.Tfng(), null, "{'value':'NOT_GIVEN'}", "{'value':'not_given'}"));
-        assertFalse(grade(new NewTypeGraders.Tfng(), null, "{'value':'NOT_GIVEN'}", "{'value':'FALSE'}"));
-        assertTrue(grade(new NewTypeGraders.Ynng(), null, "{'value':'YES'}", "{'value':'yes'}"));
         assertTrue(grade(new NewTypeGraders.SummaryBank(), null, "{'word':'w2'}", "{'word':'W2'}"));
         assertFalse(grade(new NewTypeGraders.SummaryBank(), null, "{'word':'w2'}", "{'word':'w3'}"));
     }

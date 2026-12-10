@@ -17,7 +17,7 @@ class MultiChoiceGrader implements QuestionGrader {
 
     @Override
     public QuestionType type() {
-        return QuestionType.CHOICE_MULTI;
+        return QuestionType.CHOICE_MANY;
     }
 
     @Override

@@ -19,6 +19,11 @@ public interface StudentAnswerRepository extends JpaRepository<StudentAnswer, Lo
     /** CMS: câu đã có bài nộp thì không đổi type và không bỏ lựa chọn đang có; sửa đáp án thì phải chấm lại. */
     boolean existsByQuestionId(Long questionId);
 
+    /** D-202: nhóm có câu chọn đã có bài nộp thì không đổi được phạm vi quiz video của nhóm. */
+    @Query("select count(a) > 0 from StudentAnswer a, Question q where a.questionId = q.id and q.groupId = :groupId "
+            + "and q.type in ('CHOICE_ONE', 'CHOICE_MANY')")
+    boolean existsChoiceAnswerInGroup(@Param("groupId") Long groupId);
+
     /** Trong các id đã cho, câu nào đã có bài nộp (cho regradeRequired). */
     @Query("select distinct a.questionId from StudentAnswer a where a.questionId in :ids")
     List<Long> findQuestionIdsWithAnswers(@Param("ids") Collection<Long> ids);

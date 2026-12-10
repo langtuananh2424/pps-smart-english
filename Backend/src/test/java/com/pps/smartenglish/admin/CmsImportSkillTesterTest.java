@@ -63,7 +63,7 @@ class CmsImportSkillTesterTest extends ApiTestBase {
     /** Bộ thi có bảng band READING (cần một câu READING trước). */
     private long bandedBank(Account a) throws Exception {
         long b = bank(a, "EXAM");
-        call(MockMvcRequestBuilders.post(CMS + "/banks/" + b + "/questions"), a, Map.of("type", "CONNECTIVE_MCQ", "prompt", "Câu gốc " + UUID.randomUUID(), "skill", "READING",
+        call(MockMvcRequestBuilders.post(CMS + "/banks/" + b + "/questions"), a, Map.of("type", "CHOICE_ONE", "prompt", "Câu gốc " + UUID.randomUUID(), "skill", "READING",
                 "choices", List.of(Map.of("label", "A", "content", "x", "isCorrect", true), Map.of("label", "B", "content", "y", "isCorrect", false))))
                 .andExpect(status().is2xxSuccessful());
         call(put(CMS + "/banks/" + b + "/band-rules"), a, Map.of("rules", List.of(Map.of("skill", "READING", "minPercent", 0, "band", 4.0),

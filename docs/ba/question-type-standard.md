@@ -418,7 +418,7 @@ Phần ngữ cảnh của nhóm giữ nguyên: tiêu đề, hướng dẫn, đo�
 |---|---|---|
 | MCQ, CONNECTIVE_MCQ | CHOICE_ONE | Giữ lựa chọn. CONNECTIVE_MCQ thêm thẻ CONNECTIVE |
 | CHOICE_MULTI | CHOICE_MANY | Thiếu `scoring` thì ghi PARTIAL |
-| VIDEO_CONNECTIVE | CHOICE_ONE nếu `multiple=false`, còn lại CHOICE_MANY (scoring ALL để giữ cách chấm cũ) | Thêm thẻ CONNECTIVE |
+| VIDEO_CONNECTIVE | CHOICE_MANY nếu `multiple=true` (scoring ALL để giữ cách chấm cũ); thiếu `multiple` hoặc `false` thì CHOICE_ONE | Thêm thẻ CONNECTIVE |
 | TRUE_FALSE | TRUE_FALSE + TF/TFNG/YNNG theo `options` | `answer` → `value` |
 | IELTS_TFNG, IELTS_YNNG | TRUE_FALSE + TFNG/YNNG | Giữ `statement`, `value` |
 | GRAMMAR_IDENTIFY | PICK_IN_TEXT | `select: PHRASE`, scoring PARTIAL, thẻ GRAMMAR |

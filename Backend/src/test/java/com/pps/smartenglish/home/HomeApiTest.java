@@ -69,12 +69,12 @@ class HomeApiTest extends AiTestSupport {
         long l3 = lesson(t2, "Bài 3", 1, 100, "PUBLISHED");
         long l4 = lesson(t2, "Bài 4", 2, 100, "PUBLISHED");
         long b1 = bank(t1, l1, "Bài tập Bài 1", "PRACTICE");
-        question(b1, "CONNECTIVE_MCQ", 1, "p1", "{}", "{}");
-        question(b1, "CONNECTIVE_MCQ", 2, "p2", "{}", "{}");
+        question(b1, "CHOICE_ONE", 1, "p1", "{}", "{}");
+        question(b1, "CHOICE_ONE", 2, "p2", "{}", "{}");
         long b2 = bank(t1, null, "Luyện viết Topic 1", "PRACTICE");
         long w = writingQuestion(b2);
         long exam = bank(t1, null, "Đề thi", "EXAM");
-        question(exam, "CONNECTIVE_MCQ", 1, "p", "{}", "{}");
+        question(exam, "CHOICE_ONE", 1, "p", "{}", "{}");
         return new World(c, slug, lv, t1, t2, l1, l2, l3, l4, b1, b2, exam, w);
     }
 

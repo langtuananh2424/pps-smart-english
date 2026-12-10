@@ -8,7 +8,7 @@ import type { Assignment } from './types'
 const inH = (h: number) => new Date(Date.now() + h * 3600_000).toISOString()
 const asg: Assignment = { id: 1, classId: 3, bankId: 41, bankTitle: 'Bộ nghe', questionId: null, questionType: null, dueAt: inH(72), status: 'OPEN', wholeClass: true, myStatus: 'NOT_SUBMITTED' }
 const bank = { id: 41, title: 'Bộ nghe', lessonId: null, isTrial: false, timeLimitSec: null,
-  questions: [{ id: 1, type: 'CONNECTIVE_MCQ', prompt: 'Câu hỏi một', payload: {}, choices: [{ id: 11, label: 'A', content: 'Yes' }, { id: 12, label: 'B', content: 'No' }] }] }
+  questions: [{ id: 1, type: 'CHOICE_ONE', prompt: 'Câu hỏi một', payload: {}, choices: [{ id: 11, label: 'A', content: 'Yes' }, { id: 12, label: 'B', content: 'No' }] }] }
 const forced = { id: 5, bankId: 41, forced: { correctCount: 0, totalCount: 1, percent: 0, passed: false, parts: [], attemptNo: 1, hintEveryN: 3 } }
 const base = {
   '/api/auth/refresh': () => json(200, auth),

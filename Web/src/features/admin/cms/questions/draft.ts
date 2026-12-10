@@ -2,7 +2,7 @@ import { REGISTRY } from './forms/registry'
 import { takesSkill, usesChoices, type BankView, type Draft, type QuestionDetail, type QuestionType } from './types'
 import { hydrateImages, isEmptyHtml, stripImgSrc, textToHtml, uid } from './util'
 
-export function emptyDraft(type: QuestionType = 'CONNECTIVE_MCQ'): Draft {
+export function emptyDraft(type: QuestionType = 'CHOICE_ONE'): Draft {
   return {
     type,
     promptHtml: '',
@@ -12,6 +12,7 @@ export function emptyDraft(type: QuestionType = 'CONNECTIVE_MCQ'): Draft {
     skill: '',
     transcriptExcerpt: '',
     grammarCodes: [],
+    topicTags: [],
     media: [],
     ...REGISTRY[type].empty(),
   }
@@ -21,6 +22,8 @@ export function fromDetail(q: QuestionDetail): Draft {
   const empty = REGISTRY[q.type].empty()
   return {
     type: q.type,
+    variant: q.variant ?? empty.variant,
+    topicTags: q.topicTags ?? [],
     promptHtml: hydrateImages(q.promptHtml ?? textToHtml(q.prompt), q.media),
     instruction: q.instruction ?? '',
     explanation: q.explanation ?? '',
@@ -44,6 +47,8 @@ const norm = (o: object) => (Object.keys(o).length ? o : null)
 export function toRequest(d: Draft, bank: BankView) {
   return {
     type: d.type,
+    variant: d.variant,
+    topicTags: d.topicTags,
     promptHtml: isEmptyHtml(d.promptHtml) ? undefined : stripImgSrc(d.promptHtml),
     instruction: d.instruction,
     explanation: d.explanation,

@@ -86,10 +86,10 @@ class D166RecomputeScoreTesterTest extends ApiTestBase {
         long lv = insert("course_levels", Map.of("course_id", course, "code", "A", "title", "L", "status", "PUBLISHED"));
         long topic = insert("topics", Map.of("level_id", lv, "title", "T", "status", "PUBLISHED"));
         long bank = post(CMS + "/topics/" + topic + "/banks", admin, Map.of("title", "Bộ " + UUID.randomUUID()));
-        var mcq = Map.of("type", "CONNECTIVE_MCQ", "prompt", "x", "choices",
+        var mcq = Map.of("type", "CHOICE_ONE", "prompt", "x", "choices",
                 List.of(Map.of("label", "A", "content", "x", "isCorrect", true), Map.of("label", "B", "content", "y", "isCorrect", false)));
         questions = List.of(post(CMS + "/banks/" + bank + "/questions", admin, mcq),
-                post(CMS + "/banks/" + bank + "/questions", admin, Map.of("type", "CONNECTIVE_MCQ", "prompt", "y", "choices", mcq.get("choices"))));
+                post(CMS + "/banks/" + bank + "/questions", admin, Map.of("type", "CHOICE_ONE", "prompt", "y", "choices", mcq.get("choices"))));
         long student = register(newEmail(), "Password123!").id();
 
         long plain = attempt(student, bank, "1", null, true, "1", "0.5");

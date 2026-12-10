@@ -87,17 +87,19 @@ describe('dạng gõ chữ', () => {
 })
 
 describe('dạng chọn một giá trị', () => {
-  test('IELTS_TFNG mặc định TRUE, đổi sang NOT_GIVEN', async () => {
-    setup('IELTS_TFNG')
+  test('TFNG mặc định TRUE, đổi sang NOT_GIVEN', async () => {
+    setup('TRUE_FALSE')
+    await userEvent.selectOptions(screen.getByLabelText('Biến thể'), 'TFNG')
     await userEvent.type(screen.getByLabelText('Phát biểu'), 'The tower is old.')
     expect(body()).toMatchObject({ payload: { statement: 'The tower is old.' }, answerKey: { value: 'TRUE' } })
-    await userEvent.click(screen.getByLabelText('NOT_GIVEN'))
+    await userEvent.selectOptions(screen.getByLabelText('Đáp án đúng'), 'NOT_GIVEN')
     expect(body().answerKey).toEqual({ value: 'NOT_GIVEN' })
   })
 
-  test('IELTS_YNNG dùng YES/NO/NOT_GIVEN', async () => {
-    setup('IELTS_YNNG')
-    await userEvent.click(screen.getByLabelText('NO'))
+  test('YNNG dùng YES/NO/NOT_GIVEN', async () => {
+    setup('TRUE_FALSE')
+    await userEvent.selectOptions(screen.getByLabelText('Biến thể'), 'YNNG')
+    await userEvent.selectOptions(screen.getByLabelText('Đáp án đúng'), 'NO')
     expect(body().answerKey).toEqual({ value: 'NO' })
   })
 

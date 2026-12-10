@@ -276,7 +276,7 @@ class SpeakingReflexTesterTest extends VideoReflexTestSupport {
         for (int i = 1; i <= 10; i++) {
             reflexQ(bank, i);
         }
-        int mixed = cmsAdd(admin, bank, Map.of("type", "CONNECTIVE_MCQ", "prompt", "Câu " + UUID.randomUUID(),
+        int mixed = cmsAdd(admin, bank, Map.of("type", "CHOICE_ONE", "prompt", "Câu " + UUID.randomUUID(),
                 "choices", List.of(Map.of("label", "A", "content", "x", "isCorrect", true), Map.of("label", "B", "content", "y", "isCorrect", false))));
         int eleventh = cmsAdd(admin, bank, Map.of("type", "SPEAKING_REFLEX", "prompt", "Where do you live?",
                 "payload", Map.of("prompt", "Where do you live?")));
@@ -303,8 +303,8 @@ class SpeakingReflexTesterTest extends VideoReflexTestSupport {
     void stillValidCheckDoesNotBlockNormalBanksButKeepsReflexMinimum() throws Exception {
         var admin = admin();
         long normal = bank(true);
-        question(normal, "CONNECTIVE_MCQ", 1, "Câu cũ", "{}", null);
-        assertEquals(201, cmsAdd(admin, normal, Map.of("type", "CONNECTIVE_MCQ", "prompt", "Câu " + UUID.randomUUID(),
+        question(normal, "CHOICE_ONE", 1, "Câu cũ", "{}", null);
+        assertEquals(201, cmsAdd(admin, normal, Map.of("type", "CHOICE_ONE", "prompt", "Câu " + UUID.randomUUID(),
                 "choices", List.of(Map.of("label", "A", "content", "x", "isCorrect", true), Map.of("label", "B", "content", "y", "isCorrect", false)))));
 
         long reflex = bank(true);

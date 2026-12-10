@@ -19,7 +19,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 /** FR-EX-07, D-152: Luyện thêm. Câu chọn đúng nguồn, trần 15%, ưu tiên câu sai, quyền theo bản ghi, không tính tiến độ. */
 class ExtraPracticeApiTest extends AiTestSupport {
 
-    private static final String MCQ = "CONNECTIVE_MCQ";
+    private static final String CHOICE_ONE = "CHOICE_ONE";
 
     private long course;
     private long level;
@@ -47,7 +47,7 @@ class ExtraPracticeApiTest extends AiTestSupport {
 
     private long topicWithQuestions(String title, int order, int n) {
         long t = topic(title, order, false);
-        questions(bank(t, "PRACTICE", "PUBLISHED"), n, MCQ);
+        questions(bank(t, "PRACTICE", "PUBLISHED"), n, CHOICE_ONE);
         return t;
     }
 
@@ -114,7 +114,7 @@ class ExtraPracticeApiTest extends AiTestSupport {
         enroll(u);
         long t = topic("Sai nhiều", 1, false);
         long bank = bank(t, "PRACTICE", "PUBLISHED");
-        var qs = questions(bank, 30, MCQ); // cap = ceil(4.5) = 5
+        var qs = questions(bank, 30, CHOICE_ONE); // cap = ceil(4.5) = 5
         // lịch sử sai nằm ở lượt trên bộ khác: 3 câu sai khi kiểm tra (D-150), 2 câu sai khi nộp
         long other = bank(topic("Khác", 9, false), "PRACTICE", "PUBLISHED");
         long old = insert("student_exercise_attempts", Map.of("user_id", u.id(), "bank_id", other,
@@ -158,19 +158,19 @@ class ExtraPracticeApiTest extends AiTestSupport {
         var u = student(0);
         enroll(u);
         long t = topic("Nguồn", 1, false);
-        var good = questions(bank(t, "PRACTICE", "PUBLISHED"), 4, MCQ);
-        questions(bank(t, "EXAM", "PUBLISHED"), 5, MCQ); // bài thi
-        questions(bank(t, "PRACTICE", "DRAFT"), 5, MCQ); // chưa xuất bản
+        var good = questions(bank(t, "PRACTICE", "PUBLISHED"), 4, CHOICE_ONE);
+        questions(bank(t, "EXAM", "PUBLISHED"), 5, CHOICE_ONE); // bài thi
+        questions(bank(t, "PRACTICE", "DRAFT"), 5, CHOICE_ONE); // chưa xuất bản
         long locked = bank(t, "PRACTICE", "PUBLISHED");
         jdbc.update("update question_banks set playback_mode = 'LOCKED' where id = ?", locked); // Nghe ép
-        questions(locked, 5, MCQ);
+        questions(locked, 5, CHOICE_ONE);
         long mixed = bank(t, "PRACTICE", "PUBLISHED");
-        var qs = questions(mixed, 6, MCQ);
+        var qs = questions(mixed, 6, CHOICE_ONE);
         long group = insert("question_groups", Map.of("bank_id", mixed, "sort_order", 1));
         jdbc.update("update questions set group_id = ? where id = ?", group, qs.get(0)); // câu thuộc nhóm bài đọc/audio
         jdbc.update("update questions set archived_at = CURRENT_TIMESTAMP where id = ?", qs.get(1)); // câu lưu trữ
         long busy = bank(t, "PRACTICE", "PUBLISHED");
-        var busyQs = questions(busy, 5, MCQ);
+        var busyQs = questions(busy, 5, CHOICE_ONE);
         insert("student_exercise_attempts", Map.of("user_id", u.id(), "bank_id", busy, "started_at", java.sql.Timestamp.from(java.time.Instant.now()))); // lượt mở
         int expected = good.size() + 4; // bộ mixed còn 4 câu hợp lệ
         assertEquals(expected, card(u, "challenge", t).get("available").get("AUTO").asInt());
@@ -190,7 +190,7 @@ class ExtraPracticeApiTest extends AiTestSupport {
         long t1 = topicWithQuestions("Một", 1, 10);
         long t2 = topicWithQuestions("Hai", 2, 10);
         long trial = topic("Học thử", 3, true);
-        var trialAuto = questions(bank(trial, "PRACTICE", "PUBLISHED"), 5, MCQ);
+        var trialAuto = questions(bank(trial, "PRACTICE", "PUBLISHED"), 5, CHOICE_ONE);
         questions(jdbc.queryForObject("select id from question_banks where topic_id = ?", Long.class, trial), 3, "WRITING");
 
         // chưa mua: topic thường là PAID, không bắt đầu được; topic học thử chỉ dạng tự chấm

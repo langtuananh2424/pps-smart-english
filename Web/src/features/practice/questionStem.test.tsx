@@ -4,7 +4,7 @@ import { QuestionStem } from './QuestionStem'
 import { Mcq } from './questions/Mcq'
 import type { Question, QuestionMedia } from './types'
 
-const q = (extra: Partial<Question> = {}): Question => ({ id: 1, type: 'CONNECTIVE_MCQ', prompt: 'Plain prompt', payload: {}, ...extra })
+const q = (extra: Partial<Question> = {}): Question => ({ id: 1, type: 'CHOICE_ONE', prompt: 'Plain prompt', payload: {}, ...extra })
 const img = (extra: Partial<QuestionMedia> = {}): QuestionMedia => ({ assetId: 7, url: 'http://img/7', width: 10, height: 10, role: 'DIAGRAM', displaySize: 'LG', altText: 'Sơ đồ', ...extra })
 
 describe('QuestionStem', () => {

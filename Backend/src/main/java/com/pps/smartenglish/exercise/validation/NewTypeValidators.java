@@ -63,33 +63,23 @@ final class NewTypeValidators {
     // ---- chọn một giá trị ----
 
     @Component
-    static class Tfng extends PickValidator {
-        Tfng() { super(IELTS_TFNG, Set.of("statement"), "value", Set.of("TRUE", "FALSE", "NOT_GIVEN")); }
-    }
+    static class MatchInfo extends PickValidator { MatchInfo() { super(IELTS_MATCH_INFO, Set.of("statement"), "option"); } }
 
     @Component
-    static class Ynng extends PickValidator {
-        Ynng() { super(IELTS_YNNG, Set.of("statement"), "value", Set.of("YES", "NO", "NOT_GIVEN")); }
-    }
+    static class MatchHeadings extends PickValidator { MatchHeadings() { super(IELTS_MATCH_HEADINGS, Set.of("paragraph"), "option"); } }
 
     @Component
-    static class MatchInfo extends PickValidator { MatchInfo() { super(IELTS_MATCH_INFO, Set.of("statement"), "option", null); } }
+    static class MatchFeatures extends PickValidator { MatchFeatures() { super(IELTS_MATCH_FEATURES, Set.of("statement"), "option"); } }
 
     @Component
-    static class MatchHeadings extends PickValidator { MatchHeadings() { super(IELTS_MATCH_HEADINGS, Set.of("paragraph"), "option", null); } }
+    static class MatchEndings extends PickValidator { MatchEndings() { super(IELTS_MATCH_ENDINGS, Set.of("stem"), "option"); } }
 
     @Component
-    static class MatchFeatures extends PickValidator { MatchFeatures() { super(IELTS_MATCH_FEATURES, Set.of("statement"), "option", null); } }
+    static class Matching extends PickValidator { Matching() { super(IELTS_MATCHING, Set.of("statement"), "option"); } }
 
     @Component
-    static class MatchEndings extends PickValidator { MatchEndings() { super(IELTS_MATCH_ENDINGS, Set.of("stem"), "option", null); } }
+    static class SummaryBank extends PickValidator { SummaryBank() { super(IELTS_SUMMARY_BANK, SLOT, "word"); } }
 
     @Component
-    static class Matching extends PickValidator { Matching() { super(IELTS_MATCHING, Set.of("statement"), "option", null); } }
-
-    @Component
-    static class SummaryBank extends PickValidator { SummaryBank() { super(IELTS_SUMMARY_BANK, SLOT, "word", null); } }
-
-    @Component
-    static class MapLabel extends PickValidator { MapLabel() { super(IELTS_MAP, Set.of("label"), "option", null); } }
+    static class MapLabel extends PickValidator { MapLabel() { super(IELTS_MAP, Set.of("label"), "option"); } }
 }

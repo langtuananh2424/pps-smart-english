@@ -1,5 +1,6 @@
 package com.pps.smartenglish.exercise.bulk;
 
+import com.pps.smartenglish.exercise.domain.TopicTag;
 import java.util.List;
 import java.util.Map;
 
@@ -16,10 +17,15 @@ public interface ImportSource {
     Parsed read();
 
     /** Một dòng/khối đã tách ô. error khác null khi chính dòng đó sai cú pháp (template null nếu chưa biết dạng). */
-    record SourceRow(String sheet, int line, ImportTemplate template, Map<String, String> cells, String error) {
+    record SourceRow(String sheet, int line, ImportTemplate template, Map<String, String> cells, String error,
+                     String legacyVariant, TopicTag legacyTopicTag) {
 
         static SourceRow bad(String sheet, int line, String error) {
-            return new SourceRow(sheet, line, null, Map.of(), error);
+            return new SourceRow(sheet, line, null, Map.of(), error, null, null);
+        }
+
+        static SourceRow parsed(String sheet, int line, TemplateRegistry.Resolved resolved, Map<String, String> cells) {
+            return new SourceRow(sheet, line, resolved.template(), cells, null, resolved.variant(), resolved.topicTag());
         }
     }
 

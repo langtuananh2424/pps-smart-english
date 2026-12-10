@@ -35,9 +35,9 @@ class AssignmentCancelledTesterTest extends AiTestSupport {
         long ta = insert("topics", Map.of("level_id", lv, "title", "Unit A", "is_free_trial", false, "status", "PUBLISHED", "sort_order", 0));
         long tb = insert("topics", Map.of("level_id", lv, "title", "Unit B", "is_free_trial", false, "status", "PUBLISHED", "sort_order", 1));
         long bankA = insert("question_banks", Map.of("topic_id", ta, "title", "Bộ A", "is_trial", false, "status", "PUBLISHED", "mode", "PRACTICE"));
-        insert("questions", Map.of("bank_id", bankA, "type", "CONNECTIVE_MCQ", "prompt", "Câu A"));
+        insert("questions", Map.of("bank_id", bankA, "type", "CHOICE_ONE", "prompt", "Câu A"));
         long bankB = insert("question_banks", Map.of("topic_id", tb, "title", "Bộ B", "is_trial", false, "status", "PUBLISHED", "mode", "PRACTICE"));
-        long qB = insert("questions", Map.of("bank_id", bankB, "type", "CONNECTIVE_MCQ", "prompt", "Câu B"));
+        long qB = insert("questions", Map.of("bank_id", bankB, "type", "CHOICE_ONE", "prompt", "Câu B"));
         long aiBank = insert("question_banks", Map.of("topic_id", tb, "title", "Bộ AI", "is_trial", false, "status", "PUBLISHED", "mode", "PRACTICE"));
         long qW = writingQuestion(aiBank);
         long qS = question(aiBank, "SPEAKING", 2, "Describe a trip.", "{\"part\":1,\"prompt\":\"Describe a trip.\"}", "{}");

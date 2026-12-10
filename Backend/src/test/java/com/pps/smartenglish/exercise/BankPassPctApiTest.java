@@ -13,7 +13,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-/** D-145: Đạt/Chưa đạt theo ngưỡng pass_pct của bộ; world() có 4 câu MCQ nên mỗi câu đúng = 25%. */
+/** D-145: Đạt/Chưa đạt theo ngưỡng pass_pct của bộ; world() có 4 câu CHOICE_ONE nên mỗi câu đúng = 25%. */
 class BankPassPctApiTest extends ListeningTestSupport {
 
     private static final String CMS = "/api/admin/cms";

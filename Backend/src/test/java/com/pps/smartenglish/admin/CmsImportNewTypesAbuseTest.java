@@ -141,7 +141,7 @@ class CmsImportNewTypesAbuseTest extends ApiTestBase {
         var p = preview(a, bank, file);
         assertEquals(2, p.get("valid").asInt(), p.toString());
         confirm(a, bank, p).andExpect(status().isCreated());
-        assertEquals("PARTIAL", jdbc.queryForObject("select cast(payload as varchar) from questions where bank_id = ? and type = 'CHOICE_MULTI'",
+        assertEquals("PARTIAL", jdbc.queryForObject("select cast(payload as varchar) from questions where bank_id = ? and type = 'CHOICE_MANY'",
                 String.class, bank).replaceAll(".*\"scoring\"\\s*:\\s*\"(\\w+)\".*", "$1"));
 
         var s = register(newEmail(), PASSWORD);

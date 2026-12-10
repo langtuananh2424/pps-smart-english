@@ -1,4 +1,3 @@
-import { tfLabel } from './questions/TrueFalse'
 import { pickOptions } from './layout/controls'
 import type { Answer, GroupLayout, Id, Question } from './types'
 
@@ -12,9 +11,6 @@ export function describeNewType(q: Question, a: Answer, layout?: GroupLayout | n
       const letters = (q.payload?.letters ?? []) as { id: Id; ch: string }[]
       return ((a.order ?? []) as Id[]).map((id) => letters.find((l) => String(l.id) === String(id))?.ch ?? '').join('') || null
     }
-    case 'IELTS_TFNG':
-    case 'IELTS_YNNG':
-      return typeof a.value === 'string' ? tfLabel(a.value) : null
     case 'IELTS_SUMMARY_BANK': {
       const id = a.word
       return typeof id === 'string' ? (pickOptions(layout).find((o) => same(o.id, id))?.text ?? id) : null

@@ -9,20 +9,20 @@ const REVIEW = '/api/classes/3/assignments/5/attempts/91/result'
 const choices = [{ id: 5, label: 'A', content: 'One' }, { id: 6, label: 'B', content: 'Two' }, { id: 7, label: 'C', content: 'Three' }]
 const questions = [
   { id: 1, type: 'CONNECTIVE_MATCH', prompt: 'Ghép vế câu', payload: { left: [{ id: 'l1', text: 'It rained' }], right: [{ id: 'r1', text: 'so we stayed' }, { id: 'r2', text: 'because sunny' }] } },
-  { id: 2, type: 'CHOICE_MULTI', prompt: 'Chọn nhiều đáp án', payload: {}, choices },
-  { id: 3, type: 'TRUE_FALSE', prompt: 'Đúng hay sai', payload: { options: ['TRUE', 'FALSE'] } },
+  { id: 2, type: 'CHOICE_MANY', prompt: 'Chọn nhiều đáp án', payload: {}, choices },
+  { id: 3, type: 'TRUE_FALSE', prompt: 'Đúng hay sai', variant: 'TF', payload: null },
   { id: 4, type: 'WORD_BANK', prompt: 'Điền từ trong hộp', payload: { text: '{1}', blanks: ['1'], words: ['because', 'so'] } },
   { id: 5, type: 'MATCH_OPTIONS', prompt: 'Nối đoạn với ý', payload: { items: [{ id: 'i1', text: 'Para 1' }], options: [{ id: 'o1', text: 'More jobs' }, { id: 'o2', text: 'Less rain' }] } },
   { id: 6, type: 'GRAMMAR_BUILD', prompt: 'Sắp xếp khối thành câu', payload: { blocks: [{ id: 'b1', text: 'She' }, { id: 'b2', text: 'runs' }, { id: 'b3', text: 'fast' }] } },
   { id: 7, type: 'LETTER_ORDER', prompt: 'Sắp xếp chữ cái', payload: { letters: [{ id: 'x', ch: 'c' }, { id: 'y', ch: 'a' }, { id: 'z', ch: 't' }] } },
   { id: 8, type: 'IELTS_SUMMARY_BANK', prompt: 'Chọn từ trong nhóm', payload: {}, groupId: 70 },
-  { id: 9, type: 'CONNECTIVE_MCQ', prompt: 'Câu học viên bỏ trống', payload: {}, choices },
+  { id: 9, type: 'CHOICE_ONE', prompt: 'Câu học viên bỏ trống', payload: {}, choices },
   { id: 10, type: 'WRITING', prompt: 'Viết đoạn văn', payload: {} },
 ]
 const results = [
   { questionId: 1, isCorrect: false, correctAnswer: { pairs: { l1: 'r1' } } },
   { questionId: 2, isCorrect: false, correctAnswer: { choiceIds: [5, 6] } },
-  { questionId: 3, isCorrect: false, correctAnswer: { answer: 'TRUE' } },
+  { questionId: 3, isCorrect: false, correctAnswer: { value: 'TRUE' } },
   { questionId: 4, isCorrect: true, correctAnswer: { blanks: { 1: 'because' } } },
   { questionId: 5, isCorrect: false, correctAnswer: { matches: { i1: 'o1' } } },
   { questionId: 6, isCorrect: false, correctAnswer: { order: ['b1', 'b2', 'b3'] } },

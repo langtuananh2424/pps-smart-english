@@ -17,6 +17,7 @@ import { AiReview } from './AiReview'
 import { ReflexSetResult } from './speakingReflex/ReflexSetResult'
 import { PendingCard } from './PendingCard'
 import { VideoResult } from './video/VideoResult'
+import { hasVideoQuiz } from './video/quizQuestions'
 import { QuestionStem } from './QuestionStem'
 import { ResultList } from './ResultList'
 import { useAiOutcomes } from './useAiOutcomes'
@@ -177,7 +178,7 @@ export function ResultView({ bank, initial, answers, onRetry, onExit, embedded =
           </div>
         ) : summary}
 
-        {!hidden && bank.questions.some((x) => x.type === 'VIDEO_CONNECTIVE') && <VideoResult attemptId={r.id} />}
+        {!hidden && hasVideoQuiz(bank.questions, bank.groups) && <VideoResult attemptId={r.id} />}
 
         {!hidden && reflex.length > 0 && (
           <p role="status" className="text-center text-lg font-black text-ink">

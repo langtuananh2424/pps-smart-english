@@ -23,7 +23,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 class PracticeSetApiTest extends AiTestSupport {
 
     private static final String CMS = "/api/admin/cms";
-    private static final String MCQ = "CONNECTIVE_MCQ";
+    private static final String CHOICE_ONE = "CHOICE_ONE";
 
     private record Course(long id, long level, long topic, long topic2) {}
 
@@ -70,7 +70,7 @@ class PracticeSetApiTest extends AiTestSupport {
     /** Đề đã xuất bản (có một câu) gắn các khóa đã cho. */
     private long publishedSet(Account cms, Map<String, Object> extra) throws Exception {
         long id = create(cms, extra);
-        question(id, MCQ, 1, "Đề", "{}", "{}");
+        question(id, CHOICE_ONE, 1, "Đề", "{}", "{}");
         publish(cms, id);
         return id;
     }
@@ -129,7 +129,7 @@ class PracticeSetApiTest extends AiTestSupport {
                 .andExpect(jsonPath("$.courses[0].id").value(b.id()));
 
         call(HttpMethod.POST, CMS + "/banks/" + id + "/publish", cms, null).andExpect(status().isBadRequest()); // chưa có câu
-        question(id, MCQ, 1, "Đề", "{}", "{}");
+        question(id, CHOICE_ONE, 1, "Đề", "{}", "{}");
         publish(cms, id);
         call(HttpMethod.GET, CMS + "/practice-sets?status=PUBLISHED&skill=READING&courseId=" + b.id() + "&q=" + "Đề".toLowerCase(), cms, null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].id").value(id)).andExpect(jsonPath("$.data[0].questionCount").value(1))
@@ -162,8 +162,8 @@ class PracticeSetApiTest extends AiTestSupport {
         long lesson = insert("lessons", Map.of("topic_id", a.topic(), "type", "VOCABULARY", "title", "B", "status", "PUBLISHED",
                 "video_source", "YOUTUBE", "video_ref", "dQw4w9WgXcQ", "duration_sec", 60));
         call(HttpMethod.PATCH, CMS + "/banks/" + id, cms, Map.of("lessonId", lesson)).andExpect(status().isBadRequest());
-        call(HttpMethod.POST, CMS + "/banks/" + id + "/questions", cms, Map.of("type", "IELTS_TFNG", "prompt", "x")).andExpect(status().isBadRequest());
-        call(HttpMethod.POST, CMS + "/banks/" + id + "/questions", cms, Map.of("type", MCQ, "prompt", "Chọn", "payload", Map.of(),
+        call(HttpMethod.POST, CMS + "/banks/" + id + "/questions", cms, Map.of("type", "IELTS_SHORT", "prompt", "x")).andExpect(status().isBadRequest());
+        call(HttpMethod.POST, CMS + "/banks/" + id + "/questions", cms, Map.of("type", CHOICE_ONE, "prompt", "Chọn", "payload", Map.of(),
                 "choices", List.of(Map.of("label", "A", "content", "a", "isCorrect", true), Map.of("label", "B", "content", "b", "isCorrect", false))))
                 .andExpect(status().isCreated());
     }

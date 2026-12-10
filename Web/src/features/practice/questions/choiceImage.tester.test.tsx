@@ -11,9 +11,9 @@ const choices = [
   { id: 3, label: 'C', content: 'Dog', contentHtml: null },
 ]
 
-test('MCQ: bấm vào lựa chọn ảnh chọn đúng id, tên radio có mô tả ảnh', async () => {
+test('CHOICE_ONE: bấm vào lựa chọn ảnh chọn đúng id, tên radio có mô tả ảnh', async () => {
   const onChange = vi.fn()
-  render(<Mcq question={{ id: 1, type: 'MCQ', prompt: 'P', payload: null, choices }} value={undefined} onChange={onChange} />)
+  render(<Mcq question={{ id: 1, type: 'CHOICE_ONE', prompt: 'P', payload: null, choices }} value={undefined} onChange={onChange} />)
   const radio = screen.getByRole('radio', { name: 'A con mèo' })
   await userEvent.click(screen.getByRole('img', { name: 'con mèo' }))
   expect(onChange).toHaveBeenCalledWith({ choiceId: 1 })
@@ -21,9 +21,9 @@ test('MCQ: bấm vào lựa chọn ảnh chọn đúng id, tên radio có mô t�
   expect(screen.getByRole('radio', { name: /B\s*Cat\s*con mèo đen/ })).toBeInTheDocument()
 })
 
-test('CHOICE_MULTI: lựa chọn ảnh là checkbox có tên từ mô tả và chọn được', async () => {
+test('CHOICE_MANY: lựa chọn ảnh là checkbox có tên từ mô tả và chọn được', async () => {
   const onChange = vi.fn()
-  render(<ChoiceMulti question={{ id: 1, type: 'CHOICE_MULTI', prompt: 'P', payload: null, choices }} value={undefined} onChange={onChange} />)
+  render(<ChoiceMulti question={{ id: 1, type: 'CHOICE_MANY', prompt: 'P', payload: null, choices }} value={undefined} onChange={onChange} />)
   const box = screen.getByRole('checkbox', { name: 'A con mèo' })
   await userEvent.click(box)
   expect(onChange).toHaveBeenCalled()
@@ -31,7 +31,7 @@ test('CHOICE_MULTI: lựa chọn ảnh là checkbox có tên từ mô tả và c
 })
 
 test('ảnh lựa chọn có cỡ và vị trí qua data-*, không có chữ AI', () => {
-  const { container } = render(<Mcq question={{ id: 1, type: 'MCQ', prompt: 'P', payload: null, choices }} value={undefined} onChange={() => {}} />)
+  const { container } = render(<Mcq question={{ id: 1, type: 'CHOICE_ONE', prompt: 'P', payload: null, choices }} value={undefined} onChange={() => {}} />)
   const img = screen.getByRole('img', { name: 'con mèo' })
   expect(img).toHaveAttribute('data-size', 'SM')
   expect(img).toHaveAttribute('data-pos', 'left')

@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import { rendererOf } from '../../../practice/questions/registry'
-import { choiceHtml } from '../../../practice/questions/ui'
 import type { GroupLayout } from '../../../practice/types'
 import { SIZE_PCT, typeLabel, type Draft, type GrammarElement, type Obj } from './types'
 
@@ -20,30 +19,6 @@ function Body({ d, elements, layout }: { d: Draft; elements: GrammarElement[]; l
   const p: Obj = d.payload
   const list = (xs?: { id: string; text: string }[]) => xs ?? []
   switch (d.type) {
-    case 'CONNECTIVE_MCQ':
-    case 'MCQ':
-    case 'CHOICE_MULTI':
-      return (
-        <ul className="flex flex-col gap-2">
-          {d.choices.map((c) => (
-            <li key={c.uid} className={`${box} flex gap-2`}>
-              <input type={d.type === 'CHOICE_MULTI' ? 'checkbox' : 'radio'} disabled aria-label={`Lựa chọn ${c.label}`} />
-              <b>{c.label}.</b>
-              <span className={choiceHtml} dangerouslySetInnerHTML={{ __html: c.contentHtml }} />
-            </li>
-          ))}
-        </ul>
-      )
-    case 'TRUE_FALSE':
-      return (
-        <div className="flex flex-wrap gap-2">
-          {(p.options ?? []).map((o: string) => (
-            <span key={o} className={box}>
-              {o}
-            </span>
-          ))}
-        </div>
-      )
     case 'FILL_TEXT':
       return <input disabled aria-label="Ô gõ chữ" className={`${box} w-full`} placeholder={p.maxWords ? `Tối đa ${p.maxWords} từ` : 'Gõ đáp án'} />
     case 'CONNECTIVE_CLOZE':
@@ -107,7 +82,7 @@ function Body({ d, elements, layout }: { d: Draft; elements: GrammarElement[]; l
       return (
         <>
           <p className="font-semibold text-ink">{p.task}</p>
-          <p className="text-sm font-bold text-ink-secondary">Yêu cầu {p.requiredWords} từ · chấm bằng AI</p>
+          <p className="text-sm font-bold text-ink-secondary">Yêu cầu {p.requiredWords} từ · Cam chấm</p>
           <textarea disabled aria-label="Bài viết" rows={4} className={`${box} w-full`} />
         </>
       )
@@ -120,10 +95,10 @@ function Body({ d, elements, layout }: { d: Draft; elements: GrammarElement[]; l
         </>
       )
     default: {
-      // Kiểu mới (IELTS_*, LETTER_ORDER...): dùng đúng renderer của học viên, khóa thao tác.
+      // Dùng renderer của học viên, khóa thao tác.
       const { Component } = rendererOf(d.type)
       const choices = d.choices.map((c, i) => ({ id: i, label: c.label, content: c.contentHtml.replace(/<[^>]+>/g, ''), contentHtml: c.contentHtml }))
-      return <Component question={{ id: 0, type: d.type, prompt: '', payload: p, choices }} value={undefined} onChange={() => {}} disabled layout={layout} />
+      return <Component question={{ id: 0, type: d.type, variant: d.variant, prompt: '', payload: p, choices }} value={undefined} onChange={() => {}} disabled layout={layout} />
     }
   }
 }

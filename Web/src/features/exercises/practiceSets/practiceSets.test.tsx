@@ -48,7 +48,7 @@ describe('Luyện tập: thẻ kỹ năng dựng từ đề', () => {
     expect(screen.getByRole('link', { name: /Nghe/ })).toHaveAttribute('href', '/bai-tap/khoa/1/luyen-tap/listening')
     expect(screen.queryByRole('link', { name: /Từ vựng/ })).toBeNull()
     expect(screen.queryByRole('link', { name: /Nói/ })).toBeNull()
-    expect(screen.getByText('Lượt chấm AI:', { exact: false })).toBeInTheDocument()
+    expect(screen.getByText('Lượt Cam chấm:', { exact: false })).toBeInTheDocument()
   })
 })
 

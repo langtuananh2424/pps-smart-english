@@ -17,7 +17,7 @@ class QuestionTypeConstraintTest extends AiTestSupport {
     @Test
     void acceptsNewTypesAndSkills() {
         long bank = bank(true);
-        for (String t : new String[] {"CHOICE_MULTI", "TRUE_FALSE", "FILL_TEXT", "WORD_BANK", "MATCH_OPTIONS", "CONNECTIVE_MCQ"}) {
+        for (String t : new String[] {"CHOICE_MANY", "TRUE_FALSE", "FILL_TEXT", "WORD_BANK", "MATCH_OPTIONS", "CHOICE_ONE"}) {
             assertDoesNotThrow(() -> insertQuestion(bank, t, null), t);
         }
         for (String s : new String[] {"LISTENING", "READING", "GRAMMAR", "WRITING", "SPEAKING"}) {

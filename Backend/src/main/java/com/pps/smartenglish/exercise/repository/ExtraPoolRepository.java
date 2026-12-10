@@ -23,6 +23,7 @@ public class ExtraPoolRepository {
               and b.status = 'PUBLISHED' and b.purpose = 'COURSE' and b.mode = 'PRACTICE' and b.playback_mode <> 'LOCKED'
               and (b.lesson_id is null or exists (select 1 from lessons l where l.id = b.lesson_id and l.status = 'PUBLISHED'))
               and q.archived_at is null and q.group_id is null and q.type in (:types)
+              and (q.type <> 'TRUE_FALSE' or q.variant not in ('TFNG', 'YNNG'))
               and not exists (select 1 from student_exercise_attempts o
                               where o.user_id = :userId and o.bank_id = b.id and o.submitted_at is null
                                 and (o.assignment_id is null or exists (select 1 from assignments s where s.id = o.assignment_id and s.status = 'ACTIVE')))

@@ -19,14 +19,14 @@ describe('questionTypes (D-193)', () => {
 
   it('CMS kèm tên IELTS gốc khi khác nhãn', () => {
     expect(cmsLabelOf('IELTS_MATCH_HEADINGS')).toBe('Nối tiêu đề với đoạn (Matching headings)')
-    expect(cmsLabelOf('IELTS_TFNG')).toBe('True / False / Not Given')
-    expect(cmsLabelOf('MCQ')).toBe('Trắc nghiệm một đáp án')
+    expect(cmsLabelOf('TRUE_FALSE')).toBe('Đúng / Sai')
+    expect(cmsLabelOf('CHOICE_ONE')).toBe('Trắc nghiệm một đáp án')
   })
 
   it('mã lạ giữ nguyên mã, cờ tự chấm và danh sách mẫu', () => {
     expect(labelOf('NEW_TYPE')).toBe('NEW_TYPE')
     expect(isAutoGraded('WRITING')).toBe(false)
-    expect(isAutoGraded('MCQ')).toBe(true)
+    expect(isAutoGraded('CHOICE_ONE')).toBe(true)
     expect(pasteTypes().map((t) => t.code)).toContain('GRAMMAR_BUILD')
     expect(importTemplateTypes().length).toBeGreaterThan(0)
   })

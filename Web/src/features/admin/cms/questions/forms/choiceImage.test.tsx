@@ -9,7 +9,7 @@ import * as upload from '../upload'
 const ch = (label: string, contentHtml = '') => ({ uid: label, label, contentHtml, isCorrect: false, explanation: '' })
 
 function Harness({ initial, errors = {} }: { initial: string; errors?: Record<string, string> }) {
-  const [draft, setDraft] = useState({ type: 'MCQ', payload: {}, answerKey: {}, choices: [ch('A', initial), ch('B')] } as unknown as Draft)
+  const [draft, setDraft] = useState({ type: 'CHOICE_ONE', payload: {}, answerKey: {}, choices: [ch('A', initial), ch('B')] } as unknown as Draft)
   return (
     <>
       <ChoiceEditor draft={draft} patch={(p) => setDraft({ ...draft, ...p })} errors={errors} elements={[]} layout={null} />

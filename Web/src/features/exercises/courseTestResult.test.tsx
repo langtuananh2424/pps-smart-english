@@ -13,7 +13,7 @@ const bands = {
   overall: 6.5,
   gradingPending: true,
 }
-const bank = { id: 9, title: 'B', mode: 'EXAM', timeLimitSec: null, questions: [{ id: 2, type: 'CONNECTIVE_MCQ', prompt: 'Q', payload: {}, choices: [{ id: 22, label: 'B', content: 'However' }] }] }
+const bank = { id: 9, title: 'B', mode: 'EXAM', timeLimitSec: null, questions: [{ id: 2, type: 'CHOICE_ONE', prompt: 'Q', payload: {}, choices: [{ id: 22, label: 'B', content: 'However' }] }] }
 const open = (lastAttemptId: number, withBands = true, chapterAttemptId?: number, att: object = attempt) => {
   mockApi({
     '/api/auth/refresh': () => json(200, auth),

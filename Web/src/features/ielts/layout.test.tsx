@@ -4,7 +4,7 @@ import type { Answer, Answers, BankGroup, Question } from '../practice/types'
 import { QuestionsPane } from './QuestionsPane'
 import type { Part } from './types'
 
-const q = (id: number, type: string, payload: unknown): Question => ({ id, type, prompt: 'P' + id, payload })
+const q = (id: number, type: string, payload: unknown, variant?: string): Question => ({ id, type, variant, prompt: 'P' + id, payload })
 const group = (layout: BankGroup['layout']): BankGroup => ({ id: 1, title: null, instruction: 'Complete', passageHtml: null, sortOrder: 0, hasAudio: false, audioDurationMs: null, layout })
 
 type Flat = Omit<Part, 'sections'>
@@ -48,7 +48,7 @@ describe('khung IELTS với bố cục nhóm (D-154)', () => {
   })
 
   test('nhóm không bố cục: TFNG vẫn là câu thường', async () => {
-    const part: Flat = { key: 'g1', first: 0, questions: [q(1, 'IELTS_TFNG', { statement: 's' })], group: group(null) }
+    const part: Flat = { key: 'g1', first: 0, questions: [q(1, 'TRUE_FALSE', { statement: 's' }, 'TFNG')], group: group(null) }
     const { get } = mount(part)
     await userEvent.click(screen.getByRole('radio', { name: /True/ }))
     expect(get()[1]).toEqual({ value: 'TRUE' })
@@ -100,7 +100,7 @@ describe('khung IELTS với bố cục nhóm (D-154)', () => {
   test('Phần có câu trực tiếp rồi nhóm con: mỗi section một chỉ dẫn, số câu liên tục (D-182)', () => {
     const top = { ...group(null), id: 1, instruction: 'Part intro' }
     const sub = { ...group(null), id: 2, instruction: 'Sub group', partId: 1 }
-    const qs = [q(1, 'IELTS_TFNG', { statement: 'a' }), q(2, 'IELTS_TFNG', { statement: 'b' })]
+    const qs = [q(1, 'TRUE_FALSE', { statement: 'a' }, 'TFNG'), q(2, 'TRUE_FALSE', { statement: 'b' }, 'TFNG')]
     mount({ key: 'g1', first: 0, group: top, questions: qs, sections: [{ group: top, questions: [qs[0]], first: 0 }, { group: sub, questions: [qs[1]], first: 1 }] })
     expect(screen.getAllByLabelText('Câu hỏi')).toHaveLength(2)
     expect(screen.getByText('Question 1')).toBeInTheDocument()

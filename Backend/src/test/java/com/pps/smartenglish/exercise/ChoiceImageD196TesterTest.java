@@ -87,7 +87,7 @@ class ChoiceImageD196TesterTest extends ApiTestBase {
     }
 
     private Map<String, Object> mcq(String choiceAHtml) {
-        return Map.of("type", "CONNECTIVE_MCQ", "prompt", "Chọn con mèo", "choices", List.of(
+        return Map.of("type", "CHOICE_ONE", "prompt", "Chọn con mèo", "choices", List.of(
                 Map.of("label", "A", "contentHtml", choiceAHtml, "isCorrect", true),
                 Map.of("label", "B", "content", "Con chó", "isCorrect", false)));
     }
@@ -194,7 +194,7 @@ class ChoiceImageD196TesterTest extends ApiTestBase {
         var editor = withRole("EDITOR");
         long bank = newBank(editor);
         long a = readyImage(editor);
-        var q = body(call(post(CMS + "/banks/" + bank + "/questions"), editor, Map.of("type", "CONNECTIVE_MCQ",
+        var q = body(call(post(CMS + "/banks/" + bank + "/questions"), editor, Map.of("type", "CHOICE_ONE",
                 "promptHtml", "<p>Q<img data-asset-id=\"" + a + "\" alt=\"x\" data-size=\"XL\" data-pos=\"javascript:1\" onload=\"x()\"></p>",
                 "choices", List.of(Map.of("label", "A", "content", "1", "isCorrect", true), Map.of("label", "B", "content", "2", "isCorrect", false))))
                 .andExpect(status().isCreated()));

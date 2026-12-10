@@ -33,7 +33,7 @@ class IeltsAttemptModeApiTest extends ApiTestBase {
         long t = insert("topics", topic);
         long b = insert("question_banks", Map.of("topic_id", t, "title", "Bộ", "is_trial", true, "status", "PUBLISHED",
                 "mode", mode, "time_limit_sec", 600));
-        long q = insert("questions", Map.of("bank_id", b, "type", "CONNECTIVE_MCQ", "prompt", "Câu"));
+        long q = insert("questions", Map.of("bank_id", b, "type", "CHOICE_ONE", "prompt", "Câu"));
         insert("question_hints", Map.of("question_id", q, "content", "Gợi ý", "sort_order", 0));
         return b;
     }

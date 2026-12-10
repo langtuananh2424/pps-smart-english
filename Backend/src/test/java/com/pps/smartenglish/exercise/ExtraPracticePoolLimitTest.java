@@ -21,7 +21,7 @@ import org.springframework.test.web.servlet.ResultActions;
 @TestPropertySource(properties = "app.extra-practice.pool-limit=50")
 class ExtraPracticePoolLimitTest extends AiTestSupport {
 
-    private static final String MCQ = "CONNECTIVE_MCQ";
+    private static final String CHOICE_ONE = "CHOICE_ONE";
 
     private long course;
     private long level;
@@ -50,7 +50,7 @@ class ExtraPracticePoolLimitTest extends AiTestSupport {
 
     private long topicWithQuestions(String title, int order, int n) {
         long t = topic(title, order, false);
-        questions(bank(t, "PRACTICE", "PUBLISHED"), n, MCQ);
+        questions(bank(t, "PRACTICE", "PUBLISHED"), n, CHOICE_ONE);
         return t;
     }
 
@@ -85,7 +85,7 @@ class ExtraPracticePoolLimitTest extends AiTestSupport {
         var u = student(0);
         enroll(u, null);
         long t = topic("Lớn", 1, false);
-        var qs = questions(bank(t, "PRACTICE", "PUBLISHED"), 120, MCQ); // trần min(12, ceil(18)) = 12
+        var qs = questions(bank(t, "PRACTICE", "PUBLISHED"), 120, CHOICE_ONE); // trần min(12, ceil(18)) = 12
         long other = bank(topic("Khác", 2, false), "PRACTICE", "PUBLISHED");
         long old = insert("student_exercise_attempts", Map.of("user_id", u.id(), "bank_id", other,
                 "started_at", java.sql.Timestamp.from(java.time.Instant.now()), "submitted_at", java.sql.Timestamp.from(java.time.Instant.now()), "score", 0, "max_score", 1));

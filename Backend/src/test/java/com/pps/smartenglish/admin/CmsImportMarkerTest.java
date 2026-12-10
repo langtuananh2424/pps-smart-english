@@ -1,10 +1,8 @@
 package com.pps.smartenglish.admin;
 
 import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
-import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -113,7 +111,7 @@ class CmsImportMarkerTest extends ApiTestBase {
         var preview = body(previewFile(admin, bank, renamed).andExpect(status().isOk())
                 .andExpect(jsonPath("$.warnings", hasSize(0))), json);
         assertEquals(0, preview.get("invalid").asInt(), preview.toString());
-        assertEquals(16, preview.get("rows").findValues("type").stream().map(JsonNode::asText).distinct().count());
+        assertEquals(15, preview.get("rows").findValues("type").stream().map(JsonNode::asText).distinct().count());
     }
 
     @Test
@@ -130,21 +128,20 @@ class CmsImportMarkerTest extends ApiTestBase {
     }
 
     @Test
-    void unknownOrMalformedMarkerFallsBackToSheetNameOrIsSkippedWithClearWarning() throws Exception {
+    void unknownOrMalformedMarkerProducesPerRowErrorWithoutFallingBackToSheetName() throws Exception {
         var admin = admin();
         long bank = bank(admin);
         var wb = new XSSFWorkbook();
-        sheet(wb, "Trắc nghiệm một đáp án", "pps:type=NOPE;v=2", MCQ_ROWS); // mã không tồn tại: theo tên sheet
-        sheet(wb, "Lạ 1", "pps:type=MCQ;v=2<script>alert(1)</script>", MCQ_ROWS); // sai khuôn: bỏ qua
+        sheet(wb, "Trắc nghiệm một đáp án", "pps:type=NOPE;v=2", MCQ_ROWS);
+        sheet(wb, "Lạ 1", "pps:type=MCQ;v=2<script>alert(1)</script>", MCQ_ROWS);
         sheet(wb, "Lạ 2", "pps:type=" + "A".repeat(32_000) + ";v=2", MCQ_ROWS); // chuỗi rất dài
-        sheet(wb, "Lạ 3", "pps:type=mcq;v=2", MCQ_ROWS); // chữ thường không khớp
-        previewFile(admin, bank, bytes(wb)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.rows[0].type").value("MCQ"))
-                .andExpect(jsonPath("$.rows[0].valid").value(true))
-                .andExpect(jsonPath("$.warnings", hasItem(containsString("Lạ 1"))))
-                .andExpect(jsonPath("$.warnings", hasItem(containsString("Lạ 2"))))
-                .andExpect(jsonPath("$.warnings", hasItem(containsString("Lạ 3"))))
-                .andExpect(jsonPath("$.warnings", everyItem(not(containsString("<script>")))));
+        sheet(wb, "Lạ 3", "pps:type=mcq;v=2", MCQ_ROWS);
+        sheet(wb, "Mẫu tương lai", "pps:type=CHOICE_ONE;v=4", MCQ_ROWS);
+        var result = previewFile(admin, bank, bytes(wb)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(5)).andExpect(jsonPath("$.invalid").value(5))
+                .andExpect(jsonPath("$.rows[0].line").value(2))
+                .andExpect(jsonPath("$.rows[0].errors[0].message", containsString("phiên bản")));
+        assertFalse(result.andReturn().getResponse().getContentAsString().contains("<script>"));
     }
 
     @Test
@@ -155,7 +152,7 @@ class CmsImportMarkerTest extends ApiTestBase {
         sheet(wb, "Trắc nghiệm thường", null, MCQ_ROWS);
         sheet(wb, "Đúng - Sai", null, List.of(List.of("Đề", "Bộ lựa chọn", "Đáp án"), List.of("The sun rises in the west.", "TF", "FALSE")));
         previewFile(admin, bank, bytes(wb)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.rows[0].type").value("MCQ")).andExpect(jsonPath("$.rows[1].type").value("TRUE_FALSE"))
+                .andExpect(jsonPath("$.rows[0].type").value("CHOICE_ONE")).andExpect(jsonPath("$.rows[1].type").value("TRUE_FALSE"))
                 .andExpect(jsonPath("$.warnings", hasSize(1)))
                 .andExpect(jsonPath("$.warnings[0]").value("Sheet «Trắc nghiệm thường» theo mẫu cũ, đã hiểu là «Trắc nghiệm một đáp án»"));
     }
@@ -169,7 +166,7 @@ class CmsImportMarkerTest extends ApiTestBase {
         sheet(wb, "Trắc nghiệm một đáp án", null, MCQ_ROWS);
         wb.getSheetAt(0).getRow(1).createCell(MARKER_COL).setCellValue("pps:type=WRITING;v=2");
         previewFile(admin, bank, bytes(wb)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.rows[0].type").value("MCQ")).andExpect(jsonPath("$.rows[0].valid").value(true));
+                .andExpect(jsonPath("$.rows[0].type").value("CHOICE_ONE")).andExpect(jsonPath("$.rows[0].valid").value(true));
     }
 
     @Test
@@ -209,7 +206,7 @@ class CmsImportMarkerTest extends ApiTestBase {
         var wb = new XSSFWorkbook();
         sheet(wb, "x", "pps:type=MCQ;v=2", MCQ_ROWS);
         byte[] file = bytes(wb);
-        send(get(CMS + "/import/templates.xlsx").param("type", "MCQ"), student.accessToken()).andExpect(status().isForbidden());
+        send(get(CMS + "/import/templates.xlsx").param("type", "CHOICE_ONE"), student.accessToken()).andExpect(status().isForbidden());
         send(get(CMS + "/import/templates"), student.accessToken()).andExpect(status().isForbidden());
         previewFile(student, bank, file).andExpect(status().isForbidden());
         mvc.perform(get(CMS + "/import/templates.xlsx")).andExpect(status().isUnauthorized());

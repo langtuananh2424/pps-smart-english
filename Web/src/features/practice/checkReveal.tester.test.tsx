@@ -21,8 +21,8 @@ function show(state: CheckState | undefined, question: Question, layout?: GroupL
 const answerLine = () => screen.getByText('Đáp án đúng:').nextSibling?.textContent
 
 describe('CheckBar hiện đáp án khi khóa sai (D-163)', () => {
-  test('CHOICE_MULTI: liệt kê mọi lựa chọn đúng', () => {
-    show(locked({ choiceIds: [5, 6] }), q('CHOICE_MULTI', { choices: [{ id: 5, label: 'A', content: 'So' }, { id: 6, label: 'B', content: 'But' }, { id: 7, label: 'C', content: 'And' }] }))
+  test('CHOICE_MANY: liệt kê mọi lựa chọn đúng', () => {
+    show(locked({ choiceIds: [5, 6] }), q('CHOICE_MANY', { choices: [{ id: 5, label: 'A', content: 'So' }, { id: 6, label: 'B', content: 'But' }, { id: 7, label: 'C', content: 'And' }] }))
     expect(answerLine()).toBe('A. So; B. But')
     expect(screen.getByText('Giải thích X')).toBeInTheDocument()
   })
@@ -58,25 +58,25 @@ describe('CheckBar hiện đáp án khi khóa sai (D-163)', () => {
   })
 
   test('explanation null: chỉ có dòng đáp án, không có dòng Giải thích', () => {
-    show(locked({ choiceId: 5 }, null), q('CONNECTIVE_MCQ', { choices: [{ id: 5, label: 'A', content: 'So' }] }))
+    show(locked({ choiceId: 5 }, null), q('CHOICE_ONE', { choices: [{ id: 5, label: 'A', content: 'So' }] }))
     expect(answerLine()).toBe('A. So')
     expect(screen.queryByText('Giải thích:')).not.toBeInTheDocument()
   })
 
   test('không có đáp án lẫn giải thích: chỉ báo Cần sửa', () => {
-    show(locked(null, null), q('CONNECTIVE_MCQ'))
+    show(locked(null, null), q('CHOICE_ONE'))
     expect(screen.getByRole('status')).toHaveTextContent('Cần sửa')
     expect(screen.queryByText('Đáp án đúng:')).not.toBeInTheDocument()
   })
 
   test('giải thích chứa HTML hiển thị như chữ (không chèn mã)', () => {
-    show(locked({ choiceId: 5 }, '<img src=x onerror=alert(1)>'), q('CONNECTIVE_MCQ', { choices: [{ id: 5, label: 'A', content: 'So' }] }))
+    show(locked({ choiceId: 5 }, '<img src=x onerror=alert(1)>'), q('CHOICE_ONE', { choices: [{ id: 5, label: 'A', content: 'So' }] }))
     expect(screen.getByText('<img src=x onerror=alert(1)>')).toBeInTheDocument()
     expect(document.querySelector('img')).toBeNull()
   })
 
   test('câu còn lượt hoặc đã đúng: không hiện đáp án dù phản hồi có trường này', () => {
-    show({ questionId: 1, correct: false, checksLeft: 1, wrongCount: 2, correctAnswer: { choiceId: 5 }, explanation: 'Lộ' }, q('CONNECTIVE_MCQ', { choices: [{ id: 5, label: 'A', content: 'So' }] }))
+    show({ questionId: 1, correct: false, checksLeft: 1, wrongCount: 2, correctAnswer: { choiceId: 5 }, explanation: 'Lộ' }, q('CHOICE_ONE', { choices: [{ id: 5, label: 'A', content: 'So' }] }))
     expect(screen.queryByText('Đáp án đúng:')).not.toBeInTheDocument()
     expect(screen.queryByText('Lộ')).not.toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('Cần sửa, thử lại nhé')

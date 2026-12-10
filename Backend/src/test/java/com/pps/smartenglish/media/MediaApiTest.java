@@ -93,7 +93,7 @@ class MediaApiTest extends ApiTestBase {
         long lv = insert("course_levels", Map.of("course_id", c, "code", "A", "title", "L", "status", "PUBLISHED"));
         long t = insert("topics", Map.of("level_id", lv, "title", "T", "is_free_trial", true, "status", "PUBLISHED"));
         long bank = body(call(post(CMS + "/topics/" + t + "/banks"), admin, Map.of("title", "Bộ", "isTrial", true)).andExpect(status().isCreated())).get("id").asLong();
-        var mcq = Map.of("type", "CONNECTIVE_MCQ", "prompt", "Chọn từ nối",
+        var mcq = Map.of("type", "CHOICE_ONE", "prompt", "Chọn từ nối",
                 "choices", List.of(Map.of("label", "A", "content", "Therefore", "isCorrect", false),
                         Map.of("label", "B", "content", "However", "isCorrect", true)));
         long q = body(call(post(CMS + "/banks/" + bank + "/questions"), admin, mcq).andExpect(status().isCreated())).get("id").asLong();

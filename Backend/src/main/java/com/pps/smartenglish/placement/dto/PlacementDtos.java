@@ -28,7 +28,7 @@ public final class PlacementDtos {
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record QuestionOut(Long id, String skill, String type, String prompt, String promptHtml, JsonNode payload,
-                              List<ChoiceView> choices, List<QuestionMediaView> media) {}
+                              List<ChoiceView> choices, List<QuestionMediaView> media, String variant) {}
 
     /** guestToken chỉ có ở lần tạo lượt của khách và không lấy lại được (server chỉ lưu hash). */
     @JsonInclude(JsonInclude.Include.NON_NULL)

@@ -200,7 +200,7 @@ class WritingFlowTest extends AiTestSupport {
         var other = student(5);
         long openQ = writingQuestion(bank(true));
         long lockedQ = writingQuestion(bank(false));
-        long mcq = question(bank(true), "CONNECTIVE_MCQ", 1, "p", "{}", "{}");
+        long mcq = question(bank(true), "CHOICE_ONE", 1, "p", "{}", "{}");
         postJson("/api/writing/sessions", u, Map.of("questionId", lockedQ)).andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error.code").value("bank_locked"));
         postJson("/api/writing/sessions", u, Map.of("questionId", mcq)).andExpect(status().isBadRequest());

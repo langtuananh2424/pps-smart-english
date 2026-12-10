@@ -9,7 +9,7 @@ import { ResultView } from './ResultView'
 import type { AttemptResult, Bank } from './types'
 
 // FR-EX-03: bố cục kết quả theo Figma 608-17885 (hai cột, Làm lại cố định, bong bóng Cam).
-const mcq: Bank['questions'][number] = { id: 1, type: 'CONNECTIVE_MCQ', prompt: 'Chọn', payload: {}, choices: [{ id: 5, label: 'A', content: 'So' }] }
+const mcq: Bank['questions'][number] = { id: 1, type: 'CHOICE_ONE', prompt: 'Chọn', payload: {}, choices: [{ id: 5, label: 'A', content: 'So' }] }
 const writing: Bank['questions'][number] = { id: 2, type: 'WRITING', prompt: 'Viết', payload: {} }
 const mk = (questions: Bank['questions']): Bank => ({ id: 7, title: 'Bộ 1', lessonId: 1, isTrial: false, mode: 'PRACTICE', timeLimitSec: null, questions })
 const res = (passed: boolean): AttemptResult => ({ id: 9, bankId: 7, score: 1, maxScore: 2, pendingJobs: [], passed, results: [{ questionId: 1, isCorrect: true }, { questionId: 2, isCorrect: null }] })

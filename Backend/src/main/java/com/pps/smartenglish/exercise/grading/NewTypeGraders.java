@@ -44,12 +44,6 @@ final class NewTypeGraders {
     // ---- chọn một giá trị ----
 
     @Component
-    static class Tfng extends PickGrader { Tfng() { super(IELTS_TFNG, "value"); } }
-
-    @Component
-    static class Ynng extends PickGrader { Ynng() { super(IELTS_YNNG, "value"); } }
-
-    @Component
     static class MatchInfo extends PickGrader { MatchInfo() { super(IELTS_MATCH_INFO, "option"); } }
 
     @Component

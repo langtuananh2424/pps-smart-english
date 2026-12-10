@@ -7,7 +7,7 @@ import type { PlacementResult, Saved, Started } from './types'
 import { RETRY_MS, useSyncedAnswers } from './useSyncedAnswers'
 
 const err = (status: number, code: string) => json(status, { error: { code, message: `lỗi ${code}` } })
-const question = { id: 11, skill: 'READING', type: 'CONNECTIVE_MCQ', prompt: 'Chọn đáp án đúng', payload: null, choices: [{ id: 1, label: 'A', content: 'Alpha' }, { id: 2, label: 'B', content: 'Beta' }] }
+const question = { id: 11, skill: 'READING', type: 'CHOICE_ONE', prompt: 'Chọn đáp án đúng', payload: null, choices: [{ id: 1, label: 'A', content: 'Alpha' }, { id: 2, label: 'B', content: 'Beta' }] }
 const started = (over: Partial<Started> = {}): Started => ({ attemptId: 7, guestToken: 'tok', title: 'Kiểm tra đầu vào', startedAt: 'x', deadlineAt: 'y', timeLimitSec: 900, remainingSec: 900, questions: [question], ...over })
 const result: PlacementResult = {
   attemptId: 7, submittedAt: 'x', overallBand: 4.5, recommendedCourse: { courseId: 3, slug: 'pre-ielts', title: 'Pre IELTS' },

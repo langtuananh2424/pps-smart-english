@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.pps.smartenglish.exercise.domain.QuestionType;
+import com.pps.smartenglish.exercise.domain.TopicTag;
 import com.pps.smartenglish.exercise.dto.CmsQuestionDtos.ChoiceInput;
 import com.pps.smartenglish.exercise.dto.CmsQuestionDtos.CreateQuestion;
 import java.util.ArrayList;
@@ -23,6 +24,7 @@ abstract class BaseTemplate implements ImportTemplate {
 
     static final String EXPLAIN = "Giải thích";
     static final String TAGS = "Thẻ";
+    static final String TOPIC_TAGS = "Thẻ chủ đề";
     static final String SKILL = "Kỹ năng";
     static final String PROMPT = "Đề";
 
@@ -32,7 +34,11 @@ abstract class BaseTemplate implements ImportTemplate {
     private static final JsonNodeFactory JSON = JsonNodeFactory.instance;
 
     /** Nội dung riêng của dạng; prompt là câu hiển thị (có thể là lời hướng dẫn mặc định). */
-    record Content(String prompt, ObjectNode payload, ObjectNode answerKey, List<ChoiceInput> choices) {
+    record Content(String prompt, ObjectNode payload, ObjectNode answerKey, List<ChoiceInput> choices, String variant) {
+        Content(String prompt, ObjectNode payload, ObjectNode answerKey, List<ChoiceInput> choices) {
+            this(prompt, payload, answerKey, choices, null);
+        }
+
         static Content of(String prompt, ObjectNode payload, ObjectNode key) {
             return new Content(prompt, payload, key, null);
         }
@@ -90,7 +96,7 @@ abstract class BaseTemplate implements ImportTemplate {
         Content c = content(row);
         boolean html = HTML_TAG.matcher(c.prompt()).find();
         return new CreateQuestion(type.name(), html ? null : c.prompt(), html ? c.prompt() : null, null, c.payload(), c.answerKey(),
-                c.choices(), row.get(EXPLAIN), null, tags(row.get(TAGS)), skill(row.get(SKILL)), null, null);
+                c.choices(), row.get(EXPLAIN), null, tags(row.get(TAGS)), skill(row.get(SKILL)), null, null, c.variant(), topicTags(row));
     }
 
     // ---- tiện ích cho lớp con ----
@@ -123,6 +129,26 @@ abstract class BaseTemplate implements ImportTemplate {
 
     static List<String> tags(String cell) {
         return cell == null ? List.of() : split(cell, "[,;]").stream().map(t -> t.toUpperCase(Locale.ROOT)).toList();
+    }
+
+    private static List<String> topicTags(RowCells row) {
+        String cell = row.get(TOPIC_TAGS);
+        List<String> tags = new ArrayList<>();
+        if (cell != null) {
+            for (String value : split(cell, "[,;]")) {
+                TopicTag tag = Arrays.stream(TopicTag.values())
+                        .filter(t -> t.name().equalsIgnoreCase(value) || t.label().equalsIgnoreCase(value))
+                        .findFirst().orElseThrow(() -> new RowException(TOPIC_TAGS, "Chỉ nhận Từ nối hoặc Ngữ pháp"));
+                if (!tags.contains(tag.name())) {
+                    tags.add(tag.name());
+                }
+            }
+        }
+        TopicTag legacy = row.legacyTopicTag();
+        if (legacy != null && !tags.contains(legacy.name())) {
+            tags.add(legacy.name());
+        }
+        return tags;
     }
 
     /** Số nguyên dương trong ô; lỗi thì báo đúng cột. */

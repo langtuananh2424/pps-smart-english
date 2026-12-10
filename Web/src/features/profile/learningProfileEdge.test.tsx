@@ -27,7 +27,7 @@ beforeEach(() => setAccessToken(null))
 afterEach(() => vi.unstubAllGlobals())
 
 test('accuracy null ở tổng quan và kỹ năng hiện "—" / "Chưa có câu", không hiện "null%"', async () => {
-  show({ bySkill: [m('LISTENING', 'Nghe', { answered: 0, correct: 0, accuracy: null })], byType: [m('MCQ', 'Trắc nghiệm', { accuracy: null })] })
+  show({ bySkill: [m('LISTENING', 'Nghe', { answered: 0, correct: 0, accuracy: null })], byType: [m('CHOICE_ONE', 'Trắc nghiệm', { accuracy: null })] })
   expect(await screen.findByText('Tổng quan')).toBeInTheDocument()
   expect(screen.getByText('Tỉ lệ đúng').nextElementSibling).toHaveTextContent('—')
   expect(screen.getByText('Chưa có câu')).toBeInTheDocument()

@@ -39,9 +39,9 @@ class UnitGateTesterTest extends ApiTestBase {
         long lb = insert("lessons", Map.of("topic_id", tb, "type", "VOCABULARY", "title", "BAI-B-BI-MAT", "status", "PUBLISHED",
                 "video_source", "YOUTUBE", "video_ref", "VIDEO-B-BI-MAT", "duration_sec", 60, "sort_order", 0));
         long bb = insert("question_banks", Map.of("topic_id", tb, "title", "Bo B", "is_trial", false, "status", "PUBLISHED", "mode", "PRACTICE"));
-        insert("questions", Map.of("bank_id", bb, "type", "CONNECTIVE_MCQ", "prompt", "CAU-B-BI-MAT"));
+        insert("questions", Map.of("bank_id", bb, "type", "CHOICE_ONE", "prompt", "CAU-B-BI-MAT"));
         long test = insert("question_banks", Map.of("topic_id", ta, "title", "KT chương A", "is_trial", true, "status", "PUBLISHED", "mode", "EXAM"));
-        insert("questions", Map.of("bank_id", test, "type", "CONNECTIVE_MCQ", "prompt", "Câu thi"));
+        insert("questions", Map.of("bank_id", test, "type", "CHOICE_ONE", "prompt", "Câu thi"));
         jdbc.update("update topics set chapter_test_bank_id = ? where id = ?", test, ta);
         return new Fx(c, ta, tb, lb, bb, test);
     }

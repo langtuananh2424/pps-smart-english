@@ -32,7 +32,7 @@ export function RewriteEditor({ draft, patch, elements }: EditorProps) {
         <Text id="required-word" label="Từ nối bắt buộc" value={draft.payload.requiredWord ?? ''} onChange={(requiredWord) => set({ requiredWord })} />
       )}
       <LinesField id="sample" label="Đáp án mẫu (không bắt buộc)" value={accepted} onChange={(v) => patch({ answerKey: v.length ? { acceptedAnswers: v } : {} })} />
-      {!accepted.length && <p className="text-sm font-semibold text-ink-secondary">Không có đáp án mẫu: câu trả lời không khớp luật sẽ do AI chấm và trừ lượt.</p>}
+      {!accepted.length && <p className="text-sm font-semibold text-ink-secondary">Không có đáp án mẫu: câu trả lời không khớp luật sẽ do Cam chấm và trừ lượt.</p>}
     </div>
   )
 }
@@ -65,7 +65,7 @@ export function WritingEditor({ draft, patch }: EditorProps) {
           </select>
         </Labeled>
       </div>
-      <p className="text-sm font-semibold text-ink-secondary">Chấm bằng AI, trừ lượt của học viên.</p>
+      <p className="text-sm font-semibold text-ink-secondary">Cam chấm và trừ lượt của học viên.</p>
     </div>
   )
 }

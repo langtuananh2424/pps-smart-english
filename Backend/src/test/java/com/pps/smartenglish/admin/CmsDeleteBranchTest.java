@@ -71,7 +71,7 @@ class CmsDeleteBranchTest extends ApiTestBase {
     }
 
     private long question(long bankId, Long groupId) {
-        var row = new java.util.HashMap<String, Object>(Map.of("bank_id", bankId, "type", "CONNECTIVE_MCQ", "prompt", "Q"));
+        var row = new java.util.HashMap<String, Object>(Map.of("bank_id", bankId, "type", "CHOICE_ONE", "prompt", "Q"));
         if (groupId != null) {
             row.put("group_id", groupId);
         }

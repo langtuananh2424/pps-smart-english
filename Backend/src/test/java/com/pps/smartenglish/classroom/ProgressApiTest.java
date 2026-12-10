@@ -62,7 +62,7 @@ class ProgressApiTest extends ApiTestBase {
 
     private long bank(long topic, String mode) {
         long b = insert("question_banks", Map.of("topic_id", topic, "title", mode + " " + topic, "is_trial", false, "status", "PUBLISHED", "mode", mode));
-        insert("questions", Map.of("bank_id", b, "type", "CONNECTIVE_MCQ", "prompt", "Câu hỏi"));
+        insert("questions", Map.of("bank_id", b, "type", "CHOICE_ONE", "prompt", "Câu hỏi"));
         return b;
     }
 

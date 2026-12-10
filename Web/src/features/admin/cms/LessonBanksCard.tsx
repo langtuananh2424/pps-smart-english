@@ -220,7 +220,7 @@ export function LessonBanksCard({ lesson, topicId, compact = false }: { lesson: 
 
       {!compact && (
         <p className="text-xs text-ink-secondary">
-          Mẹo: Nếu bài tập dùng câu hỏi Video từ kết nối hoặc Video phản xạ, bạn cần gắn video riêng ở Nhóm câu trong màn soạn câu hỏi.
+          Đặt câu trắc nghiệm hoặc câu Video phản xạ trong nhóm có video.
         </p>
       )}
     </>

@@ -18,7 +18,7 @@ const renderAt = (path: string) => {
   )
 }
 const bank = (over: object = {}) => ({ id: 1, topicId: null, lessonId: null, title: 'Đầu vào A', status: 'DRAFT', questionCount: 2, timeLimitSec: 1800, mode: 'EXAM', purpose: 'PLACEMENT', ...over })
-const q = (id: number, skill: string) => ({ id, type: 'MCQ', prompt: `Câu ${id}`, skill, sortOrder: id })
+const q = (id: number, skill: string) => ({ id, type: 'CHOICE_ONE', prompt: `Câu ${id}`, skill, sortOrder: id })
 const method = (init?: RequestInit) => init?.method ?? 'GET'
 
 beforeEach(() => setAccessToken(null))

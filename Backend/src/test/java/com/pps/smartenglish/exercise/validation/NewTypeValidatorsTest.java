@@ -104,18 +104,6 @@ class NewTypeValidatorsTest {
     }
 
     @Test
-    void fixedChoiceTypes() {
-        var tf = new NewTypeValidators.Tfng();
-        ok(tf, "{'statement':'The sky is blue.'}", "{'value':'NOT_GIVEN'}");
-        bad(tf, "{'statement':'x'}", "{'value':'YES'}");
-        bad(tf, "{'statement':'x'}", "{'value':'true'}"); // phải đúng dạng viết hoa của đặc tả
-        bad(tf, null, "{'value':'TRUE'}");
-        var yn = new NewTypeValidators.Ynng();
-        ok(yn, "{'statement':'x'}", "{'value':'NO'}");
-        bad(yn, "{'statement':'x'}", "{'value':'TRUE'}");
-    }
-
-    @Test
     void layoutChoiceTypes() {
         Object[][] cases = {{new NewTypeValidators.MatchInfo(), "statement"}, {new NewTypeValidators.MatchHeadings(), "paragraph"},
                 {new NewTypeValidators.MatchFeatures(), "statement"}, {new NewTypeValidators.MatchEndings(), "stem"},
