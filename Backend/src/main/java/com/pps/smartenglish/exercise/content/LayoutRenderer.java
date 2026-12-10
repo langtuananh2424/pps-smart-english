@@ -49,10 +49,10 @@ public class LayoutRenderer {
         return Map.copyOf(copies);
     }
 
-    /** Các object có trường html: gốc layout (TEXT, TEXT_BANK) hoặc từng dòng ghi chú (NOTE). */
+    /** Các object có trường html: gốc layout (TEXT) hoặc từng dòng ghi chú (NOTE). */
     private static Stream<ObjectNode> htmlHolders(ObjectNode layout) {
         return switch (layout.path("kind").asText()) {
-            case "TEXT", "TEXT_BANK" -> Stream.of(layout);
+            case "TEXT" -> Stream.of(layout);
             case "NOTE" -> Stream.of(layout.path("lines")).flatMap(a -> a.isArray() ? java.util.stream.StreamSupport.stream(a.spliterator(), false) : Stream.empty())
                     .filter(JsonNode::isObject).map(n -> (ObjectNode) n);
             default -> Stream.empty();

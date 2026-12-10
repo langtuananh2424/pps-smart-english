@@ -18,7 +18,7 @@ public record LayoutIndex(LayoutKind kind, List<String> slots, Set<String> ids) 
 
     /** Id của chỗ trống và lựa chọn: ngắn, không ký tự lạ. */
     public static final Pattern ID = Pattern.compile("[A-Za-z0-9_-]{1,40}");
-    private static final Pattern PLACEHOLDER = Pattern.compile("\\{(" + ID.pattern() + ")\\}");
+    public static final Pattern PLACEHOLDER = Pattern.compile("\\{(" + ID.pattern() + ")\\}");
 
     public static LayoutIndex of(JsonNode layout) {
         LayoutKind kind = LayoutKind.valueOf(layout.path("kind").asText());
@@ -26,10 +26,9 @@ public record LayoutIndex(LayoutKind kind, List<String> slots, Set<String> ids) 
         Set<String> ids = new HashSet<>();
         switch (kind) {
             case OPTIONS, MAP -> ids(layout.path("options"), ids);
-            case TEXT -> scan(layout.path("html").asText(), slots);
-            case TEXT_BANK -> {
+            case TEXT -> {
                 scan(layout.path("html").asText(), slots);
-                ids(layout.path("words"), ids);
+                ids(layout.path("bank").path("words"), ids);
             }
             case NOTE -> layout.path("lines").forEach(l -> scan(l.path("html").asText(), slots));
             case TABLE -> layout.path("rows").forEach(r -> r.forEach(c -> scan(c.asText(), slots)));

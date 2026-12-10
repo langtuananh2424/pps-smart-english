@@ -11,7 +11,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
-/** D-154, D-157: mỗi kiểu mới một grader; đúng, sai, hoa thường, maxWords, dấu câu của chép chính tả. */
+/** D-154, D-157: sắp chữ cái và các dạng chọn một giá trị. */
 class NewTypeGradersTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -60,41 +60,6 @@ class NewTypeGradersTest {
     }
 
     @Test
-    void dictationIgnoresCaseSpacesAndPunctuation() {
-        var g = new NewTypeGraders.Dictation();
-        String k = "{'accepted':['It is a nice day.']}";
-        assertTrue(grade(g, null, k, "{'text':'it is a nice day'}"));
-        assertTrue(grade(g, null, k, "{'text':'  IT  is a, nice day!  '}"));
-        assertTrue(grade(g, null, k, "{'text':'It is a nice day.'}"));
-        assertFalse(grade(g, null, k, "{'text':'It is nice day'}"));
-        assertFalse(grade(g, null, k, "{'text':''}"));
-        assertFalse(grade(g, "{'maxWords':3}", k, "{'text':'It is a nice day'}")); // vượt maxWords
-        assertTrue(grade(g, "{'maxWords':5}", k, "{'text':'It is a nice day'}"));
-        assertFalse(grade(g, null, k, "{'text':'" + "a".repeat(TextMatch.MAX_CHARS + 1) + "'}")); // trần độ dài
-        assertFalse(g.isCorrect(in(null, k), MissingNode.getInstance()));
-        assertTrue(grade(g, "{'maxWords':2}", "{'accepted':['Don’t ; stop!']}", "{'text':'DON’T ,\u00a0STOP ?'}"));
-        assertFalse(grade(g, null, "{'accepted':['.']} ", "{'text':'?!'}"));
-    }
-
-    @Test
-    void typedTextTypesKeepInternalPunctuationButIgnoreTrailingPunctuationAndCase() {
-        QuestionGrader[] graders = {new NewTypeGraders.ListenForm(), new NewTypeGraders.Sentence(), new NewTypeGraders.Summary(),
-                new NewTypeGraders.Note(), new NewTypeGraders.Table(), new NewTypeGraders.Flowchart(), new NewTypeGraders.Form(),
-                new NewTypeGraders.Diagram(), new NewTypeGraders.Short()};
-        String k = "{'accepted':['the dam','Dam']}";
-        for (var g : graders) {
-            assertTrue(grade(g, "{'maxWords':2}", k, "{'text':'  THE   Dam '}"), g.type().name());
-            assertTrue(grade(g, "{'maxWords':2}", k, "{'text':'dam'}"));
-            assertFalse(grade(g, "{'maxWords':2}", k, "{'text':'the old dam'}"));
-            assertFalse(grade(g, "{'maxWords':1}", k, "{'text':'the dam'}")); // đúng đáp án nhưng vượt maxWords
-            assertTrue(grade(g, null, k, "{'text':'dam.'}")); // D-202 bỏ dấu câu cuối
-            assertFalse(grade(g, null, k, "{'text':'the, dam'}")); // giữ dấu câu ở giữa
-            assertFalse(grade(g, null, k, "{'text':5}"));
-            assertFalse(g.isCorrect(in(null, k), MissingNode.getInstance()));
-        }
-    }
-
-    @Test
     void pickTypes() {
         QuestionGrader[] options = {new NewTypeGraders.MatchInfo(), new NewTypeGraders.MatchHeadings(), new NewTypeGraders.MatchFeatures(),
                 new NewTypeGraders.MatchEndings(), new NewTypeGraders.Matching(), new NewTypeGraders.MapLabel()};
@@ -105,7 +70,5 @@ class NewTypeGradersTest {
             assertFalse(grade(g, null, "{'option':'iv'}", "{'option':4}"));
             assertFalse(g.isCorrect(in(null, "{'option':'iv'}"), MissingNode.getInstance()));
         }
-        assertTrue(grade(new NewTypeGraders.SummaryBank(), null, "{'word':'w2'}", "{'word':'W2'}"));
-        assertFalse(grade(new NewTypeGraders.SummaryBank(), null, "{'word':'w2'}", "{'word':'w3'}"));
     }
 }

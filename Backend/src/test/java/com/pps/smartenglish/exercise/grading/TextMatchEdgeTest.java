@@ -120,22 +120,27 @@ class TextMatchEdgeTest {
         });
     }
 
-    @Test
-    void dictationDropsInnerPunctuationOnBothSides() {
-        var g = new NewTypeGraders.Dictation();
-        var input = in("{'maxWords':3}", "{'accepted':['Mr. Smith, hi!']}");
-        assertTrue(g.isCorrect(input, j("{'text':'mr smith hi'}")));
-        assertTrue(g.isCorrect(input, j("{'text':'MR ; SMITH  :  HI'}")));
-        assertFalse(g.isCorrect(input, j("{'text':'mr-smith hi'}")));
-        assertFalse(g.isCorrect(in("{'maxWords':2}", "{'accepted':['Mr. Smith, hi!']}"), j("{'text':'mr smith hi'}")));
+    private static GradingInput gap(String variant, String maxWords, String accepted) {
+        return new GradingInput(j("{'gaps':{'1':{'accepted':" + accepted + "}}}"), Set.of(),
+                j("{'gaps':[{'id':'1','mode':'TYPE'" + maxWords + "}]}"), variant);
     }
 
     @Test
-    void textAnswerGraderToleratesMissingKeyAndNonIntegerMaxWords() {
-        var g = new NewTypeGraders.Short();
-        assertFalse(g.isCorrect(new GradingInput(null, Set.of(), null), j("{'text':'a'}")));
-        assertTrue(g.isCorrect(in("{'maxWords':'1'}", "{'accepted':['a b']}"), j("{'text':'a b'}"))); // maxWords sai kiểu: bỏ qua
-        assertFalse(g.isCorrect(in("{'maxWords':0}", "{'accepted':['a']}"), j("{'text':'a'}")));
+    void dictationDropsInnerPunctuationOnBothSides() {
+        var g = new GapFillGrader();
+        var input = gap("DICTATION", ",'maxWords':3", "['Mr. Smith, hi!']");
+        assertTrue(g.isCorrect(input, j("{'gaps':{'1':'mr smith hi'}}")));
+        assertTrue(g.isCorrect(input, j("{'gaps':{'1':'MR ; SMITH  :  HI'}}")));
+        assertFalse(g.isCorrect(input, j("{'gaps':{'1':'mr-smith hi'}}")));
+        assertFalse(g.isCorrect(gap("DICTATION", ",'maxWords':2", "['Mr. Smith, hi!']"), j("{'gaps':{'1':'mr smith hi'}}")));
+    }
+
+    @Test
+    void gapFillToleratesMissingKeyAndNonIntegerMaxWords() {
+        var g = new GapFillGrader();
+        assertFalse(g.isCorrect(new GradingInput(null, Set.of(), null), j("{'gaps':{'1':'a'}}")));
+        assertTrue(g.isCorrect(gap(null, ",'maxWords':'1'", "['a b']"), j("{'gaps':{'1':'a b'}}"))); // maxWords sai kiểu: bỏ qua
+        assertFalse(g.isCorrect(gap(null, ",'maxWords':0", "['a']"), j("{'gaps':{'1':'a'}}")));
     }
 
     // ---- so mã/id: D-202 PR 1 giữ nguyên hành vi (trim + chữ thường), không áp TextMatch ----
@@ -146,17 +151,14 @@ class TextMatchEdgeTest {
         String key = "{'option':'A'}";
         assertTrue(g.isCorrect(in(null, key), j("{'option':' a '}")));
         assertFalse(g.isCorrect(in(null, key), j("{'option':'A.'}")));
-        var bank = new NewTypeGraders.SummaryBank();
-        assertFalse(bank.isCorrect(in(null, "{'word':'don\\u0027t'}"), j("{'word':'don’t'}")));
-        assertFalse(bank.isCorrect(in(null, "{'word':'ice cream'}"), j("{'word':'ice  cream'}")));
     }
 
     @Test
-    void wordBankAndLetterOrderDoNotUseTextMatch() {
-        var bank = new WordBankGrader();
-        String key = "{'blanks':{'1':'w1'}}";
-        assertTrue(bank.isCorrect(in(null, key), j("{'blanks':{'1':' W1 '}}")));
-        assertFalse(bank.isCorrect(in(null, key), j("{'blanks':{'1':'w1.'}}")));
+    void bankGapsAndLetterOrderDoNotUseTextMatch() {
+        var bank = new GapFillGrader();
+        var in = new GradingInput(j("{'gaps':{'1':{'option':'w1'}}}"), Set.of(), j("{'gaps':[{'id':'1','mode':'BANK'}]}"), null);
+        assertTrue(bank.isCorrect(in, j("{'gaps':{'1':' W1 '}}")));
+        assertFalse(bank.isCorrect(in, j("{'gaps':{'1':'w1.'}}")));
         var letters = new LetterOrderGrader();
         String p = "{'letters':[{'id':'a','ch':'o'},{'id':'b','ch':'k'}]}";
         assertTrue(letters.isCorrect(in(p, "{'word':'OK'}"), j("{'order':['a','b']}")));

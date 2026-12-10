@@ -61,6 +61,16 @@ class IeltsLayoutApiTest extends AiTestSupport {
                 Map.of("type", type, "prompt", "p", "groupId", group, "payload", payload, "answerKey", key));
     }
 
+    /** GAP_FILL Cách B: một chỗ trống (slot) của nhóm, gõ chữ. */
+    private ResultActions slot(Account a, long bank, long group, String variant, String slot, Integer maxWords, Map<String, Object> key) throws Exception {
+        var payload = new java.util.HashMap<String, Object>(Map.of("slot", slot, "mode", "TYPE"));
+        if (maxWords != null) {
+            payload.put("maxWords", maxWords);
+        }
+        return postJson(CMS + "/banks/" + bank + "/questions", a,
+                Map.of("type", "GAP_FILL", "variant", variant, "prompt", "p", "groupId", group, "payload", payload, "answerKey", key));
+    }
+
     private ResultActions patchGroup(Account a, long group, String body) throws Exception {
         return send(patch(CMS + "/groups/" + group).contentType(MediaType.APPLICATION_JSON).content(body), a.accessToken());
     }
@@ -85,9 +95,9 @@ class IeltsLayoutApiTest extends AiTestSupport {
         var admin = admin();
         long bank = ieltsBank();
         long g = groupId(admin, bank, TABLE);
-        long q1 = idOf(question(admin, bank, g, "IELTS_TABLE", Map.of("slot", "q1", "maxWords", 2), Map.of("accepted", List.of("1990", "nineteen ninety")))
+        long q1 = idOf(slot(admin, bank, g, "TABLE", "q1", 2, Map.of("accepted", List.of("1990", "nineteen ninety")))
                 .andExpect(status().isCreated()), "id");
-        long q2 = idOf(question(admin, bank, g, "IELTS_TABLE", Map.of("slot", "q2"), Map.of("accepted", List.of("120"))).andExpect(status().isCreated()), "id");
+        long q2 = idOf(slot(admin, bank, g, "TABLE", "q2", null, Map.of("accepted", List.of("120"))).andExpect(status().isCreated()), "id");
 
         var u = student(0);
         getJson("/api/banks/" + bank, u).andExpect(status().isOk())
@@ -100,8 +110,8 @@ class IeltsLayoutApiTest extends AiTestSupport {
 
         long attempt = idOf(postJson("/api/banks/" + bank + "/attempts", u, Map.of()).andExpect(status().isCreated()), "id");
         postJson("/api/attempts/" + attempt + "/submit", u, Map.of("answers", List.of(
-                Map.of("questionId", q1, "answer", Map.of("text", " 1990 ")),
-                Map.of("questionId", q2, "answer", Map.of("text", "130"))))).andExpect(status().isOk());
+                Map.of("questionId", q1, "answer", Map.of("value", " 1990 ")),
+                Map.of("questionId", q2, "answer", Map.of("value", "130"))))).andExpect(status().isOk());
         assertEquals(0, BigDecimal.ONE.compareTo(credit(attempt, q1)));
         assertEquals(0, BigDecimal.ZERO.compareTo(credit(attempt, q2)));
         getJson("/api/attempts/" + attempt, u).andExpect(status().isOk())
@@ -115,13 +125,13 @@ class IeltsLayoutApiTest extends AiTestSupport {
         long g = groupId(admin, bank, TABLE);
         Map<String, Object> key = Map.of("accepted", List.of("x"));
 
-        question(admin, bank, g, "IELTS_TABLE", Map.of("slot", "q9"), key).andExpect(status().isBadRequest()); // slot không có trong layout
-        question(admin, bank, g, "IELTS_NOTE", Map.of("slot", "q1"), key).andExpect(status().isBadRequest()); // sai kiểu layout
+        slot(admin, bank, g, "TABLE", "q9", null, key).andExpect(status().isBadRequest()); // slot không có trong layout
+        slot(admin, bank, g, "NOTE", "q1", null, key).andExpect(status().isBadRequest()); // sai kiểu layout
         question(admin, bank, g, "IELTS_MAP", Map.of("label", "Café"), Map.of("option", "A")).andExpect(status().isBadRequest());
-        postJson(CMS + "/banks/" + bank + "/questions", admin, Map.of("type", "IELTS_TABLE", "prompt", "p", "payload", Map.of("slot", "q1"),
+        postJson(CMS + "/banks/" + bank + "/questions", admin, Map.of("type", "GAP_FILL", "variant", "TABLE", "prompt", "p", "payload", Map.of("slot", "q1", "mode", "TYPE"),
                 "answerKey", key)).andExpect(status().isBadRequest()); // thiếu nhóm
-        question(admin, bank, g, "IELTS_TABLE", Map.of("slot", "q1"), key).andExpect(status().isCreated());
-        question(admin, bank, g, "IELTS_TABLE", Map.of("slot", "q1"), key).andExpect(status().isBadRequest()); // slot đã có câu khác
+        slot(admin, bank, g, "TABLE", "q1", null, key).andExpect(status().isCreated());
+        slot(admin, bank, g, "TABLE", "q1", null, key).andExpect(status().isBadRequest()); // slot đã có câu khác
 
         // đổi layout làm mất slot của câu đang dùng
         patchGroup(admin, g, "{\"layout\":{\"kind\":\"FLOW\",\"steps\":[\"Start {q1}\",\"End\"]}}").andExpect(status().isBadRequest());
@@ -160,7 +170,7 @@ class IeltsLayoutApiTest extends AiTestSupport {
         long img = readyImage(admin);
         for (String layout : List.of(
                 "{\"kind\":\"TEXT\",\"html\":\"<p>The {q1} is big. <script>x()</script></p>\"}",
-                "{\"kind\":\"TEXT_BANK\",\"html\":\"<p>A {q1} B {q2}</p>\",\"words\":[{\"id\":\"w1\",\"text\":\"cat\"},{\"id\":\"w2\",\"text\":\"dog\"}],\"reuse\":false}",
+                "{\"kind\":\"TEXT\",\"html\":\"<p>A {q1} B {q2}</p>\",\"bank\":{\"words\":[{\"id\":\"w1\",\"text\":\"cat\"},{\"id\":\"w2\",\"text\":\"dog\"}],\"reuse\":false}}",
                 "{\"kind\":\"NOTE\",\"title\":\"Notes\",\"lines\":[{\"html\":\"<p>Name: {q1}</p>\"}]}",
                 "{\"kind\":\"FLOW\",\"steps\":[\"Mix {q1}\",\"Bake\"]}",
                 "{\"kind\":\"FORM\",\"rows\":[{\"label\":\"Name\",\"slot\":\"q1\"},{\"label\":\"City\",\"value\":\"Hanoi\"}]}",
@@ -186,7 +196,9 @@ class IeltsLayoutApiTest extends AiTestSupport {
         var admin = admin();
         long bank = ieltsBank();
         long g = idOf(postJson(CMS + "/banks/" + bank + "/groups", admin, Map.of("title", "Audio")).andExpect(status().isCreated()), "id");
-        question(admin, bank, g, "DICTATION", Map.of("maxWords", 6), Map.of("accepted", List.of("It is a nice day.")))
+        postJson(CMS + "/banks/" + bank + "/questions", admin, Map.of("type", "GAP_FILL", "variant", "DICTATION", "prompt", "p", "groupId", g,
+                "payload", Map.of("gaps", List.of(Map.of("id", "1", "mode", "TYPE", "maxWords", 6))),
+                "answerKey", Map.of("gaps", Map.of("1", Map.of("accepted", List.of("It is a nice day."))))))
                 .andExpect(status().isBadRequest()); // nhóm chưa có audio
     }
 }

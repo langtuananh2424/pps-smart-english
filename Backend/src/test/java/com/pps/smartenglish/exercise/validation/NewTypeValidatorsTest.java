@@ -60,50 +60,6 @@ class NewTypeValidatorsTest {
     }
 
     @Test
-    void dictation() {
-        var v = new NewTypeValidators.Dictation();
-        ok(v, null, "{'accepted':['I am here.']}");
-        ok(v, "{'maxWords':4}", "{'accepted':['I am here.']}");
-        ok(v, "{'maxWords':3}", "{'accepted':['I\u00a0   am ; here.']}");
-        bad(v, "{'maxWords':2}", "{'accepted':['I am here.']}"); // vượt maxWords
-        bad(v, null, "{'accepted':['...']}"); // rỗng sau khi bỏ dấu câu
-        bad(v, "{'maxWords':0}", "{'accepted':['x']}");
-        bad(v, "{'slot':'a'}", "{'accepted':['x']}"); // trường lạ
-        bad(v, null, "{'accepted':[]}");
-    }
-
-    @Test
-    void textSlotTypes() {
-        QuestionValidator[] slotTypes = {new NewTypeValidators.ListenForm(), new NewTypeValidators.Summary(), new NewTypeValidators.Note(),
-                new NewTypeValidators.Table(), new NewTypeValidators.Flowchart(), new NewTypeValidators.Form()};
-        for (var v : slotTypes) {
-            ok(v, "{'slot':'q1'}", "{'accepted':['dam']}");
-            ok(v, "{'slot':'q1','maxWords':2}", "{'accepted':['the dam','dam']}");
-            ok(v, "{'slot':'q1','maxWords':2}", "{'accepted':['the\u00a0 dam . !']}");
-            bad(v, "{'slot':'q1','maxWords':1}", "{'accepted':['the dam']}");
-            bad(v, "{'slot':'q1'}", "{'accepted':['   ']}");
-            bad(v, null, "{'accepted':['dam']}"); // thiếu slot
-            bad(v, "{'slot':'q1'}", "{'accepted':[]}");
-            bad(v, "{'slot':'q1'}", "{'answer':'dam'}");
-        }
-    }
-
-    @Test
-    void sentenceDiagramAndShort() {
-        var s = new NewTypeValidators.Sentence();
-        ok(s, "{'before':'The dam was built in','after':'.'}", "{'accepted':['1990']}");
-        ok(s, "{'after':'is the capital'}", "{'accepted':['Paris']}");
-        bad(s, "{'maxWords':2}", "{'accepted':['x']}"); // thiếu cả before và after
-        bad(s, null, "{'accepted':['x']}");
-        var d = new NewTypeValidators.Diagram();
-        ok(d, "{'slot':'p1','description':'Label the valve'}", "{'accepted':['valve']}");
-        bad(d, "{'slot':'p1'}", "{'accepted':['valve']}"); // thiếu description
-        var sh = new NewTypeValidators.Short();
-        ok(sh, "{'question':'Who built it?'}", "{'accepted':['the Romans']}");
-        bad(sh, "{'question':''}", "{'accepted':['x']}");
-    }
-
-    @Test
     void layoutChoiceTypes() {
         Object[][] cases = {{new NewTypeValidators.MatchInfo(), "statement"}, {new NewTypeValidators.MatchHeadings(), "paragraph"},
                 {new NewTypeValidators.MatchFeatures(), "statement"}, {new NewTypeValidators.MatchEndings(), "stem"},
@@ -116,9 +72,5 @@ class NewTypeValidatorsTest {
             bad(v, p, "{'word':'B'}"); // sai tên trường đáp án
             bad(v, "{'other':'text'}", "{'option':'B'}");
         }
-        var bank = new NewTypeValidators.SummaryBank();
-        ok(bank, "{'slot':'q1'}", "{'word':'w3'}");
-        bad(bank, "{'slot':'q1'}", "{'option':'w3'}");
-        bad(bank, "{}", "{'word':'w3'}");
     }
 }

@@ -170,9 +170,10 @@ class D174ReviewTesterTest extends ListeningTestSupport {
     @Test
     void wordBankOrderMatchesStudentAttempt() throws Exception {
         var f = fixture("FREE");
-        long wq = question(f.w().bank(), "WORD_BANK", 9, "Điền từ",
-                json.writeValueAsString(Map.of("text", "{1} {2}", "blanks", List.of("1", "2"), "words", WORDS)),
-                json.writeValueAsString(Map.of("blanks", Map.of("1", "a1", "2", "b2"))));
+        long wq = question(f.w().bank(), "GAP_FILL", 9, "Điền từ",
+                json.writeValueAsString(Map.of("text", "{1} {2}", "gaps", List.of(Map.of("id", "1", "mode", "BANK"), Map.of("id", "2", "mode", "BANK")),
+                        "bank", Map.of("words", WORDS.stream().map(w -> Map.of("id", w, "text", w)).toList(), "reuse", false))),
+                json.writeValueAsString(Map.of("gaps", Map.of("1", Map.of("option", "a1"), "2", Map.of("option", "b2")))));
         var s = member(f);
         long asg = assign(f, null);
         long attempt = start(f, asg, s);
@@ -181,14 +182,14 @@ class D174ReviewTesterTest extends ListeningTestSupport {
         Collections.shuffle(expected, new Random(attempt * 1_000_003L + wq));
         assertEquals(expected, seen, "học viên: seed theo lượt mở");
         var ans = new ArrayList<>(answers(f.w(), true));
-        ans.add(Map.of("questionId", wq, "answer", Map.of("blanks", Map.of("1", "a1", "2", "c3"))));
+        ans.add(Map.of("questionId", wq, "answer", Map.of("gaps", Map.of("1", "a1", "2", "c3"))));
         submitAttempt(s, attempt, ans);
 
         var node = review(f, asg, attempt, f.teacher());
         assertEquals(seen, words(node.at("/bank/questions"), wq));
         for (JsonNode a : node.get("answers")) {
             if (a.get("questionId").asLong() == wq) {
-                assertEquals("c3", a.at("/answer/blanks/2").asText());
+                assertEquals("c3", a.at("/answer/gaps/2").asText());
             }
         }
     }
@@ -197,7 +198,7 @@ class D174ReviewTesterTest extends ListeningTestSupport {
         var out = new ArrayList<String>();
         for (JsonNode q : questions) {
             if (q.get("id").asLong() == qid) {
-                q.get("payload").get("words").forEach(w -> out.add(w.asText()));
+                q.get("payload").get("bank").get("words").forEach(w -> out.add(w.get("id").asText()));
             }
         }
         return out;

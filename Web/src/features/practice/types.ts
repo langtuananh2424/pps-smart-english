@@ -25,8 +25,7 @@ export interface Question {
 export interface LayoutImage { url: string; width: number; height: number }
 export type GroupLayout =
   | { kind: 'OPTIONS'; title?: string; options: { id: string; text: string }[]; reuse?: boolean }
-  | { kind: 'TEXT'; html: string }
-  | { kind: 'TEXT_BANK'; html: string; words: { id: string; text: string }[]; reuse?: boolean }
+  | { kind: 'TEXT'; html: string; bank?: { words: { id: string; text: string }[]; reuse?: boolean } }
   | { kind: 'NOTE'; title?: string; lines: { html: string }[] }
   | { kind: 'TABLE'; title?: string; header: string[]; rows: string[][] }
   | { kind: 'FLOW'; title?: string; steps: string[] }

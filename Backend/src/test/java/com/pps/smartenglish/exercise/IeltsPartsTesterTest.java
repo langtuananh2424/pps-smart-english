@@ -115,7 +115,9 @@ class IeltsPartsTesterTest extends ListeningTestSupport {
     @Test
     void detachingChildWithAudioQuestionsIsRejected() throws Exception {
         var w = partWorld("EXAM", 2);
-        long q = question(w.bank(), "DICTATION", 9, "Nghe chép", "{\"maxWords\":6}", "{\"accepted\":[\"It is a nice day.\"]}");
+        long q = question(w.bank(), "GAP_FILL", 9, "Nghe chép", "{\"gaps\":[{\"id\":\"1\",\"mode\":\"TYPE\",\"maxWords\":6}]}",
+                "{\"gaps\":{\"1\":{\"accepted\":[\"It is a nice day.\"]}}}");
+        jdbc.update("update questions set variant = 'DICTATION' where id = ?", q);
         jdbc.update("update questions set group_id = ? where id = ?", w.g2(), q);
         var admin = withRole("ADMIN");
         send(MockMvcRequestBuilders.patch("/api/admin/cms/groups/" + w.g2()).contentType(MediaType.APPLICATION_JSON).content("{\"partId\":null}"),
@@ -127,7 +129,9 @@ class IeltsPartsTesterTest extends ListeningTestSupport {
     @Test
     void removingPartAudioWhileChildNeedsItIsRejected() throws Exception {
         var w = partWorld("EXAM", 2);
-        long q = question(w.bank(), "DICTATION", 9, "Nghe chép", "{\"maxWords\":6}", "{\"accepted\":[\"It is a nice day.\"]}");
+        long q = question(w.bank(), "GAP_FILL", 9, "Nghe chép", "{\"gaps\":[{\"id\":\"1\",\"mode\":\"TYPE\",\"maxWords\":6}]}",
+                "{\"gaps\":{\"1\":{\"accepted\":[\"It is a nice day.\"]}}}");
+        jdbc.update("update questions set variant = 'DICTATION' where id = ?", q);
         jdbc.update("update questions set group_id = ? where id = ?", w.g2(), q);
         var admin = withRole("ADMIN");
         send(MockMvcRequestBuilders.patch("/api/admin/cms/groups/" + w.g1()).contentType(MediaType.APPLICATION_JSON).content("{\"audioAssetId\":null}"),

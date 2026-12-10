@@ -4,30 +4,27 @@ import type { QuestionType } from '../types'
 import type { EditorProps } from './props'
 
 interface Cfg {
-  // Trường chữ của payload (không có thì dạng dùng chỗ trống {slot}).
-  field?: readonly [string, string]
-  key: 'option' | 'word'
-  from: 'options' | 'words'
+  field: readonly [string, string]
+  from: 'options'
 }
 
 const STATEMENT = ['statement', 'Phát biểu'] as const
 
-// Các dạng chọn từ bố cục nhóm: answerKey {option} hoặc {word}.
+// Các dạng chọn từ bố cục nhóm: answerKey {option}.
 const CFG: Partial<Record<QuestionType, Cfg>> = {
-  IELTS_MATCH_INFO: { field: STATEMENT, key: 'option', from: 'options' },
-  IELTS_MATCH_HEADINGS: { field: ['paragraph', 'Đoạn (ví dụ Paragraph B)'], key: 'option', from: 'options' },
-  IELTS_MATCH_FEATURES: { field: STATEMENT, key: 'option', from: 'options' },
-  IELTS_MATCH_ENDINGS: { field: ['stem', 'Nửa đầu câu'], key: 'option', from: 'options' },
-  IELTS_MATCHING: { field: STATEMENT, key: 'option', from: 'options' },
-  IELTS_SUMMARY_BANK: { key: 'word', from: 'words' },
-  IELTS_MAP: { field: ['label', 'Tên địa điểm (ví dụ Café)'], key: 'option', from: 'options' },
+  IELTS_MATCH_INFO: { field: STATEMENT, from: 'options' },
+  IELTS_MATCH_HEADINGS: { field: ['paragraph', 'Đoạn (ví dụ Paragraph B)'], from: 'options' },
+  IELTS_MATCH_FEATURES: { field: STATEMENT, from: 'options' },
+  IELTS_MATCH_ENDINGS: { field: ['stem', 'Nửa đầu câu'], from: 'options' },
+  IELTS_MATCHING: { field: STATEMENT, from: 'options' },
+  IELTS_MAP: { field: ['label', 'Tên địa điểm (ví dụ Café)'], from: 'options' },
 }
 
 export function PickEditor({ draft, patch, layout }: EditorProps) {
   const cfg = CFG[draft.type]
   if (!cfg) return null
   const setPayload = (k: string, v: string) => patch({ payload: { ...draft.payload, [k]: v } })
-  const chosen: string = draft.answerKey[cfg.key] ?? ''
+  const chosen: string = draft.answerKey.option ?? ''
   const slots = layoutSlots(layout)
   const choices = layoutChoices(layout, cfg.from)
   return (
@@ -47,7 +44,7 @@ export function PickEditor({ draft, patch, layout }: EditorProps) {
         </Labeled>
       )}
       <Labeled label="Đáp án đúng" htmlFor="q-pick" hint={choices.length ? undefined : 'Chọn nhóm câu có bố cục lựa chọn trước.'}>
-        <select id="q-pick" className={smInput} value={chosen} onChange={(e) => patch({ answerKey: { [cfg.key]: e.target.value } })}>
+        <select id="q-pick" className={smInput} value={chosen} onChange={(e) => patch({ answerKey: { option: e.target.value } })}>
           <option value="">Chọn đáp án</option>
           {choices.map((c) => (
             <option key={c.id} value={c.id}>

@@ -13,8 +13,8 @@ async function shot(page: Page, name: string) {
 const questions = [
   { id: 11, skill: 'READING', type: 'CHOICE_ONE', prompt: 'Đọc đoạn văn rồi chọn đáp án đúng.\n\nMai usually walks to school because it is only ten minutes from her house.\n\nWhy does Mai usually walk?', payload: null,
     choices: [{ id: 1, label: 'A', content: 'She likes the rain' }, { id: 2, label: 'B', content: 'Her school is close' }, { id: 3, label: 'C', content: 'Her father is busy' }] },
-  { id: 12, skill: 'GRAMMAR', type: 'CONNECTIVE_CLOZE', prompt: 'Điền dạng đúng của động từ trong ngoặc.',
-    payload: { text: 'She suggested {b1} (go) by taxi.', blanks: ['b1'], labels: { b1: 'Dạng động từ sau suggest' } }, choices: [] },
+  { id: 12, skill: 'GRAMMAR', type: 'GAP_FILL', prompt: 'Điền dạng đúng của động từ trong ngoặc.',
+    payload: { text: 'She suggested {b1} (go) by taxi.', gaps: [{ id: 'b1', mode: 'TYPE', label: 'Dạng động từ sau suggest' }] }, choices: [] },
 ]
 const started = (guest: boolean) => ({ attemptId: 7, ...(guest ? { guestToken: 'tok-guest' } : {}), title: 'Kiểm tra đầu vào (đề mẫu)', startedAt: 'x', deadlineAt: 'y', timeLimitSec: 900, remainingSec: 900, questions })
 const result = (attemptId: number, band: number) => ({

@@ -1,6 +1,8 @@
 import { fold } from '../courses/format'
 import { FAMILIES, familyOf, labelOf, type Family } from './questionTypes'
-import type { ExamStatus, TypeStat } from './types'
+import type { ExamStatus, ExerciseStats, TypeStat } from './types'
+
+type ExerciseStatsWeakest = ExerciseStats['weakest'] | undefined
 
 // Tên kỹ năng (khớp SKILL_LABEL của CMS đề thi và skillLabel của bài giảng).
 export const skillName: Record<string, string> = { LISTENING: 'Nghe', READING: 'Đọc', GRAMMAR: 'Ngữ pháp', GRAMMAR_VOCAB: 'Ngữ pháp & Từ vựng', WRITING: 'Viết', SPEAKING: 'Nói' }
@@ -19,6 +21,11 @@ export const percent = (n: number | null | undefined) => (n == null ? '—' : `$
 export const courseAccuracy = (answered?: number, correct?: number) =>
   answered ? Math.round(((correct ?? 0) * 100) / answered) : null
 
+export const statFamily = (t: TypeStat) => ((t.family as Family | undefined) ?? familyOf(t.type))
+
+// Dòng yếu nhất: so cả type và họ (D-193); máy chủ cũ không gửi family thì chỉ so type.
+export const isWeakest = (w: ExerciseStatsWeakest, t: TypeStat) => w != null && w.type === t.type && (w.family == null || w.family === statFamily(t))
+
 export interface TypeGroup {
   family: Family
   label: string
@@ -32,12 +39,12 @@ export function groupTypes(byType: TypeStat[], family: Family | null, query: str
     .map((f) => ({
       family: f.code,
       label: f.label,
-      types: byType.filter((t) => familyOf(t.type) === f.code && (!q || fold(labelOf(t.type)).includes(q))),
+      types: byType.filter((t) => statFamily(t) === f.code && (!q || fold(labelOf(t.type)).includes(q))),
     }))
     .filter((g) => g.types.length > 0)
 }
 
-export const familiesIn = (byType: TypeStat[]): Family[] => FAMILIES.map((f) => f.code).filter((f) => byType.some((t) => familyOf(t.type) === f))
+export const familiesIn = (byType: TypeStat[]): Family[] => FAMILIES.map((f) => f.code).filter((f) => byType.some((t) => statFamily(t) === f))
 
 export type ExamView =
   | { kind: 'hidden' }

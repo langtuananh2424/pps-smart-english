@@ -68,7 +68,7 @@ function ReviewList({ a, reviewRef }: { a: AttemptDetail; reviewRef: React.RefOb
       <ul>
         {results.map((r, i) => {
           const q = bank.data?.questions.find((x) => x.id === r.questionId)
-          const correct = q && r.correctAnswer ? describeAnswer(q, r.correctAnswer) : null
+          const correct = q && r.correctAnswer ? describeAnswer(q, r.correctAnswer, undefined, bank.data?.groups?.find((g) => g.id === q.groupId)?.layout) : null
           return (
             <li key={r.questionId} className="flex flex-col justify-between gap-1 border-b border-line-subtle py-2 last:border-0 md:flex-row">
               <span className="font-bold text-ink">

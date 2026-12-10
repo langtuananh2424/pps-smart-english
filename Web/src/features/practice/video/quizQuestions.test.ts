@@ -21,7 +21,7 @@ describe('isVideoQuizQuestion', () => {
   })
 
   test('TRUE_FALSE, câu phản xạ và kiểu cũ trong nhóm video không phải quiz', () => {
-    for (const type of ['TRUE_FALSE', 'VIDEO_SHORT', 'VIDEO_CUE', 'SPEAKING', 'FILL_TEXT', 'VIDEO_CONNECTIVE', 'MCQ']) {
+    for (const type of ['TRUE_FALSE', 'VIDEO_SHORT', 'VIDEO_CUE', 'SPEAKING', 'GAP_FILL', 'VIDEO_CONNECTIVE', 'MCQ']) {
       expect(isVideoQuizQuestion({ type, groupId: 1 }, video)).toBe(false)
     }
   })

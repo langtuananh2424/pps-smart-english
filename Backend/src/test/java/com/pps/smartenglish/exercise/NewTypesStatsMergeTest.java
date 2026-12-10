@@ -101,24 +101,23 @@ class NewTypesStatsMergeTest extends AiTestSupport {
         long c = multi.at("/choices/2/id").asLong();
         long tf = create(admin, bank, Map.of("type", "TRUE_FALSE", "prompt", "Sky is green",
                 "variant", "TFNG", "answerKey", Map.of("value", "FALSE"))).get("id").asLong();
-        long fill = create(admin, bank, Map.of("type", "FILL_TEXT", "prompt", "Dessert", "payload", Map.of("maxWords", 2),
-                "answerKey", Map.of("accepted", List.of("ice cream")))).get("id").asLong();
+        long fill = create(admin, bank, gapFill(2, "ice cream")).get("id").asLong();
 
         var u = student(0);
         long att = submit(u, bank, List.of(
                 Map.of("questionId", multiId, "answer", Map.of("choiceIds", List.of(a, c)), "timeSpentMs", 3000),
                 Map.of("questionId", tf, "answer", Map.of("value", "FALSE"), "timeSpentMs", 1000),
-                Map.of("questionId", fill, "answer", Map.of("text", "cold ice cream"))));
+                Map.of("questionId", fill, "answer", Map.of("gaps", Map.of("1", "cold ice cream")))));
 
         var r = body(getJson("/api/attempts/" + att, u).andExpect(status().isOk()));
         var bd = r.get("breakdown");
         assertEquals(1, bd.get("correct").asInt()); // chỉ TRUE_FALSE đúng trọn
-        assertEquals(2, bd.get("wrong").asInt()); // CHOICE_MANY được 0.5 vẫn là "chưa đúng", FILL_TEXT vượt maxWords
+        assertEquals(2, bd.get("wrong").asInt()); // CHOICE_MANY được 0.5 vẫn là "chưa đúng", GAP_FILL vượt maxWords
         var m = metric(bd.get("byType"), "CHOICE_MANY");
         assertEquals(0, new BigDecimal("0.5").compareTo(m.get("credit").decimalValue()));
         assertEquals(0, m.get("accuracy").asInt());
         assertEquals(1, metric(bd.get("byType"), "TRUE_FALSE").get("correct").asInt());
-        assertEquals(0, metric(bd.get("byType"), "FILL_TEXT").get("correct").asInt());
+        assertEquals(0, metric(bd.get("byType"), "GAP_FILL").get("correct").asInt());
         assertEquals(2, bd.get("wrongQuestions").size());
         // tổng credit của breakdown khớp điểm lượt
         BigDecimal sum = BigDecimal.ZERO;
@@ -154,17 +153,25 @@ class NewTypesStatsMergeTest extends AiTestSupport {
         assertEquals(0, bd.get("wrongQuestions").size());
     }
 
+    private static Map<String, Object> gapFill(Integer maxWords, String accepted) {
+        var gap = new java.util.HashMap<String, Object>(Map.of("id", "1", "mode", "TYPE"));
+        if (maxWords != null) {
+            gap.put("maxWords", maxWords);
+        }
+        return Map.of("type", "GAP_FILL", "prompt", "Dessert", "payload", Map.of("gaps", List.of(gap)),
+                "answerKey", Map.of("gaps", Map.of("1", Map.of("accepted", List.of(accepted)))));
+    }
+
     @Test
-    void regradeOfFillTextStillEnforcesMaxWordsAndRecountsWrongs() throws Exception {
+    void regradeOfGapFillStillEnforcesMaxWordsAndRecountsWrongs() throws Exception {
         var admin = admin();
         long bank = bank(true);
-        long fill = create(admin, bank, Map.of("type", "FILL_TEXT", "prompt", "Dessert", "payload", Map.of("maxWords", 1),
-                "answerKey", Map.of("accepted", List.of("gelato")))).get("id").asLong();
+        long fill = create(admin, bank, gapFill(1, "gelato")).get("id").asLong();
         var u = student(0);
-        long a1 = submit(u, bank, List.of(Map.of("questionId", fill, "answer", Map.of("text", "the sorbet"))));
-        long a2 = submit(u, bank, List.of(Map.of("questionId", fill, "answer", Map.of("text", "Sorbet"))));
+        long a1 = submit(u, bank, List.of(Map.of("questionId", fill, "answer", Map.of("gaps", Map.of("1", "the sorbet")))));
+        long a2 = submit(u, bank, List.of(Map.of("questionId", fill, "answer", Map.of("gaps", Map.of("1", "Sorbet")))));
 
-        edit(admin, fill, Map.of("answerKey", Map.of("accepted", List.of("gelato", "sorbet")))).andExpect(status().isOk());
+        edit(admin, fill, Map.of("answerKey", Map.of("gaps", Map.of("1", Map.of("accepted", List.of("gelato", "sorbet")))))).andExpect(status().isOk());
         regrade(admin, fill, 2);
 
         assertEquals(Boolean.FALSE, correct(a1, fill)); // hai từ: vẫn sai vì maxWords = 1
@@ -183,8 +190,7 @@ class NewTypesStatsMergeTest extends AiTestSupport {
                 "payload", Map.of("items", List.of(Map.of("id", "i1", "text", "x")),
                         "options", List.of(Map.of("id", "OPT_SECRET_A", "text", "one"), Map.of("id", "OPT_B", "text", "two"))),
                 "answerKey", Map.of("matches", Map.of("i1", "OPT_SECRET_A")))).get("id").asLong();
-        long fill = create(admin, bank, Map.of("type", "FILL_TEXT", "prompt", "Dessert",
-                "answerKey", Map.of("accepted", List.of("ACCEPTED_SECRET")))).get("id").asLong();
+        long fill = create(admin, bank, gapFill(null, "ACCEPTED_SECRET")).get("id").asLong();
         var u = student(0);
         long id = idOf(postJson("/api/banks/" + bank + "/attempts", u, Map.of()).andExpect(status().isCreated()), "id");
         send(put("/api/attempts/" + id + "/draft").contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(

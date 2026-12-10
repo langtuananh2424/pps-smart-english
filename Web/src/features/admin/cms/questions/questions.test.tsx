@@ -137,15 +137,15 @@ describe('màn soạn bộ câu hỏi', () => {
     })
     renderAt('/ngan-hang/5')
     await userEvent.click(await screen.findByRole('button', { name: '+ Thêm câu' }))
-    await userEvent.selectOptions(screen.getByLabelText('Dạng câu'), 'CONNECTIVE_CLOZE')
+    await userEvent.selectOptions(screen.getByLabelText('Dạng câu'), 'GAP_FILL')
     await userEvent.type(screen.getByLabelText('Đề bài'), 'Điền từ')
     await userEvent.type(screen.getByLabelText('Văn bản'), 'He stayed {{1} it rained')
-    await userEvent.type(await screen.findByLabelText('Đáp án chấp nhận cho chỗ trống {1}'), 'because{enter}since')
+    await userEvent.type(await screen.findByLabelText('Đáp án chấp nhận'), 'because{enter}since')
     await userEvent.click(screen.getByRole('button', { name: 'Lưu câu hỏi' }))
-    await waitFor(() => expect(body.type).toBe('CONNECTIVE_CLOZE'))
+    await waitFor(() => expect(body.type).toBe('GAP_FILL'))
     expect(body).toMatchObject({
-      payload: { text: 'He stayed {1} it rained', blanks: ['1'] },
-      answerKey: { blanks: { '1': ['because', 'since'] } },
+      payload: { text: 'He stayed {1} it rained', gaps: [{ id: '1', mode: 'TYPE' }] },
+      answerKey: { gaps: { '1': { accepted: ['because', 'since'] } } },
       choices: [],
     })
   })

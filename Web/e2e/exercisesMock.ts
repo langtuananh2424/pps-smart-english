@@ -9,7 +9,7 @@ const t = (type: string, questionCount: number, answered: number, correct: numbe
 export const stats = {
   answered: 312, correct: 225, accuracy: 72, typesPracticed: 5,
   byType: [
-    t('CHOICE_ONE', 40, 30, 25), t('CONNECTIVE_MATCH', 32, 20, 17), t('CONNECTIVE_CLOZE', 24, 0, 0),
+    t('CHOICE_ONE', 40, 30, 25), t('CONNECTIVE_MATCH', 32, 20, 17), t('GAP_FILL', 24, 0, 0),
     t('GRAMMAR_IDENTIFY', 36, 24, 13), t('GRAMMAR_SPOT_FIX', 28, 21, 16), t('GRAMMAR_BUILD', 30, 20, 13),
     t('WRITING', 8, 3, 0), t('SPEAKING', 12, 0, 0),
   ],

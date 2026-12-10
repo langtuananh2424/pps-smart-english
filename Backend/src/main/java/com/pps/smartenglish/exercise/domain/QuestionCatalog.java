@@ -1,5 +1,6 @@
 package com.pps.smartenglish.exercise.domain;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Arrays;
@@ -17,14 +18,18 @@ public final class QuestionCatalog {
 
     private QuestionCatalog() {}
 
-    private record Variant(String code, String label, List<String> values) {}
+    /** family và layout chỉ có ở biến thể GAP_FILL (họ thống kê, bố cục nhóm của Cách B). */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private record Variant(String code, String label, List<String> values, String family, String layout) {}
 
     private static String variants(QuestionType type) {
-        if (type != QuestionType.TRUE_FALSE) {
-            return "";
-        }
-        return ",\"variants\":" + jsonValue(Arrays.stream(TrueFalseVariant.values())
-                .map(v -> new Variant(v.name(), v.label(), v.options())).toList());
+        List<Variant> list = switch (type) {
+            case TRUE_FALSE -> Arrays.stream(TrueFalseVariant.values()).map(v -> new Variant(v.name(), v.label(), v.options(), null, null)).toList();
+            case GAP_FILL -> Arrays.stream(GapFillVariant.values()).map(v -> new Variant(v.name(), v.label(), List.of(), v.family().name(),
+                    v.layout() == null ? null : v.layout().name())).toList();
+            default -> null;
+        };
+        return list == null ? "" : ",\"variants\":" + jsonValue(list);
     }
 
     /** Mỗi mục một dòng, 2 khoảng trắng, xuống dòng cuối: diff gọn và không đổi giữa các lần sinh. */

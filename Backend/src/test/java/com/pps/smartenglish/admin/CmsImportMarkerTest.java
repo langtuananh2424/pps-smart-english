@@ -111,7 +111,7 @@ class CmsImportMarkerTest extends ApiTestBase {
         var preview = body(previewFile(admin, bank, renamed).andExpect(status().isOk())
                 .andExpect(jsonPath("$.warnings", hasSize(0))), json);
         assertEquals(0, preview.get("invalid").asInt(), preview.toString());
-        assertEquals(15, preview.get("rows").findValues("type").stream().map(JsonNode::asText).distinct().count());
+        assertEquals(13, preview.get("rows").findValues("type").stream().map(JsonNode::asText).distinct().count());
     }
 
     @Test
@@ -192,9 +192,9 @@ class CmsImportMarkerTest extends ApiTestBase {
         // dạng cần nhóm (IELTS) qua API tạo câu đơn: thông báo không lộ mã enum
         var req = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(CMS + "/banks/" + bank + "/questions")
                 .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(Map.of("type", "IELTS_NOTE", "prompt", "x", "payload", Map.of(), "answerKey", Map.of())));
+                .content(json.writeValueAsString(Map.of("type", "GAP_FILL", "variant", "NOTE", "prompt", "x", "payload", Map.of("slot", "s1", "mode", "TYPE"), "answerKey", Map.of("accepted", List.of("x")))));
         String text = send(req, admin.accessToken()).andExpect(status().is4xxClientError()).andReturn().getResponse().getContentAsString();
-        assertFalse(text.contains("IELTS_NOTE"), text);
+        assertFalse(text.contains("NOTE\""), text);
         assertFalse(text.contains("Exception"), text);
     }
 

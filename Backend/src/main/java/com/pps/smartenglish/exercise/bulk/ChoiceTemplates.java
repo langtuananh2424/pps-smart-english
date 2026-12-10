@@ -6,18 +6,16 @@ import com.pps.smartenglish.exercise.domain.QuestionType;
 import com.pps.smartenglish.exercise.dto.CmsQuestionDtos.ChoiceInput;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 
-/** Các dạng có cả dán nhanh lẫn Excel (question-editor-spec 5.2, 5.3): trắc nghiệm, ghép hai vế, điền từ nối, xếp khối. */
+/** Các dạng có cả dán nhanh lẫn Excel (question-editor-spec 5.2, 5.3): trắc nghiệm, ghép hai vế, xếp khối. */
 final class ChoiceTemplates {
 
     private ChoiceTemplates() {}
@@ -118,56 +116,6 @@ final class ChoiceTemplates {
             // Thứ tự vế phải bị trộn để payload (học viên thấy) không lộ đáp án; ghép đúng nhờ id.
             shuffled(new ArrayList<>(right.entrySet()), prompt).forEach(e -> r.add(obj().put("id", "r" + e.getKey()).put("text", e.getValue())));
             return Content.of(prompt, payload, obj().set("pairs", pairs));
-        }
-    }
-
-    /** Điền từ (CONNECTIVE_CLOZE): chỗ trống viết {1}, {2}; mỗi chỗ có cột "Đáp án chỗ N", nhiều đáp án ngăn bằng |. */
-    @Component
-    static class Cloze extends BaseTemplate {
-
-        private static final Pattern BLANK = Pattern.compile("\\{([^{}]+)}");
-        private static final String PROMPT_DEFAULT = "Điền từ thích hợp vào mỗi chỗ trống.";
-
-        Cloze() {
-            super(QuestionType.CONNECTIVE_CLOZE,
-                    Stream.of(List.of(PROMPT), numbered("Đáp án chỗ ", 6)).flatMap(List::stream).toList(),
-                    List.of("Đề: đoạn văn, chỗ trống ghi {1}, {2}…", "Đáp án chỗ N: các đáp án chấp nhận cho chỗ {N}, ngăn bằng |",
-                            EXPLAIN_NOTE, TAGS_NOTE),
-                    List.of(List.of("He stayed home {1} it rained. {2} he was ill, he went out.", "because | since",
-                            "Although | Though", "", "", "", "")));
-        }
-
-        @Override
-        Content content(RowCells row) {
-            String text = row.need(PROMPT);
-            Set<String> ids = new LinkedHashSet<>();
-            Matcher m = BLANK.matcher(text);
-            while (m.find()) {
-                ids.add(m.group(1).strip());
-            }
-            if (ids.isEmpty()) {
-                throw new RowException(PROMPT, "Cần ít nhất một chỗ trống dạng {1}");
-            }
-            Map<String, String> given = row.suffixed("Đáp án chỗ");
-            for (String k : given.keySet()) {
-                if (ids.stream().noneMatch(id -> id.toLowerCase(Locale.ROOT).equals(k))) {
-                    throw new RowException("Đáp án chỗ " + k, "Đề không có chỗ trống {" + k + "}");
-                }
-            }
-            ObjectNode blanks = obj();
-            ArrayNode idList = arr();
-            for (String id : ids) {
-                String cell = row.get("Đáp án chỗ " + id);
-                if (cell == null) {
-                    throw new RowException("Đáp án chỗ " + id, "Không được để trống");
-                }
-                ArrayNode accepted = blanks.putArray(id);
-                split(cell, "\\|").forEach(accepted::add);
-                idList.add(id);
-            }
-            ObjectNode payload = obj().put("text", text);
-            payload.set("blanks", idList);
-            return Content.of(PROMPT_DEFAULT, payload, obj().set("blanks", blanks));
         }
     }
 

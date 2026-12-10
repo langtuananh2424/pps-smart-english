@@ -33,39 +33,47 @@ class TextMatchValidatorsEdgeTest {
     }
 
     private static QuestionDraft typed(Integer maxWords, JsonNode accepted) {
-        var payload = maxWords == null ? null : F.objectNode().put("maxWords", maxWords);
-        return new QuestionDraft(payload, F.objectNode().set("accepted", accepted), List.of());
+        return typed(maxWords, accepted, null);
+    }
+
+    private static QuestionDraft typed(Integer maxWords, JsonNode accepted, String variant) {
+        var gap = F.objectNode().put("id", "1").put("mode", "TYPE");
+        if (maxWords != null) {
+            gap.put("maxWords", maxWords);
+        }
+        var payload = F.objectNode();
+        payload.putArray("gaps").add(gap);
+        var key = F.objectNode();
+        key.putObject("gaps").putObject("1").set("accepted", accepted);
+        return new QuestionDraft(payload, key, List.of(), variant, List.of());
     }
 
     @Test
     void everyAcceptedAnswerThatPassesComposeCanBeMatchedAtGradeTime() {
-        record Case(QuestionValidator v, boolean dropPunct) {}
-        var cases = List.of(new Case(new FillTextValidator(), false), new Case(new NewTypeValidators.Dictation(), true),
-                new Case(new NewTypeValidators.Short(), false));
-        for (Case c : cases) {
+        var v = new GapFillValidator();
+        for (String variant : new String[] {null, "DICTATION", "SHORT"}) {
+            boolean dropPunct = "DICTATION".equals(variant);
             for (String a : TRICKY) {
-                var draft = c.v() instanceof NewTypeValidators.Short
-                        ? new QuestionDraft(F.objectNode().put("question", "Q?"), F.objectNode().set("accepted", accepted(a)), List.of())
-                        : typed(null, accepted(a));
-                assertDoesNotThrow(() -> c.v().validate(draft, Set.of()), a);
-                String asStudentTyped = TextMatch.normalize(a, c.dropPunct());
-                assertNotNull(TextMatch.matchingAnswer(asStudentTyped, accepted(a), c.dropPunct()), a);
+                var draft = typed(null, accepted(a), variant);
+                assertDoesNotThrow(() -> v.validate(draft, Set.of()), a);
+                String asStudentTyped = TextMatch.normalize(a, dropPunct);
+                assertNotNull(TextMatch.matchingAnswer(asStudentTyped, accepted(a), dropPunct), a);
             }
         }
     }
 
     @Test
     void maxWordsAtComposeUsesTheSameCountAsGrading() {
-        var dictation = new NewTypeValidators.Dictation();
+        var v = new GapFillValidator();
         // "a . b": chép chính tả đếm 2 từ, dạng thường đếm 3 (dấu đứng riêng vẫn là một "từ").
-        assertDoesNotThrow(() -> dictation.validate(typed(2, accepted("a . b")), Set.of()));
-        assertThrows(ApiException.class, () -> new FillTextValidator().validate(typed(2, accepted("a . b")), Set.of()));
+        assertDoesNotThrow(() -> v.validate(typed(2, accepted("a . b"), "DICTATION"), Set.of()));
+        assertThrows(ApiException.class, () -> v.validate(typed(2, accepted("a . b")), Set.of()));
         assertTrue(TextMatch.wordCount(TextMatch.normalize("a . b", false)) > 2);
     }
 
     @Test
     void acceptedEntriesMustBeNonEmptyStringsWithinLimit() {
-        var fill = new FillTextValidator();
+        var fill = new GapFillValidator();
         for (JsonNode bad : List.<JsonNode>of(F.arrayNode().addNull(), F.arrayNode().add(5), F.arrayNode().add(F.objectNode()),
                 F.arrayNode().add("ok").add(F.arrayNode().add("x")), accepted("x".repeat(JsonRules.TEXT_MAX + 1)), accepted("　  "))) {
             assertThrows(ApiException.class, () -> fill.validate(typed(null, bad), Set.of()), bad.toString());
@@ -82,8 +90,8 @@ class TextMatchValidatorsEdgeTest {
         var key = F.objectNode().put("position", 1);
         key.set("corrections", accepted(";"));
         assertDoesNotThrow(() -> spotFix.validate(new QuestionDraft(payload, key, List.of()), Set.of()));
-        assertDoesNotThrow(() -> new FillTextValidator().validate(typed(null, accepted("?!;:,.")), Set.of()));
-        assertThrows(ApiException.class, () -> new NewTypeValidators.Dictation().validate(typed(null, accepted("?!;:,.")), Set.of()));
+        assertDoesNotThrow(() -> new GapFillValidator().validate(typed(null, accepted("?!;:,.")), Set.of()));
+        assertThrows(ApiException.class, () -> new GapFillValidator().validate(typed(null, accepted("?!;:,."), "DICTATION"), Set.of()));
     }
 
     @Test

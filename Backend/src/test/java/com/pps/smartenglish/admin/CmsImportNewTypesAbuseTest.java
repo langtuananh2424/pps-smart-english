@@ -111,7 +111,7 @@ class CmsImportNewTypesAbuseTest extends ApiTestBase {
                         List.of("f:1+1", "=HYPERLINK(\"http://evil\",\"x\")", "<img src=x onerror=alert(1)>", "ok", "A, B", "")), // dòng 5
                 "Đúng Sai", List.of(tfHead, List.of("Mặt trời mọc ở tây", "XYZ", "T"), List.of("Câu", "TF", "MAYBE")),
                 "Điền chữ", List.of(fillHead, List.of("Thủ đô?", "Paris", "-3"), List.of("Thủ đô?", "Paris", "abc")),
-                "Hộp từ", List.of(wbHead, List.of("Không có chỗ trống", "a | b", "a", ""), List.of("{1} và {2}", "a | b", "a", "")),
+                "Hộp từ", List.of(wbHead, List.of("Hai {1} và {2}", "a | b", "a", ""), List.of("{1} và {2}", "a | b", "a", "")),
                 "Chọn mục", List.of(moHead, List.of("Chọn", "Đoạn 1", "x", "y", "1-Z"), List.of("Chọn", "Đoạn 1", "x", "y", "9-A"))));
         var p = preview(a, bank, file);
 

@@ -17,11 +17,11 @@ class QuestionTypeConstraintTest extends AiTestSupport {
     @Test
     void acceptsNewTypesAndSkills() {
         long bank = bank(true);
-        for (String t : new String[] {"CHOICE_MANY", "TRUE_FALSE", "FILL_TEXT", "WORD_BANK", "MATCH_OPTIONS", "CHOICE_ONE"}) {
+        for (String t : new String[] {"CHOICE_MANY", "TRUE_FALSE", "GAP_FILL", "MATCH_OPTIONS", "CHOICE_ONE"}) {
             assertDoesNotThrow(() -> insertQuestion(bank, t, null), t);
         }
         for (String s : new String[] {"LISTENING", "READING", "GRAMMAR", "WRITING", "SPEAKING"}) {
-            assertDoesNotThrow(() -> insertQuestion(bank, "FILL_TEXT", s), s);
+            assertDoesNotThrow(() -> insertQuestion(bank, "GAP_FILL", s), s);
         }
     }
 
@@ -38,7 +38,7 @@ class QuestionTypeConstraintTest extends AiTestSupport {
     void rejectsUnknownTypeAndSkill() {
         long bank = bank(true);
         assertThrows(DataIntegrityViolationException.class, () -> insertQuestion(bank, "ESSAY", null));
-        assertThrows(DataIntegrityViolationException.class, () -> insertQuestion(bank, "fill_text", null));
-        assertThrows(DataIntegrityViolationException.class, () -> insertQuestion(bank, "FILL_TEXT", "MATH"));
+        assertThrows(DataIntegrityViolationException.class, () -> insertQuestion(bank, "gap_fill", null));
+        assertThrows(DataIntegrityViolationException.class, () -> insertQuestion(bank, "GAP_FILL", "MATH"));
     }
 }

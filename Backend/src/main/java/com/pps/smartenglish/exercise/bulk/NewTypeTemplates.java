@@ -3,9 +3,12 @@ package com.pps.smartenglish.exercise.bulk;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.pps.smartenglish.exercise.domain.QuestionType;
+import com.pps.smartenglish.exercise.domain.TopicTag;
 import com.pps.smartenglish.exercise.domain.TrueFalseVariant;
+import com.pps.smartenglish.exercise.validation.LayoutIndex;
 import com.pps.smartenglish.exercise.dto.CmsQuestionDtos.ChoiceInput;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -17,7 +20,7 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 
-/** Năm kiểu chấm mới (FR-EX-04, FR-EX-05; cột chốt ở D-144), chỉ nhập bằng Excel. Cột "Cách chấm" theo D-140. */
+/** Các kiểu chấm mới (FR-EX-04, FR-EX-05; cột chốt ở D-144), chỉ nhập bằng Excel. Cột "Cách chấm" theo D-140. */
 final class NewTypeTemplates {
 
     private NewTypeTemplates() {}
@@ -155,75 +158,106 @@ final class NewTypeTemplates {
         }
     }
 
-    /** Điền chữ (FILL_TEXT): nhiều đáp án chấp nhận ngăn bằng |, giới hạn số từ tùy chọn. */
+    /**
+     * Điền chỗ trống Cách A (GAP_FILL): chỗ trống viết {1}, {2} trong đề; đề không có {…} thì có một chỗ trống "1" ngay sau đề.
+     * Có cột Hộp từ thì mọi chỗ trống chọn từ hộp, không thì gõ chữ. Mẫu cũ (FILL_TEXT, WORD_BANK, CONNECTIVE_CLOZE) đọc được qua đây.
+     */
     @Component
-    static class FillText extends BaseTemplate {
+    static class GapFill extends BaseTemplate {
 
-        FillText() {
-            super(QuestionType.FILL_TEXT, List.of(PROMPT, "Đáp án chấp nhận", "Số từ tối đa"),
-                    List.of("Đề: câu hỏi hoặc câu có chỗ trống", "Đáp án chấp nhận: các đáp án đúng, ngăn bằng |",
-                            "Số từ tối đa (tùy chọn): mỗi đáp án không dài quá số từ này", EXPLAIN_NOTE, TAGS_NOTE),
-                    List.of(List.of("The capital of France is ___.", "Paris", "1"), List.of("Name one primary colour.", "red | blue | yellow", "")));
-        }
+        private static final String BANK = "Hộp từ";
+        private static final String ACCEPTED = "Đáp án chấp nhận";
+        private static final String MAX_WORDS = "Số từ tối đa";
+        private static final String VARIANT = "Biến thể";
+        private static final String GAP_ANSWER = "Đáp án chỗ ";
 
-        @Override
-        Content content(RowCells row) {
-            ArrayNode accepted = arr();
-            split(row.need("Đáp án chấp nhận"), "\\|").forEach(accepted::add);
-            ObjectNode key = obj();
-            key.set("accepted", accepted);
-            String max = row.get("Số từ tối đa");
-            ObjectNode payload = max == null ? null : obj().put("maxWords", positive("Số từ tối đa", max));
-            return Content.of(row.need(PROMPT), payload, key);
-        }
-    }
-
-    /** Hộp từ (WORD_BANK): mỗi chỗ trống {N} có đúng một từ trong hộp. */
-    @Component
-    static class WordBank extends BaseTemplate {
-
-        private static final Pattern BLANK = Pattern.compile("\\{([^{}]+)}");
-
-        WordBank() {
-            super(QuestionType.WORD_BANK, cols(List.of(PROMPT, "Hộp từ"), numbered("Đáp án chỗ ", 6), List.of(SCORING)),
-                    List.of("Đề: đoạn văn, chỗ trống ghi {1}, {2}…", "Hộp từ: các từ cho học viên chọn, ngăn bằng |",
-                            "Đáp án chỗ N: từ trong hộp đúng cho chỗ {N}", SCORING_NOTE, EXPLAIN_NOTE, TAGS_NOTE),
-                    List.of(row(new int[] {1, 1, 6, 1}, List.of("The {1} sat on the {2}."), List.of("cat | mat | sky"), List.of("cat", "mat"))));
+        GapFill() {
+            super(QuestionType.GAP_FILL, cols(List.of(PROMPT, VARIANT, BANK, ACCEPTED, MAX_WORDS), numbered(GAP_ANSWER, 6), List.of(SCORING)),
+                    List.of("Đề: câu hỏi, hoặc đoạn có chỗ trống ghi {1}, {2}…; không có {…} thì một chỗ trống nằm ngay sau đề",
+                            "Biến thể (tùy chọn): DICTATION (chép chính tả), SENTENCE hoặc SHORT",
+                            "Hộp từ (tùy chọn): các từ cho học viên chọn, ngăn bằng |; có thì mọi chỗ trống chọn từ hộp",
+                            "Đáp án chấp nhận: đáp án của câu một chỗ trống, ngăn bằng |",
+                            "Số từ tối đa (tùy chọn): mỗi đáp án gõ không dài quá số từ này",
+                            "Đáp án chỗ N: đáp án chấp nhận của chỗ {N}, ngăn bằng | (chọn từ hộp thì ghi đúng một từ trong hộp)",
+                            SCORING_NOTE, EXPLAIN_NOTE, TAGS_NOTE),
+                    List.of(row(new int[] {1, 1, 1, 1, 1, 6, 1}, List.of("The capital of France is ___."), List.of(), List.of(), List.of("Paris"), List.of("1")),
+                            row(new int[] {1, 1, 1, 1, 1, 6, 1}, List.of("He stayed home {1} it rained. {2} he was ill, he went out."), List.of(), List.of(), List.of(), List.of(),
+                                    List.of("because | since", "Although | Though")),
+                            row(new int[] {1, 1, 1, 1, 1, 6, 1}, List.of("The {1} sat on the {2}."), List.of(), List.of("cat | mat | sky"), List.of(), List.of(),
+                                    List.of("cat", "mat"))));
         }
 
         @Override
         Content content(RowCells row) {
             String text = row.need(PROMPT);
-            Set<String> ids = new LinkedHashSet<>();
-            Matcher m = BLANK.matcher(text);
-            while (m.find()) {
-                ids.add(m.group(1).strip());
+            if (row.legacy()) { // mẫu cũ nhận "{ 1 }" có khoảng trắng
+                text = text.replaceAll("\\{\\s*([^{}]*?)\\s*\\}", "{$1}");
             }
-            if (ids.isEmpty()) {
-                throw new RowException(PROMPT, "Cần ít nhất một chỗ trống dạng {1}");
-            }
-            for (String k : row.suffixed("Đáp án chỗ").keySet()) {
-                if (ids.stream().noneMatch(id -> id.toLowerCase(Locale.ROOT).equals(k))) {
-                    throw new RowException("Đáp án chỗ " + k, "Đề không có chỗ trống {" + k + "}");
+            Matcher bad = Pattern.compile("\\{([^{}]*)\\}").matcher(text);
+            while (bad.find()) {
+                if (!LayoutIndex.PLACEHOLDER.matcher(bad.group()).matches()) {
+                    throw new RowException(PROMPT, "Chỗ trống " + bad.group() + " sai: chỉ dùng chữ, số, - hoặc _ (tối đa 40 ký tự), ví dụ {1}");
                 }
             }
-            ObjectNode blanks = obj();
-            ArrayNode idList = arr();
-            for (String id : ids) {
-                blanks.put(id, row.get("Đáp án chỗ " + id) == null
-                        ? fail("Đáp án chỗ " + id, "Không được để trống") : row.get("Đáp án chỗ " + id));
-                idList.add(id);
+            Set<String> ids = new LinkedHashSet<>();
+            Matcher m = LayoutIndex.PLACEHOLDER.matcher(text);
+            while (m.find()) {
+                ids.add(m.group(1));
             }
-            ArrayNode words = arr();
-            split(row.need("Hộp từ"), "\\|").forEach(words::add);
-            ObjectNode payload = obj().put("text", text);
-            payload.set("blanks", idList);
-            payload.set("words", words);
-            return Content.of("Chọn từ trong hộp để điền vào mỗi chỗ trống.", withScoring(payload, scoring(row)), obj().set("blanks", blanks));
-        }
-
-        private static String fail(String field, String message) {
-            throw new RowException(field, message);
+            boolean inline = !ids.isEmpty();
+            if (!inline) {
+                ids.add("1");
+            }
+            for (String k : row.suffixed(GAP_ANSWER.strip()).keySet()) {
+                if (ids.stream().noneMatch(id -> id.toLowerCase(Locale.ROOT).equals(k))) {
+                    throw new RowException(GAP_ANSWER + k, "Đề không có chỗ trống {" + k + "}");
+                }
+            }
+            String bankCell = row.get(BANK);
+            Map<String, String> bank = new LinkedHashMap<>(); // chữ viết thường -> id từ
+            ObjectNode payload = obj();
+            if (inline) {
+                payload.put("text", text);
+            }
+            if (bankCell != null) {
+                ArrayNode words = payload.putObject("bank").putArray("words");
+                for (String w : split(bankCell, "\\|")) {
+                    if (bank.putIfAbsent(w.toLowerCase(Locale.ROOT), "w" + (bank.size() + 1)) == null) {
+                        words.add(obj().put("id", bank.get(w.toLowerCase(Locale.ROOT))).put("text", w));
+                    }
+                }
+            }
+            String max = row.get(MAX_WORDS);
+            ArrayNode gaps = payload.putArray("gaps");
+            ObjectNode answers = obj();
+            for (String id : ids) {
+                String cell = row.get(GAP_ANSWER + id);
+                if (cell == null && !inline) {
+                    cell = row.get(ACCEPTED);
+                }
+                if (cell == null) {
+                    throw new RowException(inline ? GAP_ANSWER + id : ACCEPTED, "Không được để trống");
+                }
+                ObjectNode gap = gaps.addObject().put("id", id).put("mode", bankCell == null ? "TYPE" : "BANK");
+                if (bankCell != null) {
+                    String word = bank.get(cell.strip().toLowerCase(Locale.ROOT));
+                    if (word == null) {
+                        throw new RowException(inline ? GAP_ANSWER + id : ACCEPTED, "Phải là một từ trong hộp từ");
+                    }
+                    answers.putObject(id).put("option", word);
+                } else {
+                    if (max != null) {
+                        gap.put("maxWords", positive(MAX_WORDS, max));
+                    }
+                    ArrayNode accepted = answers.putObject(id).putArray("accepted");
+                    split(cell, "\\|").forEach(accepted::add);
+                }
+            }
+            String variant = row.get(VARIANT) == null ? row.legacyVariant() : row.get(VARIANT).toUpperCase(Locale.ROOT);
+            String prompt = !inline ? text : bankCell != null ? "Chọn từ trong hộp để điền vào mỗi chỗ trống." : "Điền từ thích hợp vào mỗi chỗ trống.";
+            // Sheet CONNECTIVE_CLOZE cũ chấm cả câu; không ghi cột Chấm điểm thì giữ luật đó.
+            String scoring = scoring(row) != null ? scoring(row) : row.legacyTopicTag() == TopicTag.CONNECTIVE ? "ALL" : null;
+            return new Content(prompt, withScoring(payload, scoring), obj().set("gaps", answers), null, variant);
         }
     }
 

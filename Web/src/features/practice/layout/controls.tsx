@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { popBounce } from '../motionFx'
 import { QuestionFeedbackMotion, type QuestionFeedbackEvent } from '../QuestionFeedback'
 import { wordCount } from '../questions/FillText'
+import { isDictation, slotMode } from '../questions/GapFill'
 import { answerResult, field } from '../questions/ui'
 import { useSfx } from '../sfx'
 import type { Answer, Answers, CheckState, GroupLayout, Question } from '../types'
@@ -19,14 +20,13 @@ export interface LayoutItem {
 export const slotOf = (q: Question) => String(q.payload?.slot ?? '')
 
 export interface PickOption { id: string; text: string }
-export const pickKey = (q: Pick<Question, 'type'>) => (q.type === 'IELTS_SUMMARY_BANK' ? 'word' : 'option')
-export const pickAnswered = (v: Answer | undefined) => ['option', 'word'].some((k) => typeof v?.[k] === 'string' && v[k] !== '')
+export const pickAnswered = (v: Answer | undefined) => typeof v?.option === 'string' && v.option !== ''
 
 // Lựa chọn của câu chọn từ bố cục nhóm: A–H, i–x, từ trong hộp, điểm A–F trên bản đồ.
 export function pickOptions(layout?: GroupLayout | null): PickOption[] {
   if (!layout) return []
   if (layout.kind === 'OPTIONS') return layout.options.map((o) => ({ id: o.id, text: `${o.id}. ${o.text}` }))
-  if (layout.kind === 'TEXT_BANK') return layout.words
+  if (layout.kind === 'TEXT') return layout.bank?.words ?? []
   if (layout.kind === 'MAP') return layout.options.map((o) => ({ id: o.id, text: o.id }))
   return []
 }
@@ -90,14 +90,16 @@ export function SlotCell({ item, layout, answers, onChange, onFocus, anchor, act
   const q = item.question
   const label = `Câu ${item.n}`
   const hint = useId()
-  const text = String(answers[q.id]?.text ?? '')
-  const wordId = answers[q.id]?.word as string | undefined
-  const wordText = layout.kind === 'TEXT_BANK' && wordId ? (layout.words.find((w) => w.id === wordId)?.text ?? wordId) : undefined
+  const mode = slotMode(q)
+  const text = String(answers[q.id]?.value ?? '')
+  const wordText = mode === 'BANK' && text ? (pickOptions(layout).find((w) => w.id === text)?.text ?? text) : undefined
   const max = q.payload?.maxWords as number | undefined
-  const over = max != null && wordCount(text, q.type === 'DICTATION') > max
+  const over = max != null && wordCount(text, isDictation(q)) > max
   const feedback = item.checkState ? (item.checkState.correct ? 'correct' : 'incorrect') : undefined
   const body =
-    layout.kind === 'TEXT_BANK' ? (
+    mode === 'SELECT' ? (
+      <PickSelect compact label={label} value={text || undefined} options={(q.payload?.options ?? []) as PickOption[]} disabled={item.disabled} onChange={(v) => onChange(q.id, v ? { value: v } : undefined)} />
+    ) : mode === 'BANK' ? (
       wordText ? (
         <button
           type="button"
@@ -131,7 +133,7 @@ export function SlotCell({ item, layout, answers, onChange, onFocus, anchor, act
         </button>
       )
     ) : (
-      <input aria-label={label} aria-invalid={over || undefined} aria-describedby={max != null ? hint : undefined} value={text} disabled={item.disabled} maxLength={200} onChange={(e) => onChange(q.id, e.target.value.trim() ? { text: e.target.value } : undefined)} className={`${cellCls} ${text.trim() ? answerResult : ''}`} />
+      <input aria-label={label} aria-invalid={over || undefined} aria-describedby={max != null ? hint : undefined} value={text} disabled={item.disabled} maxLength={200} onChange={(e) => onChange(q.id, e.target.value.trim() ? { value: e.target.value } : undefined)} className={`${cellCls} ${text.trim() ? answerResult : ''}`} />
     )
   return (
     <span id={anchor?.(q.id)} data-check-result={feedback} onFocusCapture={() => onFocus?.(q.id)} onPointerDown={() => onFocus?.(q.id)} className={`group/question relative inline-flex items-center gap-1 align-middle ${item.flagged ? 'rounded-sm ring-2 ring-amber-400' : ''}`}>

@@ -113,21 +113,3 @@ export function TrueFalseEditor({ draft, patch }: EditorProps) {
     </div>
   )
 }
-
-export function FillTextEditor({ draft, patch }: EditorProps) {
-  const maxWords = draft.payload.maxWords as number | undefined
-  const setMax = (v: string) => {
-    const payload: Obj = { ...draft.payload }
-    if (v === '') delete payload.maxWords
-    else payload.maxWords = Number(v)
-    patch({ payload })
-  }
-  return (
-    <div className="flex flex-col gap-3">
-      <LinesField id="accepted" label="Đáp án chấp nhận" hint="Mỗi dòng một đáp án; không phân biệt hoa thường." value={draft.answerKey.accepted ?? []} onChange={(accepted) => patch({ answerKey: { accepted } })} />
-      <Labeled label="Số từ tối đa (không bắt buộc)" htmlFor="maxWords">
-        <input id="maxWords" type="number" min={1} className={`${smInput} max-w-40`} value={maxWords ?? ''} onChange={(e) => setMax(e.target.value)} />
-      </Labeled>
-    </div>
-  )
-}

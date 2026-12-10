@@ -172,8 +172,8 @@ public class BankService {
 
     /** D-44: GRAMMAR_IDENTIFY báo số cụm cần tìm (tính lúc trả, dữ liệu cũ cũng có); chỉ đưa ra số đếm, không lộ spans. */
     private static JsonNode payloadFor(Question q, long attemptId) {
-        if (q.getType() == QuestionType.WORD_BANK) {
-            return shuffled(q, attemptId, "words");
+        if (q.getType() == QuestionType.GAP_FILL) {
+            return shuffledBank(q, attemptId);
         }
         if (q.getType() == QuestionType.LETTER_ORDER) {
             return shuffled(q, attemptId, "letters"); // id lưu đã ngẫu nhiên; xáo thêm để không lộ thứ tự lưu
@@ -184,6 +184,20 @@ public class BankService {
         ObjectNode out = q.getPayload() != null && q.getPayload().isObject()
                 ? ((ObjectNode) q.getPayload()).deepCopy() : JsonNodeFactory.instance.objectNode();
         return out.put("spanCount", q.getAnswerKey() == null ? 0 : q.getAnswerKey().path("spans").size());
+    }
+
+    /** D-146: xáo hộp từ của câu điền chỗ trống Cách A (payload.bank.words); đáp án là id từ nên không ảnh hưởng. */
+    private static JsonNode shuffledBank(Question q, long attemptId) {
+        JsonNode words = q.getPayload() == null ? null : q.getPayload().path("bank").path("words");
+        if (words == null || !words.isArray()) {
+            return q.getPayload();
+        }
+        var list = new ArrayList<JsonNode>();
+        words.forEach(list::add);
+        Collections.shuffle(list, new Random(attemptId * 1_000_003L + q.getId()));
+        ObjectNode out = ((ObjectNode) q.getPayload()).deepCopy();
+        ((ObjectNode) out.get("bank")).putArray("words").addAll(list);
+        return out;
     }
 
     /** D-146: xáo hộp từ tất định theo (lượt, câu) để không đoán đáp án theo vị trí; đáp án chấm theo giá trị từ nên không ảnh hưởng. */

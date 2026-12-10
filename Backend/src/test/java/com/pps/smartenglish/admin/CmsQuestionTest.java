@@ -93,8 +93,18 @@ class CmsQuestionTest extends ApiTestBase {
     }
 
     private static Map<String, Object> cloze() {
-        return q("CONNECTIVE_CLOZE", Map.of("payload", Map.of("text", "I like {b1} and {b2}.", "blanks", List.of("b1", "b2")),
-                "answerKey", Map.of("blanks", Map.of("b1", List.of("tea", "Tea"), "b2", List.of("SECRETCLOZE")))));
+        return q("GAP_FILL", Map.of("payload", gapsPayload("I like {b1} and {b2}.", "b1", "b2"),
+                "answerKey", gapsKey(Map.of("b1", List.of("tea", "Tea"), "b2", List.of("SECRETCLOZE")))));
+    }
+
+    private static Map<String, Object> gapsPayload(String text, String... ids) {
+        return Map.of("text", text, "gaps", java.util.Arrays.stream(ids).map(i -> Map.of("id", i, "mode", "TYPE")).toList());
+    }
+
+    private static Map<String, Object> gapsKey(Map<String, List<String>> accepted) {
+        var gaps = new java.util.LinkedHashMap<String, Object>();
+        accepted.forEach((id, a) -> gaps.put(id, Map.of("accepted", a)));
+        return Map.of("gaps", gaps);
     }
 
     private static Map<String, Object> build() {
@@ -244,12 +254,12 @@ class CmsQuestionTest extends ApiTestBase {
         rejected(admin, bank, q("CONNECTIVE_MATCH", Map.of("payload", side, "answerKey", Map.of("pairs", Map.of("l1", "r1")))), "answerKey.pairs");
         rejected(admin, bank, q("CONNECTIVE_MATCH", Map.of("payload", side, "answerKey", Map.of("pairs", Map.of("l1", "r1", "l2", "r9")))), "answerKey.pairs.l2");
         // điền từ
-        var clozePayload = Map.of("text", "A {b1} B {b2}", "blanks", List.of("b1", "b2"));
-        rejected(admin, bank, q("CONNECTIVE_CLOZE", Map.of("payload", Map.of("text", "A {b1} B {b3}", "blanks", List.of("b1", "b2")),
-                "answerKey", Map.of("blanks", Map.of("b1", List.of("x"), "b2", List.of("y"))))), "payload.text");
-        rejected(admin, bank, q("CONNECTIVE_CLOZE", Map.of("payload", clozePayload, "answerKey", Map.of("blanks", Map.of("b1", List.of("x"))))), "answerKey.blanks");
-        rejected(admin, bank, q("CONNECTIVE_CLOZE", Map.of("payload", clozePayload, "answerKey", Map.of("blanks", Map.of("b1", List.of("x"), "b2", List.of())))),
-                "answerKey.blanks.b2");
+        var clozePayload = gapsPayload("A {b1} B {b2}", "b1", "b2");
+        rejected(admin, bank, q("GAP_FILL", Map.of("payload", gapsPayload("A {b1} B {b3}", "b1", "b2"),
+                "answerKey", gapsKey(Map.of("b1", List.of("x"), "b2", List.of("y"))))), "payload.text");
+        rejected(admin, bank, q("GAP_FILL", Map.of("payload", clozePayload, "answerKey", gapsKey(Map.of("b1", List.of("x"))))), "answerKey.gaps");
+        rejected(admin, bank, q("GAP_FILL", Map.of("payload", clozePayload, "answerKey", gapsKey(Map.of("b1", List.of("x"), "b2", List.of())))),
+                "answerKey.gaps.b2.accepted");
         // viết lại
         rejected(admin, bank, q("CONNECTIVE_REWRITE", Map.of("payload", Map.of("sentence", "s"))), "payload.requiredWord");
         rejected(admin, bank, q("CONNECTIVE_REWRITE", Map.of("payload", Map.of("sentence", "s", "requiredWord", "w"), "answerKey", Map.of("acceptedAnswers", "x"))),
@@ -295,12 +305,13 @@ class CmsQuestionTest extends ApiTestBase {
             rejected(admin, bank, q("GRAMMAR_SPOT_FIX", Map.of("payload", Map.of("tokens", tokens, leak, "x"),
                     "answerKey", Map.of("position", 1, "corrections", List.of("x")))), "payload." + leak);
             rejected(admin, bank, q("WRITING", Map.of("payload", Map.of("task", "t", "requiredWords", 10, leak, "x"))), "payload." + leak);
-            rejected(admin, bank, q("CONNECTIVE_CLOZE", Map.of("payload", Map.of("text", "{b}", "blanks", List.of("b"), leak, "x"),
-                    "answerKey", Map.of("blanks", Map.of("b", List.of("x"))))), "payload." + leak);
+            var leaky = new java.util.HashMap<>(gapsPayload("{b}", "b"));
+            leaky.put(leak, "x");
+            rejected(admin, bank, q("GAP_FILL", Map.of("payload", leaky, "answerKey", gapsKey(Map.of("b", List.of("x"))))), "payload." + leak);
         }
         // sửa payload bằng PATCH cũng bị chặn như vậy
         long id = idOf(question(admin, bank, cloze()).andExpect(status().isCreated()));
-        call(patch(CMS + "/questions/" + id), admin, Map.of("payload", Map.of("text", "I like {b1} and {b2}.", "blanks", List.of("b1", "b2"), "answers", "x")))
+        call(patch(CMS + "/questions/" + id), admin, Map.of("payload", Map.of("text", "I like {b1} and {b2}.", "gaps", List.of(Map.of("id", "b1", "mode", "TYPE"), Map.of("id", "b2", "mode", "TYPE")), "answers", "x")))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.details['payload.answers']").exists());
     }
 
@@ -322,7 +333,7 @@ class CmsQuestionTest extends ApiTestBase {
                 .andExpect(content().string(not(containsString("SECRETCLOZE")))).andExpect(content().string(not(containsString("Đối lập"))));
 
         JsonNode detail = json.readTree(call(get(CMS + "/banks/" + bank), admin, null).andExpect(status().isOk())
-                .andExpect(jsonPath("$.questions[1].answerKey.blanks.b2[0]").value("SECRETCLOZE")).andReturn().getResponse().getContentAsString());
+                .andExpect(jsonPath("$.questions[1].answerKey.gaps.b2.accepted[0]").value("SECRETCLOZE")).andReturn().getResponse().getContentAsString());
         long right = 0;
         for (JsonNode c : detail.at("/questions/0/choices")) {
             if (c.get("isCorrect").asBoolean()) {
@@ -332,7 +343,7 @@ class CmsQuestionTest extends ApiTestBase {
         long attempt = idOf(call(post("/api/banks/" + bank + "/attempts"), student, null).andExpect(status().isCreated()));
         call(post("/api/attempts/" + attempt + "/submit"), student, Map.of("answers", List.of(
                 Map.of("questionId", mcqId, "answer", Map.of("choiceId", right)),
-                Map.of("questionId", clozeId, "answer", Map.of("blanks", Map.of("b1", "  TEA ", "b2", "secretcloze"))),
+                Map.of("questionId", clozeId, "answer", Map.of("gaps", Map.of("b1", "  TEA ", "b2", "secretcloze"))),
                 Map.of("questionId", buildId, "answer", Map.of("order", List.of("b1", "b2", "b3"))))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.score").value(3)).andExpect(jsonPath("$.maxScore").value(3));
 
@@ -504,24 +515,23 @@ class CmsQuestionTest extends ApiTestBase {
     }
 
     @Test
-    void clozeLabelsAreOptionalButMustNameRealBlanksWithShortText() throws Exception {
+    void gapLabelsAreOptionalButMustBeShortText() throws Exception {
         var admin = withRole("ADMIN");
         var student = register(newEmail(), PASSWORD);
         long bank = bank(admin, place().topic);
-        var key = Map.of("blanks", Map.of("b1", List.of("tea"), "b2", List.of("milk")));
-        java.util.function.Function<Object, Map<String, Object>> withLabels = labels -> q("CONNECTIVE_CLOZE", Map.of(
-                "payload", Map.of("text", "I like {b1} and {b2}.", "blanks", List.of("b1", "b2"), "labels", labels), "answerKey", key));
+        var key = gapsKey(Map.of("b1", List.of("tea"), "b2", List.of("milk")));
+        java.util.function.Function<Object, Map<String, Object>> withLabel = label -> q("GAP_FILL", Map.of(
+                "payload", Map.of("text", "I like {b1} and {b2}.", "gaps", List.of(Map.of("id", "b1", "mode", "TYPE", "label", label),
+                        Map.of("id", "b2", "mode", "TYPE"))), "answerKey", key));
 
-        question(admin, bank, withLabels.apply(Map.of("b1", "Đồ uống nóng", "b2", "Đồ uống lạnh"))).andExpect(status().isCreated())
-                .andExpect(jsonPath("$.payload.labels.b1").value("Đồ uống nóng"));
-        rejected(admin, bank, withLabels.apply(Map.of("b3", "Không có")), "payload.labels.b3");
-        rejected(admin, bank, withLabels.apply(Map.of("b1", " ")), "payload.labels.b1");
-        rejected(admin, bank, withLabels.apply(Map.of("b1", "x".repeat(101))), "payload.labels.b1");
-        rejected(admin, bank, withLabels.apply(List.of("b1")), "payload.labels");
-        question(admin, bank, cloze()).andExpect(status().isCreated()); // không có labels vẫn hợp lệ
+        question(admin, bank, withLabel.apply("Đồ uống nóng")).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.payload.gaps[0].label").value("Đồ uống nóng"));
+        rejected(admin, bank, withLabel.apply(" "), "payload.gaps[0].label");
+        rejected(admin, bank, withLabel.apply("x".repeat(101)), "payload.gaps[0].label");
+        question(admin, bank, cloze()).andExpect(status().isCreated()); // không có label vẫn hợp lệ
 
         call(post(CMS + "/banks/" + bank + "/publish"), admin, null).andExpect(status().isOk());
         send(get("/api/banks/" + bank), student.accessToken()).andExpect(status().isOk())
-                .andExpect(jsonPath("$.questions[0].payload.labels.b2").value("Đồ uống lạnh"));
+                .andExpect(jsonPath("$.questions[0].payload.gaps[0].label").value("Đồ uống nóng"));
     }
 }

@@ -22,14 +22,14 @@ function mount(flat: Flat | Part) {
 describe('khung IELTS với bố cục nhóm (D-154)', () => {
   test('TABLE: số câu tiếp nối từ phần trước, ô gắn đúng câu, bấm vào ô báo câu đang chọn', async () => {
     const part: Flat = {
-      key: 'g1', first: 4, questions: [q(21, 'IELTS_TABLE', { slot: 'a' }), q(22, 'IELTS_TABLE', { slot: 'b' })],
+      key: 'g1', first: 4, questions: [q(21, 'GAP_FILL', { slot: 'a', mode: 'TYPE' }, 'TABLE'), q(22, 'GAP_FILL', { slot: 'b', mode: 'TYPE' }, 'TABLE')],
       group: group({ kind: 'TABLE', header: ['Day', 'Cost'], rows: [['Mon', '{a}'], ['Tue', '{b}']] }),
     }
     const { get, focus } = mount(part)
     expect(screen.getByText('Questions 5–6')).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Câu 6'), '12')
     await userEvent.type(screen.getByLabelText('Câu 5'), '7')
-    expect(get()).toEqual({ 21: { text: '7' }, 22: { text: '12' } })
+    expect(get()).toEqual({ 21: { value: '7' }, 22: { value: '12' } })
     expect(focus).toContain(22)
     expect(document.getElementById('ielts-q-21')).toContainElement(screen.getByLabelText('Câu 5'))
   })
@@ -57,7 +57,7 @@ describe('khung IELTS với bố cục nhóm (D-154)', () => {
   test('FORM nhiều câu trong chế độ retry: gộp thành một nút Kiểm tra chung cho các câu chưa khóa', async () => {
     const part: Part = {
       key: 'g1', first: 3,
-      questions: [q(4, 'IELTS_FORM', { slot: 'a' }), q(5, 'IELTS_FORM', { slot: 'b' })],
+      questions: [q(4, 'GAP_FILL', { slot: 'a', mode: 'TYPE' }, 'FORM'), q(5, 'GAP_FILL', { slot: 'b', mode: 'TYPE' }, 'FORM')],
       group: group({ kind: 'FORM', rows: [{ label: 'Meeting point', slot: 'a' }, { label: 'Day', slot: 'b' }] }),
       sections: [],
     }

@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react'
 import type { ChoiceDraft, Obj, QuestionType } from '../types'
-import { ClozeEditor, WordBankEditor } from './blankForms'
-import { ChoiceEditor, FillTextEditor, newChoice, TrueFalseEditor } from './choiceForms'
+import { ChoiceEditor, newChoice, TrueFalseEditor } from './choiceForms'
+import { emptyGaps, GapFillEditor } from './gapFillForm'
 import { LetterOrderEditor } from './letterOrderForm'
 import { ListenRecordEditor } from './listenRecordForm'
 import { MatchEditor, MatchOptionsEditor } from './matchForms'
@@ -9,7 +9,6 @@ import { PickEditor } from './pickForms'
 import type { EditorProps } from './props'
 import { RewriteEditor, SpeakingEditor, WritingEditor } from './textForms'
 import { BuildEditor, IdentifyEditor, SpotFixEditor } from './tokenForms'
-import { TypedTextEditor } from './typedForms'
 import { SpeakingReflexEditor } from './speakingReflexForm'
 import { VideoReflexEditor } from './videoReflexForm'
 
@@ -32,7 +31,6 @@ const blocks = [
   { id: 'b2', text: '' },
 ]
 
-const TYPED: Entry = { Editor: TypedTextEditor, empty: plain({}, { accepted: [] }) }
 const pick = (answerKey: Obj = {}): Entry => ({ Editor: PickEditor, empty: plain({}, answerKey) })
 
 // Mỗi dạng: biểu mẫu riêng và dữ liệu rỗng ban đầu (payload/answerKey đúng dạng backend).
@@ -40,8 +38,7 @@ export const REGISTRY: Record<QuestionType, Entry> = {
   CHOICE_ONE: { Editor: ChoiceEditor, empty: () => ({ variant: null, payload: {}, answerKey: {}, choices: two() }) },
   CHOICE_MANY: { Editor: ChoiceEditor, empty: () => ({ variant: null, payload: { scoring: 'PARTIAL' }, answerKey: {}, choices: two() }) },
   TRUE_FALSE: { Editor: TrueFalseEditor, empty: plain({}, { value: 'TRUE' }, 'TF') },
-  FILL_TEXT: { Editor: FillTextEditor, empty: plain({}, { accepted: [] }) },
-  WORD_BANK: { Editor: WordBankEditor, empty: plain({ text: '', blanks: [], words: [], allowReuse: false, scoring: 'PARTIAL' }, { blanks: {} }) },
+  GAP_FILL: { Editor: GapFillEditor, empty: () => ({ variant: null, choices: [], ...emptyGaps() }) },
   MATCH_OPTIONS: {
     Editor: MatchOptionsEditor,
     empty: plain(
@@ -53,7 +50,6 @@ export const REGISTRY: Record<QuestionType, Entry> = {
     Editor: MatchEditor,
     empty: plain({ left: [{ id: 'l1', text: '' }], right: [{ id: 'r1', text: '' }] }, { pairs: {} }),
   },
-  CONNECTIVE_CLOZE: { Editor: ClozeEditor, empty: plain({ text: '', blanks: [] }, { blanks: {} }) },
   CONNECTIVE_REWRITE: { Editor: RewriteEditor, empty: plain({ sentence: '', requiredWord: '' }) },
   GRAMMAR_IDENTIFY: { Editor: IdentifyEditor, empty: plain({ tokens: [] }, { spans: [] }) },
   GRAMMAR_SPOT_FIX: { Editor: SpotFixEditor, empty: plain({ tokens: [] }, { corrections: [] }) },
@@ -68,22 +64,11 @@ export const REGISTRY: Record<QuestionType, Entry> = {
   VIDEO_DISCUSS: { Editor: VideoReflexEditor, empty: plain({ prompt: '', instruction: '' }) },
   VIDEO_PICTURE: { Editor: VideoReflexEditor, empty: plain({ prompt: '' }) },
   LETTER_ORDER: { Editor: LetterOrderEditor, empty: plain({ letters: [] }, { word: '' }) },
-  // Dạng gõ chữ và dạng chọn một giá trị dùng chung một biểu mẫu, cấu hình theo kiểu ở typedForms/pickForms.
-  DICTATION: TYPED,
-  LISTEN_FORM: TYPED,
-  IELTS_SENTENCE: TYPED,
-  IELTS_SUMMARY: TYPED,
-  IELTS_NOTE: TYPED,
-  IELTS_TABLE: TYPED,
-  IELTS_FLOWCHART: TYPED,
-  IELTS_FORM: TYPED,
-  IELTS_DIAGRAM: TYPED,
-  IELTS_SHORT: TYPED,
+  // Dạng chọn một mục từ danh sách của bố cục nhóm dùng chung một biểu mẫu, cấu hình ở pickForms.
   IELTS_MATCH_INFO: pick(),
   IELTS_MATCH_HEADINGS: pick(),
   IELTS_MATCH_FEATURES: pick(),
   IELTS_MATCH_ENDINGS: pick(),
   IELTS_MATCHING: pick(),
-  IELTS_SUMMARY_BANK: pick(),
   IELTS_MAP: pick(),
 }

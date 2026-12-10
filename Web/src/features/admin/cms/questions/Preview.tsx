@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { rendererOf } from '../../../practice/questions/registry'
 import type { GroupLayout } from '../../../practice/types'
 import { SIZE_PCT, typeLabel, type Draft, type GrammarElement, type Obj } from './types'
@@ -6,36 +5,10 @@ import { SIZE_PCT, typeLabel, type Draft, type GrammarElement, type Obj } from '
 const box = 'rounded-sm border border-line bg-surface px-2.5 py-1.5 font-bold text-ink'
 const Html = ({ html }: { html: string }) => <div className="font-semibold text-ink [&_table]:border [&_td]:border [&_th]:border [&_ul]:list-disc [&_ul]:pl-5" dangerouslySetInnerHTML={{ __html: html }} />
 
-// Văn bản có {id}: thay bằng ô trống (kèm nội dung tùy chỗ gọi).
-function WithBlanks({ text, render }: { text: string; render: (id: string) => ReactNode }) {
-  return (
-    <p className="font-semibold leading-8 text-ink">
-      {text.split(/(\{[^{}]+\})/).map((part, i) => (/^\{[^{}]+\}$/.test(part) ? <span key={i}>{render(part.slice(1, -1))}</span> : part))}
-    </p>
-  )
-}
-
 function Body({ d, elements, layout }: { d: Draft; elements: GrammarElement[]; layout?: GroupLayout | null }) {
   const p: Obj = d.payload
   const list = (xs?: { id: string; text: string }[]) => xs ?? []
   switch (d.type) {
-    case 'FILL_TEXT':
-      return <input disabled aria-label="Ô gõ chữ" className={`${box} w-full`} placeholder={p.maxWords ? `Tối đa ${p.maxWords} từ` : 'Gõ đáp án'} />
-    case 'CONNECTIVE_CLOZE':
-      return <WithBlanks text={p.text ?? ''} render={(id) => <input disabled aria-label={`Chỗ trống ${id}`} className="mx-1 w-24 rounded-sm border border-line-input px-1" />} />
-    case 'WORD_BANK':
-      return (
-        <>
-          <WithBlanks text={p.text ?? ''} render={(id) => <span className="mx-1 inline-block min-w-16 border-b-2 border-brand text-center">{id}</span>} />
-          <div className="flex flex-wrap gap-2">
-            {(p.words ?? []).map((w: string) => (
-              <span key={w} className={box}>
-                {w}
-              </span>
-            ))}
-          </div>
-        </>
-      )
     case 'CONNECTIVE_MATCH':
     case 'MATCH_OPTIONS': {
       const [a, b] = d.type === 'CONNECTIVE_MATCH' ? [list(p.left), list(p.right)] : [list(p.items), list(p.options)]

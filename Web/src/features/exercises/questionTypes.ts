@@ -3,13 +3,13 @@ import catalog from './questionTypes.generated.json'
 // Danh mục dạng câu: nguồn duy nhất là tệp JSON do backend sinh (D-193); đừng khai báo nhãn ở nơi khác.
 // Union khai báo tay để kiểu hẹp; questionTypes.test.ts khẳng định khớp JSON.
 export const QUESTION_TYPE_CODES = [
-  'CONNECTIVE_MATCH', 'CONNECTIVE_CLOZE', 'CONNECTIVE_REWRITE',
+  'CONNECTIVE_MATCH', 'CONNECTIVE_REWRITE',
   'GRAMMAR_IDENTIFY', 'GRAMMAR_SPOT_FIX', 'GRAMMAR_BUILD', 'GRAMMAR_REWRITE',
-  'CHOICE_ONE', 'CHOICE_MANY', 'TRUE_FALSE', 'FILL_TEXT', 'WORD_BANK', 'MATCH_OPTIONS',
-  'LETTER_ORDER', 'DICTATION', 'LISTEN_FORM', 'LISTEN_RECORD', 'WRITING', 'SPEAKING',
+  'CHOICE_ONE', 'CHOICE_MANY', 'TRUE_FALSE', 'GAP_FILL', 'MATCH_OPTIONS',
+  'LETTER_ORDER', 'LISTEN_RECORD', 'WRITING', 'SPEAKING',
   'SPEAKING_REFLEX', 'VIDEO_SHORT', 'VIDEO_CUE', 'VIDEO_DISCUSS', 'VIDEO_PICTURE',
   'IELTS_MATCH_INFO', 'IELTS_MATCH_HEADINGS', 'IELTS_MATCH_FEATURES', 'IELTS_MATCH_ENDINGS', 'IELTS_MATCHING',
-  'IELTS_SENTENCE', 'IELTS_SUMMARY', 'IELTS_SUMMARY_BANK', 'IELTS_NOTE', 'IELTS_TABLE', 'IELTS_FLOWCHART', 'IELTS_FORM', 'IELTS_DIAGRAM', 'IELTS_MAP', 'IELTS_SHORT',
+  'IELTS_MAP',
 ] as const
 export type QuestionType = (typeof QUESTION_TYPE_CODES)[number]
 export type Family = 'CONNECTIVE' | 'GRAMMAR' | 'CHOICE_FILL' | 'VOCABULARY' | 'LISTENING' | 'WRITING' | 'SPEAKING' | 'IELTS'
@@ -22,7 +22,7 @@ export interface TypeInfo {
   autoGraded: boolean
   importTemplate: boolean
   paste: boolean
-  variants?: readonly { code: string; label: string; values: readonly string[] }[]
+  variants?: readonly { code: string; label: string; values: readonly string[]; family?: string; layout?: string | null }[]
 }
 
 export const TYPES: readonly TypeInfo[] = catalog.types
@@ -39,6 +39,10 @@ export const familyOf = (code: string) => (byCode.get(code)?.family ?? null) as 
 export const familyLabel = (f: string) => familyName.get(f) ?? f
 export const usesChoices = (type: string) => type === 'CHOICE_ONE' || type === 'CHOICE_MANY'
 export const trueFalseVariants = byCode.get('TRUE_FALSE')?.variants ?? []
+const gapFillVariants = byCode.get('GAP_FILL')?.variants ?? []
+export const gapFillVariantList = gapFillVariants
+// Câu cần audio (chép chính tả) hoặc thuộc khung IELTS theo biến thể; GAP_FILL không biến thể là dạng thường.
+export const gapFillVariant = (code?: string | null) => gapFillVariants.find((v) => v.code === code)
 export const trueFalseValues = (variant?: string | null) =>
   trueFalseVariants.find((v) => v.code === (variant ?? 'TF'))?.values ?? []
 // Dạng không rõ coi là tự chấm (không chặn chọn kỹ năng).

@@ -71,8 +71,8 @@ class ExerciseTest extends ApiTestBase {
         long wrong = insert("question_choices", Map.of("question_id", q[0], "label", "A", "content", "Therefore", "is_correct", false));
         q[1] = question(b, "CONNECTIVE_MATCH", 2, "{\"left\":[{\"id\":\"l1\",\"text\":\"x\"},{\"id\":\"l2\",\"text\":\"y\"}],\"right\":[{\"id\":\"r1\",\"text\":\"p\"},{\"id\":\"r2\",\"text\":\"q\"}]}",
                 "{\"pairs\":{\"l1\":\"r2\",\"l2\":\"r1\"}}", "EXPL-SECRET-2");
-        q[2] = question(b, "CONNECTIVE_CLOZE", 3, "{\"text\":\"A {b1} B {b2}\",\"blanks\":[\"b1\",\"b2\"]}",
-                "{\"blanks\":{\"b1\":[\"because\",\"since\"],\"b2\":[\"however\"]}}", "EXPL-SECRET-3");
+        q[2] = question(b, "GAP_FILL", 3, "{\"text\":\"A {b1} B {b2}\",\"scoring\":\"ALL\",\"gaps\":[{\"id\":\"b1\",\"mode\":\"TYPE\"},{\"id\":\"b2\",\"mode\":\"TYPE\"}]}",
+                "{\"gaps\":{\"b1\":{\"accepted\":[\"because\",\"since\"]},\"b2\":{\"accepted\":[\"however\"]}}}", "EXPL-SECRET-3");
         q[3] = question(b, "GRAMMAR_IDENTIFY", 4, "{\"tokens\":[\"a\",\"b\",\"c\",\"d\",\"e\",\"f\"]}",
                 "{\"spans\":[{\"start\":2,\"end\":5,\"element\":\"RELATIVE_CLAUSE\"},{\"start\":0,\"end\":1,\"element\":\"PASSIVE\"}]}", "EXPL-SECRET-4");
         q[4] = question(b, "GRAMMAR_SPOT_FIX", 5, "{\"tokens\":[\"a\",\"b\",\"c\",\"d\"]}",
@@ -92,7 +92,7 @@ class ExerciseTest extends ApiTestBase {
         return List.of(
                 ans(b.q[0], Map.of("choiceId", b.mcqRight)),
                 ans(b.q[1], Map.of("pairs", Map.of("l1", "r2", "l2", "r1"))),
-                ans(b.q[2], Map.of("blanks", Map.of("b1", "  Since ", "b2", "HOWEVER"))),
+                ans(b.q[2], Map.of("gaps", Map.of("b1", "  Since ", "b2", "HOWEVER"))),
                 ans(b.q[3], Map.of("spans", List.of(Map.of("start", 0, "end", 1, "element", "PASSIVE"),
                         Map.of("start", 2, "end", 5, "element", "RELATIVE_CLAUSE")))),
                 ans(b.q[4], Map.of("position", 3, "correction", " Written ")),
@@ -104,7 +104,7 @@ class ExerciseTest extends ApiTestBase {
         return List.of(
                 ans(b.q[0], Map.of("choiceId", b.mcqWrong)),
                 ans(b.q[1], Map.of("pairs", Map.of("l1", "r1", "l2", "r2"))),
-                ans(b.q[2], Map.of("blanks", Map.of("b1", "although", "b2", "however"))),
+                ans(b.q[2], Map.of("gaps", Map.of("b1", "although", "b2", "however"))),
                 ans(b.q[3], Map.of("spans", List.of(Map.of("start", 2, "end", 5, "element", "RELATIVE_CLAUSE")))),
                 ans(b.q[4], Map.of("position", 2, "correction", "written")),
                 ans(b.q[5], Map.of("order", List.of("b3", "b2", "b1"))),
