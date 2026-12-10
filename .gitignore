@@ -25,22 +25,13 @@ playwright-report/
 # worktree tạm của agent
 .claude/worktrees/
 
-# Giáo trình demo chỉ seed để thử giao diện trên máy, không đưa lên repo
+# Học liệu demo chỉ dùng trên máy, không đưa lên repo
+Backend/src/main/resources/db/demo/
 Backend/demo-curriculum/
 Backend/demo-media/unit-demo-*
 Backend/demo-media/final-demo-*
 Backend/demo-media/ae1-travel-*
 Backend/demo-media/listening-*
-Backend/demo-media/visual-*
 Backend/final-*.json
 Backend/reading-practice-*.json
-Backend/src/main/resources/db/demo/R__demo_travel_*.sql
-Backend/src/main/resources/db/demo/R__demo_z_units_*.sql
-Backend/src/main/resources/db/demo/R__demo_z_final_exams.sql
-Backend/src/main/resources/db/demo/R__demo_z_reading_practice.sql
-Backend/src/main/resources/db/demo/R__demo_z_lesson_plan_topics.sql
-Backend/src/main/resources/db/demo/R__demo_zz_begin_classroom_grammar.sql
-Backend/src/main/resources/db/demo/R__demo_zz_vocabulary_practice.sql
-Backend/src/main/resources/db/demo/R__demo_zz_visual_practice.sql
-Backend/src/main/resources/db/demo/R__demo_zz_listening_formats.sql
 docs/lesson-plan.md

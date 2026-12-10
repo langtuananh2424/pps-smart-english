@@ -11,8 +11,7 @@ spring:
       ddl-auto: validate
   flyway:
     enabled: true
-    # DEMO_FLYWAY_LOCATION=",classpath:db/demo" nạp dữ liệu demo; mặc định rỗng (production)
-    locations: classpath:db/migration,classpath:db/migration-pg${DEMO_FLYWAY_LOCATION:}
+    locations: classpath:db/migration,classpath:db/migration-pg
   servlet:
     multipart:
       # trần phía servlet cao hơn app.import.max-file-bytes một chút để lỗi quá lớn do ImportService báo rõ mã
