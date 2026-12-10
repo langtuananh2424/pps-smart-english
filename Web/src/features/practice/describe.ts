@@ -23,11 +23,6 @@ export function describeAnswer(q: Question, a: Answer | null | undefined, elemen
         .map(([l, r]) => `${left.find((x) => same(x.id, l))?.text ?? l} → ${right.find((x) => same(x.id, r))?.text ?? r}`)
         .join('; ')
     }
-    case 'CONNECTIVE_CLOZE':
-      // Đáp án đúng có thể là danh sách đáp án chấp nhận cho mỗi chỗ trống.
-      return Object.entries((a.blanks ?? {}) as Record<string, string | string[]>)
-        .map(([id, v]) => `${id}: ${Array.isArray(v) ? v.join(' / ') : v}`)
-        .join('; ')
     case 'GRAMMAR_IDENTIFY': {
       const tokens = (p.tokens ?? []) as string[]
       return ((a.spans ?? []) as { start: number; end: number; element: string }[])
@@ -56,14 +51,6 @@ export function describeAnswer(q: Question, a: Answer | null | undefined, elemen
       const v = a.value
       return typeof v === 'string' ? tfLabel(v) : null
     }
-    case 'FILL_TEXT':
-      return Array.isArray(a.accepted) ? a.accepted.join(' / ') : typeof a.text === 'string' ? a.text : null
-    case 'WORD_BANK':
-      return (
-        Object.entries((a.blanks ?? {}) as Record<string, string>)
-          .map(([id, v]) => `${id}: ${v}`)
-          .join('; ') || null
-      )
     case 'MATCH_OPTIONS': {
       const items = (p.items ?? []) as Block[]
       const options = (p.options ?? []) as Block[]

@@ -3,6 +3,7 @@ package com.pps.smartenglish.exercise;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.pps.smartenglish.exercise.domain.GapFillVariant;
 import com.pps.smartenglish.exercise.domain.QuestionType;
 import com.pps.smartenglish.exercise.domain.TopicTag;
 import com.pps.smartenglish.exercise.domain.TrueFalseVariant;
@@ -18,13 +19,17 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tester D-202: CHECK của V69 phải khớp đúng enum Java, không cần Docker. Thiếu một kiểu thì insert câu kiểu đó hỏng (500),
+ * Tester D-202: CHECK của V70 phải khớp đúng enum Java, không cần Docker. Thiếu một kiểu thì insert câu kiểu đó hỏng (500),
  * thừa kiểu cũ thì CHECK không chặn được dữ liệu kiểu đã bỏ.
  */
-class V69CheckListsMatchEnumsTest {
+class V70CheckListsMatchEnumsTest {
 
     private static String sql() throws IOException {
-        try (InputStream in = V69CheckListsMatchEnumsTest.class.getResourceAsStream("/db/migration/V69__question_choice_types.sql")) {
+        return sql("V70__question_gap_fill.sql");
+    }
+
+    private static String sql(String file) throws IOException {
+        try (InputStream in = V70CheckListsMatchEnumsTest.class.getResourceAsStream("/db/migration/" + file)) {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
     }
@@ -47,16 +52,18 @@ class V69CheckListsMatchEnumsTest {
 
     @Test
     void typeCheckListsExactlyTheJavaQuestionTypes() throws IOException {
-        assertEquals(names(QuestionType.values()), quoted(sql(), "ck_questions_type_v8", ";"));
+        assertEquals(names(QuestionType.values()), quoted(sql(), "ck_questions_type_v9", ";"));
     }
 
     @Test
-    void variantCheckListsExactlyTheTrueFalseVariants() throws IOException {
-        assertEquals(names(TrueFalseVariant.values()), quoted(sql(), "ck_questions_variant", "),"));
+    void variantCheckListsExactlyTheTrueFalseAndGapFillVariants() throws IOException {
+        Set<String> expected = names(TrueFalseVariant.values());
+        expected.addAll(names(GapFillVariant.values()));
+        assertEquals(expected, quoted(sql(), "ADD CONSTRAINT ck_questions_variant", "))"));
     }
 
     @Test
     void topicTagCheckListsExactlyTheTopicTags() throws IOException {
-        assertEquals(names(TopicTag.values()), quoted(sql(), "ck_questions_topic_tags", "),"));
+        assertEquals(names(TopicTag.values()), quoted(sql("V69__question_choice_types.sql"), "ck_questions_topic_tags", "),"));
     }
 }

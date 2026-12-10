@@ -107,13 +107,13 @@ describe('renderer tạo đúng answer', () => {
     await userEvent.click(and)
     expect(out).toHaveLength(0)
   })
-  test('CLOZE', async () => {
-    const out = mount(q('CONNECTIVE_CLOZE', { text: 'It rained {1} we stayed.', blanks: ['1'] }))
+  test('GAP_FILL điền từ nối vào đoạn văn', async () => {
+    const out = mount(q('GAP_FILL', { text: 'It rained {1} we stayed.', gaps: [{ id: '1', mode: 'TYPE' }] }))
     await userEvent.type(screen.getByLabelText('Chỗ trống 1'), 'so')
-    expect(out.at(-1)).toEqual({ blanks: { 1: 'so' } })
+    expect(out.at(-1)).toEqual({ gaps: { 1: 'so' } })
   })
-  test('CLOZE dùng labels làm tên ô, thiếu thì "Chỗ trống id"', () => {
-    mount(q('CONNECTIVE_CLOZE', { text: 'A {1} b {2}.', blanks: ['1', '2'], labels: { 1: 'Từ nối chỉ nguyên nhân' } }))
+  test('GAP_FILL dùng label làm tên ô, thiếu thì "Chỗ trống id"', () => {
+    mount(q('GAP_FILL', { text: 'A {1} b {2}.', gaps: [{ id: '1', mode: 'TYPE', label: 'Từ nối chỉ nguyên nhân' }, { id: '2', mode: 'TYPE' }] }))
     expect(screen.getByLabelText('Từ nối chỉ nguyên nhân')).toBeInTheDocument()
     expect(screen.getByLabelText('Chỗ trống 2')).toBeInTheDocument()
   })
@@ -157,8 +157,9 @@ describe('renderer tạo đúng answer', () => {
 })
 
 describe('mô tả đáp án ở màn kết quả', () => {
-  test('cloze đáp án đúng nhiều lựa chọn, spot-fix, identify', () => {
-    expect(describeAnswer(q('CONNECTIVE_CLOZE', {}), { blanks: { 1: ['so', 'thus'] } })).toBe('1: so / thus')
+  test('điền chỗ trống đáp án đúng nhiều lựa chọn, spot-fix, identify', () => {
+    const gaps = q('GAP_FILL', { text: '{1} {2}', gaps: [{ id: '1', mode: 'TYPE' }, { id: '2', mode: 'TYPE' }] })
+    expect(describeAnswer(gaps, { gaps: { 1: { accepted: ['so', 'thus'] }, 2: { accepted: ['and'] } } })).toBe('1: so / thus; 2: and')
     expect(describeAnswer(q('GRAMMAR_SPOT_FIX', { tokens: ['He', 'go'] }), { position: 1, corrections: ['goes'] })).toBe('go → goes')
     expect(describeAnswer(q('GRAMMAR_IDENTIFY', { tokens: ['a', 'b'] }), { spans: [{ start: 0, end: 1, element: 'PASSIVE' }] }, () => 'Passive voice')).toBe('a b (Passive voice)')
   })

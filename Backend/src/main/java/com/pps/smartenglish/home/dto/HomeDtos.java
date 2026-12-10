@@ -1,6 +1,7 @@
 package com.pps.smartenglish.home.dto;
 
 import com.pps.smartenglish.catalog.domain.TopicSkill;
+import com.pps.smartenglish.exercise.domain.QuestionFamily;
 import com.pps.smartenglish.exercise.domain.QuestionType;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -43,9 +44,10 @@ public final class HomeDtos {
     public record ExerciseStats(int answered, int correct, Integer accuracy, int typesPracticed, List<TypeStat> byType,
                                 Weakest weakest, Band band) {}
 
-    public record TypeStat(QuestionType type, long questionCount, long answered, long correct, Integer accuracy) {}
+    /** family theo biến thể (D-193): GAP_FILL tách một dòng cho mỗi họ của biến thể. */
+    public record TypeStat(QuestionType type, QuestionFamily family, long questionCount, long answered, long correct, Integer accuracy) {}
 
-    public record Weakest(QuestionType type, int accuracy, long answered) {}
+    public record Weakest(QuestionType type, QuestionFamily family, int accuracy, long answered) {}
 
     /** source: EXAM (band tổng bài thi khóa gần nhất) hoặc PLACEMENT (kiểm tra đầu vào, khi chưa có band thi khóa). */
     public record Band(BigDecimal value, String source, Instant at) {}

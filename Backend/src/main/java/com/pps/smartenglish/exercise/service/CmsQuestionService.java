@@ -3,6 +3,7 @@ package com.pps.smartenglish.exercise.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.pps.smartenglish.exercise.domain.QuestionGroup;
+import com.pps.smartenglish.exercise.domain.GapFillVariant;
 import com.pps.smartenglish.exercise.domain.GrammarElement;
 import com.pps.smartenglish.exercise.domain.Question;
 import com.pps.smartenglish.exercise.domain.QuestionBank;
@@ -120,7 +121,7 @@ public class CmsQuestionService {
     public Prepared prepare(QuestionBank bank, CreateQuestion req, Map<String, GrammarElement> elements) {
         QuestionType type = parseType(req.type());
         requireSkillRules(bank, type, req.skill());
-        requireIeltsBank(bank, type);
+        requireIeltsBank(bank, type, req.variant());
         Set<Long> assets = new LinkedHashSet<>();
         Text prompt = text("promptHtml", "prompt", req.prompt(), req.promptHtml(), QUESTION_TEXT_MAX, assets);
         requireGroupInBank(req.groupId(), bank.getId());
@@ -129,7 +130,7 @@ public class CmsQuestionService {
         rich.requireReady(assets);
         validators.validate(type, draft, elements.keySet());
         draft = new QuestionDraft(LetterIds.scramble(type, draft.payload()), draft.answerKey(), draft.choices(), draft.variant(), draft.topicTags());
-        layoutCheck.checkQuestion(type, draft.payload(), draft.answerKey(), req.groupId(), null, null);
+        layoutCheck.checkQuestion(type, draft.variant(), draft.payload(), draft.answerKey(), req.groupId(), null, null);
         return new Prepared(req, type, prompt.plain(), prompt.html(), draft, tagIds(req.grammarElementCodes(), elements));
     }
 
@@ -169,7 +170,7 @@ public class CmsQuestionService {
         var newType = req.type() != null ? parseType(req.type()) : q.getType();
         requireSkillRules(bank, newType, skill);
         if (newType != q.getType()) {
-            requireIeltsBank(bank, newType); // câu IELTS_* đã có trong bộ thường được giữ nguyên
+            requireIeltsBank(bank, newType, null); // câu IELTS_* đã có trong bộ thường được giữ nguyên
         }
         q.setSkill(skill);
         Set<Long> assets = new LinkedHashSet<>();
@@ -194,6 +195,9 @@ public class CmsQuestionService {
             boolean gradingChanged = keyChanged || !sameChoices(newChoices, oldChoices, true)
                     || !Objects.equals(gradingPayload(newType, payload), gradingPayload(newType, oldPayload));
             if (newType != q.getType() || contentChanged) {
+                if (!Objects.equals(variant, q.getVariant())) {
+                    requireIeltsBank(bank, newType, variant);
+                }
                 rich.requireReady(assets);
                 requireUnlocked(id, q, newType, newChoices, oldChoices);
                 validators.validate(newType, new QuestionDraft(payload, key, newChoices, variant, q.getTopicTags()), elements().keySet());
@@ -237,7 +241,7 @@ public class CmsQuestionService {
         if (req.grammarElementCodes() != null) {
             replaceTags(id, tagIds(req.grammarElementCodes(), elements()));
         }
-        layoutCheck.checkQuestion(q.getType(), q.getPayload(), q.getAnswerKey(), q.getGroupId(), id, q.getSortOrder());
+        layoutCheck.checkQuestion(q.getType(), q.getVariant(), q.getPayload(), q.getAnswerKey(), q.getGroupId(), id, q.getSortOrder());
         var after = one(writes.save(questions, q, "conflict", "Không lưu được câu hỏi"));
         reflexRules.requireStillValid(bank.getId(), bank.getStatus());
         audit.record("UPDATE", "QUESTION", id, before, after);
@@ -256,9 +260,10 @@ public class CmsQuestionService {
         banks.findById(q.getBankId()).ifPresent(b -> reflexRules.requireStillValid(b.getId(), b.getStatus()));
     }
 
-    /** D-161: kiểu IELTS_* chỉ dùng trong bộ của khóa IELTS. */
-    private void requireIeltsBank(QuestionBank bank, QuestionType type) {
-        if (type.name().startsWith("IELTS_") && !banks.findIelts(bank.getId()).orElse(false)) {
+    /** D-161: kiểu IELTS_* và biến thể điền chỗ trống riêng của IELTS chỉ dùng trong bộ của khóa IELTS. */
+    private void requireIeltsBank(QuestionBank bank, QuestionType type, String variant) {
+        boolean ieltsOnly = type.name().startsWith("IELTS_") || (type == QuestionType.GAP_FILL && GapFillVariant.isIeltsOnly(variant));
+        if (ieltsOnly && !banks.findIelts(bank.getId()).orElse(false)) {
             throw ApiException.validation("type", "Kiểu câu IELTS chỉ dùng trong bộ của khóa IELTS");
         }
     }
@@ -317,8 +322,11 @@ public class CmsQuestionService {
         return node.textValue();
     }
 
-    /** Thiếu scoring hoặc payload null của CHOICE_MANY chấm như PARTIAL (D-202). */
+    /** Thiếu scoring (CHOICE_MANY, GAP_FILL) chấm như PARTIAL (D-202), nên không tính là đổi cách chấm. */
     private static JsonNode gradingPayload(QuestionType type, JsonNode payload) {
+        if (type == QuestionType.GAP_FILL && payload != null && payload.isObject() && !payload.has("scoring")) {
+            return ((com.fasterxml.jackson.databind.node.ObjectNode) payload.deepCopy()).put("scoring", "PARTIAL");
+        }
         if (type != QuestionType.CHOICE_MANY) {
             return payload;
         }

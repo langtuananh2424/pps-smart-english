@@ -123,7 +123,7 @@ export function QuestionForm({ bank, question, groups, elements, nextSortOrder, 
             onImage={(img) => setDraft((d) => ({ ...d, media: [...d.media, { assetId: img.id, url: img.url, role: 'INLINE', displaySize: 'MD', altText: '' }] }))}
           />
           <Err list={errAt(errors, 'prompt', 'promptHtml')} />
-          <MediaPanel media={draft.media} onChange={(media) => patch({ media })} allowDiagram={draft.type === 'FILL_TEXT'} errors={errAt(errors, 'media')} />
+          <MediaPanel media={draft.media} onChange={(media) => patch({ media })} allowDiagram={draft.type === 'GAP_FILL' && typeof draft.payload.slot !== 'string'} errors={errAt(errors, 'media')} />
           {groups.length > 0 && (
             <Labeled label="Nhóm câu" htmlFor="q-group">
               <select id="q-group" value={draft.groupId ?? ''} onChange={(e) => patch({ groupId: e.target.value ? Number(e.target.value) : null })} className={smInput}>
@@ -151,7 +151,7 @@ export function QuestionForm({ bank, question, groups, elements, nextSortOrder, 
         </Block>
 
         <Block title="Đáp án">
-          <Editor draft={draft} patch={patch} errors={errors} elements={elements} layout={layout} />
+          <Editor draft={draft} patch={patch} errors={errors} elements={elements} layout={layout} ielts={bank.ielts} />
           <Err list={errAt(errors, 'payload', 'answerKey', 'variant')} />
         </Block>
 

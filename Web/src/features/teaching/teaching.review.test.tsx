@@ -10,17 +10,17 @@ const review = {
     id: 91, bankId: 41, submittedAt: '2026-11-21T03:00:00Z', score: 1, maxScore: 2,
     results: [
       { questionId: 1, isCorrect: true, correctAnswer: { choiceId: 11 }, explanation: 'Although chỉ sự tương phản' },
-      { questionId: 2, isCorrect: false, correctAnswer: { accepted: ['however'] } },
+      { questionId: 2, isCorrect: false, correctAnswer: { gaps: { 1: { accepted: ['however'] } } } },
     ],
   },
   bank: {
     id: 41, title: 'Bộ Unit 1', lessonId: null, isTrial: false, mode: 'PRACTICE', timeLimitSec: null,
     questions: [
       { id: 1, type: 'CHOICE_ONE', prompt: 'Chọn từ nối cho câu một', payload: {}, choices: [{ id: 11, label: 'A', content: 'although' }, { id: 12, label: 'B', content: 'so' }] },
-      { id: 2, type: 'FILL_TEXT', prompt: 'Điền từ nối cho câu hai', payload: {} },
+      { id: 2, type: 'GAP_FILL', prompt: 'Điền từ nối cho câu hai', payload: { gaps: [{ id: '1', mode: 'TYPE' }] } },
     ],
   },
-  answers: [{ questionId: 1, answer: { choiceId: 12 }, isCorrect: true, credit: 1 }, { questionId: 2, answer: { text: 'banana' }, isCorrect: false, credit: 0 }],
+  answers: [{ questionId: 1, answer: { choiceId: 12 }, isCorrect: true, credit: 1 }, { questionId: 2, answer: { gaps: { 1: 'banana' } }, isCorrect: false, credit: 0 }],
 }
 const base = {
   '/api/auth/refresh': () => json(200, auth), '/api/me/permissions': () => json(200, { permissions: ['class.teach'], roles: ['TEACHER'] }),

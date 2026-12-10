@@ -14,7 +14,7 @@ const profile = {
     m('SPEAKING', 'Nói', { accuracy: null, answered: 0, ungraded: 2, aiGraded: 2, aiAverageScore: 75 }),
     m('UNSPECIFIED', 'Khác'),
   ],
-  byType: [m('FILL_TEXT', 'Điền từ', { answered: 74, accuracy: 71 })],
+  byType: [m('GAP_FILL', 'Điền từ', { answered: 74, accuracy: 71 })],
   byGrammar: [m('PASSIVE', 'Câu bị động', { answered: 17, accuracy: 50 })],
   byTopic: [],
   weeklyTrend: weeks,

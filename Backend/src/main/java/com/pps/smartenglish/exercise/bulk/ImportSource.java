@@ -18,14 +18,14 @@ public interface ImportSource {
 
     /** Một dòng/khối đã tách ô. error khác null khi chính dòng đó sai cú pháp (template null nếu chưa biết dạng). */
     record SourceRow(String sheet, int line, ImportTemplate template, Map<String, String> cells, String error,
-                     String legacyVariant, TopicTag legacyTopicTag) {
+                     String legacyVariant, TopicTag legacyTopicTag, boolean legacy) {
 
         static SourceRow bad(String sheet, int line, String error) {
-            return new SourceRow(sheet, line, null, Map.of(), error, null, null);
+            return new SourceRow(sheet, line, null, Map.of(), error, null, null, false);
         }
 
         static SourceRow parsed(String sheet, int line, TemplateRegistry.Resolved resolved, Map<String, String> cells) {
-            return new SourceRow(sheet, line, resolved.template(), cells, null, resolved.variant(), resolved.topicTag());
+            return new SourceRow(sheet, line, resolved.template(), cells, null, resolved.variant(), resolved.topicTag(), resolved.legacy());
         }
     }
 

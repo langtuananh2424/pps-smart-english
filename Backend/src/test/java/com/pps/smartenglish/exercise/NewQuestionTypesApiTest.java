@@ -52,11 +52,14 @@ class NewQuestionTypesApiTest extends AiTestSupport {
 
         long tf = create(admin, bank, Map.of("type", "TRUE_FALSE", "prompt", "The sky is green.",
                 "variant", "TFNG", "answerKey", Map.of("value", "FALSE"))).get("id").asLong();
-        long fill = create(admin, bank, Map.of("type", "FILL_TEXT", "prompt", "A cold dessert",
-                "payload", Map.of("maxWords", 2), "answerKey", Map.of("accepted", List.of("ice cream", "gelato")))).get("id").asLong();
-        long words = create(admin, bank, Map.of("type", "WORD_BANK", "prompt", "Điền từ",
-                "payload", Map.of("text", "The {1} chased the {2}.", "blanks", List.of("1", "2"), "words", List.of("cat", "mouse", "dog")),
-                "answerKey", Map.of("blanks", Map.of("1", "cat", "2", "mouse")))).get("id").asLong();
+        long fill = create(admin, bank, Map.of("type", "GAP_FILL", "prompt", "A cold dessert",
+                "payload", Map.of("gaps", List.of(Map.of("id", "1", "mode", "TYPE", "maxWords", 2))),
+                "answerKey", Map.of("gaps", Map.of("1", Map.of("accepted", List.of("ice cream", "gelato")))))).get("id").asLong();
+        long words = create(admin, bank, Map.of("type", "GAP_FILL", "prompt", "Điền từ",
+                "payload", Map.of("text", "The {1} chased the {2}.", "gaps", List.of(Map.of("id", "1", "mode", "BANK"), Map.of("id", "2", "mode", "BANK")),
+                        "bank", Map.of("words", List.of(Map.of("id", "w1", "text", "cat"), Map.of("id", "w2", "text", "mouse"), Map.of("id", "w3", "text", "dog")),
+                                "reuse", false)),
+                "answerKey", Map.of("gaps", Map.of("1", Map.of("option", "w1"), "2", Map.of("option", "w2"))))).get("id").asLong();
         long match = create(admin, bank, Map.of("type", "MATCH_OPTIONS", "prompt", "Nối",
                 "payload", Map.of("items", List.of(Map.of("id", "q1", "text", "x"), Map.of("id", "q2", "text", "y")),
                         "options", List.of(Map.of("id", "A", "text", "one"), Map.of("id", "B", "text", "two"))),
@@ -78,8 +81,8 @@ class NewQuestionTypesApiTest extends AiTestSupport {
         postJson("/api/attempts/" + attempt + "/submit", u, Map.of("answers", List.of(
                 Map.of("questionId", multiId, "answer", Map.of("choiceIds", List.of(a, c))), // 1 đúng, 1 thừa: 1/2
                 Map.of("questionId", tf, "answer", Map.of("value", "false")),
-                Map.of("questionId", fill, "answer", Map.of("text", "  ICE   Cream ")),
-                Map.of("questionId", words, "answer", Map.of("blanks", Map.of("1", "cat", "2", "dog"))), // sai một chỗ: PARTIAL được 0.5
+                Map.of("questionId", fill, "answer", Map.of("gaps", Map.of("1", "  ICE   Cream "))),
+                Map.of("questionId", words, "answer", Map.of("gaps", Map.of("1", "w1", "2", "w3"))), // sai một chỗ: PARTIAL được 0.5
                 Map.of("questionId", match, "answer", Map.of("matches", Map.of("q1", "A", "q2", "A")))))).andExpect(status().isOk());
 
         assertEquals(0, new BigDecimal("0.5").compareTo(credit(attempt, multiId)));
@@ -95,7 +98,7 @@ class NewQuestionTypesApiTest extends AiTestSupport {
                 .andExpect(jsonPath("$.results[0].correctAnswer.choiceIds[1]").value(b))
                 .andExpect(jsonPath("$.results[1].isCorrect").value(true))
                 .andExpect(jsonPath("$.results[3].isCorrect").value(false))
-                .andExpect(jsonPath("$.results[3].correctAnswer.blanks['2']").value("mouse"));
+                .andExpect(jsonPath("$.results[3].correctAnswer.gaps['2'].option").value("w2"));
     }
 
     @Test
@@ -104,13 +107,16 @@ class NewQuestionTypesApiTest extends AiTestSupport {
         long bank = bank(true);
         for (Map<String, Object> bad : List.<Map<String, Object>>of(
                 Map.of("type", "TRUE_FALSE", "prompt", "p", "variant", "UNKNOWN", "answerKey", Map.of("value", "TRUE")),
-                Map.of("type", "FILL_TEXT", "prompt", "p", "answerKey", Map.of("accepted", List.of())),
-                Map.of("type", "WORD_BANK", "prompt", "p", "payload", Map.of("text", "x", "blanks", List.of("1"), "words", List.of("a")),
-                        "answerKey", Map.of("blanks", Map.of("1", "a"))),
+                Map.of("type", "GAP_FILL", "prompt", "p", "payload", Map.of("gaps", List.of(Map.of("id", "1", "mode", "TYPE"))),
+                        "answerKey", Map.of("gaps", Map.of("1", Map.of("accepted", List.of())))),
+                Map.of("type", "GAP_FILL", "prompt", "p", "payload", Map.of("text", "x", "gaps", List.of(Map.of("id", "1", "mode", "BANK")),
+                        "bank", Map.of("words", List.of(Map.of("id", "w1", "text", "a")), "reuse", false)),
+                        "answerKey", Map.of("gaps", Map.of("1", Map.of("option", "w1")))),
                 Map.of("type", "MATCH_OPTIONS", "prompt", "p"),
                 Map.of("type", "CHOICE_MANY", "prompt", "p", "choices", List.of(choice("A", true), choice("B", true))),
                 // choices chỉ dành cho trắc nghiệm
-                Map.of("type", "FILL_TEXT", "prompt", "p", "answerKey", Map.of("accepted", List.of("x")), "choices", List.of(choice("A", true))))) {
+                Map.of("type", "GAP_FILL", "prompt", "p", "payload", Map.of("gaps", List.of(Map.of("id", "1", "mode", "TYPE"))),
+                        "answerKey", Map.of("gaps", Map.of("1", Map.of("accepted", List.of("x")))), "choices", List.of(choice("A", true))))) {
             postJson(CMS + "/banks/" + bank + "/questions", admin, bad).andExpect(status().isBadRequest());
         }
     }

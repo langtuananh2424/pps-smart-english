@@ -11,18 +11,40 @@ export function describeNewType(q: Question, a: Answer, layout?: GroupLayout | n
       const letters = (q.payload?.letters ?? []) as { id: Id; ch: string }[]
       return ((a.order ?? []) as Id[]).map((id) => letters.find((l) => String(l.id) === String(id))?.ch ?? '').join('') || null
     }
-    case 'IELTS_SUMMARY_BANK': {
-      const id = a.word
-      return typeof id === 'string' ? (pickOptions(layout).find((o) => same(o.id, id))?.text ?? id) : null
-    }
     case 'IELTS_MATCH_INFO': case 'IELTS_MATCH_HEADINGS': case 'IELTS_MATCH_FEATURES': case 'IELTS_MATCH_ENDINGS': case 'IELTS_MATCHING': case 'IELTS_MAP': {
       const id = a.option
       return typeof id === 'string' ? (pickOptions(layout).find((o) => same(o.id, id))?.text ?? id) : null
     }
-    case 'DICTATION': case 'LISTEN_FORM': case 'IELTS_SENTENCE': case 'IELTS_SUMMARY': case 'IELTS_NOTE': case 'IELTS_TABLE':
-    case 'IELTS_FLOWCHART': case 'IELTS_FORM': case 'IELTS_DIAGRAM': case 'IELTS_SHORT':
-      return Array.isArray(a.accepted) ? String(a.accepted[0] ?? '') || null : typeof a.text === 'string' ? a.text : null
+    case 'GAP_FILL':
+      return describeGapFill(q, a, layout)
     default:
       return undefined
   }
+}
+
+// Mỗi chỗ trống có thể là chữ học viên gõ, id lựa chọn (SELECT/BANK) hoặc đáp án đúng ({accepted} / {option}); id luôn đổi thành chữ.
+function gapText(g: { mode?: string; options?: { id: string; text: string }[] } | undefined, v: unknown, q: Question, layout?: GroupLayout | null): string {
+  const lookup = (id: string) => {
+    const opts = g?.mode === 'SELECT' ? (g.options ?? (q.payload?.options as { id: string; text: string }[] | undefined) ?? []) : g?.mode === 'BANK' ? ((q.payload?.bank?.words as { id: string; text: string }[] | undefined) ?? pickOptions(layout)) : []
+    return opts.find((o) => same(o.id, id))?.text ?? id
+  }
+  if (typeof v === 'string') return g?.mode === 'TYPE' || !g ? v : lookup(v)
+  const o = (v ?? {}) as { accepted?: string[]; option?: string }
+  if (Array.isArray(o.accepted)) return o.accepted.join(' / ')
+  return typeof o.option === 'string' ? lookup(o.option) : ''
+}
+
+function describeGapFill(q: Question, a: Answer, layout?: GroupLayout | null): string | null {
+  if (typeof q.payload?.slot === 'string') {
+    const g = { mode: q.payload.mode as string, options: q.payload.options as { id: string; text: string }[] | undefined }
+    return gapText(g, a.value ?? a, q, layout) || null
+  }
+  const gaps = (q.payload?.gaps ?? []) as { id: string; mode?: string; options?: { id: string; text: string }[] }[]
+  const entries = Object.entries((a.gaps ?? {}) as Record<string, unknown>)
+  const single = gaps.length === 1 && !q.payload?.text
+  const out = entries
+    .map(([id, v]) => [id, gapText(gaps.find((g) => g.id === id), v, q, layout)] as const)
+    .filter(([, t]) => t)
+    .map(([id, t]) => (single ? t : `${id}: ${t}`))
+  return out.length ? out.join('; ') : null
 }

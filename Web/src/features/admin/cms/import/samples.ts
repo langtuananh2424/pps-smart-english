@@ -8,7 +8,7 @@ A) because
 C) so
 Giải thích: "although" diễn tả sự tương phản.
 
-# ${labelOf('CONNECTIVE_CLOZE')}
+# ${labelOf('GAP_FILL')}
 Q: He stayed home {1} it rained. {2} he was ill, he went out.
 1: because | since
 2: Although | Though

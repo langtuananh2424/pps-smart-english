@@ -11,7 +11,7 @@ const profile = {
   answered: 20,
   accuracy: null as number | null,
   bySkill: [m('READING', 'Đọc')],
-  byType: [m('FILL_TEXT', 'Điền từ')],
+  byType: [m('GAP_FILL', 'Điền từ')],
   byGrammar: [],
   byTopic: [],
   weeklyTrend: weeks(),
@@ -44,10 +44,10 @@ test('mảng rỗng (kỹ năng, dạng bài, tuần) không vỡ màn', async (
 
 test('label rỗng: dạng bài dùng nhãn của dạng, kỹ năng dùng key; label dài vẫn hiện đủ', async () => {
   const long = 'Câu điều kiện loại hai kết hợp đảo ngữ trong văn viết học thuật rất dài '.repeat(3).trim()
-  show({ bySkill: [m('READING', '')], byType: [m('FILL_TEXT', '')], byGrammar: [m('COND2', long)],
+  show({ bySkill: [m('READING', '')], byType: [m('GAP_FILL', '')], byGrammar: [m('COND2', long)],
     improvements: [{ dimension: 'GRAMMAR', key: 'COND2', label: long, accuracy: 10, answered: 30 }] })
   expect(await screen.findByText('READING')).toBeInTheDocument()
-  expect(within(screen.getByRole('tabpanel')).queryByText('FILL_TEXT')).not.toBeInTheDocument()
+  expect(within(screen.getByRole('tabpanel')).queryByText('GAP_FILL')).not.toBeInTheDocument()
   expect(screen.getByText(long)).toHaveClass('break-words')
   await userEvent.click(screen.getByRole('tab', { name: 'Ngữ pháp' }))
   expect(within(screen.getByRole('tabpanel')).getByText(long)).toHaveClass('break-words')

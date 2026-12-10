@@ -173,7 +173,7 @@ class CmsImportTest extends ApiTestBase {
         var preview = body(previewPaste(admin, bank, PASTE).andExpect(status().isOk()).andExpect(jsonPath("$.source").value("PASTE"))
                 .andExpect(jsonPath("$.total").value(4)).andExpect(jsonPath("$.valid").value(4)).andExpect(jsonPath("$.invalid").value(0))
                 .andExpect(jsonPath("$.warnings", hasSize(4))) // 4 tiêu đề theo tên cũ
-                .andExpect(jsonPath("$.rows[0].type").value("CHOICE_ONE")).andExpect(jsonPath("$.rows[1].type").value("CONNECTIVE_CLOZE"))
+                .andExpect(jsonPath("$.rows[0].type").value("CHOICE_ONE")).andExpect(jsonPath("$.rows[1].type").value("GAP_FILL"))
                 .andExpect(jsonPath("$.rows[2].type").value("CONNECTIVE_MATCH")).andExpect(jsonPath("$.rows[3].type").value("GRAMMAR_BUILD")));
         assertEquals(0, questionCount(bank), "xem trước không được ghi câu nào");
         assertEquals(0, count("select count(*) from import_batches where bank_id = ?", bank));
@@ -188,6 +188,10 @@ class CmsImportTest extends ApiTestBase {
 
         // câu trắc nghiệm có đúng 1 đáp án đúng và kèm thẻ ngữ pháp; thứ tự nối tiếp
         var detail = body(call(get(CMS + "/banks/" + bank), admin, null).andExpect(status().isOk()).andExpect(jsonPath("$.questions", hasSize(4))));
+        // sheet "Điền từ" cũ (CONNECTIVE_CLOZE) giữ luật chấm cả câu và thẻ từ nối
+        assertEquals("GAP_FILL", detail.at("/questions/1/type").asText());
+        assertEquals("ALL", detail.at("/questions/1/payload/scoring").asText());
+        assertEquals("CONNECTIVE", detail.at("/questions/1/topicTags/0").asText());
         assertEquals(List.of(1, 2, 3, 4), List.of(detail.at("/questions/0/sortOrder").asInt(), detail.at("/questions/1/sortOrder").asInt(),
                 detail.at("/questions/2/sortOrder").asInt(), detail.at("/questions/3/sortOrder").asInt()));
         assertEquals("OTHER_COMMON", detail.at("/questions/0/grammarElementCodes/0").asText());
@@ -336,16 +340,16 @@ class CmsImportTest extends ApiTestBase {
                 .andExpect(content().contentTypeCompatibleWith(XLSX)).andReturn().getResponse().getContentAsByteArray();
         var preview = body(previewFile(admin, bank, file).andExpect(status().isOk()));
         assertEquals(0, preview.get("invalid").asInt(), preview.toString());
-        assertEquals(15, preview.get("rows").findValues("type").stream().map(JsonNode::asText).distinct().count(), "đủ 15 dạng");
+        assertEquals(13, preview.get("rows").findValues("type").stream().map(JsonNode::asText).distinct().count(), "đủ 13 dạng");
 
         // một dạng
         call(get(CMS + "/import/templates.xlsx").param("type", "WRITING"), admin, null).andExpect(status().isOk());
         call(get(CMS + "/import/templates.xlsx").param("type", "NOPE"), admin, null).andExpect(status().isBadRequest());
 
         // mọi dạng có nhãn, cột và hướng dẫn; tài liệu nhờ AI nhắc đủ dạng
-        call(get(CMS + "/import/templates"), admin, null).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(15)));
+        call(get(CMS + "/import/templates"), admin, null).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(13)));
         call(get(CMS + "/import/guide"), admin, null).andExpect(status().isOk()).andExpect(content().string(containsString("Đổi đề Word sang Excel")))
-                .andExpect(content().string(containsString("### Trắc nghiệm"))).andExpect(content().string(containsString("### Luyện nói"))).andExpect(content().string(containsString("### Chọn từ trong hộp từ")))
+                .andExpect(content().string(containsString("### Trắc nghiệm"))).andExpect(content().string(containsString("### Luyện nói"))).andExpect(content().string(containsString("### Điền chỗ trống")))
                 .andExpect(content().string(containsString("### Chọn đáp án từ danh sách chung")));
     }
 
@@ -433,7 +437,7 @@ class CmsImportTest extends ApiTestBase {
                 "Chọn nhiều đáp án", List.of("x", "1", "2", "3", "E", ""),
                 "Đúng Sai", List.of("x", "XX", "TRUE"),
                 "Điền chữ", List.of("x", "two words here", "1"),
-                "Hộp từ", List.of("Không có chỗ trống", "a | b", "a", ""),
+                "Hộp từ", List.of("Hai {1} và {2}", "a | b", "a", ""),
                 "Chọn mục", List.of("x", "i1", "i2", "A", "B", "", "1-Z"));
         sheets.replaceAll((name, rows) -> {
             var more = new ArrayList<>(rows);
@@ -451,8 +455,8 @@ class CmsImportTest extends ApiTestBase {
         }
         assertEquals("Đáp án đúng", errors.get("Chọn nhiều đáp án"));
         assertEquals("Bộ lựa chọn", errors.get("Đúng Sai"));
-        assertEquals("answerKey.accepted", errors.get("Điền chữ"));
-        assertEquals("Đề", errors.get("Hộp từ"));
+        assertEquals("answerKey.gaps.1.accepted", errors.get("Điền chữ"));
+        assertEquals("Đáp án chỗ 2", errors.get("Hộp từ"));
         assertEquals("Đáp án", errors.get("Chọn mục"));
 
         // các lỗi còn lại đến từ validator chung: đáp án ngoài bộ, từ ngoài hộp, cách chấm lạ
@@ -462,7 +466,7 @@ class CmsImportTest extends ApiTestBase {
         more.put("Chọn nhiều đáp án", List.of(List.of("Đề", "Lựa chọn A", "Lựa chọn B", "Đáp án đúng", "Cách chấm"), List.of("x", "1", "2", "A", "Tùy")));
         var r2 = body(previewFile(admin, bank, xlsx(more)).andExpect(status().isOk())).get("rows");
         assertEquals("Đáp án", r2.at("/0/errors/0/field").asText());
-        assertEquals("answerKey.blanks.1", r2.at("/1/errors/0/field").asText());
+        assertEquals("Đáp án chỗ 1", r2.at("/1/errors/0/field").asText());
         assertEquals("Cách chấm", r2.at("/2/errors/0/field").asText());
         assertEquals(0, questionCount(bank));
     }
@@ -478,7 +482,8 @@ class CmsImportTest extends ApiTestBase {
 
         var detail = body(call(get(CMS + "/banks/" + bank), admin, null).andExpect(status().isOk()));
         var byType = new LinkedHashMap<String, JsonNode>();
-        detail.get("questions").forEach(q -> byType.put(q.get("type").asText(), q));
+        detail.get("questions").forEach(q -> byType.put("GAP_FILL".equals(q.get("type").asText())
+                ? "GAP_" + q.at("/payload/gaps/0/mode").asText() : q.get("type").asText(), q));
         assertEquals("ALL", byType.get("CHOICE_MANY").at("/payload/scoring").asText());
         List<Long> evenIds = new ArrayList<>();
         for (JsonNode c : byType.get("CHOICE_MANY").get("choices")) {
@@ -492,8 +497,8 @@ class CmsImportTest extends ApiTestBase {
         call(post("/api/attempts/" + attempt + "/submit"), student, Map.of("answers", List.of(
                 Map.of("questionId", byType.get("CHOICE_MANY").get("id").asLong(), "answer", Map.of("choiceIds", evenIds)),
                 Map.of("questionId", byType.get("TRUE_FALSE").get("id").asLong(), "answer", Map.of("value", "FALSE")),
-                Map.of("questionId", byType.get("FILL_TEXT").get("id").asLong(), "answer", Map.of("text", " PARIS ")),
-                Map.of("questionId", byType.get("WORD_BANK").get("id").asLong(), "answer", Map.of("blanks", Map.of("1", "cat", "2", "mat"))),
+                Map.of("questionId", byType.get("GAP_TYPE").get("id").asLong(), "answer", Map.of("gaps", Map.of("1", " PARIS "))),
+                Map.of("questionId", byType.get("GAP_BANK").get("id").asLong(), "answer", Map.of("gaps", Map.of("1", "w1", "2", "w2"))),
                 Map.of("questionId", byType.get("MATCH_OPTIONS").get("id").asLong(),
                         "answer", Map.of("matches", Map.of("i1", "A", "i2", "B"))))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.score").value(5)).andExpect(jsonPath("$.maxScore").value(5));

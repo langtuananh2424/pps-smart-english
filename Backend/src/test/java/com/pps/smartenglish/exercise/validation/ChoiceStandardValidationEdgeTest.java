@@ -34,7 +34,7 @@ class ChoiceStandardValidationEdgeTest {
     }
 
     private final QuestionValidators all = new QuestionValidators(List.of(new McqValidator(), new MultiChoiceValidator(),
-            new TrueFalseValidator(), new FillTextValidator()));
+            new TrueFalseValidator(), new GapFillValidator()));
 
     private static final List<ChoiceDraft> ONE = List.of(c("A", true), c("B", false));
     private static final List<ChoiceDraft> MANY = List.of(c("A", true), c("B", false), c("C", true));
@@ -48,11 +48,12 @@ class ChoiceStandardValidationEdgeTest {
     }
 
     @Test
-    void variantIsRejectedOnEveryTypeOtherThanTrueFalseEvenWhenItIsATrueFalseCode() {
+    void variantIsRejectedOnChoiceTypesEvenWhenItIsATrueFalseCode() {
         for (String v : List.of("TF", "TFNG", "YNNG", "")) {
             bad(QuestionType.CHOICE_ONE, new QuestionDraft(null, null, ONE, v, List.of()));
             bad(QuestionType.CHOICE_MANY, new QuestionDraft(null, null, MANY, v, List.of()));
-            bad(QuestionType.FILL_TEXT, new QuestionDraft(null, j("{\"accepted\":[\"x\"]}"), List.of(), v, List.of()));
+            bad(QuestionType.GAP_FILL, new QuestionDraft(j("{\"gaps\":[{\"id\":\"1\",\"mode\":\"TYPE\"}]}"),
+                    j("{\"gaps\":{\"1\":{\"accepted\":[\"x\"]}}}"), List.of(), v, List.of()));
         }
     }
 
@@ -87,7 +88,8 @@ class ChoiceStandardValidationEdgeTest {
         ok(QuestionType.CHOICE_ONE, new QuestionDraft(null, null, ONE, null, null));
         ok(QuestionType.CHOICE_ONE, new QuestionDraft(null, null, ONE, null, List.of()));
         // thẻ áp dụng cho mọi kiểu, không riêng câu chọn
-        ok(QuestionType.FILL_TEXT, new QuestionDraft(null, j("{\"accepted\":[\"x\"]}"), List.of(), null, List.of("GRAMMAR")));
+        ok(QuestionType.GAP_FILL, new QuestionDraft(j("{\"gaps\":[{\"id\":\"1\",\"mode\":\"TYPE\"}]}"),
+                j("{\"gaps\":{\"1\":{\"accepted\":[\"x\"]}}}"), List.of(), null, List.of("GRAMMAR")));
         List<String> six = new ArrayList<>(List.of("CONNECTIVE", "GRAMMAR", "CONNECTIVE", "GRAMMAR", "CONNECTIVE", "GRAMMAR"));
         bad(QuestionType.CHOICE_ONE, new QuestionDraft(null, null, ONE, null, six));
     }

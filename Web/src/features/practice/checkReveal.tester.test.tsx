@@ -27,8 +27,9 @@ describe('CheckBar hiện đáp án khi khóa sai (D-163)', () => {
     expect(screen.getByText('Giải thích X')).toBeInTheDocument()
   })
 
-  test('WORD_BANK', () => {
-    show(locked({ blanks: { b1: 'went', b2: 'saw' } }), q('WORD_BANK'))
+  test('GAP_FILL hộp từ: đáp án đúng hiện chữ, không hiện id', () => {
+    const payload = { text: '{b1} {b2}', gaps: [{ id: 'b1', mode: 'BANK' }, { id: 'b2', mode: 'BANK' }], bank: { words: [{ id: 'w1', text: 'went' }, { id: 'w2', text: 'saw' }] } }
+    show(locked({ gaps: { b1: { option: 'w1' }, b2: { option: 'w2' } } }), q('GAP_FILL', { payload }))
     expect(answerLine()).toBe('b1: went; b2: saw')
   })
 
@@ -52,8 +53,8 @@ describe('CheckBar hiện đáp án khi khóa sai (D-163)', () => {
     expect(answerLine()).toBe('ii. Hai')
   })
 
-  test('IELTS_SUMMARY_BANK dùng hộp từ của nhóm', () => {
-    show(locked({ word: 'w2' }), q('IELTS_SUMMARY_BANK'), { kind: 'TEXT_BANK', html: '', words: [{ id: 'w1', text: 'rain' }, { id: 'w2', text: 'sun' }] })
+  test('GAP_FILL Cách B (hộp từ) dùng hộp từ của nhóm', () => {
+    show(locked({ option: 'w2' }), q('GAP_FILL', { variant: 'SUMMARY', payload: { slot: 's', mode: 'BANK' } }), { kind: 'TEXT', html: '', bank: { words: [{ id: 'w1', text: 'rain' }, { id: 'w2', text: 'sun' }] } })
     expect(answerLine()).toBe('sun')
   })
 

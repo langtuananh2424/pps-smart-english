@@ -162,7 +162,8 @@ class PracticeSetApiTest extends AiTestSupport {
         long lesson = insert("lessons", Map.of("topic_id", a.topic(), "type", "VOCABULARY", "title", "B", "status", "PUBLISHED",
                 "video_source", "YOUTUBE", "video_ref", "dQw4w9WgXcQ", "duration_sec", 60));
         call(HttpMethod.PATCH, CMS + "/banks/" + id, cms, Map.of("lessonId", lesson)).andExpect(status().isBadRequest());
-        call(HttpMethod.POST, CMS + "/banks/" + id + "/questions", cms, Map.of("type", "IELTS_SHORT", "prompt", "x")).andExpect(status().isBadRequest());
+        call(HttpMethod.POST, CMS + "/banks/" + id + "/questions", cms, Map.of("type", "GAP_FILL", "variant", "SHORT", "prompt", "x", "payload", Map.of("gaps", List.of(Map.of("id", "1", "mode", "TYPE"))),
+                "answerKey", Map.of("gaps", Map.of("1", Map.of("accepted", List.of("x")))))).andExpect(status().isBadRequest());
         call(HttpMethod.POST, CMS + "/banks/" + id + "/questions", cms, Map.of("type", CHOICE_ONE, "prompt", "Chọn", "payload", Map.of(),
                 "choices", List.of(Map.of("label", "A", "content", "a", "isCorrect", true), Map.of("label", "B", "content", "b", "isCorrect", false))))
                 .andExpect(status().isCreated());

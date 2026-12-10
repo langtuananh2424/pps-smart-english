@@ -13,6 +13,7 @@ final class LegacySheetNames {
     record Alias(QuestionType type, String variant, TopicTag topicTag) {}
 
     private static final Alias CONNECTIVE_CHOICE = new Alias(QuestionType.CHOICE_ONE, null, TopicTag.CONNECTIVE);
+    private static final Alias CONNECTIVE_CLOZE = new Alias(QuestionType.GAP_FILL, null, TopicTag.CONNECTIVE);
     private static final Alias TFNG = new Alias(QuestionType.TRUE_FALSE, "TFNG", null);
     private static final Alias YNNG = new Alias(QuestionType.TRUE_FALSE, "YNNG", null);
 
@@ -24,7 +25,9 @@ final class LegacySheetNames {
             entry("Trắc nghiệm từ nối", CONNECTIVE_CHOICE),
             entry("Ghép hai vế", QuestionType.CONNECTIVE_MATCH),
             entry("Ghép", QuestionType.CONNECTIVE_MATCH), // tiêu đề rút gọn trong ví dụ của spec 5.2
-            entry("Điền từ", QuestionType.CONNECTIVE_CLOZE),
+            entry("Điền từ", CONNECTIVE_CLOZE),
+            entry("CONNECTIVE_CLOZE", CONNECTIVE_CLOZE),
+            entry("Điền từ nối vào đoạn văn", CONNECTIVE_CLOZE),
             entry("Xếp khối", QuestionType.GRAMMAR_BUILD),
             entry("Viết lại (từ nối)", QuestionType.CONNECTIVE_REWRITE),
             entry("Viết lại (cấu trúc)", QuestionType.GRAMMAR_REWRITE),
@@ -41,8 +44,12 @@ final class LegacySheetNames {
             entry("Yes / No / Not Given", YNNG),
             entry("Yes - No - Not Given", YNNG),
             entry("Yes No Not Given", YNNG),
-            entry("Điền chữ", QuestionType.FILL_TEXT),
-            entry("Hộp từ", QuestionType.WORD_BANK),
+            entry("Điền chữ", QuestionType.GAP_FILL),
+            entry("FILL_TEXT", QuestionType.GAP_FILL),
+            entry("Gõ đáp án vào chỗ trống", QuestionType.GAP_FILL),
+            entry("Hộp từ", QuestionType.GAP_FILL),
+            entry("WORD_BANK", QuestionType.GAP_FILL),
+            entry("Chọn từ trong hộp từ", QuestionType.GAP_FILL),
             entry("Chọn mục", QuestionType.MATCH_OPTIONS));
 
     private LegacySheetNames() {}

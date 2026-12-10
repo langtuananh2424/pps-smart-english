@@ -47,14 +47,17 @@ public class LayoutValidator {
         title(in, out);
         switch (kind) {
             case OPTIONS -> {
-                out.set("options", idTexts(in, "options", 2, lim.maxOptions()));
-                reuse(in, out);
+                out.set("options", idTexts(in, "options", "layout", 2, lim.maxOptions()));
+                reuse(in, out, "layout");
             }
-            case TEXT -> out.put("html", html(in, "html", "layout", assets));
-            case TEXT_BANK -> {
+            case TEXT -> {
                 out.put("html", html(in, "html", "layout", assets));
-                out.set("words", idTexts(in, "words", 2, lim.maxOptions()));
-                reuse(in, out);
+                if (in.has("bank")) {
+                    JsonNode bank = JsonRules.object(in.get("bank"), "layout.bank", Set.of("words", "reuse"));
+                    ObjectNode outBank = out.putObject("bank");
+                    outBank.set("words", idTexts(bank, "words", "layout.bank", 2, lim.maxOptions()));
+                    reuse(bank, outBank, "layout.bank");
+                }
             }
             case NOTE -> note(in, out, assets);
             case TABLE -> table(in, out);
@@ -92,8 +95,7 @@ public class LayoutValidator {
     private static Set<String> allowed(LayoutKind kind) {
         return switch (kind) {
             case OPTIONS -> Set.of("kind", "title", "options", "reuse");
-            case TEXT -> Set.of("kind", "title", "html");
-            case TEXT_BANK -> Set.of("kind", "title", "html", "words", "reuse");
+            case TEXT -> Set.of("kind", "title", "html", "bank");
             case NOTE -> Set.of("kind", "title", "lines");
             case TABLE -> Set.of("kind", "title", "header", "rows");
             case FLOW -> Set.of("kind", "title", "steps");
@@ -109,9 +111,9 @@ public class LayoutValidator {
         }
     }
 
-    private static void reuse(JsonNode in, ObjectNode out) {
+    private static void reuse(JsonNode in, ObjectNode out, String field) {
         if (in.has("reuse") && !in.get("reuse").isBoolean()) {
-            throw JsonRules.bad("layout.reuse", "Phải là true hoặc false");
+            throw JsonRules.bad(field + ".reuse", "Phải là true hoặc false");
         }
         out.put("reuse", in.path("reuse").asBoolean(false));
     }
@@ -139,15 +141,15 @@ public class LayoutValidator {
     }
 
     /** Mảng {id, text}: id duy nhất không phân biệt hoa thường (grader so không phân biệt hoa thường). */
-    private static ArrayNode idTexts(JsonNode in, String name, int min, int max) {
-        JsonNode arr = JsonRules.array(in, name, "layout", min);
+    private static ArrayNode idTexts(JsonNode in, String name, String field, int min, int max) {
+        JsonNode arr = JsonRules.array(in, name, field, min);
         if (arr.size() > max) {
-            throw JsonRules.bad("layout." + name, "Tối đa " + max + " phần tử");
+            throw JsonRules.bad(field + "." + name, "Tối đa " + max + " phần tử");
         }
         Set<String> seen = new HashSet<>();
         ArrayNode out = NODES.arrayNode();
         for (int i = 0; i < arr.size(); i++) {
-            String at = "layout." + name + "[" + i + "]";
+            String at = field + "." + name + "[" + i + "]";
             JsonNode o = JsonRules.object(arr.get(i), at, Set.of("id", "text"));
             String id = id(o, "id", at);
             if (!seen.add(id.toLowerCase(Locale.ROOT))) {

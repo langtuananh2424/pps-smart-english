@@ -20,7 +20,7 @@ const choices = [{ id: 5, label: 'A', content: 'One' }, { id: 6, label: 'B', con
 
 describe('5 kiểu chấm mới', () => {
   test('đều đăng ký', () => {
-    for (const t of ['CHOICE_MANY', 'TRUE_FALSE', 'FILL_TEXT', 'WORD_BANK', 'MATCH_OPTIONS']) expect(isAnswerable(t)).toBe(true)
+    for (const t of ['CHOICE_MANY', 'TRUE_FALSE', 'GAP_FILL', 'MATCH_OPTIONS']) expect(isAnswerable(t)).toBe(true)
   })
 
   test('CHOICE_MANY bật/tắt, tắt hết thì undefined', async () => {
@@ -43,29 +43,28 @@ describe('5 kiểu chấm mới', () => {
     expect(isAnswered('TRUE_FALSE', { value: 'YES' })).toBe(true)
   })
 
-  test('FILL_TEXT: nhập, rỗng thì undefined, cảnh báo vượt maxWords', async () => {
-    const out = mount(q('FILL_TEXT', { maxWords: 2 }))
+  test('GAP_FILL gõ chữ: nhập, rỗng thì undefined, cảnh báo vượt maxWords', async () => {
+    const out = mount(q('GAP_FILL', { gaps: [{ id: '1', mode: 'TYPE', maxWords: 2 }] }))
     const input = screen.getByLabelText(/Câu trả lời của bạn/)
     expect(screen.getByText(/Tối đa 2 từ/)).toBeInTheDocument()
     await userEvent.type(input, 'a b c')
-    expect(out.at(-1)).toEqual({ text: 'a b c' })
+    expect(out.at(-1)).toEqual({ gaps: { 1: 'a b c' } })
     expect(screen.getByRole('alert')).toBeInTheDocument()
     await userEvent.clear(input)
     expect(out.at(-1)).toBeUndefined()
-    expect(isAnswered('FILL_TEXT', { text: '  ' })).toBe(false)
+    expect(isAnswered('GAP_FILL', { gaps: { 1: '  ' } })).toBe(false)
   })
 
-  test('FILL_TEXT: maxWords chỉ đếm nội dung sau khi bỏ dấu câu ở cuối', () => {
-    mount(q('FILL_TEXT', { maxWords: 2 }), { text: 'Ice\u00a0  cream . ?' })
+  test('GAP_FILL: maxWords chỉ đếm nội dung sau khi bỏ dấu câu ở cuối', () => {
+    mount(q('GAP_FILL', { gaps: [{ id: '1', mode: 'TYPE', maxWords: 2 }] }), { gaps: { 1: 'Ice\u00a0  cream . ?' } })
     expect(screen.getByText(/Tối đa 2 từ/)).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  test('WORD_BANK khóa từ đã dùng khi không cho trùng', async () => {
-    const payload = { text: 'A {1}. B {2}.', blanks: ['1', '2'], words: ['because', 'however'], allowReuse: false }
-    const out = mount(q('WORD_BANK', payload))
+  test('GAP_FILL hộp từ: khóa từ đã dùng khi không cho trùng, lưu id từ', async () => {
+    const out = mount(q('GAP_FILL', { text: 'A {1}. B {2}.', gaps: [{ id: '1', mode: 'BANK' }, { id: '2', mode: 'BANK' }], bank: { words: [{ id: 'w1', text: 'because' }, { id: 'w2', text: 'however' }], reuse: false } }))
     await userEvent.click(screen.getByRole('button', { name: 'because' }))
-    expect(out.at(-1)).toEqual({ blanks: { 1: 'because' } })
+    expect(out.at(-1)).toEqual({ gaps: { 1: 'w1' } })
     expect(screen.getByRole('button', { name: 'because' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'however' })).toBeEnabled()
     await userEvent.click(screen.getByRole('button', { name: 'Bỏ từ because ở chỗ trống 1' }))
@@ -73,13 +72,33 @@ describe('5 kiểu chấm mới', () => {
     expect(screen.getByRole('button', { name: 'because' })).toBeEnabled()
   })
 
-  test('WORD_BANK allowReuse cho trùng từ', async () => {
-    const out = mount(q('WORD_BANK', { text: 'A {1}. B {2}.', blanks: ['1', '2'], words: ['so'], allowReuse: true }))
+  test('GAP_FILL hộp từ: reuse cho trùng từ', async () => {
+    const out = mount(q('GAP_FILL', { text: 'A {1}. B {2}.', gaps: [{ id: '1', mode: 'BANK' }, { id: '2', mode: 'BANK' }], bank: { words: [{ id: 'w1', text: 'so' }], reuse: true } }))
     await userEvent.click(screen.getByRole('button', { name: 'so' }))
     expect(screen.getByRole('button', { name: 'so' })).toBeEnabled()
     await userEvent.click(screen.getByRole('button', { name: 'so' }))
-    expect(out.at(-1)).toEqual({ blanks: { 1: 'so', 2: 'so' } })
-    expect(isAnswered('WORD_BANK', { blanks: { 1: '' } })).toBe(false)
+    expect(out.at(-1)).toEqual({ gaps: { 1: 'w1', 2: 'w1' } })
+    expect(isAnswered('GAP_FILL', { gaps: { 1: '' } })).toBe(false)
+  })
+
+  test('GAP_FILL chọn trong danh sách và nhiều chỗ gõ chữ trong đoạn văn', async () => {
+    const payload = { text: 'I {1} home and {2} tea.', gaps: [
+      { id: '1', mode: 'SELECT', options: [{ id: 'o1', text: 'went' }, { id: 'o2', text: 'go' }] },
+      { id: '2', mode: 'TYPE', label: 'Động từ' },
+    ] }
+    const out = mount(q('GAP_FILL', payload))
+    await userEvent.selectOptions(screen.getByLabelText('Chỗ trống 1'), 'o1')
+    expect(out.at(-1)).toEqual({ gaps: { 1: 'o1' } })
+    await userEvent.type(screen.getByLabelText('Động từ'), 'd')
+    expect(out.at(-1)).toEqual({ gaps: { 1: 'o1', 2: 'd' } })
+  })
+
+  test('GAP_FILL Cách B (slot): gõ chữ lưu {value}, chọn từ danh sách lưu id', async () => {
+    const typed = mount(q('GAP_FILL', { slot: 's1', mode: 'TYPE' }))
+    await userEvent.type(screen.getByLabelText(/Câu trả lời của bạn/), 'x')
+    expect(typed.at(-1)).toEqual({ value: 'x' })
+    expect(isAnswered('GAP_FILL', { value: ' ' })).toBe(false)
+    expect(isAnswered('GAP_FILL', { value: 'o1' })).toBe(true)
   })
 
   test('MATCH_OPTIONS chọn và bỏ chọn', async () => {
@@ -140,13 +159,25 @@ describe('describeAnswer cho 5 kiểu mới', () => {
     expect(describeAnswer(question, { value: 'NOT_GIVEN' })).toBe('Not given')
     expect(describeAnswer(question, { value: 'YES' })).toBe('Yes')
   })
-  test('FILL_TEXT: bài làm {text}, đáp án {accepted}', () => {
-    const question = q('FILL_TEXT', null)
-    expect(describeAnswer(question, { text: 'cat' })).toBe('cat')
-    expect(describeAnswer(question, { accepted: ['cat', 'cats'] })).toBe('cat / cats')
+  test('GAP_FILL một chỗ: bài làm là chữ, đáp án là {accepted}', () => {
+    const question = q('GAP_FILL', { gaps: [{ id: '1', mode: 'TYPE' }] })
+    expect(describeAnswer(question, { gaps: { 1: 'cat' } })).toBe('cat')
+    expect(describeAnswer(question, { gaps: { 1: { accepted: ['cat', 'cats'] } } })).toBe('cat / cats')
   })
-  test('WORD_BANK', () => {
-    expect(describeAnswer(q('WORD_BANK', {}), { blanks: { 1: 'because', 2: 'however' } })).toBe('1: because; 2: however')
+  test('GAP_FILL hộp từ và danh sách: id luôn đổi thành chữ, cả bài làm lẫn đáp án', () => {
+    const question = q('GAP_FILL', {
+      text: '{1} {2}', gaps: [{ id: '1', mode: 'BANK' }, { id: '2', mode: 'SELECT', options: [{ id: 'o1', text: 'went' }] }],
+      bank: { words: [{ id: 'w1', text: 'because' }] },
+    })
+    expect(describeAnswer(question, { gaps: { 1: 'w1', 2: 'o1' } })).toBe('1: because; 2: went')
+    expect(describeAnswer(question, { gaps: { 1: { option: 'w1' }, 2: { option: 'o1' } } })).toBe('1: because; 2: went')
+  })
+  test('GAP_FILL Cách B: {value} và đáp án {accepted}/{option}', () => {
+    const question = q('GAP_FILL', { slot: 's', mode: 'BANK' })
+    const layout = { kind: 'TEXT' as const, html: '', bank: { words: [{ id: 'w1', text: 'sunny' }] } }
+    expect(describeAnswer(question, { value: 'w1' }, undefined, layout)).toBe('sunny')
+    expect(describeAnswer(question, { option: 'w1' }, undefined, layout)).toBe('sunny')
+    expect(describeAnswer(q('GAP_FILL', { slot: 's', mode: 'TYPE' }), { accepted: ['30', 'thirty'] })).toBe('30 / thirty')
   })
   test('MATCH_OPTIONS', () => {
     const question = q('MATCH_OPTIONS', { items: [{ id: 'i1', text: 'Para 1' }], options: [{ id: 'o1', text: 'More jobs' }, { id: 'o2', text: 'Less rain' }] })

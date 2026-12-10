@@ -5,6 +5,7 @@ export type BandSource = 'EXAM' | 'PLACEMENT'
 
 export interface TypeStat {
   type: string
+  family?: string // D-193: họ theo biến thể (GAP_FILL); vắng thì suy từ type
   questionCount: number
   answered: number
   correct: number
@@ -17,7 +18,7 @@ export interface ExerciseStats {
   accuracy: number | null
   typesPracticed: number
   byType: TypeStat[]
-  weakest: { type: string; accuracy: number; answered: number } | null
+  weakest: { type: string; family?: string; accuracy: number; answered: number } | null
   band: { value: number; source: BandSource; at: string } | null
 }
 

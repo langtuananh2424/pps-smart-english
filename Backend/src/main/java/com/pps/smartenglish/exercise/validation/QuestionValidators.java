@@ -33,7 +33,7 @@ public class QuestionValidators {
         if (!type.usesChoices() && !draft.choices().isEmpty()) {
             throw JsonRules.bad("choices", "Chỉ câu trắc nghiệm (một hoặc nhiều đáp án) dùng choices");
         }
-        if (type != QuestionType.TRUE_FALSE && draft.variant() != null) {
+        if (type != QuestionType.TRUE_FALSE && type != QuestionType.GAP_FILL && draft.variant() != null) {
             throw JsonRules.bad("variant", "Dạng câu này không có biến thể");
         }
         validateTopicTags(draft.topicTags());

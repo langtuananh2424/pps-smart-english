@@ -4,8 +4,7 @@ import { stripImgSrc } from '../util'
 
 export const LAYOUT_KINDS = [
   ['OPTIONS', 'Danh sách lựa chọn (heading, đoạn A-H...)'],
-  ['TEXT', 'Đoạn văn có chỗ trống'],
-  ['TEXT_BANK', 'Đoạn văn có hộp từ'],
+  ['TEXT', 'Đoạn văn có chỗ trống (có thể kèm hộp từ)'],
   ['NOTE', 'Ghi chú (note)'],
   ['TABLE', 'Bảng'],
   ['FLOW', 'Các bước (flow-chart)'],
@@ -24,8 +23,6 @@ export function emptyLayout(kind: LayoutKind): Obj {
       return { kind, options: [{ id: 'o1', text: '' }, { id: 'o2', text: '' }], reuse: false }
     case 'TEXT':
       return { kind, html: '' }
-    case 'TEXT_BANK':
-      return { kind, html: '', words: [{ id: 'w1', text: '' }, { id: 'w2', text: '' }], reuse: false }
     case 'NOTE':
       return { kind, lines: [{ html: '' }] }
     case 'TABLE':
@@ -48,7 +45,7 @@ const scan = (s: string) => [...s.matchAll(SLOT)].map((m) => m[1])
 export function layoutSlots(l: Obj | null | undefined): string[] {
   if (!l) return []
   const raw: string[] =
-    l.kind === 'TEXT' || l.kind === 'TEXT_BANK'
+    l.kind === 'TEXT'
       ? scan(l.html ?? '')
       : l.kind === 'NOTE'
         ? (l.lines ?? []).flatMap((x: Obj) => scan(x.html ?? ''))
@@ -64,7 +61,9 @@ export function layoutSlots(l: Obj | null | undefined): string[] {
   return [...new Set(raw.filter(Boolean))]
 }
 
-export const layoutChoices = (l: Obj | null | undefined, name: 'options' | 'words'): Partial<IdText>[] => (l?.[name] as Partial<IdText>[] | undefined) ?? []
+// 'words' là hộp từ của bố cục TEXT (bank.words).
+export const layoutChoices = (l: Obj | null | undefined, name: 'options' | 'words'): Partial<IdText>[] =>
+  ((name === 'words' ? l?.bank?.words : l?.options) as Partial<IdText>[] | undefined) ?? []
 
 // Bản gửi lên: bỏ image (server tự thêm khi trả), bỏ src ảnh ký sẵn trong HTML, bỏ tiêu đề rỗng.
 export function toLayoutBody(l: Obj | null): Obj | null {
@@ -72,6 +71,7 @@ export function toLayoutBody(l: Obj | null): Obj | null {
   const out: Obj = { ...l }
   delete out.image
   if (!out.title?.trim()) delete out.title
+  if (!out.bank) delete out.bank
   if (typeof out.html === 'string') out.html = stripImgSrc(out.html)
   if (out.lines) out.lines = out.lines.map((x: Obj) => ({ html: stripImgSrc(x.html ?? '') }))
   return out

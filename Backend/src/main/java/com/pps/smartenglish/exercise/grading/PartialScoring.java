@@ -37,6 +37,14 @@ final class PartialScoring {
         return ratio(hits, expected.size(), given.size());
     }
 
+    /** Điểm theo số phần đúng khi bên gọi tự so từng phần (vd chữ gõ qua TextMatch); cùng luật ALL/PARTIAL ở trên. */
+    static BigDecimal credit(JsonNode payload, int hits, int expectedSize, int givenSize) {
+        if (isAll(payload)) {
+            return Credit.of(hits == expectedSize && givenSize == expectedSize);
+        }
+        return ratio(hits, expectedSize, givenSize);
+    }
+
     private static BigDecimal ratio(int hits, int expectedSize, int givenSize) {
         return Credit.ratio(hits, Math.max(expectedSize, givenSize));
     }

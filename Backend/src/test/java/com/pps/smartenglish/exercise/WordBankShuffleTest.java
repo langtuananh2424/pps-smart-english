@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
-/** D-146: hộp từ WORD_BANK xáo tất định theo (lượt, câu); chấm theo giá trị từ nên không đổi. */
+/** D-146: hộp từ GAP_FILL BANK xáo tất định theo (lượt, câu); chấm theo giá trị từ nên không đổi. */
 class WordBankShuffleTest extends AiTestSupport {
 
     private static final List<String> WORDS = List.of("a1", "b2", "c3", "d4", "e5", "f6", "g7", "h8");
@@ -31,7 +31,7 @@ class WordBankShuffleTest extends AiTestSupport {
         var out = new ArrayList<String>();
         for (JsonNode q : qs) {
             if (q.get("id").asLong() == qid) {
-                q.get("payload").get("words").forEach(w -> out.add(w.asText()));
+                q.get("payload").get("bank").get("words").forEach(w -> out.add(w.get("id").asText()));
             }
         }
         return out;
@@ -47,9 +47,10 @@ class WordBankShuffleTest extends AiTestSupport {
     void orderStableWithinAttemptDiffersAcrossAttemptsAndGradesByValue() throws Exception {
         var admin = admin();
         long bank = bank(true);
-        var res = postJson("/api/admin/cms/banks/" + bank + "/questions", admin, Map.of("type", "WORD_BANK", "prompt", "Điền từ",
-                "payload", Map.of("text", "{1} {2}", "blanks", List.of("1", "2"), "words", WORDS),
-                "answerKey", Map.of("blanks", Map.of("1", "a1", "2", "b2")))).andExpect(status().isCreated());
+        var res = postJson("/api/admin/cms/banks/" + bank + "/questions", admin, Map.of("type", "GAP_FILL", "prompt", "Điền từ",
+                "payload", Map.of("text", "{1} {2}", "gaps", List.of(Map.of("id", "1", "mode", "BANK"), Map.of("id", "2", "mode", "BANK")),
+                        "bank", Map.of("words", WORDS.stream().map(w -> Map.of("id", w, "text", w)).toList(), "reuse", false)),
+                "answerKey", Map.of("gaps", Map.of("1", Map.of("option", "a1"), "2", Map.of("option", "b2"))))).andExpect(status().isCreated());
         long qid = json.readTree(res.andReturn().getResponse().getContentAsString()).get("id").asLong();
         var u = student(0);
 
@@ -60,7 +61,7 @@ class WordBankShuffleTest extends AiTestSupport {
         assertEquals(expected(first, qid), order1, "thứ tự theo công thức seed D-146");
 
         postJson("/api/attempts/" + first + "/submit", u, Map.of("answers", List.of(
-                Map.of("questionId", qid, "answer", Map.of("blanks", Map.of("1", "a1", "2", "b2")))))).andExpect(status().isOk());
+                Map.of("questionId", qid, "answer", Map.of("gaps", Map.of("1", "a1", "2", "b2")))))).andExpect(status().isOk());
         assertEquals(0, BigDecimal.ONE.compareTo(jdbc.queryForObject(
                 "select credit from student_answers where attempt_id = ? and question_id = ?", BigDecimal.class, first, qid)));
 

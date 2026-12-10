@@ -5,7 +5,7 @@ import { setAccessToken } from '../../lib/api'
 import { auth, json, mockApi, renderAt } from '../../testUtils'
 import { CamCard } from './CamCard'
 import { ExamCard } from './ExamCard'
-import { bandView, courseAccuracy, examView, familiesIn, groupTypes, percent } from './format'
+import { bandView, courseAccuracy, examView, familiesIn, groupTypes, isWeakest, percent } from './format'
 import { StatTiles } from './StatTiles'
 import type { ExamStatus, ExerciseStats, TypeStat } from './types'
 
@@ -43,6 +43,26 @@ describe('nhóm dạng câu (D-62)', () => {
     expect(groupTypes(byType, 'GRAMMAR', '').map((g) => g.types.length)).toEqual([2])
     expect(groupTypes(byType, null, 'sua loi')).toEqual([])
     expect(groupTypes(byType, null, 'nhan dien')[0].types[0].type).toBe('GRAMMAR_IDENTIFY')
+  })
+})
+
+describe('họ theo biến thể (D-193)', () => {
+  test('GAP_FILL xếp vào họ do máy chủ gửi, thiếu family thì suy từ type', () => {
+    const rows = [{ ...ts('GAP_FILL', 50), family: 'LISTENING' }, { ...ts('GAP_FILL', 60), family: 'CHOICE_FILL' }, ts('GAP_FILL', 70)]
+    const groups = groupTypes(rows, null, '')
+    expect(groups.map((g) => [g.family, g.types.length])).toEqual([['CHOICE_FILL', 2], ['LISTENING', 1]])
+    expect(familiesIn(rows)).toEqual(['CHOICE_FILL', 'LISTENING'])
+  })
+})
+
+describe('dòng yếu nhất theo họ (D-193)', () => {
+  const a = { ...ts('GAP_FILL', 10), family: 'LISTENING' }
+  const b = { ...ts('GAP_FILL', 90), family: 'CHOICE_FILL' }
+  test('so cả type và family; thiếu family thì chỉ so type', () => {
+    const w = { type: 'GAP_FILL', family: 'LISTENING', accuracy: 10, answered: 10 }
+    expect([isWeakest(w, a), isWeakest(w, b)]).toEqual([true, false])
+    expect(isWeakest({ type: 'GAP_FILL', accuracy: 10, answered: 10 }, b)).toBe(true)
+    expect(isWeakest(null, a)).toBe(false)
   })
 })
 

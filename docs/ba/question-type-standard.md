@@ -44,7 +44,7 @@ Nguồn đã rà:
 1. **Kiểu câu theo cách học viên trả lời**, không theo chủ đề, không theo kỳ thi.
 2. **Ngữ cảnh nằm ở nhóm câu** (`question_groups`, D-182): đoạn đọc, audio, video, ảnh, bố cục (đoạn văn có ô trống, bảng, phiếu, lưới…).
 3. **Ảnh là nội dung, không đổi kiểu.** Ảnh của câu dùng `question_media`; ảnh của lựa chọn dùng D-196.
-4. **Biến thể (`variant`) chỉ đổi nhãn, hướng dẫn và vài trường phụ.** Biến thể không đổi cấu trúc đáp án hay luật chấm. Ví dụ TFNG là biến thể của Đúng/Sai; Cue card là biến thể của Nói.
+4. **Biến thể (`variant`) chỉ đổi nhãn, hướng dẫn và vài trường phụ.** Biến thể không đổi cấu trúc đáp án; không đổi luật chấm, trừ `DICTATION` (bỏ dấu câu khi so chữ). Ví dụ TFNG là biến thể của Đúng/Sai; Cue card là biến thể của Nói.
 5. **Một luật so chữ chung** và **một luật điểm lẻ chung** cho mọi kiểu tự chấm (mục 4).
 6. **Chủ đề là thẻ, không phải kiểu.** "Từ nối" và "ngữ pháp" chuyển thành thẻ chủ đề của câu, dùng để lọc trong CMS và thống kê.
 7. **Một tên dùng chung** cho DB, API, CMS, file nhập (D-195) và nhãn tiếng Việt cho học viên (D-193). File nhập có kiểu hoặc biến thể không biết thì báo lỗi theo dòng, không gán thay.

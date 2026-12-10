@@ -10,7 +10,7 @@ import java.math.BigDecimal;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/** FR-EX-04/05: 5 kiểu chấm mới, thuần trong bộ nhớ. */
+/** FR-EX-04/05: các kiểu chấm mới, thuần trong bộ nhớ. */
 class NewGradersTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -130,49 +130,6 @@ class NewGradersTest {
         assertFalse(tf.isCorrect(in(null, "{\"answer\":\"TRUE\"}"), j("{\"value\":\"TRUE\"}")));
     }
 
-    // ---- FILL_TEXT ----
-
-    private final FillTextGrader fill = new FillTextGrader();
-
-    @Test
-    void fillTextCaseAndWhitespaceInsensitiveWithManyAccepted() {
-        var input = in("{\"maxWords\":2}", "{\"accepted\":[\"Ice cream\",\"gelato\"]}");
-        assertTrue(fill.isCorrect(input, j("{\"text\":\"ice cream\"}")));
-        assertTrue(fill.isCorrect(input, j("{\"text\":\"  ICE    Cream \"}")));
-        assertTrue(fill.isCorrect(input, j("{\"text\":\"Gelato\"}")));
-        assertFalse(fill.isCorrect(input, j("{\"text\":\"ice-cream\"}")));
-        assertFalse(fill.isCorrect(input, j("{\"text\":\"\"}")));
-        assertFalse(fill.isCorrect(input, j("{\"text\":\"   \"}")));
-        assertFalse(fill.isCorrect(input, j("{\"text\":42}")));
-        assertFalse(fill.isCorrect(input, j("{}")));
-    }
-
-    @Test
-    void fillTextWordLimitRejectsLongAnswers() {
-        var input = in("{\"maxWords\":1}", "{\"accepted\":[\"gelato\",\"ice cream\"]}");
-        assertTrue(fill.isCorrect(input, j("{\"text\":\"gelato\"}")));
-        assertFalse(fill.isCorrect(input, j("{\"text\":\"ice cream\"}"))); // đúng đáp án nhưng vượt giới hạn
-        assertTrue(fill.isCorrect(in(null, "{\"accepted\":[\"ice cream\"]}"), j("{\"text\":\"ice cream\"}"))); // không giới hạn
-    }
-
-    @Test
-    void fillTextCountsWordsAfterRemovingTrailingPunctuation() {
-        var input = in("{\"maxWords\":2}", "{\"accepted\":[\"WE DON’T.\"]}");
-        assertTrue(fill.isCorrect(input, j("{\"text\":\"we\u00a0don't . !\"}")));
-        assertFalse(fill.isCorrect(input, j("{\"text\":\"we dont\"}")));
-        assertFalse(fill.isCorrect(input, j("{\"text\":\"we , don't\"}")));
-    }
-
-    @Test
-    void clozeNormalizesTextAndStillRequiresAllBlanksCorrect() {
-        var cloze = new ClozeGrader();
-        var input = in(null, "{\"blanks\":{\"1\":[\"went\"],\"2\":[\"by bus;\"]}}");
-        assertTrue(cloze.isCorrect(input, j("{\"blanks\":{\"1\":\"  Went \",\"2\":\"BY\u00a0  BUS\"}}")));
-        assertTrue(cloze.isCorrect(input, j("{\"blanks\":{\"1\":\"went.\",\"2\":\"by bus\"}}")));
-        assertCredit("0", cloze.credit(input, j("{\"blanks\":{\"1\":\"went.\",\"2\":\"car\"}}")));
-        assertFalse(cloze.isCorrect(in(null, "{\"blanks\":{\"1\":[\".\"]}}"), j("{\"blanks\":{\"1\":\"?\"}}")));
-    }
-
     @Test
     void spotFixNormalizesTheCorrectionButStillChecksPosition() {
         var spotFix = new SpotFixGrader();
@@ -204,23 +161,6 @@ class NewGradersTest {
         assertCredit("0", video.credit(choices, j("{\"choiceIds\":[1]}")));
     }
 
-    // ---- WORD_BANK ----
-
-    private final WordBankGrader bank = new WordBankGrader();
-    private static final String BANK_KEY = "{\"blanks\":{\"1\":\"cat\",\"2\":\"Dog\"}}";
-
-    @Test
-    void wordBank() {
-        var input = in(null, BANK_KEY);
-        assertTrue(bank.isCorrect(input, j("{\"blanks\":{\"2\":\" dog \",\"1\":\"CAT\"}}")));
-        assertFalse(bank.isCorrect(input, j("{\"blanks\":{\"1\":\"cat\"}}"))); // thiếu chỗ trống
-        assertFalse(bank.isCorrect(input, j("{\"blanks\":{\"1\":\"cat\",\"2\":\"dog\",\"3\":\"x\"}}"))); // thừa
-        assertFalse(bank.isCorrect(input, j("{\"blanks\":{\"1\":\"dog\",\"2\":\"cat\"}}"))); // đảo
-        assertFalse(bank.isCorrect(input, j("{\"blanks\":{\"1\":\"cat\",\"2\":5}}")));
-        assertFalse(bank.isCorrect(input, j("{\"blanks\":[]}")));
-        assertFalse(bank.isCorrect(input, j("{}")));
-    }
-
     // ---- MATCH_OPTIONS ----
 
     private final MatchOptionsGrader match = new MatchOptionsGrader();
@@ -237,26 +177,7 @@ class NewGradersTest {
         assertFalse(match.isCorrect(input, j("{}")));
     }
 
-    // ---- D-140: WORD_BANK / MATCH_OPTIONS chấm từng phần (mặc định) hoặc ALL ----
-
-    @Test
-    void wordBankPartialIsDefaultAndExtraKeysNeverRaiseCredit() {
-        var input = in(null, BANK_KEY);
-        assertCredit("1", bank.credit(input, j("{\"blanks\":{\"1\":\"cat\",\"2\":\"dog\"}}")));
-        assertCredit("0.5", bank.credit(input, j("{\"blanks\":{\"1\":\"cat\",\"2\":\"x\"}}")));
-        assertCredit("0.5", bank.credit(input, j("{\"blanks\":{\"1\":\"cat\"}}"))); // thiếu chỗ trống
-        assertCredit("0.6667", bank.credit(input, j("{\"blanks\":{\"1\":\"cat\",\"2\":\"dog\",\"3\":\"x\"}}"))); // thừa: 2 ÷ 3
-        assertCredit("0", bank.credit(input, j("{\"blanks\":{\"1\":\"dog\",\"2\":\"cat\"}}")));
-        assertCredit("0", bank.credit(input, j("{\"blanks\":[]}")));
-        assertFalse(Credit.isFull(bank.credit(input, j("{\"blanks\":{\"1\":\"cat\",\"2\":\"dog\",\"3\":\"x\"}}"))));
-    }
-
-    @Test
-    void wordBankAllModeIsAllOrNothing() {
-        var input = in("{\"scoring\":\"ALL\"}", BANK_KEY);
-        assertCredit("1", bank.credit(input, j("{\"blanks\":{\"1\":\"cat\",\"2\":\"dog\"}}")));
-        assertCredit("0", bank.credit(input, j("{\"blanks\":{\"1\":\"cat\",\"2\":\"x\"}}")));
-    }
+    // ---- D-140: MATCH_OPTIONS chấm từng phần (mặc định) hoặc ALL ----
 
     @Test
     void matchOptionsPartialIsDefaultAndExtraKeysNeverRaiseCredit() {
@@ -277,14 +198,14 @@ class NewGradersTest {
 
     @Test
     void registryRoutesEveryNewTypeAndSwallowsGraderErrors() {
-        var registry = new GraderRegistry(java.util.List.of(multi, tf, fill, bank, match));
+        var registry = new GraderRegistry(java.util.List.of(multi, tf, new GapFillGrader(), match));
         for (var t : java.util.List.of(com.pps.smartenglish.exercise.domain.QuestionType.CHOICE_MANY,
-                com.pps.smartenglish.exercise.domain.QuestionType.TRUE_FALSE, com.pps.smartenglish.exercise.domain.QuestionType.FILL_TEXT,
-                com.pps.smartenglish.exercise.domain.QuestionType.WORD_BANK, com.pps.smartenglish.exercise.domain.QuestionType.MATCH_OPTIONS)) {
+                com.pps.smartenglish.exercise.domain.QuestionType.TRUE_FALSE, com.pps.smartenglish.exercise.domain.QuestionType.GAP_FILL,
+                com.pps.smartenglish.exercise.domain.QuestionType.MATCH_OPTIONS)) {
             assertTrue(registry.isAutoGraded(t), t.name());
         }
         // answerKey null (dữ liệu hỏng) không được làm sập luồng nộp bài
-        assertCredit("0", registry.credit(com.pps.smartenglish.exercise.domain.QuestionType.FILL_TEXT,
-                new GradingInput(null, Set.of()), j("{\"text\":\"a\"}")));
+        assertCredit("0", registry.credit(com.pps.smartenglish.exercise.domain.QuestionType.GAP_FILL,
+                new GradingInput(null, Set.of()), j("{\"gaps\":{\"1\":\"a\"}}")));
     }
 }

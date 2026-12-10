@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * D-154, D-157: kiểm chéo câu và layout của nhóm. Câu dạng layout phải thuộc nhóm có layout cùng kind; slot phải có trong layout và
- * mỗi slot đúng một câu; option/word của đáp án phải là id trong layout; dạng nghe (DICTATION, LISTEN_FORM) cần nhóm có audio.
+ * mỗi slot đúng một câu; option của đáp án phải là id trong layout (hộp từ nằm ở layout TEXT); chép chính tả và nộp bản ghi cần nhóm có audio.
  * Chạy khi lưu câu và khi lưu nhóm (đổi layout hoặc audio không được làm hỏng câu đã có).
  */
 @Component
@@ -40,8 +40,8 @@ public class GroupLayoutCheck {
      * Lưu một câu; selfId null khi tạo mới. Dạng không cần nhóm thì bỏ qua. sortOrder null (tạo mới) coi như câu cuối nhóm;
      * chỉ dùng cho mốc 'at' của Video phản xạ.
      */
-    public void checkQuestion(QuestionType type, JsonNode payload, JsonNode key, Long groupId, Long selfId, Integer sortOrder) {
-        if (type.layoutKind() == null && !type.needsAudio() && !type.needsGroupVideo()) {
+    public void checkQuestion(QuestionType type, String variant, JsonNode payload, JsonNode key, Long groupId, Long selfId, Integer sortOrder) {
+        if (type.layoutKind(payload, variant) == null && !type.needsAudio(variant) && !type.needsGroupVideo()) {
             if (type.usesChoices() && groupId != null) {
                 groups.findById(groupId).ifPresent(g -> checkVideo(type, g));
             }
@@ -53,11 +53,12 @@ public class GroupLayoutCheck {
         }
         Set<String> taken = new HashSet<>();
         for (Question q : questions.findByGroupIdAndArchivedAtIsNull(groupId)) {
-            if (!q.getId().equals(selfId) && q.getType().layoutKind() != null && q.getPayload() != null) {
+            LayoutKind other = q.getType().layoutKind(q.getPayload(), q.getVariant());
+            if (!q.getId().equals(selfId) && other != null && other.slotBased()) {
                 taken.add(q.getPayload().path("slot").asText());
             }
         }
-        one(type, payload, key, g, hasAudio(g), taken);
+        one(type, variant, payload, key, g, hasAudio(g), taken);
         if (type.isVideoReflex()) {
             List<Mark> marks = new ArrayList<>(reflexMarks(g, selfId));
             marks.add(new Mark(payload.path("at").asInt(), sortOrder == null ? Integer.MAX_VALUE : sortOrder, true));
@@ -82,7 +83,7 @@ public class GroupLayoutCheck {
     private void checkOwn(QuestionGroup g, boolean hasAudio) {
         Set<String> taken = new HashSet<>();
         for (Question q : questions.findByGroupIdAndArchivedAtIsNull(g.getId())) {
-            one(q.getType(), q.getPayload(), q.getAnswerKey(), g, hasAudio, taken);
+            one(q.getType(), q.getVariant(), q.getPayload(), q.getAnswerKey(), g, hasAudio, taken);
         }
         requireIncreasing(g, reflexMarks(g, null)); // đổi video/thời lượng không được làm mốc cũ vượt hết video
     }
@@ -126,12 +127,13 @@ public class GroupLayoutCheck {
         }
     }
 
-    private static void one(QuestionType type, JsonNode payload, JsonNode key, QuestionGroup g, boolean hasAudio, Set<String> taken) {
-        if (type.needsAudio() && !hasAudio) {
+    private static void one(QuestionType type, String variant, JsonNode payload, JsonNode key, QuestionGroup g, boolean hasAudio,
+                            Set<String> taken) {
+        if (type.needsAudio(variant) && !hasAudio) {
             throw ApiException.validation("groupId", "Dạng " + type.label() + " cần nhóm có audio");
         }
         checkVideo(type, g);
-        LayoutKind kind = type.layoutKind();
+        LayoutKind kind = type.layoutKind(payload, variant);
         if (kind == null) {
             return;
         }
@@ -151,13 +153,10 @@ public class GroupLayoutCheck {
                 throw ApiException.validation("payload.slot", "Chỗ trống \"" + slot + "\" đã có câu khác");
             }
         }
-        String field = switch (kind) {
-            case OPTIONS, MAP -> "option";
-            case TEXT_BANK -> "word";
-            default -> null;
-        };
-        if (field != null && !idx.ids().contains(key.path(field).asText().toLowerCase(Locale.ROOT))) {
-            throw ApiException.validation("answerKey." + field, "Phải là id có trong layout của nhóm");
+        // OPTIONS, MAP và chỗ trống chọn từ hộp (BANK) lấy đáp án là id có trong layout; chỗ trống gõ chữ hoặc SELECT thì không.
+        boolean fromLayout = !kind.slotBased() || "BANK".equals(payload.path("mode").asText());
+        if (fromLayout && !idx.ids().contains(key.path("option").asText().toLowerCase(Locale.ROOT))) {
+            throw ApiException.validation("answerKey.option", "Phải là id có trong layout của nhóm");
         }
     }
 }

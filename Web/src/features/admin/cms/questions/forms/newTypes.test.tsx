@@ -13,7 +13,7 @@ function Harness({ type, layout = null }: { type: QuestionType; layout?: Obj | n
   const [draft, setDraft] = useState(() => emptyDraft(type))
   last = draft
   const { Editor } = REGISTRY[type]
-  return <Editor draft={draft} patch={(p) => setDraft((d) => ({ ...d, ...p }))} errors={{}} elements={[]} layout={layout} />
+  return <Editor draft={draft} patch={(p) => setDraft((d) => ({ ...d, ...p }))} errors={{}} elements={[]} layout={layout} ielts />
 }
 const body = () => toRequest(last, bank)
 const setup = (type: QuestionType, layout?: Obj | null) => render(<Harness type={type} layout={layout} />)
@@ -39,50 +39,97 @@ describe('LETTER_ORDER', () => {
   })
 })
 
-describe('dạng gõ chữ', () => {
-  test('DICTATION: accepted và maxWords, không có slot', async () => {
-    setup('DICTATION')
-    await userEvent.type(screen.getByLabelText('Đáp án chấp nhận'), 'He goes to school.{enter}He walks to school.')
-    await userEvent.type(screen.getByLabelText('Số từ tối đa (không bắt buộc)'), '6')
-    expect(body()).toMatchObject({ type: 'DICTATION', payload: { maxWords: 6 }, answerKey: { accepted: ['He goes to school.', 'He walks to school.'] } })
+describe('GAP_FILL', () => {
+  const variant = (v: string) => userEvent.selectOptions(screen.getByLabelText('Biến thể'), v)
+
+  test('mặc định Cách A: một chỗ trống gõ chữ, không có text', async () => {
+    setup('GAP_FILL')
+    await userEvent.type(screen.getByLabelText('Đáp án chấp nhận'), 'ice cream{enter}gelato')
+    await userEvent.type(screen.getByLabelText('Số từ tối đa (không bắt buộc)'), '2')
+    expect(body()).toMatchObject({
+      type: 'GAP_FILL', variant: null,
+      payload: { gaps: [{ id: '1', mode: 'TYPE', maxWords: 2 }] },
+      answerKey: { gaps: { 1: { accepted: ['ice cream', 'gelato'] } } },
+    })
+    expect(body().payload).not.toHaveProperty('text')
   })
 
-  test('LISTEN_FORM: slot chọn từ danh sách chỗ trống của phiếu', async () => {
-    setup('LISTEN_FORM', FORM)
+  test('DICTATION: Cách A, không có text', async () => {
+    setup('GAP_FILL')
+    await variant('DICTATION')
+    await userEvent.type(screen.getByLabelText('Đáp án chấp nhận'), 'He goes to school.')
+    expect(body()).toMatchObject({ variant: 'DICTATION', payload: { gaps: [{ id: '1', mode: 'TYPE' }] }, answerKey: { gaps: { 1: { accepted: ['He goes to school.'] } } } })
+    expect(screen.queryByLabelText('Văn bản')).not.toBeInTheDocument()
+  })
+
+  test('text có {id}: sinh chỗ trống, giữ đáp án chỗ còn lại, tên chỗ trống tùy chọn', async () => {
+    setup('GAP_FILL')
+    await userEvent.type(screen.getByLabelText('Văn bản'), 'I {{1} home {{2} it rained.')
+    expect(body().payload).toMatchObject({ text: 'I {1} home {2} it rained.', gaps: [{ id: '1', mode: 'TYPE' }, { id: '2', mode: 'TYPE' }] })
+    await userEvent.type(screen.getByLabelText('Đáp án chấp nhận', { selector: '#gf-acc-2' }), 'because')
+    await userEvent.type(screen.getByLabelText('Tên chỗ trống {2}'), 'Từ nối')
+    expect(body()).toMatchObject({ payload: { gaps: [{ id: '1' }, { id: '2', label: 'Từ nối' }] }, answerKey: { gaps: { 2: { accepted: ['because'] } } } })
+  })
+
+  test('chỗ trống BANK sinh hộp từ, đáp án là id; bỏ BANK thì xóa hộp từ', async () => {
+    setup('GAP_FILL')
+    await userEvent.type(screen.getByLabelText('Văn bản'), 'The {{1} sat.')
+    await userEvent.selectOptions(screen.getByLabelText('Cách trả lời'), 'BANK')
+    await userEvent.type(screen.getByLabelText('Hộp từ 1'), 'cat')
+    await userEvent.type(screen.getByLabelText('Hộp từ 2'), 'dog')
+    await userEvent.selectOptions(screen.getByLabelText('Từ đúng trong hộp từ'), 'w2')
+    expect(body()).toMatchObject({
+      payload: { gaps: [{ id: '1', mode: 'BANK' }], bank: { words: [{ id: 'w1', text: 'cat' }, { id: 'w2', text: 'dog' }], reuse: false } },
+      answerKey: { gaps: { 1: { option: 'w2' } } },
+    })
+    await userEvent.selectOptions(screen.getByLabelText('Cách trả lời'), 'TYPE')
+    expect(body().payload).not.toHaveProperty('bank')
+  })
+
+  test('chỗ trống SELECT: lựa chọn riêng và đáp án là id', async () => {
+    setup('GAP_FILL')
+    await userEvent.type(screen.getByLabelText('Văn bản'), 'I {{1} home.')
+    await userEvent.selectOptions(screen.getByLabelText('Cách trả lời'), 'SELECT')
+    await userEvent.type(screen.getByLabelText('Lựa chọn 1'), 'went')
+    await userEvent.type(screen.getByLabelText('Lựa chọn 2'), 'go')
+    await userEvent.selectOptions(screen.getByLabelText('Đáp án đúng'), 'o1')
+    expect(body()).toMatchObject({ payload: { gaps: [{ id: '1', mode: 'SELECT', options: [{ id: 'o1', text: 'went' }, { id: 'o2', text: 'go' }] }] }, answerKey: { gaps: { 1: { option: 'o1' } } } })
+  })
+
+  test('FORM: Cách B, slot chọn từ danh sách chỗ trống của phiếu', async () => {
+    setup('GAP_FILL', FORM)
+    await variant('FORM')
     const slot = screen.getByLabelText('Chỗ trống của câu')
     expect(Array.from((slot as HTMLSelectElement).options).map((o) => o.value)).toEqual(['', 'q1', 'q2'])
     await userEvent.selectOptions(slot, 'q2')
     await userEvent.type(screen.getByLabelText('Đáp án chấp nhận'), 'London')
-    expect(body()).toMatchObject({ payload: { slot: 'q2' }, answerKey: { accepted: ['London'] } })
+    expect(body()).toMatchObject({ variant: 'FORM', payload: { slot: 'q2', mode: 'TYPE' }, answerKey: { accepted: ['London'] } })
   })
 
-  test('IELTS_SENTENCE: before/after tùy chọn, bỏ khóa khi để trống', async () => {
-    setup('IELTS_SENTENCE')
-    await userEvent.type(screen.getByLabelText('Phần trước chỗ trống (không bắt buộc)'), 'The museum opens at')
-    await userEvent.type(screen.getByLabelText('Phần sau chỗ trống (không bắt buộc)'), 'a')
-    await userEvent.clear(screen.getByLabelText('Phần sau chỗ trống (không bắt buộc)'))
-    await userEvent.type(screen.getByLabelText('Đáp án chấp nhận'), 'nine')
-    expect(body().payload).toEqual({ before: 'The museum opens at' })
-    expect(body().answerKey).toEqual({ accepted: ['nine'] })
-  })
-
-  test('IELTS_DIAGRAM: slot từ các điểm của sơ đồ và description', async () => {
-    setup('IELTS_DIAGRAM', { kind: 'DIAGRAM', assetId: 1, points: [{ slot: 'd1', x: 1, y: 2 }] })
+  test('DIAGRAM: slot từ các điểm của sơ đồ và mô tả', async () => {
+    setup('GAP_FILL', { kind: 'DIAGRAM', assetId: 1, points: [{ slot: 'd1', x: 1, y: 2 }] })
+    await variant('DIAGRAM')
     await userEvent.selectOptions(screen.getByLabelText('Chỗ trống của câu'), 'd1')
     await userEvent.type(screen.getByLabelText('Mô tả vị trí nhãn'), 'top left valve')
     await userEvent.type(screen.getByLabelText('Đáp án chấp nhận'), 'valve')
-    expect(body().payload).toEqual({ slot: 'd1', description: 'top left valve' })
+    expect(body().payload).toEqual({ slot: 'd1', mode: 'TYPE', description: 'top left valve' })
   })
 
-  test('IELTS_TABLE đọc chỗ trống {slot} trong các ô; IELTS_SHORT chỉ cần question', async () => {
-    const { unmount } = render(<Harness type="IELTS_TABLE" layout={{ kind: 'TABLE', header: ['a', 'b'], rows: [['x {t1}', 'y'], ['{t2}', '']] }} />)
+  test('SUMMARY với hộp từ của nhóm: slot và đáp án là id từ', async () => {
+    setup('GAP_FILL', { kind: 'TEXT', html: '<p>The {s1} was {s2}.</p>', bank: { words: [{ id: 'w1', text: 'river' }, { id: 'w2', text: 'wide' }], reuse: false } })
+    await variant('SUMMARY')
+    await userEvent.selectOptions(screen.getByLabelText('Chỗ trống của câu'), 's2')
+    await userEvent.selectOptions(screen.getByLabelText('Cách trả lời'), 'BANK')
+    await userEvent.selectOptions(screen.getByLabelText('Từ đúng trong hộp từ của nhóm'), 'w2')
+    expect(body()).toMatchObject({ variant: 'SUMMARY', payload: { slot: 's2', mode: 'BANK' }, answerKey: { option: 'w2' } })
+  })
+
+  test('đổi biến thể sang cách khác thì đặt lại dữ liệu; TABLE đọc {slot} trong các ô', async () => {
+    setup('GAP_FILL', { kind: 'TABLE', header: ['a', 'b'], rows: [['x {t1}', 'y'], ['{t2}', '']] })
+    await variant('TABLE')
     expect(screen.getByRole('option', { name: 't2' })).toBeInTheDocument()
-    unmount()
-    setup('IELTS_SHORT')
-    await userEvent.type(screen.getByLabelText('Câu hỏi'), 'Who built it?')
-    await userEvent.type(screen.getByLabelText('Đáp án chấp nhận'), 'Romans')
-    await userEvent.type(screen.getByLabelText('Số từ tối đa (không bắt buộc)'), '2')
-    expect(body()).toMatchObject({ payload: { question: 'Who built it?', maxWords: 2 }, answerKey: { accepted: ['Romans'] } })
+    await variant('SHORT')
+    expect(body().payload).toEqual({ gaps: [{ id: '1', mode: 'TYPE' }] })
   })
 })
 
@@ -108,13 +155,6 @@ describe('dạng chọn một giá trị', () => {
     await userEvent.type(screen.getByLabelText('Đoạn (ví dụ Paragraph B)'), 'Paragraph B')
     await userEvent.selectOptions(screen.getByLabelText('Đáp án đúng'), 'ii')
     expect(body()).toMatchObject({ payload: { paragraph: 'Paragraph B' }, answerKey: { option: 'ii' } })
-  })
-
-  test('IELTS_SUMMARY_BANK: slot của đoạn văn và word từ hộp từ', async () => {
-    setup('IELTS_SUMMARY_BANK', { kind: 'TEXT_BANK', html: '<p>The {s1} was {s2}.</p>', words: [{ id: 'w1', text: 'river' }, { id: 'w2', text: 'wide' }], reuse: false })
-    await userEvent.selectOptions(screen.getByLabelText('Chỗ trống của câu'), 's2')
-    await userEvent.selectOptions(screen.getByLabelText('Đáp án đúng'), 'w2')
-    expect(body()).toMatchObject({ payload: { slot: 's2' }, answerKey: { word: 'w2' } })
   })
 
   test('IELTS_MAP: label và option là nhãn điểm trên bản đồ', async () => {

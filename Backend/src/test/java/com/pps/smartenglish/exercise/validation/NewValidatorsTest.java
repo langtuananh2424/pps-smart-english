@@ -122,39 +122,8 @@ class NewValidatorsTest {
         }
     }
 
-    // ---- FILL_TEXT ----
-
-    private final FillTextValidator fill = new FillTextValidator();
-
     @Test
-    void fillText() {
-        ok(fill, d(null, "{\"accepted\":[\"ice cream\",\"gelato\"]}"));
-        ok(fill, d("{\"maxWords\":2}", "{\"accepted\":[\"ice cream\"]}"));
-        bad(fill, d(null, null));
-        bad(fill, d(null, "{\"accepted\":[]}"));
-        bad(fill, d(null, "{\"accepted\":[\" \"]}"));
-        bad(fill, d(null, "{\"accepted\":\"x\"}"));
-        bad(fill, d("{\"maxWords\":0}", "{\"accepted\":[\"x\"]}"));
-        bad(fill, d("{\"maxWords\":\"2\"}", "{\"accepted\":[\"x\"]}"));
-        bad(fill, d("{\"maxWords\":1}", "{\"accepted\":[\"ice cream\"]}")); // đáp án vượt giới hạn
-        bad(fill, d("{\"limit\":1}", "{\"accepted\":[\"x\"]}"));
-    }
-
-    @Test
-    void fillTextChecksEmptinessAndWordCountAfterNormalization() {
-        ok(fill, d("{\"maxWords\":2}", "{\"accepted\":[\"Ice\u00a0\u202f  cream ! ;\"]}"));
-        bad(fill, d("{\"maxWords\":1}", "{\"accepted\":[\"Ice\u00a0cream ;\"]}"));
-        bad(fill, d(null, "{\"accepted\":[\"\u00a0 \u202f \"]}"));
-        ok(fill, d(null, "{\"accepted\":[\"\u00a0 . ? ;\"]}")); // chỉ dấu câu: giữ dấu
-    }
-
-    @Test
-    void clozeSpotFixAndRewriteRejectOnlyWhitespaceAsSampleAnswer() {
-        var cloze = new ClozeValidator();
-        String clozePayload = "{\"text\":\"I {1} home\",\"blanks\":[\"1\"]}";
-        ok(cloze, d(clozePayload, "{\"blanks\":{\"1\":[\"went.\"]}}"));
-        bad(cloze, d(clozePayload, "{\"blanks\":{\"1\":[\"went\",\"  \"]}}"));
-
+    void spotFixAndRewriteRejectOnlyWhitespaceAsSampleAnswer() {
         var spotFix = new TokenValidators.SpotFix();
         String spotPayload = "{\"tokens\":[\"We\",\"goes\"]}";
         ok(spotFix, d(spotPayload, "{\"position\":1,\"corrections\":[\"go!\"]}"));
@@ -165,24 +134,6 @@ class NewValidatorsTest {
         ok(rewrite, d(rewritePayload, "{\"acceptedAnswers\":[\"We are leaving because it is late.\"]}"));
         ok(rewrite, d(rewritePayload, null));
         bad(rewrite, d(rewritePayload, "{\"acceptedAnswers\":[\"    \"]}"));
-    }
-
-    // ---- WORD_BANK ----
-
-    private final WordBankValidator bank = new WordBankValidator();
-    private static final String PAYLOAD = "{\"text\":\"The {1} chased the {2}.\",\"blanks\":[\"1\",\"2\"],\"words\":[\"cat\",\"mouse\",\"dog\"]}";
-
-    @Test
-    void wordBank() {
-        ok(bank, d(PAYLOAD, "{\"blanks\":{\"1\":\"dog\",\"2\":\"Cat\"}}"));
-        bad(bank, d(PAYLOAD, "{\"blanks\":{\"1\":\"dog\"}}")); // thiếu chỗ trống
-        bad(bank, d(PAYLOAD, "{\"blanks\":{\"1\":\"dog\",\"2\":\"fish\"}}")); // từ không có trong hộp
-        bad(bank, d(PAYLOAD, "{\"blanks\":{\"1\":\"dog\",\"2\":\"dog\"}}")); // dùng lại khi không cho phép
-        bad(bank, d(PAYLOAD.replace("{2}", "x"), "{\"blanks\":{\"1\":\"dog\",\"2\":\"cat\"}}")); // text lệch blanks
-        bad(bank, d(PAYLOAD.replace("\"dog\"]", "\"Cat\"]"), "{\"blanks\":{\"1\":\"cat\",\"2\":\"mouse\"}}")); // từ lặp trong hộp
-        bad(bank, d(PAYLOAD.substring(0, PAYLOAD.length() - 1) + ",\"allowReuse\":\"yes\"}","{\"blanks\":{\"1\":\"dog\",\"2\":\"cat\"}}"));
-        bad(bank, d(null, "{\"blanks\":{\"1\":\"dog\"}}"));
-        ok(bank, d(PAYLOAD.substring(0, PAYLOAD.length() - 1) + ",\"allowReuse\":true}", "{\"blanks\":{\"1\":\"dog\",\"2\":\"dog\"}}"));
     }
 
     // ---- MATCH_OPTIONS ----
@@ -205,12 +156,9 @@ class NewValidatorsTest {
 
     @Test
     void scoringModeAcceptedOnlyAsPartialOrAll() {
-        String wk = "{\"blanks\":{\"1\":\"dog\",\"2\":\"cat\"}}";
         for (String m : new String[] {"PARTIAL", "ALL"}) {
-            ok(bank, d(PAYLOAD.substring(0, PAYLOAD.length() - 1) + ",\"scoring\":\"" + m + "\"}", wk));
             ok(match, d(MATCH_PAYLOAD.substring(0, MATCH_PAYLOAD.length() - 1) + ",\"scoring\":\"" + m + "\"}", "{\"matches\":{\"q1\":\"A\",\"q2\":\"A\"}}"));
         }
-        bad(bank, d(PAYLOAD.substring(0, PAYLOAD.length() - 1) + ",\"scoring\":\"HALF\"}", wk));
         bad(match, d(MATCH_PAYLOAD.substring(0, MATCH_PAYLOAD.length() - 1) + ",\"scoring\":\"HALF\"}", "{\"matches\":{\"q1\":\"A\",\"q2\":\"A\"}}"));
     }
 }

@@ -24,9 +24,10 @@ class WordBankShuffleTesterTest extends AiTestSupport {
     }
 
     private long wordBankQuestion(Account admin, long bank) throws Exception {
-        var res = postJson("/api/admin/cms/banks/" + bank + "/questions", admin, Map.of("type", "WORD_BANK", "prompt", "Điền từ",
-                "payload", Map.of("text", "{1} {2}", "blanks", List.of("1", "2"), "words", WORDS),
-                "answerKey", Map.of("blanks", Map.of("1", "a1", "2", "b2")))).andExpect(status().isCreated());
+        var res = postJson("/api/admin/cms/banks/" + bank + "/questions", admin, Map.of("type", "GAP_FILL", "prompt", "Điền từ",
+                "payload", Map.of("text", "{1} {2}", "gaps", List.of(Map.of("id", "1", "mode", "BANK"), Map.of("id", "2", "mode", "BANK")),
+                        "bank", Map.of("words", WORDS.stream().map(w -> Map.of("id", w, "text", w)).toList(), "reuse", false)),
+                "answerKey", Map.of("gaps", Map.of("1", Map.of("option", "a1"), "2", Map.of("option", "b2"))))).andExpect(status().isCreated());
         return json.readTree(res.andReturn().getResponse().getContentAsString()).get("id").asLong();
     }
 
@@ -34,7 +35,7 @@ class WordBankShuffleTesterTest extends AiTestSupport {
         var out = new ArrayList<String>();
         for (JsonNode q : questions) {
             if (q.get("id").asLong() == qid) {
-                q.get("payload").get("words").forEach(w -> out.add(w.asText()));
+                q.get("payload").get("bank").get("words").forEach(w -> out.add(w.get("id").asText()));
             }
         }
         return out;

@@ -108,8 +108,8 @@ class RegradeTest extends AiTestSupport {
     }
 
     private static Map<String, Object> clozeBody(String word) {
-        return Map.of("type", "CONNECTIVE_CLOZE", "prompt", "Điền từ", "payload", Map.of("text", "I like {b1}.", "blanks", List.of("b1")),
-                "answerKey", Map.of("blanks", Map.of("b1", List.of(word))));
+        return Map.of("type", "GAP_FILL", "prompt", "Điền từ", "payload", Map.of("text", "I like {b1}.", "gaps", List.of(Map.of("id", "b1", "mode", "TYPE"))),
+                "answerKey", Map.of("gaps", Map.of("b1", Map.of("accepted", List.of(word)))));
     }
 
     private static Map<String, Object> rewriteBody(String... accepted) {
@@ -382,10 +382,10 @@ class RegradeTest extends AiTestSupport {
         var s2 = student(0);
         long bank = bank(true);
         long q = createQuestion(admin, bank, clozeBody("tea"));
-        long a1 = submit(s1, bank, List.of(Map.of("questionId", q, "answer", Map.of("blanks", Map.of("b1", "tea")))));
-        long a2 = submit(s2, bank, List.of(Map.of("questionId", q, "answer", Map.of("blanks", Map.of("b1", "coffee")))));
+        long a1 = submit(s1, bank, List.of(Map.of("questionId", q, "answer", Map.of("gaps", Map.of("b1", "tea")))));
+        long a2 = submit(s2, bank, List.of(Map.of("questionId", q, "answer", Map.of("gaps", Map.of("b1", "coffee")))));
         assertEquals(1, score(a1));
-        editQuestion(admin, q, Map.of("answerKey", Map.of("blanks", Map.of("b1", List.of("coffee"))))).andExpect(status().isOk());
+        editQuestion(admin, q, Map.of("answerKey", Map.of("gaps", Map.of("b1", Map.of("accepted", List.of("coffee")))))).andExpect(status().isOk());
         regrade(admin, q, 2).andExpect(status().isAccepted());
         regrader.tick();
         assertEquals(0, score(a1));

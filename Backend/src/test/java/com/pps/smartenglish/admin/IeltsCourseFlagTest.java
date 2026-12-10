@@ -57,8 +57,16 @@ class IeltsCourseFlagTest extends ApiTestBase {
         return idOf(call(post(CMS + "/topics/" + topic + "/banks"), a, Map.of("title", "Bộ", "isTrial", false)).andExpect(status().isCreated()));
     }
 
+    private static Map<String, Object> gapPayload() {
+        return Map.of("gaps", java.util.List.of(Map.of("id", "1", "mode", "TYPE")));
+    }
+
+    private static Map<String, Object> gapKey() {
+        return Map.of("gaps", Map.of("1", Map.of("accepted", java.util.List.of("1996"))));
+    }
+
     private static Map<String, Object> shortAnswer() {
-        return Map.of("type", "IELTS_SHORT", "prompt", "p", "payload", Map.of("question", "When was it built?"), "answerKey", Map.of("accepted", java.util.List.of("1996")));
+        return Map.of("type", "GAP_FILL", "variant", "SHORT", "prompt", "When was it built?", "payload", gapPayload(), "answerKey", gapKey());
     }
 
     @Test
@@ -77,9 +85,22 @@ class IeltsCourseFlagTest extends ApiTestBase {
         long bank = bank(a, p.topic());
         long q = idOf(call(post(CMS + "/banks/" + bank + "/questions"), a, Map.of("type", "CHOICE_ONE", "prompt", "p", "choices", java.util.List.of(
                 Map.of("label", "A", "content", "Therefore", "isCorrect", false), Map.of("label", "B", "content", "However", "isCorrect", true)))));
-        call(patch(CMS + "/questions/" + q), a, Map.of("type", "IELTS_SHORT", "payload", Map.of("question", "When was it built?"), "answerKey", Map.of("accepted", java.util.List.of("1996"))))
+        call(patch(CMS + "/questions/" + q), a, Map.of("type", "GAP_FILL", "variant", "SHORT", "payload", gapPayload(), "answerKey", gapKey()))
                 .andExpect(status().isBadRequest());
         call(patch(CMS + "/questions/" + q), a, Map.of("explanation", "ok")).andExpect(status().isOk());
+    }
+
+    @Test
+    void ieltsOnlyVariantCannotBeSetByPatchInPlainBankButIeltsBankCan() throws Exception {
+        var a = admin();
+        long plain = bank(a, place(false).topic());
+        long q = idOf(call(post(CMS + "/banks/" + plain + "/questions"), a, Map.of("type", "GAP_FILL", "prompt", "p", "payload", gapPayload(),
+                "answerKey", gapKey())).andExpect(status().isCreated()));
+        call(patch(CMS + "/questions/" + q), a, Map.of("variant", "SHORT")).andExpect(status().isBadRequest());
+        long ielts = bank(a, place(true).topic());
+        long q2 = idOf(call(post(CMS + "/banks/" + ielts + "/questions"), a, Map.of("type", "GAP_FILL", "prompt", "p", "payload", gapPayload(),
+                "answerKey", gapKey())).andExpect(status().isCreated()));
+        call(patch(CMS + "/questions/" + q2), a, Map.of("variant", "SHORT")).andExpect(status().isOk());
     }
 
     @Test

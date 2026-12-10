@@ -24,6 +24,7 @@ import { LeaveGuard } from './LeaveGuard'
 import { PlayHeader, shortTitle } from './PlayHeader'
 import { QuestionMediaList, QuestionStem } from './QuestionStem'
 import { hasInlineBlank } from './questions/FillText'
+import { isSingleTyped } from './questions/GapFill'
 import { preloadPracticeMotion, QuestionFeedbackMotion, readyPracticeMotion } from './QuestionFeedback'
 import { SfxContext, setSfxAvailable } from './sfx'
 import { ErrorCard } from './StatusCard'
@@ -238,7 +239,7 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
         celebrate,
       }] : [])
     : []
-  const stemInAnswer = question.type === 'FILL_TEXT' && hasInlineBlank(question) // ô trống nằm trong câu: FillText tự vẽ đề
+  const stemInAnswer = question.type === 'GAP_FILL' && isSingleTyped(question) && hasInlineBlank(question) // ô trống nằm trong câu: TypedField tự vẽ đề
   const answer = <Component key={question.id} inlinePrompt={stemInAnswer} layout={layout} question={question} value={answers[question.id]} onChange={onChange} checkState={feedback} disabled={paused || busy || locked || (checkable && retry.pending)} />
 
   return (

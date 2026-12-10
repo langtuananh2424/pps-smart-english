@@ -29,21 +29,22 @@ export function OptionsLayout({ layout, set, errors }: LayoutProps) {
 }
 
 export function TextLayout({ layout, set, errors }: LayoutProps) {
+  const bank = layout.bank as { words: { id: string; text: string }[]; reuse?: boolean } | undefined
   return (
     <>
       <RichText label="Đoạn văn (chỗ trống viết dạng {tên})" value={layout.html ?? ''} onChange={(html) => set({ html })} />
       <Err list={errAt(errors, 'layout.html')} />
-    </>
-  )
-}
-
-export function TextBankLayout({ layout, set, errors }: LayoutProps) {
-  return (
-    <>
-      <TextLayout layout={layout} set={set} errors={errors} />
-      <IdTextList label="Hộp từ" prefix="w" min={2} items={layout.words} onChange={(words) => set({ words })} />
-      <Err list={errAt(errors, 'layout.words')} />
-      <Reuse layout={layout} set={set} />
+      <label className="flex min-h-9 items-center gap-2 font-bold text-ink">
+        <input type="checkbox" checked={!!bank} onChange={(e) => set({ bank: e.target.checked ? { words: [{ id: 'w1', text: '' }, { id: 'w2', text: '' }], reuse: false } : undefined })} />
+        Có hộp từ cho các chỗ trống
+      </label>
+      {bank && (
+        <>
+          <IdTextList label="Hộp từ" prefix="w" min={2} items={bank.words} onChange={(words) => set({ bank: { ...bank, words } })} />
+          <Err list={errAt(errors, 'layout.bank')} />
+          <Reuse layout={bank} set={(p) => set({ bank: { ...bank, ...p } })} />
+        </>
+      )}
     </>
   )
 }

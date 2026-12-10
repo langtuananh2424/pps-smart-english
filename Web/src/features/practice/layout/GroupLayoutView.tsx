@@ -3,6 +3,7 @@ import { popBounce } from '../motionFx'
 import { panel, panelTitle } from '../questions/ui'
 import { useSfx } from '../sfx'
 import type { Answer, Answers, GroupLayout } from '../types'
+import { slotMode } from '../questions/GapFill'
 import { SlotCell, slotOf, type LayoutItem } from './controls'
 import { ImageStage } from './ImageStage'
 import { HtmlWithSlots, SlotText, slotsIn } from './slots'
@@ -24,8 +25,7 @@ const html = 'break-words text-base leading-8 text-ink [&_img]:h-auto [&_img]:ma
 // Slot có trong bố cục (để câu không có chỗ vẫn được hiện ở cuối, không bị mất).
 function layoutSlots(l: Inline): string[] {
   switch (l.kind) {
-    case 'TEXT':
-    case 'TEXT_BANK': return slotsIn(l.html)
+    case 'TEXT': return slotsIn(l.html)
     case 'NOTE': return l.lines.flatMap((x) => slotsIn(x.html))
     case 'TABLE': return [...l.header, ...l.rows.flat()].flatMap(slotsIn)
     case 'FLOW': return l.steps.flatMap(slotsIn)
@@ -38,16 +38,20 @@ function layoutSlots(l: Inline): string[] {
 export function GroupLayoutView({ layout, items, ...rest }: Props) {
   const sfx = useSfx()
   const [selectedId, setSelectedId] = useState<number | null>(null)
-  const firstEmpty = items.find((i) => !i.disabled && !rest.answers[i.question.id]?.word)?.question.id ?? items.find((i) => !i.disabled)?.question.id
-  const activeId = selectedId && items.some((i) => i.question.id === selectedId && !i.disabled) ? selectedId : firstEmpty
-  const usedWords = new Set(items.map((i) => rest.answers[i.question.id]?.word as string | undefined).filter((w): w is string => !!w))
+  // Hộp từ chỉ phục vụ các câu có mode BANK; câu gõ chữ hay chọn danh sách cùng nhóm không dùng.
+  const bankItems = items.filter((i) => slotMode(i.question) === 'BANK')
+  const bank = layout.kind === 'TEXT' ? layout.bank : undefined
+  const filled = (i: LayoutItem) => !!rest.answers[i.question.id]?.value
+  const firstEmpty = bankItems.find((i) => !i.disabled && !filled(i))?.question.id ?? bankItems.find((i) => !i.disabled)?.question.id
+  const activeId = selectedId && bankItems.some((i) => i.question.id === selectedId && !i.disabled) ? selectedId : firstEmpty
+  const usedWords = new Set(bankItems.map((i) => rest.answers[i.question.id]?.value as string | undefined).filter((w): w is string => !!w))
 
   const pickWord = (wordId: string) => {
     if (activeId == null) return
     sfx('pop')
-    rest.onChange(activeId, { word: wordId })
+    rest.onChange(activeId, { value: wordId })
     rest.onFocus?.(activeId)
-    const nextEmpty = items.find((i) => i.question.id !== activeId && !i.disabled && !rest.answers[i.question.id]?.word)?.question.id
+    const nextEmpty = bankItems.find((i) => i.question.id !== activeId && !i.disabled && !filled(i))?.question.id
     setSelectedId(nextEmpty ?? null)
   }
 
@@ -62,7 +66,7 @@ export function GroupLayoutView({ layout, items, ...rest }: Props) {
         onChange={rest.onChange}
         onFocus={rest.onFocus}
         anchor={rest.anchor}
-        activeSlot={layout.kind === 'TEXT_BANK' && !item.disabled && !rest.answers[item.question.id]?.word && activeId === item.question.id}
+        activeSlot={!item.disabled && !filled(item) && activeId === item.question.id}
         onSelectSlot={(id) => setSelectedId(id)}
       />
     ) : null
@@ -82,11 +86,11 @@ export function GroupLayoutView({ layout, items, ...rest }: Props) {
           {maxBadge}
         </div>
       )}
-      {layout.kind === 'TEXT_BANK' && (
+      {bank && bankItems.length > 0 && (
         <WordBox
-          words={layout.words}
+          words={bank.words}
           used={usedWords}
-          allowReuse={layout.reuse}
+          allowReuse={bank.reuse}
           disabled={items.every((i) => i.disabled)}
           onPick={pickWord}
         />
@@ -126,7 +130,6 @@ function WordBox({ words, used, allowReuse, disabled, onPick }: {
 function Body({ layout, cell, items }: { layout: Inline; cell: (slot: string) => ReactNode; items: LayoutItem[] }) {
   switch (layout.kind) {
     case 'TEXT':
-    case 'TEXT_BANK':
       return <HtmlWithSlots html={layout.html} className={html} cell={cell} />
     case 'NOTE':
       return <ul className="flex flex-col gap-1">{layout.lines.map((l, i) => <li key={i}><HtmlWithSlots html={l.html} className={html} cell={cell} /></li>)}</ul>

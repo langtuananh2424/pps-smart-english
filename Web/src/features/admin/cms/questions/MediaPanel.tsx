@@ -7,7 +7,7 @@ import { uploadImage } from './upload'
 interface Props {
   media: MediaDraft[]
   onChange: (m: MediaDraft[]) => void
-  // Chỉ dạng gõ chữ (FILL_TEXT) có ảnh nền sơ đồ.
+  // Chỉ GAP_FILL Cách A (chỗ trống nằm trong câu) có ảnh nền sơ đồ.
   allowDiagram: boolean
   errors: string[]
 }

@@ -149,7 +149,7 @@ final class PasteSource implements ImportSource {
                     }
                     correct = m.group(2);
                 }
-            } else if (type == QuestionType.CONNECTIVE_CLOZE && (m = BLANK_ANSWER.matcher(l.text)).matches()) {
+            } else if (type == QuestionType.GAP_FILL && (m = BLANK_ANSWER.matcher(l.text)).matches()) {
                 cells.put("Đáp án chỗ " + m.group(1), m.group(2));
             } else if (type == QuestionType.CONNECTIVE_MATCH && l.text.contains("->")) {
                 String[] sides = l.text.split("->", 2);

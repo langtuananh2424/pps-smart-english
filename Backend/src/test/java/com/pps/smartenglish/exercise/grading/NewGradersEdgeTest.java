@@ -34,8 +34,7 @@ class NewGradersEdgeTest {
 
     private final MultiChoiceGrader multi = new MultiChoiceGrader();
     private final TrueFalseGrader tf = new TrueFalseGrader();
-    private final FillTextGrader fill = new FillTextGrader();
-    private final WordBankGrader words = new WordBankGrader();
+    private final GapFillGrader gap = new GapFillGrader();
     private final MatchOptionsGrader match = new MatchOptionsGrader();
 
     @Test
@@ -45,8 +44,8 @@ class NewGradersEdgeTest {
         assertCredit("0", multi.credit(choices, blank));
         assertFalse(multi.isCorrect(choices, blank));
         assertFalse(tf.isCorrect(in("{\"options\":[\"TRUE\",\"FALSE\"]}", "{\"answer\":\"TRUE\"}"), blank));
-        assertFalse(fill.isCorrect(in(null, "{\"accepted\":[\"x\"]}"), blank));
-        assertFalse(words.isCorrect(in(null, "{\"blanks\":{\"1\":\"cat\"}}"), blank));
+        assertFalse(gap.isCorrect(in("{\"gaps\":[{\"id\":\"1\",\"mode\":\"TYPE\"}]}", "{\"gaps\":{\"1\":{\"accepted\":[\"x\"]}}}"), blank));
+        assertFalse(gap.isCorrect(in("{\"slot\":\"s\",\"mode\":\"TYPE\"}", "{\"accepted\":[\"x\"]}"), blank));
         assertFalse(match.isCorrect(in(null, "{\"matches\":{\"i\":\"A\"}}"), blank));
     }
 
@@ -87,35 +86,44 @@ class NewGradersEdgeTest {
         assertFalse(tf.isCorrect(input, j("{\"value\":\"NOT GIVEN\"}")));
     }
 
+    private static GradingInput one(String max, String accepted) {
+        return in("{\"gaps\":[{\"id\":\"1\",\"mode\":\"TYPE\"" + max + "}]}", "{\"gaps\":{\"1\":{\"accepted\":" + accepted + "}}}");
+    }
+
+    private static JsonNode text(String raw) {
+        return j("{\"gaps\":{\"1\":" + raw + "}}");
+    }
+
     @Test
-    void fillTextWordLimitBoundaryAndWhitespaceKinds() {
-        var two = in("{\"maxWords\":2}", "{\"accepted\":[\"ice cream\"]}");
-        assertTrue(fill.isCorrect(two, j("{\"text\":\"ice\\tcream\"}"))); // tab cũng là khoảng trắng
-        assertTrue(fill.isCorrect(two, j("{\"text\":\"ice\\n cream\"}")));
-        assertFalse(fill.isCorrect(two, j("{\"text\":\"\"}")));
-        assertFalse(fill.isCorrect(two, j("{\"text\":\"   \"}")));
-        assertFalse(fill.isCorrect(two, j("{\"text\":123}")));
+    void gapFillWordLimitBoundaryAndWhitespaceKinds() {
+        var two = one(",\"maxWords\":2", "[\"ice cream\"]");
+        assertTrue(gap.isCorrect(two, text("\"ice\\tcream\""))); // tab cũng là khoảng trắng
+        assertTrue(gap.isCorrect(two, text("\"ice\\n cream\"")));
+        assertFalse(gap.isCorrect(two, text("\"\"")));
+        assertFalse(gap.isCorrect(two, text("\"   \"")));
+        assertFalse(gap.isCorrect(two, text("123")));
         // đúng biên: 2 từ được, 3 từ thì sai dù có đáp án
-        var accepted3 = in("{\"maxWords\":2}", "{\"accepted\":[\"ice cream\",\"an ice cream\"]}");
-        assertFalse(fill.isCorrect(accepted3, j("{\"text\":\"an ice cream\"}")));
+        var accepted3 = one(",\"maxWords\":2", "[\"ice cream\",\"an ice cream\"]");
+        assertFalse(gap.isCorrect(accepted3, text("\"an ice cream\"")));
     }
 
     @Test
-    void fillTextTreatsNonBreakingSpaceAsWhitespace() {
+    void gapFillTreatsNonBreakingSpaceAsWhitespace() {
         // NBSP (U+00A0) hay gặp khi dán chữ từ web/Word; "gộp khoảng trắng" phải gồm cả nó
-        var input = in(null, "{\"accepted\":[\"ice cream\"]}");
-        assertTrue(fill.isCorrect(input, j("{\"text\":\"ice\\u00A0cream\"}")));
-        assertTrue(fill.isCorrect(input, j("{\"text\":\"\\u00A0ice cream\\u00A0\"}")));
+        var input = one("", "[\"ice cream\"]");
+        assertTrue(gap.isCorrect(input, text("\"ice\\u00A0cream\"")));
+        assertTrue(gap.isCorrect(input, text("\"\\u00A0ice cream\\u00A0\"")));
     }
 
     @Test
-    void wordBankAndMatchRejectWrongShapes() {
-        var wb = in(null, "{\"blanks\":{\"1\":\"cat\",\"2\":\"mouse\"}}");
-        assertTrue(words.isCorrect(wb, j("{\"blanks\":{\"2\":\" MOUSE \",\"1\":\"Cat\"}}")));
-        assertFalse(words.isCorrect(wb, j("{\"blanks\":{\"1\":\"cat\",\"3\":\"mouse\"}}"))); // khóa lạ thay khóa thiếu
-        assertFalse(words.isCorrect(wb, j("{\"blanks\":{\"1\":\"cat\",\"2\":null}}")));
-        assertFalse(words.isCorrect(wb, j("{\"blanks\":[\"cat\",\"mouse\"]}")));
-        assertFalse(words.isCorrect(in(null, "{\"blanks\":{}}"), j("{\"blanks\":{}}"))); // key rỗng không bao giờ đúng
+    void bankGapsAndMatchRejectWrongShapes() {
+        var payload = "{\"gaps\":[{\"id\":\"1\",\"mode\":\"BANK\"},{\"id\":\"2\",\"mode\":\"BANK\"}]}";
+        var wb = in(payload, "{\"gaps\":{\"1\":{\"option\":\"w1\"},\"2\":{\"option\":\"w2\"}}}");
+        assertTrue(gap.isCorrect(wb, j("{\"gaps\":{\"2\":\" W2 \",\"1\":\"w1\"}}")));
+        assertFalse(gap.isCorrect(wb, j("{\"gaps\":{\"1\":\"w1\",\"3\":\"w2\"}}"))); // khóa lạ thay khóa thiếu
+        assertFalse(gap.isCorrect(wb, j("{\"gaps\":{\"1\":\"w1\",\"2\":null}}")));
+        assertFalse(gap.isCorrect(wb, j("{\"gaps\":[\"w1\",\"w2\"]}")));
+        assertFalse(gap.isCorrect(in("{\"gaps\":[]}", "{\"gaps\":{}}"), j("{\"gaps\":{}}"))); // key rỗng không bao giờ đúng
 
         var mo = in(null, "{\"matches\":{\"i1\":\"A\",\"i2\":\"B\"}}");
         assertTrue(match.isCorrect(mo, j("{\"matches\":{\"i2\":\"B\",\"i1\":\"A\"}}")));
