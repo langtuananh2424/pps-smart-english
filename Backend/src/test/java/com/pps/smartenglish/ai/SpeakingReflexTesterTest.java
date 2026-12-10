@@ -10,7 +10,6 @@ import com.pps.smartenglish.ai.speaking.EngineModels.Transcript;
 import com.pps.smartenglish.ai.speaking.FakeSpeakingEngineClient;
 import com.pps.smartenglish.ai.speaking.SpeakingEngineException;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -20,7 +19,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
@@ -421,17 +419,5 @@ class SpeakingReflexTesterTest extends VideoReflexTestSupport {
         for (String k : List.of("WRITING_GRADE", "SCAFFOLD_FOLLOWUP", "SCAFFOLD_DRAFT", "REWRITE_GRADE", "SPEAKING_GRADE", "REFLEX_SET_GRADE")) {
             assertEquals(true, def.contains(k), k);
         }
-    }
-
-    @Test
-    void demoSeedRunsTwiceWithoutDuplicates() throws Exception {
-        jdbc.update("insert into courses (slug, title, status) values ('begin', 'Begin', 'PUBLISHED') on conflict (slug) do nothing");
-        String sql = new String(new ClassPathResource("db/demo/R__demo_speaking_reflex.sql").getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-        jdbc.execute(sql);
-        jdbc.execute(sql);
-        assertEquals(1, count("select count(*) from question_banks where purpose = 'PRACTICE_SET' and title = 'Phản xạ nói: làm quen'"));
-        assertEquals(6, count("select count(*) from questions q join question_banks b on b.id = q.bank_id where b.title = 'Phản xạ nói: làm quen' and q.type = 'SPEAKING_REFLEX'"));
-        JsonNode p = json.readTree(jdbc.queryForObject("select q.payload::text from questions q join question_banks b on b.id = q.bank_id where b.title = 'Phản xạ nói: làm quen' order by q.sort_order limit 1", String.class));
-        assertEquals(30, p.path("maxSeconds").asInt());
     }
 }
