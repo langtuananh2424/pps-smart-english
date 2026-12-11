@@ -70,7 +70,7 @@ final class ChoiceTemplates {
 
     /**
      * Sắp xếp (ORDER, D-202): các khối viết theo thứ tự đúng, ngăn bằng /. Kiểu xếp "Chữ cái" (join NONE) tách ô thành từng ký tự.
-     * Mẫu cũ "Xếp khối" chỉ có cột Các khối nên ra join SPACE như trước.
+     * Không có cột Kiểu xếp (dán nhanh) thì join SPACE.
      */
     @Component
     static class Order extends BaseTemplate {

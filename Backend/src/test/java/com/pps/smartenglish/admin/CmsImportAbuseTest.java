@@ -86,7 +86,7 @@ class CmsImportAbuseTest extends ApiTestBase {
         var a = admin();
         long bank = bank();
         send(multipart(CMS + "/banks/" + bank + "/imports/preview").file(new MockMultipartFile("file", "x.xlsx", "application/octet-stream", new byte[10]))
-                .param("text", "# Xếp khối\nQ: a / b\n"), a.accessToken()).andExpect(status().isBadRequest());
+                .param("text", "# Sắp xếp\nQ: a / b\n"), a.accessToken()).andExpect(status().isBadRequest());
         assertEquals(0, questions(bank));
     }
 

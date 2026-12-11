@@ -10,7 +10,7 @@ import { importRoutes } from './routes'
 const BASE = '/api/admin/cms/banks/5'
 const q = { type: 'CHOICE_ONE', prompt: 'x' }
 const row = (line: number, ok: boolean, extra = {}) => ({
-  sheet: 'Trắc nghiệm', line, type: 'CHOICE_ONE', prompt: `Câu ${line}`, valid: ok,
+  sheet: 'Trắc nghiệm một đáp án', line, type: 'CHOICE_ONE', prompt: `Câu ${line}`, valid: ok,
   errors: ok ? [] : [{ field: 'Đáp án đúng', message: 'Thiếu đáp án đúng.' }], duplicates: [], question: q, ...extra,
 })
 const preview = {

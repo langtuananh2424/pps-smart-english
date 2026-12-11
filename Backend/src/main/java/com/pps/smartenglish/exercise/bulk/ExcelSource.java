@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import org.apache.poi.openxml4j.opc.OPCPackage;
 import org.apache.poi.openxml4j.util.ZipSecureFile;
@@ -26,7 +27,7 @@ import org.xml.sax.InputSource;
 /**
  * Đọc xlsx theo luồng SAX (không dựng cả workbook vào RAM) và dừng ngay khi vượt số dòng. Chặn file độc bằng
  * ZipSecureFile (tỉ lệ nén, cỡ mục giải nén) và parser XML của POI (XMLHelper) đã tắt DOCTYPE/thực thể ngoài (XXE).
- * Mỗi sheet ứng với một dạng câu hỏi theo mã trong ô ẩn (SheetMarker) hoặc tên sheet; dòng đầu là tiêu đề cột.
+ * Mỗi sheet ứng với một dạng câu hỏi theo mã trong ô ẩn (SheetMarker); dòng đầu là tiêu đề cột.
  */
 final class ExcelSource implements ImportSource {
 
@@ -78,9 +79,8 @@ final class ExcelSource implements ImportSource {
 
     private void readSheet(String sheetName, InputStream in, ReadOnlySharedStringsTable strings,
                            org.apache.poi.xssf.model.StylesTable styles, List<SourceRow> out, List<String> warnings) throws Exception {
-        var byName = templates.resolve(sheetName);
-        // Tên sheet không phải dạng câu (Ghi chú...): chỉ đọc dòng tiêu đề để tìm ô mã, phần còn lại không đọc và không tính trần.
-        var collector = new Collector(props.maxRows() + 1 - out.size(), byName.isEmpty()); // +1: dòng tiêu đề
+        // Chỉ đọc dòng tiêu đề để tìm ô mã; sheet không có ô mã (Ghi chú...) thì phần còn lại không đọc và không tính trần.
+        var collector = new Collector(props.maxRows() + 1 - out.size()); // +1: dòng tiêu đề
         var xml = XMLHelper.newXMLReader();
         xml.setContentHandler(new XSSFSheetXMLHandler(styles, strings, collector, new DataFormatter(Locale.ROOT), false));
         try {
@@ -90,21 +90,18 @@ final class ExcelSource implements ImportSource {
                 throw e;
             }
         }
-        // Ưu tiên mã dạng trong ô ẩn; không có mới tra theo tên sheet (nhãn chuẩn, tên enum, tên cũ).
-        var resolved = collector.marker == null ? byName : SheetMarker.read(collector.marker).flatMap(templates::resolveCode);
+        // Dạng câu chỉ nhận qua mã trong ô ẩn (D-193), không dựa vào tên sheet.
+        var resolved = collector.marker == null ? Optional.<TemplateRegistry.Resolved>empty()
+                : SheetMarker.read(collector.marker).flatMap(templates::resolveCode);
         if (resolved.isEmpty()) {
             if (collector.marker == null) {
-                warnings.add("Bỏ qua sheet \"" + sheetName + "\": không phải tên một dạng câu hỏi");
+                warnings.add("Bỏ qua sheet \"" + sheetName + "\": thiếu mã dạng câu hỏi trong mẫu");
             } else {
                 for (var raw : collector.rows.stream().skip(1).toList()) {
                     out.add(SourceRow.bad(sheetName, raw.rowNum + 1, "Mã dạng hoặc phiên bản trong mẫu không hợp lệ"));
                 }
             }
             return;
-        }
-        var template = resolved.get().template();
-        if (resolved.get().legacy()) {
-            warnings.add("Sheet «" + sheetName + "» theo mẫu cũ, đã hiểu là «" + template.label() + "»");
         }
         if (collector.rows.isEmpty()) {
             return;
@@ -160,13 +157,12 @@ final class ExcelSource implements ImportSource {
 
         final List<RawRow> rows = new ArrayList<>();
         private final int limit;
-        private boolean headerOnly; // tên sheet lạ, chỉ đọc tiếp nếu có ô mã
+        private boolean headerOnly = true; // chỉ đọc tiếp nếu dòng tiêu đề có ô mã
         private RawRow current;
         String marker; // nội dung ô mã dạng (SheetMarker) ở dòng tiêu đề, null nếu sheet không có
 
-        Collector(int limit, boolean headerOnly) {
+        Collector(int limit) {
             this.limit = limit;
-            this.headerOnly = headerOnly;
         }
 
         @Override

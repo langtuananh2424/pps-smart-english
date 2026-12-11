@@ -1,7 +1,6 @@
 package com.pps.smartenglish.exercise.bulk;
 
 import com.pps.smartenglish.exercise.domain.QuestionType;
-import com.pps.smartenglish.exercise.domain.TopicTag;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -11,7 +10,7 @@ import java.util.stream.Collectors;
 import org.apache.poi.ss.util.WorkbookUtil;
 import org.springframework.stereotype.Component;
 
-/** Chọn template theo tên sheet/tiêu đề hoặc theo dạng (cùng kiểu GraderRegistry); thứ tự theo bean để file mẫu ổn định. */
+/** Chọn template theo tên tiêu đề hoặc theo dạng (cùng kiểu GraderRegistry); thứ tự theo bean để file mẫu ổn định. */
 @Component
 public class TemplateRegistry {
 
@@ -30,29 +29,22 @@ public class TemplateRegistry {
         return all;
     }
 
-    /** Kết quả tra tên: legacy = khớp bảng tên cũ, bên gọi nên cảnh báo cho người nhập kiểm tra. */
-    public record Resolved(ImportTemplate template, boolean legacy, String variant, TopicTag topicTag) {}
+    /** Kết quả tra tên. */
+    public record Resolved(ImportTemplate template) {}
 
-    /** Khớp theo nhãn chuẩn, rồi tên enum, rồi bảng tên cũ. */
+    /** Khớp theo nhãn chuẩn, rồi tên enum. */
     public Optional<Resolved> resolve(String name) {
         String k = RowCells.key(name);
         ImportTemplate t = byLabel.get(k);
         if (t == null) {
             t = all.stream().filter(x -> RowCells.key(x.type().name()).equals(k)).findFirst().orElse(null);
         }
-        if (t != null) {
-            return Optional.of(new Resolved(t, false, null, null));
-        }
-        return resolveLegacy(name);
+        return Optional.ofNullable(t).map(Resolved::new);
     }
 
+    /** Mã dạng (tên enum) trong ô ẩn của mẫu. */
     Optional<Resolved> resolveCode(String code) {
-        return byType(code).map(t -> new Resolved(t, false, null, null)).or(() -> resolveLegacy(code));
-    }
-
-    private Optional<Resolved> resolveLegacy(String name) {
-        return LegacySheetNames.find(name).flatMap(a -> templateOf(a.type())
-                .map(t -> new Resolved(t, true, a.variant(), a.topicTag())));
+        return byType(code).map(Resolved::new);
     }
 
     Optional<ImportTemplate> templateOf(QuestionType type) {

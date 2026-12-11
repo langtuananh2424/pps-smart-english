@@ -3,7 +3,6 @@ package com.pps.smartenglish.exercise.bulk;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.pps.smartenglish.exercise.domain.QuestionType;
-import com.pps.smartenglish.exercise.domain.TopicTag;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
@@ -105,8 +104,7 @@ final class LanguageTemplates {
     }
 
     /**
-     * Viết lại câu (REWRITE, D-202): cần Từ nối hoặc Yếu tố (mã yếu tố ngữ pháp). Mẫu cũ "Viết lại (từ nối)" bắt buộc Từ nối,
-     * "Viết lại (cấu trúc)" bắt buộc Yếu tố; thẻ chủ đề CONNECTIVE/GRAMMAR do bí danh gắn. Không có đáp án mẫu thì Cam chấm.
+     * Viết lại câu (REWRITE, D-202): cần Từ nối hoặc Yếu tố (mã yếu tố ngữ pháp). Không có đáp án mẫu thì Cam chấm.
      */
     @Component
     static class Rewrite extends BaseTemplate {
@@ -129,13 +127,6 @@ final class LanguageTemplates {
         Content content(RowCells row) {
             String word = row.get(WORD);
             String element = row.get(ELEMENT);
-            TopicTag legacy = row.legacyTopicTag();
-            if (word == null && legacy == TopicTag.CONNECTIVE) {
-                word = row.need(WORD);
-            }
-            if (element == null && legacy == TopicTag.GRAMMAR) {
-                element = row.need(ELEMENT);
-            }
             if (word == null && element == null) {
                 throw new RowException(WORD, "Điền Từ nối hoặc Yếu tố");
             }

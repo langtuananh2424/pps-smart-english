@@ -47,6 +47,10 @@ class CmsImportNewTypesAbuseTest extends ApiTestBase {
                 "playback_mode", playback));
     }
 
+    /** Dạng câu nhận qua mã ở ô ẩn; tên sheet chỉ để đọc. */
+    private static final Map<String, String> SHEET_TYPES = Map.of("Chọn nhiều đáp án", "CHOICE_MANY", "Đúng Sai", "TRUE_FALSE",
+            "Điền chữ", "GAP_FILL", "Hộp từ", "GAP_FILL", "Chọn mục", "MATCH");
+
     /** sheet -> dòng (dòng đầu là tiêu đề); ô bắt đầu "f:" được ghi là công thức thật. */
     private static byte[] xlsx(Map<String, List<List<String>>> sheets) throws Exception {
         try (var wb = new XSSFWorkbook(); var out = new ByteArrayOutputStream()) {
@@ -62,6 +66,9 @@ class CmsImportNewTypesAbuseTest extends ApiTestBase {
                             row.createCell(c).setCellValue(v);
                         }
                     }
+                }
+                if (SHEET_TYPES.containsKey(name)) {
+                    sheet.getRow(0).createCell(99).setCellValue("pps:type=" + SHEET_TYPES.get(name) + ";v=3");
                 }
             });
             wb.write(out);
@@ -99,7 +106,7 @@ class CmsImportNewTypesAbuseTest extends ApiTestBase {
         var a = admin();
         long bank = bank("FREE");
         var multiHead = List.of("Đề", "Lựa chọn A", "Lựa chọn B", "Lựa chọn C", "Đáp án đúng", "Cách chấm");
-        var tfHead = List.of("Đề", "Bộ lựa chọn", "Đáp án");
+        var tfHead = List.of("Đề", "Biến thể", "Đáp án");
         var fillHead = List.of("Đề", "Đáp án chấp nhận", "Số từ tối đa");
         var wbHead = List.of("Đề", "Hộp từ", "Đáp án chỗ 1", "Đáp án chỗ 2");
         var moHead = List.of("Đề", "Mục 1", "Lựa chọn A", "Lựa chọn B", "Đáp án");
@@ -137,7 +144,7 @@ class CmsImportNewTypesAbuseTest extends ApiTestBase {
         byte[] file = xlsx(Map.of(
                 "Chọn nhiều đáp án", List.of(List.of("Đề", "Lựa chọn A", "Lựa chọn B", "Lựa chọn C", "Đáp án đúng", "Cách chấm"),
                         List.of("Chọn số chẵn", "1", "2", "4", "B, C", "Từng phần")),
-                "Đúng Sai", List.of(List.of("Đề", "Bộ lựa chọn", "Đáp án"), List.of("The sun rises in the west.", "TF", "F"))));
+                "Đúng Sai", List.of(List.of("Đề", "Biến thể", "Đáp án"), List.of("The sun rises in the west.", "TF", "F"))));
         var p = preview(a, bank, file);
         assertEquals(2, p.get("valid").asInt(), p.toString());
         confirm(a, bank, p).andExpect(status().isCreated());

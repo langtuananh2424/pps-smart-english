@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.pps.smartenglish.exercise.dto.CmsQuestionDtos.CreateQuestion;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.List;
@@ -21,35 +20,21 @@ class ChoiceTemplateCompatibilityTest {
             new ChoiceTemplates.Mcq(), new NewTypeTemplates.Multi(), new NewTypeTemplates.TrueFalse()));
 
     @Test
-    void legacySheetNamesAndRenamedSheetsWithLegacyMarkersConvertToStandardRequests() throws IOException {
+    void legacySheetNamesAreSkippedAndLegacyMarkersAreRejectedWithoutErrors() throws IOException {
         try (var workbook = new XSSFWorkbook(); var output = new ByteArrayOutputStream()) {
             sheet(workbook, "Trắc nghiệm", null, ONE_HEADER, ONE_ROW);
-            sheet(workbook, "Trắc nghiệm thường", null, ONE_HEADER, ONE_ROW);
-            sheet(workbook, "Trắc nghiệm từ nối", null, ONE_HEADER, ONE_ROW);
+            sheet(workbook, "Trắc nghiệm một đáp án", null, ONE_HEADER, ONE_ROW); // nhãn chuẩn nhưng thiếu mã dạng
             sheet(workbook, "Đổi tên câu nối", "pps:type=CONNECTIVE_MCQ;v=2", ONE_HEADER, ONE_ROW);
-            sheet(workbook, "Đổi tên câu chọn", "pps:type=MCQ;v=1", ONE_HEADER, ONE_ROW);
-            sheet(workbook, "Chọn nhiều đáp án", "pps:type=CHOICE_MULTI;v=2",
-                    List.of("Đề", "Lựa chọn A", "Lựa chọn B", "Lựa chọn C", "Đáp án đúng", "Cách chấm"),
-                    List.of("Choose two.", "One", "Two", "Three", "A,C", "Cả câu"));
-            sheet(workbook, "Đúng Sai", null, List.of("Đề", "Bộ lựa chọn", "Đáp án"), List.of("A statement.", "TF", "F"));
+            sheet(workbook, "Đổi tên câu chọn", "pps:type=CHOICE_ONE;v=1", ONE_HEADER, ONE_ROW);
             sheet(workbook, "Đổi tên TFNG", "pps:type=IELTS_TFNG;v=2", List.of("Đề", "Đáp án"), List.of("The city is old.", "NG"));
-            sheet(workbook, "Yes - No - Not Given", "pps:type=IELTS_YNNG;v=2", List.of("Đề", "Đáp án"), List.of("The author agrees.", "Y"));
             workbook.write(output);
 
             var parsed = new ExcelSource(output.toByteArray(), registry, PROPS).read();
-            assertEquals(9, parsed.rows().size());
-            assertEquals(9, parsed.warnings().size());
-            List<CreateQuestion> questions = parsed.rows().stream().map(ChoiceTemplateCompatibilityTest::request).toList();
-            for (int i = 0; i <= 4; i++) {
-                assertEquals("CHOICE_ONE", questions.get(i).type());
-                assertEquals(i == 2 || i == 3 ? List.of("CONNECTIVE") : List.of(), questions.get(i).topicTags());
-            }
-            assertEquals("CHOICE_MANY", questions.get(5).type());
-            assertEquals("ALL", questions.get(5).payload().path("scoring").asText());
-            for (int i = 6; i <= 8; i++) {
-                assertEquals("TRUE_FALSE", questions.get(i).type());
-                assertEquals(List.of("TF", "TFNG", "YNNG").get(i - 6), questions.get(i).variant());
-                assertEquals(List.of("FALSE", "NOT_GIVEN", "YES").get(i - 6), questions.get(i).answerKey().path("value").asText());
+            assertEquals(2, parsed.warnings().size()); // hai sheet không mã bị bỏ qua
+            assertEquals(3, parsed.rows().size());
+            for (var row : parsed.rows()) {
+                assertNull(row.template());
+                assertTrue(row.error().contains("phiên bản"));
             }
         }
     }
@@ -80,13 +65,6 @@ class ChoiceTemplateCompatibilityTest {
             assertNull(row.template());
             assertTrue(row.error().contains("phiên bản"));
         }
-    }
-
-    private static CreateQuestion request(ImportSource.SourceRow row) {
-        assertNull(row.error());
-        var cells = new RowCells(row.legacyVariant(), row.legacyTopicTag());
-        row.cells().forEach(cells::put);
-        return row.template().toRequest(cells);
     }
 
     private static void sheet(XSSFWorkbook workbook, String name, String marker, List<String> header, List<String> data) {

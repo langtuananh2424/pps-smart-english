@@ -20,7 +20,7 @@ import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
 import org.springframework.mock.web.MockMultipartFile;
 
 /**
- * Tester D-202: file nhập cũ (mã FILL_TEXT, WORD_BANK, CONNECTIVE_CLOZE; sheet "Hộp từ", "Điền từ") ra đúng GAP_FILL; mẫu mới tải về
+ * Tester D-202: file nhập cũ (mã FILL_TEXT, WORD_BANK, CONNECTIVE_CLOZE; sheet "Hộp từ", "Điền từ") bị từ chối hoặc bỏ qua; mẫu mới tải về
  * nhập lại được với đúng dữ liệu; biến thể IELTS-only nhập vào bộ thường bị chặn (D-161).
  */
 class CmsImportGapFillTesterTest extends ApiTestBase {
@@ -98,14 +98,6 @@ class CmsImportGapFillTesterTest extends ApiTestBase {
         assertEquals(j("{'gaps':{'1':{'option':'w1'},'2':{'option':'w2'}}}"), q.get("answerKey"));
     }
 
-    private static void assertCloze(JsonNode q) throws Exception {
-        assertEquals("GAP_FILL", q.get("type").asText());
-        assertEquals("ALL", q.at("/payload/scoring").asText(), "điền từ nối cũ chấm cả câu");
-        assertEquals("CONNECTIVE", q.at("/topicTags/0").asText());
-        assertEquals(j("{'gaps':{'1':{'accepted':['because','since']},'2':{'accepted':['Although']}}}"), q.get("answerKey"));
-        assertEquals(2, q.at("/payload/gaps").size());
-    }
-
     /** So payload không phụ thuộc thứ tự trường (bank có thể kèm reuse mặc định hay không). */
     private static JsonNode sorted(JsonNode payload) {
         var copy = (com.fasterxml.jackson.databind.node.ObjectNode) payload.deepCopy();
@@ -115,8 +107,9 @@ class CmsImportGapFillTesterTest extends ApiTestBase {
         return copy;
     }
 
+    /** Mẫu cũ không còn được đọc: mã cũ báo lỗi từng dòng, sheet chỉ có tên cũ bị bỏ qua kèm cảnh báo; không lỗi 500. */
     @Test
-    void legacyMarkersAndSheetNamesImportAsGapFill() throws Exception {
+    void legacyMarkersAndSheetNamesAreRejectedOrSkipped() throws Exception {
         var admin = admin();
         long bank = bank(false);
         var wb = new XSSFWorkbook();
@@ -126,29 +119,30 @@ class CmsImportGapFillTesterTest extends ApiTestBase {
         sheet(wb, "Điền chữ", null, FILL);
         sheet(wb, "Hộp từ", null, WORDS);
         sheet(wb, "Điền từ", null, CLOZE);
+        sheet(wb, "Mới 1", "pps:type=GAP_FILL;v=3", FILL);
+        sheet(wb, "Mới 2", "pps:type=GAP_FILL;v=3", WORDS);
         var p = preview(admin, bank, bytes(wb));
-        assertEquals(0, p.get("invalid").asInt(), p.toString());
+        assertEquals(3, p.get("invalid").asInt(), p.toString());
+        assertEquals(3, p.get("warnings").size());
         var rows = p.get("rows");
-        assertEquals(6, rows.size());
-        assertFill(rows.get(0).get("question"));
-        assertWords(rows.get(1).get("question"));
-        assertCloze(rows.get(2).get("question"));
+        assertEquals(5, rows.size());
+        for (int i = 0; i < 3; i++) {
+            assertTrue(rows.get(i).at("/errors/0/message").asText().contains("phiên bản"), rows.get(i).toString());
+        }
         assertFill(rows.get(3).get("question"));
         assertWords(rows.get(4).get("question"));
-        assertCloze(rows.get(5).get("question"));
     }
 
-    /** Mẫu cũ của "Điền từ" nhận "{ 1 }" (có khoảng trắng); nay không được lặng lẽ thành câu một chỗ trống có ngoặc trong đề. */
+    /** "{ 1 }" có khoảng trắng không còn được chuẩn hóa ngầm: báo lỗi chỗ trống sai ở cột Đề. */
     @Test
-    void legacyClozeWithSpacedPlaceholderIsNotSilentlyMisread() throws Exception {
+    void spacedPlaceholderIsARowError() throws Exception {
         var admin = admin();
         long bank = bank(false);
         var wb = new XSSFWorkbook();
-        sheet(wb, "Điền từ", null, List.of(List.of("Đề", "Đáp án chỗ 1"), List.of("I stayed home { 1 } it rained.", "because")));
+        sheet(wb, "Điền từ", "pps:type=GAP_FILL;v=3", List.of(List.of("Đề", "Đáp án chỗ 1"), List.of("I stayed home { 1 } it rained.", "because")));
         var row = preview(admin, bank, bytes(wb)).get("rows").get(0);
-        if (row.get("valid").asBoolean()) {
-            assertTrue(row.at("/question/payload/text").isTextual(), "phải là chỗ trống trong đoạn, không phải ô sau đề: " + row);
-        }
+        assertFalse(row.get("valid").asBoolean(), row.toString());
+        assertEquals("Đề", row.at("/errors/0/field").asText());
     }
 
     @Test

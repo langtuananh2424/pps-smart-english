@@ -3,7 +3,6 @@ package com.pps.smartenglish.exercise.bulk;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.pps.smartenglish.exercise.domain.QuestionType;
-import com.pps.smartenglish.exercise.domain.TopicTag;
 import com.pps.smartenglish.exercise.domain.TrueFalseVariant;
 import com.pps.smartenglish.exercise.validation.LayoutIndex;
 import com.pps.smartenglish.exercise.dto.CmsQuestionDtos.ChoiceInput;
@@ -122,7 +121,6 @@ final class NewTypeTemplates {
     static class TrueFalse extends BaseTemplate {
 
         private static final String VARIANT = "Biến thể";
-        private static final String LEGACY_VARIANT = "Bộ lựa chọn";
         private static final String STATEMENT = "Nhận định";
         private static final String ANSWER = "Đáp án";
         private static final Map<String, String> SHORT = Map.of("T", "TRUE", "F", "FALSE", "NG", "NOT_GIVEN", "Y", "YES", "N", "NO");
@@ -137,15 +135,10 @@ final class NewTypeTemplates {
 
         @Override
         Content content(RowCells row) {
-            String field = row.get(VARIANT) == null && row.get(LEGACY_VARIANT) != null ? LEGACY_VARIANT : VARIANT;
-            String code = row.get(field);
-            String legacy = row.legacyVariant();
-            TrueFalseVariant variant = TrueFalseVariant.fromCode(code == null ? legacy : code.toUpperCase(Locale.ROOT));
+            String code = row.get(VARIANT);
+            TrueFalseVariant variant = TrueFalseVariant.fromCode(code == null ? null : code.toUpperCase(Locale.ROOT));
             if (variant == null) {
-                throw new RowException(field, "Chỉ nhận TF, TFNG hoặc YNNG");
-            }
-            if (legacy != null && !legacy.equals(variant.name())) {
-                throw new RowException(field, "Biến thể không khớp với mẫu cũ");
+                throw new RowException(VARIANT, "Chỉ nhận TF, TFNG hoặc YNNG");
             }
             String answer = row.need(ANSWER).toUpperCase(Locale.ROOT).replace(' ', '_');
             String value = SHORT.getOrDefault(answer, answer);
@@ -160,7 +153,7 @@ final class NewTypeTemplates {
 
     /**
      * Điền chỗ trống Cách A (GAP_FILL): chỗ trống viết {1}, {2} trong đề; đề không có {…} thì có một chỗ trống "1" ngay sau đề.
-     * Có cột Hộp từ thì mọi chỗ trống chọn từ hộp, không thì gõ chữ. Mẫu cũ (FILL_TEXT, WORD_BANK, CONNECTIVE_CLOZE) đọc được qua đây.
+     * Có cột Hộp từ thì mọi chỗ trống chọn từ hộp, không thì gõ chữ.
      */
     @Component
     static class GapFill extends BaseTemplate {
@@ -190,9 +183,6 @@ final class NewTypeTemplates {
         @Override
         Content content(RowCells row) {
             String text = row.need(PROMPT);
-            if (row.legacy()) { // mẫu cũ nhận "{ 1 }" có khoảng trắng
-                text = text.replaceAll("\\{\\s*([^{}]*?)\\s*\\}", "{$1}");
-            }
             Matcher bad = Pattern.compile("\\{([^{}]*)\\}").matcher(text);
             while (bad.find()) {
                 if (!LayoutIndex.PLACEHOLDER.matcher(bad.group()).matches()) {
@@ -253,18 +243,15 @@ final class NewTypeTemplates {
                     split(cell, "\\|").forEach(accepted::add);
                 }
             }
-            String variant = row.get(VARIANT) == null ? row.legacyVariant() : row.get(VARIANT).toUpperCase(Locale.ROOT);
+            String variant = row.get(VARIANT) == null ? null : row.get(VARIANT).toUpperCase(Locale.ROOT);
             String prompt = !inline ? text : bankCell != null ? "Chọn từ trong hộp để điền vào mỗi chỗ trống." : "Điền từ thích hợp vào mỗi chỗ trống.";
-            // Sheet CONNECTIVE_CLOZE cũ chấm cả câu; không ghi cột Chấm điểm thì giữ luật đó.
-            String scoring = scoring(row) != null ? scoring(row) : row.legacyTopicTag() == TopicTag.CONNECTIVE ? "ALL" : null;
-            return new Content(prompt, withScoring(payload, scoring), obj().set("gaps", answers), null, variant);
+            return new Content(prompt, withScoring(payload, scoring(row)), obj().set("gaps", answers), null, variant);
         }
     }
 
     /**
      * Nối cặp Cách A (MATCH): mỗi mục chọn một lựa chọn chung A–H; cột Đáp án dạng "1-A, 2-C".
-     * Mẫu cũ đọc được qua đây: "Ghép hai vế" (cột Vế trái/Vế phải/Cặp, chấm cả câu) và mã IELTS_MATCH_* (Cách B, nhóm có bố cục
-     * mới lưu được nên dòng nhập bị CMS từ chối nếu không thuộc nhóm).
+     * Cột Cặp (Vế trái/Vế phải, chấm cả câu) là đường của dán nhanh.
      */
     @Component
     static class Match extends BaseTemplate {
@@ -286,9 +273,6 @@ final class NewTypeTemplates {
 
         @Override
         Content content(RowCells row) {
-            if (row.legacyVariant() != null) {
-                return single(row);
-            }
             if (row.get(PAIRS) != null) {
                 return connective(row);
             }
@@ -312,12 +296,6 @@ final class NewTypeTemplates {
             ArrayNode o = payload.putArray("options");
             options.forEach((k, v) -> o.add(obj().put("id", k.toUpperCase(Locale.ROOT)).put("text", v)));
             return Content.of(row.need(PROMPT), withScoring(payload, scoring(row)), obj().set("matches", matches));
-        }
-
-        /** Mã IELTS_MATCH_* cũ: mỗi dòng một câu Cách B, Đề là mục, Đáp án là id lựa chọn trong bố cục nhóm. */
-        private static Content single(RowCells row) {
-            String text = row.need(PROMPT);
-            return new Content(text, obj().put("item", text), obj().put("option", row.need(ANSWER)), null, row.legacyVariant());
         }
 
         /** Mẫu "Ghép hai vế": cột Cặp dạng "1-3, 2-1" ghép vế trái 1 với vế phải 3; chấm cả câu như trước. */
@@ -346,7 +324,7 @@ final class NewTypeTemplates {
             // Thứ tự vế phải bị trộn để payload (học viên thấy) không lộ đáp án; ghép đúng nhờ id.
             shuffled(new ArrayList<>(right.entrySet()), prompt).forEach(e -> r.add(obj().put("id", "r" + e.getKey()).put("text", e.getValue())));
             String scoring = scoring(row) != null ? scoring(row) : "ALL";
-            payload.put("display", "LINES"); // "Ghép hai vế" cũ vẽ đường nối
+            payload.put("display", "LINES"); // đường nối cho kiểu ghép của dán nhanh
             return Content.of(prompt, withScoring(payload, scoring), obj().set("matches", matches));
         }
     }

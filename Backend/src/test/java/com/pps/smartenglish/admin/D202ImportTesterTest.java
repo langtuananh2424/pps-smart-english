@@ -7,7 +7,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.JsonNode;
 import com.pps.smartenglish.support.ApiTestBase;
 import java.io.ByteArrayOutputStream;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,9 +16,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.test.web.servlet.ResultActions;
 
-/** Tester PR 5 D-202: sheet và mã ẩn cũ của 6 kiểu ra đúng kiểu mới, dữ liệu và thẻ chủ đề (lưu thật qua xác nhận). */
+/** Tester D-204: sheet và mã ẩn của mẫu cũ bị bỏ qua hoặc từ chối, không lỗi 500. */
 class D202ImportTesterTest extends ApiTestBase {
 
     private static final String CMS = "/api/admin/cms";
@@ -64,57 +62,40 @@ class D202ImportTesterTest extends ApiTestBase {
         }
     }
 
-    private void importAll(Account a, long bank, byte[] file) throws Exception {
-        ResultActions p = send(multipart(CMS + "/banks/" + bank + "/imports/preview").file(new MockMultipartFile("file", "de.xlsx", XLSX, file)), a.accessToken());
-        JsonNode preview = json.readTree(p.andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
-        assertEquals(0, preview.get("invalid").asInt(), preview.toString());
-        List<Map<String, Object>> rows = new ArrayList<>();
-        preview.get("rows").forEach(r -> rows.add(Map.of("line", r.get("line").asInt(), "question", json.convertValue(r.get("question"), Map.class))));
-        send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(CMS + "/banks/" + bank + "/imports").contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(Map.of("source", "EXCEL", "mode", "ALL_OR_NOTHING", "rows", rows))), a.accessToken())
-                .andExpect(status().isCreated());
+    private JsonNode previewStatus(Account a, byte[] file, long bank, int status) throws Exception {
+        var res = send(multipart(CMS + "/banks/" + bank + "/imports/preview").file(new MockMultipartFile("file", "de.xlsx", XLSX, file)), a.accessToken())
+                .andReturn().getResponse();
+        assertEquals(status, res.getStatus(), res.getContentAsString());
+        return json.readTree(res.getContentAsString());
     }
 
-    /** "type|tags|payload|key" theo thứ tự id, so cả JSON để chắc dữ liệu đích đúng như V72 sinh. */
-    private List<String> saved(long bank) {
-        return jdbc.queryForList("select type || '|' || array_to_string(topic_tags, ',') || '|' || coalesce(payload->>'join', '') || '|' || coalesce(payload->>'requiredWord', '')"
-                + " || '|' || coalesce(payload->>'requiredElement', '') || '|' || coalesce(answer_key::text, '') from questions where bank_id = ? order by id", String.class, bank);
-    }
-
+    /** Mẫu cũ (D-204): sheet chỉ có tên cũ không còn nhận (không còn dòng nào để nhập), không lỗi 500. */
     @Test
-    void legacySheetNamesGiveNewTypesWithTags() throws Exception {
+    void legacySheetNamesAreSkipped() throws Exception {
         var a = admin();
         long bank = bank(a);
         var sheets = new LinkedHashMap<String, List<List<String>>>();
         sheets.put("Xếp khối thành câu", List.of(List.of("Các khối"), List.of("She / runs / fast")));
-        sheets.put("Viết lại (từ nối)", List.of(List.of("Câu gốc", "Từ nối", "Đáp án mẫu"), List.of("It rained. We went out.", "however", "It rained. However, we went out.")));
-        sheets.put("Viết lại câu theo cấu trúc", List.of(List.of("Câu gốc", "Yếu tố", "Đáp án mẫu"), List.of("They built it.", "passive", "")));
+        sheets.put("Viết lại (từ nối)", List.of(List.of("Câu gốc", "Từ nối", "Đáp án mẫu"), List.of("It rained. We went out.", "however", "")));
         sheets.put("Tìm và sửa lỗi", List.of(List.of("Câu", "Vị trí từ sai", "Cách sửa"), List.of("He go home .", "2", "goes")));
-        sheets.put("Nhận diện cấu trúc", List.of(List.of("Câu", "Cụm"), List.of("It was built .", "1-2:PASSIVE")));
-        importAll(a, bank, xlsx(sheets, Map.of()));
-        var rows = saved(bank);
-        assertEquals(5, rows.size(), rows.toString());
-        assertEquals("ORDER|GRAMMAR|SPACE|||{\"accepted\": [\"She runs fast\"]}", rows.get(0));
-        assertEquals("REWRITE|CONNECTIVE||however||{\"accepted\": [\"It rained. However, we went out.\"]}", rows.get(1));
-        assertEquals("REWRITE|GRAMMAR|||PASSIVE|", rows.get(2));
-        assertEquals("FIX_ERROR|GRAMMAR||||{\"position\": 1, \"corrections\": [\"goes\"]}", rows.get(3));
-        assertEquals("PICK_IN_TEXT|GRAMMAR||||{\"spans\": [{\"end\": 1, \"start\": 0, \"element\": \"PASSIVE\"}]}", rows.get(4));
+        var body = previewStatus(a, xlsx(sheets, Map.of()), bank, 400);
+        assertEquals("import_empty", body.at("/error/code").asText());
+        org.junit.jupiter.api.Assertions.assertTrue(body.at("/error/message").asText().contains("mẫu mới"), body.toString());
+        assertEquals(0, jdbc.queryForObject("select count(*) from questions where bank_id = ?", Integer.class, bank));
     }
 
+    /** Mã cũ trong ô ẩn (GRAMMAR_BUILD...) bị báo lỗi từng dòng, không nhập câu nào. */
     @Test
-    void legacyHiddenMarkersGiveNewTypesWithTags() throws Exception {
+    void legacyHiddenMarkersAreRejectedPerRow() throws Exception {
         var a = admin();
         long bank = bank(a);
         var sheets = new LinkedHashMap<String, List<List<String>>>();
         sheets.put("A", List.of(List.of("Câu gốc", "Từ nối", "Đáp án mẫu"), List.of("It rained. We went out.", "however", "")));
-        sheets.put("B", List.of(List.of("Câu gốc", "Yếu tố", "Đáp án mẫu"), List.of("They built it.", "PASSIVE", "")));
         sheets.put("C", List.of(List.of("Các khối"), List.of("a / b / c")));
         sheets.put("D", List.of(List.of("Câu", "Vị trí từ sai", "Cách sửa"), List.of("He go home .", "2", "goes")));
-        sheets.put("E", List.of(List.of("Câu", "Cụm"), List.of("It was built .", "1-2:PASSIVE")));
-        importAll(a, bank, xlsx(sheets, Map.of("A", "pps:type=CONNECTIVE_REWRITE;v=2", "B", "pps:type=GRAMMAR_REWRITE;v=2", "C", "pps:type=GRAMMAR_BUILD;v=2",
-                "D", "pps:type=GRAMMAR_SPOT_FIX;v=2", "E", "pps:type=GRAMMAR_IDENTIFY;v=2")));
-        var rows = saved(bank);
-        assertEquals(List.of("REWRITE|CONNECTIVE", "REWRITE|GRAMMAR", "ORDER|GRAMMAR", "FIX_ERROR|GRAMMAR", "PICK_IN_TEXT|GRAMMAR"),
-                rows.stream().map(r -> r.substring(0, r.indexOf('|', r.indexOf('|') + 1))).toList());
+        var body = previewStatus(a, xlsx(sheets, Map.of("A", "pps:type=CONNECTIVE_REWRITE;v=2", "C", "pps:type=GRAMMAR_BUILD;v=2",
+                "D", "pps:type=GRAMMAR_SPOT_FIX;v=2")), bank, 200);
+        assertEquals(3, body.get("invalid").asInt(), body.toString());
+        assertEquals(0, body.get("valid").asInt());
     }
 }

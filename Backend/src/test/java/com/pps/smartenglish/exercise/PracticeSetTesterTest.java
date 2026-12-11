@@ -519,7 +519,7 @@ class PracticeSetTesterTest extends AiTestSupport {
         }
         call(HttpMethod.POST, CMS + "/banks/" + id + "/groups", cms, Map.of("title", "Passage 1", "sortOrder", 1)).andExpect(status().isCreated());
         var preview = json.readTree(send(MockMvcRequestBuilders.multipart(CMS + "/banks/" + id + "/imports/preview")
-                .param("text", "# Trắc nghiệm\nQ: She was tired ___ she kept working.\nA) because\n*B) although\nC) so\n"), cms.accessToken())
+                .param("text", "# Trắc nghiệm một đáp án\nQ: She was tired ___ she kept working.\nA) because\n*B) although\nC) so\n"), cms.accessToken())
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
         var rows = new java.util.ArrayList<Map<String, Object>>();
         preview.get("rows").forEach(r -> {

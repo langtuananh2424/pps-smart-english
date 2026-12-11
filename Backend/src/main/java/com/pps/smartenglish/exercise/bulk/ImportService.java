@@ -85,7 +85,11 @@ public class ImportService {
         QuestionBank bank = importableBank(bankId);
         var parsed = source.read();
         if (parsed.rows().isEmpty()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "import_empty", "Không có câu hỏi nào để nhập");
+            // Mọi sheet bị bỏ qua thường là file theo mẫu cũ: nói rõ để người soạn tải mẫu mới.
+            String msg = parsed.warnings().isEmpty() ? "Không có câu hỏi nào để nhập"
+                    : "Không có câu hỏi nào để nhập. File không theo mẫu hiện hành, hãy tải file mẫu mới. "
+                            + String.join("; ", parsed.warnings().subList(0, Math.min(5, parsed.warnings().size())));
+            throw new ApiException(HttpStatus.BAD_REQUEST, "import_empty", msg);
         }
         Map<String, GrammarElement> elements = cms.grammarElements();
         List<PreviewRow> rows = new ArrayList<>();
@@ -111,7 +115,7 @@ public class ImportService {
         }
         CreateQuestion req;
         try {
-            var cells = new RowCells(sr.legacyVariant(), sr.legacyTopicTag(), sr.legacy());
+            var cells = new RowCells();
             sr.cells().forEach(cells::put);
             req = sr.template().toRequest(cells);
         } catch (RowException e) {

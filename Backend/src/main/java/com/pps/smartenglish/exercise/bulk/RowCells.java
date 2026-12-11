@@ -1,6 +1,5 @@
 package com.pps.smartenglish.exercise.bulk;
 
-import com.pps.smartenglish.exercise.domain.TopicTag;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -9,31 +8,6 @@ import java.util.Map;
 public final class RowCells {
 
     private final Map<String, String> cells = new LinkedHashMap<>();
-    private final String legacyVariant;
-    private final TopicTag legacyTopicTag;
-    private final boolean legacy;
-
-    public RowCells() {
-        this(null, null);
-    }
-
-    RowCells(String legacyVariant, TopicTag legacyTopicTag) {
-        this(legacyVariant, legacyTopicTag, legacyVariant != null || legacyTopicTag != null);
-    }
-
-    RowCells(String legacyVariant, TopicTag legacyTopicTag, boolean legacy) {
-        this.legacyVariant = legacyVariant;
-        this.legacyTopicTag = legacyTopicTag;
-        this.legacy = legacy;
-    }
-
-    /** Dòng đến từ tên sheet hoặc mã dạng cũ. */
-    boolean legacy() { return legacy; }
-
-    String legacyVariant() { return legacyVariant; }
-
-    TopicTag legacyTopicTag() { return legacyTopicTag; }
-
     public static String key(String header) {
         return header.strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
     }

@@ -70,7 +70,7 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
     List<Question> findByHashes(@Param("bankIds") Collection<Long> bankIds, @Param("hashes") Collection<String> hashes);
 
     /**
-     * Câu của lô đã có người dùng tham chiếu (lượt làm, phiên viết/nói, bài giao, lần chấm lại): xóa sẽ mất lịch sử nên
+     * Câu của lô đã có người dùng tham chiếu (lượt làm, phiên viết/nói, bài giao, lần chấm lại, lần kiểm tra, danh sách luyện thêm, lượt xem script): xóa sẽ mất lịch sử nên
      * hoàn tác chỉ ẩn những câu này. Liệt kê mọi bảng có khóa ngoại tới questions (trừ bảng con xóa cascade).
      */
     @Query(value = """
@@ -79,7 +79,10 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
                 or exists (select 1 from writing_sessions w where w.question_id = q.id)
                 or exists (select 1 from speaking_submissions s where s.question_id = q.id)
                 or exists (select 1 from assignments x where x.question_id = q.id)
-                or exists (select 1 from regrade_runs r where r.question_id = q.id))
+                or exists (select 1 from regrade_runs r where r.question_id = q.id)
+                or exists (select 1 from attempt_question_checks c where c.question_id = q.id)
+                or exists (select 1 from attempt_questions aq where aq.question_id = q.id)
+                or exists (select 1 from script_views v where v.question_id = q.id))
             """, nativeQuery = true)
     List<Long> findUsedIdsInBatch(@Param("batchId") Long batchId);
 }

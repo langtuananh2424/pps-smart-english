@@ -48,7 +48,7 @@ class CmsImportTest extends ApiTestBase {
     private static final String XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
     private static final String PASTE = """
-            # Trắc nghiệm
+            # Trắc nghiệm một đáp án
             Q: She was tired ___ she kept working.
             A) because
             *B) although
@@ -56,17 +56,17 @@ class CmsImportTest extends ApiTestBase {
             Giải thích: "although" diễn tả sự tương phản.
             Thẻ: OTHER_COMMON
 
-            # Điền từ
+            # Điền chỗ trống
             Q: He stayed home {1} it rained. {2} he was ill, he went out.
             1: because | since
             2: Although | Though
 
-            # Ghép
+            # Nối cặp
             Q: Nối hai vế
             cause -> effect
             rain -> wet
 
-            # Xếp khối
+            # Sắp xếp
             Q: She / has / lived / here / since / 2010
             """;
 
@@ -147,6 +147,11 @@ class CmsImportTest extends ApiTestBase {
         return body(confirm(a, bank, confirmBody(preview, "PASTE", "ALL_OR_NOTHING")).andExpect(status().isCreated())).get("batchId").asLong();
     }
 
+    /** Tên sheet chỉ để đọc; dạng câu nhận qua mã ở ô ẩn, nên sheet có tên trong SHEET_TYPES được gắn mã (sheet khác như "Ghi chú" thì không). */
+    private static final Map<String, String> SHEET_TYPES = Map.of("Trắc nghiệm", "CHOICE_ONE", "Tìm và sửa lỗi", "FIX_ERROR",
+            "Nhận diện cấu trúc", "PICK_IN_TEXT", "Xếp khối", "ORDER", "Chọn nhiều đáp án", "CHOICE_MANY", "Đúng Sai", "TRUE_FALSE",
+            "Điền chữ", "GAP_FILL", "Hộp từ", "GAP_FILL", "Chọn mục", "MATCH");
+
     private static byte[] xlsx(Map<String, List<List<String>>> sheets) throws Exception {
         try (var wb = new XSSFWorkbook(); var out = new ByteArrayOutputStream()) {
             sheets.forEach((name, rows) -> {
@@ -156,6 +161,9 @@ class CmsImportTest extends ApiTestBase {
                     for (int c = 0; c < rows.get(r).size(); c++) {
                         row.createCell(c).setCellValue(rows.get(r).get(c));
                     }
+                }
+                if (SHEET_TYPES.containsKey(name)) {
+                    sheet.getRow(0).createCell(99).setCellValue("pps:type=" + SHEET_TYPES.get(name) + ";v=3");
                 }
             });
             wb.write(out);
@@ -172,7 +180,7 @@ class CmsImportTest extends ApiTestBase {
 
         var preview = body(previewPaste(admin, bank, PASTE).andExpect(status().isOk()).andExpect(jsonPath("$.source").value("PASTE"))
                 .andExpect(jsonPath("$.total").value(4)).andExpect(jsonPath("$.valid").value(4)).andExpect(jsonPath("$.invalid").value(0))
-                .andExpect(jsonPath("$.warnings", hasSize(4))) // 4 tiêu đề theo tên cũ
+                .andExpect(jsonPath("$.warnings", hasSize(0)))
                 .andExpect(jsonPath("$.rows[0].type").value("CHOICE_ONE")).andExpect(jsonPath("$.rows[1].type").value("GAP_FILL"))
                 .andExpect(jsonPath("$.rows[2].type").value("MATCH")).andExpect(jsonPath("$.rows[3].type").value("ORDER")));
         assertEquals(0, questionCount(bank), "xem trước không được ghi câu nào");
@@ -188,10 +196,9 @@ class CmsImportTest extends ApiTestBase {
 
         // câu trắc nghiệm có đúng 1 đáp án đúng và kèm thẻ ngữ pháp; thứ tự nối tiếp
         var detail = body(call(get(CMS + "/banks/" + bank), admin, null).andExpect(status().isOk()).andExpect(jsonPath("$.questions", hasSize(4))));
-        // sheet "Điền từ" cũ (CONNECTIVE_CLOZE) giữ luật chấm cả câu và thẻ từ nối
         assertEquals("GAP_FILL", detail.at("/questions/1/type").asText());
-        assertEquals("ALL", detail.at("/questions/1/payload/scoring").asText());
-        assertEquals("CONNECTIVE", detail.at("/questions/1/topicTags/0").asText());
+        assertTrue(detail.at("/questions/1/payload/scoring").isMissingNode());
+        assertEquals(0, detail.at("/questions/1/topicTags").size());
         assertEquals(List.of(1, 2, 3, 4), List.of(detail.at("/questions/0/sortOrder").asInt(), detail.at("/questions/1/sortOrder").asInt(),
                 detail.at("/questions/2/sortOrder").asInt(), detail.at("/questions/3/sortOrder").asInt()));
         assertEquals("OTHER_COMMON", detail.at("/questions/0/grammarElementCodes/0").asText());
@@ -211,7 +218,7 @@ class CmsImportTest extends ApiTestBase {
         var admin = withRole("ADMIN");
         long bank = bank(admin, topic());
         String text = """
-                # Trắc nghiệm
+                # Trắc nghiệm một đáp án
                 Q: Câu tốt
                 A) a
                 *B) b
@@ -220,7 +227,7 @@ class CmsImportTest extends ApiTestBase {
                 A) a
                 B) b
 
-                # Điền từ
+                # Điền chỗ trống
                 Q: Thiếu đáp án {1} và {2}
                 1: x
 
@@ -257,7 +264,7 @@ class CmsImportTest extends ApiTestBase {
         var admin = withRole("ADMIN");
         long bank = bank(admin, topic());
         String text = """
-                # Trắc nghiệm
+                # Trắc nghiệm một đáp án
                 Q: <script>alert(1)</script><b>Chọn đáp án</b> <img src=x onerror=alert(2)>
                 A) <i onclick="x()">hai</i>
                 *B) ba
@@ -275,7 +282,7 @@ class CmsImportTest extends ApiTestBase {
     // ---- Excel ----
 
     @Test
-    void excelImportsOldTypesAndPointsErrorsAtTheRightRow() throws Exception {
+    void excelImportsEveryTypeAndPointsErrorsAtTheRightRow() throws Exception {
         var admin = withRole("ADMIN");
         long bank = bank(admin, topic());
         var sheets = new LinkedHashMap<String, List<List<String>>>();
@@ -292,7 +299,6 @@ class CmsImportTest extends ApiTestBase {
         previewFile(admin, bank, xlsx(sheets)).andExpect(status().isOk()).andExpect(jsonPath("$.source").value("EXCEL"))
                 .andExpect(jsonPath("$.total").value(5)).andExpect(jsonPath("$.valid").value(3)).andExpect(jsonPath("$.invalid").value(2))
                 .andExpect(jsonPath("$.warnings", hasItem(containsString("Ghi chú"))))
-                .andExpect(jsonPath("$.warnings", hasItem("Sheet «Trắc nghiệm» theo mẫu cũ, đã hiểu là «Trắc nghiệm một đáp án»")))
                 .andExpect(jsonPath("$.rows[0].line").value(2)).andExpect(jsonPath("$.rows[0].valid").value(true))
                 .andExpect(jsonPath("$.rows[1].line").value(3)).andExpect(jsonPath("$.rows[1].errors[0].field").value("Đáp án đúng"))
                 .andExpect(jsonPath("$.rows[2].type").value("FIX_ERROR")).andExpect(jsonPath("$.rows[2].valid").value(true))
@@ -310,7 +316,7 @@ class CmsImportTest extends ApiTestBase {
     }
 
     @Test
-    void newLabelsCodesAndHiddenMarkerNeedNoLegacyWarning() throws Exception {
+    void newLabelsCodesAndHiddenMarkerNeedNoWarning() throws Exception {
         var admin = withRole("ADMIN");
         long bank = bank(admin, topic());
         previewPaste(admin, bank, "# CHOICE_ONE\nQ: a ___ b\nA) x\n*B) y\n\n# ORDER\nQ: a / b\n\n# Trắc nghiệm một đáp án\nQ: q\n*A) x\nB) y\n")
@@ -324,14 +330,14 @@ class CmsImportTest extends ApiTestBase {
             var sheet = wb.createSheet("Tên bất kỳ");
             var head = sheet.createRow(0);
             head.createCell(0).setCellValue("Các khối");
-            head.createCell(99).setCellValue("pps:type=ORDER;v=2");
+            head.createCell(99).setCellValue("pps:type=ORDER;v=3");
             sheet.createRow(1).createCell(0).setCellValue("a / b / c");
             wb.write(out);
             previewFile(admin, bank, out.toByteArray()).andExpect(status().isOk()).andExpect(jsonPath("$.warnings", hasSize(0)))
                     .andExpect(jsonPath("$.rows[0].type").value("ORDER")).andExpect(jsonPath("$.rows[0].valid").value(true));
         }
 
-        // D-202: mã cũ trong ô ẩn vẫn nhận, ra ORDER kèm cảnh báo mẫu cũ
+        // mã cũ trong ô ẩn không còn nhận: báo lỗi dòng, không lỗi 500
         try (var wb = new XSSFWorkbook(); var out = new ByteArrayOutputStream()) {
             var sheet = wb.createSheet("Tên bất kỳ");
             var head = sheet.createRow(0);
@@ -339,8 +345,8 @@ class CmsImportTest extends ApiTestBase {
             head.createCell(99).setCellValue("pps:type=GRAMMAR_BUILD;v=2");
             sheet.createRow(1).createCell(0).setCellValue("a / b / c");
             wb.write(out);
-            previewFile(admin, bank, out.toByteArray()).andExpect(status().isOk()).andExpect(jsonPath("$.warnings", hasSize(1)))
-                    .andExpect(jsonPath("$.rows[0].type").value("ORDER")).andExpect(jsonPath("$.rows[0].valid").value(true));
+            previewFile(admin, bank, out.toByteArray()).andExpect(status().isOk()).andExpect(jsonPath("$.rows[0].valid").value(false))
+                    .andExpect(jsonPath("$.rows[0].errors[0].message", containsString("phiên bản")));
         }
     }
 
@@ -361,7 +367,7 @@ class CmsImportTest extends ApiTestBase {
         // mọi dạng có nhãn, cột và hướng dẫn; tài liệu nhờ AI nhắc đủ dạng
         call(get(CMS + "/import/templates"), admin, null).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(11)));
         call(get(CMS + "/import/guide"), admin, null).andExpect(status().isOk()).andExpect(content().string(containsString("Đổi đề Word sang Excel")))
-                .andExpect(content().string(containsString("### Trắc nghiệm"))).andExpect(content().string(containsString("### Luyện nói"))).andExpect(content().string(containsString("### Điền chỗ trống")))
+                .andExpect(content().string(containsString("### Trắc nghiệm một đáp án"))).andExpect(content().string(containsString("### Luyện nói"))).andExpect(content().string(containsString("### Điền chỗ trống")))
                 .andExpect(content().string(containsString("### Nối cặp")));
     }
 
@@ -382,7 +388,7 @@ class CmsImportTest extends ApiTestBase {
         }
         previewFile(admin, bank, xlsx(Map.of("Xếp khối", rows))).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("import_too_many_rows"));
-        previewPaste(admin, bank, "# Xếp khối\n" + "Q: a / b\n".repeat(25)).andExpect(status().isBadRequest())
+        previewPaste(admin, bank, "# Sắp xếp\n" + "Q: a / b\n".repeat(25)).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("import_too_many_rows"));
 
         // zip bomb: một mục giải nén vượt trần 100000 byte dù file nén nhỏ
@@ -430,7 +436,7 @@ class CmsImportTest extends ApiTestBase {
         var sheets = new LinkedHashMap<String, List<List<String>>>();
         sheets.put("Chọn nhiều đáp án", List.of(List.of("Đề", "Lựa chọn A", "Lựa chọn B", "Lựa chọn C", "Đáp án đúng", "Cách chấm"),
                 List.of("Chọn số chẵn", "1", "2", "4", "B, C", "Cả câu")));
-        sheets.put("Đúng Sai", List.of(List.of("Đề", "Bộ lựa chọn", "Đáp án"), List.of("The sun rises in the west.", "TF", "F")));
+        sheets.put("Đúng Sai", List.of(List.of("Đề", "Biến thể", "Đáp án"), List.of("The sun rises in the west.", "TF", "F")));
         sheets.put("Điền chữ", List.of(List.of("Đề", "Đáp án chấp nhận", "Số từ tối đa"), List.of("Capital of France?", "Paris | the city of Paris", "4")));
         sheets.put("Hộp từ", List.of(List.of("Đề", "Hộp từ", "Đáp án chỗ 1", "Đáp án chỗ 2"),
                 List.of("The {1} sat on the {2}.", "cat | mat | sky", "cat", "mat")));
@@ -466,14 +472,14 @@ class CmsImportTest extends ApiTestBase {
             }
         }
         assertEquals("Đáp án đúng", errors.get("Chọn nhiều đáp án"));
-        assertEquals("Bộ lựa chọn", errors.get("Đúng Sai"));
+        assertEquals("Biến thể", errors.get("Đúng Sai"));
         assertEquals("answerKey.gaps.1.accepted", errors.get("Điền chữ"));
         assertEquals("Đáp án chỗ 2", errors.get("Hộp từ"));
         assertEquals("Đáp án", errors.get("Chọn mục"));
 
         // các lỗi còn lại đến từ validator chung: đáp án ngoài bộ, từ ngoài hộp, cách chấm lạ
         var more = new LinkedHashMap<String, List<List<String>>>();
-        more.put("Đúng Sai", List.of(List.of("Đề", "Bộ lựa chọn", "Đáp án"), List.of("x", "TF", "NG")));
+        more.put("Đúng Sai", List.of(List.of("Đề", "Biến thể", "Đáp án"), List.of("x", "TF", "NG")));
         more.put("Hộp từ", List.of(List.of("Đề", "Hộp từ", "Đáp án chỗ 1"), List.of("A {1}", "a | b", "zzz")));
         more.put("Chọn nhiều đáp án", List.of(List.of("Đề", "Lựa chọn A", "Lựa chọn B", "Đáp án đúng", "Cách chấm"), List.of("x", "1", "2", "A", "Tùy")));
         var r2 = body(previewFile(admin, bank, xlsx(more)).andExpect(status().isOk())).get("rows");
@@ -525,10 +531,10 @@ class CmsImportTest extends ApiTestBase {
         long bankA = bank(admin, topic);
         long bankB = bank(admin, topic);
         long other = bank(admin, topic());
-        importPaste(admin, bankA, "# Xếp khối\nQ: She / has / lived / here / since / 2010\n");
+        importPaste(admin, bankA, "# Sắp xếp\nQ: She / has / lived / here / since / 2010\n");
 
         // chuẩn hóa: hoa thường, khoảng trắng và thứ tự khối trong payload không làm đổi dấu vân tay
-        String again = "# Xếp khối\nQ: SHE /  has / lived / here / since / 2010\n\nQ: Câu khác / hoàn toàn / mới\n\nQ: Câu khác / hoàn toàn / mới\n";
+        String again = "# Sắp xếp\nQ: SHE /  has / lived / here / since / 2010\n\nQ: Câu khác / hoàn toàn / mới\n\nQ: Câu khác / hoàn toàn / mới\n";
         previewPaste(admin, bankA, again).andExpect(status().isOk())
                 .andExpect(jsonPath("$.rows[0].duplicates[0].scope").value("BANK"))
                 .andExpect(jsonPath("$.rows[1].duplicates", hasSize(0)))
@@ -550,17 +556,17 @@ class CmsImportTest extends ApiTestBase {
                 .andExpect(status().isCreated()));
         jdbc.update("update questions set prompt_hash = null where id = ?", qid);
 
-        previewPaste(admin, bank, "# Trắc nghiệm\nQ: câu cũ  TRƯỚC #70\nA) a\n*B) b\n").andExpect(status().isOk())
+        previewPaste(admin, bank, "# Trắc nghiệm một đáp án\nQ: câu cũ  TRƯỚC #70\nA) a\n*B) b\n").andExpect(status().isOk())
                 .andExpect(jsonPath("$.rows[0].duplicates[0].questionId").value(qid));
         assertNotNull(jdbc.queryForObject("select prompt_hash from questions where id = ?", String.class, qid));
     }
 
     @Test
-    void pasteTrắcNghiệmThườngGivesMcqType() throws Exception {
+    void pasteLegacyHeadingIsRejectedWithoutError500() throws Exception {
         var admin = withRole("ADMIN");
         long bank = bank(admin, topic());
         previewPaste(admin, bank, "# Trắc nghiệm thường\nQ: Where is the meeting?\nA) Room 1\n*B) Room 2\n").andExpect(status().isOk())
-                .andExpect(jsonPath("$.rows[0].type").value("CHOICE_ONE")).andExpect(jsonPath("$.rows[0].valid").value(true));
+                .andExpect(jsonPath("$.valid").value(0)).andExpect(jsonPath("$.rows[0].errors[0].message", containsString("chưa hỗ trợ dán nhanh")));
     }
 
     // ---- hoàn tác ----
@@ -570,7 +576,7 @@ class CmsImportTest extends ApiTestBase {
         var admin = withRole("ADMIN");
         var student = register(newEmail(), PASSWORD);
         long bank = bank(admin, topic());
-        long batch = importPaste(admin, bank, "# Xếp khối\nQ: one / two / three\n\nQ: four / five / six\n");
+        long batch = importPaste(admin, bank, "# Sắp xếp\nQ: one / two / three\n\nQ: four / five / six\n");
         List<Long> ids = jdbc.queryForList("select id from questions where import_batch_id = ? order by id", Long.class, batch);
         long attempt = insert("student_exercise_attempts", Map.of("user_id", student.id(), "bank_id", bank));
         jdbc.update("insert into student_answers (attempt_id, question_id) values (?, ?)", attempt, ids.get(0));
@@ -590,6 +596,29 @@ class CmsImportTest extends ApiTestBase {
                 .andExpect(jsonPath("$.error.code").value("import_batch_not_found"));
     }
 
+    /** Câu chỉ có dữ liệu ở attempt_question_checks, attempt_questions hoặc script_views cũng phải được ẩn thay vì làm hỏng cả lần hoàn tác. */
+    @Test
+    void undoArchivesQuestionsReferencedOnlyByChecksPracticeListOrScriptViews() throws Exception {
+        var admin = withRole("ADMIN");
+        var student = register(newEmail(), PASSWORD);
+        long bank = bank(admin, topic());
+        long batch = importPaste(admin, bank, "# Sắp xếp\nQ: a1 / b1\n\nQ: a2 / b2\n\nQ: a3 / b3\n\nQ: a4 / b4\n\nQ: a5 / b5\n");
+        List<Long> ids = jdbc.queryForList("select id from questions where import_batch_id = ? order by id", Long.class, batch);
+        long attempt = insert("student_exercise_attempts", Map.of("user_id", student.id(), "bank_id", bank));
+        jdbc.update("insert into attempt_question_checks (attempt_id, question_id) values (?, ?)", attempt, ids.get(0));
+        jdbc.update("insert into attempt_questions (attempt_id, question_id, sort_order) values (?, ?, 1)", attempt, ids.get(1));
+        jdbc.update("insert into script_views (user_id, question_id, attempt_id, viewed_at) values (?, ?, ?, now())", student.id(), ids.get(2), attempt);
+        jdbc.update("insert into student_answers (attempt_id, question_id) values (?, ?)", attempt, ids.get(3));
+
+        call(post(CMS + "/imports/" + batch + "/undo"), admin, null).andExpect(status().isOk()).andExpect(jsonPath("$.deleted").value(1))
+                .andExpect(jsonPath("$.archived").value(4));
+        assertEquals(0, count("select count(*) from questions where id = ?", ids.get(4)));
+        for (int i = 0; i < 4; i++) {
+            assertNotNull(jdbc.queryForObject("select archived_at from questions where id = ?", Object.class, ids.get(i)), "câu " + i);
+        }
+        assertEquals("UNDONE", jdbc.queryForObject("select status from import_batches where id = ?", String.class, batch));
+    }
+
     @Test
     void archivedQuestionsLeaveNewAttemptsButStayInStudentHistory() throws Exception {
         var admin = withRole("ADMIN");
@@ -598,7 +627,7 @@ class CmsImportTest extends ApiTestBase {
         call(post(CMS + "/banks/" + bank + "/questions"), admin, Map.of("type", "CHOICE_ONE", "prompt", "Câu soạn tay",
                 "choices", List.of(Map.of("label", "A", "content", "a", "isCorrect", true), Map.of("label", "B", "content", "b", "isCorrect", false))))
                 .andExpect(status().isCreated());
-        long batch = importPaste(admin, bank, "# Xếp khối\nQ: one / two / three\n\nQ: four / five / six\n");
+        long batch = importPaste(admin, bank, "# Sắp xếp\nQ: one / two / three\n\nQ: four / five / six\n");
         call(post(CMS + "/banks/" + bank + "/publish"), admin, null).andExpect(status().isOk());
 
         // học viên làm bài khi đủ 3 câu
@@ -607,7 +636,7 @@ class CmsImportTest extends ApiTestBase {
         call(post("/api/attempts/" + attempt + "/submit"), student, Map.of("answers", List.of())).andExpect(status().isOk());
 
         // nhập thêm sau khi đã có lượt làm vẫn được; lô mới chưa có lượt làm thì hoàn tác là xóa
-        long later = importPaste(admin, bank, "# Xếp khối\nQ: seven / eight / nine\n");
+        long later = importPaste(admin, bank, "# Sắp xếp\nQ: seven / eight / nine\n");
         call(post(CMS + "/imports/" + later + "/undo"), admin, null).andExpect(jsonPath("$.deleted").value(1)).andExpect(jsonPath("$.archived").value(0));
 
         call(post(CMS + "/imports/" + batch + "/undo"), admin, null).andExpect(status().isOk()).andExpect(jsonPath("$.deleted").value(0))
@@ -633,7 +662,7 @@ class CmsImportTest extends ApiTestBase {
         var admin = withRole("ADMIN");
         var student = register(newEmail(), PASSWORD);
         long bank = bank(admin, topic());
-        long batch = importPaste(admin, bank, "# Xếp khối\nQ: a / b\n");
+        long batch = importPaste(admin, bank, "# Sắp xếp\nQ: a / b\n");
 
         send(multipart(CMS + "/banks/" + bank + "/imports/preview").param("text", PASTE), student.accessToken()).andExpect(status().isForbidden());
         call(post(CMS + "/banks/" + bank + "/imports"), student, Map.of("source", "PASTE", "rows", List.of())).andExpect(status().isForbidden());
