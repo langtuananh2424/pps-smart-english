@@ -24,15 +24,14 @@ final class SheetMarker {
         return "pps:type=" + type.name() + ";v=" + VERSION;
     }
 
-    /** Mã dạng trong mẫu hiện hành hoặc cũ. */
+    /** Mã dạng trong mẫu hiện hành; phiên bản khác coi như không hợp lệ. */
     static Optional<String> read(String cell) {
         Matcher m = FORMAT.matcher(cell == null ? "" : cell.strip());
         if (!m.matches()) {
             return Optional.empty();
         }
         try {
-            int version = Integer.parseInt(m.group(2));
-            return version >= 1 && version <= VERSION ? Optional.of(m.group(1)) : Optional.empty();
+            return Integer.parseInt(m.group(2)) == VERSION ? Optional.of(m.group(1)) : Optional.empty();
         } catch (IllegalArgumentException e) {
             return Optional.empty();
         }

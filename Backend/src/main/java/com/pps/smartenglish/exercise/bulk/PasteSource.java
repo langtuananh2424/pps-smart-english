@@ -77,9 +77,6 @@ final class PasteSource implements ImportSource {
                 cur = null;
                 var found = templates.resolve(t.substring(1)).filter(r -> TemplateRegistry.pasteSupported(r.template().type()));
                 section = found.orElse(null);
-                if (found.isPresent() && found.get().legacy()) {
-                    warnings.add("Tiêu đề «" + t.substring(1).strip() + "» theo mẫu cũ, đã hiểu là «" + section.template().label() + "»");
-                }
                 ignoring = section == null;
                 if (ignoring) {
                     rows.add(SourceRow.bad("", no, "Dạng \"" + t.substring(1).strip() + "\" chưa hỗ trợ dán nhanh (dùng: " + TemplateRegistry.pasteLabels() + "), hãy nhập bằng Excel"));

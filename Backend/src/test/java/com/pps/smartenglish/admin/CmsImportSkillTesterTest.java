@@ -75,11 +75,14 @@ class CmsImportSkillTesterTest extends ApiTestBase {
         return List.of("Câu " + UUID.randomUUID(), "x", "y", "A", skill);
     }
 
+    private static final Map<String, String> SHEET_TYPES = Map.of("Trắc nghiệm", "CHOICE_ONE", "Viết", "WRITING", "Nói", "SPEAKING");
+
     @SafeVarargs
     private static byte[] xlsx(Map.Entry<String, List<List<String>>>... sheets) throws Exception {
         try (var wb = new XSSFWorkbook(); var out = new ByteArrayOutputStream()) {
             for (var s : sheets) {
                 var sheet = wb.createSheet(s.getKey());
+                var type = SHEET_TYPES.get(s.getKey()); // dạng câu nhận qua mã ở ô ẩn; tên sheet chỉ để đọc
                 for (int r = 0; r < s.getValue().size(); r++) {
                     var row = sheet.createRow(r);
                     for (int c = 0; c < s.getValue().get(r).size(); c++) {
@@ -88,6 +91,7 @@ class CmsImportSkillTesterTest extends ApiTestBase {
                         }
                     }
                 }
+                sheet.getRow(0).createCell(99).setCellValue("pps:type=" + type + ";v=3");
             }
             wb.write(out);
             return out.toByteArray();
@@ -205,7 +209,7 @@ class CmsImportSkillTesterTest extends ApiTestBase {
     void pasteSkillLineUsesVietnameseLabel() throws Exception {
         var a = admin();
         long bank = bank(a, "EXAM");
-        String text = "# Trắc nghiệm\nQ: Câu dán " + UUID.randomUUID() + "\nA) a\n*B) b\nKỹ năng: Ngữ pháp\n";
+        String text = "# Trắc nghiệm một đáp án\nQ: Câu dán " + UUID.randomUUID() + "\nA) a\n*B) b\nKỹ năng: Ngữ pháp\n";
         var p = body(send(multipart(CMS + "/banks/" + bank + "/imports/preview").param("text", text), a.accessToken()).andExpect(status().isOk()));
         assertEquals("GRAMMAR", p.at("/rows/0/question/skill").asText(), p.toString());
     }

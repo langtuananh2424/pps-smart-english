@@ -126,7 +126,7 @@ class CmsImportMatchTesterTest extends ApiTestBase {
         assertEquals(null, s.variant());
         assertEquals("ALL", s.payload().path("scoring").asText(), s.payload().toString());
         assertEquals("LINES", s.payload().path("display").asText(), s.payload().toString());
-        assertTrue(s.tags().contains("CONNECTIVE"), s.tags().toString());
+        assertTrue(s.tags().isEmpty(), s.tags().toString());
         assertEquals(2, s.payload().path("items").size());
         assertEquals(2, s.payload().path("options").size());
         assertFalse(s.payload().has("left") || s.payload().has("right"));
@@ -153,25 +153,28 @@ class CmsImportMatchTesterTest extends ApiTestBase {
     }
 
     @Test
-    void legacySheetNamesAndMarkersImportToTheNewShape() throws Exception {
+    void legacySheetNamesAndMarkersAreSkippedOrRejectedAndCurrentMarkerImports() throws Exception {
         var a = admin();
         long bank = bank(a, false);
         var wb = new XSSFWorkbook();
         sheet(wb, "Ghép hai vế", null, CONNECTIVE_ROWS);
-        sheet(wb, "Ghép", null, CONNECTIVE_ROWS);
-        sheet(wb, "Sheet tên lạ 1", "pps:type=CONNECTIVE_MATCH;v=3", CONNECTIVE_ROWS);
         sheet(wb, "Chọn mục", null, OPTIONS_ROWS);
+        sheet(wb, "Sheet tên lạ 1", "pps:type=CONNECTIVE_MATCH;v=3", CONNECTIVE_ROWS);
         sheet(wb, "Sheet tên lạ 2", "pps:type=MATCH_OPTIONS;v=3", OPTIONS_ROWS);
+        sheet(wb, "Mới", "pps:type=MATCH;v=3", OPTIONS_ROWS);
         var preview = preview(a, bank, bytes(wb), null);
-        assertEquals(0, preview.get("invalid").asInt(), preview.toString());
-        confirm(a, bank, preview, "EXCEL");
+        assertEquals(2, preview.get("invalid").asInt(), preview.toString());
+        assertEquals(1, preview.get("valid").asInt(), preview.toString());
+        assertEquals(2, preview.get("warnings").size());
 
+        var only = new XSSFWorkbook();
+        sheet(only, "Mới", "pps:type=MATCH;v=3", OPTIONS_ROWS);
+        var ok = preview(a, bank, bytes(only), null);
+        assertEquals(0, ok.get("invalid").asInt(), ok.toString());
+        confirm(a, bank, ok, "EXCEL");
         var rows = saved(bank);
-        assertEquals(5, rows.size());
-        rows.subList(0, 3).forEach(CmsImportMatchTesterTest::assertConnective);
-        rows.subList(3, 5).forEach(CmsImportMatchTesterTest::assertOptions);
-        // cặp 1-2: vế trái 1 ghép vế phải 2
-        assertEquals("so we stayed in.", textOf(rows.get(0).payload().path("options"), rows.get(0).key().path("matches").path("l1").asText()));
+        assertEquals(1, rows.size());
+        assertOptions(rows.get(0));
     }
 
     @Test
@@ -179,7 +182,7 @@ class CmsImportMatchTesterTest extends ApiTestBase {
         var a = admin();
         long bank = bank(a, false);
         var preview = preview(a, bank, null, """
-                # Ghép
+                # Nối cặp
                 Q: Nối hai vế
                 It rained -> so we stayed in.
                 He studied hard -> because he wanted a scholarship.

@@ -119,7 +119,7 @@ class CmsImportMarkerTest extends ApiTestBase {
         var admin = admin();
         long bank = bank(admin);
         var wb = new XSSFWorkbook();
-        sheet(wb, "Trắc nghiệm một đáp án", "pps:type=WRITING;v=2", MCQ_ROWS);
+        sheet(wb, "Trắc nghiệm một đáp án", "pps:type=WRITING;v=3", MCQ_ROWS);
         var r = previewFile(admin, bank, bytes(wb)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.valid").value(0)).andExpect(jsonPath("$.invalid").value(1))
                 .andExpect(jsonPath("$.rows[0].valid").value(false));
@@ -145,16 +145,17 @@ class CmsImportMarkerTest extends ApiTestBase {
     }
 
     @Test
-    void legacySheetNameIsReadWithWarningAndNewSafeSheetNameNeedsNone() throws Exception {
+    void sheetWithoutMarkerIsSkippedWithWarningWhateverItsName() throws Exception {
         var admin = admin();
         long bank = bank(admin);
         var wb = new XSSFWorkbook();
-        sheet(wb, "Trắc nghiệm thường", null, MCQ_ROWS);
-        sheet(wb, "Đúng - Sai", null, List.of(List.of("Đề", "Bộ lựa chọn", "Đáp án"), List.of("The sun rises in the west.", "TF", "FALSE")));
+        sheet(wb, "Trắc nghiệm thường", null, MCQ_ROWS); // tên mẫu cũ
+        sheet(wb, "Trắc nghiệm một đáp án", null, MCQ_ROWS); // nhãn chuẩn nhưng thiếu mã
+        sheet(wb, "Có mã", "pps:type=CHOICE_ONE;v=3", MCQ_ROWS);
         previewFile(admin, bank, bytes(wb)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.rows[0].type").value("CHOICE_ONE")).andExpect(jsonPath("$.rows[1].type").value("TRUE_FALSE"))
-                .andExpect(jsonPath("$.warnings", hasSize(1)))
-                .andExpect(jsonPath("$.warnings[0]").value("Sheet «Trắc nghiệm thường» theo mẫu cũ, đã hiểu là «Trắc nghiệm một đáp án»"));
+                .andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.rows[0].type").value("CHOICE_ONE"))
+                .andExpect(jsonPath("$.warnings", hasSize(2)))
+                .andExpect(jsonPath("$.warnings[0]", containsString("Trắc nghiệm thường")));
     }
 
     @Test
@@ -163,7 +164,7 @@ class CmsImportMarkerTest extends ApiTestBase {
         var admin = admin();
         long bank = bank(admin);
         var wb = new XSSFWorkbook();
-        sheet(wb, "Trắc nghiệm một đáp án", null, MCQ_ROWS);
+        sheet(wb, "Trắc nghiệm một đáp án", "pps:type=CHOICE_ONE;v=3", MCQ_ROWS);
         wb.getSheetAt(0).getRow(1).createCell(MARKER_COL).setCellValue("pps:type=WRITING;v=2");
         previewFile(admin, bank, bytes(wb)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.rows[0].type").value("CHOICE_ONE")).andExpect(jsonPath("$.rows[0].valid").value(true));
@@ -180,7 +181,7 @@ class CmsImportMarkerTest extends ApiTestBase {
             notes.add(List.of("ghi chú " + i));
         }
         sheet(wb, "Ghi chú", null, notes);
-        sheet(wb, "Trắc nghiệm một đáp án", null, MCQ_ROWS);
+        sheet(wb, "Trắc nghiệm một đáp án", "pps:type=CHOICE_ONE;v=3", MCQ_ROWS);
         previewFile(admin, bank, bytes(wb)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.warnings", hasItem(containsString("Ghi chú"))));
     }

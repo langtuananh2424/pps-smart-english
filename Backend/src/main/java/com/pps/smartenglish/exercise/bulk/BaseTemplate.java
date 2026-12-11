@@ -144,10 +144,6 @@ abstract class BaseTemplate implements ImportTemplate {
                 }
             }
         }
-        TopicTag legacy = row.legacyTopicTag();
-        if (legacy != null && !tags.contains(legacy.name())) {
-            tags.add(legacy.name());
-        }
         return tags;
     }
 
