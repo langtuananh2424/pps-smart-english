@@ -26,7 +26,7 @@ import org.springframework.stereotype.Component;
 @Component
 class ResultAssembler {
 
-    static final Set<QuestionType> REWRITE_TYPES = Set.of(QuestionType.CONNECTIVE_REWRITE, QuestionType.GRAMMAR_REWRITE);
+    static final Set<QuestionType> REWRITE_TYPES = Set.of(QuestionType.REWRITE);
 
     /** D-145: điểm từ phiên Viết/Nói gắn lượt, về sau lúc nộp. */
     static final Set<QuestionType> AI_SESSION_TYPES = java.util.Arrays.stream(QuestionType.values())

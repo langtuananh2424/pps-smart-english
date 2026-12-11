@@ -231,7 +231,7 @@ class StreakXpTest extends AiTestSupport {
         List<Map<String, Object>> answers = new ArrayList<>();
         answers.add(Map.of("questionId", mcq, "answer", Map.of("choiceId", right)));
         for (int i = 2; i <= 5; i++) {
-            long q = question(b, "GRAMMAR_REWRITE", i, "Viết lại " + i, "{\"sentence\":\"s\",\"requiredElement\":\"PASSIVE\"}", "{}");
+            long q = question(b, "REWRITE", i, "Viết lại " + i, "{\"sentence\":\"s\",\"requiredElement\":\"PASSIVE\"}", "{}");
             answers.add(Map.of("questionId", q, "answer", Map.of("text", "A rewritten sentence " + i)));
         }
         long attempt = idOf(postJson("/api/banks/" + b + "/attempts", u, Map.of()).andExpect(status().isCreated()), "id");

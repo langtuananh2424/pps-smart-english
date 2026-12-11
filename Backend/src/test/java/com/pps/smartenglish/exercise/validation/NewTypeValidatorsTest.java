@@ -34,29 +34,74 @@ class NewTypeValidatorsTest {
     }
 
     @Test
-    void letterOrder() {
-        var v = new LetterOrderValidator();
-        String p = "{'letters':[{'id':'1','ch':'c'},{'id':'2','ch':'A'},{'id':'3','ch':'t'}]}";
-        ok(v, p, "{'word':'cat'}");
-        ok(v, p, "{'word':'TAC'}"); // không phân biệt hoa thường, thứ tự tùy ý
-        bad(v, p, "{'word':'cab'}"); // chữ lạ
-        bad(v, p, "{'word':'ca'}"); // thiếu chữ
-        bad(v, "{'letters':[{'id':'1','ch':'c'}]}", "{'word':'c'}"); // dưới 2 chữ
-        bad(v, "{'letters':[{'id':'1','ch':'c'},{'id':'1','ch':'a'}]}", "{'word':'ca'}"); // id lặp
-        bad(v, "{'letters':[{'id':'1','ch':'ca'},{'id':'2','ch':'t'}]}", "{'word':'cat'}"); // ch dài hơn một ký tự
-        bad(v, null, "{'word':'cat'}");
+    void orderByLetters() {
+        var v = new OrderValidator();
+        String p = "{'units':[{'id':'1','text':'c'},{'id':'2','text':'A'},{'id':'3','text':'t'}],'join':'NONE'}";
+        ok(v, p, "{'accepted':['cat']}");
+        ok(v, p, "{'accepted':['TAC','cat']}"); // không phân biệt hoa thường, thứ tự tùy ý
+        bad(v, p, "{'accepted':['cab']}"); // chữ lạ
+        bad(v, p, "{'accepted':['ca']}"); // thiếu chữ
+        bad(v, p, "{'accepted':[]}");
+        bad(v, p, "{'accepted':['cat'],'word':'cat'}"); // trường lạ
+        bad(v, "{'units':[{'id':'1','text':'c'}],'join':'NONE'}", "{'accepted':['c']}"); // dưới 2 khối
+        bad(v, "{'units':[{'id':'1','text':'c'},{'id':'1','text':'a'}],'join':'NONE'}", "{'accepted':['ca']}"); // id lặp
+        bad(v, "{'units':[{'id':'1','text':'ca'},{'id':'2','text':'t'}],'join':'NONE'}", "{'accepted':['cat']}"); // khối dài hơn một ký tự
+        bad(v, p.replace("NONE", "OTHER"), "{'accepted':['cat']}");
+        bad(v, p.replace(",'join':'NONE'", ""), "{'accepted':['cat']}"); // thiếu join
+        bad(v, null, "{'accepted':['cat']}");
     }
 
     @Test
-    void letterOrderRejectsThirtyOneLetters() {
-        var v = new LetterOrderValidator();
-        ok(v, repeatedLetters(30), "{'word':'" + "a".repeat(30) + "'}");
-        bad(v, repeatedLetters(31), "{'word':'" + "a".repeat(31) + "'}");
+    void orderByWordsChecksTheWordMultiset() {
+        var v = new OrderValidator();
+        String p = "{'units':[{'id':'1','text':'She'},{'id':'2','text':'has been'},{'id':'3','text':'here.'}],'join':'SPACE'}";
+        ok(v, p, "{'accepted':['She has been here.']}");
+        ok(v, p, "{'accepted':['She has been here','Here. she has been']}");
+        bad(v, p, "{'accepted':['Here she has been']}"); // dấu chấm của khối "here." giữa câu không bị bỏ nên không thứ tự nào ra chuỗi này
+        bad(v, p, "{'accepted':['She has here']}"); // thiếu từ
+        bad(v, p, "{'accepted':['She has been here','She was here']}"); // một chuỗi không ghép được
+        bad(v, p, "{'accepted':['" + "a".repeat(5) + "']}");
+        bad(v, p, "{'accepted':" + "['She has been here','She has been here','She has been here','She has been here','She has been here',"
+                + "'She has been here','She has been here','She has been here','She has been here','She has been here','She has been here']}"); // trên 10 chuỗi
+    }
+
+    @Test
+    void orderRejectsThirtyOneUnits() {
+        var v = new OrderValidator();
+        ok(v, repeatedLetters(30), "{'accepted':['" + "a".repeat(30) + "']}");
+        bad(v, repeatedLetters(31), "{'accepted':['" + "a".repeat(31) + "']}");
     }
 
     private static String repeatedLetters(int count) {
-        String letters = IntStream.range(0, count).mapToObj(i -> "{'id':'" + i + "','ch':'a'}").collect(Collectors.joining(","));
-        return "{'letters':[" + letters + "]}";
+        String letters = IntStream.range(0, count).mapToObj(i -> "{'id':'" + i + "','text':'a'}").collect(Collectors.joining(","));
+        return "{'units':[" + letters + "],'join':'NONE'}";
+    }
+
+    @Test
+    void pickInTextSelectAndScoring() {
+        var v = new PickFixValidators.PickInText();
+        String p = "{'tokens':['She','has','been','here']}";
+        var codes = Set.of("PASSIVE");
+        assertDoesNotThrow(() -> v.validate(new QuestionDraft(j(p), j("{'spans':[{'start':1,'end':2,'element':'PASSIVE'}]}"), List.of()), codes));
+        String word = "{'tokens':['She','has','been','here'],'select':'WORD','scoring':'ALL'}";
+        assertDoesNotThrow(() -> v.validate(new QuestionDraft(j(word), j("{'spans':[{'start':1,'end':1,'element':'PASSIVE'}]}"), List.of()), codes));
+        assertThrows(ApiException.class, () -> v.validate(new QuestionDraft(j(word), j("{'spans':[{'start':1,'end':2,'element':'PASSIVE'}]}"), List.of()), codes)); // WORD: một token
+        assertThrows(ApiException.class, () -> v.validate(new QuestionDraft(j("{'tokens':['a'],'select':'LINE'}"),
+                j("{'spans':[{'start':0,'end':0,'element':'PASSIVE'}]}"), List.of()), codes));
+        assertThrows(ApiException.class, () -> v.validate(new QuestionDraft(j("{'tokens':['a'],'scoring':'HALF'}"),
+                j("{'spans':[{'start':0,'end':0,'element':'PASSIVE'}]}"), List.of()), codes));
+    }
+
+    @Test
+    void rewriteNeedsAWordOrAnElement() {
+        var v = new RewriteValidator();
+        var codes = Set.of("PASSIVE");
+        assertDoesNotThrow(() -> v.validate(new QuestionDraft(j("{'sentence':'s','requiredWord':'although'}"), null, List.of()), codes));
+        assertDoesNotThrow(() -> v.validate(new QuestionDraft(j("{'sentence':'s','requiredElement':'PASSIVE'}"), j("{}"), List.of()), codes));
+        assertDoesNotThrow(() -> v.validate(new QuestionDraft(j("{'sentence':'s','requiredWord':'w','requiredElement':'PASSIVE'}"), j("{'accepted':['x']}"), List.of()), codes));
+        assertThrows(ApiException.class, () -> v.validate(new QuestionDraft(j("{'sentence':'s'}"), null, List.of()), codes));
+        assertThrows(ApiException.class, () -> v.validate(new QuestionDraft(j("{'sentence':'s','requiredElement':'NOPE'}"), null, List.of()), codes));
+        assertThrows(ApiException.class, () -> v.validate(new QuestionDraft(j("{'sentence':'s','requiredWord':'w'}"), j("{'acceptedAnswers':['x']}"), List.of()), codes));
     }
 
     @Test

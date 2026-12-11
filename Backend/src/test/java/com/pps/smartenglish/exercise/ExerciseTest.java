@@ -73,12 +73,12 @@ class ExerciseTest extends ApiTestBase {
                 "{\"matches\":{\"l1\":\"r2\",\"l2\":\"r1\"}}", "EXPL-SECRET-2");
         q[2] = question(b, "GAP_FILL", 3, "{\"text\":\"A {b1} B {b2}\",\"scoring\":\"ALL\",\"gaps\":[{\"id\":\"b1\",\"mode\":\"TYPE\"},{\"id\":\"b2\",\"mode\":\"TYPE\"}]}",
                 "{\"gaps\":{\"b1\":{\"accepted\":[\"because\",\"since\"]},\"b2\":{\"accepted\":[\"however\"]}}}", "EXPL-SECRET-3");
-        q[3] = question(b, "GRAMMAR_IDENTIFY", 4, "{\"tokens\":[\"a\",\"b\",\"c\",\"d\",\"e\",\"f\"]}",
+        q[3] = question(b, "PICK_IN_TEXT", 4, "{\"tokens\":[\"a\",\"b\",\"c\",\"d\",\"e\",\"f\"]}",
                 "{\"spans\":[{\"start\":2,\"end\":5,\"element\":\"RELATIVE_CLAUSE\"},{\"start\":0,\"end\":1,\"element\":\"PASSIVE\"}]}", "EXPL-SECRET-4");
-        q[4] = question(b, "GRAMMAR_SPOT_FIX", 5, "{\"tokens\":[\"a\",\"b\",\"c\",\"d\"]}",
+        q[4] = question(b, "FIX_ERROR", 5, "{\"tokens\":[\"a\",\"b\",\"c\",\"d\"]}",
                 "{\"position\":3,\"corrections\":[\"written\"]}", "EXPL-SECRET-5");
-        q[5] = question(b, "GRAMMAR_BUILD", 6, "{\"blocks\":[{\"id\":\"b2\",\"text\":\"m\"},{\"id\":\"b1\",\"text\":\"n\"},{\"id\":\"b3\",\"text\":\"o\"}]}",
-                "{\"order\":[\"b1\",\"b2\",\"b3\"]}", "EXPL-SECRET-6");
+        q[5] = question(b, "ORDER", 6, "{\"units\":[{\"id\":\"b2\",\"text\":\"m\"},{\"id\":\"b1\",\"text\":\"n\"},{\"id\":\"b3\",\"text\":\"o\"}],\"join\":\"SPACE\"}",
+                "{\"accepted\":[\"n m o\"]}", "EXPL-SECRET-6");
         // câu viết (WRITING) không có grader theo answer_key: lưu câu trả lời; D-145: tính vào maxScore, bỏ trống thì 0 điểm
         q[6] = question(b, "WRITING", 7, "{\"task\":\"s\"}", "{}", null);
         return new Bank(b, q, right, wrong);

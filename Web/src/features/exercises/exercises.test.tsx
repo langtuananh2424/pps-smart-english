@@ -10,12 +10,12 @@ import { StatTiles } from './StatTiles'
 import type { ExamStatus, ExerciseStats, TypeStat } from './types'
 
 const ts = (type: string, accuracy: number | null, answered = 10): TypeStat => ({ type, questionCount: 20, answered, correct: 0, accuracy })
-const byType = [ts('CONNECTIVE_REWRITE', 80), ts('GRAMMAR_IDENTIFY', 40), ts('GRAMMAR_BUILD', null, 0), ts('WRITING', null, 3), ts('SPEAKING', null, 0)]
+const byType = [ts('REWRITE', 80), ts('PICK_IN_TEXT', 40), ts('ORDER', null, 0), ts('WRITING', null, 3), ts('SPEAKING', null, 0)]
 const exam = (extra: Partial<ExamStatus> = {}): ExamStatus => ({
   bankId: 50, progressPercent: 40, requiredPercent: 80, unlocked: false, reason: 'PROGRESS', attemptsUsed: 0, attemptsAllowed: 2, inProgressAttemptId: null, lastResult: null, ...extra,
 })
 const stats = (extra: Partial<ExerciseStats> = {}): ExerciseStats => ({
-  answered: 60, correct: 40, accuracy: 67, typesPracticed: 2, byType, weakest: { type: 'GRAMMAR_IDENTIFY', accuracy: 40, answered: 10 }, band: null, ...extra,
+  answered: 60, correct: 40, accuracy: 67, typesPracticed: 2, byType, weakest: { type: 'PICK_IN_TEXT', accuracy: 40, answered: 10 }, band: null, ...extra,
 })
 const inRouter = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>)
 
@@ -35,14 +35,14 @@ describe('định dạng thống kê', () => {
 
 describe('nhóm dạng câu (D-62)', () => {
   test('chỉ hiện họ có dạng, đúng thứ tự', () => {
-    expect(familiesIn(byType)).toEqual(['CONNECTIVE', 'GRAMMAR', 'WRITING', 'SPEAKING'])
+    expect(familiesIn(byType)).toEqual(['GRAMMAR', 'WRITING', 'SPEAKING'])
     expect(familiesIn([ts('WRITING', null)])).toEqual(['WRITING'])
-    expect(groupTypes(byType, null, '').map((g) => g.label)).toEqual(['Từ nối', 'Ngữ pháp', 'Viết', 'Nói'])
+    expect(groupTypes(byType, null, '').map((g) => g.label)).toEqual(['Ngữ pháp', 'Viết', 'Nói'])
   })
   test('lọc theo họ và theo tên không phân biệt dấu', () => {
-    expect(groupTypes(byType, 'GRAMMAR', '').map((g) => g.types.length)).toEqual([2])
+    expect(groupTypes(byType, 'GRAMMAR', '').map((g) => g.types.length)).toEqual([3])
     expect(groupTypes(byType, null, 'sua loi')).toEqual([])
-    expect(groupTypes(byType, null, 'nhan dien')[0].types[0].type).toBe('GRAMMAR_IDENTIFY')
+    expect(groupTypes(byType, null, 'chon trong')[0].types[0].type).toBe('PICK_IN_TEXT')
   })
 })
 
@@ -68,8 +68,8 @@ describe('dòng yếu nhất theo họ (D-193)', () => {
 
 describe('thẻ Cam gợi ý', () => {
   test('hiện dạng yếu nhất, không có nút luyện 10 câu', () => {
-    inRouter(<CamCard weakest={{ type: 'GRAMMAR_IDENTIFY', accuracy: 40, answered: 10 }} />)
-    expect(screen.getByRole('heading', { name: 'Nhận diện cấu trúc' })).toBeInTheDocument()
+    inRouter(<CamCard weakest={{ type: 'PICK_IN_TEXT', accuracy: 40, answered: 10 }} />)
+    expect(screen.getByRole('heading', { name: 'Chọn trong câu' })).toBeInTheDocument()
     expect(screen.getByText('40%')).toBeInTheDocument()
     expect(screen.queryByText(/Luyện 10 câu/)).toBeNull()
   })
@@ -173,7 +173,7 @@ describe('màn hình', () => {
   test('danh sách bài tập: Cam, bài của topic đang học, nhóm dạng, lượt AI; thẻ thi ẩn khi 403', async () => {
     mockApi(listApi)
     renderAt('/bai-tap/khoa/1')
-    expect(await screen.findByRole('region', { name: 'Cam gợi ý' })).toHaveTextContent('Nhận diện cấu trúc')
+    expect(await screen.findByRole('region', { name: 'Cam gợi ý' })).toHaveTextContent('Chọn trong câu')
     expect(screen.queryByRole('region', { name: 'Bài thi khóa' })).toBeNull()
     const list = await screen.findByRole('region', { name: 'Làm theo bài giảng' })
     expect(within(list).getByRole('link', { name: 'Làm bài tập Bài 1' })).toHaveAttribute('href', '/bai-tap/7')
@@ -182,8 +182,8 @@ describe('màn hình', () => {
     expect(within(list).getByRole('link', { name: 'Làm bài tập Bài 1' })).toHaveAttribute('href', '/bai-tap/5')
     expect(await screen.findByText('Lượt chấm: 3/5 tuần này')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Luyện thêm →' })).toHaveAttribute('href', '/bai-tap/khoa/1/luyen-them')
-    await userEvent.type(screen.getByRole('searchbox'), 'xep khoi')
-    expect(screen.getByRole('heading', { name: 'Xếp khối thành câu' })).toBeInTheDocument()
+    await userEvent.type(screen.getByRole('searchbox'), 'sap xep')
+    expect(screen.getByRole('heading', { name: 'Sắp xếp' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Trắc nghiệm từ nối' })).toBeNull()
   })
 

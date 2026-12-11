@@ -28,7 +28,7 @@ import com.pps.smartenglish.exercise.repository.QuestionTagRepository;
 import com.pps.smartenglish.exercise.repository.StudentAnswerRepository;
 import com.pps.smartenglish.exercise.validation.QuestionDraft;
 import com.pps.smartenglish.exercise.validation.QuestionDraft.ChoiceDraft;
-import com.pps.smartenglish.exercise.validation.LetterIds;
+import com.pps.smartenglish.exercise.validation.OrderIds;
 import com.pps.smartenglish.exercise.validation.QuestionValidators;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
@@ -130,7 +130,7 @@ public class CmsQuestionService {
                 drafts(req.choices(), assets), req.variant(), req.topicTags());
         rich.requireReady(assets);
         validators.validate(type, draft, elements.keySet());
-        draft = new QuestionDraft(LetterIds.scramble(type, draft.payload()), draft.answerKey(), draft.choices(), draft.variant(), draft.topicTags());
+        draft = new QuestionDraft(OrderIds.scramble(type, draft.payload()), draft.answerKey(), draft.choices(), draft.variant(), draft.topicTags());
         layoutCheck.checkQuestion(type, draft.variant(), draft.payload(), draft.answerKey(), req.groupId(), null, null);
         return new Prepared(req, type, prompt.plain(), prompt.html(), draft, tagIds(req.grammarElementCodes(), elements));
     }
@@ -184,7 +184,8 @@ public class CmsQuestionService {
                 || req.choices() != null || req.variant() != null;
         if (touchesContent) {
             String variant = req.variant() == null ? (newType == q.getType() ? q.getVariant() : null) : variantOf(req.variant());
-            JsonNode payload = QuestionValidators.normalize(req.payload() != null ? req.payload() : q.getPayload());
+            // Scramble trước khi so sánh: gửi lại đúng payload cũ giữ id cũ nên không tính là đổi (không tăng phiên bản đáp án).
+            JsonNode payload = OrderIds.scramble(newType, QuestionValidators.normalize(req.payload() != null ? req.payload() : q.getPayload()), q.getPayload());
             JsonNode key = QuestionValidators.normalize(req.answerKey() != null ? req.answerKey() : q.getAnswerKey());
             List<ChoiceDraft> newChoices = req.choices() != null ? drafts(req.choices(), assets) : draftsOf(oldChoices);
 
@@ -204,7 +205,7 @@ public class CmsQuestionService {
                 validators.validate(newType, new QuestionDraft(payload, key, newChoices, variant, q.getTopicTags()), elements().keySet());
                 q.setType(newType);
                 q.setVariant(variant);
-                q.setPayload(LetterIds.scramble(newType, payload, q.getPayload()));
+                q.setPayload(payload);
                 q.setAnswerKey(key);
                 syncChoices(id, newChoices, oldChoices);
                 if (gradingChanged && newType != QuestionType.WRITING) {

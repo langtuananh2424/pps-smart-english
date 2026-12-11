@@ -3,6 +3,7 @@ package com.pps.smartenglish.exercise.bulk;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.pps.smartenglish.exercise.domain.QuestionType;
+import com.pps.smartenglish.exercise.domain.TopicTag;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
@@ -10,7 +11,7 @@ import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 
 /**
- * Các dạng chỉ nhập bằng Excel (question-editor-spec 5.3): nhận diện cấu trúc, tìm và sửa lỗi, hai dạng viết lại, viết, nói.
+ * Các dạng chỉ nhập bằng Excel (question-editor-spec 5.3): chọn trong câu, sửa lỗi, viết lại câu, viết, nói.
  * Vị trí từ (Cụm, Vị trí từ sai) đếm từ 1 theo từ tách bởi khoảng trắng; dấu câu dính từ liền trước thì tính chung một từ.
  */
 final class LanguageTemplates {
@@ -31,16 +32,18 @@ final class LanguageTemplates {
         return a;
     }
 
-    /** Nhận diện cấu trúc (GRAMMAR_IDENTIFY): cột Cụm dạng "3-6:PASSIVE; 8-9:INVERSION" (từ đầu-từ cuối:mã yếu tố). */
+    /** Chọn trong câu (PICK_IN_TEXT): cột Cụm dạng "3-6:PASSIVE; 8-9:INVERSION" (từ đầu-từ cuối:mã yếu tố). */
     @Component
-    static class Identify extends BaseTemplate {
+    static class PickInText extends BaseTemplate {
 
+        private static final String SELECT = "Cách chọn";
         private static final Pattern SPAN = Pattern.compile("(\\d+)(?:\\s*-\\s*(\\d+))?\\s*:\\s*([A-Za-z_]+)");
 
-        Identify() {
-            super(QuestionType.GRAMMAR_IDENTIFY, List.of("Câu", "Cụm"),
+        PickInText() {
+            super(QuestionType.PICK_IN_TEXT, List.of("Câu", "Cụm", SELECT, NewTypeTemplates.SCORING),
                     List.of("Câu: câu cần nhận diện, các từ cách nhau bằng khoảng trắng",
-                            "Cụm: từ-đầu-từ-cuối:MÃ, ngăn bằng ; (vd 3-6:PASSIVE; 8-9:INVERSION), đếm từ 1", EXPLAIN_NOTE, TAGS_NOTE),
+                            "Cụm: từ-đầu-từ-cuối:MÃ, ngăn bằng ; (vd 3-6:PASSIVE; 8-9:INVERSION), đếm từ 1",
+                            SELECT + " (tùy chọn): Cụm từ (mặc định) hoặc Từ; kiểu Từ thì mỗi cụm chỉ một từ", NewTypeTemplates.SCORING_NOTE, EXPLAIN_NOTE, TAGS_NOTE),
                     List.of(List.of("The book that I bought yesterday was expensive .", "3-6:RELATIVE_CLAUSE")));
         }
 
@@ -62,16 +65,25 @@ final class LanguageTemplates {
             }
             ObjectNode payload = obj();
             payload.set("tokens", strings(tokens));
+            String select = row.get(SELECT) == null ? null : switch (RowCells.key(row.get(SELECT))) {
+                case "từ" -> "WORD";
+                case "cụm từ" -> "PHRASE";
+                default -> throw new RowException(SELECT, "Chỉ nhận \"Từ\" hoặc \"Cụm từ\"");
+            };
+            if (select != null) {
+                payload.put("select", select);
+            }
+            NewTypeTemplates.withScoring(payload, NewTypeTemplates.scoring(row));
             return Content.of("Chọn cụm từ thể hiện cấu trúc ngữ pháp trong câu.", payload, obj().set("spans", spans));
         }
     }
 
-    /** Tìm và sửa lỗi (GRAMMAR_SPOT_FIX): một từ sai (vị trí từ 1) và các cách sửa chấp nhận. */
+    /** Sửa lỗi (FIX_ERROR): một từ sai (vị trí từ 1) và các cách sửa chấp nhận. */
     @Component
-    static class SpotFix extends BaseTemplate {
+    static class FixError extends BaseTemplate {
 
-        SpotFix() {
-            super(QuestionType.GRAMMAR_SPOT_FIX, List.of("Câu", "Vị trí từ sai", "Cách sửa"),
+        FixError() {
+            super(QuestionType.FIX_ERROR, List.of("Câu", "Vị trí từ sai", "Cách sửa"),
                     List.of("Câu: câu có một lỗi, các từ cách nhau bằng khoảng trắng", "Vị trí từ sai: thứ tự từ sai, đếm từ 1",
                             "Cách sửa: các từ sửa đúng chấp nhận, ngăn bằng |", EXPLAIN_NOTE, TAGS_NOTE),
                     List.of(List.of("The letter was write by Tom .", "4", "written")));
@@ -92,54 +104,60 @@ final class LanguageTemplates {
         }
     }
 
-    /** Khóa đáp án mẫu của hai dạng viết lại; không có đáp án mẫu thì để AI chấm. */
-    private static ObjectNode accepted(RowCells row) {
-        String cell = row.get("Đáp án mẫu");
-        if (cell == null) {
-            return null;
-        }
-        ObjectNode key = BaseTemplate.obj();
-        key.set("acceptedAnswers", strings(BaseTemplate.split(cell, "\\|")));
-        return key;
-    }
-
-    /** Viết lại dùng từ nối (CONNECTIVE_REWRITE). */
+    /**
+     * Viết lại câu (REWRITE, D-202): cần Từ nối hoặc Yếu tố (mã yếu tố ngữ pháp). Mẫu cũ "Viết lại (từ nối)" bắt buộc Từ nối,
+     * "Viết lại (cấu trúc)" bắt buộc Yếu tố; thẻ chủ đề CONNECTIVE/GRAMMAR do bí danh gắn. Không có đáp án mẫu thì Cam chấm.
+     */
     @Component
-    static class ConnectiveRewrite extends BaseTemplate {
+    static class Rewrite extends BaseTemplate {
 
-        ConnectiveRewrite() {
-            super(QuestionType.CONNECTIVE_REWRITE, List.of("Câu gốc", "Từ nối", "Đáp án mẫu"),
-                    List.of("Câu gốc: câu hoặc các câu cần viết lại", "Từ nối: từ nối bắt buộc có trong câu trả lời",
+        private static final String WORD = "Từ nối";
+        private static final String ELEMENT = "Yếu tố";
+
+        Rewrite() {
+            super(QuestionType.REWRITE, List.of("Câu gốc", WORD, ELEMENT, "Đáp án mẫu"),
+                    List.of("Câu gốc: câu hoặc các câu cần viết lại", WORD + " (tùy chọn): từ nối bắt buộc có trong câu trả lời",
+                            ELEMENT + " (tùy chọn): mã yếu tố ngữ pháp bắt buộc dùng (vd PASSIVE); cần điền Từ nối hoặc Yếu tố",
                             SAMPLE_ANSWERS_NOTE, EXPLAIN_NOTE, TAGS_NOTE),
-                    List.of(List.of("The test was difficult. Most students passed it.", "although",
-                            "Although the test was difficult, most students passed it. | Most students passed the test although it was difficult.")));
+                    List.of(List.of("The test was difficult. Most students passed it.", "although", "",
+                                    "Although the test was difficult, most students passed it. | Most students passed the test although it was difficult."),
+                            List.of("People say that regular exercise improves memory.", "", "PASSIVE",
+                                    "Regular exercise is said to improve memory. | It is said that regular exercise improves memory.")));
         }
 
         @Override
         Content content(RowCells row) {
-            String word = row.need("Từ nối");
-            ObjectNode payload = obj().put("sentence", row.need("Câu gốc")).put("requiredWord", word);
-            return Content.of("Viết lại câu, dùng từ nối \"" + word + "\".", payload, accepted(row));
+            String word = row.get(WORD);
+            String element = row.get(ELEMENT);
+            TopicTag legacy = row.legacyTopicTag();
+            if (word == null && legacy == TopicTag.CONNECTIVE) {
+                word = row.need(WORD);
+            }
+            if (element == null && legacy == TopicTag.GRAMMAR) {
+                element = row.need(ELEMENT);
+            }
+            if (word == null && element == null) {
+                throw new RowException(WORD, "Điền Từ nối hoặc Yếu tố");
+            }
+            ObjectNode payload = obj().put("sentence", row.need("Câu gốc"));
+            if (word != null) {
+                payload.put("requiredWord", word);
+            }
+            if (element != null) {
+                payload.put("requiredElement", element.toUpperCase(Locale.ROOT));
+            }
+            String prompt = word != null ? "Viết lại câu, dùng từ nối \"" + word + "\"." : "Viết lại câu theo cấu trúc yêu cầu.";
+            return Content.of(prompt, payload, accepted(row));
         }
-    }
 
-    /** Viết lại theo cấu trúc (GRAMMAR_REWRITE): Yếu tố là mã yếu tố ngữ pháp bắt buộc dùng. */
-    @Component
-    static class GrammarRewrite extends BaseTemplate {
-
-        GrammarRewrite() {
-            super(QuestionType.GRAMMAR_REWRITE, List.of("Câu gốc", "Yếu tố", "Đáp án mẫu"),
-                    List.of("Câu gốc: câu cần viết lại", "Yếu tố: mã yếu tố ngữ pháp bắt buộc dùng (vd PASSIVE)",
-                            SAMPLE_ANSWERS_NOTE, EXPLAIN_NOTE, TAGS_NOTE),
-                    List.of(List.of("People say that regular exercise improves memory.", "PASSIVE",
-                            "Regular exercise is said to improve memory. | It is said that regular exercise improves memory.")));
-        }
-
-        @Override
-        Content content(RowCells row) {
-            ObjectNode payload = obj().put("sentence", row.need("Câu gốc"))
-                    .put("requiredElement", row.need("Yếu tố").toUpperCase(Locale.ROOT));
-            return Content.of("Viết lại câu theo cấu trúc yêu cầu.", payload, accepted(row));
+        private static ObjectNode accepted(RowCells row) {
+            String cell = row.get("Đáp án mẫu");
+            if (cell == null) {
+                return null;
+            }
+            ObjectNode key = obj();
+            key.set("accepted", strings(split(cell, "\\|")));
+            return key;
         }
     }
 

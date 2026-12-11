@@ -124,16 +124,16 @@ class NewValidatorsTest {
 
     @Test
     void spotFixAndRewriteRejectOnlyWhitespaceAsSampleAnswer() {
-        var spotFix = new TokenValidators.SpotFix();
+        var spotFix = new PickFixValidators.FixError();
         String spotPayload = "{\"tokens\":[\"We\",\"goes\"]}";
         ok(spotFix, d(spotPayload, "{\"position\":1,\"corrections\":[\"go!\"]}"));
         bad(spotFix, d(spotPayload, "{\"position\":1,\"corrections\":[\"    \"]}"));
 
-        var rewrite = new RewriteValidators.Connective();
+        var rewrite = new RewriteValidator();
         String rewritePayload = "{\"sentence\":\"We are leaving.\",\"requiredWord\":\"because\"}";
-        ok(rewrite, d(rewritePayload, "{\"acceptedAnswers\":[\"We are leaving because it is late.\"]}"));
+        ok(rewrite, d(rewritePayload, "{\"accepted\":[\"We are leaving because it is late.\"]}"));
         ok(rewrite, d(rewritePayload, null));
-        bad(rewrite, d(rewritePayload, "{\"acceptedAnswers\":[\"    \"]}"));
+        bad(rewrite, d(rewritePayload, "{\"accepted\":[\"    \"]}"));
     }
 
     // ---- MATCH Cách A ----

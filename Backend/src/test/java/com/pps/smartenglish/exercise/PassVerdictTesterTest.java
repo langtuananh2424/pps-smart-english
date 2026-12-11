@@ -24,7 +24,7 @@ class PassVerdictTesterTest extends ListeningTestSupport {
     private JsonNode submitRewrite(Account u, long b, int n) throws Exception {
         long[] q = new long[n];
         for (int i = 0; i < n; i++) {
-            q[i] = question(b, "CONNECTIVE_REWRITE", i + 1, "Viết lại", REWRITE_PAYLOAD, "{}");
+            q[i] = question(b, "REWRITE", i + 1, "Viết lại", REWRITE_PAYLOAD, "{}");
         }
         long attempt = idOf(postJson("/api/banks/" + b + "/attempts", u, Map.of()).andExpect(status().isCreated()), "id");
         var text = Map.of("text", "It rained. However, we went out.");

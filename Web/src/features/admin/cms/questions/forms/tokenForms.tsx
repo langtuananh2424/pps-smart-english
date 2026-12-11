@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { IdTextList, Labeled, LinesField, smBtn, smInput } from '../fields'
-import { nextId, tokenize } from '../util'
+import { Labeled, LinesField, smBtn, smInput } from '../fields'
+import { tokenize } from '../util'
 import type { EditorProps } from './props'
 
 // Ô nhập câu: tách từ theo khoảng trắng; đổi số từ thì xóa đáp án cũ vì chỉ số từ không còn đúng.
@@ -24,22 +24,39 @@ function SentenceInput({ tokens, onTokens }: { tokens: string[]; onTokens: (t: s
 
 const chip = 'min-h-9 rounded-sm border px-2.5 font-bold'
 
-// Nhận diện cấu trúc: bấm từ đầu rồi từ cuối để chọn cụm, gán yếu tố ngữ pháp đang chọn.
+// Chọn trong câu: bấm từ đầu rồi từ cuối để chọn cụm (kiểu Từ: bấm một từ), gán yếu tố ngữ pháp đang chọn; chọn cách chọn và cách chấm.
 export function IdentifyEditor({ draft, patch, elements }: EditorProps) {
   const tokens: string[] = draft.payload.tokens ?? []
   const spans: { start: number; end: number; element: string }[] = draft.answerKey.spans ?? []
   const [start, setStart] = useState<number | null>(null)
   const [element, setElement] = useState(elements[0]?.code ?? '')
   const color = (code: string) => elements.find((e) => e.code === code)?.colorHex
+  const wordOnly = draft.payload.select === 'WORD'
+  const setPayload = (o: object) => patch({ payload: { ...draft.payload, ...o }, ...('select' in o ? { answerKey: { spans: [] } } : {}) })
   const click = (i: number) => {
-    if (start === null) return setStart(i)
-    patch({ answerKey: { spans: [...spans, { start: Math.min(start, i), end: Math.max(start, i), element }] } })
+    if (start === null && !wordOnly) return setStart(i)
+    const from = start ?? i
+    patch({ answerKey: { spans: [...spans, { start: Math.min(from, i), end: Math.max(from, i), element }] } })
     setStart(null)
   }
   const covering = (i: number) => spans.filter((s) => s.start <= i && i <= s.end).map((s) => color(s.element) ?? '#999')
   return (
     <div className="flex flex-col gap-3">
-      <SentenceInput tokens={tokens} onTokens={(t) => patch({ payload: { tokens: t }, answerKey: { spans: [] } })} />
+      <SentenceInput tokens={tokens} onTokens={(t) => patch({ payload: { ...draft.payload, tokens: t }, answerKey: { spans: [] } })} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Labeled label="Cách chọn" htmlFor="pick-select">
+          <select id="pick-select" className={smInput} value={draft.payload.select ?? 'PHRASE'} onChange={(e) => setPayload({ select: e.target.value })}>
+            <option value="PHRASE">Cụm từ</option>
+            <option value="WORD">Từ</option>
+          </select>
+        </Labeled>
+        <Labeled label="Cách chấm" htmlFor="pick-scoring">
+          <select id="pick-scoring" className={smInput} value={draft.payload.scoring ?? 'PARTIAL'} onChange={(e) => setPayload({ scoring: e.target.value })}>
+            <option value="PARTIAL">Từng phần</option>
+            <option value="ALL">Cả câu</option>
+          </select>
+        </Labeled>
+      </div>
       <Labeled label="Yếu tố ngữ pháp cho cụm sắp chọn" htmlFor="el">
         <select id="el" className={smInput} value={element} onChange={(e) => setElement(e.target.value)}>
           {elements.map((e) => (
@@ -63,7 +80,7 @@ export function IdentifyEditor({ draft, patch, elements }: EditorProps) {
           </button>
         ))}
       </div>
-      <p className="text-sm font-semibold text-ink-secondary">{start === null ? 'Bấm từ đầu của cụm.' : 'Bấm từ cuối của cụm.'}</p>
+      <p className="text-sm font-semibold text-ink-secondary">{wordOnly ? 'Bấm từ cần chọn.' : start === null ? 'Bấm từ đầu của cụm.' : 'Bấm từ cuối của cụm.'}</p>
       <ul className="flex flex-col gap-1.5">
         {spans.map((s, i) => (
           <li key={i} className="flex items-center gap-2 font-semibold text-ink">
@@ -80,7 +97,7 @@ export function IdentifyEditor({ draft, patch, elements }: EditorProps) {
   )
 }
 
-// Tìm và sửa lỗi: bấm đúng một từ sai, nhập các cách sửa chấp nhận.
+// Sửa lỗi: bấm đúng một từ sai, nhập các cách sửa chấp nhận.
 export function SpotFixEditor({ draft, patch }: EditorProps) {
   const tokens: string[] = draft.payload.tokens ?? []
   const key = draft.answerKey
@@ -96,31 +113,6 @@ export function SpotFixEditor({ draft, patch }: EditorProps) {
         ))}
       </div>
       <LinesField id="corrections" label="Cách sửa chấp nhận" value={key.corrections ?? []} onChange={(corrections) => setKey({ corrections })} />
-    </div>
-  )
-}
-
-// Xếp khối: thứ tự trong danh sách chính là thứ tự đúng.
-export function BuildEditor({ draft, patch }: EditorProps) {
-  const blocks: { id: string; text: string }[] = draft.payload.blocks ?? []
-  const [sentence, setSentence] = useState('')
-  const apply = (b: typeof blocks) => patch({ payload: { blocks: b }, answerKey: { order: b.map((x) => x.id) } })
-  const split = () => {
-    const words = tokenize(sentence)
-    const ids: string[] = []
-    apply(words.map((text) => ({ id: (ids.push(nextId(ids, 'b')), ids.at(-1) as string), text })))
-  }
-  return (
-    <div className="flex flex-col gap-3">
-      <Labeled label="Câu đúng (để tách khối nhanh)" htmlFor="build-sentence">
-        <div className="flex gap-2">
-          <input id="build-sentence" value={sentence} onChange={(e) => setSentence(e.target.value)} className={smInput} />
-          <button type="button" className={smBtn} onClick={split}>
-            Tách khối
-          </button>
-        </div>
-      </Labeled>
-      <IdTextList label="Khối" prefix="b" min={2} movable items={blocks} onChange={apply} />
     </div>
   )
 }

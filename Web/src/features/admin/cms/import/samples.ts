@@ -18,6 +18,6 @@ Q: Nối hai vế
 cause -> effect
 although -> contrast
 
-# ${labelOf('GRAMMAR_BUILD')}
+# ${labelOf('ORDER')}
 Q: She / has / lived / here / since / 2010
 `

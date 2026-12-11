@@ -9,32 +9,31 @@ function Body({ d, elements, layout }: { d: Draft; elements: GrammarElement[]; l
   const p: Obj = d.payload
   const list = (xs?: { id: string; text: string }[]) => xs ?? []
   switch (d.type) {
-    case 'CONNECTIVE_REWRITE':
-    case 'GRAMMAR_REWRITE':
+    case 'REWRITE':
       return (
         <>
           <p className={box}>{p.sentence}</p>
           <p className="text-sm font-bold text-ink-secondary">
-            {d.type === 'CONNECTIVE_REWRITE' ? `Dùng từ: ${p.requiredWord ?? ''}` : `Cấu trúc: ${elements.find((e) => e.code === p.requiredElement)?.name ?? ''}`}
+            {[p.requiredWord && `Dùng từ: ${p.requiredWord}`, p.requiredElement && `Cấu trúc: ${elements.find((e) => e.code === p.requiredElement)?.name ?? ''}`].filter(Boolean).join(' · ')}
           </p>
           <textarea disabled aria-label="Câu trả lời" rows={2} className={`${box} w-full`} />
         </>
       )
-    case 'GRAMMAR_IDENTIFY':
-    case 'GRAMMAR_SPOT_FIX':
+    case 'PICK_IN_TEXT':
+    case 'FIX_ERROR':
       return (
         <div className="flex flex-wrap gap-1.5">
           {(p.tokens ?? []).map((t: string, i: number) => (
-            <span key={i} className={`${box} ${d.type === 'GRAMMAR_SPOT_FIX' && d.answerKey.position === i ? 'border-danger bg-danger-bg' : ''}`}>
+            <span key={i} className={`${box} ${d.type === 'FIX_ERROR' && d.answerKey.position === i ? 'border-danger bg-danger-bg' : ''}`}>
               {t}
             </span>
           ))}
         </div>
       )
-    case 'GRAMMAR_BUILD':
+    case 'ORDER':
       return (
         <div className="flex flex-wrap gap-2" aria-label="Các khối đã xáo">
-          {[...list(p.blocks)].reverse().map((b) => (
+          {[...list(p.units)].reverse().map((b) => (
             <span key={b.id} className={box}>
               {b.text}
             </span>

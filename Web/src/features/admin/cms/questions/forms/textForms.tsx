@@ -9,29 +9,29 @@ const Text = ({ id, label, value, onChange, type = 'text' }: { id: string; label
   </Labeled>
 )
 
-// Hai dạng viết lại: khác nhau ở trường điều kiện (từ nối hoặc yếu tố ngữ pháp).
+// Viết lại câu (D-202): từ nối và yếu tố ngữ pháp đều tùy chọn nhưng phải điền ít nhất một.
 export function RewriteEditor({ draft, patch, elements }: EditorProps) {
-  const grammar = draft.type === 'GRAMMAR_REWRITE'
-  const set = (o: Obj) => patch({ payload: { ...draft.payload, ...o } })
-  const accepted: string[] = draft.answerKey.acceptedAnswers ?? []
+  const set = (k: string, v: string) => {
+    const { [k]: _old, ...rest } = draft.payload
+    patch({ payload: v ? { ...rest, [k]: v } : rest })
+  }
+  const accepted: string[] = draft.answerKey.accepted ?? []
   return (
     <div className="flex flex-col gap-3">
-      <Text id="sentence" label="Câu gốc" value={draft.payload.sentence ?? ''} onChange={(sentence) => set({ sentence })} />
-      {grammar ? (
-        <Labeled label="Yếu tố ngữ pháp bắt buộc" htmlFor="required-element">
-          <select id="required-element" className={smInput} value={draft.payload.requiredElement ?? ''} onChange={(e) => set({ requiredElement: e.target.value })}>
-            <option value="">Chọn yếu tố</option>
-            {elements.map((e) => (
-              <option key={e.code} value={e.code}>
-                {e.name}
-              </option>
-            ))}
-          </select>
-        </Labeled>
-      ) : (
-        <Text id="required-word" label="Từ nối bắt buộc" value={draft.payload.requiredWord ?? ''} onChange={(requiredWord) => set({ requiredWord })} />
-      )}
-      <LinesField id="sample" label="Đáp án mẫu (không bắt buộc)" value={accepted} onChange={(v) => patch({ answerKey: v.length ? { acceptedAnswers: v } : {} })} />
+      <Text id="sentence" label="Câu gốc" value={draft.payload.sentence ?? ''} onChange={(sentence) => set('sentence', sentence)} />
+      <Text id="required-word" label="Từ nối bắt buộc" value={draft.payload.requiredWord ?? ''} onChange={(v) => set('requiredWord', v)} />
+      <Labeled label="Yếu tố ngữ pháp bắt buộc" htmlFor="required-element">
+        <select id="required-element" className={smInput} value={draft.payload.requiredElement ?? ''} onChange={(e) => set('requiredElement', e.target.value)}>
+          <option value="">Chọn yếu tố</option>
+          {elements.map((e) => (
+            <option key={e.code} value={e.code}>
+              {e.name}
+            </option>
+          ))}
+        </select>
+      </Labeled>
+      <p className="text-sm font-semibold text-ink-secondary">Điền ít nhất một trong từ nối và yếu tố ngữ pháp.</p>
+      <LinesField id="sample" label="Đáp án mẫu (không bắt buộc)" value={accepted} onChange={(v) => patch({ answerKey: v.length ? { accepted: v } : {} })} />
       {!accepted.length && <p className="text-sm font-semibold text-ink-secondary">Không có đáp án mẫu: câu trả lời không khớp luật sẽ do Cam chấm và trừ lượt.</p>}
     </div>
   )

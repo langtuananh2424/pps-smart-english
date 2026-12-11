@@ -107,10 +107,12 @@ class CmsQuestionTest extends ApiTestBase {
         return Map.of("gaps", gaps);
     }
 
+    private static final String REVERSED = "by workers was built The bridge";
+
     private static Map<String, Object> build() {
-        return q("GRAMMAR_BUILD", Map.of("payload", Map.of("blocks", List.of(Map.of("id", "b2", "text", "was built"),
-                Map.of("id", "b1", "text", "The bridge"), Map.of("id", "b3", "text", "by workers"))),
-                "answerKey", Map.of("order", List.of("b1", "b2", "b3"))));
+        return q("ORDER", Map.of("payload", Map.of("units", List.of(Map.of("id", "b2", "text", "was built"),
+                Map.of("id", "b1", "text", "The bridge"), Map.of("id", "b3", "text", "by workers")), "join", "SPACE"),
+                "answerKey", Map.of("accepted", List.of("The bridge was built by workers"))));
     }
 
     // ---- quyền ----
@@ -201,14 +203,14 @@ class CmsQuestionTest extends ApiTestBase {
                 q("MATCH", Map.of("payload", Map.of("items", List.of(Map.of("id", "l1", "text", "It rained"), Map.of("id", "l2", "text", "He studied")),
                         "options", List.of(Map.of("id", "r1", "text", "so we stayed"), Map.of("id", "r2", "text", "because he wanted"))),
                         "answerKey", Map.of("matches", Map.of("l1", "r1", "l2", "r2")))),
-                q("CONNECTIVE_REWRITE", Map.of("payload", Map.of("sentence", "It was hard. We won.", "requiredWord", "although"),
-                        "answerKey", Map.of("acceptedAnswers", List.of("Although it was hard, we won.")))),
-                q("CONNECTIVE_REWRITE", Map.of("payload", Map.of("sentence", "It was hard. We won.", "requiredWord", "although"))), // không có key: AI chấm
-                q("GRAMMAR_IDENTIFY", Map.of("payload", Map.of("tokens", List.of("The", "book", "that", "I", "read", "was", "good")),
+                q("REWRITE", Map.of("payload", Map.of("sentence", "It was hard. We won.", "requiredWord", "although"),
+                        "answerKey", Map.of("accepted", List.of("Although it was hard, we won.")))),
+                q("REWRITE", Map.of("payload", Map.of("sentence", "It was hard. We won.", "requiredWord", "although"))), // không có key: Cam chấm
+                q("PICK_IN_TEXT", Map.of("payload", Map.of("tokens", List.of("The", "book", "that", "I", "read", "was", "good")),
                         "answerKey", Map.of("spans", List.of(Map.of("start", 2, "end", 4, "element", "RELATIVE_CLAUSE"))))),
-                q("GRAMMAR_SPOT_FIX", Map.of("payload", Map.of("tokens", List.of("The", "letter", "was", "write")),
+                q("FIX_ERROR", Map.of("payload", Map.of("tokens", List.of("The", "letter", "was", "write")),
                         "answerKey", Map.of("position", 3, "corrections", List.of("written")))),
-                q("GRAMMAR_REWRITE", Map.of("payload", Map.of("sentence", "They built it.", "requiredElement", "PASSIVE"))),
+                q("REWRITE", Map.of("payload", Map.of("sentence", "They built it.", "requiredElement", "PASSIVE"))),
                 q("WRITING", Map.of("payload", Map.of("task", "Do you agree?", "requiredWords", 120))),
                 q("SPEAKING", Map.of("payload", Map.of("part", 1, "prompt", "Do you work or study?"))),
                 q("SPEAKING", Map.of("payload", Map.of("part", 2, "prompt", "Describe a trip.", "cueCard", List.of("where", "when"), "maxSeconds", 120))));
@@ -216,7 +218,16 @@ class CmsQuestionTest extends ApiTestBase {
             ResultActions r = question(admin, bank, body).andExpect(status().isCreated()).andExpect(jsonPath("$.type").value(body.get("type")));
             JsonNode saved = json.readTree(r.andReturn().getResponse().getContentAsString());
             if (body.get("payload") != null) {
-                assertEquals(json.valueToTree(body.get("payload")), saved.get("payload"), String.valueOf(body.get("type")));
+                var expected = json.valueToTree(body.get("payload"));
+                if ("ORDER".equals(body.get("type"))) {
+                    // D-202: server sinh lại id khối (không lộ thứ tự đúng); chữ và kiểu xếp giữ nguyên
+                    expected.get("units").forEach(u -> ((com.fasterxml.jackson.databind.node.ObjectNode) u).remove("id"));
+                    var got = saved.get("payload").deepCopy();
+                    got.get("units").forEach(u -> ((com.fasterxml.jackson.databind.node.ObjectNode) u).remove("id"));
+                    assertEquals(expected, got, "ORDER");
+                } else {
+                    assertEquals(expected, saved.get("payload"), String.valueOf(body.get("type")));
+                }
             }
             if (body.get("answerKey") != null) {
                 assertEquals(json.valueToTree(body.get("answerKey")), saved.get("answerKey"), String.valueOf(body.get("type")));
@@ -261,22 +272,25 @@ class CmsQuestionTest extends ApiTestBase {
         rejected(admin, bank, q("GAP_FILL", Map.of("payload", clozePayload, "answerKey", gapsKey(Map.of("b1", List.of("x"), "b2", List.of())))),
                 "answerKey.gaps.b2.accepted");
         // viết lại
-        rejected(admin, bank, q("CONNECTIVE_REWRITE", Map.of("payload", Map.of("sentence", "s"))), "payload.requiredWord");
-        rejected(admin, bank, q("CONNECTIVE_REWRITE", Map.of("payload", Map.of("sentence", "s", "requiredWord", "w"), "answerKey", Map.of("acceptedAnswers", "x"))),
-                "answerKey.acceptedAnswers");
-        rejected(admin, bank, q("GRAMMAR_REWRITE", Map.of("payload", Map.of("sentence", "s", "requiredElement", "NOPE"))), "payload.requiredElement");
+        rejected(admin, bank, q("REWRITE", Map.of("payload", Map.of("sentence", "s"))), "payload");
+        rejected(admin, bank, q("REWRITE", Map.of("payload", Map.of("sentence", "s", "requiredWord", "w"), "answerKey", Map.of("accepted", "x"))),
+                "answerKey.accepted");
+        rejected(admin, bank, q("REWRITE", Map.of("payload", Map.of("sentence", "s", "requiredWord", "w"), "answerKey", Map.of("acceptedAnswers", List.of("x")))),
+                "answerKey.acceptedAnswers"); // tên khóa cũ
+        rejected(admin, bank, q("REWRITE", Map.of("payload", Map.of("sentence", "s", "requiredElement", "NOPE"))), "payload.requiredElement");
         // nhận diện, sửa lỗi
         var tokens = Map.of("tokens", List.of("a", "b", "c"));
-        rejected(admin, bank, q("GRAMMAR_IDENTIFY", Map.of("payload", tokens, "answerKey", Map.of("spans", List.of(Map.of("start", 1, "end", 3, "element", "PASSIVE"))))),
+        rejected(admin, bank, q("PICK_IN_TEXT", Map.of("payload", tokens, "answerKey", Map.of("spans", List.of(Map.of("start", 1, "end", 3, "element", "PASSIVE"))))),
                 "answerKey.spans[0]");
-        rejected(admin, bank, q("GRAMMAR_IDENTIFY", Map.of("payload", tokens, "answerKey", Map.of("spans", List.of(Map.of("start", 0, "end", 1, "element", "NOPE"))))),
+        rejected(admin, bank, q("PICK_IN_TEXT", Map.of("payload", tokens, "answerKey", Map.of("spans", List.of(Map.of("start", 0, "end", 1, "element", "NOPE"))))),
                 "answerKey.spans[0].element");
-        rejected(admin, bank, q("GRAMMAR_SPOT_FIX", Map.of("payload", tokens, "answerKey", Map.of("position", 3, "corrections", List.of("x")))), "answerKey.position");
-        rejected(admin, bank, q("GRAMMAR_SPOT_FIX", Map.of("payload", tokens, "answerKey", Map.of("position", 1, "corrections", List.of()))), "answerKey.corrections");
-        // xếp khối
-        var blocks = Map.of("blocks", List.of(Map.of("id", "b1", "text", "a"), Map.of("id", "b2", "text", "b"), Map.of("id", "b3", "text", "c")));
-        rejected(admin, bank, q("GRAMMAR_BUILD", Map.of("payload", blocks, "answerKey", Map.of("order", List.of("b1", "b2")))), "answerKey.order");
-        rejected(admin, bank, q("GRAMMAR_BUILD", Map.of("payload", blocks, "answerKey", Map.of("order", List.of("b1", "b2", "b2")))), "answerKey.order[2]");
+        rejected(admin, bank, q("FIX_ERROR", Map.of("payload", tokens, "answerKey", Map.of("position", 3, "corrections", List.of("x")))), "answerKey.position");
+        rejected(admin, bank, q("FIX_ERROR", Map.of("payload", tokens, "answerKey", Map.of("position", 1, "corrections", List.of()))), "answerKey.corrections");
+        // sắp xếp
+        var units = Map.of("units", List.of(Map.of("id", "b1", "text", "a"), Map.of("id", "b2", "text", "b"), Map.of("id", "b3", "text", "c")), "join", "SPACE");
+        rejected(admin, bank, q("ORDER", Map.of("payload", units, "answerKey", Map.of("accepted", List.of("a b")))), "answerKey.accepted[0]");
+        rejected(admin, bank, q("ORDER", Map.of("payload", units, "answerKey", Map.of("accepted", List.of("a b c", "a b b")))), "answerKey.accepted[1]");
+        rejected(admin, bank, q("ORDER", Map.of("payload", units, "answerKey", Map.of("order", List.of("b1", "b2", "b3")))), "answerKey.order"); // khóa cũ
         // viết, nói, dạng lạ, choices ở dạng khác
         rejected(admin, bank, q("WRITING", Map.of("payload", Map.of("task", "t", "requiredWords", 0))), "payload.requiredWords");
         rejected(admin, bank, q("WRITING", Map.of("payload", Map.of("task", "t", "requiredWords", 50), "answerKey", Map.of("x", 1))), "answerKey");
@@ -302,7 +316,7 @@ class CmsQuestionTest extends ApiTestBase {
         long bank = bank(admin, place().topic);
         var tokens = List.of("a", "b", "c");
         for (String leak : new String[] {"answerKey", "answer", "solution", "correct", "order", "spans"}) {
-            rejected(admin, bank, q("GRAMMAR_SPOT_FIX", Map.of("payload", Map.of("tokens", tokens, leak, "x"),
+            rejected(admin, bank, q("FIX_ERROR", Map.of("payload", Map.of("tokens", tokens, leak, "x"),
                     "answerKey", Map.of("position", 1, "corrections", List.of("x")))), "payload." + leak);
             rejected(admin, bank, q("WRITING", Map.of("payload", Map.of("task", "t", "requiredWords", 10, leak, "x"))), "payload." + leak);
             var leaky = new java.util.HashMap<>(gapsPayload("{b}", "b"));
@@ -340,11 +354,14 @@ class CmsQuestionTest extends ApiTestBase {
                 right = c.get("id").asLong();
             }
         }
+        var idOfUnit = new java.util.HashMap<String, String>();
+        detail.at("/questions/2/payload/units").forEach(u -> idOfUnit.put(u.get("text").asText(), u.get("id").asText()));
+        var correctOrder = List.of(idOfUnit.get("The bridge"), idOfUnit.get("was built"), idOfUnit.get("by workers"));
         long attempt = idOf(call(post("/api/banks/" + bank + "/attempts"), student, null).andExpect(status().isCreated()));
         call(post("/api/attempts/" + attempt + "/submit"), student, Map.of("answers", List.of(
                 Map.of("questionId", mcqId, "answer", Map.of("choiceId", right)),
                 Map.of("questionId", clozeId, "answer", Map.of("gaps", Map.of("b1", "  TEA ", "b2", "secretcloze"))),
-                Map.of("questionId", buildId, "answer", Map.of("order", List.of("b1", "b2", "b3"))))))
+                Map.of("questionId", buildId, "answer", Map.of("order", correctOrder)))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.score").value(3)).andExpect(jsonPath("$.maxScore").value(3));
 
         // bộ chưa xuất bản thì học viên không thấy
@@ -378,7 +395,7 @@ class CmsQuestionTest extends ApiTestBase {
 
         // ĐÃ SỬA theo chấm lại bài cũ: sửa đáp án khi có bài nộp là 200 và tăng answerVersion (trước đây là 409 has_submissions);
         // chỉ đổi dạng câu hỏi và bỏ lựa chọn đang có mới còn bị 409
-        call(patch(CMS + "/questions/" + buildId), admin, Map.of("answerKey", Map.of("order", List.of("b3", "b2", "b1")))).andExpect(status().isOk())
+        call(patch(CMS + "/questions/" + buildId), admin, Map.of("answerKey", Map.of("accepted", List.of(REVERSED)))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.answerVersion").value(2)).andExpect(jsonPath("$.regradeRequired").value(true));
         call(patch(CMS + "/questions/" + buildId), admin, Map.of("type", "WRITING", "payload", Map.of("task", "t", "requiredWords", 5), "answerKey", json.nullNode()))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("has_submissions"));
@@ -387,7 +404,7 @@ class CmsQuestionTest extends ApiTestBase {
                 .andExpect(jsonPath("$.error.code").value("has_submissions")); // bỏ nhãn B
 
         // gửi lại đúng dữ liệu cũ: không tính là đổi, không tăng phiên bản
-        call(patch(CMS + "/questions/" + buildId), admin, Map.of("answerKey", Map.of("order", List.of("b3", "b2", "b1")), "payload", build().get("payload")))
+        call(patch(CMS + "/questions/" + buildId), admin, Map.of("answerKey", Map.of("accepted", List.of(REVERSED)), "payload", build().get("payload")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.answerVersion").value(2));
         call(patch(CMS + "/questions/" + mcqId), admin, Map.of("choices", List.of(Map.of("label", "B", "content", "Nevertheless", "isCorrect", true,
                 "explanation", "Đối lập"), Map.of("label", "A", "content", "Therefore", "isCorrect", false)))).andExpect(status().isOk())
@@ -397,7 +414,7 @@ class CmsQuestionTest extends ApiTestBase {
         call(patch(CMS + "/questions/" + buildId), admin, Map.of("prompt", "Đề mới", "explanation", "Giải thích mới", "sortOrder", 9,
                 "grammarElementCodes", List.of("PASSIVE"))).andExpect(status().isOk()).andExpect(jsonPath("$.prompt").value("Đề mới"))
                 .andExpect(jsonPath("$.sortOrder").value(9)).andExpect(jsonPath("$.grammarElementCodes[0]").value("PASSIVE"))
-                .andExpect(jsonPath("$.answerKey.order[0]").value("b3")).andExpect(jsonPath("$.answerVersion").value(2));
+                .andExpect(jsonPath("$.answerKey.accepted[0]").value(REVERSED)).andExpect(jsonPath("$.answerVersion").value(2));
         call(patch(CMS + "/questions/" + buildId), admin, Map.of("grammarElementCodes", List.of())).andExpect(jsonPath("$.grammarElementCodes", hasSize(0)));
         assertEquals("Đề mới", jdbc.queryForObject("select prompt from questions where id = ?", String.class, buildId));
     }
@@ -478,7 +495,7 @@ class CmsQuestionTest extends ApiTestBase {
                 .andExpect(jsonPath("$.bank.questionCount").value(2)).andExpect(jsonPath("$.questions[0].type").value("CHOICE_ONE"))
                 .andExpect(jsonPath("$.questions[0].grammarElementCodes[0]").value("INVERSION"))
                 .andExpect(jsonPath("$.questions[0].choices[1].isCorrect").value(true))
-                .andExpect(jsonPath("$.questions[1].type").value("GRAMMAR_BUILD")).andExpect(jsonPath("$.questions[1].answerKey.order", hasSize(3)));
+                .andExpect(jsonPath("$.questions[1].type").value("ORDER")).andExpect(jsonPath("$.questions[1].answerKey.accepted", hasSize(1)));
     }
 
     // ---- D-69, D-70 ----

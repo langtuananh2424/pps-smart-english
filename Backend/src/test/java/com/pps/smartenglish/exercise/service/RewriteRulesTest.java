@@ -19,11 +19,11 @@ class RewriteRulesTest {
     private static Question rewriteQuestion(String... accepted) {
         var payload = JSON.objectNode().put("requiredWord", "because");
         var key = JSON.objectNode();
-        var answers = key.putArray("acceptedAnswers");
+        var answers = key.putArray("accepted");
         for (String sample : accepted) {
             answers.add(sample);
         }
-        return new Question(1L, QuestionType.CONNECTIVE_REWRITE, "Rewrite the sentence.", payload, key, null, 1);
+        return new Question(1L, QuestionType.REWRITE, "Rewrite the sentence.", payload, key, null, 1);
     }
 
     private RewriteRules.Result check(Question question, String answer) {

@@ -113,9 +113,9 @@ class RegradeTest extends AiTestSupport {
     }
 
     private static Map<String, Object> rewriteBody(String... accepted) {
-        return Map.of("type", "CONNECTIVE_REWRITE", "prompt", "Viết lại với although",
+        return Map.of("type", "REWRITE", "prompt", "Viết lại với although",
                 "payload", Map.of("sentence", "It was hard. We won.", "requiredWord", "although"),
-                "answerKey", Map.of("acceptedAnswers", List.of(accepted)));
+                "answerKey", Map.of("accepted", List.of(accepted)));
     }
 
     private long choiceId(long q, String label) {
@@ -282,7 +282,7 @@ class RegradeTest extends AiTestSupport {
     void previewCountsSubmittedAnswersAndAiUpperBound() throws Exception {
         var admin = withRole("ADMIN");
         long bank = bank(true);
-        long q = createQuestion(admin, bank, Map.of("type", "GRAMMAR_REWRITE", "prompt", "Viết lại bị động",
+        long q = createQuestion(admin, bank, Map.of("type", "REWRITE", "prompt", "Viết lại bị động",
                 "payload", Map.of("sentence", "They built it.", "requiredElement", "PASSIVE")));
         var s1 = student(1);
         var s2 = student(1);
@@ -454,7 +454,7 @@ class RegradeTest extends AiTestSupport {
         // lần nộp đầu có job AI nên đã có thông báo EXERCISE_GRADED (D-149); chấm lại không được thêm thông báo nào
         int notified = count("select count(*) from notifications where user_id in (?, ?, ?)", s1.id(), s2.id(), s3.id());
 
-        editQuestion(admin, q, Map.of("answerKey", Map.of("acceptedAnswers", List.of("Although it was hard, we won.", "Although wrong thing."))))
+        editQuestion(admin, q, Map.of("answerKey", Map.of("accepted", List.of("Although it was hard, we won.", "Although wrong thing."))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.answerVersion").value(2));
         call(get(ADMIN + "/questions/" + q + "/regrade-preview"), admin, null).andExpect(jsonPath("$.maxAiCalls").value(3));
         regrade(admin, q, 2).andExpect(status().isAccepted());
@@ -516,7 +516,7 @@ class RegradeTest extends AiTestSupport {
         long q = createQuestion(admin, bank, rewriteBody("Although it was hard, we won."));
         submit(stu, bank, List.of(text(q, "Although tough, we won.")));
         runner.runDueNow();
-        editQuestion(admin, q, Map.of("answerKey", Map.of("acceptedAnswers", List.of("Although it was hard, we won.", "x although y")))).andExpect(status().isOk());
+        editQuestion(admin, q, Map.of("answerKey", Map.of("accepted", List.of("Although it was hard, we won.", "x although y")))).andExpect(status().isOk());
         regrade(admin, q, 2).andExpect(status().isAccepted());
         long item = jdbc.queryForObject("select id from regrade_items where run_id = ?", Long.class, runOf(q));
         // hàng đợi toàn hệ thống đầy việc chấm lại (vượt xa app.ai.max-pending = 200)
@@ -543,7 +543,7 @@ class RegradeTest extends AiTestSupport {
         long q = createQuestion(admin, bank, rewriteBody("Although it was hard, we won."));
         long a = submit(stu, bank, List.of(text(q, "Although tough, we won.")));
         runner.runDueNow();
-        editQuestion(admin, q, Map.of("answerKey", Map.of("acceptedAnswers", List.of("Although it was hard, we won.", "Although other, we won.")))).andExpect(status().isOk());
+        editQuestion(admin, q, Map.of("answerKey", Map.of("accepted", List.of("Although it was hard, we won.", "Although other, we won.")))).andExpect(status().isOk());
         regrade(admin, q, 2).andExpect(status().isAccepted());
         long item = jdbc.queryForObject("select id from regrade_items where run_id = ?", Long.class, runOf(q));
         List<Object[]> rows = new ArrayList<>();
@@ -570,7 +570,7 @@ class RegradeTest extends AiTestSupport {
         long a = submit(stu, bank, List.of(text(q, "Although tough, we won.")));
         runner.runDueNow();
         assertEquals(1, score(a));
-        editQuestion(admin, q, Map.of("answerKey", Map.of("acceptedAnswers", List.of("Although it was hard, we won.", "Although other, we won."))))
+        editQuestion(admin, q, Map.of("answerKey", Map.of("accepted", List.of("Although it was hard, we won.", "Although other, we won."))))
                 .andExpect(status().isOk());
         regrade(admin, q, 2).andExpect(status().isAccepted());
         regrader.tick();
@@ -610,12 +610,12 @@ class RegradeTest extends AiTestSupport {
         long q = createQuestion(admin, bank, rewriteBody("Although it was hard, we won."));
         long a = submit(stu, bank, List.of(text(q, "Although tough, we won.")));
         runner.runDueNow();
-        editQuestion(admin, q, Map.of("answerKey", Map.of("acceptedAnswers", List.of("Although it was hard, we won.", "Although other, we won.")))).andExpect(status().isOk());
+        editQuestion(admin, q, Map.of("answerKey", Map.of("accepted", List.of("Although it was hard, we won.", "Although other, we won.")))).andExpect(status().isOk());
         regrade(admin, q, 2).andExpect(status().isAccepted());
         regrader.tick();
         assertEquals("AI_WAITING", itemStatus(a));
 
-        editQuestion(admin, q, Map.of("answerKey", Map.of("acceptedAnswers", List.of("Although it was hard, we won.", "Although third, we won."))))
+        editQuestion(admin, q, Map.of("answerKey", Map.of("accepted", List.of("Although it was hard, we won.", "Although third, we won."))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.answerVersion").value(3));
         regrader.tick(); // thấy phiên bản đã cũ: run SUPERSEDED, item CANCELLED
         assertEquals("SUPERSEDED", run(admin, q).get("status").asText());
@@ -642,7 +642,7 @@ class RegradeTest extends AiTestSupport {
         long bank = bank(true);
         long q = createQuestion(admin, bank, rewriteBody("Although it was hard, we won."));
         long a = submit(stu, bank, List.of(text(q, "Although tough, we won."))); // job chấm lần đầu đang PENDING
-        editQuestion(admin, q, Map.of("answerKey", Map.of("acceptedAnswers", List.of("Although tough, we won.")))).andExpect(status().isOk());
+        editQuestion(admin, q, Map.of("answerKey", Map.of("accepted", List.of("Although tough, we won.")))).andExpect(status().isOk());
         regrade(admin, q, 2).andExpect(status().isAccepted());
         regrader.tick();
         assertEquals("PENDING", itemStatus(a)); // hoãn: hai bên không cùng ghi

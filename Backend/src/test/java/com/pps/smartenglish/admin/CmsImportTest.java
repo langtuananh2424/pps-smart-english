@@ -174,7 +174,7 @@ class CmsImportTest extends ApiTestBase {
                 .andExpect(jsonPath("$.total").value(4)).andExpect(jsonPath("$.valid").value(4)).andExpect(jsonPath("$.invalid").value(0))
                 .andExpect(jsonPath("$.warnings", hasSize(4))) // 4 tiêu đề theo tên cũ
                 .andExpect(jsonPath("$.rows[0].type").value("CHOICE_ONE")).andExpect(jsonPath("$.rows[1].type").value("GAP_FILL"))
-                .andExpect(jsonPath("$.rows[2].type").value("MATCH")).andExpect(jsonPath("$.rows[3].type").value("GRAMMAR_BUILD")));
+                .andExpect(jsonPath("$.rows[2].type").value("MATCH")).andExpect(jsonPath("$.rows[3].type").value("ORDER")));
         assertEquals(0, questionCount(bank), "xem trước không được ghi câu nào");
         assertEquals(0, count("select count(*) from import_batches where bank_id = ?", bank));
 
@@ -295,9 +295,9 @@ class CmsImportTest extends ApiTestBase {
                 .andExpect(jsonPath("$.warnings", hasItem("Sheet «Trắc nghiệm» theo mẫu cũ, đã hiểu là «Trắc nghiệm một đáp án»")))
                 .andExpect(jsonPath("$.rows[0].line").value(2)).andExpect(jsonPath("$.rows[0].valid").value(true))
                 .andExpect(jsonPath("$.rows[1].line").value(3)).andExpect(jsonPath("$.rows[1].errors[0].field").value("Đáp án đúng"))
-                .andExpect(jsonPath("$.rows[2].type").value("GRAMMAR_SPOT_FIX")).andExpect(jsonPath("$.rows[2].valid").value(true))
+                .andExpect(jsonPath("$.rows[2].type").value("FIX_ERROR")).andExpect(jsonPath("$.rows[2].valid").value(true))
                 .andExpect(jsonPath("$.rows[3].line").value(3)).andExpect(jsonPath("$.rows[3].errors[0].field").value("Vị trí từ sai"))
-                .andExpect(jsonPath("$.rows[4].type").value("GRAMMAR_IDENTIFY")).andExpect(jsonPath("$.rows[4].valid").value(true));
+                .andExpect(jsonPath("$.rows[4].type").value("PICK_IN_TEXT")).andExpect(jsonPath("$.rows[4].valid").value(true));
         assertEquals(0, questionCount(bank));
 
         var preview = body(previewFile(admin, bank, xlsx(sheets)).andExpect(status().isOk()));
@@ -313,7 +313,7 @@ class CmsImportTest extends ApiTestBase {
     void newLabelsCodesAndHiddenMarkerNeedNoLegacyWarning() throws Exception {
         var admin = withRole("ADMIN");
         long bank = bank(admin, topic());
-        previewPaste(admin, bank, "# CHOICE_ONE\nQ: a ___ b\nA) x\n*B) y\n\n# GRAMMAR_BUILD\nQ: a / b\n\n# Trắc nghiệm một đáp án\nQ: q\n*A) x\nB) y\n")
+        previewPaste(admin, bank, "# CHOICE_ONE\nQ: a ___ b\nA) x\n*B) y\n\n# ORDER\nQ: a / b\n\n# Trắc nghiệm một đáp án\nQ: q\n*A) x\nB) y\n")
                 .andExpect(status().isOk()).andExpect(jsonPath("$.warnings", hasSize(0))).andExpect(jsonPath("$.invalid").value(0))
                 .andExpect(jsonPath("$.rows[0].type").value("CHOICE_ONE")).andExpect(jsonPath("$.rows[2].type").value("CHOICE_ONE"));
         previewPaste(admin, bank, "# Đúng / Sai\nQ: x\n").andExpect(status().isOk())
@@ -324,11 +324,23 @@ class CmsImportTest extends ApiTestBase {
             var sheet = wb.createSheet("Tên bất kỳ");
             var head = sheet.createRow(0);
             head.createCell(0).setCellValue("Các khối");
-            head.createCell(99).setCellValue("pps:type=GRAMMAR_BUILD;v=2");
+            head.createCell(99).setCellValue("pps:type=ORDER;v=2");
             sheet.createRow(1).createCell(0).setCellValue("a / b / c");
             wb.write(out);
             previewFile(admin, bank, out.toByteArray()).andExpect(status().isOk()).andExpect(jsonPath("$.warnings", hasSize(0)))
-                    .andExpect(jsonPath("$.rows[0].type").value("GRAMMAR_BUILD")).andExpect(jsonPath("$.rows[0].valid").value(true));
+                    .andExpect(jsonPath("$.rows[0].type").value("ORDER")).andExpect(jsonPath("$.rows[0].valid").value(true));
+        }
+
+        // D-202: mã cũ trong ô ẩn vẫn nhận, ra ORDER kèm cảnh báo mẫu cũ
+        try (var wb = new XSSFWorkbook(); var out = new ByteArrayOutputStream()) {
+            var sheet = wb.createSheet("Tên bất kỳ");
+            var head = sheet.createRow(0);
+            head.createCell(0).setCellValue("Các khối");
+            head.createCell(99).setCellValue("pps:type=GRAMMAR_BUILD;v=2");
+            sheet.createRow(1).createCell(0).setCellValue("a / b / c");
+            wb.write(out);
+            previewFile(admin, bank, out.toByteArray()).andExpect(status().isOk()).andExpect(jsonPath("$.warnings", hasSize(1)))
+                    .andExpect(jsonPath("$.rows[0].type").value("ORDER")).andExpect(jsonPath("$.rows[0].valid").value(true));
         }
     }
 
@@ -340,14 +352,14 @@ class CmsImportTest extends ApiTestBase {
                 .andExpect(content().contentTypeCompatibleWith(XLSX)).andReturn().getResponse().getContentAsByteArray();
         var preview = body(previewFile(admin, bank, file).andExpect(status().isOk()));
         assertEquals(0, preview.get("invalid").asInt(), preview.toString());
-        assertEquals(12, preview.get("rows").findValues("type").stream().map(JsonNode::asText).distinct().count(), "đủ 12 dạng");
+        assertEquals(11, preview.get("rows").findValues("type").stream().map(JsonNode::asText).distinct().count(), "đủ 11 dạng");
 
         // một dạng
         call(get(CMS + "/import/templates.xlsx").param("type", "WRITING"), admin, null).andExpect(status().isOk());
         call(get(CMS + "/import/templates.xlsx").param("type", "NOPE"), admin, null).andExpect(status().isBadRequest());
 
         // mọi dạng có nhãn, cột và hướng dẫn; tài liệu nhờ AI nhắc đủ dạng
-        call(get(CMS + "/import/templates"), admin, null).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(12)));
+        call(get(CMS + "/import/templates"), admin, null).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(11)));
         call(get(CMS + "/import/guide"), admin, null).andExpect(status().isOk()).andExpect(content().string(containsString("Đổi đề Word sang Excel")))
                 .andExpect(content().string(containsString("### Trắc nghiệm"))).andExpect(content().string(containsString("### Luyện nói"))).andExpect(content().string(containsString("### Điền chỗ trống")))
                 .andExpect(content().string(containsString("### Nối cặp")));

@@ -3,10 +3,9 @@ import catalog from './questionTypes.generated.json'
 // Danh mục dạng câu: nguồn duy nhất là tệp JSON do backend sinh (D-193); đừng khai báo nhãn ở nơi khác.
 // Union khai báo tay để kiểu hẹp; questionTypes.test.ts khẳng định khớp JSON.
 export const QUESTION_TYPE_CODES = [
-  'CONNECTIVE_REWRITE',
-  'GRAMMAR_IDENTIFY', 'GRAMMAR_SPOT_FIX', 'GRAMMAR_BUILD', 'GRAMMAR_REWRITE',
+  'REWRITE', 'PICK_IN_TEXT', 'FIX_ERROR', 'ORDER',
   'CHOICE_ONE', 'CHOICE_MANY', 'TRUE_FALSE', 'GAP_FILL', 'MATCH',
-  'LETTER_ORDER', 'LISTEN_RECORD', 'WRITING', 'SPEAKING',
+  'LISTEN_RECORD', 'WRITING', 'SPEAKING',
   'SPEAKING_REFLEX', 'VIDEO_SHORT', 'VIDEO_CUE', 'VIDEO_DISCUSS', 'VIDEO_PICTURE',
 ] as const
 export type QuestionType = (typeof QUESTION_TYPE_CODES)[number]

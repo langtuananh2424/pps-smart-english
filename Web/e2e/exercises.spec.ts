@@ -10,7 +10,7 @@ test('chọn khóa → hệ thống bài tập: Cam, bài thi khóa khóa, bài 
   await expect(page.getByRole('link', { name: /^Luyện tập/ })).toHaveAttribute('href', '/bai-tap/khoa/1/luyen-tap')
 
   await page.goto('/bai-tap/khoa/1')
-  await expect(page.getByRole('region', { name: 'Cam gợi ý' })).toContainText('Nhận diện cấu trúc')
+  await expect(page.getByRole('region', { name: 'Cam gợi ý' })).toContainText('Chọn trong câu')
   await expect(page.getByRole('region', { name: 'Cam gợi ý' })).toContainText('54%')
   await expect(page.getByRole('button', { name: 'Bài thi khóa chưa mở' })).toBeDisabled()
   await expect(page.getByText('Hoàn thành ≥ 80% bài học để mở · hiện 39%')).toBeVisible()
@@ -20,7 +20,7 @@ test('chọn khóa → hệ thống bài tập: Cam, bài thi khóa khóa, bài 
   await expect(page.getByText('Lượt chấm: 3/5 tuần này')).toBeVisible()
 
   await page.getByRole('button', { name: 'Ngữ pháp', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Tìm và sửa lỗi' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Sửa lỗi' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Trắc nghiệm từ nối' })).toHaveCount(0)
 })
 

@@ -77,6 +77,6 @@ public class TemplateRegistry {
     /** Các dạng dán nhanh hỗ trợ (spec 5.2). */
     public static boolean pasteSupported(QuestionType type) {
         return type == QuestionType.CHOICE_ONE || type == QuestionType.MATCH
-                || type == QuestionType.GAP_FILL || type == QuestionType.GRAMMAR_BUILD;
+                || type == QuestionType.GAP_FILL || type == QuestionType.ORDER;
     }
 }

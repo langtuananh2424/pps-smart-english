@@ -64,7 +64,7 @@ class D166TeacherScoreTesterTest extends AiTestSupport {
         long mcq = question(bank, "CHOICE_ONE", 1, "Chọn từ nối", "{}", "{}");
         long right = insert("question_choices", Map.of("question_id", mcq, "label", "A", "content", "although", "is_correct", true));
         insert("question_choices", Map.of("question_id", mcq, "label", "B", "content", "so", "is_correct", false));
-        long rw = question(bank, "CONNECTIVE_REWRITE", 2, "Viết lại với however",
+        long rw = question(bank, "REWRITE", 2, "Viết lại với however",
                 "{\"sentence\":\"It rained. We went out.\",\"requiredWord\":\"however\"}", "{}");
         long cls = newClass(c);
         return new Fx(c, cls, bank, mcq, right, rw, staff(cls, "TEACHER"));
@@ -197,7 +197,7 @@ class D166TeacherScoreTesterTest extends AiTestSupport {
     void chargedRewriteAutoRetrySucceedsWithoutFailureReason() throws Exception {
         var u = student(1);
         long b = bank(true);
-        long rw = question(b, "CONNECTIVE_REWRITE", 1, "Viết lại với however",
+        long rw = question(b, "REWRITE", 1, "Viết lại với however",
                 "{\"sentence\":\"It rained. We went out.\",\"requiredWord\":\"however\"}", "{}");
         long attempt = idOf(postJson("/api/banks/" + b + "/attempts", u, Map.of()).andExpect(status().isCreated()), "id");
         postJson("/api/attempts/" + attempt + "/submit", u, Map.of("answers", List.of(Map.of("questionId", rw, "answer", Map.of("text", HOWEVER)))))

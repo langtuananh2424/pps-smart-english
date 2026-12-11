@@ -11,6 +11,7 @@ import com.pps.smartenglish.exercise.domain.QuestionChoice;
 import com.pps.smartenglish.exercise.domain.QuestionGroup;
 import com.pps.smartenglish.exercise.domain.QuestionHint;
 import com.pps.smartenglish.exercise.domain.QuestionType;
+import com.pps.smartenglish.exercise.grading.TextMatch;
 import com.pps.smartenglish.exercise.dto.BankResponse;
 import com.pps.smartenglish.exercise.dto.BankResponse.ChoiceView;
 import com.pps.smartenglish.exercise.dto.BankResponse.GroupView;
@@ -170,15 +171,15 @@ public class BankService {
                         Collectors.mapping(h -> new HintView(h.getId(), h.getContent(), h.getDetail()), Collectors.toList())));
     }
 
-    /** D-44: GRAMMAR_IDENTIFY báo số cụm cần tìm (tính lúc trả, dữ liệu cũ cũng có); chỉ đưa ra số đếm, không lộ spans. */
+    /** D-44: PICK_IN_TEXT báo số cụm cần tìm (tính lúc trả, dữ liệu cũ cũng có); chỉ đưa ra số đếm, không lộ spans. */
     private static JsonNode payloadFor(Question q, long attemptId) {
         if (q.getType() == QuestionType.GAP_FILL) {
             return shuffledBank(q, attemptId);
         }
-        if (q.getType() == QuestionType.LETTER_ORDER) {
-            return shuffled(q, attemptId, "letters"); // id lưu đã ngẫu nhiên; xáo thêm để không lộ thứ tự lưu
+        if (q.getType() == QuestionType.ORDER) {
+            return shuffled(q, attemptId, "units"); // xáo mọi câu ORDER: câu soạn tay lưu khối theo thứ tự đúng
         }
-        if (q.getType() != QuestionType.GRAMMAR_IDENTIFY) {
+        if (q.getType() != QuestionType.PICK_IN_TEXT) {
             return q.getPayload();
         }
         ObjectNode out = q.getPayload() != null && q.getPayload().isObject()
@@ -200,7 +201,10 @@ public class BankService {
         return out;
     }
 
-    /** D-146: xáo hộp từ tất định theo (lượt, câu) để không đoán đáp án theo vị trí; đáp án chấm theo giá trị từ nên không ảnh hưởng. */
+    /**
+     * Xáo khối ORDER tất định theo (lượt, câu). Nếu thứ tự hiện ra ghép thành một đáp án chấp nhận thì xoay từng bước cho tới khi hết khớp
+     * (tối đa n bước; mọi khối giống hệt nhau thì giữ nguyên).
+     */
     private static JsonNode shuffled(Question q, long attemptId, String field) {
         if (q.getPayload() == null || !q.getPayload().path(field).isArray()) {
             return q.getPayload();
@@ -208,8 +212,17 @@ public class BankService {
         var words = new ArrayList<JsonNode>();
         q.getPayload().get(field).forEach(words::add);
         Collections.shuffle(words, new Random(attemptId * 1_000_003L + q.getId()));
+        String sep = "NONE".equals(q.getPayload().path("join").asText()) ? "" : " ";
+        for (int i = 0; i < words.size() && solved(words, sep, q.getAnswerKey()); i++) {
+            Collections.rotate(words, 1);
+        }
         ObjectNode out = ((ObjectNode) q.getPayload()).deepCopy();
         out.putArray(field).addAll(words);
         return out;
+    }
+
+    private static boolean solved(List<JsonNode> units, String sep, JsonNode key) {
+        String joined = units.stream().map(u -> u.path("text").asText("")).collect(Collectors.joining(sep));
+        return key != null && TextMatch.matchingAnswer(TextMatch.normalize(joined, false), key.path("accepted"), false) != null;
     }
 }

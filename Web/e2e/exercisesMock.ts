@@ -10,10 +10,10 @@ export const stats = {
   answered: 312, correct: 225, accuracy: 72, typesPracticed: 5,
   byType: [
     t('CHOICE_ONE', 40, 30, 25), t('MATCH', 32, 20, 17), t('GAP_FILL', 24, 0, 0),
-    t('GRAMMAR_IDENTIFY', 36, 24, 13), t('GRAMMAR_SPOT_FIX', 28, 21, 16), t('GRAMMAR_BUILD', 30, 20, 13),
+    t('PICK_IN_TEXT', 36, 24, 13), t('FIX_ERROR', 28, 21, 16), t('ORDER', 30, 20, 13),
     t('WRITING', 8, 3, 0), t('SPEAKING', 12, 0, 0),
   ],
-  weakest: { type: 'GRAMMAR_IDENTIFY', accuracy: 54, answered: 24 },
+  weakest: { type: 'PICK_IN_TEXT', accuracy: 54, answered: 24 },
   band: { value: 5.5, source: 'PLACEMENT', at: '2026-11-01T00:00:00Z' },
 }
 const exam = { bankId: 50, progressPercent: 39, requiredPercent: 80, unlocked: false, reason: 'PROGRESS', attemptsUsed: 0, attemptsAllowed: 2, inProgressAttemptId: null, lastResult: null }

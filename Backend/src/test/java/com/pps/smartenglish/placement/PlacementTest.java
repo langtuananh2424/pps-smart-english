@@ -183,7 +183,7 @@ class PlacementTest extends ApiTestBase {
         call(add, admin, mcq(null)).andExpect(status().isBadRequest()); // thiếu skill
         var writing = Map.<String, Object>of("type", "WRITING", "prompt", "Viết", "skill", "READING");
         call(MockMvcRequestBuilders.post(CMS + "/banks/" + bank + "/questions"), admin, writing).andExpect(status().isBadRequest());
-        var rewrite = Map.<String, Object>of("type", "CONNECTIVE_REWRITE", "prompt", "Viết lại", "skill", "GRAMMAR");
+        var rewrite = Map.<String, Object>of("type", "REWRITE", "prompt", "Viết lại", "skill", "GRAMMAR");
         call(MockMvcRequestBuilders.post(CMS + "/banks/" + bank + "/questions"), admin, rewrite).andExpect(status().isBadRequest());
         var badSkill = mcq("SPEAKING");
         call(MockMvcRequestBuilders.post(CMS + "/banks/" + bank + "/questions"), admin, badSkill).andExpect(status().isBadRequest());

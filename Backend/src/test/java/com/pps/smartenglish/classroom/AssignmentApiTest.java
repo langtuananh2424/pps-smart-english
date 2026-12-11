@@ -73,7 +73,7 @@ class AssignmentApiTest extends ApiTestBase {
         long bankB = bank(tb, "PUBLISHED");
         long qB = insert("questions", Map.of("bank_id", bankB, "type", "CHOICE_ONE", "prompt", "Câu B"));
         long bankR = bank(tb, "PUBLISHED");
-        var rewrite = new HashMap<String, Object>(Map.of("bank_id", bankR, "type", "CONNECTIVE_REWRITE", "prompt", "Viết lại"));
+        var rewrite = new HashMap<String, Object>(Map.of("bank_id", bankR, "type", "REWRITE", "prompt", "Viết lại"));
         rewrite.put("payload", "{\"sentence\":\"It was hard. We won.\",\"requiredWord\":\"although\"}");
         long qR = insert("questions", rewrite);
         jdbc.update("update questions set payload = " + jsonParam() + " where id = ?", rewrite.get("payload"), qR);

@@ -33,19 +33,19 @@ describe('CheckBar hiện đáp án khi khóa sai (D-163)', () => {
     expect(answerLine()).toBe('b1: went; b2: saw')
   })
 
-  test('GRAMMAR_IDENTIFY: dùng tên yếu tố từ máy chủ', async () => {
-    show(locked({ spans: [{ start: 0, end: 1, element: 'SUBJECT' }] }), q('GRAMMAR_IDENTIFY', { payload: { tokens: ['The', 'cat', 'sleeps'] } }))
+  test('PICK_IN_TEXT: dùng tên yếu tố từ máy chủ', async () => {
+    show(locked({ spans: [{ start: 0, end: 1, element: 'SUBJECT' }] }), q('PICK_IN_TEXT', { payload: { tokens: ['The', 'cat', 'sleeps'] } }))
     expect(await screen.findByText('The cat (Chủ ngữ)')).toBeInTheDocument()
   })
 
-  test('GRAMMAR_BUILD: ghép khối theo thứ tự đúng', () => {
-    show(locked({ order: ['b2', 'b1'] }), q('GRAMMAR_BUILD', { payload: { blocks: [{ id: 'b1', text: 'home' }, { id: 'b2', text: 'Go' }] } }))
+  test('ORDER: đáp án là câu đúng', () => {
+    show(locked({ accepted: ['Go home'] }), q('ORDER', { payload: { join: 'SPACE', units: [{ id: 'b1', text: 'home' }, { id: 'b2', text: 'Go' }] } }))
     expect(answerLine()).toBe('Go home')
   })
 
-  test('LETTER_ORDER: đáp án là từ', () => {
-    show(locked({ word: 'apple' }), q('LETTER_ORDER', { payload: { letters: [{ id: 'x1', ch: 'p' }] } }))
-    expect(answerLine()).toBe('apple')
+  test('ORDER xếp chữ cái: nhiều đáp án cách nhau dấu gạch', () => {
+    show(locked({ accepted: ['apple', 'Apple'] }), q('ORDER', { payload: { join: 'NONE', units: [{ id: 'x1', text: 'p' }] } }))
+    expect(answerLine()).toBe('apple / Apple')
   })
 
   test('MATCH_HEADINGS dùng danh sách lựa chọn của nhóm', () => {

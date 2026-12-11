@@ -4,13 +4,13 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.pps.smartenglish.exercise.domain.QuestionType;
 import org.springframework.stereotype.Component;
 
-/** key {position,corrections:[...]}, answer {position,correction}. */
+/** Sửa lỗi (D-202): key {position,corrections:[...]}, answer {position,correction}. */
 @Component
-class SpotFixGrader implements QuestionGrader {
+class FixErrorGrader implements QuestionGrader {
 
     @Override
     public QuestionType type() {
-        return QuestionType.GRAMMAR_SPOT_FIX;
+        return QuestionType.FIX_ERROR;
     }
 
     @Override

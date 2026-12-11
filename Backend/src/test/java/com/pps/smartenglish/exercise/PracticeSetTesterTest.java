@@ -270,7 +270,7 @@ class PracticeSetTesterTest extends AiTestSupport {
         var b = course();
         jdbc.update("update courses set ai_period = 'WEEK', ai_period_quota = 20 where id in (?, ?)", a.id(), b.id());
         long set = create(cms, Map.of("skill", "GRAMMAR", "courseIds", List.of(a.id(), b.id())));
-        long rq = question(set, "GRAMMAR_REWRITE", 1, "Viết lại bằng bị động",
+        long rq = question(set, "REWRITE", 1, "Viết lại bằng bị động",
                 "{\"sentence\":\"People say exercise helps.\",\"requiredElement\":\"PASSIVE\"}", "{}");
         publish(cms, set);
         var u = student(5);

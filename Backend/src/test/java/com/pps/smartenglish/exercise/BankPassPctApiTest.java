@@ -69,7 +69,7 @@ class BankPassPctApiTest extends ListeningTestSupport {
         long b = bank(true);
         long[] q = new long[4];
         for (int i = 0; i < 4; i++) {
-            q[i] = question(b, "CONNECTIVE_REWRITE", i + 1, "Viết lại",
+            q[i] = question(b, "REWRITE", i + 1, "Viết lại",
                     "{\"sentence\":\"It rained. We went out.\",\"requiredWord\":\"however\"}", "{}");
         }
         long attempt = idOf(postJson("/api/banks/" + b + "/attempts", u, Map.of()).andExpect(status().isCreated()), "id");
