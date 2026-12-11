@@ -128,7 +128,7 @@ final class PasteSource implements ImportSource {
         String sheet = b.section.template().label();
         Map<String, String> cells = new LinkedHashMap<>();
         QuestionType type = b.section.template().type();
-        cells.put(type == QuestionType.GRAMMAR_BUILD ? "Các khối" : BaseTemplate.PROMPT, b.question);
+        cells.put(type == QuestionType.ORDER ? "Các khối" : BaseTemplate.PROMPT, b.question);
         List<String> pairs = new ArrayList<>();
         String correct = null;
         for (Line l : b.lines) {

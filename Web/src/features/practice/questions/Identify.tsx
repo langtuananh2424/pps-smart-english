@@ -57,12 +57,13 @@ export function SpanTokens({ tokens, spans, selected, preview, onPick, onHover, 
   )
 }
 
-// Chạm từ đầu rồi từ cuối để chọn cụm (chạm một từ hai lần = cụm một từ), rồi chọn nhãn yếu tố.
+// Chạm từ đầu rồi từ cuối để chọn cụm (chạm một từ hai lần = cụm một từ), rồi chọn nhãn yếu tố; payload.select = WORD thì chạm một từ là chọn luôn.
 export function Identify({ question, value, onChange, disabled }: QuestionProps) {
   const sfx = useSfx()
   const { list: grammarElements, name: elementName, color: elementColor } = useGrammarElements()
   const tokens = question.payload.tokens as string[]
   const spanCount = question.payload.spanCount as number | undefined
+  const wordOnly = question.payload.select === 'WORD'
   const spans = spansOf(value)
   const spanRefs = useRef<(HTMLLIElement | null)[]>([])
   const prevLen = useRef(spans.length)
@@ -86,7 +87,11 @@ export function Identify({ question, value, onChange, disabled }: QuestionProps)
       return
     }
     sfx('pop')
-    if (anchor == null || range) {
+    if (wordOnly) {
+      setRange([i, i])
+      setAnchor(null)
+      setHover(null)
+    } else if (anchor == null || range) {
       setAnchor(i)
       setHover(i)
       setRange(null)
@@ -124,15 +129,17 @@ export function Identify({ question, value, onChange, disabled }: QuestionProps)
   return (
     <div className="flex flex-col gap-4">
       <section aria-label="Câu cần gắn nhãn" className={panel}>
-        <SpanTokens tokens={tokens} spans={spans} selected={selected} preview={preview} onPick={click} onHover={setHover} onDragStart={onDragStart} onDragEnd={onDragEnd} disabled={disabled} />
+        <SpanTokens tokens={tokens} spans={spans} selected={selected} preview={preview} onPick={click} onHover={setHover} onDragStart={wordOnly ? undefined : onDragStart} onDragEnd={wordOnly ? undefined : onDragEnd} disabled={disabled} />
         <p className="text-sm font-bold text-ink-secondary">
           {range
             ? `Bước 2: Chọn nhãn bên dưới cho cụm “${spanText(tokens, { start: range[0], end: range[1] })}”.`
             : anchor != null
               ? `Đang chọn từ đầu “${tokens[anchor]}” — rê & chạm từ cuối để bao cả cụm (chạm lại “${tokens[anchor]}” nếu chỉ chọn 1 từ).`
-              : spanCount != null
-                ? `Bước 1: Tìm ${spanCount} cụm — chạm từ đầu rồi chạm từ cuối (hoặc kéo qua cụm từ).`
-                : 'Bước 1: Chạm từ đầu rồi chạm từ cuối (hoặc kéo qua cụm từ).'}
+              : wordOnly
+                ? `Bước 1: ${spanCount != null ? `Tìm ${spanCount} từ — chạm` : 'Chạm'} vào từ cần chọn.`
+                : spanCount != null
+                  ? `Bước 1: Tìm ${spanCount} cụm — chạm từ đầu rồi chạm từ cuối (hoặc kéo qua cụm từ).`
+                  : 'Bước 1: Chạm từ đầu rồi chạm từ cuối (hoặc kéo qua cụm từ).'}
         </p>
       </section>
       <section aria-label="Gắn nhãn cho cụm" className={panel}>

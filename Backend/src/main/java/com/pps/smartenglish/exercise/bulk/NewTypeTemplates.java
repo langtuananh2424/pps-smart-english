@@ -27,8 +27,8 @@ final class NewTypeTemplates {
 
     private static final String EXPLAIN_NOTE = "Giải thích (tùy chọn): hiện sau khi học viên nộp bài";
     private static final String TAGS_NOTE = "Thẻ (tùy chọn): mã yếu tố ngữ pháp, ngăn bằng dấu phẩy";
-    private static final String SCORING = "Cách chấm";
-    private static final String SCORING_NOTE = "Cách chấm (tùy chọn): Từng phần hoặc Cả câu; để trống thì theo mặc định";
+    static final String SCORING = "Cách chấm";
+    static final String SCORING_NOTE = "Cách chấm (tùy chọn): Từng phần hoặc Cả câu; để trống thì theo mặc định";
 
     private static List<String> numbered(String prefix, int n) {
         return IntStream.rangeClosed(1, n).mapToObj(i -> prefix + i).toList();
@@ -57,7 +57,7 @@ final class NewTypeTemplates {
     }
 
     /** Trống = mặc định của kiểu; không khớp thì báo đúng cột. */
-    private static String scoring(RowCells row) {
+    static String scoring(RowCells row) {
         String v = row.get(SCORING);
         if (v == null) {
             return null;
@@ -69,7 +69,7 @@ final class NewTypeTemplates {
         };
     }
 
-    private static ObjectNode withScoring(ObjectNode payload, String scoring) {
+    static ObjectNode withScoring(ObjectNode payload, String scoring) {
         if (scoring != null) {
             payload.put("scoring", scoring);
         }

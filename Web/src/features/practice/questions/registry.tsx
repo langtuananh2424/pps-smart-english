@@ -1,6 +1,5 @@
 import type { ComponentType } from 'react'
 import type { Answer, Question, QuestionProps } from '../types'
-import { Build, buildAnswered } from './Build'
 import { ChoiceMulti, choiceMultiAnswered } from './ChoiceMulti'
 import { GapFill, gapFillAnswered } from './GapFill'
 import { Identify, identifyAnswered } from './Identify'
@@ -9,7 +8,7 @@ import { Mcq, mcqAnswered } from './Mcq'
 import { Rewrite, rewriteAnswered } from './Rewrite'
 import { SpotFix, spotFixAnswered } from './SpotFix'
 import { TrueFalse, trueFalseAnswered } from './TrueFalse'
-import { LetterOrder, letterOrderAnswered } from './LetterOrder'
+import { Order, orderAnswered } from './Order'
 import { Unsupported } from './Unsupported'
 
 interface Renderer {
@@ -20,18 +19,16 @@ interface Renderer {
 
 // Strategy: thêm dạng mới chỉ cần thêm một dòng ở đây.
 const renderers: Record<string, Renderer> = {
-  CONNECTIVE_REWRITE: { Component: Rewrite, answered: rewriteAnswered },
-  GRAMMAR_IDENTIFY: { Component: Identify, answered: identifyAnswered },
-  GRAMMAR_SPOT_FIX: { Component: SpotFix, answered: spotFixAnswered },
-  GRAMMAR_BUILD: { Component: Build, answered: buildAnswered },
-  GRAMMAR_REWRITE: { Component: Rewrite, answered: rewriteAnswered },
+  REWRITE: { Component: Rewrite, answered: rewriteAnswered },
+  PICK_IN_TEXT: { Component: Identify, answered: identifyAnswered },
+  FIX_ERROR: { Component: SpotFix, answered: spotFixAnswered },
+  ORDER: { Component: Order, answered: orderAnswered },
   CHOICE_ONE: { Component: Mcq, answered: mcqAnswered },
   CHOICE_MANY: { Component: ChoiceMulti, answered: choiceMultiAnswered },
   TRUE_FALSE: { Component: TrueFalse, answered: trueFalseAnswered },
   GAP_FILL: { Component: GapFill, answered: gapFillAnswered },
   // LINES chỉ cho kiểm tra khi đã nối đủ; BUTTONS kiểm tra được khi có câu trả lời.
   MATCH: { Component: Match, answered: matchAnswered, readyToCheck: (q, v) => (q.payload?.display === 'LINES' ? linesComplete(q, v) : matchAnswered(v)) },
-  LETTER_ORDER: { Component: LetterOrder, answered: letterOrderAnswered },
 }
 
 export const rendererOf = (type: string): Renderer => renderers[type] ?? { Component: Unsupported, answered: () => false }

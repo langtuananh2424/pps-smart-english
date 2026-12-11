@@ -15,6 +15,11 @@ final class LegacySheetNames {
     private static final Alias CONNECTIVE_CHOICE = new Alias(QuestionType.CHOICE_ONE, null, TopicTag.CONNECTIVE);
     private static final Alias CONNECTIVE_CLOZE = new Alias(QuestionType.GAP_FILL, null, TopicTag.CONNECTIVE);
     private static final Alias CONNECTIVE_MATCH = new Alias(QuestionType.MATCH, null, TopicTag.CONNECTIVE);
+    private static final Alias REWRITE_CONNECTIVE = new Alias(QuestionType.REWRITE, null, TopicTag.CONNECTIVE);
+    private static final Alias REWRITE_GRAMMAR = new Alias(QuestionType.REWRITE, null, TopicTag.GRAMMAR);
+    private static final Alias ORDER_GRAMMAR = new Alias(QuestionType.ORDER, null, TopicTag.GRAMMAR);
+    private static final Alias PICK_GRAMMAR = new Alias(QuestionType.PICK_IN_TEXT, null, TopicTag.GRAMMAR);
+    private static final Alias FIX_GRAMMAR = new Alias(QuestionType.FIX_ERROR, null, TopicTag.GRAMMAR);
     private static final Alias TFNG = new Alias(QuestionType.TRUE_FALSE, "TFNG", null);
     private static final Alias YNNG = new Alias(QuestionType.TRUE_FALSE, "YNNG", null);
 
@@ -31,9 +36,20 @@ final class LegacySheetNames {
             entry("Điền từ", CONNECTIVE_CLOZE),
             entry("CONNECTIVE_CLOZE", CONNECTIVE_CLOZE),
             entry("Điền từ nối vào đoạn văn", CONNECTIVE_CLOZE),
-            entry("Xếp khối", QuestionType.GRAMMAR_BUILD),
-            entry("Viết lại (từ nối)", QuestionType.CONNECTIVE_REWRITE),
-            entry("Viết lại (cấu trúc)", QuestionType.GRAMMAR_REWRITE),
+            entry("Xếp khối", ORDER_GRAMMAR),
+            entry("Xếp khối thành câu", ORDER_GRAMMAR),
+            entry("GRAMMAR_BUILD", ORDER_GRAMMAR),
+            entry("LETTER_ORDER", QuestionType.ORDER),
+            entry("Nhận diện cấu trúc", PICK_GRAMMAR),
+            entry("GRAMMAR_IDENTIFY", PICK_GRAMMAR),
+            entry("Tìm và sửa lỗi", FIX_GRAMMAR),
+            entry("GRAMMAR_SPOT_FIX", FIX_GRAMMAR),
+            entry("Viết lại (từ nối)", REWRITE_CONNECTIVE),
+            entry("Viết lại câu với từ nối", REWRITE_CONNECTIVE),
+            entry("CONNECTIVE_REWRITE", REWRITE_CONNECTIVE),
+            entry("Viết lại (cấu trúc)", REWRITE_GRAMMAR),
+            entry("Viết lại câu theo cấu trúc", REWRITE_GRAMMAR),
+            entry("GRAMMAR_REWRITE", REWRITE_GRAMMAR),
             entry("Viết", QuestionType.WRITING),
             entry("Nói", QuestionType.SPEAKING),
             entry("Chọn nhiều đáp án", QuestionType.CHOICE_MANY),

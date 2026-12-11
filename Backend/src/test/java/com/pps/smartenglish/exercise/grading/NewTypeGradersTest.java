@@ -33,10 +33,10 @@ class NewTypeGradersTest {
     }
 
     @Test
-    void letterOrder() {
-        var g = new LetterOrderGrader();
-        String p = "{'letters':[{'id':'a','ch':'t'},{'id':'b','ch':'C'},{'id':'c','ch':'a'}]}";
-        String k = "{'word':'Cat'}";
+    void orderByLettersJoinsWithoutSeparator() {
+        var g = new OrderGrader();
+        String p = "{'units':[{'id':'a','text':'t'},{'id':'b','text':'C'},{'id':'c','text':'a'}],'join':'NONE'}";
+        String k = "{'accepted':['Cat']}";
         assertTrue(grade(g, p, k, "{'order':['b','c','a']}"));
         assertFalse(grade(g, p, k, "{'order':['a','b','c']}"));
         assertFalse(grade(g, p, k, "{'order':['b','c']}")); // thiếu chữ
@@ -47,16 +47,39 @@ class NewTypeGradersTest {
     }
 
     @Test
-    void letterOrderRejectsAnOtherwiseCorrectOrderAboveThirtyLetters() {
-        var grader = new LetterOrderGrader();
+    void orderByWordsJoinsWithSpacesAndAcceptsSeveralOrders() {
+        var g = new OrderGrader();
+        String p = "{'units':[{'id':'1','text':'She'},{'id':'2','text':'has been'},{'id':'3','text':'here'}],'join':'SPACE'}";
+        String k = "{'accepted':['She has been here','Here she has been']}";
+        assertTrue(grade(g, p, k, "{'order':['1','2','3']}"));
+        assertTrue(grade(g, p, k, "{'order':['3','1','2']}")); // thứ tự đúng thứ hai
+        assertFalse(grade(g, p, k, "{'order':['2','1','3']}"));
+        assertFalse(grade(g, p, "{'accepted':[]}", "{'order':['1','2','3']}"));
+        assertFalse(g.isCorrect(new GradingInput(null, Set.of(), j(p)), j("{'order':['1','2','3']}")));
+    }
+
+    /** Hai khối trùng chữ đổi chỗ vẫn đúng (khác chấm theo id cũ); id sai vẫn sai. */
+    @Test
+    void orderTreatsUnitsWithTheSameTextAsInterchangeable() {
+        var g = new OrderGrader();
+        String p = "{'units':[{'id':'x','text':'very'},{'id':'y','text':'very'},{'id':'z','text':'good'}],'join':'SPACE'}";
+        String k = "{'accepted':['very very good']}";
+        assertTrue(grade(g, p, k, "{'order':['x','y','z']}"));
+        assertTrue(grade(g, p, k, "{'order':['y','x','z']}"));
+        assertFalse(grade(g, p, k, "{'order':['x','x','z']}"));
+    }
+
+    @Test
+    void orderRejectsAnOtherwiseCorrectOrderAboveThirtyUnits() {
+        var grader = new OrderGrader();
         assertTrue(gradeRepeatedLetters(grader, 30));
         assertFalse(gradeRepeatedLetters(grader, 31));
     }
 
-    private static boolean gradeRepeatedLetters(LetterOrderGrader grader, int count) {
-        String letters = IntStream.range(0, count).mapToObj(i -> "{'id':'" + i + "','ch':'a'}").collect(Collectors.joining(","));
+    private static boolean gradeRepeatedLetters(OrderGrader grader, int count) {
+        String letters = IntStream.range(0, count).mapToObj(i -> "{'id':'" + i + "','text':'a'}").collect(Collectors.joining(","));
         String order = IntStream.range(0, count).mapToObj(i -> "'" + i + "'").collect(Collectors.joining(","));
-        return grade(grader, "{'letters':[" + letters + "]}", "{'word':'" + "a".repeat(count) + "'}", "{'order':[" + order + "]}");
+        return grade(grader, "{'units':[" + letters + "],'join':'NONE'}", "{'accepted':['" + "a".repeat(count) + "']}", "{'order':[" + order + "]}");
     }
 
     @Test

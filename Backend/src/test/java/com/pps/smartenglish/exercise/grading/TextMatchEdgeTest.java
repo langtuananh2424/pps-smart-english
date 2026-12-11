@@ -161,16 +161,17 @@ class TextMatchEdgeTest {
         assertTrue(bank.isCorrect(in, j("{'gaps':{'1':'w1'}}")));
         assertFalse(bank.isCorrect(in, j("{'gaps':{'1':' W1 '}}"))); // id hộp từ so nguyên văn
         assertFalse(bank.isCorrect(in, j("{'gaps':{'1':'w1.'}}")));
-        var letters = new LetterOrderGrader();
-        String p = "{'letters':[{'id':'a','ch':'o'},{'id':'b','ch':'k'}]}";
-        assertTrue(letters.isCorrect(in(p, "{'word':'OK'}"), j("{'order':['a','b']}")));
-        assertFalse(letters.isCorrect(in(p, "{'word':'ok.'}"), j("{'order':['a','b']}")));
+        var letters = new OrderGrader();
+        String p = "{'units':[{'id':'a','text':'o'},{'id':'b','text':'k'}],'join':'NONE'}";
+        assertTrue(letters.isCorrect(in(p, "{'accepted':['OK']}"), j("{'order':['a','b']}")));
+        assertTrue(letters.isCorrect(in(p, "{'accepted':['ok.']}"), j("{'order':['a','b']}"))); // D-202: ORDER so bằng TextMatch, bỏ dấu câu cuối
     }
 
     @Test
     void matchBuildAndMatchOptionsCompareExactly() {
         assertFalse(new MatchGrader().isCorrect(in(null, "{'matches':{'1':'a'}}"), j("{'matches':{'1':' a'}}")));
-        assertFalse(new BuildGrader().isCorrect(in(null, "{'order':['t1','t2']}"), j("{'order':['T1','t2']}")));
+        var order = "{'units':[{'id':'t1','text':'a'},{'id':'t2','text':'b'}],'join':'SPACE'}";
+        assertFalse(new OrderGrader().isCorrect(in(order, "{'accepted':['a b']}"), j("{'order':['T1','t2']}"))); // id so nguyên văn
         assertFalse(new MatchGrader().isCorrect(in(null, "{'matches':{'1':'x'}}"), j("{'matches':{'1':'x.'}}")));
     }
 }

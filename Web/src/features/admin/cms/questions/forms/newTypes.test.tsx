@@ -21,21 +21,33 @@ const setup = (type: QuestionType, layout?: Obj | null) => render(<Harness type=
 const FORM = { kind: 'FORM', rows: [{ label: 'Name', slot: 'q1' }, { label: 'Phone', value: '0123' }, { label: 'City', slot: 'q2' }] }
 const OPTIONS = { kind: 'OPTIONS', options: [{ id: 'i', text: 'Heading one' }, { id: 'ii', text: 'Heading two' }], reuse: false }
 
-describe('LETTER_ORDER', () => {
+describe('ORDER xếp chữ cái', () => {
   test('nhập từ sinh khối chữ khớp answerKey; Xáo và đổi thứ tự giữ nguyên tập chữ', async () => {
-    setup('LETTER_ORDER')
+    setup('ORDER')
+    await userEvent.selectOptions(screen.getByLabelText('Kiểu xếp'), 'NONE')
     await userEvent.type(screen.getByLabelText('Từ đúng'), 'cat')
-    const sorted = () => (last.payload.letters as { ch: string }[]).map((l) => l.ch).sort().join('')
-    expect(body().answerKey).toEqual({ word: 'cat' })
-    expect((body().payload as Obj).letters).toHaveLength(3)
+    const sorted = () => (last.payload.units as { text: string }[]).map((l) => l.text).sort().join('')
+    expect(body().answerKey).toEqual({ accepted: ['cat'] })
+    expect((body().payload as Obj).units).toHaveLength(3)
+    expect((body().payload as Obj).join).toBe('NONE')
     expect(sorted()).toBe('act')
-    expect(new Set((last.payload.letters as { id: string }[]).map((l) => l.id)).size).toBe(3)
+    expect(new Set((last.payload.units as { id: string }[]).map((l) => l.id)).size).toBe(3)
     await userEvent.click(screen.getByRole('button', { name: 'Xáo' }))
     expect(sorted()).toBe('act')
-    const first = last.payload.letters[0].ch
+    const first = last.payload.units[0].text
     await userEvent.click(screen.getByRole('button', { name: 'Đưa khối 1 sang phải' }))
-    expect(last.payload.letters[1].ch).toBe(first)
+    expect(last.payload.units[1].text).toBe(first)
     expect(sorted()).toBe('act')
+  })
+})
+
+describe('ORDER xếp từ', () => {
+  test('Tách khối từ câu đúng ghi units và accepted', async () => {
+    setup('ORDER')
+    await userEvent.type(screen.getByLabelText('Câu đúng (để tách khối nhanh)'), 'She runs fast')
+    await userEvent.click(screen.getByRole('button', { name: 'Tách khối' }))
+    expect(body().payload).toEqual({ join: 'SPACE', units: [{ id: 'u1', text: 'She' }, { id: 'u2', text: 'runs' }, { id: 'u3', text: 'fast' }] })
+    expect(body().answerKey).toEqual({ accepted: ['She runs fast'] })
   })
 })
 

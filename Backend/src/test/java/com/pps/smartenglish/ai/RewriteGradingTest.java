@@ -19,7 +19,7 @@ class RewriteGradingTest extends AiTestSupport {
     @org.springframework.beans.factory.annotation.Autowired
     com.pps.smartenglish.support.EventCollectorConfig.EventCollector collector;
 
-    private static final String ALTHOUGH_KEY = "{\"acceptedAnswers\":[\"Although the test was difficult, most students passed it.\"]}";
+    private static final String ALTHOUGH_KEY = "{\"accepted\":[\"Although the test was difficult, most students passed it.\"]}";
 
     /** Bank 4 câu: q[0] có câu mẫu, q[1] cần từ however, q[2] và q[3] chỉ AI chấm được. */
     private record Bank(long id, long[] q) {}
@@ -27,13 +27,13 @@ class RewriteGradingTest extends AiTestSupport {
     private Bank rewriteBank() {
         long b = bank(true);
         long[] q = new long[4];
-        q[0] = question(b, "CONNECTIVE_REWRITE", 1, "Viết lại với although",
+        q[0] = question(b, "REWRITE", 1, "Viết lại với although",
                 "{\"sentence\":\"The test was difficult. Most students passed it.\",\"requiredWord\":\"although\"}", ALTHOUGH_KEY);
-        q[1] = question(b, "CONNECTIVE_REWRITE", 2, "Viết lại với however",
+        q[1] = question(b, "REWRITE", 2, "Viết lại với however",
                 "{\"sentence\":\"It rained. We went out.\",\"requiredWord\":\"however\"}", "{}");
-        q[2] = question(b, "GRAMMAR_REWRITE", 3, "Viết lại bằng bị động",
+        q[2] = question(b, "REWRITE", 3, "Viết lại bằng bị động",
                 "{\"sentence\":\"People say exercise helps.\",\"requiredElement\":\"PASSIVE\"}", "{}");
-        q[3] = question(b, "GRAMMAR_REWRITE", 4, "Viết lại bằng bị động 2",
+        q[3] = question(b, "REWRITE", 4, "Viết lại bằng bị động 2",
                 "{\"sentence\":\"They built a bridge.\",\"requiredElement\":\"PASSIVE\"}", "{}");
         return new Bank(b, q);
     }

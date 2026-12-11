@@ -23,12 +23,17 @@ class RewriteJobInput {
         ArrayNode items = mapper.createArrayNode();
         needsAi.forEach((id, q) -> {
             var payload = q.getPayload();
-            items.add(mapper.createObjectNode()
+            var item = mapper.createObjectNode()
                     .put("id", id)
                     .put("instruction", q.getPrompt())
                     .put("original", payload == null ? "" : payload.path("sentence").asText(""))
                     .put("required", payload == null ? "" : payload.path("requiredWord").asText(payload.path("requiredElement").asText("")))
-                    .put("answer", given.get(id).path("text").asText()));
+                    .put("answer", given.get(id).path("text").asText());
+            // Có cả từ nối lẫn yếu tố: "required" giữ từ nối (như trước), yếu tố gửi riêng để Cam kiểm cả hai.
+            if (payload != null && payload.hasNonNull("requiredWord") && payload.hasNonNull("requiredElement")) {
+                item.put("requiredElement", payload.get("requiredElement").asText());
+            }
+            items.add(item);
         });
         var input = mapper.createObjectNode().put("attemptId", attemptId);
         input.set("items", items);

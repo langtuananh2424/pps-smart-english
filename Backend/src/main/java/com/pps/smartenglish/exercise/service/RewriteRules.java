@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Chấm luật miễn phí cho câu viết lại trước khi tốn lượt AI (Q-06, Q-30): bỏ trống thì sai; thiếu từ nối bắt buộc
- * (payload.requiredWord, so nguyên từ, không phân biệt hoa thường) thì sai; khớp answer_key.acceptedAnswers thì đúng.
+ * (payload.requiredWord, so nguyên từ, không phân biệt hoa thường) thì sai; khớp answer_key.accepted thì đúng.
  * Còn lại mới cần AI.
  */
 @Component
@@ -19,7 +19,7 @@ class RewriteRules {
 
     enum Verdict { WRONG, CORRECT, NEEDS_AI }
 
-    /** feedback: lời nhận xét hiển thị; corrected: câu mẫu nếu biết (acceptedAnswers đầu tiên). */
+    /** feedback: lời nhận xét hiển thị; corrected: câu mẫu nếu biết (accepted đầu tiên). */
     record Result(Verdict verdict, String feedback, String corrected) {}
 
     Result check(Question q, JsonNode answer) {
@@ -38,7 +38,7 @@ class RewriteRules {
             return new Result(Verdict.WRONG, "Câu chưa dùng từ nối bắt buộc: " + required + ".", accepted);
         }
         if (q.getAnswerKey() != null) {
-            String matched = TextMatch.matchingAnswer(normalized, q.getAnswerKey().path("acceptedAnswers"), false);
+            String matched = TextMatch.matchingAnswer(normalized, q.getAnswerKey().path("accepted"), false);
             if (matched != null) {
                 return new Result(Verdict.CORRECT, "Chính xác.", matched);
             }
@@ -50,7 +50,7 @@ class RewriteRules {
         if (q.getAnswerKey() == null) {
             return null;
         }
-        for (JsonNode a : q.getAnswerKey().path("acceptedAnswers")) {
+        for (JsonNode a : q.getAnswerKey().path("accepted")) {
             if (a.isTextual()) {
                 return a.asText();
             }

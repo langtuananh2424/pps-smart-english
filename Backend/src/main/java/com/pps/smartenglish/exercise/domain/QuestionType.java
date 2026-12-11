@@ -4,11 +4,11 @@ import com.fasterxml.jackson.databind.JsonNode;
 
 /** Giá trị questions.type (FR-EX-01, FR-EX-02). */
 public enum QuestionType {
-    CONNECTIVE_REWRITE("Viết lại câu với từ nối", null, QuestionFamily.CONNECTIVE),
-    GRAMMAR_IDENTIFY("Nhận diện cấu trúc", null, QuestionFamily.GRAMMAR),
-    GRAMMAR_SPOT_FIX("Tìm và sửa lỗi", null, QuestionFamily.GRAMMAR),
-    GRAMMAR_BUILD("Xếp khối thành câu", null, QuestionFamily.GRAMMAR),
-    GRAMMAR_REWRITE("Viết lại câu theo cấu trúc", null, QuestionFamily.GRAMMAR),
+    // D-202: viết lại câu (từ nối = thẻ CONNECTIVE, cấu trúc = thẻ GRAMMAR), chọn trong câu, sửa lỗi, sắp xếp khối hoặc chữ cái; không có biến thể.
+    REWRITE("Viết lại câu", null, QuestionFamily.GRAMMAR),
+    PICK_IN_TEXT("Chọn trong câu", null, QuestionFamily.GRAMMAR),
+    FIX_ERROR("Sửa lỗi", null, QuestionFamily.GRAMMAR),
+    ORDER("Sắp xếp", null, QuestionFamily.GRAMMAR),
     WRITING("Viết tự luận", null, QuestionFamily.WRITING),
     SPEAKING("Luyện nói", null, QuestionFamily.SPEAKING),
     // Kiểu chấm mới (FR-EX-04, FR-EX-05): dạng hiển thị khác nhau dùng chung các kiểu này.
@@ -19,8 +19,6 @@ public enum QuestionType {
     GAP_FILL("Điền chỗ trống", null, QuestionFamily.CHOICE_FILL),
     // D-202: ghép với danh sách chung; Cách A (payload.items) hoặc Cách B (payload.item, danh sách ở bố cục nhóm), biến thể xem MatchVariant.
     MATCH("Nối cặp", null, QuestionFamily.CHOICE_FILL),
-    // D-154: Luyện tập PPS (Figma 10.11).
-    LETTER_ORDER("Sắp xếp chữ cái thành từ", null, QuestionFamily.VOCABULARY),
     // D-154 mục 4 (Figma 10.23): nghe audio mẫu của nhóm rồi nộp tệp audio, chấm như SPEAKING.
     LISTEN_RECORD("Nghe rồi ghi âm câu trả lời", null, QuestionFamily.SPEAKING),
     // D-154 mục 5, D-158 (Figma 10.28–10.31): Video phản xạ, mỗi câu là một mốc 'at' trong video của nhóm, chấm như Nói.
@@ -31,7 +29,7 @@ public enum QuestionType {
     // D-183, D-197 (FR-AI-03, #28): câu của bộ luyện phản xạ nói; máy phát câu hỏi, học viên trả lời ngay, engine chấm nền.
     SPEAKING_REFLEX("Phản xạ nói", null, QuestionFamily.SPEAKING);
 
-    public static final int MAX_LETTER_ORDER_LETTERS = 30;
+    public static final int MAX_ORDER_UNITS = 30;
 
     private final String label;
     private final String ieltsName;

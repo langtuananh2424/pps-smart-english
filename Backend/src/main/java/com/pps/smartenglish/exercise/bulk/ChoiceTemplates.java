@@ -5,14 +5,13 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.pps.smartenglish.exercise.domain.QuestionType;
 import com.pps.smartenglish.exercise.dto.CmsQuestionDtos.ChoiceInput;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.IntStream;
 import org.springframework.stereotype.Component;
 
-/** Các dạng có cả dán nhanh lẫn Excel (question-editor-spec 5.2, 5.3): trắc nghiệm, xếp khối. */
+/** Các dạng có cả dán nhanh lẫn Excel (question-editor-spec 5.2, 5.3): trắc nghiệm, sắp xếp. */
 final class ChoiceTemplates {
 
     private ChoiceTemplates() {}
@@ -69,35 +68,55 @@ final class ChoiceTemplates {
         }
     }
 
-    /** Xếp khối (GRAMMAR_BUILD): các khối viết theo thứ tự đúng, ngăn bằng /. */
+    /**
+     * Sắp xếp (ORDER, D-202): các khối viết theo thứ tự đúng, ngăn bằng /. Kiểu xếp "Chữ cái" (join NONE) tách ô thành từng ký tự.
+     * Mẫu cũ "Xếp khối" chỉ có cột Các khối nên ra join SPACE như trước.
+     */
     @Component
-    static class Build extends BaseTemplate {
+    static class Order extends BaseTemplate {
 
-        Build() {
-            super(QuestionType.GRAMMAR_BUILD, List.of("Các khối"),
-                    List.of("Các khối: các khối theo thứ tự ĐÚNG, ngăn bằng / (dấu / không dùng trong khối)", EXPLAIN_NOTE, TAGS_NOTE),
-                    List.of(List.of("She / has / lived / here / since / 2010"), List.of("The new bridge / was built / by local workers")));
+        private static final String KIND = "Kiểu xếp";
+
+        Order() {
+            super(QuestionType.ORDER, List.of("Các khối", KIND),
+                    List.of("Các khối: các khối theo thứ tự ĐÚNG, ngăn bằng / (dấu / không dùng trong khối); kiểu Chữ cái thì ghi cả từ, vd cat",
+                            KIND + " (tùy chọn): Từ (mặc định) hoặc Chữ cái", EXPLAIN_NOTE, TAGS_NOTE),
+                    List.of(List.of("She / has / lived / here / since / 2010", "Từ"), List.of("The new bridge / was built / by local workers"),
+                            List.of("planet", "Chữ cái")));
         }
 
         @Override
         Content content(RowCells row) {
-            List<String> blocks = split(row.need("Các khối"), "/");
+            boolean letters = letters(row.get(KIND));
+            List<String> blocks = letters ? row.need("Các khối").replaceAll("[/\\s]", "").codePoints().mapToObj(Character::toString).toList()
+                    : split(row.need("Các khối"), "/");
             if (blocks.size() < 2) {
-                throw new RowException("Các khối", "Cần ít nhất 2 khối, ngăn bằng /");
+                throw new RowException("Các khối", letters ? "Cần ít nhất 2 chữ cái" : "Cần ít nhất 2 khối, ngăn bằng /");
             }
-            ArrayNode order = arr();
-            Map<String, String> byId = new LinkedHashMap<>();
+            List<Map.Entry<String, String>> units = new ArrayList<>();
             for (int i = 0; i < blocks.size(); i++) {
-                byId.put("b" + (i + 1), blocks.get(i));
-                order.add("b" + (i + 1));
+                units.add(Map.entry("u" + (i + 1), blocks.get(i)));
             }
             ArrayNode shown = arr();
             // Trộn để học viên không thấy sẵn thứ tự đúng.
-            shuffled(new ArrayList<>(byId.entrySet()), String.join("/", blocks))
-                    .forEach(e -> shown.add(obj().put("id", e.getKey()).put("text", e.getValue())));
+            shuffled(units, String.join("/", blocks)).forEach(e -> shown.add(obj().put("id", e.getKey()).put("text", e.getValue())));
             ObjectNode payload = obj();
-            payload.set("blocks", shown);
-            return Content.of("Sắp xếp các khối thành câu hoàn chỉnh.", payload, obj().set("order", order));
+            payload.set("units", shown);
+            payload.put("join", letters ? "NONE" : "SPACE");
+            ObjectNode key = obj();
+            key.putArray("accepted").add(String.join(letters ? "" : " ", blocks));
+            return Content.of(letters ? "Sắp xếp các chữ cái thành từ hoàn chỉnh." : "Sắp xếp các khối thành câu hoàn chỉnh.", payload, key);
+        }
+
+        private static boolean letters(String cell) {
+            if (cell == null) {
+                return false;
+            }
+            return switch (RowCells.key(cell)) {
+                case "từ" -> false;
+                case "chữ cái" -> true;
+                default -> throw new RowException(KIND, "Chỉ nhận \"Từ\" hoặc \"Chữ cái\"");
+            };
         }
     }
 }

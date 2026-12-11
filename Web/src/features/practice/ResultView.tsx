@@ -9,7 +9,7 @@ import { labelOf } from '../exercises/format'
 import { fetchAttempt } from './api'
 import { useGrammarElements } from './elements'
 import { describeAnswer } from './describe'
-import { BuildDetail, IdentifyDetail } from './ResultDetails'
+import { IdentifyDetail, OrderDetail } from './ResultDetails'
 import { isAnswerable } from './questions/registry'
 import { isAiType, isReflexSet, isReflexType } from '../exercises/format'
 import { ChoiceNotes } from './ChoiceNotes'
@@ -213,7 +213,7 @@ export function Row({ index, question, result, mine, showMine, pending, elementN
   const yours = describeAnswer(question, mine, elementName, layout)
   const correct = describeAnswer(question, result?.correctAnswer, elementName, layout)
   // Hai dạng có bố cục kết quả riêng (Figma 415); các dạng còn lại hiện dòng Bài làm / Đáp án đúng.
-  const custom = result?.correctAnswer && (question.type === 'GRAMMAR_IDENTIFY' ? IdentifyDetail : question.type === 'GRAMMAR_BUILD' ? BuildDetail : null)
+  const custom = result?.correctAnswer && (question.type === 'PICK_IN_TEXT' ? IdentifyDetail : question.type === 'ORDER' && question.payload?.join !== 'NONE' ? OrderDetail : null)
   return (
     <li className="flex flex-col gap-3 rounded-lg border-[1.5px] border-line bg-surface p-4 md:p-6">
       <div className="flex items-center justify-between gap-2">

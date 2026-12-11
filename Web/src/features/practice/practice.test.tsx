@@ -150,28 +150,28 @@ describe('renderer tạo đúng answer', () => {
     expect(screen.getByLabelText('Từ nối chỉ nguyên nhân')).toBeInTheDocument()
     expect(screen.getByLabelText('Chỗ trống 2')).toBeInTheDocument()
   })
-  test.each(['CONNECTIVE_REWRITE', 'GRAMMAR_REWRITE'])('%s', async (type) => {
-    const out = mount(q(type, { sentence: 'S', requiredWord: 'although', requiredElement: 'PASSIVE' }))
+  test('REWRITE', async () => {
+    const out = mount(q('REWRITE', { sentence: 'S', requiredWord: 'although', requiredElement: 'PASSIVE' }))
     await userEvent.type(screen.getByLabelText('Câu trả lời của bạn'), 'Hi')
     expect(out.at(-1)).toEqual({ text: 'Hi' })
   })
-  test('IDENTIFY: chọn cụm rồi gắn nhãn, index từ 0 và end tính cả', async () => {
-    const out = mount(q('GRAMMAR_IDENTIFY', { tokens: ['The', 'book', 'was', 'read'], spanCount: 1 }))
+  test('PICK_IN_TEXT: chọn cụm rồi gắn nhãn, index từ 0 và end tính cả', async () => {
+    const out = mount(q('PICK_IN_TEXT', { tokens: ['The', 'book', 'was', 'read'], spanCount: 1 }))
     await userEvent.click(screen.getByRole('button', { name: 'was' }))
     await userEvent.click(screen.getByRole('button', { name: 'read' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Passive voice' }))
     expect(out.at(-1)).toEqual({ spans: [{ start: 2, end: 3, element: 'PASSIVE' }] })
   })
-  test('SPOT_FIX', async () => {
-    const out = mount(q('GRAMMAR_SPOT_FIX', { tokens: ['He', 'go', 'home'] }))
+  test('FIX_ERROR', async () => {
+    const out = mount(q('FIX_ERROR', { tokens: ['He', 'go', 'home'] }))
     await userEvent.click(screen.getByRole('radio', { name: /go/ }))
-    expect(isAnswered('GRAMMAR_SPOT_FIX', out.at(-1))).toBe(false) // mới chọn từ, chưa nhập bản sửa
+    expect(isAnswered('FIX_ERROR', out.at(-1))).toBe(false) // mới chọn từ, chưa nhập bản sửa
     await userEvent.type(screen.getByRole('textbox'), 'goes')
     expect(out.at(-1)).toEqual({ position: 1, correction: 'goes' })
-    expect(isAnswered('GRAMMAR_SPOT_FIX', out.at(-1))).toBe(true)
+    expect(isAnswered('FIX_ERROR', out.at(-1))).toBe(true)
   })
-  test('BUILD: thêm và bỏ khối', async () => {
-    const out = mount(q('GRAMMAR_BUILD', { blocks: [{ id: 'b1', text: 'I' }, { id: 'b2', text: 'run' }] }))
+  test('ORDER xếp từ: thêm và bỏ khối', async () => {
+    const out = mount(q('ORDER', { join: 'SPACE', units: [{ id: 'b1', text: 'I' }, { id: 'b2', text: 'run' }] }))
     await userEvent.click(screen.getByRole('button', { name: 'run' }))
     await userEvent.click(screen.getByRole('button', { name: 'I' }))
     expect(out.at(-1)).toEqual({ order: ['b2', 'b1'] })
@@ -193,8 +193,8 @@ describe('mô tả đáp án ở màn kết quả', () => {
   test('điền chỗ trống đáp án đúng nhiều lựa chọn, spot-fix, identify', () => {
     const gaps = q('GAP_FILL', { text: '{1} {2}', gaps: [{ id: '1', mode: 'TYPE' }, { id: '2', mode: 'TYPE' }] })
     expect(describeAnswer(gaps, { gaps: { 1: { accepted: ['so', 'thus'] }, 2: { accepted: ['and'] } } })).toBe('1: so / thus; 2: and')
-    expect(describeAnswer(q('GRAMMAR_SPOT_FIX', { tokens: ['He', 'go'] }), { position: 1, corrections: ['goes'] })).toBe('go → goes')
-    expect(describeAnswer(q('GRAMMAR_IDENTIFY', { tokens: ['a', 'b'] }), { spans: [{ start: 0, end: 1, element: 'PASSIVE' }] }, () => 'Passive voice')).toBe('a b (Passive voice)')
+    expect(describeAnswer(q('FIX_ERROR', { tokens: ['He', 'go'] }), { position: 1, corrections: ['goes'] })).toBe('go → goes')
+    expect(describeAnswer(q('PICK_IN_TEXT', { tokens: ['a', 'b'] }), { spans: [{ start: 0, end: 1, element: 'PASSIVE' }] }, () => 'Passive voice')).toBe('a b (Passive voice)')
   })
 })
 
@@ -230,7 +230,7 @@ const bank: Bank = {
   id: 7, title: 'Bộ 1', lessonId: 1, isTrial: false, mode: 'PRACTICE', timeLimitSec: null,
   questions: [
     q('CHOICE_ONE', {}, { id: 1, instruction: 'Chọn từ nối thích hợp.', prompt: 'Chọn', choices: [{ id: 5, label: 'A', content: 'So' }] }),
-    q('GRAMMAR_REWRITE', { sentence: 's' }, { id: 2, prompt: 'Viết lại' }),
+    q('REWRITE', { sentence: 's', requiredElement: 'PASSIVE' }, { id: 2, prompt: 'Viết lại' }),
     q('WRITING', {}, { id: 3, prompt: 'Viết bài' }),
   ],
 }

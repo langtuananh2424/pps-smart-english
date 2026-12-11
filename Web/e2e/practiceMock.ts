@@ -7,15 +7,15 @@ export const bank = {
   id: 7, title: 'Bộ 1 · Từ nối', lessonId: 101, isTrial: false, mode: 'PRACTICE', timeLimitSec: null,
   questions: [
     { id: 1, type: 'CHOICE_ONE', instruction: 'Chọn từ nối thích hợp.', prompt: 'It rained, ___ we stayed home.', payload: {}, choices: [{ id: 11, label: 'A', content: 'so' }, { id: 12, label: 'B', content: 'but' }], hints: [{ id: 1, content: 'Mưa dẫn đến ở nhà: kết quả.', detail: null }] },
-    { id: 2, type: 'GRAMMAR_BUILD', prompt: 'Xếp thành câu.', payload: { blocks: [{ id: 'b1', text: 'I' }, { id: 'b2', text: 'like' }, { id: 'b3', text: 'tea' }] } },
-    { id: 3, type: 'GRAMMAR_REWRITE', prompt: 'Viết lại với bị động.', payload: { sentence: 'They built it.', requiredElement: 'PASSIVE' } },
+    { id: 2, type: 'ORDER', prompt: 'Xếp thành câu.', payload: { join: 'SPACE', units: [{ id: 'b1', text: 'I' }, { id: 'b2', text: 'like' }, { id: 'b3', text: 'tea' }] } },
+    { id: 3, type: 'REWRITE', prompt: 'Viết lại với bị động.', payload: { sentence: 'They built it.', requiredElement: 'PASSIVE' } },
   ],
 }
 const submitted = {
   id: 9, bankId: 7, startedAt: '2026-11-17T00:00:00Z', submittedAt: '2026-11-17T00:10:00Z', score: 1.5, maxScore: 3,
   results: [
     { questionId: 1, isCorrect: true, correctAnswer: { choiceId: 11 }, explanation: 'so chỉ kết quả' },
-    { questionId: 2, isCorrect: false, correctAnswer: { order: ['b1', 'b2', 'b3'] } },
+    { questionId: 2, isCorrect: false, correctAnswer: { accepted: ['I like tea'] } },
     { questionId: 3, isCorrect: null },
   ],
   pendingJobs: [], 

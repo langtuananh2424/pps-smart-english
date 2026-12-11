@@ -6,10 +6,10 @@ const same = (a: Id, b: Id) => String(a) === String(b)
 // D-154: chữ hiển thị của đáp án (học viên hoặc đáp án đúng) các kiểu mới; undefined = không phải kiểu mới.
 export function describeNewType(q: Question, a: Answer, layout?: GroupLayout | null): string | null | undefined {
   switch (q.type) {
-    case 'LETTER_ORDER': {
-      if (typeof a.word === 'string') return a.word
-      const letters = (q.payload?.letters ?? []) as { id: Id; ch: string }[]
-      return ((a.order ?? []) as Id[]).map((id) => letters.find((l) => String(l.id) === String(id))?.ch ?? '').join('') || null
+    case 'ORDER': {
+      if (Array.isArray(a.accepted)) return (a.accepted as string[]).join(' / ') || null // đáp án đúng
+      const units = (q.payload?.units ?? []) as { id: Id; text: string }[]
+      return ((a.order ?? []) as Id[]).map((id) => units.find((u) => same(u.id, id))?.text ?? '').join(q.payload?.join === 'NONE' ? '' : ' ') || null
     }
     case 'MATCH':
       return describeMatch(q, a, layout)

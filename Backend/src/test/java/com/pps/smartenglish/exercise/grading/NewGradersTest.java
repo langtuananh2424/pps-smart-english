@@ -82,7 +82,7 @@ class NewGradersTest {
 
     @Test
     void identifyCountsUniqueSpansAndUsesTheLargerSide() {
-        var identify = new IdentifyGrader();
+        var identify = new PickInTextGrader();
         String first = "{\"start\":0,\"end\":1,\"element\":\"PASSIVE\"}";
         String second = "{\"start\":2,\"end\":3,\"element\":\"INVERSION\"}";
         String extra = "{\"start\":3,\"end\":4,\"element\":\"PASSIVE\"}";
@@ -132,7 +132,7 @@ class NewGradersTest {
 
     @Test
     void spotFixNormalizesTheCorrectionButStillChecksPosition() {
-        var spotFix = new SpotFixGrader();
+        var spotFix = new FixErrorGrader();
         var input = in(null, "{\"position\":2,\"corrections\":[\"IT’S READY!\"]}");
         assertTrue(spotFix.isCorrect(input, j("{\"position\":2,\"correction\":\" it's\u202f ready. \"}")));
         assertFalse(spotFix.isCorrect(input, j("{\"position\":1,\"correction\":\"it's ready\"}")));
@@ -142,7 +142,7 @@ class NewGradersTest {
 
     @Test
     void spotFixPunctuationOnlyCorrectionIsGradedExactly() {
-        var spotFix = new SpotFixGrader();
+        var spotFix = new FixErrorGrader();
         var input = in(null, "{\"position\":1,\"corrections\":[\";\"]}");
         assertTrue(spotFix.isCorrect(input, j("{\"position\":1,\"correction\":\" ; \"}")));
         assertFalse(spotFix.isCorrect(input, j("{\"position\":1,\"correction\":\",\"}")));

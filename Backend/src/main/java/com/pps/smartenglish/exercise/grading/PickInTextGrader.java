@@ -7,13 +7,13 @@ import java.util.HashSet;
 import java.util.Set;
 import org.springframework.stereotype.Component;
 
-/** key/answer {spans:[{start,end,element}]}, so như tập hợp (không phụ thuộc thứ tự); chấm từng phần theo D-44. */
+/** Chọn trong câu (D-202): key/answer {spans:[{start,end,element}]}, so như tập hợp (không phụ thuộc thứ tự); điểm lẻ theo payload.scoring (mặc định PARTIAL, D-44). */
 @Component
-class IdentifyGrader implements QuestionGrader {
+class PickInTextGrader implements QuestionGrader {
 
     @Override
     public QuestionType type() {
-        return QuestionType.GRAMMAR_IDENTIFY;
+        return QuestionType.PICK_IN_TEXT;
     }
 
     @Override
@@ -22,7 +22,7 @@ class IdentifyGrader implements QuestionGrader {
         return expected != null && expected.equals(spans(answer.path("spans")));
     }
 
-    /** Số cụm đúng ÷ max(số cụm đáp án, số cụm đã chọn); cụm trùng lặp chỉ tính một lần. Sai định dạng hoặc bỏ trống = 0. */
+    /** PARTIAL: số cụm đúng ÷ max(số cụm đáp án, số cụm đã chọn), cụm trùng chỉ tính một lần; ALL: đúng hết mới có điểm. Sai định dạng hoặc bỏ trống = 0. */
     @Override
     public BigDecimal credit(GradingInput input, JsonNode answer) {
         Set<String> expected = spans(input.answerKey().path("spans"));
@@ -30,7 +30,7 @@ class IdentifyGrader implements QuestionGrader {
         if (expected == null || given == null) {
             return Credit.ZERO;
         }
-        return PartialScoring.credit(expected, given);
+        return PartialScoring.isAll(input.payload()) ? Credit.of(expected.equals(given)) : PartialScoring.credit(expected, given);
     }
 
     /** null khi sai định dạng, nên không bao giờ bằng tập đáp án hợp lệ. */

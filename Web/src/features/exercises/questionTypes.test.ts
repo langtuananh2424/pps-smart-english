@@ -27,7 +27,7 @@ describe('questionTypes (D-193)', () => {
     expect(labelOf('NEW_TYPE')).toBe('NEW_TYPE')
     expect(isAutoGraded('WRITING')).toBe(false)
     expect(isAutoGraded('CHOICE_ONE')).toBe(true)
-    expect(pasteTypes().map((t) => t.code)).toContain('GRAMMAR_BUILD')
+    expect(pasteTypes().map((t) => t.code)).toContain('ORDER')
     expect(importTemplateTypes().length).toBeGreaterThan(0)
   })
 })

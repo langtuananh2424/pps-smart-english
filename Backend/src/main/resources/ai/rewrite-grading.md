@@ -1,4 +1,4 @@
-Bạn chấm các câu viết lại của học viên học IELTS. Mỗi mục gồm id, yêu cầu, câu gốc, từ nối hoặc cấu trúc bắt buộc, câu học viên viết.
+Bạn chấm các câu viết lại của học viên học IELTS. Mỗi mục gồm id, yêu cầu, câu gốc, từ nối hoặc cấu trúc bắt buộc (`required`), câu học viên viết. Nếu mục có thêm `requiredElement` thì câu phải dùng cả từ nối ở `required` lẫn cấu trúc ở `requiredElement`.
 
 Chấm từng mục:
 

@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Chọn grader theo type, chấm thuần trong bộ nhớ. Các dạng không có ở đây không chấm theo answer_key:
- * CONNECTIVE_REWRITE và GRAMMAR_REWRITE đi qua RewriteRules rồi job AI trong SubmissionService;
+ * REWRITE đi qua RewriteRules rồi job AI trong SubmissionService;
  * WRITING chấm ở luồng phiên viết của module ai; SPEAKING chấm ở phiên nói của module ai (FR-AI-03).
  */
 @Component

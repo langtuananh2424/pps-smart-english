@@ -54,21 +54,31 @@ export function IdentifyDetail({ question, mine, correct, mineLabel = 'Bài làm
   )
 }
 
-// Kết quả xếp khối (Figma 415:8122): khối của bạn tô xanh/đỏ theo từng vị trí, rồi câu đúng.
-export function BuildDetail({ question, mine, correct, mineLabel = 'Bài làm của bạn' }: { question: Question; mine?: Answer; correct: Answer; mineLabel?: string }) {
-  const blocks = question.payload.blocks as { id: Id; text: string }[]
-  const text = (id: Id) => blocks.find((b) => same(b.id, id))?.text ?? String(id)
-  const right = (correct.order ?? []) as Id[]
+// Chuẩn hóa nhẹ để so tiền tố: chữ thường, gộp khoảng trắng (khớp cách máy chủ so chữ ở TextMatch).
+const norm = (t: string) => t.toLowerCase().replace(/\s+/g, ' ').trim()
+// Giống TextMatch của máy chủ: dấu câu và khoảng trắng ở cuối không tính.
+const stripEnd = (t: string) => t.replace(/[\s.,!?;:]+$/, '')
+
+// Kết quả xếp khối (Figma 415:8122): khối của bạn tô xanh khi các khối tính tới đó còn là phần đầu của một đáp án chấp nhận, đỏ từ chỗ lệch; rồi câu đúng.
+export function OrderDetail({ question, mine, correct, mineLabel = 'Bài làm của bạn' }: { question: Question; mine?: Answer; correct: Answer; mineLabel?: string }) {
+  const units = (question.payload.units ?? []) as { id: Id; text: string }[]
+  const text = (id: Id) => units.find((u) => same(u.id, id))?.text ?? String(id)
+  const accepted = ((correct.accepted ?? []) as string[]).map(norm)
   const given = mine ? ((mine.order ?? []) as Id[]) : null
-  const wrong = given ? right.map((id, i) => i).filter((i) => given[i] == null || !same(given[i], right[i])).map((i) => i + 1) : []
+  const ok = (given ?? []).map((_, i) => {
+    const prefix = norm((given ?? []).slice(0, i + 1).map(text).join(' '))
+    if (i === units.length - 1) return accepted.some((a) => stripEnd(a) === stripEnd(prefix))
+    return accepted.some((a) => a === prefix || a.startsWith(`${prefix} `))
+  })
+  const firstWrong = ok.indexOf(false)
   return (
     <div className="flex flex-col gap-4">
       {given && (
         <section aria-label={mineLabel} className={panel}>
           <h3 className={h3}>{mineLabel}</h3>
           <ol className="flex flex-col gap-3">
-            {right.map((_, i) => (
-              <li key={i} className={`rounded-[12px] p-3 text-[15px] font-bold text-ink md:max-w-[510px] ${given[i] != null && same(given[i], right[i]) ? 'bg-success-bg' : 'bg-danger-bg'}`}>
+            {units.map((_, i) => (
+              <li key={i} className={`rounded-[12px] p-3 text-[15px] font-bold text-ink md:max-w-[510px] ${given[i] != null && ok[i] ? 'bg-success-bg' : 'bg-danger-bg'}`}>
                 {i + 1}. {given[i] != null ? text(given[i]) : 'Ô trống'}
               </li>
             ))}
@@ -77,8 +87,8 @@ export function BuildDetail({ question, mine, correct, mineLabel = 'Bài làm c�
       )}
       <section aria-label="Câu đúng" className={panel}>
         <h3 className={h3}>Câu đúng</h3>
-        <p className="text-[17px] font-bold text-ink">{right.map(text).join(' ')}</p>
-        {wrong.length > 0 && <p className="text-sm font-bold text-danger-fg">{wrong.length === 1 ? `Khối ${wrong[0]} đang sai vị trí.` : `Khối ${wrong.slice(0, -1).join(', ')} và ${wrong[wrong.length - 1]} đang sai vị trí.`}</p>}
+        <p className="text-[17px] font-bold text-ink">{((correct.accepted ?? []) as string[]).join(' / ')}</p>
+        {given && firstWrong >= 0 && <p className="text-sm font-bold text-danger-fg">{`Khối ${firstWrong + 1} đang sai vị trí.`}</p>}
       </section>
     </div>
   )

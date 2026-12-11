@@ -84,7 +84,7 @@ class TextMatchValidatorsEdgeTest {
     // D-202 bổ sung: đáp án chỉ là dấu câu (vd sửa "," thành ";") soạn được; dictation bỏ hết dấu nên vẫn bị từ chối.
     @Test
     void punctuationOnlyCorrectionIsAccepted() {
-        var spotFix = new TokenValidators.SpotFix();
+        var spotFix = new PickFixValidators.FixError();
         var payload = F.objectNode();
         payload.putArray("tokens").add("Hi").add(",").add("there");
         var key = F.objectNode().put("position", 1);

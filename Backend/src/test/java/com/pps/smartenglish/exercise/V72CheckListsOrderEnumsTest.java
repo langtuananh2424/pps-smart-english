@@ -20,17 +20,13 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tester D-202: CHECK của V71 phải khớp đúng enum Java, không cần Docker. Thiếu một kiểu thì insert câu kiểu đó hỏng (500),
+ * Tester D-202: CHECK của V72 phải khớp đúng enum Java, không cần Docker. Thiếu một kiểu thì insert câu kiểu đó hỏng (500),
  * thừa kiểu cũ thì CHECK không chặn được dữ liệu kiểu đã bỏ.
  */
-class V71CheckListsMatchEnumsTest {
-
-    private static String sql() throws IOException {
-        return sql("V71__question_match.sql");
-    }
+class V72CheckListsOrderEnumsTest {
 
     private static String sql(String file) throws IOException {
-        try (InputStream in = V71CheckListsMatchEnumsTest.class.getResourceAsStream("/db/migration/" + file)) {
+        try (InputStream in = V72CheckListsOrderEnumsTest.class.getResourceAsStream("/db/migration/" + file)) {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
     }
@@ -53,7 +49,7 @@ class V71CheckListsMatchEnumsTest {
 
     @Test
     void typeCheckListsExactlyTheJavaQuestionTypes() throws IOException {
-        assertEquals(names(QuestionType.values()), quoted(sql(), "ck_questions_type_v10", ";"));
+        assertEquals(names(QuestionType.values()), quoted(sql("V72__question_order_pick_fix_rewrite.sql"), "ck_questions_type_v11", ";"));
     }
 
     @Test
@@ -61,7 +57,7 @@ class V71CheckListsMatchEnumsTest {
         Set<String> expected = names(TrueFalseVariant.values());
         expected.addAll(names(GapFillVariant.values()));
         expected.addAll(names(MatchVariant.values()));
-        assertEquals(expected, quoted(sql(), "ADD CONSTRAINT ck_questions_variant", "))"));
+        assertEquals(expected, quoted(sql("V71__question_match.sql"), "ADD CONSTRAINT ck_questions_variant", "))"));
     }
 
     @Test

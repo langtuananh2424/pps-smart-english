@@ -8,7 +8,7 @@ import type { Answer, CheckState, Progress } from './types'
 export type LastCheck = { questionId: number; id: number; correct: boolean }
 
 export const CLOSED_CODES = ['attempt_time_up', 'attempt_already_submitted']
-const REWRITE = ['CONNECTIVE_REWRITE', 'GRAMMAR_REWRITE'] // chấm bằng AI khi nộp: máy chủ không kiểm tra từng câu
+const REWRITE = ['REWRITE'] // Cam chấm khi nộp: máy chủ không kiểm tra từng câu
 
 // D-150: dạng tự chấm mới có nút Kiểm tra.
 export const isCheckable = (type: string) => isAnswerable(type) && !isAiType(type) && !REWRITE.includes(type)

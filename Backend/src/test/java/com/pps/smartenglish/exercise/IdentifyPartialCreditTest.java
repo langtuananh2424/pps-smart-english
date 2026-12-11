@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 
-/** FR-EX-02, D-44: GRAMMAR_IDENTIFY chấm từng phần, điểm lượt là tổng credit (số lẻ), học viên thấy số cụm cần tìm. */
+/** FR-EX-02, D-44: PICK_IN_TEXT chấm từng phần, điểm lượt là tổng credit (số lẻ), học viên thấy số cụm cần tìm. */
 class IdentifyPartialCreditTest extends AiTestSupport {
 
     private static final String CMS = "/api/admin/cms";
@@ -76,7 +76,7 @@ class IdentifyPartialCreditTest extends AiTestSupport {
     @Test
     void studentSeesSpanCountButNeverTheSpans() throws Exception {
         long bank = bank(true);
-        question(bank, "GRAMMAR_IDENTIFY", 1, "Tìm cụm", TOKENS, keyOf(3));
+        question(bank, "PICK_IN_TEXT", 1, "Tìm cụm", TOKENS, keyOf(3));
         var u = student(0);
         getJson("/api/banks/" + bank, u).andExpect(status().isOk())
                 .andExpect(jsonPath("$.questions[0].payload.spanCount").value(3))
@@ -91,14 +91,14 @@ class IdentifyPartialCreditTest extends AiTestSupport {
     @Test
     void partialCreditSumsIntoFractionalScoreAndFullCreditIsCorrect() throws Exception {
         long bank = bank(true);
-        long q34 = question(bank, "GRAMMAR_IDENTIFY", 1, "ba trên bốn", TOKENS, keyOf(4));
-        long qExtra = question(bank, "GRAMMAR_IDENTIFY", 2, "đủ bốn thừa một", TOKENS, keyOf(4));
-        long qFull = question(bank, "GRAMMAR_IDENTIFY", 3, "đủ", TOKENS, keyOf(2));
-        long qBlank = question(bank, "GRAMMAR_IDENTIFY", 4, "bỏ trống", TOKENS, keyOf(2));
-        long qBad = question(bank, "GRAMMAR_IDENTIFY", 5, "sai định dạng", TOKENS, keyOf(2));
-        long qDup = question(bank, "GRAMMAR_IDENTIFY", 6, "trùng lặp", TOKENS, keyOf(2));
-        long qBuild = question(bank, "GRAMMAR_BUILD", 7, "xếp khối",
-                "{\"blocks\":[{\"id\":\"b2\",\"text\":\"m\"},{\"id\":\"b1\",\"text\":\"n\"}]}", "{\"order\":[\"b1\",\"b2\"]}");
+        long q34 = question(bank, "PICK_IN_TEXT", 1, "ba trên bốn", TOKENS, keyOf(4));
+        long qExtra = question(bank, "PICK_IN_TEXT", 2, "đủ bốn thừa một", TOKENS, keyOf(4));
+        long qFull = question(bank, "PICK_IN_TEXT", 3, "đủ", TOKENS, keyOf(2));
+        long qBlank = question(bank, "PICK_IN_TEXT", 4, "bỏ trống", TOKENS, keyOf(2));
+        long qBad = question(bank, "PICK_IN_TEXT", 5, "sai định dạng", TOKENS, keyOf(2));
+        long qDup = question(bank, "PICK_IN_TEXT", 6, "trùng lặp", TOKENS, keyOf(2));
+        long qBuild = question(bank, "ORDER", 7, "xếp khối",
+                "{\"units\":[{\"id\":\"b2\",\"text\":\"m\"},{\"id\":\"b1\",\"text\":\"n\"}],\"join\":\"SPACE\"}", "{\"accepted\":[\"n m\"]}");
         var u = student(0);
         long a = attemptOf(u, bank, List.of(
                 spansAnswer(q34, 0, 1, 2),
@@ -119,7 +119,7 @@ class IdentifyPartialCreditTest extends AiTestSupport {
         assertDecimal("0", creditOf(a, qBlank)); // không gửi câu trả lời
         assertDecimal("0", creditOf(a, qBad));
         assertDecimal("0.5000", creditOf(a, qDup)); // cụm trùng lặp chỉ tính một lần
-        assertDecimal("1", creditOf(a, qBuild)); // GRAMMAR_BUILD vẫn chấm cả câu
+        assertDecimal("1", creditOf(a, qBuild)); // ORDER vẫn chấm cả câu
         assertEquals(Boolean.TRUE, correctOf(a, qBuild));
 
         // 0.75 + 0.8 + 1 + 0 + 0 + 0.5 + 1 = 4.05 trên 7 câu
@@ -129,13 +129,28 @@ class IdentifyPartialCreditTest extends AiTestSupport {
                 .andExpect(jsonPath("$.results[2].isCorrect").value(true));
     }
 
+    /** D-202: payload.scoring ALL thì thiếu hoặc thừa một cụm đều về 0; PARTIAL (mặc định) vẫn chấm lẻ. */
+    @Test
+    void scoringAllGivesCreditOnlyWhenEverySpanMatches() throws Exception {
+        long bank = bank(true);
+        String all = "{\"tokens\":[\"a\",\"b\",\"c\",\"d\",\"e\"],\"select\":\"WORD\",\"scoring\":\"ALL\"}";
+        long qAll = question(bank, "PICK_IN_TEXT", 1, "tất cả", all, keyOf(2));
+        long qMiss = question(bank, "PICK_IN_TEXT", 2, "thiếu", all, keyOf(2));
+        long qExtra = question(bank, "PICK_IN_TEXT", 3, "thừa", all, keyOf(2));
+        var u = student(0);
+        long a = attemptOf(u, bank, List.of(spansAnswer(qAll, 1, 0), spansAnswer(qMiss, 0), spansAnswer(qExtra, 0, 1, 2)));
+        assertDecimal("1", creditOf(a, qAll));
+        assertDecimal("0", creditOf(a, qMiss));
+        assertDecimal("0", creditOf(a, qExtra));
+    }
+
     @Test
     void regradeRecomputesPartialCreditForIdentify() throws Exception {
         var plain = register(newEmail(), PASSWORD);
         jdbc.update("insert into user_roles (user_id, role_id) select ?, id from roles where code = 'ADMIN'", plain.id());
         var admin = login(plain.email(), PASSWORD);
         long bank = bank(true);
-        long q = idOf(postJson(CMS + "/banks/" + bank + "/questions", admin, Map.of("type", "GRAMMAR_IDENTIFY", "prompt", "Tìm cụm",
+        long q = idOf(postJson(CMS + "/banks/" + bank + "/questions", admin, Map.of("type", "PICK_IN_TEXT", "prompt", "Tìm cụm",
                 "payload", json.readTree(TOKENS), "answerKey", json.readTree(keyOf(2)))).andExpect(status().isCreated()), "id");
         var stu = student(0);
         long a = attemptOf(stu, bank, List.of(spansAnswer(q, 0, 1)));

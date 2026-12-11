@@ -30,8 +30,8 @@ function mountLayout(layout: GroupLayout, items: Question[]) {
 }
 
 describe('D-154 kiểu luyện tập', () => {
-  test('LETTER_ORDER: chạm chữ để xếp, chạm lại để gỡ', async () => {
-    const out = mount(q(1, 'LETTER_ORDER', { letters: [{ id: 'a', ch: 'c' }, { id: 'b', ch: 'a' }, { id: 'c', ch: 't' }] }))
+  test('ORDER xếp chữ cái: chạm chữ để xếp, chạm lại để gỡ', async () => {
+    const out = mount(q(1, 'ORDER', { join: 'NONE', units: [{ id: 'a', text: 'c' }, { id: 'b', text: 'a' }, { id: 'c', text: 't' }] }))
     await userEvent.click(screen.getByRole('button', { name: 'Chữ c' }))
     await userEvent.click(screen.getByRole('button', { name: 'Chữ a' }))
     expect(out.at(-1)).toEqual({ order: ['a', 'b'] })
@@ -39,8 +39,8 @@ describe('D-154 kiểu luyện tập', () => {
     expect(out.at(-1)).toEqual({ order: ['b'] })
     await userEvent.click(screen.getByRole('button', { name: 'Chữ a' }))
     expect(out.at(-1)).toBeUndefined()
-    expect(isAnswered('LETTER_ORDER', { order: ['a'] })).toBe(true)
-    expect(isAnswered('LETTER_ORDER', undefined)).toBe(false)
+    expect(isAnswered('ORDER', { order: ['a'] })).toBe(true)
+    expect(isAnswered('ORDER', undefined)).toBe(false)
   })
 
   test('DICTATION: ô nhiều dòng trả {gaps}', async () => {
@@ -218,8 +218,8 @@ describe('D-154 màn kết quả', () => {
     expect(describeAnswer(q(1, 'TRUE_FALSE', {}, 'TFNG'), { value: 'NOT_GIVEN' })).toBe('Not given')
     expect(describeAnswer(q(1, 'MATCH', { item: 'x' }, 'MAP'), { value: 'B' }, undefined, { kind: 'MAP', points: [{ id: 'B', x: 0, y: 0 }] })).toBe('B')
     expect(describeAnswer(dict(5), { gaps: { 1: { accepted: ['Hello there'] } } })).toBe('Hello there')
-    const lo = q(1, 'LETTER_ORDER', { letters: [{ id: 'a', ch: 'c' }, { id: 'b', ch: 'a' }, { id: 'c', ch: 't' }] })
-    expect(describeAnswer(lo, { word: 'cat' })).toBe('cat')
+    const lo = q(1, 'ORDER', { join: 'NONE', units: [{ id: 'a', text: 'c' }, { id: 'b', text: 'a' }, { id: 'c', text: 't' }] })
+    expect(describeAnswer(lo, { accepted: ['cat'] })).toBe('cat')
     expect(describeAnswer(lo, { order: ['a', 'b', 'c'] })).toBe('cat')
   })
 })
