@@ -10,7 +10,7 @@ test('chọn khóa → hệ thống bài tập: Cam, bài thi khóa khóa, bài 
   await expect(page.getByRole('link', { name: /^Luyện tập/ })).toHaveAttribute('href', '/bai-tap/khoa/1/luyen-tap')
 
   await page.goto('/bai-tap/khoa/1')
-  await expect(page.getByRole('region', { name: 'Cam gợi ý' })).toContainText('Nhận diện cấu trúc')
+  await expect(page.getByRole('region', { name: 'Cam gợi ý' })).toContainText('Chọn trong câu')
   await expect(page.getByRole('region', { name: 'Cam gợi ý' })).toContainText('54%')
   await expect(page.getByRole('button', { name: 'Bài thi khóa chưa mở' })).toBeDisabled()
   await expect(page.getByText('Hoàn thành ≥ 80% bài học để mở · hiện 39%')).toBeVisible()
