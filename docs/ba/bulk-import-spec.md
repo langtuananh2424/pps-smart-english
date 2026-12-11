@@ -1,10 +1,10 @@
 # Đặc tả nhập hàng loạt câu hỏi theo gói chuẩn (D-195)
 
-Phiên bản nháp 2026-12-08, chờ chủ dự án duyệt. Nguồn: D-195, D-182 mục 6, D-196, FR-ADM-02, FR-ADM-06, `question-editor-spec.md` mục 5. Chỗ lệch PRD/SRS thì PRD/SRS đúng.
+Phiên bản 2026-12-11: chủ dự án đã trả lời mục 13 (D-204); dạng câu theo chuẩn D-202 (12 kiểu, biến thể và thẻ: `question-type-standard.md`). Nguồn: D-195, D-182 mục 6, D-196, FR-ADM-02, FR-ADM-06, `question-editor-spec.md` mục 5. Chỗ lệch PRD/SRS thì PRD/SRS đúng.
 
 ## 1. Mục tiêu và phạm vi
 
-- Nhập được **cả bộ câu hỏi** cho mọi dạng (42 kiểu trong `QuestionType`), gồm Phần (D-182), nhóm câu, media, kể cả khung IELTS.
+- Nhập được **cả bộ câu hỏi** cho mọi dạng (12 kiểu chuẩn D-202 cùng biến thể), gồm Phần (D-182), nhóm câu, media, kể cả khung IELTS.
 - Một **định dạng gói chuẩn** ở backend. Excel, Dán nhanh, JSON chỉ là bộ chuyển đổi sang gói; Word làm sau.
 - **Nhập lại để cập nhật** đúng câu nhờ khóa ổn định; câu đã có lượt làm thì báo lỗi dòng đó.
 - **Xuất ngược** bộ ra Excel cùng định dạng.
@@ -80,11 +80,11 @@ Một gói là cây Bộ → Phần → Nhóm → Câu → Lựa chọn. Dạng 
 ## 6. Bộ chuyển đổi
 
 ### 6.1. Excel (định dạng mới, thay mẫu hiện tại)
-- Sheet `Hướng dẫn`, `Phần`, `Nhóm`, mỗi dạng một sheet (đủ 42 dạng), tên sheet là tên dạng tiếng Việt.
+- Sheet `Hướng dẫn`, `Phần`, `Nhóm`, mỗi kiểu chuẩn một sheet (biến thể là một cột), tên sheet là nhãn kiểu tiếng Việt, mã kiểu và phiên bản ở cột ẩn (D-193).
 - Cột chung mọi sheet câu: Khóa câu · Nhóm (khóa) · Thứ tự · Đề · Giải thích · Thẻ · Media (`mã|vai trò|cỡ|mô tả`, nhiều media ngăn bằng xuống dòng).
 - Cột riêng theo dạng giữ như bộ mẫu hiện tại (`question-editor-spec` 5.3), thêm cột cho các dạng mới. Lựa chọn có ảnh: cột "Ảnh A" (`mã|mô tả|cỡ|vị trí`) cạnh cột "Lựa chọn A".
 - Sheet `Phần`: Khóa · Tên · Bài đọc (HTML đơn giản) · Audio (mã) · Số lần nghe · Thứ tự. Sheet `Nhóm`: Khóa · Phần · Bố cục · Đề nhóm · Audio · Video · Thứ tự.
-- File mẫu tải về có 2–3 dòng ví dụ mỗi dạng. Excel cũ (16 dạng) vẫn đọc được trong một thời gian để người soạn không bị gãy việc.
+- File mẫu tải về có 2–3 dòng ví dụ mỗi dạng. Không đọc file mẫu cũ: hệ thống chưa đưa vào sử dụng nên bỏ hẳn mẫu cũ, bảng tên cũ và bí danh mã cũ (D-204).
 
 ### 6.2. Dán nhanh
 - Giữ cú pháp hiện có, đổi đầu ra sang gói chuẩn. Không mở rộng thêm dạng ở giai đoạn này.
@@ -115,7 +115,7 @@ Luồng lỗi: file sai định dạng, quá cỡ, zip bomb, quá số dòng →
 
 ## 10. Giới hạn, quyền, bảo mật
 
-- Mọi con số có mặc định và chỉnh được (`ImportProperties`): cỡ file (hiện 2 MB, đề xuất nâng 10 MB vì đủ 42 sheet), số dòng mỗi lô, ngưỡng chạy nền, số lô lịch sử.
+- Mọi con số có mặc định và chỉnh được (`ImportProperties`): cỡ file (hiện 2 MB, đề xuất nâng 10 MB vì đủ các sheet), số dòng mỗi lô, ngưỡng chạy nền, số lô lịch sử.
 - Quyền `cms.content` như hiện tại; audit `IMPORT`, `UNDO_IMPORT`, thêm `EXPORT_BANK` và chi tiết số câu tạo, cập nhật.
 - HTML trong gói qua cùng bộ lọc với CMS. Không tin `id` trong gói, chỉ tin `key` trong phạm vi bộ đích. Bộ đích phải thuộc quyền soạn của người nhập.
 
@@ -131,7 +131,7 @@ e. Nhập hiện không kiểm trạng thái bộ (Nháp hay Đã xuất bản).
 
 | Giai đoạn | Nội dung |
 |---|---|
-| 1 | Gói chuẩn và endpoint; khóa ổn định, nhập lại cập nhật; Phần, Nhóm; đủ 42 dạng trong Excel mới; mã media và thư viện media (tải file); JSON; xuất Excel; báo cáo lỗi Excel |
+| 1 | Gói chuẩn và endpoint; khóa ổn định, nhập lại cập nhật; Phần, Nhóm; đủ 12 kiểu chuẩn trong Excel mới; mã media và thư viện media (tải file); JSON; xuất Excel; báo cáo lỗi Excel |
 | 2 | Chạy nền; sửa tại chỗ ở bước xem trước; link ngoài cho ảnh, audio; chế độ Thay thế; xuất JSON |
 | 3 | Nhập từ Word |
 
@@ -139,7 +139,9 @@ e. Nhập hiện không kiểm trạng thái bộ (Nháp hay Đã xuất bản).
 
 ## 13. Câu hỏi chờ chủ dự án
 
-- Q1. Link ảnh, audio ngoài: máy chủ tải về lưu nội bộ (đề xuất) hay giữ link?
-- Q2. Có cho nhập vào bộ **đã xuất bản** không? Đề xuất: được thêm và cập nhật câu chưa có lượt làm; Thay thế chỉ với bộ Nháp.
-- Q3. Đổi chuẩn file Excel sang định dạng mới: giữ đọc file mẫu cũ bao lâu?
-- Q4. Thứ tự giai đoạn: có cần đưa chạy nền lên giai đoạn 1 không (phụ thuộc cỡ bộ lớn nhất Phòng Đào tạo sẽ nhập)?
+Đã trả lời 2026-12-11 (D-204):
+
+- Q1. Link ảnh, audio ngoài: máy chủ **tải về lưu nội bộ** vào thư viện media, câu chỉ giữ mã media.
+- Q2. Bộ **đã xuất bản**: được thêm và cập nhật câu chưa có lượt làm; Thay thế chỉ với bộ Nháp.
+- Q3. File mẫu cũ: **không giữ**. Hệ thống chưa đưa vào sử dụng nên bỏ hẳn mẫu cũ, bảng tên cũ, bí danh mã cũ.
+- Q4. Bộ lớn nhất **dưới 500 câu**: nhập trực tiếp ở giai đoạn 1, chạy nền để giai đoạn 2.
