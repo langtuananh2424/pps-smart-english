@@ -40,9 +40,9 @@ public abstract class VideoReflexTestSupport extends AiTestSupport {
     }
 
     /** Bộ có một nhóm video (YouTube 300 giây) và một câu thuộc nhóm. */
-    protected long reflexQuestion(long bank, String type, String payload) {
+    protected long reflexQuestion(long bank, String variant, String payload) {
         long group = insert("question_groups", Map.of("bank_id", bank, "sort_order", 0, "video_youtube_id", "dQw4w9WgXcQ", "video_duration_sec", 300));
-        long q = question(bank, type, 1, "Câu video", payload, null);
+        long q = speakingQuestion(bank, variant, 1, "Câu video", payload, null);
         jdbc.update("update questions set group_id = ? where id = ?", group, q);
         return q;
     }

@@ -40,15 +40,15 @@ public class GroupLayoutCheck {
      * chỉ dùng cho mốc 'at' của Video phản xạ.
      */
     public void checkQuestion(QuestionType type, String variant, JsonNode payload, JsonNode key, Long groupId, Long selfId, Integer sortOrder) {
-        if (type.layoutKind(payload, variant) == null && !type.needsAudio(variant) && !type.needsGroupVideo()) {
+        if (type.layoutKind(payload, variant) == null && !type.needsAudio(variant) && !type.needsGroupVideo(variant)) {
             if (type.usesChoices() && groupId != null) {
-                groups.findById(groupId).ifPresent(g -> checkVideo(type, g));
+                groups.findById(groupId).ifPresent(g -> checkVideo(type, variant, g));
             }
             return;
         }
         QuestionGroup g = groupId == null ? null : groups.findById(groupId).orElse(null);
         if (g == null) {
-            throw ApiException.validation("groupId", "Dạng " + type.label() + " phải thuộc một nhóm câu hỏi");
+            throw ApiException.validation("groupId", "Dạng " + type.label(variant) + " phải thuộc một nhóm câu hỏi");
         }
         Set<String> taken = new HashSet<>();
         for (Question q : questions.findByGroupIdAndArchivedAtIsNull(groupId)) {
@@ -58,7 +58,7 @@ public class GroupLayoutCheck {
             }
         }
         one(type, variant, payload, key, g, hasAudio(g), taken);
-        if (type.isVideoReflex()) {
+        if (type.isVideoReflex(variant)) {
             List<Mark> marks = new ArrayList<>(reflexMarks(g, selfId));
             marks.add(new Mark(payload.path("at").asInt(), sortOrder == null ? Integer.MAX_VALUE : sortOrder, true));
             requireIncreasing(g, marks);
@@ -93,7 +93,7 @@ public class GroupLayoutCheck {
     private List<Mark> reflexMarks(QuestionGroup g, Long selfId) {
         List<Mark> out = new ArrayList<>();
         for (Question q : questions.findByGroupIdAndArchivedAtIsNull(g.getId())) {
-            if (q.getType().isVideoReflex() && !q.getId().equals(selfId) && q.getPayload() != null) {
+            if (q.getType().isVideoReflex(q.getVariant()) && !q.getId().equals(selfId) && q.getPayload() != null) {
                 out.add(new Mark(q.getPayload().path("at").asInt(), q.getSortOrder(), false));
             }
         }
@@ -117,21 +117,21 @@ public class GroupLayoutCheck {
         }
     }
 
-    private static void checkVideo(QuestionType type, QuestionGroup g) {
-        if (type.needsGroupVideo() && !g.hasVideo()) {
-            throw ApiException.validation("groupId", "Dạng " + type.label() + " cần nhóm có video");
+    private static void checkVideo(QuestionType type, String variant, QuestionGroup g) {
+        if (type.needsGroupVideo(variant) && !g.hasVideo()) {
+            throw ApiException.validation("groupId", "Dạng " + type.label(variant) + " cần nhóm có video");
         }
-        if ((type.needsGroupVideo() || g.isVideoQuiz(type)) && g.getVideoYoutubeId() != null && g.getVideoDurationSec() == null) {
-            throw ApiException.validation("videoDurationSec", "Video YouTube của nhóm có câu " + type.label() + " cần nhập thời lượng (giây)");
+        if ((type.needsGroupVideo(variant) || g.isVideoQuiz(type)) && g.getVideoYoutubeId() != null && g.getVideoDurationSec() == null) {
+            throw ApiException.validation("videoDurationSec", "Video YouTube của nhóm có câu " + type.label(variant) + " cần nhập thời lượng (giây)");
         }
     }
 
     private static void one(QuestionType type, String variant, JsonNode payload, JsonNode key, QuestionGroup g, boolean hasAudio,
                             Set<String> taken) {
         if (type.needsAudio(variant) && !hasAudio) {
-            throw ApiException.validation("groupId", "Dạng " + type.label() + " cần nhóm có audio");
+            throw ApiException.validation("groupId", "Dạng " + type.label(variant) + " cần nhóm có audio");
         }
-        checkVideo(type, g);
+        checkVideo(type, variant, g);
         LayoutKind kind = type.layoutKind(payload, variant);
         if (kind == null) {
             return;

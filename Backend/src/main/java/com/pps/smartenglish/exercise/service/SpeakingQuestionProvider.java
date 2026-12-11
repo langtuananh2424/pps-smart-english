@@ -5,6 +5,7 @@ import com.pps.smartenglish.ai.config.SpeakingReflexProperties;
 import com.pps.smartenglish.ai.config.VideoReflexProperties;
 import com.pps.smartenglish.ai.speaking.SpeakingQuestionSource;
 import com.pps.smartenglish.exercise.domain.QuestionType;
+import com.pps.smartenglish.exercise.domain.SpeakingVariant;
 import com.pps.smartenglish.exercise.repository.QuestionBankRepository;
 import com.pps.smartenglish.exercise.repository.QuestionRepository;
 import com.pps.smartenglish.shared.error.ApiException;
@@ -49,19 +50,20 @@ class SpeakingQuestionProvider implements SpeakingQuestionSource {
         }
         gate.requireFor(q.getBankId(), userId, inAssignment, attemptId != null);
         JsonNode p = q.getPayload();
-        boolean video = q.getType().isVideoReflex();
+        boolean video = q.getType().isVideoReflex(q.getVariant());
+        boolean writeFirst = SpeakingVariant.VIDEO_SHORT.name().equals(q.getVariant());
         boolean quickSet = q.getType() == QuestionType.SPEAKING_REFLEX; // D-183: bộ phản xạ nói, không có nhánh Viết, mỗi câu tối đa quick.maxRecordings bản ghi
-        int part = q.getType() == QuestionType.SPEAKING ? p.path("part").asInt() : 1; // LISTEN_RECORD, Video phản xạ không có part: chấm như câu ngắn part 1
+        int part = q.getType() == QuestionType.SPEAKING && q.getVariant() == null ? p.path("part").asInt() : 1; // AFTER_AUDIO, Video phản xạ không có part: chấm như câu ngắn part 1
         int fallback = quickSet ? quick.defaultSeconds()
-                : video ? (q.getType() == QuestionType.VIDEO_SHORT ? reflex.shortSeconds() : reflex.otherSeconds())
+                : video ? (writeFirst ? reflex.shortSeconds() : reflex.otherSeconds())
                 : part == 2 ? PART2_SECONDS : SHORT_PART_SECONDS;
         int max = p.path("maxSeconds").isIntegralNumber() ? p.path("maxSeconds").asInt() : fallback;
         List<String> cue = new ArrayList<>();
         p.path("cueCard").forEach(c -> cue.add(c.asText()));
         return new SpeakingQuestion(q.getId(), part, p.path("prompt").asText(), cue, max,
                 banks.findCourseTitle(q.getBankId()).orElse(""), courseOf.of(q.getBankId(), attemptId),
-                video ? reflex.maxRecordings() : quickSet ? quick.maxRecordings() : 0, q.getType() == QuestionType.VIDEO_SHORT,
-                video || quickSet ? q.getType().name() : null);
+                video ? reflex.maxRecordings() : quickSet ? quick.maxRecordings() : 0, writeFirst,
+                video ? q.getVariant() : quickSet ? q.getType().name() : null); // reflexType: tên biến thể VIDEO_*, giữ chuỗi như trước khi gộp
     }
 
     @Override

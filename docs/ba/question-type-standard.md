@@ -468,6 +468,8 @@ Chia theo nhóm kiểu. Mỗi PR làm trọn backend, CMS, màn làm bài, migra
 
 Trong lúc chuyển, kiểu cũ và kiểu mới cùng tồn tại; PR 6 mới xóa kiểu cũ. Mobile làm sau, dùng thẳng kiểu chuẩn.
 
+Ghi chú tiến độ: PR 1–5 đã bỏ 38 kiểu cũ; PR 6 bỏ 5 kiểu nói còn lại (`LISTEN_RECORD`, `VIDEO_SHORT`, `VIDEO_CUE`, `VIDEO_DISCUSS`, `VIDEO_PICTURE`).
+
 **File nhập (D-195):** đặc tả nhập đang chờ duyệt sẽ sửa theo bản này. Nguyên tắc: mỗi dấu phân cách chỉ một nghĩa; chỗ trống viết `{1}`, `{2}` trong chữ; nhiều đáp án chấp nhận cách nhau bằng `|`; kiểu và biến thể là hai cột riêng.
 
 ---

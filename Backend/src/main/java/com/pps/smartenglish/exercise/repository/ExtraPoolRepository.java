@@ -25,6 +25,7 @@ public class ExtraPoolRepository {
               and q.archived_at is null and q.group_id is null and q.type in (:types)
               and (q.type <> 'TRUE_FALSE' or q.variant not in ('TFNG', 'YNNG'))
               and (q.type <> 'GAP_FILL' or q.variant is null or q.variant not in ('SENTENCE', 'SHORT'))
+              and (q.type <> 'SPEAKING' or q.variant is null)
               and not exists (select 1 from student_exercise_attempts o
                               where o.user_id = :userId and o.bank_id = b.id and o.submitted_at is null
                                 and (o.assignment_id is null or exists (select 1 from assignments s where s.id = o.assignment_id and s.status = 'ACTIVE')))

@@ -19,7 +19,7 @@ const EXTRA: Record<string, { key: 'cue' | 'instruction'; label: string }> = {
 // D-154 mục 5, D-158: một câu là một mốc trong video của nhóm. Mốc nhập mm:ss, lưu bằng giây. Ảnh của Tả tranh chèn vào phần đề (media của câu).
 export function VideoReflexEditor({ draft, patch }: EditorProps) {
   const p = draft.payload
-  const extra = EXTRA[draft.type]
+  const extra = EXTRA[draft.variant ?? '']
   const [clock, setClock] = useState(typeof p.at === 'number' ? fmtClock(p.at) : '')
   const set = (o: Record<string, unknown>) => {
     const next = { ...p, ...o }
@@ -53,8 +53,8 @@ export function VideoReflexEditor({ draft, patch }: EditorProps) {
       </Labeled>
       <p className="text-sm font-semibold text-ink-secondary">
         Nhóm câu phải có video; mốc tăng dần theo thứ tự câu và nhỏ hơn thời lượng video.
-        {draft.type === 'VIDEO_PICTURE' && ' Chèn ảnh cần tả vào phần đề của câu.'}
-        {draft.type === 'VIDEO_SHORT' && ' Học viên viết câu trả lời trước rồi mới nói.'}
+        {draft.variant === 'VIDEO_PICTURE' && ' Chèn ảnh cần tả vào phần đề của câu.'}
+        {draft.variant === 'VIDEO_SHORT' && ' Học viên viết câu trả lời trước rồi mới nói.'}
       </p>
     </div>
   )

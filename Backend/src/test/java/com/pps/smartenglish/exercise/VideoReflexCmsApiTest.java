@@ -31,8 +31,8 @@ class VideoReflexCmsApiTest extends ListeningTestSupport {
         return g.get("id").asLong();
     }
 
-    private ResultActions create(Account admin, long bank, Long group, String type, int at) throws Exception {
-        var body = new HashMap<String, Object>(Map.of("type", type, "prompt", "Câu", "payload", Map.of("at", at, "prompt", "What did you do?")));
+    private ResultActions create(Account admin, long bank, Long group, String variant, int at) throws Exception {
+        var body = new HashMap<String, Object>(Map.of("type", "SPEAKING", "variant", variant, "prompt", "Câu", "payload", Map.of("at", at, "prompt", "What did you do?")));
         if (group != null) {
             body.put("groupId", group);
         }

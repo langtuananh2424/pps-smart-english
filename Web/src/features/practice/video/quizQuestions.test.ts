@@ -20,8 +20,8 @@ describe('isVideoQuizQuestion', () => {
     expect(isVideoQuizQuestion({ type: 'CHOICE_ONE', groupId: 2 }, video)).toBe(false)
   })
 
-  test('TRUE_FALSE, câu phản xạ và kiểu cũ trong nhóm video không phải quiz', () => {
-    for (const type of ['TRUE_FALSE', 'VIDEO_SHORT', 'VIDEO_CUE', 'SPEAKING', 'GAP_FILL', 'VIDEO_CONNECTIVE', 'MCQ']) {
+  test('TRUE_FALSE, câu nói và câu điền trong nhóm video không phải quiz', () => {
+    for (const type of ['TRUE_FALSE', 'SPEAKING', 'GAP_FILL', 'MATCH']) {
       expect(isVideoQuizQuestion({ type, groupId: 1 }, video)).toBe(false)
     }
   })

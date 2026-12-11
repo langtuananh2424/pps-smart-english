@@ -6,14 +6,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** D-154 mục 4, D-145: câu LISTEN_RECORD chấm như Nói qua phiên gắn lượt và tính 1 vào điểm tối đa. */
+/** D-154 mục 4, D-145: câu SPEAKING biến thể AFTER_AUDIO chấm như Nói qua phiên gắn lượt và tính 1 vào điểm tối đa. */
 class ListenRecordFlowTest extends AiTestSupport {
 
     @Test
     void submissionAttachesToAttemptAndCountsInMaxScore() throws Exception {
         var u = student(5);
         long bank = bank(true);
-        long q = question(bank, "LISTEN_RECORD", 1, "Nghe rồi nói lại.", "{\"prompt\":\"Repeat what you heard.\",\"maxSeconds\":30}", "{}");
+        long q = speakingQuestion(bank, "AFTER_AUDIO", 1, "Nghe rồi nói lại.", "{\"prompt\":\"Repeat what you heard.\",\"maxSeconds\":30}", "{}");
         long attempt = idOf(postJson("/api/banks/" + bank + "/attempts", u, Map.of()).andExpect(status().isCreated()), "id");
 
         guard.resetRateLimit(u.id());
@@ -32,7 +32,7 @@ class ListenRecordFlowTest extends AiTestSupport {
         var u = student(5);
         var other = student(5);
         long bank = bank(true);
-        long q = question(bank, "LISTEN_RECORD", 1, "Nghe rồi nói lại.", "{\"prompt\":\"Repeat.\"}", "{}");
+        long q = speakingQuestion(bank, "AFTER_AUDIO", 1, "Nghe rồi nói lại.", "{\"prompt\":\"Repeat.\"}", "{}");
         long attempt = idOf(postJson("/api/banks/" + bank + "/attempts", u, Map.of()).andExpect(status().isCreated()), "id");
         guard.resetRateLimit(other.id());
         postJson("/api/speaking/submissions", other, Map.of("questionId", q, "attemptId", attempt)).andExpect(status().isNotFound());

@@ -78,6 +78,13 @@ public abstract class AiTestSupport extends ApiTestBase {
         return kh.getKey().longValue();
     }
 
+    /** Câu SPEAKING có biến thể (D-202): AFTER_AUDIO hoặc VIDEO_*. */
+    protected long speakingQuestion(long bankId, String variant, int order, String prompt, String payload, String key) {
+        long id = question(bankId, "SPEAKING", order, prompt, payload, key);
+        jdbc.update("update questions set variant = ? where id = ?", variant, id);
+        return id;
+    }
+
     protected long writingQuestion(long bankId) {
         return question(bankId, "WRITING", 1, "Bạn nghĩ học trực tuyến có tốt hơn học ở lớp không?",
                 "{\"task\":\"Some people think online learning is better than learning in a classroom. Do you agree or disagree?\",\"requiredWords\":100}", "{}");

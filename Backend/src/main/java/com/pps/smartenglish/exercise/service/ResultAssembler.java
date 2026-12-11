@@ -77,7 +77,7 @@ class ResultAssembler {
     }
 
     private Map<Long, ReflexOutcomes.Outcome> reflexOutcomes(long attemptId, QuestionSet set) {
-        var ids = set.questions().stream().filter(q -> q.getType().isVideoReflex()).map(Question::getId).toList();
+        var ids = set.questions().stream().filter(q -> q.getType().isVideoReflex(q.getVariant())).map(Question::getId).toList();
         return ids.isEmpty() ? Map.of() : reflexOutcomes.byQuestion(attemptId, ids);
     }
 

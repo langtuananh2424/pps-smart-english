@@ -127,8 +127,8 @@ class VideoQuizScopeApiTest extends ApiTestBase {
         long quiz = question(u.bank(), mixed, "CHOICE_ONE", 1, null, null, null);
         choice(quiz, "A", true);
         choice(quiz, "B", false);
-        long reflex = question(u.bank(), mixed, "VIDEO_SHORT", 2, null, "{\"at\":50}", null);
-        question(u.bank(), reflexOnly, "VIDEO_CUE", 3, null, "{\"at\":20,\"cue\":\"Talk\"}", null);
+        long reflex = question(u.bank(), mixed, "SPEAKING", 2, "VIDEO_SHORT", "{\"at\":50}", null);
+        question(u.bank(), reflexOnly, "SPEAKING", 3, "VIDEO_CUE", "{\"at\":20,\"cue\":\"Talk\"}", null);
 
         var student = register(newEmail(), PASSWORD);
         long attempt = start(u.bank(), student.accessToken());

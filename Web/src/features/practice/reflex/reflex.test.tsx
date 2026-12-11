@@ -18,9 +18,9 @@ vi.mock('../ai/useAudioAnswer', () => ({
 vi.mock('../../speaking/useRecorder', () => ({ canRecord: () => true, useRecorder: vi.fn() }))
 
 const group: BankGroup = { id: 9, title: 'Video', instruction: null, passageHtml: null, sortOrder: 0, hasAudio: false, audioDurationMs: null, videoUrl: 'https://cdn/v.mp4' }
-const qs = (type: string): Question[] => [
-  { id: 1, type, prompt: 'Câu 1', payload: { at: 45, prompt: 'What did you do after school?' }, groupId: 9 },
-  { id: 2, type, prompt: 'Câu 2', payload: { at: 90, prompt: 'Why?' }, groupId: 9 },
+const qs = (variant: string): Question[] => [
+  { id: 1, type: 'SPEAKING', variant, prompt: 'Câu 1', payload: { at: 45, prompt: 'What did you do after school?' }, groupId: 9 },
+  { id: 2, type: 'SPEAKING', variant, prompt: 'Câu 2', payload: { at: 90, prompt: 'Why?' }, groupId: 9 },
 ]
 const progress = (o: Partial<ReflexView> = {}): ReflexView => ({ writingFirst: false, writeUsed: 0, writeMax: 3, writePassed: false, writePending: false, speakOpen: true, recordUsed: 0, recordMax: 3, maxSeconds: 60, ...o })
 
@@ -31,12 +31,12 @@ const reachMark = (sec: number) => {
   fireEvent.timeUpdate(video)
 }
 
-function mount(type: string, onSpoken = vi.fn()) {
+function mount(variant: string, onSpoken = vi.fn()) {
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
   vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
   Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: vi.fn().mockResolvedValue({ getTracks: () => [{ stop: vi.fn() }] }) }, configurable: true })
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(<QueryClientProvider client={qc}><ReflexSession attemptId={5} group={group} questions={qs(type)} refs={{}} onSpoken={onSpoken} /></QueryClientProvider>)
+  render(<QueryClientProvider client={qc}><ReflexSession attemptId={5} group={group} questions={qs(variant)} refs={{}} onSpoken={onSpoken} /></QueryClientProvider>)
   return onSpoken
 }
 const start = async () => {
