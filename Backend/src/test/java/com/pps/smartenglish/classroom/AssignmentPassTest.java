@@ -32,7 +32,7 @@ class AssignmentPassTest extends VideoReflexTestSupport {
         return send(req, who.accessToken());
     }
 
-    /** Lớp có một bộ giao; video=true: bộ có một câu VIDEO_SHORT, ngược lại một câu trắc nghiệm thường. */
+    /** Lớp có một bộ giao; video=true: bộ có một câu SPEAKING biến thể VIDEO_SHORT, ngược lại một câu trắc nghiệm thường. */
     private Fx fixture(boolean video) throws Exception {
         long c = insert("courses", Map.of("slug", "pass-" + UUID.randomUUID(), "title", "Khóa giao bài", "status", "PUBLISHED",
                 "delivery_mode", "CLASS_BASED", "sequential", false));

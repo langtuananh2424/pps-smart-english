@@ -38,7 +38,7 @@ public interface AssignableRepository extends Repository<ClassRoom, Long> {
             JOIN topics t ON t.id = b.topic_id JOIN course_levels lv ON lv.id = t.level_id JOIN courses c ON c.id = lv.course_id
             WHERE lv.course_id = :courseId AND c.status = 'PUBLISHED' AND lv.status = 'PUBLISHED' AND t.status = 'PUBLISHED' AND b.status = 'PUBLISHED'
               AND (b.lesson_id IS NULL OR EXISTS (SELECT 1 FROM lessons l WHERE l.id = b.lesson_id AND l.status = 'PUBLISHED'))
-              AND q.archived_at IS NULL AND q.type IN ('WRITING', 'SPEAKING') AND b.mode <> 'EXAM'
+              AND q.archived_at IS NULL AND (q.type = 'WRITING' OR (q.type = 'SPEAKING' AND q.variant IS NULL)) AND b.mode <> 'EXAM'
             ORDER BY q.id
             """)
     List<Object[]> aiQuestions(@Param("courseId") long courseId);

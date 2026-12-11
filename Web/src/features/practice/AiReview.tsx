@@ -27,7 +27,7 @@ export function AiReview({ bank, questionId, outcomes, onGo, onBack }: Props) {
       <header className="sticky top-0 z-20 flex h-[68px] items-center gap-3 border-b border-line bg-surface px-4 md:h-[72px] md:px-7">
         <button type="button" onClick={onBack} aria-label="Quay lại" className="grid size-11 shrink-0 place-items-center rounded-[10px] border border-line bg-input text-2xl font-extrabold leading-none text-brand-strong">‹</button>
         <img src={logo} alt="PPS Smart English" className="h-[22px] w-auto md:h-[29px]" />
-        <h1 className="truncate text-lg font-black text-ink">{labelOf(question.type)}</h1>
+        <h1 className="truncate text-lg font-black text-ink">{labelOf(question.type, question.variant)}</h1>
       </header>
       <main className="mx-auto grid w-full max-w-[1384px] items-start gap-5 px-4 py-3 md:px-7 lg:grid-cols-2">
         <section aria-label={writing ? 'Đề viết' : 'Đề nói'} className={card}>
@@ -35,7 +35,7 @@ export function AiReview({ bank, questionId, outcomes, onGo, onBack }: Props) {
           {question.instruction && <p className="text-base font-bold text-brand-strong">{question.instruction}</p>}
           <QuestionStem question={question} className="text-2xl font-black leading-[30px] text-ink" />
         </section>
-        {writing ? <WritingFeedback o={o} /> : <SpeakingFeedback o={o} criteria={isReflexType(question.type)} />}
+        {writing ? <WritingFeedback o={o} /> : <SpeakingFeedback o={o} criteria={isReflexType(question.type, question.variant)} />}
       </main>
       <nav aria-label="Câu có nhận xét" className="sticky bottom-[var(--tab-h,0px)] z-20 mt-auto flex h-[72px] items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 md:px-7">
         <ol className="flex min-w-0 gap-1 overflow-x-auto">

@@ -219,6 +219,12 @@ class AssignmentAiApiTest extends AiTestSupport {
         assign(f, f.teacher(), 999999L, due, null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.details.questionId").exists());
         long mcq = question(jdbc.queryForObject("select bank_id from questions where id = ?", Long.class, f.qA()), "CHOICE_ONE", 5, "Câu", "{}", "{}");
         assign(f, f.teacher(), mcq, due, null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.details.questionId").exists());
+        // D-202: câu nói có biến thể (kiểu LISTEN_RECORD/VIDEO_* cũ) vẫn không giao riêng được
+        long bankA = jdbc.queryForObject("select bank_id from questions where id = ?", Long.class, f.qA());
+        for (String variant : List.of("AFTER_AUDIO", "VIDEO_CUE")) {
+            long recorded = speakingQuestion(bankA, variant, 6, "Câu", "{\"prompt\":\"x\"}", "{}");
+            assign(f, f.teacher(), recorded, due, null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.details.questionId").exists());
+        }
         assign(f, f.teacher(), f.qB(), due, List.of(999999L)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.details.studentIds").exists());
         // thiếu cả hai, hoặc có cả hai
         call(HttpMethod.POST, base(f), f.teacher().accessToken(), Map.of("dueAt", due.toString())).andExpect(status().isBadRequest());

@@ -70,7 +70,7 @@ export function WritingEditor({ draft, patch }: EditorProps) {
   )
 }
 
-export function SpeakingEditor({ draft, patch }: EditorProps) {
+export function FreeSpeakingEditor({ draft, patch }: EditorProps) {
   const p = draft.payload
   const set = (o: Obj) => patch({ payload: { ...p, ...o } })
   const drop = (k: string) => {

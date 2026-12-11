@@ -5,7 +5,7 @@ import { pillPrimary } from '../questions/ui'
 const row = 'flex flex-col gap-1 rounded-md border-[1.5px] border-line bg-surface px-3.5 py-3'
 
 // Màn "Bắt đầu làm bài" (Figma 10.28–10.31): xin quyền micro trước, rồi mới mở toàn màn hình (D-158: chưa giám sát).
-export function ReflexStart({ type, onStart }: { type: string; onStart: () => void }) {
+export function ReflexStart({ variant, onStart }: { variant?: string | null; onStart: () => void }) {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const start = async () => {
@@ -27,8 +27,8 @@ export function ReflexStart({ type, onStart }: { type: string; onStart: () => vo
       <p className="text-base font-semibold text-ink-secondary">Video tự dừng ở từng mốc. Bạn trả lời rồi xem tiếp.</p>
       <div className={row}><b className="text-ink">01 · Cho phép micro</b><span className="text-sm font-semibold text-ink-secondary">Micro được xin trước khi mở toàn màn hình.</span></div>
       <div className={row}>
-        <b className="text-ink">{type === 'VIDEO_SHORT' ? '02 · Viết, nghe lại rồi nói' : '02 · Nghe và ghi âm'}</b>
-        <span className="text-sm font-semibold text-ink-secondary">{type === 'VIDEO_SHORT' ? 'Trả lời bằng một câu ngắn rồi luyện nói.' : 'Nghe câu hỏi ở mốc rồi ghi âm câu trả lời.'}</span>
+        <b className="text-ink">{variant === 'VIDEO_SHORT' ? '02 · Viết, nghe lại rồi nói' : '02 · Nghe và ghi âm'}</b>
+        <span className="text-sm font-semibold text-ink-secondary">{variant === 'VIDEO_SHORT' ? 'Trả lời bằng một câu ngắn rồi luyện nói.' : 'Nghe câu hỏi ở mốc rồi ghi âm câu trả lời.'}</span>
       </div>
       {!canRecord() && <p role="alert" className="text-sm font-bold text-danger-fg">Trình duyệt này chưa hỗ trợ ghi âm.</p>}
       {error && <p role="alert" className="rounded-md bg-danger-bg p-3 text-sm font-bold text-danger-fg">{error}</p>}

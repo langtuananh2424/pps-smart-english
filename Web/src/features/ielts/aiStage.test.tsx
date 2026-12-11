@@ -5,7 +5,7 @@ import { auth, json, mockApi, renderAt } from '../../testUtils'
 import type { Bank, Question } from '../practice/types'
 
 const wq = (id: number, task: string): Question => ({ id, type: 'WRITING', prompt: `Đề ${id}`, payload: { task, requiredWords: 50 } })
-const sq = (id: number, part: number, type = 'SPEAKING'): Question => ({ id, type, prompt: `Nói ${id}`, payload: { part, prompt: `Nói ${id}` } })
+const sq = (id: number, part: number, variant: string | null = null): Question => ({ id, type: 'SPEAKING', variant, prompt: `Nói ${id}`, payload: { part, prompt: `Nói ${id}` } })
 const bank = (skill: Bank['skill'], questions: Question[], extra: Partial<Bank> = {}): Bank => ({
   id: 7, title: 'IELTS', lessonId: null, isTrial: false, mode: 'PRACTICE', timeLimitSec: 600, skill, ielts: true, questions, ...extra,
 })
@@ -68,13 +68,13 @@ describe('khung IELTS Viết/Nói', () => {
   })
 })
 
-describe('LISTEN_RECORD', () => {
+describe('SPEAKING AFTER_AUDIO', () => {
   test('chỉ có chọn tệp, không ghi trực tiếp; nút Nộp bản ghi', async () => {
     setAccessToken('t')
-    // Giả lập trình duyệt ghi được: Nói thường có nút ghi âm, LISTEN_RECORD thì không.
+    // Giả lập trình duyệt ghi được: Nói thường có nút ghi âm, AFTER_AUDIO thì không.
     vi.stubGlobal('MediaRecorder', class {})
     Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: vi.fn() }, configurable: true })
-    wire(bank('SPEAKING', [sq(22, 1, 'LISTEN_RECORD'), sq(23, 1)]))
+    wire(bank('SPEAKING', [sq(22, 1, 'AFTER_AUDIO'), sq(23, 1)]))
     renderAt('/ielts/7')
     const cards = await screen.findAllByRole('article')
     expect(await screen.findAllByText('Chọn tệp audio')).toHaveLength(2)

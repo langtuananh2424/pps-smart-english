@@ -42,7 +42,7 @@ export function ResultList({ bank, results, outcomes, ready, onReview }: Props) 
             <li key={q.id} className="flex items-center justify-between gap-3 border-b border-line py-3 last:border-b-0">
               <div className="min-w-0">
                 <p className="text-xs font-extrabold text-ink-secondary">Câu {i + 1}</p>
-                <p className="text-base font-black text-ink">{q.instruction ?? labelOf(q.type)}</p>
+                <p className="text-base font-black text-ink">{q.instruction ?? labelOf(q.type, q.variant)}</p>
                 {failure && <p role="status" className="text-sm font-semibold text-ink-secondary">{failure}</p>}
               </div>
               <div className="flex shrink-0 items-center gap-4">

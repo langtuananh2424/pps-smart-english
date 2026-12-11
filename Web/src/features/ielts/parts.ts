@@ -5,11 +5,11 @@ import type { Part, Section } from './types'
 
 // D-161: bộ thuộc khóa có cờ "Khóa IELTS" mở khung thi (kỹ năng theo topic); bộ video/phản xạ giữ Player riêng.
 // Điều kiện nhận biết bộ IELTS nằm MỘT chỗ này.
-export const isIeltsBank = (b: Pick<Bank, 'skill' | 'ielts' | 'groups'> & { questions?: Pick<Question, 'type' | 'groupId'>[] }) =>
+export const isIeltsBank = (b: Pick<Bank, 'skill' | 'ielts' | 'groups'> & { questions?: Pick<Question, 'type' | 'variant' | 'groupId'>[] }) =>
   b.ielts === true
   && (b.skill === 'READING' || b.skill === 'LISTENING' || b.skill === 'WRITING' || b.skill === 'SPEAKING')
   && !hasVideoQuiz(b.questions ?? [], b.groups)
-  && !(b.questions ?? []).some((q) => isReflexType(q.type))
+  && !(b.questions ?? []).some((q) => isReflexType(q.type, q.variant))
 
 // Khung Viết/Nói (FR-EX-05): suy từ loại câu, không đọc lại kỹ năng. null = khung đọc/nghe.
 export const aiStageOf = (b: Pick<Bank, 'questions'>): 'WRITING' | 'SPEAKING' | null => {

@@ -183,7 +183,7 @@ public class AssignmentService {
     /** Câu phải tồn tại và là Viết hoặc Nói: hai dạng chấm AI chạy phiên riêng, không làm trong lượt làm bài. */
     private com.pps.smartenglish.exercise.domain.Question aiQuestion(long questionId) {
         var q = questions.findById(questionId).orElseThrow(() -> ApiException.validation("questionId", "Câu hỏi không tồn tại"));
-        if (q.getType() != QuestionType.WRITING && q.getType() != QuestionType.SPEAKING) {
+        if (q.getType() != QuestionType.WRITING && !(q.getType() == QuestionType.SPEAKING && q.getVariant() == null)) {
             throw ApiException.validation("questionId", "Chỉ giao riêng được câu Viết hoặc Nói");
         }
         return q;

@@ -70,7 +70,7 @@ export function ResultView({ bank, initial, answers, onRetry, onExit, embedded =
 
   const elements = useGrammarElements()
   const hasAi = bank.questions.some((x) => isAiType(x.type))
-  const reflex = bank.questions.filter((x) => isReflexType(x.type)) // D-158: tổng "Đã hoàn thành n/n câu"
+  const reflex = bank.questions.filter((x) => isReflexType(x.type, x.variant)) // D-158: tổng "Đã hoàn thành n/n câu"
   // Điểm từng câu Viết/Nói chỉ mở khi cả bộ đã chấm xong (D-147).
   const ai = useAiOutcomes(r.id, hasAi && !hidden)
   const celebrated = useRef<number | null>(null)
@@ -217,7 +217,7 @@ export function Row({ index, question, result, mine, showMine, pending, elementN
   return (
     <li className="flex flex-col gap-3 rounded-lg border-[1.5px] border-line bg-surface p-4 md:p-6">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[13px] font-extrabold leading-[18px] text-brand-strong">Câu {index + 1} · {question.instruction ?? labelOf(question.type)}</p>
+        <p className="text-[13px] font-extrabold leading-[18px] text-brand-strong">Câu {index + 1} · {question.instruction ?? labelOf(question.type, question.variant)}</p>
         <span className="flex items-center gap-2">
           {credit != null && <span className="text-xs font-extrabold text-ink-secondary">{formatScore(credit)} điểm</span>}
           {badge && <span className={`${chip} ${badge[1]}`}>{badge[0]}</span>}

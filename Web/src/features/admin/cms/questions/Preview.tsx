@@ -51,7 +51,7 @@ function Body({ d, elements, layout }: { d: Draft; elements: GrammarElement[]; l
     case 'SPEAKING':
       return (
         <>
-          <p className="font-bold text-ink-secondary">Part {p.part}</p>
+          {p.part != null && <p className="font-bold text-ink-secondary">Part {p.part}</p>}
           <p className="font-semibold text-ink">{p.prompt}</p>
           {p.cueCard && <ul className="list-disc pl-5 font-semibold text-ink">{p.cueCard.map((c: string) => <li key={c}>{c}</li>)}</ul>}
         </>

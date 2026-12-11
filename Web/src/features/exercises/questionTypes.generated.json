@@ -1,6 +1,5 @@
 {
   "families": [
-    {"code":"CONNECTIVE","label":"Từ nối"},
     {"code":"GRAMMAR","label":"Ngữ pháp"},
     {"code":"CHOICE_FILL","label":"Trắc nghiệm và điền"},
     {"code":"VOCABULARY","label":"Từ vựng"},
@@ -15,17 +14,12 @@
     {"code":"FIX_ERROR","label":"Sửa lỗi","ieltsName":null,"family":"GRAMMAR","autoGraded":true,"importTemplate":true,"paste":false},
     {"code":"ORDER","label":"Sắp xếp","ieltsName":null,"family":"GRAMMAR","autoGraded":true,"importTemplate":true,"paste":true},
     {"code":"WRITING","label":"Viết tự luận","ieltsName":null,"family":"WRITING","autoGraded":false,"importTemplate":true,"paste":false},
-    {"code":"SPEAKING","label":"Luyện nói","ieltsName":null,"family":"SPEAKING","autoGraded":false,"importTemplate":true,"paste":false},
+    {"code":"SPEAKING","label":"Luyện nói","ieltsName":null,"family":"SPEAKING","autoGraded":false,"importTemplate":true,"paste":false,"variants":[{"code":"AFTER_AUDIO","label":"Nghe rồi ghi âm câu trả lời","values":[]},{"code":"VIDEO_SHORT","label":"Video phản xạ · Câu ngắn","values":[]},{"code":"VIDEO_CUE","label":"Video phản xạ · Cue card","values":[]},{"code":"VIDEO_DISCUSS","label":"Video phản xạ · Thảo luận","values":[]},{"code":"VIDEO_PICTURE","label":"Video phản xạ · Tả tranh","values":[]}]},
     {"code":"CHOICE_ONE","label":"Trắc nghiệm một đáp án","ieltsName":null,"family":"CHOICE_FILL","autoGraded":true,"importTemplate":true,"paste":true},
     {"code":"CHOICE_MANY","label":"Trắc nghiệm nhiều đáp án","ieltsName":null,"family":"CHOICE_FILL","autoGraded":true,"importTemplate":true,"paste":false},
     {"code":"TRUE_FALSE","label":"Đúng / Sai","ieltsName":null,"family":"CHOICE_FILL","autoGraded":true,"importTemplate":true,"paste":false,"variants":[{"code":"TF","label":"Đúng / Sai","values":["TRUE","FALSE"]},{"code":"TFNG","label":"True / False / Not Given","values":["TRUE","FALSE","NOT_GIVEN"]},{"code":"YNNG","label":"Yes / No / Not Given","values":["YES","NO","NOT_GIVEN"]}]},
     {"code":"GAP_FILL","label":"Điền chỗ trống","ieltsName":null,"family":"CHOICE_FILL","autoGraded":true,"importTemplate":true,"paste":true,"variants":[{"code":"DICTATION","label":"Chép chính tả","values":[],"family":"LISTENING"},{"code":"SENTENCE","label":"Sentence completion","values":[],"family":"IELTS"},{"code":"SUMMARY","label":"Summary completion","values":[],"family":"IELTS","layout":"TEXT"},{"code":"NOTE","label":"Note completion","values":[],"family":"IELTS","layout":"NOTE"},{"code":"TABLE","label":"Table completion","values":[],"family":"IELTS","layout":"TABLE"},{"code":"FLOWCHART","label":"Flow-chart completion","values":[],"family":"IELTS","layout":"FLOW"},{"code":"FORM","label":"Form completion","values":[],"family":"LISTENING","layout":"FORM"},{"code":"DIAGRAM","label":"Diagram label completion","values":[],"family":"IELTS","layout":"DIAGRAM"},{"code":"SHORT","label":"Short-answer questions","values":[],"family":"IELTS"}]},
     {"code":"MATCH","label":"Nối cặp","ieltsName":null,"family":"CHOICE_FILL","autoGraded":true,"importTemplate":true,"paste":true,"variants":[{"code":"MATCH_INFO","label":"Matching information","values":[],"family":"IELTS","layout":"OPTIONS"},{"code":"MATCH_HEADINGS","label":"Matching headings","values":[],"family":"IELTS","layout":"OPTIONS"},{"code":"MATCH_FEATURES","label":"Matching features","values":[],"family":"IELTS","layout":"OPTIONS"},{"code":"MATCH_ENDINGS","label":"Matching sentence endings","values":[],"family":"IELTS","layout":"OPTIONS"},{"code":"MATCHING","label":"Matching (Listening)","values":[],"family":"IELTS","layout":"OPTIONS"},{"code":"MAP","label":"Plan / Map labelling","values":[],"family":"IELTS","layout":"MAP"}]},
-    {"code":"LISTEN_RECORD","label":"Nghe rồi ghi âm câu trả lời","ieltsName":null,"family":"SPEAKING","autoGraded":false,"importTemplate":false,"paste":false},
-    {"code":"VIDEO_SHORT","label":"Video phản xạ · Câu ngắn","ieltsName":null,"family":"SPEAKING","autoGraded":false,"importTemplate":false,"paste":false},
-    {"code":"VIDEO_CUE","label":"Video phản xạ · Cue card","ieltsName":null,"family":"SPEAKING","autoGraded":false,"importTemplate":false,"paste":false},
-    {"code":"VIDEO_DISCUSS","label":"Video phản xạ · Thảo luận","ieltsName":null,"family":"SPEAKING","autoGraded":false,"importTemplate":false,"paste":false},
-    {"code":"VIDEO_PICTURE","label":"Video phản xạ · Tả tranh","ieltsName":null,"family":"SPEAKING","autoGraded":false,"importTemplate":false,"paste":false},
     {"code":"SPEAKING_REFLEX","label":"Phản xạ nói","ieltsName":null,"family":"SPEAKING","autoGraded":false,"importTemplate":false,"paste":false}
   ]
 }

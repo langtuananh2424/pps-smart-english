@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.pps.smartenglish.exercise.domain.GapFillVariant;
 import com.pps.smartenglish.exercise.domain.MatchVariant;
 import com.pps.smartenglish.exercise.domain.QuestionType;
+import com.pps.smartenglish.exercise.domain.SpeakingVariant;
 import com.pps.smartenglish.exercise.domain.TopicTag;
 import com.pps.smartenglish.exercise.domain.TrueFalseVariant;
 import java.io.IOException;
@@ -20,13 +21,13 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tester D-202: CHECK của V72 phải khớp đúng enum Java, không cần Docker. Thiếu một kiểu thì insert câu kiểu đó hỏng (500),
+ * Tester D-202: CHECK của V73 phải khớp đúng enum Java, không cần Docker. Thiếu một kiểu thì insert câu kiểu đó hỏng (500),
  * thừa kiểu cũ thì CHECK không chặn được dữ liệu kiểu đã bỏ.
  */
-class V72CheckListsOrderEnumsTest {
+class V73CheckListsSpeakingEnumsTest {
 
     private static String sql(String file) throws IOException {
-        try (InputStream in = V72CheckListsOrderEnumsTest.class.getResourceAsStream("/db/migration/" + file)) {
+        try (InputStream in = V73CheckListsSpeakingEnumsTest.class.getResourceAsStream("/db/migration/" + file)) {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
     }
@@ -49,15 +50,16 @@ class V72CheckListsOrderEnumsTest {
 
     @Test
     void typeCheckListsExactlyTheJavaQuestionTypes() throws IOException {
-        assertEquals(names(QuestionType.values()), quoted(sql("V72__question_order_pick_fix_rewrite.sql"), "ck_questions_type_v11", ";"));
+        assertEquals(names(QuestionType.values()), quoted(sql("V73__question_speaking.sql"), "ck_questions_type_v12", ";"));
     }
 
     @Test
-    void variantCheckListsExactlyTheTrueFalseGapFillAndMatchVariants() throws IOException {
+    void variantCheckListsExactlyTheTrueFalseGapFillMatchAndSpeakingVariants() throws IOException {
         Set<String> expected = names(TrueFalseVariant.values());
         expected.addAll(names(GapFillVariant.values()));
         expected.addAll(names(MatchVariant.values()));
-        assertEquals(expected, quoted(sql("V71__question_match.sql"), "ADD CONSTRAINT ck_questions_variant", "))"));
+        expected.addAll(names(SpeakingVariant.values()));
+        assertEquals(expected, quoted(sql("V73__question_speaking.sql"), "ADD CONSTRAINT ck_questions_variant", "))"));
     }
 
     @Test

@@ -6,7 +6,7 @@ import type { Quota, Skill } from '../home/types'
 import { familiesIn, familyLabel, groupTypes, isAiType, isWeakest, labelOf, percent, quotaPeriod, statFamily, type Family } from './format'
 import type { ExerciseStats, TypeStat } from './types'
 
-const familyIcon: Record<Family, Skill> = { CONNECTIVE: 'READING', GRAMMAR: 'GRAMMAR_VOCAB', CHOICE_FILL: 'READING', VOCABULARY: 'GRAMMAR_VOCAB', LISTENING: 'LISTENING', WRITING: 'WRITING', SPEAKING: 'SPEAKING', IELTS: 'READING' }
+const familyIcon: Record<Family, Skill> = { GRAMMAR: 'GRAMMAR_VOCAB', CHOICE_FILL: 'READING', VOCABULARY: 'GRAMMAR_VOCAB', LISTENING: 'LISTENING', WRITING: 'WRITING', SPEAKING: 'SPEAKING', IELTS: 'READING' }
 
 export function TypeCard({ t, weakest }: { t: TypeStat; weakest: boolean }) {
   const meta = skillMeta[familyIcon[statFamily(t) ?? 'CHOICE_FILL']]

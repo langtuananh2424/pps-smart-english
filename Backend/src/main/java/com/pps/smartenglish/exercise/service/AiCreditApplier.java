@@ -2,6 +2,7 @@ package com.pps.smartenglish.exercise.service;
 
 import com.pps.smartenglish.ai.service.AttemptCreditSink;
 import com.pps.smartenglish.exercise.domain.QuestionType;
+import com.pps.smartenglish.exercise.domain.SpeakingVariant;
 import com.pps.smartenglish.exercise.repository.QuestionRepository;
 import com.pps.smartenglish.exercise.repository.StudentAnswerRepository;
 import com.pps.smartenglish.exercise.repository.StudentAttemptRepository;
@@ -33,7 +34,7 @@ class AiCreditApplier implements AttemptCreditSink {
 
     @Override
     public boolean countsWriting(long questionId) {
-        return questions.findById(questionId).map(q -> q.getType() != QuestionType.VIDEO_SHORT).orElse(true);
+        return questions.findById(questionId).map(q -> !(q.getType() == QuestionType.SPEAKING && SpeakingVariant.VIDEO_SHORT.name().equals(q.getVariant()))).orElse(true);
     }
 
     @Override

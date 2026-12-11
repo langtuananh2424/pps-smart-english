@@ -34,8 +34,8 @@ public interface AttemptPassRepository extends JpaRepository<StudentAttempt, Lon
     @Query(nativeQuery = true, value = """
             SELECT DISTINCT q.bank_id FROM questions q LEFT JOIN question_groups vg ON vg.id = q.group_id
             WHERE q.bank_id IN (:bankIds) AND q.archived_at IS NULL
-              AND (q.type IN (:reflexTypes) OR (q.type IN ('CHOICE_ONE', 'CHOICE_MANY')
+              AND ((q.type = 'SPEAKING' AND q.variant IN (:reflexVariants)) OR (q.type IN ('CHOICE_ONE', 'CHOICE_MANY')
                    AND (vg.video_asset_id IS NOT NULL OR vg.video_youtube_id IS NOT NULL)))
             """)
-    List<Long> trackedBankIds(@Param("bankIds") Collection<Long> bankIds, @Param("reflexTypes") Collection<String> reflexTypes);
+    List<Long> trackedBankIds(@Param("bankIds") Collection<Long> bankIds, @Param("reflexVariants") Collection<String> reflexVariants);
 }

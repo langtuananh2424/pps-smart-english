@@ -4,6 +4,7 @@ import com.pps.smartenglish.ai.config.VideoReflexProperties;
 import com.pps.smartenglish.ai.domain.AiTask;
 import com.pps.smartenglish.ai.service.WritingQuestionSource;
 import com.pps.smartenglish.exercise.domain.QuestionType;
+import com.pps.smartenglish.exercise.domain.SpeakingVariant;
 import com.pps.smartenglish.exercise.repository.QuestionBankRepository;
 import com.pps.smartenglish.exercise.repository.QuestionRepository;
 import com.pps.smartenglish.shared.error.ApiException;
@@ -66,16 +67,20 @@ class WritingQuestionProvider implements WritingQuestionSource {
         return toQuestion(q, null);
     }
 
-    /** WRITING, hoặc VIDEO_SHORT (bước Viết trước bước Nói, D-158). */
+    /** WRITING, hoặc SPEAKING biến thể VIDEO_SHORT (bước Viết trước bước Nói, D-158). */
     private static void requireWritingLike(com.pps.smartenglish.exercise.domain.Question q) {
-        if (q.getType() != QuestionType.WRITING && q.getType() != QuestionType.VIDEO_SHORT) {
+        if (q.getType() != QuestionType.WRITING && !isVideoShort(q)) {
             throw ApiException.validation("questionId", "Không phải câu hỏi viết");
         }
     }
 
+    private static boolean isVideoShort(com.pps.smartenglish.exercise.domain.Question q) {
+        return q.getType() == QuestionType.SPEAKING && SpeakingVariant.VIDEO_SHORT.name().equals(q.getVariant());
+    }
+
     private WritingQuestion toQuestion(com.pps.smartenglish.exercise.domain.Question q, Long attemptId) {
         var payload = q.getPayload();
-        boolean video = q.getType() == QuestionType.VIDEO_SHORT;
+        boolean video = isVideoShort(q);
         String taskField = video ? "prompt" : "task"; // câu video: đề viết chính là câu hỏi ở mốc
         String task = payload != null && payload.path(taskField).isTextual() && !payload.path(taskField).asText().isBlank()
                 ? payload.path(taskField).asText() : q.getPrompt();

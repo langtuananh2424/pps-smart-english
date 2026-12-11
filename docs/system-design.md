@@ -168,20 +168,22 @@ Thêm nguyên tắc mới = thêm dòng `principles` + nội dung, không đổi
 | `student_answers` | `attempt_id`, `question_id`, `answer jsonb`, `is_correct` null | |
 | `student_answer_grading` | `answer_id`, `grader` (RULE/AI), `score`, `result jsonb` | Kết quả AI: `markedAnswer`, `correctedAnswer`, `gateNote`… (FR-AI-02) |
 
-Giá trị `questions.type` (FR-EX-01, 02, PRD 5.4):
+Giá trị `questions.type` (FR-EX-01, 02, PRD 5.4; chuẩn hóa D-202, chi tiết `docs/ba/question-type-standard.md`): 12 kiểu theo cách học viên trả lời. Chủ đề từ nối/ngữ pháp là thẻ `topic_tags` của câu, không phải kiểu. `questions.variant` chỉ đổi nhãn, hướng dẫn và vài trường phụ (TRUE_FALSE, GAP_FILL, MATCH, SPEAKING).
 
 | type | Dạng | `payload` / `answer_key` |
 |---|---|---|
-| `CONNECTIVE_MCQ` | Trắc nghiệm logic ngữ cảnh | choices; key = choice id |
-| `CONNECTIVE_MATCH` | Ghép 2 vế câu | `left[]`, `right[]`; key = cặp |
-| `CONNECTIVE_CLOZE` | Điền từ nối vào đoạn | đoạn có chỗ trống; key = đáp án từng chỗ |
-| `CONNECTIVE_REWRITE` | Viết lại câu dùng từ nối (chỉ có ở PRD) | chấm AI `[Q-06]` |
-| `GRAMMAR_IDENTIFY` | Nhận diện cấu trúc trong câu mẫu | token câu; key = cụm → element |
-| `GRAMMAR_SPOT_FIX` | Tìm và sửa lỗi dùng cấu trúc | key = vị trí lỗi + bản sửa |
-| `GRAMMAR_BUILD` | Xếp khối tạo câu theo cấu trúc | khối; key = thứ tự |
-| `GRAMMAR_REWRITE` | Viết lại câu bằng cấu trúc yêu cầu | chấm AI `[Q-30]` |
+| `CHOICE_ONE` | Chọn 1 lựa chọn (chữ hoặc ảnh) | `question_choices`; đúng ở `is_correct` |
+| `CHOICE_MANY` | Chọn nhiều lựa chọn, điểm lẻ | `question_choices`; `scoring` |
+| `TRUE_FALSE` | Đúng/Sai, hoặc 3 giá trị. Biến thể `TF`, `TFNG`, `YNNG` | key = `value` |
+| `GAP_FILL` | Điền chỗ trống: gõ, chọn trong danh sách, chọn từ hộp. Biến thể `DICTATION`, `SENTENCE`, `SUMMARY`, `NOTE`, `TABLE`, `FLOWCHART`, `FORM`, `DIAGRAM`, `SHORT` | Cách A `gaps[]`, Cách B `slot` (bố cục nhóm); key = `accepted` |
+| `MATCH` | Nối cặp với danh sách chung. Biến thể `MATCH_INFO`, `MATCH_HEADINGS`, `MATCH_FEATURES`, `MATCH_ENDINGS`, `MATCHING`, `MAP` | Cách A `items[]`, `options[]`; Cách B `item`; key = `matches` hoặc `option` |
+| `ORDER` | Sắp xếp khối hoặc chữ cái | `units[]`, `join`; key = `accepted` |
+| `PICK_IN_TEXT` | Chọn từ, cụm trong câu | `tokens[]`, `select`; key = `spans` |
+| `FIX_ERROR` | Tìm và sửa lỗi | `tokens[]`; key = vị trí + bản sửa |
+| `REWRITE` | Viết lại câu (từ nối hoặc cấu trúc, theo thẻ) | `sentence`; key = `accepted`, thiếu thì chấm AI `[Q-30]` |
 | `WRITING` | Viết phát triển ý | chấm AI (mục 5.4) |
-| `SPEAKING` | Phản xạ nói | chấm AI (mục 5.5) |
+| `SPEAKING` | Nói: tự do (part 1–3, `cueCard`), `AFTER_AUDIO` (nghe audio của nhóm rồi nộp bản ghi), `VIDEO_SHORT`, `VIDEO_CUE`, `VIDEO_DISCUSS`, `VIDEO_PICTURE` (Video phản xạ, mốc `at` trong video của nhóm) | chấm AI (mục 5.5) |
+| `SPEAKING_REFLEX` | Câu của bộ luyện phản xạ nói | chấm engine (D-183, D-197) |
 
 Chấm tự động (< 100 ms, FR-EX-03) chạy trong `api`: so `answer` với `answer_key` thuần trong bộ nhớ, không gọi mạng. `answer_key` **không bao giờ** trả về client trước khi nộp.
 
@@ -387,7 +389,7 @@ sequenceDiagram
   - Sửa đáp án câu đã có bài nộp: cho sửa và chấm lại bài cũ, kể cả bài do AI chấm. Không trừ XP, không thu hồi thưởng điểm cao. Giữ điểm cũ để đối chiếu. Chấm lại bài AI không trừ lượt của học viên, công ty chịu chi phí. Admin xem số bài bị ảnh hưởng rồi bấm xác nhận mới chạy, không tự chấm lại khi sửa.
   - Chấm lại: EDITOR sửa được đáp án, chỉ ADMIN xem trước, xác nhận và xem lịch sử vì việc này tốn chi phí AI. Điểm cũ chỉ Admin xem, học viên chỉ thấy điểm mới, chưa gửi thông báo. Bài lần đầu đạt ngưỡng điểm cao sau chấm lại được cộng XP thưởng, không đổi streak. Sửa đề `WRITING` không chấm lại, bài cũ giữ kết quả theo đề cũ.
   - Cách chạy: mỗi lần sửa đáp án tăng `questions.answer_version`. `regrade_runs` lưu đợt chấm, `regrade_items` vừa là hàng đợi vừa là lịch sử điểm cũ. Worker chạy theo lô; job AI dùng kind `REWRITE_GRADE`, `charged=false`, có `regrade_item_id`, giới hạn số job đồng thời và không tính vào `app.ai.max-pending` để học viên không bị 503. Chi phí AI của chấm lại nằm chung `REWRITE_GRADE` trong báo cáo.
-  - Chuẩn dữ liệu câu hỏi: giữ `requiredWord` cho `CONNECTIVE_REWRITE`, `requiredElement` cho `GRAMMAR_REWRITE`, `requiredWords` (số từ) cho `WRITING`.
+  - Chuẩn dữ liệu câu hỏi: giữ `requiredWord` (thẻ CONNECTIVE) và `requiredElement` (thẻ GRAMMAR) cho `REWRITE`, `requiredWords` (số từ) cho `WRITING`.
 - Import câu hỏi Excel/Word: dùng lại parser của `pps-education`; import là transaction, lỗi dòng nào báo dòng đó, không ghi một phần.
 - Báo cáo: user mới, tỷ lệ Free → Paid, doanh thu theo sản phẩm, chi phí AI từ `ai_grading_token_usage`. "Thời gian thực" = truy vấn trực tiếp, cache 1 phút.
   - Đã chốt với chủ dự án: `GET /api/admin/reports/dashboard?from&to`, chỉ ADMIN (Q-12 chưa trả lời, nên chưa cấp cho Biên tập viên). Mặc định 30 ngày, tối đa 366 ngày, ngày theo Asia/Ho_Chi_Minh. Chưa xuất file.
@@ -690,7 +692,7 @@ Mỗi bước chạy được end-to-end trước khi sang bước sau.
 
 | Mã | Câu hỏi | Nguồn | Chặn phần |
 |---|---|---|---|
-| Q-01 | (Đã trả lời: mệnh đề quan hệ tính ngữ, câu đảo ngữ, câu bị động, chủ ngữ giả, mệnh đề phân từ, mệnh đề danh từ, "seem, be likely, tend to", các cấu trúc quen thuộc khác. Chưa phải bản chính thức, đủ dùng cho MVP.) Xem Q-30. | PRD 7 #1 | Dữ liệu `grammar_elements`, dạng `GRAMMAR_*` |
+| Q-01 | (Đã trả lời: mệnh đề quan hệ tính ngữ, câu đảo ngữ, câu bị động, chủ ngữ giả, mệnh đề phân từ, mệnh đề danh từ, "seem, be likely, tend to", các cấu trúc quen thuộc khác. Chưa phải bản chính thức, đủ dùng cho MVP.) Xem Q-30. | PRD 7 #1 | Dữ liệu `grammar_elements`, dạng `REWRITE`, `PICK_IN_TEXT`, `FIX_ERROR`, `ORDER` |
 | Q-02 | (Đã trả lời: có, bổ sung Q&A khóa học, Luyện thêm, Trợ lý AI vào tài liệu.) Còn lại: cần Figma để viết yêu cầu trước khi sửa PRD/SRS. | Figma vs SRS | Thiết kế bảng, API |
 | Q-03 | (Đã trả lời: mặc định 1 Topic, chỉnh được trong trang thiết lập khóa học.) | SRS 2.2 | Dữ liệu mẫu, CMS |
 | Q-04 | (Đã trả lời: đề xuất khóa qua bộ câu hỏi tư vấn, xây bản tạm để demo; có 4 Course riêng 0→3.0, 3.0→5.0, 5.0→7.0, 7.0→8.0. Bản tạm đã duyệt: 5 câu gồm nhóm mục tiêu, trình độ tự đánh giá, band mục tiêu nếu chọn IELTS, thời gian học mỗi tuần, kỹ năng muốn cải thiện. Câu 1 chọn nhóm khóa; với IELTS, Mất gốc → 0→3.0, Cơ bản → 3.0→5.0, Trung cấp → 5.0→7.0, Khá → 7.0→8.0; band mục tiêu cao hơn thì gợi ý thêm combo; câu 4, 5 chỉ dùng cho lời khuyên.) Còn lại: nội dung và quy tắc thật. | FR-GOAL-03 | Đề xuất khóa |
@@ -719,7 +721,7 @@ Mỗi bước chạy được end-to-end trước khi sang bước sau.
 | Q-27 | (Đã trả lời: không cấp lượt AI khi đăng ký hay khi xác thực email; chỉ cấp sau khi mua khóa. Học viên chưa mua vẫn xem video và làm trắc nghiệm ở Topic học thử, chỉ không dùng được AI.) Còn lại: số lượt mỗi gói là bao nhiêu, "3 lượt" có còn là mức mặc định cho gói khóa không (gộp vào Q-09)? | FR-AUTH-01, FR-AI-04 | Quota |
 | Q-28 | Mật khẩu tối thiểu 8 ký tự, có cần chữ hoa/số/ký tự đặc biệt không? | NFR-SEC-01 | Kiểm tra đầu vào |
 | Q-29 | (Đã trả lời: xem D-171.) Video từ MinIO đi qua server và Cloudflare Tunnel, trong khi mục 1.2 ước ~450 Mbps giờ cao điểm và yêu cầu không đi qua server. Đường truyền có chịu được không, hay video chính dùng YouTube Private? Dung lượng SSD có đủ không? | Mục 1.2, Q-14 | Hạ tầng media |
-| Q-30 | (Đã trả lời: 8 yếu tố là phương pháp áp dụng cấu trúc vào bài viết IELTS, không phải luyện từ loại. Dạng bài đổi theo cấu trúc, bỏ hai dạng từ loại và Biến đổi dạng từ, thêm viết lại câu. AI chấm viết đánh giá yếu tố đã dùng và gợi ý nâng cấp câu. `GRAMMAR_REWRITE` chấm AI và trừ lượt như Q-06.) | PRD, SRS FR-EX-02 | `grammar_elements`, dạng `GRAMMAR_*` |
+| Q-30 | (Đã trả lời: 8 yếu tố là phương pháp áp dụng cấu trúc vào bài viết IELTS, không phải luyện từ loại. Dạng bài đổi theo cấu trúc, bỏ hai dạng từ loại và Biến đổi dạng từ, thêm viết lại câu. AI chấm viết đánh giá yếu tố đã dùng và gợi ý nâng cấp câu. `REWRITE` chấm AI và trừ lượt như Q-06.) | PRD, SRS FR-EX-02 | `grammar_elements`, dạng `REWRITE`, `PICK_IN_TEXT`, `FIX_ERROR`, `ORDER` |
 | Q-31 | (Đã trả lời hết, xem D-173.) (Đã trả lời: chủ dự án cho phép sửa PRD/SRS; đã thêm FR-AI-05 chấm phát âm từng từ vào PRD 5.5 và SRS phân hệ 5, chưa commit.) Còn lại: xác nhận điểm vào là popup giải nghĩa từ vựng của FR-LMS-02, hay cần màn "học từ mới" riêng (khi có Figma)? | Mục 5.9, FR-AI-05 | Giao diện, điểm vào |
 | Q-32 | Dùng mô hình âm vị nào (tên, kích thước, giấy phép, bộ ký hiệu, xuất ONNX được không, int8 còn khớp không)? Chốt bằng thử nghiệm trên thiết bị thật. | Mục 5.9 | Từ điển phát âm, module `gop` |
 | Q-33 | Giọng chuẩn Anh-Mỹ hay Anh-Anh? Nguồn từ điển phát âm (CMUdict, espeak-ng, khác), giấy phép từng nguồn, và ai rà soát chuỗi âm của từng từ? | Mục 5.9 | Dữ liệu từ vựng, CMS |

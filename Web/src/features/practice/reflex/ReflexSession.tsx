@@ -37,7 +37,7 @@ export function ReflexSession({ attemptId, group, questions, refs, disabled, onS
   const [finished, setFinished] = useState(() => questions.every((q) => isSent(refs[q.id])))
   const q = questions[idx]
   const from = idx > 0 ? atOf(questions[idx - 1]) : 0
-  const shortQ = q?.type === 'VIDEO_SHORT'
+  const shortQ = q?.variant === 'VIDEO_SHORT'
 
   const progress = useQuery({ queryKey: ['attempt', attemptId, 'reflex', q?.id], queryFn: () => fetchReflex(attemptId, q.id), enabled: started && !!q && shortQ && step === 'write', retry: false, refetchInterval: (s) => (s.state.data?.writePending ? 3000 : false) })
   // D-177: có bản sửa thì dừng lại cho học viên đọc, họ tự bấm sang bước Nói
@@ -62,7 +62,7 @@ export function ReflexSession({ attemptId, group, questions, refs, disabled, onS
   const replay = () => { setReplaying(true); api.current?.play(from, atOf(q)) }
 
   if (!started && !finished)
-    return <div ref={root}><ReflexStart type={q.type} onStart={() => { setStarted(true); void root.current?.requestFullscreen?.().catch(() => {}) }} /></div>
+    return <div ref={root}><ReflexStart variant={q.variant} onStart={() => { setStarted(true); void root.current?.requestFullscreen?.().catch(() => {}) }} /></div>
   if (finished)
     return <p role="status" className="rounded-lg border-[1.5px] border-line bg-surface p-6 text-center text-lg font-black text-ink">Bạn đã làm xong các câu. Bấm Nộp bài để xem kết quả.</p>
 

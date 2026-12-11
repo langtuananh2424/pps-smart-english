@@ -26,7 +26,7 @@ export function SpeakingAnswer({ question, attemptId, session, loaded, disabled,
   const url = a.audio?.url ?? (sent ? saved.data?.audioUrl : null)
   const idle = !a.audio && !a.converting && !a.rec.recording
 
-  const fileOnly = question.type === 'LISTEN_RECORD' // D-154 mục 4: chỉ tải tệp, không ghi trực tiếp
+  const fileOnly = question.variant === 'AFTER_AUDIO' // D-154 mục 4: chỉ tải tệp, không ghi trực tiếp
   usePublishSend(onSend, sent ? null : loaded && !!sq.data && !!a.audio && a.progress == null && !gate.exhausted, () => void a.send(), fileOnly ? 'Nộp bản ghi' : undefined)
 
   const player = url && <audio aria-label="Nghe lại bản ghi" controls src={url} className="w-full" />

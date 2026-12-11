@@ -174,7 +174,7 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
   const pending = bank.questions.flatMap((x, i) => (!answered[i] && (isAiType(x.type) || isAnswerable(x.type)) ? [i] : []))
   const zeroAi = pending.filter((i) => isAiType(bank.questions[i].type)).length
   const grading = Object.values(ai.refs).filter((s) => s.status === 'GRADING').length
-  const isReflex = isReflexType(question.type) // D-158: cả nhóm Video phản xạ là một màn toàn màn hình
+  const isReflex = isReflexType(question.type, question.variant) // D-158: cả nhóm Video phản xạ là một màn toàn màn hình
   const isSet = isReflexSet(question.type) // D-183: cả bộ phản xạ nói là một màn
   const aiQ = isAiType(question.type) && !isReflex && !isSet
   const last = index === bank.questions.length - 1
@@ -269,7 +269,7 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
           />
         ) : isReflex && group ? (
           <ReflexSession
-            key={group.id} attemptId={attemptId} group={group} questions={bank.questions.filter((x) => x.groupId === group.id && isReflexType(x.type)).sort((a, b) => (a.payload?.at ?? 0) - (b.payload?.at ?? 0))}
+            key={group.id} attemptId={attemptId} group={group} questions={bank.questions.filter((x) => x.groupId === group.id && isReflexType(x.type, x.variant)).sort((a, b) => (a.payload?.at ?? 0) - (b.payload?.at ?? 0))}
             refs={ai.refs} disabled={paused || busy} onSpoken={(id, sub) => ai.set(id, sub, 'SPEAKING', 'GRADING')} track={track}
           />
         ) : isVideoQuiz && group ? (
@@ -277,7 +277,7 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
         ) : (
         <article ref={article} aria-label={`Câu ${index + 1}`} data-check-result={feedback && (locked || !edited[question.id]) ? (feedback.correct ? 'correct' : 'incorrect') : undefined} data-check-locked={locked || undefined} className="group/question flex flex-col gap-3 rounded-lg border-[1.5px] border-line bg-surface p-4 md:p-6">
           <p className="text-[13px] font-extrabold leading-[18px] text-brand-strong">
-            Câu {index + 1}/{bank.questions.length} · {question.instruction ?? labelOf(question.type)}
+            Câu {index + 1}/{bank.questions.length} · {question.instruction ?? labelOf(question.type, question.variant)}
           </p>
           {inline ? (
             <GroupLayoutView layout={inline} items={layoutItems} answers={answers} onChange={(id, v) => setAnswers((a) => ({ ...a, [id]: v }))} />

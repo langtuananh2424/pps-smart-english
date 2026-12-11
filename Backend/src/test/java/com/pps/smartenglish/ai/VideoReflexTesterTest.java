@@ -8,9 +8,9 @@ import org.junit.jupiter.api.Test;
 /** D-158 (tester): GET tiến độ Video phản xạ chỉ cho câu thuộc bộ của lượt, như mọi endpoint gắn lượt khác (AttemptLinks.requireOpen). */
 class VideoReflexTesterTest extends AiTestSupport {
 
-    private long reflexQuestion(long bank, String type, String payload) {
+    private long reflexQuestion(long bank, String variant, String payload) {
         long group = insert("question_groups", Map.of("bank_id", bank, "sort_order", 0, "video_youtube_id", "dQw4w9WgXcQ", "video_duration_sec", 300));
-        long q = question(bank, type, 1, "Câu video", payload, null);
+        long q = speakingQuestion(bank, variant, 1, "Câu video", payload, null);
         jdbc.update("update questions set group_id = ? where id = ?", group, q);
         return q;
     }

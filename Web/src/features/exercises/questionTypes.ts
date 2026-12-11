@@ -5,11 +5,10 @@ import catalog from './questionTypes.generated.json'
 export const QUESTION_TYPE_CODES = [
   'REWRITE', 'PICK_IN_TEXT', 'FIX_ERROR', 'ORDER',
   'CHOICE_ONE', 'CHOICE_MANY', 'TRUE_FALSE', 'GAP_FILL', 'MATCH',
-  'LISTEN_RECORD', 'WRITING', 'SPEAKING',
-  'SPEAKING_REFLEX', 'VIDEO_SHORT', 'VIDEO_CUE', 'VIDEO_DISCUSS', 'VIDEO_PICTURE',
+  'WRITING', 'SPEAKING', 'SPEAKING_REFLEX',
 ] as const
 export type QuestionType = (typeof QUESTION_TYPE_CODES)[number]
-export type Family = 'CONNECTIVE' | 'GRAMMAR' | 'CHOICE_FILL' | 'VOCABULARY' | 'LISTENING' | 'WRITING' | 'SPEAKING' | 'IELTS'
+export type Family = 'GRAMMAR' | 'CHOICE_FILL' | 'VOCABULARY' | 'LISTENING' | 'WRITING' | 'SPEAKING' | 'IELTS'
 
 export interface TypeInfo {
   code: string
@@ -30,7 +29,10 @@ const byCode = new Map(TYPES.map((t) => [t.code, t]))
 const familyName = new Map(FAMILIES.map((f) => [f.code as string, f.label]))
 
 // Mã lạ (dữ liệu cũ, backend mới hơn web) hiện nguyên mã thay vì vỡ giao diện.
-export const labelOf = (code: string) => byCode.get(code)?.label ?? code
+export const speakingVariantList = byCode.get('SPEAKING')?.variants ?? []
+export const speakingVariant = (code?: string | null) => speakingVariantList.find((v) => v.code === code)
+// Câu nói có biến thể (nghe rồi ghi âm, Video phản xạ) hiện nhãn của biến thể.
+export const labelOf = (code: string, variant?: string | null) => (code === 'SPEAKING' && speakingVariant(variant)?.label) || (byCode.get(code)?.label ?? code)
 export const ieltsNameOf = (code: string) => byCode.get(code)?.ieltsName ?? null
 export const familyOf = (code: string) => (byCode.get(code)?.family ?? null) as Family | null
 export const familyLabel = (f: string) => familyName.get(f) ?? f

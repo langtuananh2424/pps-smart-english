@@ -29,6 +29,7 @@ public final class QuestionCatalog {
                     v.layout() == null ? null : v.layout().name())).toList();
             case MATCH -> Arrays.stream(MatchVariant.values()).map(v -> new Variant(v.name(), v.label(), List.of(),
                     MatchVariant.familyOf(v.name()).name(), v.layout().name())).toList();
+            case SPEAKING -> Arrays.stream(SpeakingVariant.values()).map(v -> new Variant(v.name(), v.label(), List.of(), null, null)).toList();
             default -> null;
         };
         return list == null ? "" : ",\"variants\":" + jsonValue(list);

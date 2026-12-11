@@ -16,8 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 class AutoGradedListTesterTest extends ApiTestBase {
 
     // Bản sao của NOT_AUTO_GRADED phía Web; đổi một bên thì đổi cả hai.
-    private static final Set<String> WEB_NOT_AUTO = Set.of("WRITING", "SPEAKING", "REWRITE", "LISTEN_RECORD",
-            "VIDEO_SHORT", "VIDEO_CUE", "VIDEO_DISCUSS", "VIDEO_PICTURE", "SPEAKING_REFLEX");
+    private static final Set<String> WEB_NOT_AUTO = Set.of("WRITING", "SPEAKING", "REWRITE", "SPEAKING_REFLEX");
 
     @Autowired private GraderRegistry graders;
 
