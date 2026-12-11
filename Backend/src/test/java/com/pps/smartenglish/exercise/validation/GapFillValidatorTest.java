@@ -98,7 +98,7 @@ class GapFillValidatorTest {
     @Test
     void selectGapsNeedTheirOwnOptions() {
         ok(null, SELECT, "{'gaps':{'1':{'option':'b'}}}");
-        ok(null, SELECT, "{'gaps':{'1':{'option':'B'}}}");
+        bad(null, SELECT, "{'gaps':{'1':{'option':'B'}}}"); // D-202: id lựa chọn so nguyên văn
         bad(null, SELECT, "{'gaps':{'1':{'option':'z'}}}"); // không thuộc options
         bad(null, SELECT, "{'gaps':{'1':{'accepted':['goes']}}}");
         bad(null, SELECT.replace(",{'id':'b','text':'goes'}", ""), "{'gaps':{'1':{'option':'a'}}}"); // dưới 2 lựa chọn

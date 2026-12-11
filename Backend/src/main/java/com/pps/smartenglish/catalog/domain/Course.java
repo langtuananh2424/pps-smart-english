@@ -58,7 +58,7 @@ public class Course extends Auditable {
     @Column(nullable = false)
     private boolean sequential;
 
-    /** D-161: khóa IELTS; bộ của khóa này mới được soạn kiểu câu IELTS_*. */
+    /** D-161: khóa IELTS; bộ của khóa này mới được soạn biến thể câu riêng của IELTS. */
     @Column(name = "is_ielts", nullable = false)
     private boolean ielts;
 

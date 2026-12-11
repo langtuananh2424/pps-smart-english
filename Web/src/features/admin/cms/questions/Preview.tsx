@@ -9,16 +9,6 @@ function Body({ d, elements, layout }: { d: Draft; elements: GrammarElement[]; l
   const p: Obj = d.payload
   const list = (xs?: { id: string; text: string }[]) => xs ?? []
   switch (d.type) {
-    case 'CONNECTIVE_MATCH':
-    case 'MATCH_OPTIONS': {
-      const [a, b] = d.type === 'CONNECTIVE_MATCH' ? [list(p.left), list(p.right)] : [list(p.items), list(p.options)]
-      return (
-        <div className="grid grid-cols-2 gap-2">
-          <ul className="flex flex-col gap-2">{a.map((x) => <li key={x.id} className={box}>{x.text}</li>)}</ul>
-          <ul className="flex flex-col gap-2">{b.map((x, i) => <li key={x.id} className={box}>{d.type === 'MATCH_OPTIONS' ? `${String.fromCharCode(65 + i)}. ` : ''}{x.text}</li>)}</ul>
-        </div>
-      )
-    }
     case 'CONNECTIVE_REWRITE':
     case 'GRAMMAR_REWRITE':
       return (

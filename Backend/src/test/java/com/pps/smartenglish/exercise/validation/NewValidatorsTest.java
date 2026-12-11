@@ -136,9 +136,9 @@ class NewValidatorsTest {
         bad(rewrite, d(rewritePayload, "{\"acceptedAnswers\":[\"    \"]}"));
     }
 
-    // ---- MATCH_OPTIONS ----
+    // ---- MATCH Cách A ----
 
-    private final MatchOptionsValidator match = new MatchOptionsValidator();
+    private final MatchValidator match = new MatchValidator();
     private static final String MATCH_PAYLOAD = "{\"items\":[{\"id\":\"q1\",\"text\":\"x\"},{\"id\":\"q2\",\"text\":\"y\"}],"
             + "\"options\":[{\"id\":\"A\",\"text\":\"one\"},{\"id\":\"B\",\"text\":\"two\"}]}";
 
@@ -160,5 +160,29 @@ class NewValidatorsTest {
             ok(match, d(MATCH_PAYLOAD.substring(0, MATCH_PAYLOAD.length() - 1) + ",\"scoring\":\"" + m + "\"}", "{\"matches\":{\"q1\":\"A\",\"q2\":\"A\"}}"));
         }
         bad(match, d(MATCH_PAYLOAD.substring(0, MATCH_PAYLOAD.length() - 1) + ",\"scoring\":\"HALF\"}", "{\"matches\":{\"q1\":\"A\",\"q2\":\"A\"}}"));
+    }
+
+    @Test
+    void reuseMustBeBoolean() {
+        String base = MATCH_PAYLOAD.substring(0, MATCH_PAYLOAD.length() - 1);
+        ok(match, d(base + ",\"reuse\":true}", "{\"matches\":{\"q1\":\"A\",\"q2\":\"A\"}}"));
+        ok(match, d(base + ",\"reuse\":false}", "{\"matches\":{\"q1\":\"A\",\"q2\":\"A\"}}")); // reuse không chặn key lặp
+        bad(match, d(base + ",\"reuse\":\"yes\"}", "{\"matches\":{\"q1\":\"A\",\"q2\":\"A\"}}"));
+    }
+
+    @Test
+    void displayAcceptsOnlyLinesOrButtons() {
+        String base = MATCH_PAYLOAD.substring(0, MATCH_PAYLOAD.length() - 1);
+        String key = "{\"matches\":{\"q1\":\"A\",\"q2\":\"B\"}}";
+        ok(match, d(base + ",\"display\":\"LINES\"}", key));
+        ok(match, d(base + ",\"display\":\"BUTTONS\"}", key));
+        bad(match, d(base + ",\"display\":\"GRID\"}", key));
+    }
+
+    @Test
+    void optionIdsAreCaseSensitive() {
+        String payload = MATCH_PAYLOAD.replace("\"id\":\"B\"", "\"id\":\"a\"");
+        ok(match, d(payload, "{\"matches\":{\"q1\":\"A\",\"q2\":\"a\"}}"));
+        bad(match, d(MATCH_PAYLOAD, "{\"matches\":{\"q1\":\"a\",\"q2\":\"A\"}}"));
     }
 }

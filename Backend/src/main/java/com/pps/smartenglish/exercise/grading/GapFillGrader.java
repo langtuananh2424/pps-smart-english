@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 /**
  * Điền chỗ trống (D-202). Cách A: key {gaps:{id:{accepted}|{option}}}, answer {gaps:{id:chữ|id}}, điểm lẻ theo chỗ (scoring).
  * Cách B (payload có slot): key {accepted}|{option}, answer {value}. Chữ gõ so bằng TextMatch; riêng DICTATION bỏ mọi dấu câu.
- * Id lựa chọn so sau khi bỏ khoảng trắng đầu cuối, không phân biệt hoa thường.
+ * Id lựa chọn so nguyên văn.
  */
 @Component
 class GapFillGrader implements QuestionGrader {
@@ -68,8 +68,8 @@ class GapFillGrader implements QuestionGrader {
         if ("TYPE".equals(mode)) {
             return TextMatch.matches(given, key.path("accepted"), dropPunct, JsonValues.integer(owner.path("maxWords")));
         }
-        String want = JsonValues.normalized(key.path("option"));
-        return want != null && want.equals(JsonValues.normalized(given));
+        String want = JsonValues.text(key.path("option"));
+        return want != null && want.equals(JsonValues.text(given));
     }
 
     private static boolean dropPunct(GradingInput input) {

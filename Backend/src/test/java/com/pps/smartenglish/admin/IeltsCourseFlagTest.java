@@ -14,7 +14,7 @@ import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/** D-161: cờ courses.is_ielts quyết định bộ nào được soạn kiểu câu IELTS_*; CMS bộ trả ielts và skill. */
+/** D-161: cờ courses.is_ielts quyết định bộ nào được soạn biến thể câu riêng của IELTS; CMS bộ trả ielts và skill. */
 class IeltsCourseFlagTest extends ApiTestBase {
 
     private static final String CMS = "/api/admin/cms";
@@ -101,6 +101,34 @@ class IeltsCourseFlagTest extends ApiTestBase {
         long q2 = idOf(call(post(CMS + "/banks/" + ielts + "/questions"), a, Map.of("type", "GAP_FILL", "prompt", "p", "payload", gapPayload(),
                 "answerKey", gapKey())).andExpect(status().isCreated()));
         call(patch(CMS + "/questions/" + q2), a, Map.of("variant", "SHORT")).andExpect(status().isOk());
+    }
+
+    private static Map<String, Object> matchSingle(String variant) {
+        var body = new java.util.HashMap<String, Object>(Map.of("type", "MATCH", "prompt", "p", "payload", Map.of("item", "Paragraph B"),
+                "answerKey", Map.of("option", "ii")));
+        body.put("variant", variant);
+        return body;
+    }
+
+    @Test
+    void matchVariantsAreIeltsOnlyButPlainMatchIsNot() throws Exception {
+        var a = admin();
+        long plain = bank(a, place(false).topic());
+        call(post(CMS + "/banks/" + plain + "/questions"), a, Map.of("type", "MATCH", "prompt", "p",
+                "payload", Map.of("items", java.util.List.of(Map.of("id", "1", "text", "x")),
+                        "options", java.util.List.of(Map.of("id", "A", "text", "a"), Map.of("id", "B", "text", "b"))),
+                "answerKey", Map.of("matches", Map.of("1", "A")))).andExpect(status().isCreated());
+        for (String v : java.util.List.of("MATCH_INFO", "MATCH_HEADINGS", "MATCH_FEATURES", "MATCH_ENDINGS", "MATCHING", "MAP")) {
+            call(post(CMS + "/banks/" + plain + "/questions"), a, matchSingle(v)).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.details['type']").exists());
+        }
+        long q = idOf(call(post(CMS + "/banks/" + plain + "/questions"), a, Map.of("type", "GAP_FILL", "prompt", "p", "payload", gapPayload(),
+                "answerKey", gapKey())).andExpect(status().isCreated()));
+        call(patch(CMS + "/questions/" + q), a, Map.of("type", "MATCH", "variant", "MAP", "payload", Map.of("item", "x"),
+                "answerKey", Map.of("option", "A"))).andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.details['type']").exists());
+        // Cách B không biến thể cũng phải thuộc nhóm, nên bị từ chối ở bước kiểm nhóm chứ không phải khóa IELTS
+        call(post(CMS + "/banks/" + plain + "/questions"), a, matchSingle(null)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.details['groupId']").exists());
     }
 
     @Test

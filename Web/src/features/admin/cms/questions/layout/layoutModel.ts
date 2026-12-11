@@ -20,7 +20,7 @@ export const LIMITS = { rows: 50, cols: 10, options: 30, points: 30 }
 export function emptyLayout(kind: LayoutKind): Obj {
   switch (kind) {
     case 'OPTIONS':
-      return { kind, options: [{ id: 'o1', text: '' }, { id: 'o2', text: '' }], reuse: false }
+      return { kind, options: [{ id: 'o1', text: '' }, { id: 'o2', text: '' }], reuse: false, display: 'LIST' }
     case 'TEXT':
       return { kind, html: '' }
     case 'NOTE':
@@ -34,7 +34,7 @@ export function emptyLayout(kind: LayoutKind): Obj {
     case 'DIAGRAM':
       return { kind, assetId: null, image: null, points: [] }
     case 'MAP':
-      return { kind, assetId: null, image: null, options: [{ id: 'A', x: 25, y: 25 }, { id: 'B', x: 75, y: 75 }] }
+      return { kind, assetId: null, image: null, points: [{ id: 'A', x: 25, y: 25 }, { id: 'B', x: 75, y: 75 }] }
   }
 }
 
@@ -62,8 +62,8 @@ export function layoutSlots(l: Obj | null | undefined): string[] {
 }
 
 // 'words' là hộp từ của bố cục TEXT (bank.words).
-export const layoutChoices = (l: Obj | null | undefined, name: 'options' | 'words'): Partial<IdText>[] =>
-  ((name === 'words' ? l?.bank?.words : l?.options) as Partial<IdText>[] | undefined) ?? []
+export const layoutChoices = (l: Obj | null | undefined, name: 'options' | 'words' | 'points'): Partial<IdText>[] =>
+  ((name === 'words' ? l?.bank?.words : name === 'points' ? l?.points : l?.options) as Partial<IdText>[] | undefined) ?? []
 
 // Bản gửi lên: bỏ image (server tự thêm khi trả), bỏ src ảnh ký sẵn trong HTML, bỏ tiêu đề rỗng.
 export function toLayoutBody(l: Obj | null): Obj | null {

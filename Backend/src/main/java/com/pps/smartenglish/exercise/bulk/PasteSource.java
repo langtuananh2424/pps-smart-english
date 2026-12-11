@@ -151,7 +151,7 @@ final class PasteSource implements ImportSource {
                 }
             } else if (type == QuestionType.GAP_FILL && (m = BLANK_ANSWER.matcher(l.text)).matches()) {
                 cells.put("Đáp án chỗ " + m.group(1), m.group(2));
-            } else if (type == QuestionType.CONNECTIVE_MATCH && l.text.contains("->")) {
+            } else if (type == QuestionType.MATCH && l.text.contains("->")) {
                 String[] sides = l.text.split("->", 2);
                 if (sides[0].isBlank() || sides[1].isBlank()) {
                     return SourceRow.bad(sheet, b.line, "Dòng " + l.no + ": cần dạng \"vế trái -> vế phải\"");

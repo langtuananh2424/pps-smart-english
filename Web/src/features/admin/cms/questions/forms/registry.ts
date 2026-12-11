@@ -4,8 +4,7 @@ import { ChoiceEditor, newChoice, TrueFalseEditor } from './choiceForms'
 import { emptyGaps, GapFillEditor } from './gapFillForm'
 import { LetterOrderEditor } from './letterOrderForm'
 import { ListenRecordEditor } from './listenRecordForm'
-import { MatchEditor, MatchOptionsEditor } from './matchForms'
-import { PickEditor } from './pickForms'
+import { emptyMatchTable, MatchEditor } from './matchForms'
 import type { EditorProps } from './props'
 import { RewriteEditor, SpeakingEditor, WritingEditor } from './textForms'
 import { BuildEditor, IdentifyEditor, SpotFixEditor } from './tokenForms'
@@ -31,25 +30,13 @@ const blocks = [
   { id: 'b2', text: '' },
 ]
 
-const pick = (answerKey: Obj = {}): Entry => ({ Editor: PickEditor, empty: plain({}, answerKey) })
-
 // Mỗi dạng: biểu mẫu riêng và dữ liệu rỗng ban đầu (payload/answerKey đúng dạng backend).
 export const REGISTRY: Record<QuestionType, Entry> = {
   CHOICE_ONE: { Editor: ChoiceEditor, empty: () => ({ variant: null, payload: {}, answerKey: {}, choices: two() }) },
   CHOICE_MANY: { Editor: ChoiceEditor, empty: () => ({ variant: null, payload: { scoring: 'PARTIAL' }, answerKey: {}, choices: two() }) },
   TRUE_FALSE: { Editor: TrueFalseEditor, empty: plain({}, { value: 'TRUE' }, 'TF') },
   GAP_FILL: { Editor: GapFillEditor, empty: () => ({ variant: null, choices: [], ...emptyGaps() }) },
-  MATCH_OPTIONS: {
-    Editor: MatchOptionsEditor,
-    empty: plain(
-      { items: [{ id: 'i1', text: '' }], options: [{ id: 'o1', text: '' }, { id: 'o2', text: '' }], scoring: 'PARTIAL' },
-      { matches: {} },
-    ),
-  },
-  CONNECTIVE_MATCH: {
-    Editor: MatchEditor,
-    empty: plain({ left: [{ id: 'l1', text: '' }], right: [{ id: 'r1', text: '' }] }, { pairs: {} }),
-  },
+  MATCH: { Editor: MatchEditor, empty: () => ({ variant: null, choices: [], ...emptyMatchTable() }) },
   CONNECTIVE_REWRITE: { Editor: RewriteEditor, empty: plain({ sentence: '', requiredWord: '' }) },
   GRAMMAR_IDENTIFY: { Editor: IdentifyEditor, empty: plain({ tokens: [] }, { spans: [] }) },
   GRAMMAR_SPOT_FIX: { Editor: SpotFixEditor, empty: plain({ tokens: [] }, { corrections: [] }) },
@@ -64,11 +51,4 @@ export const REGISTRY: Record<QuestionType, Entry> = {
   VIDEO_DISCUSS: { Editor: VideoReflexEditor, empty: plain({ prompt: '', instruction: '' }) },
   VIDEO_PICTURE: { Editor: VideoReflexEditor, empty: plain({ prompt: '' }) },
   LETTER_ORDER: { Editor: LetterOrderEditor, empty: plain({ letters: [] }, { word: '' }) },
-  // Dạng chọn một mục từ danh sách của bố cục nhóm dùng chung một biểu mẫu, cấu hình ở pickForms.
-  IELTS_MATCH_INFO: pick(),
-  IELTS_MATCH_HEADINGS: pick(),
-  IELTS_MATCH_FEATURES: pick(),
-  IELTS_MATCH_ENDINGS: pick(),
-  IELTS_MATCHING: pick(),
-  IELTS_MAP: pick(),
 }

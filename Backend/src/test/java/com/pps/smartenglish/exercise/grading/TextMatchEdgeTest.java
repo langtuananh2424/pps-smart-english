@@ -143,21 +143,23 @@ class TextMatchEdgeTest {
         assertFalse(g.isCorrect(gap(null, ",'maxWords':0", "['a']"), j("{'gaps':{'1':'a'}}")));
     }
 
-    // ---- so mã/id: D-202 PR 1 giữ nguyên hành vi (trim + chữ thường), không áp TextMatch ----
+    // ---- so mã/id: D-202 PR 4 so nguyên văn, không áp TextMatch ----
 
     @Test
-    void pickGraderDoesNotUseTextMatch() {
-        var g = new NewTypeGraders.MatchInfo();
-        String key = "{'option':'A'}";
-        assertTrue(g.isCorrect(in(null, key), j("{'option':' a '}")));
-        assertFalse(g.isCorrect(in(null, key), j("{'option':'A.'}")));
+    void matchSingleComparesIdsVerbatim() {
+        var g = new MatchGrader();
+        var in = new GradingInput(j("{'option':'A'}"), Set.of(), j("{'item':'x'}"), null);
+        assertTrue(g.isCorrect(in, j("{'value':'A'}")));
+        assertFalse(g.isCorrect(in, j("{'value':' a '}")));
+        assertFalse(g.isCorrect(in, j("{'value':'A.'}")));
     }
 
     @Test
     void bankGapsAndLetterOrderDoNotUseTextMatch() {
         var bank = new GapFillGrader();
         var in = new GradingInput(j("{'gaps':{'1':{'option':'w1'}}}"), Set.of(), j("{'gaps':[{'id':'1','mode':'BANK'}]}"), null);
-        assertTrue(bank.isCorrect(in, j("{'gaps':{'1':' W1 '}}")));
+        assertTrue(bank.isCorrect(in, j("{'gaps':{'1':'w1'}}")));
+        assertFalse(bank.isCorrect(in, j("{'gaps':{'1':' W1 '}}"))); // id hộp từ so nguyên văn
         assertFalse(bank.isCorrect(in, j("{'gaps':{'1':'w1.'}}")));
         var letters = new LetterOrderGrader();
         String p = "{'letters':[{'id':'a','ch':'o'},{'id':'b','ch':'k'}]}";
@@ -167,8 +169,8 @@ class TextMatchEdgeTest {
 
     @Test
     void matchBuildAndMatchOptionsCompareExactly() {
-        assertFalse(new MatchGrader().isCorrect(in(null, "{'pairs':{'1':'a'}}"), j("{'pairs':{'1':' a'}}")));
+        assertFalse(new MatchGrader().isCorrect(in(null, "{'matches':{'1':'a'}}"), j("{'matches':{'1':' a'}}")));
         assertFalse(new BuildGrader().isCorrect(in(null, "{'order':['t1','t2']}"), j("{'order':['T1','t2']}")));
-        assertFalse(new MatchOptionsGrader().isCorrect(in(null, "{'matches':{'1':'x'}}"), j("{'matches':{'1':'x.'}}")));
+        assertFalse(new MatchGrader().isCorrect(in(null, "{'matches':{'1':'x'}}"), j("{'matches':{'1':'x.'}}")));
     }
 }

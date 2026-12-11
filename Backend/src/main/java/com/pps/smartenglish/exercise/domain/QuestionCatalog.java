@@ -18,7 +18,7 @@ public final class QuestionCatalog {
 
     private QuestionCatalog() {}
 
-    /** family và layout chỉ có ở biến thể GAP_FILL (họ thống kê, bố cục nhóm của Cách B). */
+    /** family và layout chỉ có ở biến thể GAP_FILL và MATCH (họ thống kê, bố cục nhóm của Cách B). */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private record Variant(String code, String label, List<String> values, String family, String layout) {}
 
@@ -27,6 +27,8 @@ public final class QuestionCatalog {
             case TRUE_FALSE -> Arrays.stream(TrueFalseVariant.values()).map(v -> new Variant(v.name(), v.label(), v.options(), null, null)).toList();
             case GAP_FILL -> Arrays.stream(GapFillVariant.values()).map(v -> new Variant(v.name(), v.label(), List.of(), v.family().name(),
                     v.layout() == null ? null : v.layout().name())).toList();
+            case MATCH -> Arrays.stream(MatchVariant.values()).map(v -> new Variant(v.name(), v.label(), List.of(),
+                    MatchVariant.familyOf(v.name()).name(), v.layout().name())).toList();
             default -> null;
         };
         return list == null ? "" : ",\"variants\":" + jsonValue(list);

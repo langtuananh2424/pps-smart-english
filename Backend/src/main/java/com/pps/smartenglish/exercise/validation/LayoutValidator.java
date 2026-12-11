@@ -24,6 +24,7 @@ public class LayoutValidator {
     private static final JsonNodeFactory NODES = JsonNodeFactory.instance;
     private static final int LABEL_MAX = 500;
     private static final int HTML_MAX = 50_000;
+    private static final int GRID_MAX_OPTIONS = 5;
 
     private final RichText rich;
     private final LayoutProperties lim;
@@ -49,6 +50,7 @@ public class LayoutValidator {
             case OPTIONS -> {
                 out.set("options", idTexts(in, "options", "layout", 2, lim.maxOptions()));
                 reuse(in, out, "layout");
+                display(in, out);
             }
             case TEXT -> {
                 out.put("html", html(in, "html", "layout", assets));
@@ -69,7 +71,7 @@ public class LayoutValidator {
             }
             case MAP -> {
                 out.put("assetId", assetId(in, assets));
-                out.set("options", points(in, "options", "id", 2, lim.maxOptions()));
+                out.set("points", points(in, "points", "id", 2, lim.maxOptions()));
             }
         }
         rich.requireReady(assets);
@@ -94,14 +96,14 @@ public class LayoutValidator {
     /** "image" là trường server thêm khi trả layout (URL ảnh ký sẵn); bị bỏ khi lưu để CMS gửi lại nguyên bản đã đọc. */
     private static Set<String> allowed(LayoutKind kind) {
         return switch (kind) {
-            case OPTIONS -> Set.of("kind", "title", "options", "reuse");
+            case OPTIONS -> Set.of("kind", "title", "options", "reuse", "display");
             case TEXT -> Set.of("kind", "title", "html", "bank");
             case NOTE -> Set.of("kind", "title", "lines");
             case TABLE -> Set.of("kind", "title", "header", "rows");
             case FLOW -> Set.of("kind", "title", "steps");
             case FORM -> Set.of("kind", "title", "rows");
             case DIAGRAM -> Set.of("kind", "title", "assetId", "points", "image");
-            case MAP -> Set.of("kind", "title", "assetId", "options", "image");
+            case MAP -> Set.of("kind", "title", "assetId", "points", "image");
         };
     }
 
@@ -116,6 +118,21 @@ public class LayoutValidator {
             throw JsonRules.bad(field + ".reuse", "Phải là true hoặc false");
         }
         out.put("reuse", in.path("reuse").asBoolean(false));
+    }
+
+    /** display LIST (mặc định, vắng thì không ghi) hoặc GRID: bảng câu × chữ cái, tối đa 5 lựa chọn (D-202). */
+    private static void display(JsonNode in, ObjectNode out) {
+        if (!in.has("display")) {
+            return;
+        }
+        String v = in.get("display").isTextual() ? in.get("display").asText() : "";
+        if (!v.equals("LIST") && !v.equals("GRID")) {
+            throw JsonRules.bad("layout.display", "Chỉ nhận LIST hoặc GRID");
+        }
+        if (v.equals("GRID") && out.get("options").size() > GRID_MAX_OPTIONS) {
+            throw JsonRules.bad("layout.display", "Dạng bảng tối đa " + GRID_MAX_OPTIONS + " lựa chọn");
+        }
+        out.put("display", v);
     }
 
     private String html(JsonNode obj, String name, String field, Set<Long> assets) {
@@ -140,7 +157,7 @@ public class LayoutValidator {
         return out;
     }
 
-    /** Mảng {id, text}: id duy nhất không phân biệt hoa thường (grader so không phân biệt hoa thường). */
+    /** Mảng {id, text}: id duy nhất, hai id chỉ khác hoa thường vẫn bị chặn để khỏi nhầm khi soạn (grader so nguyên văn). */
     private static ArrayNode idTexts(JsonNode in, String name, String field, int min, int max) {
         JsonNode arr = JsonRules.array(in, name, field, min);
         if (arr.size() > max) {
@@ -160,7 +177,7 @@ public class LayoutValidator {
         return out;
     }
 
-    /** Mảng {keyField, x, y}: điểm trên ảnh, x và y là % 0..100. keyField là slot (sơ đồ) hoặc id (bản đồ, duy nhất). */
+    /** Mảng {keyField, x, y}: điểm trên ảnh, x và y là % 0..100. keyField là slot (sơ đồ) hoặc id (bản đồ, duy nhất, cùng luật chặn hoa thường như idTexts). */
     private static ArrayNode points(JsonNode in, String name, String keyField, int min, int max) {
         JsonNode arr = JsonRules.array(in, name, "layout", min);
         if (arr.size() > max) {

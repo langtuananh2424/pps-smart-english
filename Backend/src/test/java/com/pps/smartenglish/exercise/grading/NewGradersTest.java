@@ -151,19 +151,19 @@ class NewGradersTest {
     @Test
     void connectiveMatchAndVideoStillRequireFullCredit() {
         var match = new MatchGrader();
-        var pairs = in(null, "{\"pairs\":{\"1\":\"a\",\"2\":\"b\"}}");
-        assertCredit("1", match.credit(pairs, j("{\"pairs\":{\"1\":\"a\",\"2\":\"b\"}}")));
-        assertCredit("0", match.credit(pairs, j("{\"pairs\":{\"1\":\"a\"}}")));
-        assertCredit("0", match.credit(pairs, j("{\"pairs\":{\"1\":\"A\",\"2\":\"b\"}}")));
+        var pairs = in("{\"scoring\":\"ALL\"}", "{\"matches\":{\"1\":\"a\",\"2\":\"b\"}}");
+        assertCredit("1", match.credit(pairs, j("{\"matches\":{\"1\":\"a\",\"2\":\"b\"}}")));
+        assertCredit("0", match.credit(pairs, j("{\"matches\":{\"1\":\"a\"}}")));
+        assertCredit("0", match.credit(pairs, j("{\"matches\":{\"1\":\"A\",\"2\":\"b\"}}")));
         var video = new MultiChoiceGrader();
         var choices = choices("{\"scoring\":\"ALL\"}", 1L, 2L);
         assertCredit("1", video.credit(choices, j("{\"choiceIds\":[1,2]}")));
         assertCredit("0", video.credit(choices, j("{\"choiceIds\":[1]}")));
     }
 
-    // ---- MATCH_OPTIONS ----
+    // ---- MATCH Cách A ----
 
-    private final MatchOptionsGrader match = new MatchOptionsGrader();
+    private final MatchGrader match = new MatchGrader();
 
     @Test
     void matchOptionsAllowsRepeatedOptions() {
@@ -177,7 +177,7 @@ class NewGradersTest {
         assertFalse(match.isCorrect(input, j("{}")));
     }
 
-    // ---- D-140: MATCH_OPTIONS chấm từng phần (mặc định) hoặc ALL ----
+    // ---- D-140: MATCH Cách A chấm từng phần (mặc định) hoặc ALL ----
 
     @Test
     void matchOptionsPartialIsDefaultAndExtraKeysNeverRaiseCredit() {
@@ -201,7 +201,7 @@ class NewGradersTest {
         var registry = new GraderRegistry(java.util.List.of(multi, tf, new GapFillGrader(), match));
         for (var t : java.util.List.of(com.pps.smartenglish.exercise.domain.QuestionType.CHOICE_MANY,
                 com.pps.smartenglish.exercise.domain.QuestionType.TRUE_FALSE, com.pps.smartenglish.exercise.domain.QuestionType.GAP_FILL,
-                com.pps.smartenglish.exercise.domain.QuestionType.MATCH_OPTIONS)) {
+                com.pps.smartenglish.exercise.domain.QuestionType.MATCH)) {
             assertTrue(registry.isAutoGraded(t), t.name());
         }
         // answerKey null (dữ liệu hỏng) không được làm sập luồng nộp bài

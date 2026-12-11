@@ -20,14 +20,13 @@ export interface LayoutItem {
 export const slotOf = (q: Question) => String(q.payload?.slot ?? '')
 
 export interface PickOption { id: string; text: string }
-export const pickAnswered = (v: Answer | undefined) => typeof v?.option === 'string' && v.option !== ''
 
 // Lựa chọn của câu chọn từ bố cục nhóm: A–H, i–x, từ trong hộp, điểm A–F trên bản đồ.
 export function pickOptions(layout?: GroupLayout | null): PickOption[] {
   if (!layout) return []
   if (layout.kind === 'OPTIONS') return layout.options.map((o) => ({ id: o.id, text: `${o.id}. ${o.text}` }))
   if (layout.kind === 'TEXT') return layout.bank?.words ?? []
-  if (layout.kind === 'MAP') return layout.options.map((o) => ({ id: o.id, text: o.id }))
+  if (layout.kind === 'MAP') return layout.points.map((o) => ({ id: o.id, text: o.id }))
   return []
 }
 

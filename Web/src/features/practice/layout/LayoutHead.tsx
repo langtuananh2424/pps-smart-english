@@ -10,7 +10,25 @@ export function LayoutHead({ layout }: { layout: Extract<GroupLayout, { kind: 'O
     return (
       <section aria-label={layout.title ?? 'Bản đồ'} className={panel}>
         {layout.title && <h3 className={panelTitle}>{layout.title}</h3>}
-        <ImageStage image={layout.image} alt={layout.title ?? 'Bản đồ'} markers={layout.options.map((o) => ({ key: o.id, label: o.id, x: o.x, y: o.y }))} />
+        <ImageStage image={layout.image} alt={layout.title ?? 'Bản đồ'} markers={layout.points.map((o) => ({ key: o.id, label: o.id, x: o.x, y: o.y }))} />
+      </section>
+    )
+  }
+  if (layout.display === 'GRID') {
+    // D-202: dạng bảng, tối đa 5 lựa chọn (backend chặn), mỗi lựa chọn một cột.
+    return (
+      <section aria-label={layout.title ?? 'Danh sách lựa chọn'} className={panel}>
+        {layout.title && <h3 className={panelTitle}>{layout.title}</h3>}
+        <div className="overflow-x-auto rounded-[12px] border border-line bg-surface">
+          <table className="w-full border-separate border-spacing-0 text-left text-base text-ink">
+            <thead className="bg-subtle text-sm font-extrabold">
+              <tr>{layout.options.map((o) => <th key={o.id} scope="col" className="border-b border-r border-line px-4 py-3 last:border-r-0">{o.id}</th>)}</tr>
+            </thead>
+            <tbody>
+              <tr>{layout.options.map((o) => <td key={o.id} className="border-r border-line px-4 py-3 font-semibold last:border-r-0">{o.text}</td>)}</tr>
+            </tbody>
+          </table>
+        </div>
       </section>
     )
   }

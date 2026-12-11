@@ -198,9 +198,9 @@ class CmsQuestionTest extends ApiTestBase {
         var admin = withRole("ADMIN");
         long bank = bank(admin, place().topic);
         var cases = List.of(mcq(), cloze(), build(),
-                q("CONNECTIVE_MATCH", Map.of("payload", Map.of("left", List.of(Map.of("id", "l1", "text", "It rained"), Map.of("id", "l2", "text", "He studied")),
-                        "right", List.of(Map.of("id", "r1", "text", "so we stayed"), Map.of("id", "r2", "text", "because he wanted"))),
-                        "answerKey", Map.of("pairs", Map.of("l1", "r1", "l2", "r2")))),
+                q("MATCH", Map.of("payload", Map.of("items", List.of(Map.of("id", "l1", "text", "It rained"), Map.of("id", "l2", "text", "He studied")),
+                        "options", List.of(Map.of("id", "r1", "text", "so we stayed"), Map.of("id", "r2", "text", "because he wanted"))),
+                        "answerKey", Map.of("matches", Map.of("l1", "r1", "l2", "r2")))),
                 q("CONNECTIVE_REWRITE", Map.of("payload", Map.of("sentence", "It was hard. We won.", "requiredWord", "although"),
                         "answerKey", Map.of("acceptedAnswers", List.of("Although it was hard, we won.")))),
                 q("CONNECTIVE_REWRITE", Map.of("payload", Map.of("sentence", "It was hard. We won.", "requiredWord", "although"))), // không có key: AI chấm
@@ -249,10 +249,10 @@ class CmsQuestionTest extends ApiTestBase {
         rejected(admin, bank, q("CHOICE_ONE", Map.of("choices", List.of(ok, no), "payload", Map.of("x", 1))), "payload");
         rejected(admin, bank, q("CHOICE_ONE", Map.of("choices", List.of(ok, no), "answerKey", Map.of("choiceId", 1))), "answerKey");
         // ghép cặp
-        var side = Map.of("left", List.of(Map.of("id", "l1", "text", "a"), Map.of("id", "l2", "text", "b")),
-                "right", List.of(Map.of("id", "r1", "text", "c"), Map.of("id", "r2", "text", "d")));
-        rejected(admin, bank, q("CONNECTIVE_MATCH", Map.of("payload", side, "answerKey", Map.of("pairs", Map.of("l1", "r1")))), "answerKey.pairs");
-        rejected(admin, bank, q("CONNECTIVE_MATCH", Map.of("payload", side, "answerKey", Map.of("pairs", Map.of("l1", "r1", "l2", "r9")))), "answerKey.pairs.l2");
+        var side = Map.of("items", List.of(Map.of("id", "l1", "text", "a"), Map.of("id", "l2", "text", "b")),
+                "options", List.of(Map.of("id", "r1", "text", "c"), Map.of("id", "r2", "text", "d")));
+        rejected(admin, bank, q("MATCH", Map.of("payload", side, "answerKey", Map.of("matches", Map.of("l1", "r1")))), "answerKey.matches");
+        rejected(admin, bank, q("MATCH", Map.of("payload", side, "answerKey", Map.of("matches", Map.of("l1", "r1", "l2", "r9")))), "answerKey.matches.l2");
         // điền từ
         var clozePayload = gapsPayload("A {b1} B {b2}", "b1", "b2");
         rejected(admin, bank, q("GAP_FILL", Map.of("payload", gapsPayload("A {b1} B {b3}", "b1", "b2"),

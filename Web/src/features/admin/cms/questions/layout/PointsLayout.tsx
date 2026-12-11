@@ -13,7 +13,7 @@ const nextLetter = (ids: string[]) => [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].find((c)
 export function PointsLayout({ layout, set, errors }: LayoutProps) {
   const map = layout.kind === 'MAP'
   const field = map ? 'id' : 'slot'
-  const name = map ? 'options' : 'points'
+  const name = 'points'
   const pts: Obj[] = layout[name]
   const [sel, setSel] = useState(0)
   const [up, setUp] = useState('')

@@ -60,17 +60,20 @@ class NewTypeValidatorsTest {
     }
 
     @Test
-    void layoutChoiceTypes() {
-        Object[][] cases = {{new NewTypeValidators.MatchInfo(), "statement"}, {new NewTypeValidators.MatchHeadings(), "paragraph"},
-                {new NewTypeValidators.MatchFeatures(), "statement"}, {new NewTypeValidators.MatchEndings(), "stem"},
-                {new NewTypeValidators.Matching(), "statement"}, {new NewTypeValidators.MapLabel(), "label"}};
-        for (Object[] c : cases) {
-            var v = (QuestionValidator) c[0];
-            String p = "{'" + c[1] + "':'text'}";
-            ok(v, p, "{'option':'B'}");
-            bad(v, p, "{'option':''}");
-            bad(v, p, "{'word':'B'}"); // sai tên trường đáp án
-            bad(v, "{'other':'text'}", "{'option':'B'}");
+    void matchSingleWithEveryVariant() {
+        var v = new MatchValidator();
+        String p = "{'item':'text'}";
+        ok(v, p, "{'option':'B'}");
+        bad(v, p, "{'option':''}");
+        bad(v, p, "{'word':'B'}"); // sai tên trường đáp án
+        bad(v, "{'other':'text'}", "{'option':'B'}");
+        bad(v, "{'item':'text','statement':'x'}", "{'option':'B'}");
+        for (var variant : com.pps.smartenglish.exercise.domain.MatchVariant.values()) {
+            assertDoesNotThrow(() -> v.validate(new QuestionDraft(j(p), j("{'option':'B'}"), List.of(), variant.name(), List.of()), Set.of()), variant.name());
         }
+        assertThrows(ApiException.class, () -> v.validate(new QuestionDraft(j(p), j("{'option':'B'}"), List.of(), "SENTENCE", List.of()), Set.of()));
+        // biến thể chỉ có ở Cách B: câu Cách A có biến thể bị từ chối
+        String a = "{'items':[{'id':'1','text':'x'}],'options':[{'id':'A','text':'a'},{'id':'B','text':'b'}]}";
+        assertThrows(ApiException.class, () -> v.validate(new QuestionDraft(j(a), j("{'matches':{'1':'A'}}"), List.of(), "MAP", List.of()), Set.of()));
     }
 }

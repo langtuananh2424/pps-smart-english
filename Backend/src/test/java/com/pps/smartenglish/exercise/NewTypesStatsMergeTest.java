@@ -186,7 +186,7 @@ class NewTypesStatsMergeTest extends AiTestSupport {
     void progressAndDraftNeverExposeKeysOfNewTypes() throws Exception {
         var admin = admin();
         long bank = bank(true);
-        long match = create(admin, bank, Map.of("type", "MATCH_OPTIONS", "prompt", "Nối",
+        long match = create(admin, bank, Map.of("type", "MATCH", "prompt", "Nối",
                 "payload", Map.of("items", List.of(Map.of("id", "i1", "text", "x")),
                         "options", List.of(Map.of("id", "OPT_SECRET_A", "text", "one"), Map.of("id", "OPT_B", "text", "two"))),
                 "answerKey", Map.of("matches", Map.of("i1", "OPT_SECRET_A")))).get("id").asLong();

@@ -124,7 +124,7 @@ class GapFillValidator implements QuestionValidator {
         }
     }
 
-    /** bank {words:[{id,text}], reuse?}: bắt buộc khi có chỗ trống BANK, cấm khi không có; trả tập id từ (viết thường). */
+    /** bank {words:[{id,text}], reuse?}: bắt buộc khi có chỗ trống BANK, cấm khi không có; trả tập id từ nguyên văn. */
     private static Set<String> bank(JsonNode payload, boolean required) {
         if (!payload.has("bank")) {
             if (required) {
@@ -141,13 +141,16 @@ class GapFillValidator implements QuestionValidator {
         }
         JsonNode words = JsonRules.boundedArray(bank, "words", "payload.bank", 1);
         Set<String> ids = new HashSet<>();
+        Set<String> lower = new HashSet<>(); // id chỉ khác hoa thường dễ nhầm khi soạn nên vẫn bị chặn
         Set<String> texts = new HashSet<>();
         for (int i = 0; i < words.size(); i++) {
             String at = "payload.bank.words[" + i + "]";
             JsonNode w = JsonRules.object(words.get(i), at, Set.of("id", "text"));
-            if (!ids.add(id(w, at).toLowerCase(Locale.ROOT))) {
+            String id = id(w, at);
+            if (!lower.add(id.toLowerCase(Locale.ROOT))) {
                 throw JsonRules.bad(at + ".id", "Bị lặp");
             }
+            ids.add(id);
             if (!texts.add(JsonRules.text(w, "text", at, JsonRules.TEXT_MAX).strip().toLowerCase(Locale.ROOT))) {
                 throw JsonRules.bad(at + ".text", "Từ bị lặp trong hộp từ");
             }
@@ -190,7 +193,7 @@ class GapFillValidator implements QuestionValidator {
         }
         JsonNode k = JsonRules.object(key, at, Set.of("option"));
         String option = JsonRules.text(k, "option", at, JsonRules.TEXT_MAX);
-        if (!allowed.isEmpty() && !allowed.contains(option.toLowerCase(Locale.ROOT))) {
+        if (!allowed.isEmpty() && !allowed.contains(option)) {
             throw JsonRules.bad(at + ".option", "Phải là một id trong danh sách lựa chọn");
         }
         return option;
@@ -233,7 +236,7 @@ class GapFillValidator implements QuestionValidator {
         return max;
     }
 
-    /** options của chỗ trống SELECT: 2–10 phần tử {id,text}, id duy nhất không phân biệt hoa thường. Trả id viết thường. */
+    /** options của chỗ trống SELECT: 2–10 phần tử {id,text}, id duy nhất không phân biệt hoa thường (tránh nhầm khi soạn). Trả id nguyên văn. */
     private static Set<String> options(JsonNode owner, String at) {
         if (!"SELECT".equals(owner.path("mode").asText())) {
             if (owner.has("options")) {
@@ -246,12 +249,15 @@ class GapFillValidator implements QuestionValidator {
             throw JsonRules.bad(at + ".options", "Tối đa " + OPTIONS_MAX + " lựa chọn");
         }
         Set<String> ids = new HashSet<>();
+        Set<String> lower = new HashSet<>();
         for (int i = 0; i < arr.size(); i++) {
             String ofAt = at + ".options[" + i + "]";
             JsonNode o = JsonRules.object(arr.get(i), ofAt, Set.of("id", "text"));
-            if (!ids.add(id(o, ofAt).toLowerCase(Locale.ROOT))) {
+            String id = id(o, ofAt);
+            if (!lower.add(id.toLowerCase(Locale.ROOT))) {
                 throw JsonRules.bad(ofAt + ".id", "Bị lặp");
             }
+            ids.add(id);
             JsonRules.text(o, "text", ofAt, JsonRules.TEXT_MAX);
         }
         return ids;

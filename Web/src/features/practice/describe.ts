@@ -16,13 +16,6 @@ export function describeAnswer(q: Question, a: Answer | null | undefined, elemen
       const c = q.choices?.find((x) => x.id === a.choiceId)
       return c ? `${c.label}. ${c.content}` : null
     }
-    case 'CONNECTIVE_MATCH': {
-      const left = (p.left ?? []) as Block[]
-      const right = (p.right ?? []) as Block[]
-      return Object.entries((a.pairs ?? {}) as Record<string, Id>)
-        .map(([l, r]) => `${left.find((x) => same(x.id, l))?.text ?? l} → ${right.find((x) => same(x.id, r))?.text ?? r}`)
-        .join('; ')
-    }
     case 'GRAMMAR_IDENTIFY': {
       const tokens = (p.tokens ?? []) as string[]
       return ((a.spans ?? []) as { start: number; end: number; element: string }[])
@@ -50,19 +43,6 @@ export function describeAnswer(q: Question, a: Answer | null | undefined, elemen
     case 'TRUE_FALSE': {
       const v = a.value
       return typeof v === 'string' ? tfLabel(v) : null
-    }
-    case 'MATCH_OPTIONS': {
-      const items = (p.items ?? []) as Block[]
-      const options = (p.options ?? []) as Block[]
-      const opt = (id: Id) => {
-        const i = options.findIndex((x) => same(x.id, id))
-        return i < 0 ? String(id) : `${String.fromCharCode(65 + i)}. ${options[i].text}`
-      }
-      return (
-        Object.entries((a.matches ?? {}) as Record<string, Id>)
-          .map(([i, o]) => `${items.find((x) => same(x.id, i))?.text ?? i} → ${opt(o)}`)
-          .join('; ') || null
-      )
     }
     default:
       return typeof a.text === 'string' ? a.text : null

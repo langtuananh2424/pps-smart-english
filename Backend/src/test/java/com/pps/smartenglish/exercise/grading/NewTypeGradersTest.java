@@ -60,15 +60,14 @@ class NewTypeGradersTest {
     }
 
     @Test
-    void pickTypes() {
-        QuestionGrader[] options = {new NewTypeGraders.MatchInfo(), new NewTypeGraders.MatchHeadings(), new NewTypeGraders.MatchFeatures(),
-                new NewTypeGraders.MatchEndings(), new NewTypeGraders.Matching(), new NewTypeGraders.MapLabel()};
-        for (var g : options) {
-            assertTrue(grade(g, null, "{'option':'iv'}", "{'option':' IV '}"), g.type().name());
-            assertFalse(grade(g, null, "{'option':'iv'}", "{'option':'v'}"));
-            assertFalse(grade(g, null, "{'option':'iv'}", "{'word':'iv'}"));
-            assertFalse(grade(g, null, "{'option':'iv'}", "{'option':4}"));
-            assertFalse(g.isCorrect(in(null, "{'option':'iv'}"), MissingNode.getInstance()));
-        }
+    void matchSingleComparesIdsVerbatim() {
+        var g = new MatchGrader();
+        String payload = "{'item':'Paragraph B'}";
+        assertTrue(grade(g, payload, "{'option':'iv'}", "{'value':'iv'}"), g.type().name());
+        assertFalse(grade(g, payload, "{'option':'iv'}", "{'value':' IV '}")); // D-202: id so nguyên văn
+        assertFalse(grade(g, payload, "{'option':'iv'}", "{'value':'v'}"));
+        assertFalse(grade(g, payload, "{'option':'iv'}", "{'option':'iv'}")); // trường đáp án cũ
+        assertFalse(grade(g, payload, "{'option':'iv'}", "{'value':4}"));
+        assertFalse(g.isCorrect(new GradingInput(j("{'option':'iv'}"), Set.of(), j(payload)), MissingNode.getInstance()));
     }
 }

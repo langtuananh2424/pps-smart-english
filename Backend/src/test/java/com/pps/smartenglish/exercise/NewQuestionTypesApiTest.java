@@ -60,7 +60,7 @@ class NewQuestionTypesApiTest extends AiTestSupport {
                         "bank", Map.of("words", List.of(Map.of("id", "w1", "text", "cat"), Map.of("id", "w2", "text", "mouse"), Map.of("id", "w3", "text", "dog")),
                                 "reuse", false)),
                 "answerKey", Map.of("gaps", Map.of("1", Map.of("option", "w1"), "2", Map.of("option", "w2"))))).get("id").asLong();
-        long match = create(admin, bank, Map.of("type", "MATCH_OPTIONS", "prompt", "Nối",
+        long match = create(admin, bank, Map.of("type", "MATCH", "prompt", "Nối",
                 "payload", Map.of("items", List.of(Map.of("id", "q1", "text", "x"), Map.of("id", "q2", "text", "y")),
                         "options", List.of(Map.of("id", "A", "text", "one"), Map.of("id", "B", "text", "two"))),
                 "answerKey", Map.of("matches", Map.of("q1", "A", "q2", "A")))).get("id").asLong();
@@ -112,7 +112,7 @@ class NewQuestionTypesApiTest extends AiTestSupport {
                 Map.of("type", "GAP_FILL", "prompt", "p", "payload", Map.of("text", "x", "gaps", List.of(Map.of("id", "1", "mode", "BANK")),
                         "bank", Map.of("words", List.of(Map.of("id", "w1", "text", "a")), "reuse", false)),
                         "answerKey", Map.of("gaps", Map.of("1", Map.of("option", "w1")))),
-                Map.of("type", "MATCH_OPTIONS", "prompt", "p"),
+                Map.of("type", "MATCH", "prompt", "p"),
                 Map.of("type", "CHOICE_MANY", "prompt", "p", "choices", List.of(choice("A", true), choice("B", true))),
                 // choices chỉ dành cho trắc nghiệm
                 Map.of("type", "GAP_FILL", "prompt", "p", "payload", Map.of("gaps", List.of(Map.of("id", "1", "mode", "TYPE"))),

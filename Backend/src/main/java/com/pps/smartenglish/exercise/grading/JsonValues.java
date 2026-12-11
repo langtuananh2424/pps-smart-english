@@ -16,6 +16,11 @@ final class JsonValues {
         return n != null && n.isTextual() ? TRIM.matcher(n.asText()).replaceAll("").toLowerCase(Locale.ROOT) : null;
     }
 
+    /** Chuỗi nguyên văn (id lựa chọn so không chuẩn hóa, D-202); không phải chuỗi thì null. */
+    static String text(JsonNode n) {
+        return n != null && n.isTextual() ? n.asText() : null;
+    }
+
     static Long integer(JsonNode n) {
         return n != null && n.isIntegralNumber() && n.canConvertToLong() ? n.asLong() : null;
     }

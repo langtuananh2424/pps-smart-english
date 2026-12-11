@@ -36,7 +36,7 @@ describe('khung IELTS với bố cục nhóm (D-154)', () => {
 
   test('HEADINGS: danh sách hiện một lần, mỗi câu một dropdown', async () => {
     const part: Flat = {
-      key: 'g1', first: 0, questions: [q(1, 'IELTS_MATCH_HEADINGS', { paragraph: 'A' }), q(2, 'IELTS_MATCH_HEADINGS', { paragraph: 'B' })],
+      key: 'g1', first: 0, questions: [q(1, 'MATCH', { item: 'A' }, 'MATCH_HEADINGS'), q(2, 'MATCH', { item: 'B' }, 'MATCH_HEADINGS')],
       group: group({ kind: 'OPTIONS', title: 'List of headings', options: [{ id: 'i', text: 'Origins' }, { id: 'ii', text: 'Decline' }], reuse: false }),
     }
     const { get } = mount(part)
@@ -44,7 +44,23 @@ describe('khung IELTS với bố cục nhóm (D-154)', () => {
     const [first, second] = screen.getAllByRole('radiogroup', { name: 'Chọn đáp án' })
     await userEvent.click(within(second).getByRole('radio', { name: 'ii. Decline' }))
     await userEvent.click(within(first).getByRole('radio', { name: 'i. Origins' }))
-    expect(get()).toEqual({ 1: { option: 'i' }, 2: { option: 'ii' } })
+    expect(get()).toEqual({ 1: { value: 'i' }, 2: { value: 'ii' } })
+  })
+
+  test('GRID: cả nhóm là một bảng, bấm ô ghi đáp án {value} vào đúng câu', async () => {
+    const part: Flat = {
+      key: 'g1', first: 0, questions: [q(1, 'MATCH', { item: 'Para A' }, 'MATCH_HEADINGS'), q(2, 'MATCH', { item: 'Para B' }, 'MATCH_HEADINGS')],
+      group: group({ kind: 'OPTIONS', display: 'GRID', options: [{ id: 'i', text: 'Origins' }, { id: 'ii', text: 'Decline' }] }),
+    }
+    const { get } = mount(part)
+    expect(screen.getAllByRole('table')).toHaveLength(1)
+    expect(screen.getByRole('rowheader', { name: /Para B/ })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('radio', { name: 'Câu 2: ii. Decline' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'Câu 1: i. Origins' }))
+    expect(get()).toEqual({ 1: { value: 'i' }, 2: { value: 'ii' } })
+    expect(screen.getByRole('radio', { name: 'Câu 2: ii. Decline' })).toHaveAttribute('aria-checked', 'true')
+    await userEvent.click(screen.getByRole('radio', { name: 'Câu 2: ii. Decline' }))
+    expect(get()[2]).toBeUndefined()
   })
 
   test('nhóm không bố cục: TFNG vẫn là câu thường', async () => {

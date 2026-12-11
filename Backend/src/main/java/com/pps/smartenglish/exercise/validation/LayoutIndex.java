@@ -5,14 +5,13 @@ import com.pps.smartenglish.exercise.domain.LayoutKind;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
  * Chỗ trống và id lựa chọn có trong một layout đã lưu. slots giữ thứ tự và cả mục lặp (để validator bắt trùng);
- * ids là id option/word, viết thường vì grader so không phân biệt hoa thường.
+ * ids là id option/word/điểm, giữ nguyên văn vì grader so nguyên văn (D-202).
  */
 public record LayoutIndex(LayoutKind kind, List<String> slots, Set<String> ids) {
 
@@ -25,7 +24,8 @@ public record LayoutIndex(LayoutKind kind, List<String> slots, Set<String> ids) 
         List<String> slots = new ArrayList<>();
         Set<String> ids = new HashSet<>();
         switch (kind) {
-            case OPTIONS, MAP -> ids(layout.path("options"), ids);
+            case OPTIONS -> ids(layout.path("options"), ids);
+            case MAP -> ids(layout.path("points"), ids);
             case TEXT -> {
                 scan(layout.path("html").asText(), slots);
                 ids(layout.path("bank").path("words"), ids);
@@ -53,6 +53,6 @@ public record LayoutIndex(LayoutKind kind, List<String> slots, Set<String> ids) 
     }
 
     private static void ids(JsonNode arr, Set<String> ids) {
-        arr.forEach(o -> ids.add(o.path("id").asText().toLowerCase(Locale.ROOT)));
+        arr.forEach(o -> ids.add(o.path("id").asText()));
     }
 }

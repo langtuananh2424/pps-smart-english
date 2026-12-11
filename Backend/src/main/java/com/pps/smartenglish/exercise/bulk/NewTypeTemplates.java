@@ -261,15 +261,22 @@ final class NewTypeTemplates {
         }
     }
 
-    /** Chọn mục (MATCH_OPTIONS): mỗi mục chọn một lựa chọn chung A–H; cột Đáp án dạng "1-A, 2-C". */
+    /**
+     * Nối cặp Cách A (MATCH): mỗi mục chọn một lựa chọn chung A–H; cột Đáp án dạng "1-A, 2-C".
+     * Mẫu cũ đọc được qua đây: "Ghép hai vế" (cột Vế trái/Vế phải/Cặp, chấm cả câu) và mã IELTS_MATCH_* (Cách B, nhóm có bố cục
+     * mới lưu được nên dòng nhập bị CMS từ chối nếu không thuộc nhóm).
+     */
     @Component
-    static class MatchOptions extends BaseTemplate {
+    static class Match extends BaseTemplate {
 
         private static final Pattern PAIR = Pattern.compile("(\\d+)\\s*-\\s*([A-Za-z0-9]+)");
+        private static final Pattern PAIR_NUM = Pattern.compile("(\\d+)\\s*-\\s*(\\d+)");
+        private static final String PAIRS = "Cặp";
+        private static final String ANSWER = "Đáp án";
 
-        MatchOptions() {
-            super(QuestionType.MATCH_OPTIONS,
-                    cols(List.of(PROMPT), numbered("Mục ", 6), lettered("Lựa chọn ", 8), List.of("Đáp án", SCORING)),
+        Match() {
+            super(QuestionType.MATCH,
+                    cols(List.of(PROMPT), numbered("Mục ", 6), lettered("Lựa chọn ", 8), List.of(ANSWER, SCORING)),
                     List.of("Đề: yêu cầu của câu", "Mục N: các mục cần chọn lựa chọn cho, đánh số từ 1",
                             "Lựa chọn A…H: danh sách lựa chọn chung", "Đáp án: mục-lựa chọn, ngăn bằng dấu phẩy (vd 1-A, 2-C); mỗi mục đúng một đáp án",
                             SCORING_NOTE, EXPLAIN_NOTE, TAGS_NOTE),
@@ -279,17 +286,23 @@ final class NewTypeTemplates {
 
         @Override
         Content content(RowCells row) {
+            if (row.legacyVariant() != null) {
+                return single(row);
+            }
+            if (row.get(PAIRS) != null) {
+                return connective(row);
+            }
             Map<String, String> items = row.suffixed("Mục");
             Map<String, String> options = row.suffixed("Lựa chọn");
             ObjectNode matches = obj();
-            Matcher m = PAIR.matcher(row.need("Đáp án"));
+            Matcher m = PAIR.matcher(row.need(ANSWER));
             while (m.find()) {
                 String option = m.group(2).toLowerCase(Locale.ROOT);
                 if (!items.containsKey(m.group(1))) {
-                    throw new RowException("Đáp án", "Mục " + m.group(1) + " chưa điền");
+                    throw new RowException(ANSWER, "Mục " + m.group(1) + " chưa điền");
                 }
                 if (!options.containsKey(option)) {
-                    throw new RowException("Đáp án", "Lựa chọn " + m.group(2).toUpperCase(Locale.ROOT) + " chưa điền");
+                    throw new RowException(ANSWER, "Lựa chọn " + m.group(2).toUpperCase(Locale.ROOT) + " chưa điền");
                 }
                 matches.put("i" + m.group(1), m.group(2).toUpperCase(Locale.ROOT));
             }
@@ -299,6 +312,42 @@ final class NewTypeTemplates {
             ArrayNode o = payload.putArray("options");
             options.forEach((k, v) -> o.add(obj().put("id", k.toUpperCase(Locale.ROOT)).put("text", v)));
             return Content.of(row.need(PROMPT), withScoring(payload, scoring(row)), obj().set("matches", matches));
+        }
+
+        /** Mã IELTS_MATCH_* cũ: mỗi dòng một câu Cách B, Đề là mục, Đáp án là id lựa chọn trong bố cục nhóm. */
+        private static Content single(RowCells row) {
+            String text = row.need(PROMPT);
+            return new Content(text, obj().put("item", text), obj().put("option", row.need(ANSWER)), null, row.legacyVariant());
+        }
+
+        /** Mẫu "Ghép hai vế": cột Cặp dạng "1-3, 2-1" ghép vế trái 1 với vế phải 3; chấm cả câu như trước. */
+        private static Content connective(RowCells row) {
+            String prompt = row.need(PROMPT);
+            Map<String, String> left = row.suffixed("Vế trái");
+            Map<String, String> right = row.suffixed("Vế phải");
+            ObjectNode matches = obj();
+            Matcher m = PAIR_NUM.matcher(row.need(PAIRS));
+            while (m.find()) {
+                if (!left.containsKey(m.group(1))) {
+                    throw new RowException(PAIRS, "Vế trái " + m.group(1) + " chưa điền");
+                }
+                if (!right.containsKey(m.group(2))) {
+                    throw new RowException(PAIRS, "Vế phải " + m.group(2) + " chưa điền");
+                }
+                matches.put("l" + m.group(1), "r" + m.group(2));
+            }
+            if (matches.isEmpty()) {
+                throw new RowException(PAIRS, "Không đọc được cặp nào, viết dạng 1-3, 2-1");
+            }
+            ObjectNode payload = obj();
+            ArrayNode l = payload.putArray("items");
+            left.forEach((k, v) -> l.add(obj().put("id", "l" + k).put("text", v)));
+            ArrayNode r = payload.putArray("options");
+            // Thứ tự vế phải bị trộn để payload (học viên thấy) không lộ đáp án; ghép đúng nhờ id.
+            shuffled(new ArrayList<>(right.entrySet()), prompt).forEach(e -> r.add(obj().put("id", "r" + e.getKey()).put("text", e.getValue())));
+            String scoring = scoring(row) != null ? scoring(row) : "ALL";
+            payload.put("display", "LINES"); // "Ghép hai vế" cũ vẽ đường nối
+            return Content.of(prompt, withScoring(payload, scoring), obj().set("matches", matches));
         }
     }
 }

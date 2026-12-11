@@ -24,6 +24,14 @@ export function OptionsLayout({ layout, set, errors }: LayoutProps) {
       <Err list={errAt(errors, 'layout.options')} />
       <Reuse layout={layout} set={set} />
       <Err list={errAt(errors, 'layout.reuse')} />
+      <label className="flex min-h-9 items-center gap-2 font-bold text-ink">
+        Cách hiện
+        <select aria-label="Cách hiện danh sách" className={smInput} value={layout.display ?? 'LIST'} onChange={(e) => set({ display: e.target.value })}>
+          <option value="LIST">Danh sách</option>
+          <option value="GRID" disabled={(layout.options?.length ?? 0) > 5}>Bảng (tối đa 5 lựa chọn)</option>
+        </select>
+      </label>
+      <Err list={errAt(errors, 'layout.display')} />
     </>
   )
 }

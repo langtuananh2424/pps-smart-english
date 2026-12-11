@@ -4,14 +4,12 @@ import { Build, buildAnswered } from './Build'
 import { ChoiceMulti, choiceMultiAnswered } from './ChoiceMulti'
 import { GapFill, gapFillAnswered } from './GapFill'
 import { Identify, identifyAnswered } from './Identify'
-import { Match, matchAnswered, matchComplete } from './Match'
-import { MatchOptions, matchOptionsAnswered } from './MatchOptions'
+import { linesComplete, Match, matchAnswered } from './Match'
 import { Mcq, mcqAnswered } from './Mcq'
 import { Rewrite, rewriteAnswered } from './Rewrite'
 import { SpotFix, spotFixAnswered } from './SpotFix'
 import { TrueFalse, trueFalseAnswered } from './TrueFalse'
 import { LetterOrder, letterOrderAnswered } from './LetterOrder'
-import { MatchPick, pickAnswered } from './PickKinds'
 import { Unsupported } from './Unsupported'
 
 interface Renderer {
@@ -22,7 +20,6 @@ interface Renderer {
 
 // Strategy: thêm dạng mới chỉ cần thêm một dòng ở đây.
 const renderers: Record<string, Renderer> = {
-  CONNECTIVE_MATCH: { Component: Match, answered: matchAnswered, readyToCheck: matchComplete },
   CONNECTIVE_REWRITE: { Component: Rewrite, answered: rewriteAnswered },
   GRAMMAR_IDENTIFY: { Component: Identify, answered: identifyAnswered },
   GRAMMAR_SPOT_FIX: { Component: SpotFix, answered: spotFixAnswered },
@@ -32,11 +29,9 @@ const renderers: Record<string, Renderer> = {
   CHOICE_MANY: { Component: ChoiceMulti, answered: choiceMultiAnswered },
   TRUE_FALSE: { Component: TrueFalse, answered: trueFalseAnswered },
   GAP_FILL: { Component: GapFill, answered: gapFillAnswered },
-  MATCH_OPTIONS: { Component: MatchOptions, answered: matchOptionsAnswered },
+  // LINES chỉ cho kiểm tra khi đã nối đủ; BUTTONS kiểm tra được khi có câu trả lời.
+  MATCH: { Component: Match, answered: matchAnswered, readyToCheck: (q, v) => (q.payload?.display === 'LINES' ? linesComplete(q, v) : matchAnswered(v)) },
   LETTER_ORDER: { Component: LetterOrder, answered: letterOrderAnswered },
-  ...Object.fromEntries(
-    ['IELTS_MATCH_INFO', 'IELTS_MATCH_HEADINGS', 'IELTS_MATCH_FEATURES', 'IELTS_MATCH_ENDINGS', 'IELTS_MATCHING', 'IELTS_MAP'].map((t) => [t, { Component: MatchPick, answered: pickAnswered }]),
-  ),
 }
 
 export const rendererOf = (type: string): Renderer => renderers[type] ?? { Component: Unsupported, answered: () => false }

@@ -126,7 +126,8 @@ class GapFillGraderTest {
     @Test
     void bankGapsCompareOptionIds() {
         var input = in(BANK, BANK_KEY);
-        assertTrue(grader.isCorrect(input, j("{'gaps':{'2':' W2 ','1':'w1'}}")));
+        assertTrue(grader.isCorrect(input, j("{'gaps':{'2':'w2','1':'w1'}}")));
+        assertFalse(grader.isCorrect(input, j("{'gaps':{'2':' W2 ','1':'w1'}}"))); // id so nguyên văn (D-202)
         assertFalse(grader.isCorrect(input, j("{'gaps':{'1':'w1'}}"))); // thiếu chỗ trống
         assertFalse(grader.isCorrect(input, j("{'gaps':{'1':'w1','2':'w2','3':'w1'}}"))); // thừa
         assertFalse(grader.isCorrect(input, j("{'gaps':{'1':'w2','2':'w1'}}"))); // đảo
@@ -143,7 +144,8 @@ class GapFillGraderTest {
                 + "{'id':'2','mode':'SELECT','options':[{'id':'a','text':'go'},{'id':'b','text':'went'}]}]}";
         var key = "{'gaps':{'1':{'accepted':['go','walk']},'2':{'option':'b'}}}";
         var input = in(payload, key);
-        assertTrue(grader.isCorrect(input, j("{'gaps':{'1':'Walk','2':'B'}}")));
+        assertTrue(grader.isCorrect(input, j("{'gaps':{'1':'Walk','2':'b'}}")));
+        assertFalse(grader.isCorrect(input, j("{'gaps':{'1':'Walk','2':'B'}}")));
         assertCredit("0.5", grader.credit(input, j("{'gaps':{'1':'walk','2':'a'}}")));
         assertCredit("0.5", grader.credit(input, j("{'gaps':{'1':'walk away','2':'b'}}"))); // vượt maxWords của chỗ 1
     }
@@ -160,10 +162,12 @@ class GapFillGraderTest {
         assertFalse(grader.isCorrect(typed, MissingNode.getInstance()));
         assertFalse(grader.isCorrect(in("{'slot':'s1','mode':'TYPE','maxWords':1}", "{'accepted':['the dam']}"), j("{'value':'the dam'}")));
         var select = in("{'slot':'s1','mode':'SELECT','options':[{'id':'A','text':'x'},{'id':'B','text':'y'}]}", "{'option':'B'}");
-        assertTrue(grader.isCorrect(select, j("{'value':' b '}")));
+        assertTrue(grader.isCorrect(select, j("{'value':'B'}")));
+        assertFalse(grader.isCorrect(select, j("{'value':' b '}")));
         assertFalse(grader.isCorrect(select, j("{'value':'A'}")));
         var bank = in("{'slot':'s1','mode':'BANK'}", "{'option':'w2'}", "SUMMARY");
-        assertTrue(grader.isCorrect(bank, j("{'value':'W2'}")));
+        assertTrue(grader.isCorrect(bank, j("{'value':'w2'}")));
+        assertFalse(grader.isCorrect(bank, j("{'value':'W2'}")));
         assertFalse(grader.isCorrect(bank, j("{'value':'w3'}")));
         assertFalse(grader.isCorrect(bank, j("{'value':4}")));
     }
