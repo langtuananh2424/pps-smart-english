@@ -124,7 +124,7 @@ class ExamSkillBandTesterTest extends ApiTestBase {
         id(mcq(admin, bank, "READING"));
         rules(admin, bank).andExpect(status().isOk());
         publish(admin, bank).andExpect(status().isOk());
-        String paste = "# Trắc nghiệm\nQ: She was tired ___ she kept working.\nA) because\n*B) although\nC) so\n";
+        String paste = "# Trắc nghiệm một đáp án\nQ: She was tired ___ she kept working.\nA) because\n*B) although\nC) so\n";
         var preview = json.readTree(send(MockMvcRequestBuilders.multipart(CMS + "/banks/" + bank + "/imports/preview").param("text", paste),
                 admin.accessToken()).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
         List<Map<String, Object>> rows = new ArrayList<>();

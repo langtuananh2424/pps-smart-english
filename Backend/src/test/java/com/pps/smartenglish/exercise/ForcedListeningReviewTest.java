@@ -192,7 +192,7 @@ class ForcedListeningReviewTest extends ListeningTestSupport {
         put(CMS + "/banks/" + w.bank() + "/forced-listening", admin, Map.of("hintEveryN", 1, "wrongThreshold", 1)).andExpect(status().isOk());
 
         // nhập hàng loạt vào bộ LOCKED
-        String text = "# Trắc nghiệm\nQ: Imported one\nA) x\n*B) y\n\nQ: Imported two\nA) x\n*B) y\n";
+        String text = "# Trắc nghiệm một đáp án\nQ: Imported one\nA) x\n*B) y\n\nQ: Imported two\nA) x\n*B) y\n";
         var preview = body(send(MockMvcRequestBuilders.multipart(CMS + "/banks/" + w.bank() + "/imports/preview").param("text", text),
                 admin.accessToken()).andExpect(status().isOk()));
         List<Map<String, Object>> rows = new ArrayList<>();
