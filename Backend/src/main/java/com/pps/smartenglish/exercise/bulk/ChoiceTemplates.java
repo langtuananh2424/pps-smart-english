@@ -9,13 +9,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.IntStream;
-import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 
-/** Các dạng có cả dán nhanh lẫn Excel (question-editor-spec 5.2, 5.3): trắc nghiệm, ghép hai vế, xếp khối. */
+/** Các dạng có cả dán nhanh lẫn Excel (question-editor-spec 5.2, 5.3): trắc nghiệm, xếp khối. */
 final class ChoiceTemplates {
 
     private ChoiceTemplates() {}
@@ -69,53 +66,6 @@ final class ChoiceTemplates {
             List<ChoiceInput> choices = new ArrayList<>();
             options.forEach((k, v) -> choices.add(choice(k.toUpperCase(Locale.ROOT), v, k.toUpperCase(Locale.ROOT).equals(correct))));
             return new Content(prompt, null, null, choices);
-        }
-    }
-
-    /** Ghép hai vế (CONNECTIVE_MATCH): cột Cặp dạng "1-3, 2-1" nghĩa là vế trái 1 ghép vế phải 3. */
-    @Component
-    static class Match extends BaseTemplate {
-
-        private static final Pattern PAIR = Pattern.compile("(\\d+)\\s*-\\s*(\\d+)");
-
-        Match() {
-            super(QuestionType.CONNECTIVE_MATCH,
-                    Stream.of(List.of(PROMPT), numbered("Vế trái ", 6), numbered("Vế phải ", 6), List.of("Cặp"))
-                            .flatMap(List::stream).toList(),
-                    List.of("Đề: yêu cầu của câu (vd Nối hai vế)", "Vế trái N / Vế phải N: nội dung từng vế, đánh số từ 1",
-                            "Cặp: vế trái - vế phải, ngăn bằng dấu phẩy (vd 1-3, 2-1); mỗi vế trái có đúng một cặp",
-                            EXPLAIN_NOTE, TAGS_NOTE),
-                    List.of(List.of("Nối hai vế để thành câu đúng", "The road was closed", "He studied hard", "It rained all day",
-                            "", "", "", "so we took another route.", "because he wanted a scholarship.",
-                            "but the match went ahead.", "", "", "", "1-1, 2-2, 3-3")));
-        }
-
-        @Override
-        Content content(RowCells row) {
-            String prompt = row.need(PROMPT);
-            Map<String, String> left = row.suffixed("Vế trái");
-            Map<String, String> right = row.suffixed("Vế phải");
-            ObjectNode pairs = obj();
-            Matcher m = PAIR.matcher(row.need("Cặp"));
-            while (m.find()) {
-                if (!left.containsKey(m.group(1))) {
-                    throw new RowException("Cặp", "Vế trái " + m.group(1) + " chưa điền");
-                }
-                if (!right.containsKey(m.group(2))) {
-                    throw new RowException("Cặp", "Vế phải " + m.group(2) + " chưa điền");
-                }
-                pairs.put("l" + m.group(1), "r" + m.group(2));
-            }
-            if (pairs.isEmpty()) {
-                throw new RowException("Cặp", "Không đọc được cặp nào, viết dạng 1-3, 2-1");
-            }
-            ObjectNode payload = obj();
-            ArrayNode l = payload.putArray("left");
-            left.forEach((k, v) -> l.add(obj().put("id", "l" + k).put("text", v)));
-            ArrayNode r = payload.putArray("right");
-            // Thứ tự vế phải bị trộn để payload (học viên thấy) không lộ đáp án; ghép đúng nhờ id.
-            shuffled(new ArrayList<>(right.entrySet()), prompt).forEach(e -> r.add(obj().put("id", "r" + e.getKey()).put("text", e.getValue())));
-            return Content.of(prompt, payload, obj().set("pairs", pairs));
         }
     }
 

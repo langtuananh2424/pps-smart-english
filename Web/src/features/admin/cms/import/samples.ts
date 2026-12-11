@@ -13,7 +13,7 @@ Q: He stayed home {1} it rained. {2} he was ill, he went out.
 1: because | since
 2: Although | Though
 
-# ${labelOf('CONNECTIVE_MATCH')}
+# ${labelOf('MATCH')}
 Q: Nối hai vế
 cause -> effect
 although -> contrast

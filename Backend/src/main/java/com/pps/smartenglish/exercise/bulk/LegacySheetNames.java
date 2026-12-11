@@ -14,6 +14,7 @@ final class LegacySheetNames {
 
     private static final Alias CONNECTIVE_CHOICE = new Alias(QuestionType.CHOICE_ONE, null, TopicTag.CONNECTIVE);
     private static final Alias CONNECTIVE_CLOZE = new Alias(QuestionType.GAP_FILL, null, TopicTag.CONNECTIVE);
+    private static final Alias CONNECTIVE_MATCH = new Alias(QuestionType.MATCH, null, TopicTag.CONNECTIVE);
     private static final Alias TFNG = new Alias(QuestionType.TRUE_FALSE, "TFNG", null);
     private static final Alias YNNG = new Alias(QuestionType.TRUE_FALSE, "YNNG", null);
 
@@ -23,8 +24,10 @@ final class LegacySheetNames {
             entry("MCQ", QuestionType.CHOICE_ONE),
             entry("CONNECTIVE_MCQ", CONNECTIVE_CHOICE),
             entry("Trắc nghiệm từ nối", CONNECTIVE_CHOICE),
-            entry("Ghép hai vế", QuestionType.CONNECTIVE_MATCH),
-            entry("Ghép", QuestionType.CONNECTIVE_MATCH), // tiêu đề rút gọn trong ví dụ của spec 5.2
+            entry("Ghép hai vế", CONNECTIVE_MATCH),
+            entry("Ghép", CONNECTIVE_MATCH), // tiêu đề rút gọn trong ví dụ của spec 5.2
+            entry("CONNECTIVE_MATCH", CONNECTIVE_MATCH),
+            entry("Ghép hai vế bằng từ nối", CONNECTIVE_MATCH),
             entry("Điền từ", CONNECTIVE_CLOZE),
             entry("CONNECTIVE_CLOZE", CONNECTIVE_CLOZE),
             entry("Điền từ nối vào đoạn văn", CONNECTIVE_CLOZE),
@@ -50,9 +53,21 @@ final class LegacySheetNames {
             entry("Hộp từ", QuestionType.GAP_FILL),
             entry("WORD_BANK", QuestionType.GAP_FILL),
             entry("Chọn từ trong hộp từ", QuestionType.GAP_FILL),
-            entry("Chọn mục", QuestionType.MATCH_OPTIONS));
+            entry("Chọn mục", QuestionType.MATCH),
+            entry("MATCH_OPTIONS", QuestionType.MATCH),
+            entry("Chọn đáp án từ danh sách chung", QuestionType.MATCH),
+            entry("IELTS_MATCH_INFO", ielts("MATCH_INFO")),
+            entry("IELTS_MATCH_HEADINGS", ielts("MATCH_HEADINGS")),
+            entry("IELTS_MATCH_FEATURES", ielts("MATCH_FEATURES")),
+            entry("IELTS_MATCH_ENDINGS", ielts("MATCH_ENDINGS")),
+            entry("IELTS_MATCHING", ielts("MATCHING")),
+            entry("IELTS_MAP", ielts("MAP")));
 
     private LegacySheetNames() {}
+
+    private static Alias ielts(String variant) {
+        return new Alias(QuestionType.MATCH, variant, null);
+    }
 
     private static Map.Entry<String, Alias> entry(String name, QuestionType type) {
         return entry(name, new Alias(type, null, null));

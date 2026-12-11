@@ -18,7 +18,7 @@ describe('questionTypes (D-193)', () => {
   })
 
   it('CMS kèm tên IELTS gốc khi khác nhãn', () => {
-    expect(cmsLabelOf('IELTS_MATCH_HEADINGS')).toBe('Nối tiêu đề với đoạn (Matching headings)')
+    expect(cmsLabelOf('MATCH')).toBe('Nối cặp')
     expect(cmsLabelOf('TRUE_FALSE')).toBe('Đúng / Sai')
     expect(cmsLabelOf('CHOICE_ONE')).toBe('Trắc nghiệm một đáp án')
   })

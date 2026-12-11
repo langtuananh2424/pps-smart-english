@@ -48,8 +48,8 @@ describe('CheckBar hiện đáp án khi khóa sai (D-163)', () => {
     expect(answerLine()).toBe('apple')
   })
 
-  test('IELTS_MATCH_HEADINGS dùng danh sách lựa chọn của nhóm', () => {
-    show(locked({ option: 'ii' }), q('IELTS_MATCH_HEADINGS'), { kind: 'OPTIONS', options: [{ id: 'i', text: 'Một' }, { id: 'ii', text: 'Hai' }] })
+  test('MATCH_HEADINGS dùng danh sách lựa chọn của nhóm', () => {
+    show(locked({ option: 'ii' }), q('MATCH', { variant: 'MATCH_HEADINGS', payload: { item: 'B' } }), { kind: 'OPTIONS', options: [{ id: 'i', text: 'Một' }, { id: 'ii', text: 'Hai' }] })
     expect(answerLine()).toBe('ii. Hai')
   })
 

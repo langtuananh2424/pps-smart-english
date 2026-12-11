@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.pps.smartenglish.exercise.domain.QuestionGroup;
 import com.pps.smartenglish.exercise.domain.GapFillVariant;
+import com.pps.smartenglish.exercise.domain.MatchVariant;
 import com.pps.smartenglish.exercise.domain.GrammarElement;
 import com.pps.smartenglish.exercise.domain.Question;
 import com.pps.smartenglish.exercise.domain.QuestionBank;
@@ -170,7 +171,7 @@ public class CmsQuestionService {
         var newType = req.type() != null ? parseType(req.type()) : q.getType();
         requireSkillRules(bank, newType, skill);
         if (newType != q.getType()) {
-            requireIeltsBank(bank, newType, null); // câu IELTS_* đã có trong bộ thường được giữ nguyên
+            requireIeltsBank(bank, newType, null); // câu biến thể IELTS đã có trong bộ thường được giữ nguyên
         }
         q.setSkill(skill);
         Set<Long> assets = new LinkedHashSet<>();
@@ -260,9 +261,10 @@ public class CmsQuestionService {
         banks.findById(q.getBankId()).ifPresent(b -> reflexRules.requireStillValid(b.getId(), b.getStatus()));
     }
 
-    /** D-161: kiểu IELTS_* và biến thể điền chỗ trống riêng của IELTS chỉ dùng trong bộ của khóa IELTS. */
+    /** D-161: biến thể riêng của IELTS (điền chỗ trống, nối cặp) chỉ dùng trong bộ của khóa IELTS. */
     private void requireIeltsBank(QuestionBank bank, QuestionType type, String variant) {
-        boolean ieltsOnly = type.name().startsWith("IELTS_") || (type == QuestionType.GAP_FILL && GapFillVariant.isIeltsOnly(variant));
+        boolean ieltsOnly = (type == QuestionType.GAP_FILL && GapFillVariant.isIeltsOnly(variant))
+                || (type == QuestionType.MATCH && MatchVariant.isIeltsOnly(variant));
         if (ieltsOnly && !banks.findIelts(bank.getId()).orElse(false)) {
             throw ApiException.validation("type", "Kiểu câu IELTS chỉ dùng trong bộ của khóa IELTS");
         }
@@ -322,9 +324,9 @@ public class CmsQuestionService {
         return node.textValue();
     }
 
-    /** Thiếu scoring (CHOICE_MANY, GAP_FILL) chấm như PARTIAL (D-202), nên không tính là đổi cách chấm. */
+    /** Thiếu scoring (CHOICE_MANY, GAP_FILL, MATCH) chấm như PARTIAL (D-202), nên không tính là đổi cách chấm. */
     private static JsonNode gradingPayload(QuestionType type, JsonNode payload) {
-        if (type == QuestionType.GAP_FILL && payload != null && payload.isObject() && !payload.has("scoring")) {
+        if ((type == QuestionType.GAP_FILL || type == QuestionType.MATCH) && payload != null && payload.isObject() && !payload.has("scoring")) {
             return ((com.fasterxml.jackson.databind.node.ObjectNode) payload.deepCopy()).put("scoring", "PARTIAL");
         }
         if (type != QuestionType.CHOICE_MANY) {

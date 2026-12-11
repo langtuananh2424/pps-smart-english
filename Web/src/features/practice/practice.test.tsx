@@ -12,9 +12,9 @@ import type { Answer, AttemptResult, Bank, Question } from './types'
 import { formatClock, useCountdown } from './useCountdown'
 
 const q = (type: string, payload: unknown, extra: Partial<Question> = {}): Question => ({ id: 1, type, prompt: 'P', payload, ...extra })
-const matchQuestion = q('CONNECTIVE_MATCH', {
-  left: [{ id: 'a', text: 'Rain' }, { id: 'b', text: 'Wind' }, { id: 3, text: 'Sun' }],
-  right: [{ id: 'x', text: 'so' }, { id: 'y', text: 'but' }, { id: 6, text: 'and' }],
+const matchQuestion = q('MATCH', {
+  items: [{ id: 'a', text: 'Rain' }, { id: 'b', text: 'Wind' }, { id: 'c', text: 'Sun' }],
+  options: [{ id: 'x', text: 'so' }, { id: 'y', text: 'but' }, { id: 'z', text: 'and' }],
 })
 
 // Dựng một renderer, trả mảng các giá trị onChange đã phát ra.
@@ -35,21 +35,54 @@ function mount(question: Question, initial?: Answer, disabled = false) {
   return out
 }
 
+const linesQuestion = q('MATCH', {
+  display: 'LINES',
+  items: [{ id: 'a', text: 'Rain' }, { id: 'b', text: 'Wind' }, { id: 3, text: 'Sun' }],
+  options: [{ id: 'x', text: 'so' }, { id: 'y', text: 'but' }, { id: 6, text: 'and' }],
+})
+
 describe('renderer tạo đúng answer', () => {
   test('CHOICE_ONE', async () => {
     const out = mount(q('CHOICE_ONE', {}, { choices: [{ id: 5, label: 'A', content: 'However' }, { id: 6, label: 'B', content: 'Because' }] }))
     await userEvent.click(screen.getByRole('radio', { name: /Because/ }))
     expect(out.at(-1)).toEqual({ choiceId: 6 })
   })
-  test('MATCH: nối và bỏ cặp bằng bàn phím, câu trả lời dở vẫn được ghi nhận', async () => {
+  test('MATCH Cách A: chọn, đổi, bỏ; không cho dùng lặp lựa chọn trừ khi reuse', async () => {
     const out = mount(matchQuestion)
+    const user = userEvent.setup()
+    const radio = (item: string, option: string) => within(screen.getByRole('radiogroup', { name: new RegExp(item) })).getByRole('radio', { name: new RegExp(option) })
+    expect(isAnswered('MATCH', undefined)).toBe(false)
+    expect(canCheckAnswer(matchQuestion, undefined)).toBe(false)
+    await user.click(radio('Rain', 'so'))
+    expect(out.at(-1)).toEqual({ matches: { a: 'x' } })
+    await user.click(radio('Wind', 'so'))
+    expect(out.at(-1)).toEqual({ matches: { b: 'x' } })
+    await user.click(radio('Wind', 'so'))
+    expect(out.at(-1)).toBeUndefined()
+    expect(isAnswered('MATCH', { matches: { a: 'x' } })).toBe(true)
+  })
+  test('MATCH Cách A: reuse cho một lựa chọn trả lời nhiều mục', async () => {
+    const out = mount(q('MATCH', { ...(matchQuestion.payload as object), reuse: true }))
+    const user = userEvent.setup()
+    await user.click(within(screen.getByRole('radiogroup', { name: /Rain/ })).getByRole('radio', { name: /so/ }))
+    await user.click(within(screen.getByRole('radiogroup', { name: /Wind/ })).getByRole('radio', { name: /so/ }))
+    expect(out.at(-1)).toEqual({ matches: { a: 'x', b: 'x' } })
+  })
+  test('MATCH Cách A: câu đã lưu bị khóa thì không bấm được', async () => {
+    const out = mount(matchQuestion, { matches: { a: 'x' } }, true)
+    for (const option of screen.getAllByRole('radio')) expect(option).toBeDisabled()
+    await userEvent.click(screen.getAllByRole('radio')[0])
+    expect(out).toHaveLength(0)
+  })
+  test('MATCH LINES: nối và bỏ cặp bằng bàn phím, câu trả lời dở vẫn được ghi nhận', async () => {
+    const out = mount(linesQuestion)
     const user = userEvent.setup()
     const rain = screen.getByRole('button', { name: 'Rain' })
     const so = screen.getByRole('button', { name: 'so' })
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
     expect(screen.queryByText(/^Cột(?:\s|$)/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/0\/3/)).not.toBeInTheDocument()
-    expect(canCheckAnswer(matchQuestion, undefined)).toBe(false)
+    expect(canCheckAnswer(linesQuestion, undefined)).toBe(false)
 
     await user.tab()
     expect(rain).toHaveFocus()
@@ -60,11 +93,11 @@ describe('renderer tạo đúng answer', () => {
     await user.tab()
     expect(so).toHaveFocus()
     await user.keyboard(' ')
-    expect(out.at(-1)).toEqual({ pairs: { a: 'x' } })
+    expect(out.at(-1)).toEqual({ matches: { a: 'x' } })
     expect(rain).toHaveAccessibleDescription('Đã nối với so')
     expect(so).toHaveAccessibleDescription('Đã nối với Rain')
-    expect(isAnswered('CONNECTIVE_MATCH', out.at(-1))).toBe(true)
-    expect(canCheckAnswer(matchQuestion, out.at(-1))).toBe(false)
+    expect(isAnswered('MATCH', out.at(-1))).toBe(true)
+    expect(canCheckAnswer(linesQuestion, out.at(-1))).toBe(false)
 
     await user.keyboard('{Enter}')
     await user.tab({ shift: true })
@@ -75,29 +108,29 @@ describe('renderer tạo đúng answer', () => {
     expect(out.at(-1)).toBeUndefined()
     expect(screen.getByRole('status')).toHaveTextContent('Đã bỏ nối')
   })
-  test('MATCH: nối đè cặp cũ thì tự bỏ đường nối cũ, chỉ cho kiểm tra sau khi nối đủ', async () => {
-    const out = mount(matchQuestion, { pairs: { a: 'x' } })
+  test('MATCH LINES: nối đè cặp cũ thì tự bỏ đường nối cũ, chỉ cho kiểm tra sau khi nối đủ', async () => {
+    const out = mount(linesQuestion, { matches: { a: 'x' } })
     const user = userEvent.setup()
     const click = async (name: string) => user.click(screen.getByRole('button', { name }))
 
     await click('Wind')
     await click('so')
-    expect(out.at(-1)).toEqual({ pairs: { b: 'x' } })
+    expect(out.at(-1)).toEqual({ matches: { b: 'x' } })
     expect(screen.getByRole('status')).toHaveTextContent('Đã nối “Wind” với “so”')
     expect(screen.getByRole('button', { name: 'so' })).toHaveAccessibleDescription('Đã nối với Wind')
     await click('Rain')
     await click('but')
-    expect(out.at(-1)).toEqual({ pairs: { b: 'x', a: 'y' } })
-    expect(canCheckAnswer(matchQuestion, out.at(-1))).toBe(false)
+    expect(out.at(-1)).toEqual({ matches: { b: 'x', a: 'y' } })
+    expect(canCheckAnswer(linesQuestion, out.at(-1))).toBe(false)
     await click('and')
     await click('Sun')
-    expect(out.at(-1)).toEqual({ pairs: { b: 'x', a: 'y', 3: 6 } })
-    expect(canCheckAnswer(matchQuestion, out.at(-1))).toBe(true)
+    expect(out.at(-1)).toEqual({ matches: { b: 'x', a: 'y', 3: 6 } })
+    expect(canCheckAnswer(linesQuestion, out.at(-1))).toBe(true)
     expect(screen.queryByText('Đã nối 3/3 cặp')).not.toBeInTheDocument()
-    expect(canCheckAnswer(matchQuestion, { pairs: { a: 'x', b: 'x', 3: 6 } })).toBe(false)
+    expect(canCheckAnswer(linesQuestion, { matches: { a: 'x', b: 'x', 3: 6 } })).toBe(false)
   })
-  test('MATCH: hiển thị các cặp đã lưu khi khóa câu trả lời', async () => {
-    const out = mount(matchQuestion, { pairs: { a: 'x', 3: 6 } }, true)
+  test('MATCH LINES: hiển thị các cặp đã lưu khi khóa câu trả lời', async () => {
+    const out = mount(linesQuestion, { matches: { a: 'x', 3: 6 } }, true)
     const rain = screen.getByRole('button', { name: 'Rain' })
     const and = screen.getByRole('button', { name: 'and' })
     expect(rain).toHaveAccessibleDescription('Đã nối với so')

@@ -85,10 +85,10 @@ class NewTypesCmsAbuseTest extends AiTestSupport {
                 bankGap("{1} {1}", words("a", "A"), false, Map.of("1", "w1")),
                 bankGap("{1} {2}", words("a", "b"), "yes", Map.of("1", "w1", "2", "w1")),
                 bankGap("{1} {2}", words("a", "b"), false, Map.of("1", "w1", "2", "w1")),
-                Map.of("type", "MATCH_OPTIONS", "prompt", "p", "payload", Map.of("items", List.of(Map.of("id", "i", "text", "t")),
+                Map.of("type", "MATCH", "prompt", "p", "payload", Map.of("items", List.of(Map.of("id", "i", "text", "t")),
                         "options", List.of(Map.of("id", "A", "text", "a"), Map.of("id", "B", "text", "b"))),
                         "answerKey", Map.of("matches", Map.of("i", "Z"))),
-                Map.of("type", "MATCH_OPTIONS", "prompt", "p", "payload", Map.of("items", List.of(Map.of("id", "i", "text", "t", "html", "<b>")),
+                Map.of("type", "MATCH", "prompt", "p", "payload", Map.of("items", List.of(Map.of("id", "i", "text", "t", "html", "<b>")),
                         "options", List.of(Map.of("id", "A", "text", "a"), Map.of("id", "B", "text", "b"))),
                         "answerKey", Map.of("matches", Map.of("i", "A"))))) {
             postJson(CMS + "/banks/" + bank + "/questions", admin, bad).andExpect(status().isBadRequest())
@@ -105,7 +105,7 @@ class NewTypesCmsAbuseTest extends AiTestSupport {
         var admin = withRole("ADMIN");
         long bank = bank(true);
         String huge = "a".repeat(200_000);
-        postJson(CMS + "/banks/" + bank + "/questions", admin, Map.of("type", "MATCH_OPTIONS", "prompt", "p",
+        postJson(CMS + "/banks/" + bank + "/questions", admin, Map.of("type", "MATCH", "prompt", "p",
                 "payload", Map.of("items", List.of(Map.of("id", "i", "text", huge)),
                         "options", List.of(Map.of("id", "A", "text", "a"), Map.of("id", "B", "text", "b"))),
                 "answerKey", Map.of("matches", Map.of("i", "A")))).andExpect(status().isBadRequest());

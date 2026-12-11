@@ -97,8 +97,8 @@ export function QuestionForm({ bank, question, groups, elements, nextSortOrder, 
           <Labeled label="Dạng câu" htmlFor="q-type">
             <select id="q-type" value={draft.type} onChange={(e) => changeType(e.target.value as QuestionType)} className={smInput}>
               {FAMILIES
-                // D-161: nhóm IELTS chỉ ở bộ của khóa IELTS; câu IELTS_* đã có trong bộ thường vẫn hiện để giữ giá trị.
-                .filter((f) => f.code !== 'IELTS' || bank.ielts || draft.type.startsWith('IELTS_'))
+                // D-161: nhóm IELTS chỉ ở bộ của khóa IELTS.
+                .filter((f) => f.code !== 'IELTS' || bank.ielts)
                 .map((f) => (
                   <optgroup key={f.code} label={f.label}>
                     {TYPES.filter((t) => t.family === f.code).map((t) => (

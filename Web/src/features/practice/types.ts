@@ -24,14 +24,14 @@ export interface Question {
 // D-154: bố cục dùng chung của nhóm; html đã được máy chủ làm sạch, {slot} là chỗ trống của câu có payload.slot trùng.
 export interface LayoutImage { url: string; width: number; height: number }
 export type GroupLayout =
-  | { kind: 'OPTIONS'; title?: string; options: { id: string; text: string }[]; reuse?: boolean }
+  | { kind: 'OPTIONS'; title?: string; options: { id: string; text: string }[]; reuse?: boolean; display?: 'LIST' | 'GRID' }
   | { kind: 'TEXT'; html: string; bank?: { words: { id: string; text: string }[]; reuse?: boolean } }
   | { kind: 'NOTE'; title?: string; lines: { html: string }[] }
   | { kind: 'TABLE'; title?: string; header: string[]; rows: string[][] }
   | { kind: 'FLOW'; title?: string; steps: string[] }
   | { kind: 'FORM'; title?: string; rows: { label: string; slot?: string; value?: string }[] }
   | { kind: 'DIAGRAM'; title?: string; image?: LayoutImage; points: { slot: string; x: number; y: number }[] }
-  | { kind: 'MAP'; title?: string; image?: LayoutImage; options: { id: string; x: number; y: number }[] }
+  | { kind: 'MAP'; title?: string; image?: LayoutImage; points: { id: string; x: number; y: number }[] }
 export interface BankGroup { id: number; title: string | null; instruction: string | null; passageHtml: string | null; sortOrder: number; hasAudio: boolean; audioDurationMs: number | null; hasVideo?: boolean; videoUrl?: string | null; videoYoutubeId?: string | null; layout?: GroupLayout | null; partId?: number | null; playLimit?: number | null }
 // D-135: FREE tự do · EXAM tự phát, ít lượt · LOCKED (Nghe ép) không tua, nghe lại khi audio đã hết.
 export type PlaybackMode = 'FREE' | 'EXAM' | 'LOCKED'

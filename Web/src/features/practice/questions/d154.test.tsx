@@ -80,29 +80,29 @@ describe('D-154 kiểu IELTS', () => {
     expect(a.at(-1)).toEqual({ value: 'YES' })
   })
 
-  test('MATCH_HEADINGS: danh sách ở đầu nhóm, mỗi câu chọn nút trả {option}', async () => {
+  test('MATCH_HEADINGS: danh sách ở đầu nhóm, mỗi câu chọn nút trả {value}', async () => {
     const layout: GroupLayout = { kind: 'OPTIONS', title: 'List of headings', options: [{ id: 'i', text: 'Origins' }, { id: 'ii', text: 'Decline' }] }
     render(<LayoutHead layout={layout} />)
     expect(screen.getByRole('heading', { name: 'List of headings' })).toBeInTheDocument()
-    const out = mount(q(1, 'IELTS_MATCH_HEADINGS', { paragraph: 'B' }), layout)
+    const out = mount(q(1, 'MATCH', { item: 'B' }, 'MATCH_HEADINGS'), layout)
     await userEvent.click(screen.getByRole('radio', { name: 'ii. Decline' }))
-    expect(out.at(-1)).toEqual({ option: 'ii' })
+    expect(out.at(-1)).toEqual({ value: 'ii' })
     await userEvent.click(screen.getByRole('radio', { name: 'ii. Decline' }))
     expect(out.at(-1)).toBeUndefined()
   })
 
-  test('MATCH_INFO/FEATURES/ENDINGS/MATCHING/MAP dùng nút chọn {option}', async () => {
+  test('MATCH_INFO/FEATURES/ENDINGS/MATCHING/MAP dùng nút chọn {value}', async () => {
     for (const [type, layout] of [
-      ['IELTS_MATCH_INFO', { kind: 'OPTIONS', options: [{ id: 'A', text: 'x' }] }],
-      ['IELTS_MATCH_FEATURES', { kind: 'OPTIONS', options: [{ id: 'A', text: 'x' }] }],
-      ['IELTS_MATCH_ENDINGS', { kind: 'OPTIONS', options: [{ id: 'A', text: 'x' }] }],
-      ['IELTS_MATCHING', { kind: 'OPTIONS', options: [{ id: 'A', text: 'x' }] }],
-      ['IELTS_MAP', { kind: 'MAP', options: [{ id: 'A', x: 1, y: 2 }] }],
+      ['MATCH_INFO', { kind: 'OPTIONS', options: [{ id: 'A', text: 'x' }] }],
+      ['MATCH_FEATURES', { kind: 'OPTIONS', options: [{ id: 'A', text: 'x' }] }],
+      ['MATCH_ENDINGS', { kind: 'OPTIONS', options: [{ id: 'A', text: 'x' }] }],
+      ['MATCHING', { kind: 'OPTIONS', options: [{ id: 'A', text: 'x' }] }],
+      ['MAP', { kind: 'MAP', points: [{ id: 'A', x: 1, y: 2 }] }],
     ] as [string, GroupLayout][]) {
-      const out = mount(q(1, type, {}), layout)
+      const out = mount(q(1, 'MATCH', { item: 't' }, type), layout)
       await userEvent.click(screen.getByRole('radio', { name: /^A/ }))
-      expect(out.at(-1)).toEqual({ option: 'A' })
-      expect(isAnswered(type, { option: 'A' })).toBe(true)
+      expect(out.at(-1)).toEqual({ value: 'A' })
+      expect(isAnswered('MATCH', { value: 'A' })).toBe(true)
       document.body.innerHTML = ''
     }
   })
@@ -190,8 +190,18 @@ describe('D-154 kiểu IELTS', () => {
     expect(get()[1]).toEqual({ value: 'valve' })
   })
 
+  test('OPTIONS display GRID dựng bảng, mặc định là danh sách', () => {
+    const options = [{ id: 'A', text: 'x' }, { id: 'B', text: 'y' }]
+    const { unmount } = render(<LayoutHead layout={{ kind: 'OPTIONS', options, display: 'GRID' }} />)
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['A', 'B'])
+    unmount()
+    render(<LayoutHead layout={{ kind: 'OPTIONS', options }} />)
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
   test('MAP: bản đồ có điểm A theo %', () => {
-    render(<LayoutHead layout={{ kind: 'MAP', title: 'Town', image: { url: '/m.png', width: 10, height: 10 }, options: [{ id: 'A', x: 10, y: 90 }] }} />)
+    render(<LayoutHead layout={{ kind: 'MAP', title: 'Town', image: { url: '/m.png', width: 10, height: 10 }, points: [{ id: 'A', x: 10, y: 90 }] }} />)
     expect(screen.getByRole('img', { name: 'Town' })).toBeInTheDocument()
     expect((document.querySelector('span[style]') as HTMLElement).style.left).toBe('10%')
   })
@@ -200,13 +210,13 @@ describe('D-154 kiểu IELTS', () => {
 describe('D-154 màn kết quả', () => {
   const opts: GroupLayout = { kind: 'OPTIONS', options: [{ id: 'ii', text: 'Decline' }] }
   test('hiện chữ của đáp án đúng và câu trả lời', () => {
-    expect(describeAnswer(q(1, 'IELTS_MATCH_HEADINGS', {}), { option: 'II' }, undefined, opts)).toBe('ii. Decline')
+    expect(describeAnswer(q(1, 'MATCH', { item: 'x' }, 'MATCH_HEADINGS'), { value: 'ii' }, undefined, opts)).toBe('ii. Decline')
     const bankQ = q(1, 'GAP_FILL', { slot: 's', mode: 'BANK' }, 'SUMMARY')
     expect(describeAnswer(bankQ, { value: 'w1' }, undefined, { kind: 'TEXT', html: '', bank: { words: [{ id: 'w1', text: 'sunny' }] } })).toBe('sunny')
     expect(describeAnswer(slot(1, 'TABLE', 's'), { accepted: ['30', 'thirty'] })).toBe('30 / thirty')
     expect(describeAnswer(slot(1, 'TABLE', 's'), { value: 'abc' })).toBe('abc')
     expect(describeAnswer(q(1, 'TRUE_FALSE', {}, 'TFNG'), { value: 'NOT_GIVEN' })).toBe('Not given')
-    expect(describeAnswer(q(1, 'IELTS_MAP', {}), { option: 'B' }, undefined, { kind: 'MAP', options: [{ id: 'B', x: 0, y: 0 }] })).toBe('B')
+    expect(describeAnswer(q(1, 'MATCH', { item: 'x' }, 'MAP'), { value: 'B' }, undefined, { kind: 'MAP', points: [{ id: 'B', x: 0, y: 0 }] })).toBe('B')
     expect(describeAnswer(dict(5), { gaps: { 1: { accepted: ['Hello there'] } } })).toBe('Hello there')
     const lo = q(1, 'LETTER_ORDER', { letters: [{ id: 'a', ch: 'c' }, { id: 'b', ch: 'a' }, { id: 'c', ch: 't' }] })
     expect(describeAnswer(lo, { word: 'cat' })).toBe('cat')

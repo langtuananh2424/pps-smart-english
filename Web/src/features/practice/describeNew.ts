@@ -1,7 +1,7 @@
 import { pickOptions } from './layout/controls'
 import type { Answer, GroupLayout, Id, Question } from './types'
 
-const same = (a: Id, b: Id) => String(a).toLowerCase() === String(b).toLowerCase()
+const same = (a: Id, b: Id) => String(a) === String(b)
 
 // D-154: chữ hiển thị của đáp án (học viên hoặc đáp án đúng) các kiểu mới; undefined = không phải kiểu mới.
 export function describeNewType(q: Question, a: Answer, layout?: GroupLayout | null): string | null | undefined {
@@ -11,10 +11,8 @@ export function describeNewType(q: Question, a: Answer, layout?: GroupLayout | n
       const letters = (q.payload?.letters ?? []) as { id: Id; ch: string }[]
       return ((a.order ?? []) as Id[]).map((id) => letters.find((l) => String(l.id) === String(id))?.ch ?? '').join('') || null
     }
-    case 'IELTS_MATCH_INFO': case 'IELTS_MATCH_HEADINGS': case 'IELTS_MATCH_FEATURES': case 'IELTS_MATCH_ENDINGS': case 'IELTS_MATCHING': case 'IELTS_MAP': {
-      const id = a.option
-      return typeof id === 'string' ? (pickOptions(layout).find((o) => same(o.id, id))?.text ?? id) : null
-    }
+    case 'MATCH':
+      return describeMatch(q, a, layout)
     case 'GAP_FILL':
       return describeGapFill(q, a, layout)
     default:
@@ -47,4 +45,23 @@ function describeGapFill(q: Question, a: Answer, layout?: GroupLayout | null): s
     .filter(([, t]) => t)
     .map(([id, t]) => (single ? t : `${id}: ${t}`))
   return out.length ? out.join('; ') : null
+}
+
+// D-202: Cách A ({matches}) đổi id thành chữ qua payload; Cách B ({value}) qua bố cục nhóm.
+function describeMatch(q: Question, a: Answer, layout?: GroupLayout | null): string | null {
+  if (q.payload?.item !== undefined) {
+    const id = a.value ?? a.option // {value} của học viên, {option} của đáp án đúng
+    return typeof id === 'string' ? (pickOptions(layout).find((o) => o.id === id)?.text ?? id) : null
+  }
+  const items = (q.payload?.items ?? []) as { id: Id; text: string }[]
+  const options = (q.payload?.options ?? []) as { id: Id; text: string }[]
+  const opt = (id: Id) => {
+    const i = options.findIndex((x) => String(x.id) === String(id))
+    return i < 0 ? String(id) : `${String.fromCharCode(65 + i)}. ${options[i].text}`
+  }
+  return (
+    Object.entries((a.matches ?? {}) as Record<string, Id>)
+      .map(([i, o]) => `${items.find((x) => String(x.id) === i)?.text ?? i} → ${opt(o)}`)
+      .join('; ') || null
+  )
 }

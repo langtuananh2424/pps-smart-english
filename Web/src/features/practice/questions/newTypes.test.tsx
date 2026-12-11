@@ -20,7 +20,7 @@ const choices = [{ id: 5, label: 'A', content: 'One' }, { id: 6, label: 'B', con
 
 describe('5 kiểu chấm mới', () => {
   test('đều đăng ký', () => {
-    for (const t of ['CHOICE_MANY', 'TRUE_FALSE', 'GAP_FILL', 'MATCH_OPTIONS']) expect(isAnswerable(t)).toBe(true)
+    for (const t of ['CHOICE_MANY', 'TRUE_FALSE', 'GAP_FILL', 'MATCH']) expect(isAnswerable(t)).toBe(true)
   })
 
   test('CHOICE_MANY bật/tắt, tắt hết thì undefined', async () => {
@@ -101,18 +101,18 @@ describe('5 kiểu chấm mới', () => {
     expect(isAnswered('GAP_FILL', { value: 'o1' })).toBe(true)
   })
 
-  test('MATCH_OPTIONS chọn và bỏ chọn', async () => {
+  test('MATCH Cách A chọn và bỏ chọn', async () => {
     const payload = { items: [{ id: 'i1', text: 'Para 1' }], options: [{ id: 'o1', text: 'More jobs' }, { id: 'o2', text: 'Less rain' }] }
-    const out = mount(q('MATCH_OPTIONS', payload))
+    const out = mount(q('MATCH', payload))
     await userEvent.click(screen.getByRole('radio', { name: 'B. Less rain' }))
     expect(out.at(-1)).toEqual({ matches: { i1: 'o2' } })
     expect(screen.getByRole('list', { name: 'Ngân hàng đáp án' })).toHaveTextContent('More jobs')
     await userEvent.click(screen.getByRole('radio', { name: 'B. Less rain' }))
     expect(out.at(-1)).toBeUndefined()
-    expect(isAnswered('MATCH_OPTIONS', { matches: { i1: 'o1' } })).toBe(true)
+    expect(isAnswered('MATCH', { matches: { i1: 'o1' } })).toBe(true)
   })
 
-  test('MATCH_OPTIONS làm xám đáp án đã chọn ở câu khác và chuyển như công tắc', async () => {
+  test('MATCH Cách A làm xám đáp án đã chọn ở câu khác và chuyển như công tắc', async () => {
     const payload = {
       items: [
         { id: 'i1', text: 'Desc 1' },
@@ -124,7 +124,7 @@ describe('5 kiểu chấm mới', () => {
         { id: 'o2', text: 'fare' },
       ],
     }
-    const out = mount(q('MATCH_OPTIONS', payload))
+    const out = mount(q('MATCH', payload))
     const radiosB = screen.getAllByRole('radio', { name: 'B. fare' })
     await userEvent.click(radiosB[0])
     expect(out.at(-1)).toEqual({ matches: { i1: 'o2' } })
@@ -179,8 +179,8 @@ describe('describeAnswer cho 5 kiểu mới', () => {
     expect(describeAnswer(question, { option: 'w1' }, undefined, layout)).toBe('sunny')
     expect(describeAnswer(q('GAP_FILL', { slot: 's', mode: 'TYPE' }), { accepted: ['30', 'thirty'] })).toBe('30 / thirty')
   })
-  test('MATCH_OPTIONS', () => {
-    const question = q('MATCH_OPTIONS', { items: [{ id: 'i1', text: 'Para 1' }], options: [{ id: 'o1', text: 'More jobs' }, { id: 'o2', text: 'Less rain' }] })
+  test('MATCH Cách A', () => {
+    const question = q('MATCH', { items: [{ id: 'i1', text: 'Para 1' }], options: [{ id: 'o1', text: 'More jobs' }, { id: 'o2', text: 'Less rain' }] })
     expect(describeAnswer(question, { matches: { i1: 'o2' } })).toBe('Para 1 → B. Less rain')
     expect(describeAnswer(question, null)).toBeNull()
   })

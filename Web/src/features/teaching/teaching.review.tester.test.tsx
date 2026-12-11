@@ -8,11 +8,11 @@ const URL = '/giang-day/lop/3/bai-giao/5/bai-nop/91'
 const REVIEW = '/api/classes/3/assignments/5/attempts/91/result'
 const choices = [{ id: 5, label: 'A', content: 'One' }, { id: 6, label: 'B', content: 'Two' }, { id: 7, label: 'C', content: 'Three' }]
 const questions = [
-  { id: 1, type: 'CONNECTIVE_MATCH', prompt: 'Ghép vế câu', payload: { left: [{ id: 'l1', text: 'It rained' }], right: [{ id: 'r1', text: 'so we stayed' }, { id: 'r2', text: 'because sunny' }] } },
+  { id: 1, type: 'MATCH', prompt: 'Ghép vế câu', payload: { items: [{ id: 'l1', text: 'It rained' }], options: [{ id: 'r1', text: 'so we stayed' }, { id: 'r2', text: 'because sunny' }] } },
   { id: 2, type: 'CHOICE_MANY', prompt: 'Chọn nhiều đáp án', payload: {}, choices },
   { id: 3, type: 'TRUE_FALSE', prompt: 'Đúng hay sai', variant: 'TF', payload: null },
   { id: 4, type: 'GAP_FILL', prompt: 'Điền từ trong hộp', payload: { text: '{1}', gaps: [{ id: '1', mode: 'BANK' }], bank: { words: [{ id: 'w1', text: 'because' }, { id: 'w2', text: 'so' }], reuse: false } } },
-  { id: 5, type: 'MATCH_OPTIONS', prompt: 'Nối đoạn với ý', payload: { items: [{ id: 'i1', text: 'Para 1' }], options: [{ id: 'o1', text: 'More jobs' }, { id: 'o2', text: 'Less rain' }] } },
+  { id: 5, type: 'MATCH', prompt: 'Nối đoạn với ý', payload: { items: [{ id: 'i1', text: 'Para 1' }], options: [{ id: 'o1', text: 'More jobs' }, { id: 'o2', text: 'Less rain' }] } },
   { id: 6, type: 'GRAMMAR_BUILD', prompt: 'Sắp xếp khối thành câu', payload: { blocks: [{ id: 'b1', text: 'She' }, { id: 'b2', text: 'runs' }, { id: 'b3', text: 'fast' }] } },
   { id: 7, type: 'LETTER_ORDER', prompt: 'Sắp xếp chữ cái', payload: { letters: [{ id: 'x', ch: 'c' }, { id: 'y', ch: 'a' }, { id: 'z', ch: 't' }] } },
   { id: 8, type: 'GAP_FILL', variant: 'SUMMARY', prompt: 'Chọn từ trong nhóm', payload: { slot: 's', mode: 'BANK' }, groupId: 70 },
@@ -20,7 +20,7 @@ const questions = [
   { id: 10, type: 'WRITING', prompt: 'Viết đoạn văn', payload: {} },
 ]
 const results = [
-  { questionId: 1, isCorrect: false, correctAnswer: { pairs: { l1: 'r1' } } },
+  { questionId: 1, isCorrect: false, correctAnswer: { matches: { l1: 'r1' } } },
   { questionId: 2, isCorrect: false, correctAnswer: { choiceIds: [5, 6] } },
   { questionId: 3, isCorrect: false, correctAnswer: { value: 'TRUE' } },
   { questionId: 4, isCorrect: true, correctAnswer: { gaps: { 1: { option: 'w1' } } } },
@@ -37,7 +37,7 @@ const review = {
     groups: [{ id: 70, title: 'Nhóm tóm tắt', layout: { kind: 'TEXT', html: '', bank: { words: [{ id: 'w1', text: 'sunny' }, { id: 'w2', text: 'rainy' }] } } }],
   },
   answers: [
-    { questionId: 1, answer: { pairs: { l1: 'r2' } }, isCorrect: false, credit: 0 },
+    { questionId: 1, answer: { matches: { l1: 'r2' } }, isCorrect: false, credit: 0 },
     { questionId: 2, answer: { choiceIds: [5, 7] }, isCorrect: false, credit: 0.5 },
     { questionId: 3, answer: { value: 'FALSE' }, isCorrect: false, credit: 0 },
     { questionId: 4, answer: { gaps: { 1: 'w1' } }, isCorrect: true, credit: 1 },
@@ -68,8 +68,8 @@ describe('tester D-174: bài làm nhiều dạng câu', () => {
     mockApi({ ...base, [REVIEW]: () => json(200, review) })
     renderAt(URL)
     await screen.findByText('Ghép vế câu')
-    expect(line(item('Ghép vế câu'), 'Bài làm')).toBe('It rained → because sunny')
-    expect(line(item('Ghép vế câu'), 'Đáp án đúng')).toBe('It rained → so we stayed')
+    expect(line(item('Ghép vế câu'), 'Bài làm')).toBe('It rained → B. because sunny')
+    expect(line(item('Ghép vế câu'), 'Đáp án đúng')).toBe('It rained → A. so we stayed')
     expect(line(item('Chọn nhiều đáp án'), 'Bài làm')).toBe('A. One; C. Three')
     expect(line(item('Chọn nhiều đáp án'), 'Đáp án đúng')).toBe('A. One; B. Two')
     expect(within(item('Chọn nhiều đáp án')).getByText('0.5 điểm')).toBeInTheDocument()

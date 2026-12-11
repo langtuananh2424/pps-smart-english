@@ -1,6 +1,6 @@
 import { labelOf } from '../exercises/format'
 import { CheckBar, RevealedAnswer } from '../practice/CheckBar'
-import { GroupLayoutView, isInlineLayout, isHeadLayout, LayoutHead, type LayoutItem } from '../practice/layout'
+import { GridTable, GroupLayoutView, isGridGroup, isInlineLayout, isHeadLayout, LayoutHead, type LayoutItem } from '../practice/layout'
 import { QuestionFeedbackMotion, type QuestionFeedbackEvent } from '../practice/QuestionFeedback'
 import { PromptText, QuestionMediaList } from '../practice/QuestionStem'
 import { canCheckAnswer, rendererOf } from '../practice/questions/registry'
@@ -39,6 +39,7 @@ function SectionPane({ section: part, answers, flagged, currentId, disabled, onC
   const last = part.first + part.questions.length
   const layout = part.group?.layout
   const inline = isInlineLayout(layout) ? layout : null
+  const grid = isGridGroup(layout, part.questions) ? layout : null
   const celebrate = retry?.totalQuestions === 1
   const eventFor = (id: number) => retry?.lastChecks?.[id] ?? (retry?.lastCheck?.questionId === id ? retry.lastCheck : undefined)
   const items: LayoutItem[] = part.questions.map((q, j) => {
@@ -63,7 +64,7 @@ function SectionPane({ section: part, answers, flagged, currentId, disabled, onC
         <p className="text-xs font-extrabold uppercase text-brand-strong">{part.questions.length === 1 ? `Question ${last}` : `Questions ${part.first + 1}–${last}`}</p>
         {part.group?.instruction && <p className="mt-1 text-lg font-black text-ink">{part.group.instruction}</p>}
       </div>
-      {isHeadLayout(layout) && <LayoutHead layout={layout} />}
+      {grid ? <GridTable layout={grid} questions={part.questions} first={part.first} answers={answers} disabled={disabled} onChange={onChange} onFocus={onFocus} /> : isHeadLayout(layout) && <LayoutHead layout={layout} />}
       {inline && (
         <>
           <GroupLayoutView layout={inline} items={items} answers={answers} onChange={onChange} onFocus={onFocus} anchor={(id) => `ielts-q-${id}`} />
@@ -91,7 +92,7 @@ function SectionPane({ section: part, answers, flagged, currentId, disabled, onC
           })}
         </>
       )}
-      {!inline && part.questions.map((q, j) => {
+      {!inline && !grid && part.questions.map((q, j) => {
         const { Component } = rendererOf(q.type)
         const checkable = !!retry && isCheckable(q.type)
         const state = checkable ? retry.checks[q.id] : undefined

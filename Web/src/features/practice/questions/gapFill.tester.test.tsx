@@ -39,9 +39,11 @@ test('gõ, chọn trong danh sách và chọn từ hộp cùng một câu: đáp
   expect(screen.getByRole('button', { name: /Bỏ từ bird/ })).toBeInTheDocument()
 })
 
-test('màn kết quả đổi id thành chữ cho cả câu trả lời và đáp án đúng, kể cả id khác hoa thường', () => {
-  const mine = describeAnswer(q, { gaps: { 1: 'saw', 2: 'B', 3: 'W1' } })
+test('màn kết quả đổi id thành chữ cho cả câu trả lời và đáp án đúng; id so khớp nguyên văn (D-202)', () => {
+  const mine = describeAnswer(q, { gaps: { 1: 'saw', 2: 'b', 3: 'w1' } })
   expect(mine).toBe('1: saw; 2: dog; 3: mouse')
+  // id khác hoa thường không còn khớp: hiện nguyên id thay vì đoán
+  expect(describeAnswer(q, { gaps: { 2: 'B', 3: 'W1' } })).toBe('2: B; 3: W1')
   const right = describeAnswer(q, { gaps: { 1: { accepted: ['saw', 'see'] }, 2: { option: 'a' }, 3: { option: 'w2' } } })
   expect(right).toBe('1: saw / see; 2: cat; 3: bird')
   // câu trả lời sai hình dạng (bản cũ chưa đổi) không làm vỡ màn kết quả

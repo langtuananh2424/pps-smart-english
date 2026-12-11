@@ -174,7 +174,7 @@ class CmsImportTest extends ApiTestBase {
                 .andExpect(jsonPath("$.total").value(4)).andExpect(jsonPath("$.valid").value(4)).andExpect(jsonPath("$.invalid").value(0))
                 .andExpect(jsonPath("$.warnings", hasSize(4))) // 4 tiêu đề theo tên cũ
                 .andExpect(jsonPath("$.rows[0].type").value("CHOICE_ONE")).andExpect(jsonPath("$.rows[1].type").value("GAP_FILL"))
-                .andExpect(jsonPath("$.rows[2].type").value("CONNECTIVE_MATCH")).andExpect(jsonPath("$.rows[3].type").value("GRAMMAR_BUILD")));
+                .andExpect(jsonPath("$.rows[2].type").value("MATCH")).andExpect(jsonPath("$.rows[3].type").value("GRAMMAR_BUILD")));
         assertEquals(0, questionCount(bank), "xem trước không được ghi câu nào");
         assertEquals(0, count("select count(*) from import_batches where bank_id = ?", bank));
 
@@ -340,17 +340,17 @@ class CmsImportTest extends ApiTestBase {
                 .andExpect(content().contentTypeCompatibleWith(XLSX)).andReturn().getResponse().getContentAsByteArray();
         var preview = body(previewFile(admin, bank, file).andExpect(status().isOk()));
         assertEquals(0, preview.get("invalid").asInt(), preview.toString());
-        assertEquals(13, preview.get("rows").findValues("type").stream().map(JsonNode::asText).distinct().count(), "đủ 13 dạng");
+        assertEquals(12, preview.get("rows").findValues("type").stream().map(JsonNode::asText).distinct().count(), "đủ 12 dạng");
 
         // một dạng
         call(get(CMS + "/import/templates.xlsx").param("type", "WRITING"), admin, null).andExpect(status().isOk());
         call(get(CMS + "/import/templates.xlsx").param("type", "NOPE"), admin, null).andExpect(status().isBadRequest());
 
         // mọi dạng có nhãn, cột và hướng dẫn; tài liệu nhờ AI nhắc đủ dạng
-        call(get(CMS + "/import/templates"), admin, null).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(13)));
+        call(get(CMS + "/import/templates"), admin, null).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(12)));
         call(get(CMS + "/import/guide"), admin, null).andExpect(status().isOk()).andExpect(content().string(containsString("Đổi đề Word sang Excel")))
                 .andExpect(content().string(containsString("### Trắc nghiệm"))).andExpect(content().string(containsString("### Luyện nói"))).andExpect(content().string(containsString("### Điền chỗ trống")))
-                .andExpect(content().string(containsString("### Chọn đáp án từ danh sách chung")));
+                .andExpect(content().string(containsString("### Nối cặp")));
     }
 
     @Test
@@ -499,7 +499,7 @@ class CmsImportTest extends ApiTestBase {
                 Map.of("questionId", byType.get("TRUE_FALSE").get("id").asLong(), "answer", Map.of("value", "FALSE")),
                 Map.of("questionId", byType.get("GAP_TYPE").get("id").asLong(), "answer", Map.of("gaps", Map.of("1", " PARIS "))),
                 Map.of("questionId", byType.get("GAP_BANK").get("id").asLong(), "answer", Map.of("gaps", Map.of("1", "w1", "2", "w2"))),
-                Map.of("questionId", byType.get("MATCH_OPTIONS").get("id").asLong(),
+                Map.of("questionId", byType.get("MATCH").get("id").asLong(),
                         "answer", Map.of("matches", Map.of("i1", "A", "i2", "B"))))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.score").value(5)).andExpect(jsonPath("$.maxScore").value(5));
     }

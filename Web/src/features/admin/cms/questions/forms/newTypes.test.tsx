@@ -150,17 +150,30 @@ describe('dạng chọn một giá trị', () => {
     expect(body().answerKey).toEqual({ value: 'NO' })
   })
 
-  test('IELTS_MATCH_HEADINGS: paragraph và option là id trong layout', async () => {
-    setup('IELTS_MATCH_HEADINGS', OPTIONS)
+  test('MATCH_HEADINGS: item và option là id trong layout', async () => {
+    setup('MATCH', OPTIONS)
+    await userEvent.selectOptions(screen.getByLabelText('Biến thể'), 'MATCH_HEADINGS')
     await userEvent.type(screen.getByLabelText('Đoạn (ví dụ Paragraph B)'), 'Paragraph B')
     await userEvent.selectOptions(screen.getByLabelText('Đáp án đúng'), 'ii')
-    expect(body()).toMatchObject({ payload: { paragraph: 'Paragraph B' }, answerKey: { option: 'ii' } })
+    expect(body()).toMatchObject({ variant: 'MATCH_HEADINGS', payload: { item: 'Paragraph B' }, answerKey: { option: 'ii' } })
   })
 
-  test('IELTS_MAP: label và option là nhãn điểm trên bản đồ', async () => {
-    setup('IELTS_MAP', { kind: 'MAP', assetId: 1, options: [{ id: 'A', x: 1, y: 1 }, { id: 'B', x: 2, y: 2 }] })
+  test('MAP: item và option là nhãn điểm (points) trên bản đồ', async () => {
+    setup('MATCH', { kind: 'MAP', assetId: 1, points: [{ id: 'A', x: 1, y: 1 }, { id: 'B', x: 2, y: 2 }] })
+    await userEvent.selectOptions(screen.getByLabelText('Biến thể'), 'MAP')
     await userEvent.type(screen.getByLabelText('Tên địa điểm (ví dụ Café)'), 'Café')
     await userEvent.selectOptions(screen.getByLabelText('Đáp án đúng'), 'B')
-    expect(body()).toMatchObject({ payload: { label: 'Café' }, answerKey: { option: 'B' } })
+    expect(body()).toMatchObject({ variant: 'MAP', payload: { item: 'Café' }, answerKey: { option: 'B' } })
+  })
+
+  test('MATCH không biến thể là Cách A: items, options, reuse; đổi sang biến thể thì đặt lại', async () => {
+    setup('MATCH')
+    expect(body()).toMatchObject({ variant: null, payload: { scoring: 'PARTIAL' }, answerKey: { matches: {} } })
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Một lựa chọn được dùng cho nhiều mục' }))
+    expect(body().payload).toMatchObject({ reuse: true })
+    await userEvent.selectOptions(screen.getByLabelText('Cách làm'), 'LINES')
+    expect(body().payload).toMatchObject({ display: 'LINES' })
+    await userEvent.selectOptions(screen.getByLabelText('Biến thể'), 'MATCH_INFO')
+    expect(body()).toMatchObject({ variant: 'MATCH_INFO', payload: { item: '' }, answerKey: { option: '' } })
   })
 })

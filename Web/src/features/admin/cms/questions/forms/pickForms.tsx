@@ -1,48 +1,26 @@
 import { Labeled, smInput } from '../fields'
-import { layoutChoices, layoutSlots } from '../layout/layoutModel'
-import type { QuestionType } from '../types'
+import { layoutChoices } from '../layout/layoutModel'
 import type { EditorProps } from './props'
 
-interface Cfg {
-  field: readonly [string, string]
-  from: 'options'
+// Nhãn ô nhập đề theo biến thể; payload luôn là {item}.
+const FIELD: Record<string, string> = {
+  MATCH_INFO: 'Phát biểu',
+  MATCH_HEADINGS: 'Đoạn (ví dụ Paragraph B)',
+  MATCH_FEATURES: 'Phát biểu',
+  MATCH_ENDINGS: 'Nửa đầu câu',
+  MATCHING: 'Phát biểu',
+  MAP: 'Tên địa điểm (ví dụ Café)',
 }
 
-const STATEMENT = ['statement', 'Phát biểu'] as const
-
-// Các dạng chọn từ bố cục nhóm: answerKey {option}.
-const CFG: Partial<Record<QuestionType, Cfg>> = {
-  IELTS_MATCH_INFO: { field: STATEMENT, from: 'options' },
-  IELTS_MATCH_HEADINGS: { field: ['paragraph', 'Đoạn (ví dụ Paragraph B)'], from: 'options' },
-  IELTS_MATCH_FEATURES: { field: STATEMENT, from: 'options' },
-  IELTS_MATCH_ENDINGS: { field: ['stem', 'Nửa đầu câu'], from: 'options' },
-  IELTS_MATCHING: { field: STATEMENT, from: 'options' },
-  IELTS_MAP: { field: ['label', 'Tên địa điểm (ví dụ Café)'], from: 'options' },
-}
-
+// MATCH Cách B: chọn một mục từ danh sách của bố cục nhóm (OPTIONS hoặc MAP); answerKey {option}.
 export function PickEditor({ draft, patch, layout }: EditorProps) {
-  const cfg = CFG[draft.type]
-  if (!cfg) return null
-  const setPayload = (k: string, v: string) => patch({ payload: { ...draft.payload, [k]: v } })
   const chosen: string = draft.answerKey.option ?? ''
-  const slots = layoutSlots(layout)
-  const choices = layoutChoices(layout, cfg.from)
+  const choices = layoutChoices(layout, layout?.kind === 'MAP' ? 'points' : 'options')
   return (
     <div className="flex flex-col gap-3">
-      {cfg.field ? (
-        <Labeled label={cfg.field[1]} htmlFor="q-field">
-          <input id="q-field" className={smInput} value={draft.payload[cfg.field[0]] ?? ''} onChange={(e) => setPayload(cfg.field![0], e.target.value)} />
-        </Labeled>
-      ) : (
-        <Labeled label="Chỗ trống của câu" htmlFor="q-slot" hint={slots.length ? undefined : 'Chọn nhóm câu có bố cục chứa chỗ trống trước.'}>
-          <select id="q-slot" className={smInput} value={draft.payload.slot ?? ''} onChange={(e) => setPayload('slot', e.target.value)}>
-            <option value="">Chọn chỗ trống</option>
-            {slots.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        </Labeled>
-      )}
+      <Labeled label={FIELD[draft.variant ?? ''] ?? 'Mục cần nối'} htmlFor="q-field">
+        <input id="q-field" className={smInput} value={draft.payload.item ?? ''} onChange={(e) => patch({ payload: { item: e.target.value } })} />
+      </Labeled>
       <Labeled label="Đáp án đúng" htmlFor="q-pick" hint={choices.length ? undefined : 'Chọn nhóm câu có bố cục lựa chọn trước.'}>
         <select id="q-pick" className={smInput} value={chosen} onChange={(e) => patch({ answerKey: { option: e.target.value } })}>
           <option value="">Chọn đáp án</option>

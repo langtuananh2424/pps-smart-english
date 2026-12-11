@@ -35,7 +35,7 @@ class NewGradersEdgeTest {
     private final MultiChoiceGrader multi = new MultiChoiceGrader();
     private final TrueFalseGrader tf = new TrueFalseGrader();
     private final GapFillGrader gap = new GapFillGrader();
-    private final MatchOptionsGrader match = new MatchOptionsGrader();
+    private final MatchGrader match = new MatchGrader();
 
     @Test
     void blankAnswerIsWrongForEveryNewType() {
@@ -119,7 +119,8 @@ class NewGradersEdgeTest {
     void bankGapsAndMatchRejectWrongShapes() {
         var payload = "{\"gaps\":[{\"id\":\"1\",\"mode\":\"BANK\"},{\"id\":\"2\",\"mode\":\"BANK\"}]}";
         var wb = in(payload, "{\"gaps\":{\"1\":{\"option\":\"w1\"},\"2\":{\"option\":\"w2\"}}}");
-        assertTrue(gap.isCorrect(wb, j("{\"gaps\":{\"2\":\" W2 \",\"1\":\"w1\"}}")));
+        assertTrue(gap.isCorrect(wb, j("{\"gaps\":{\"2\":\"w2\",\"1\":\"w1\"}}")));
+        assertFalse(gap.isCorrect(wb, j("{\"gaps\":{\"2\":\" W2 \",\"1\":\"w1\"}}"))); // id so nguyên văn
         assertFalse(gap.isCorrect(wb, j("{\"gaps\":{\"1\":\"w1\",\"3\":\"w2\"}}"))); // khóa lạ thay khóa thiếu
         assertFalse(gap.isCorrect(wb, j("{\"gaps\":{\"1\":\"w1\",\"2\":null}}")));
         assertFalse(gap.isCorrect(wb, j("{\"gaps\":[\"w1\",\"w2\"]}")));

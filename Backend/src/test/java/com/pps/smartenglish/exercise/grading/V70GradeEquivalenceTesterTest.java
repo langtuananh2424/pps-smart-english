@@ -98,7 +98,7 @@ class V70GradeEquivalenceTesterTest {
         graded(viet, "{\"blanks\":{\"1\":\"đà nẵng\"}}", "1");
         graded(viet, "{\"blanks\":{\"1\":\"HUẾ\"}}", "0");
 
-        long summaryBank = question("IELTS_SUMMARY_BANK", "{\"slot\":\"b1\"}", "{\"word\":\"W2\"}");
+        long summaryBank = question("IELTS_SUMMARY_BANK", "{\"slot\":\"b1\"}", "{\"word\":\"w2\"}"); // V71: id lựa chọn so nguyên văn, khóa hoa/thường khác do V71MatchMigrationTest lo
         graded(summaryBank, "{\"word\":\"w2\"}", "1");
         graded(summaryBank, "{\"word\":\"w1\"}", "0");
 

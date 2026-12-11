@@ -71,6 +71,16 @@ class IeltsLayoutApiTest extends AiTestSupport {
                 Map.of("type", "GAP_FILL", "variant", variant, "prompt", "p", "groupId", group, "payload", payload, "answerKey", key));
     }
 
+    /** MATCH Cách B: một mục của nhóm, chọn một lựa chọn trong bố cục OPTIONS hoặc MAP. */
+    private ResultActions match(Account a, long bank, long group, String variant, String item, String option) throws Exception {
+        var body = new java.util.HashMap<String, Object>(Map.of("type", "MATCH", "prompt", "p", "groupId", group,
+                "payload", Map.of("item", item), "answerKey", Map.of("option", option)));
+        if (variant != null) {
+            body.put("variant", variant);
+        }
+        return postJson(CMS + "/banks/" + bank + "/questions", a, body);
+    }
+
     private ResultActions patchGroup(Account a, long group, String body) throws Exception {
         return send(patch(CMS + "/groups/" + group).contentType(MediaType.APPLICATION_JSON).content(body), a.accessToken());
     }
@@ -127,7 +137,7 @@ class IeltsLayoutApiTest extends AiTestSupport {
 
         slot(admin, bank, g, "TABLE", "q9", null, key).andExpect(status().isBadRequest()); // slot không có trong layout
         slot(admin, bank, g, "NOTE", "q1", null, key).andExpect(status().isBadRequest()); // sai kiểu layout
-        question(admin, bank, g, "IELTS_MAP", Map.of("label", "Café"), Map.of("option", "A")).andExpect(status().isBadRequest());
+        match(admin, bank, g, "MAP", "Café", "A").andExpect(status().isBadRequest()); // nhóm TABLE không có bố cục MAP
         postJson(CMS + "/banks/" + bank + "/questions", admin, Map.of("type", "GAP_FILL", "variant", "TABLE", "prompt", "p", "payload", Map.of("slot", "q1", "mode", "TYPE"),
                 "answerKey", key)).andExpect(status().isBadRequest()); // thiếu nhóm
         slot(admin, bank, g, "TABLE", "q1", null, key).andExpect(status().isCreated());
@@ -175,20 +185,46 @@ class IeltsLayoutApiTest extends AiTestSupport {
                 "{\"kind\":\"FLOW\",\"steps\":[\"Mix {q1}\",\"Bake\"]}",
                 "{\"kind\":\"FORM\",\"rows\":[{\"label\":\"Name\",\"slot\":\"q1\"},{\"label\":\"City\",\"value\":\"Hanoi\"}]}",
                 "{\"kind\":\"DIAGRAM\",\"assetId\":" + img + ",\"points\":[{\"slot\":\"q1\",\"x\":10,\"y\":20.5}]}",
-                "{\"kind\":\"MAP\",\"assetId\":" + img + ",\"options\":[{\"id\":\"A\",\"x\":1,\"y\":2},{\"id\":\"B\",\"x\":50,\"y\":60}]}")) {
+                "{\"kind\":\"MAP\",\"assetId\":" + img + ",\"points\":[{\"id\":\"A\",\"x\":1,\"y\":2},{\"id\":\"B\",\"x\":50,\"y\":60}]}")) {
             group(admin, bank, layout).andExpect(status().isCreated()).andExpect(content().string(not(containsString("<script"))));
         }
 
         long g = groupId(admin, bank, "{\"kind\":\"OPTIONS\",\"title\":\"List of headings\",\"options\":[{\"id\":\"i\",\"text\":\"First\"},"
                 + "{\"id\":\"ii\",\"text\":\"Second\"}],\"reuse\":false}");
-        question(admin, bank, g, "IELTS_MATCH_HEADINGS", Map.of("paragraph", "Paragraph B"), Map.of("option", "iii")).andExpect(status().isBadRequest());
-        long q = idOf(question(admin, bank, g, "IELTS_MATCH_HEADINGS", Map.of("paragraph", "Paragraph B"), Map.of("option", "II"))
-                .andExpect(status().isCreated()), "id");
+        match(admin, bank, g, "MATCH_HEADINGS", "Paragraph B", "iii").andExpect(status().isBadRequest());
+        match(admin, bank, g, "MATCH_HEADINGS", "Paragraph B", "II").andExpect(status().isBadRequest()); // id so nguyên văn (D-202)
+        long q = idOf(match(admin, bank, g, "MATCH_HEADINGS", "Paragraph B", "ii").andExpect(status().isCreated()), "id");
         var u = student(0);
         long attempt = idOf(postJson("/api/banks/" + bank + "/attempts", u, Map.of()).andExpect(status().isCreated()), "id");
-        postJson("/api/attempts/" + attempt + "/submit", u, Map.of("answers", List.of(Map.of("questionId", q, "answer", Map.of("option", "ii")))))
+        postJson("/api/attempts/" + attempt + "/submit", u, Map.of("answers", List.of(Map.of("questionId", q, "answer", Map.of("value", "ii")))))
                 .andExpect(status().isOk());
         assertEquals(0, BigDecimal.ONE.compareTo(credit(attempt, q)));
+        long wrongCase = idOf(postJson("/api/banks/" + bank + "/attempts", u, Map.of()).andExpect(status().isCreated()), "id");
+        postJson("/api/attempts/" + wrongCase + "/submit", u, Map.of("answers", List.of(Map.of("questionId", q, "answer", Map.of("value", "II")))))
+                .andExpect(status().isOk());
+        assertEquals(0, BigDecimal.ZERO.compareTo(credit(wrongCase, q)));
+    }
+
+    @Test
+    void optionsLayoutDisplayAndMapPointsAreValidated() throws Exception {
+        var admin = admin();
+        long bank = ieltsBank();
+        String five = "[{\"id\":\"A\",\"text\":\"a\"},{\"id\":\"B\",\"text\":\"b\"},{\"id\":\"C\",\"text\":\"c\"},{\"id\":\"D\",\"text\":\"d\"},{\"id\":\"E\",\"text\":\"e\"}]";
+        group(admin, bank, "{\"kind\":\"OPTIONS\",\"display\":\"GRID\",\"options\":" + five + "}").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.layout.display").value("GRID"));
+        group(admin, bank, "{\"kind\":\"OPTIONS\",\"display\":\"LIST\",\"options\":" + five + "}").andExpect(status().isCreated());
+        group(admin, bank, "{\"kind\":\"OPTIONS\",\"options\":" + five + "}").andExpect(status().isCreated());
+        group(admin, bank, "{\"kind\":\"OPTIONS\",\"display\":\"GRID\",\"options\":" + five.replace("]", ",{\"id\":\"F\",\"text\":\"f\"}]") + "}")
+                .andExpect(status().isBadRequest()); // bảng tối đa 5 lựa chọn
+        group(admin, bank, "{\"kind\":\"OPTIONS\",\"display\":\"TABLE\",\"options\":" + five + "}").andExpect(status().isBadRequest());
+        long img = readyImage(admin);
+        group(admin, bank, "{\"kind\":\"MAP\",\"assetId\":" + img + ",\"options\":[{\"id\":\"A\",\"x\":1,\"y\":2},{\"id\":\"B\",\"x\":5,\"y\":6}]}")
+                .andExpect(status().isBadRequest()); // MAP dùng points, không còn options
+        long g = groupId(admin, bank, "{\"kind\":\"MAP\",\"assetId\":" + img + ",\"points\":[{\"id\":\"A\",\"x\":1,\"y\":2},{\"id\":\"B\",\"x\":5,\"y\":6}]}");
+        match(admin, bank, g, "MAP", "Café", "C").andExpect(status().isBadRequest());
+        match(admin, bank, g, "MAP", "Café", "b").andExpect(status().isBadRequest());
+        match(admin, bank, g, "MAP", "Café", "B").andExpect(status().isCreated());
+        match(admin, bank, g, "MATCH_INFO", "Café", "B").andExpect(status().isBadRequest()); // biến thể OPTIONS cần nhóm OPTIONS
     }
 
     @Test

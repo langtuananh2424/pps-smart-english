@@ -14,7 +14,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import org.springframework.stereotype.Component;
 
@@ -155,7 +154,7 @@ public class GroupLayoutCheck {
         }
         // OPTIONS, MAP và chỗ trống chọn từ hộp (BANK) lấy đáp án là id có trong layout; chỗ trống gõ chữ hoặc SELECT thì không.
         boolean fromLayout = !kind.slotBased() || "BANK".equals(payload.path("mode").asText());
-        if (fromLayout && !idx.ids().contains(key.path("option").asText().toLowerCase(Locale.ROOT))) {
+        if (fromLayout && !idx.ids().contains(key.path("option").asText())) {
             throw ApiException.validation("answerKey.option", "Phải là id có trong layout của nhóm");
         }
     }

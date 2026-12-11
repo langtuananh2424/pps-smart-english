@@ -142,16 +142,54 @@ describe('thử lại kèm gợi ý', () => {
     expect(screen.getByRole('radio', { name: /So/ })).toBeDisabled()
   })
 
-  test('MATCH: giữ cặp trung tính khi còn lượt, phân biệt từng cặp sau khi lộ đáp án', async () => {
-    const answer = { pairs: { l1: 'r3', l2: 'r2', l3: 'r1' } }
-    const correctAnswer = { pairs: { l1: 'r1', l2: 'r2', l3: 'r3' } }
+  test('MATCH Cách A: giữ lựa chọn khi còn lượt, hiện đáp án đúng bằng chữ khi hết lượt', async () => {
+    const answer = { matches: { l1: 'r3', l2: 'r2', l3: 'r1' } }
+    const correctAnswer = { matches: { l1: 'r1', l2: 'r2', l3: 'r3' } }
     const b: Bank = {
       ...bank(),
       questions: [{
-        id: 1, type: 'CONNECTIVE_MATCH', prompt: 'Ghép mỗi từ với nghĩa phù hợp trong bài.',
+        id: 1, type: 'MATCH', prompt: 'Ghép mỗi từ với nghĩa phù hợp trong bài.',
         payload: {
-          left: [{ id: 'l1', text: 'name' }, { id: 'l2', text: 'student' }, { id: 'l3', text: 'meet' }],
-          right: [{ id: 'r3', text: 'gặp gỡ' }, { id: 'r1', text: 'tên' }, { id: 'r2', text: 'học sinh, sinh viên' }],
+          items: [{ id: 'l1', text: 'name' }, { id: 'l2', text: 'student' }, { id: 'l3', text: 'meet' }],
+          options: [{ id: 'r3', text: 'gặp gỡ' }, { id: 'r1', text: 'tên' }, { id: 'r2', text: 'học sinh, sinh viên' }],
+        },
+      }],
+    }
+    const calls = wire({ ...retry(), answers: [{ questionId: 1, answer }] }, (call) => ({
+      questionId: 1, correct: false, wrongCount: call, checksLeft: 3 - call,
+      ...(call === 3 ? { correctAnswer } : {}),
+    }), b)
+    renderAt('/bai-tap/7')
+    const article = await screen.findByRole('article', { name: 'Câu 1' })
+    const question = within(article)
+    const check = screen.getByRole('button', { name: 'Kiểm tra' })
+    await userEvent.click(check)
+
+    const nav = within(screen.getByRole('navigation', { name: 'Điều hướng câu hỏi' }))
+    expect(within(await nav.findByRole('button', { name: 'Câu 1, sai' })).getByText('1')).toHaveClass('bg-danger-bg')
+    expect(question.queryByText('Đáp án đúng:')).not.toBeInTheDocument()
+
+    await userEvent.click(check)
+    await screen.findByRole('region', { name: 'Gợi ý của Cam' })
+    await userEvent.click(check)
+    const cam = await screen.findByRole('region', { name: 'Gợi ý của Cam' })
+    expect(within(cam).getByText('Đáp án đúng:')).toBeInTheDocument()
+    expect(within(cam).getByText(/name → B\. tên/)).toBeInTheDocument()
+    expect(question.getAllByRole('radio').every((r) => (r as HTMLButtonElement).disabled)).toBe(true)
+    expect(calls).toEqual([{ answer }, { answer }, { answer }])
+  })
+
+  test('MATCH LINES: giữ cặp trung tính khi còn lượt, phân biệt từng cặp sau khi lộ đáp án', async () => {
+    const answer = { matches: { l1: 'r3', l2: 'r2', l3: 'r1' } }
+    const correctAnswer = { matches: { l1: 'r1', l2: 'r2', l3: 'r3' } }
+    const b: Bank = {
+      ...bank(),
+      questions: [{
+        id: 1, type: 'MATCH', prompt: 'Ghép mỗi từ với nghĩa phù hợp trong bài.',
+        payload: {
+          display: 'LINES',
+          items: [{ id: 'l1', text: 'name' }, { id: 'l2', text: 'student' }, { id: 'l3', text: 'meet' }],
+          options: [{ id: 'r3', text: 'gặp gỡ' }, { id: 'r1', text: 'tên' }, { id: 'r2', text: 'học sinh, sinh viên' }],
         },
       }],
     }

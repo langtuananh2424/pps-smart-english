@@ -78,7 +78,7 @@ describe('trình soạn layout của nhóm', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Thêm điểm' }))
     expect(screen.getByLabelText('Nhãn điểm 3')).toHaveValue('C')
     await save()
-    await waitFor(() => expect((sent.body?.layout as { options: { id: string }[] }).options.map((o) => o.id)).toEqual(['A', 'B', 'C']))
+    await waitFor(() => expect((sent.body?.layout as { points: { id: string }[] }).points.map((o) => o.id)).toEqual(['A', 'B', 'C']))
   })
 
   test('FORM: dòng chỗ trống và dòng điền sẵn', async () => {
@@ -124,6 +124,6 @@ describe('layoutModel', () => {
 
   test('toLayoutBody bỏ image, title rỗng và src ảnh ký sẵn', () => {
     expect(toLayoutBody({ kind: 'TEXT', title: ' ', html: '<img src="http://s/x?sig=1" data-asset-id="4">' })).toEqual({ kind: 'TEXT', html: '<img data-asset-id="4">' })
-    expect(toLayoutBody({ kind: 'MAP', assetId: 1, image: { url: 'u' }, options: [] })).toEqual({ kind: 'MAP', assetId: 1, options: [] })
+    expect(toLayoutBody({ kind: 'MAP', assetId: 1, image: { url: 'u' }, points: [] })).toEqual({ kind: 'MAP', assetId: 1, points: [] })
   })
 })

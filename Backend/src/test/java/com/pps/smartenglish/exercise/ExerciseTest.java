@@ -69,8 +69,8 @@ class ExerciseTest extends ApiTestBase {
         q[0] = question(b, "CHOICE_ONE", 1, "{}", "{}", "EXPL-SECRET-1");
         long right = insert("question_choices", Map.of("question_id", q[0], "label", "B", "content", "Nevertheless", "is_correct", true, "explanation", "CHOICE-EXPL-SECRET"));
         long wrong = insert("question_choices", Map.of("question_id", q[0], "label", "A", "content", "Therefore", "is_correct", false));
-        q[1] = question(b, "CONNECTIVE_MATCH", 2, "{\"left\":[{\"id\":\"l1\",\"text\":\"x\"},{\"id\":\"l2\",\"text\":\"y\"}],\"right\":[{\"id\":\"r1\",\"text\":\"p\"},{\"id\":\"r2\",\"text\":\"q\"}]}",
-                "{\"pairs\":{\"l1\":\"r2\",\"l2\":\"r1\"}}", "EXPL-SECRET-2");
+        q[1] = question(b, "MATCH", 2, "{\"items\":[{\"id\":\"l1\",\"text\":\"x\"},{\"id\":\"l2\",\"text\":\"y\"}],\"options\":[{\"id\":\"r1\",\"text\":\"p\"},{\"id\":\"r2\",\"text\":\"q\"}],\"scoring\":\"ALL\"}",
+                "{\"matches\":{\"l1\":\"r2\",\"l2\":\"r1\"}}", "EXPL-SECRET-2");
         q[2] = question(b, "GAP_FILL", 3, "{\"text\":\"A {b1} B {b2}\",\"scoring\":\"ALL\",\"gaps\":[{\"id\":\"b1\",\"mode\":\"TYPE\"},{\"id\":\"b2\",\"mode\":\"TYPE\"}]}",
                 "{\"gaps\":{\"b1\":{\"accepted\":[\"because\",\"since\"]},\"b2\":{\"accepted\":[\"however\"]}}}", "EXPL-SECRET-3");
         q[3] = question(b, "GRAMMAR_IDENTIFY", 4, "{\"tokens\":[\"a\",\"b\",\"c\",\"d\",\"e\",\"f\"]}",
@@ -91,7 +91,7 @@ class ExerciseTest extends ApiTestBase {
     private List<Object> correctAnswers(Bank b) {
         return List.of(
                 ans(b.q[0], Map.of("choiceId", b.mcqRight)),
-                ans(b.q[1], Map.of("pairs", Map.of("l1", "r2", "l2", "r1"))),
+                ans(b.q[1], Map.of("matches", Map.of("l1", "r2", "l2", "r1"))),
                 ans(b.q[2], Map.of("gaps", Map.of("b1", "  Since ", "b2", "HOWEVER"))),
                 ans(b.q[3], Map.of("spans", List.of(Map.of("start", 0, "end", 1, "element", "PASSIVE"),
                         Map.of("start", 2, "end", 5, "element", "RELATIVE_CLAUSE")))),
@@ -103,7 +103,7 @@ class ExerciseTest extends ApiTestBase {
     private List<Object> wrongAnswers(Bank b) {
         return List.of(
                 ans(b.q[0], Map.of("choiceId", b.mcqWrong)),
-                ans(b.q[1], Map.of("pairs", Map.of("l1", "r1", "l2", "r2"))),
+                ans(b.q[1], Map.of("matches", Map.of("l1", "r1", "l2", "r2"))),
                 ans(b.q[2], Map.of("gaps", Map.of("b1", "although", "b2", "however"))),
                 ans(b.q[3], Map.of("spans", List.of(Map.of("start", 2, "end", 5, "element", "RELATIVE_CLAUSE")))),
                 ans(b.q[4], Map.of("position", 2, "correction", "written")),
@@ -139,10 +139,10 @@ class ExerciseTest extends ApiTestBase {
                 .andExpect(jsonPath("$.questions[0].type").value("CHOICE_ONE"))
                 .andExpect(jsonPath("$.questions[0].choices", hasSize(2)))
                 .andExpect(jsonPath("$.questions[0].choices[0].label").value("A")) // sắp theo nhãn, không lộ đáp án qua thứ tự id
-                .andExpect(jsonPath("$.questions[1].payload.left", hasSize(2)))
+                .andExpect(jsonPath("$.questions[1].payload.items", hasSize(2)))
                 .andExpect(jsonPath("$.questions[6].type").value("WRITING"));
         for (String leaked : List.of("answerKey", "answer_key", "isCorrect", "is_correct", "correct", "explanation",
-                "EXPL-SECRET", "CHOICE-EXPL", "pairs", "corrections", "\"order\"", "\"spans\"", "since", "written")) {
+                "EXPL-SECRET", "CHOICE-EXPL", "\"matches\"", "corrections", "\"order\"", "\"spans\"", "since", "written")) {
             res.andExpect(content().string(not(containsString(leaked))));
         }
     }
@@ -162,7 +162,7 @@ class ExerciseTest extends ApiTestBase {
                     .andExpect(jsonPath("$.results[" + i + "].explanation").value("EXPL-SECRET-" + (i + 1)));
         }
         ok.andExpect(jsonPath("$.results[0].correctAnswer.choiceId").value(bank.mcqRight))
-                .andExpect(jsonPath("$.results[1].correctAnswer.pairs.l1").value("r2"))
+                .andExpect(jsonPath("$.results[1].correctAnswer.matches.l1").value("r2"))
                 .andExpect(jsonPath("$.results[4].correctAnswer.position").value(3));
 
         long bad = startAttempt(bank.id, u.accessToken());
@@ -190,7 +190,7 @@ class ExerciseTest extends ApiTestBase {
     void malformedAnswersAreWrongNeverServerErrors() throws Exception {
         var bank = fullBank(true, false);
         var u = register(newEmail(), PASSWORD);
-        List<Object> variants = List.of("abc", 5, List.of(1, 2), Map.of("x", 1), Map.of("choiceId", "nope", "pairs", 3,
+        List<Object> variants = List.of("abc", 5, List.of(1, 2), Map.of("x", 1), Map.of("choiceId", "nope", "matches", 3,
                 "blanks", List.of(), "spans", "s", "order", Map.of(), "position", "p", "correction", 9));
         for (Object v : variants) {
             long attempt = startAttempt(bank.id, u.accessToken());
