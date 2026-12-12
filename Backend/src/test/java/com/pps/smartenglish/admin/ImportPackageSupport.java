@@ -51,7 +51,7 @@ abstract class ImportPackageSupport extends ApiTestBase {
 
     Account withRole(String role) throws Exception {
         var u = register(newEmail(), PASSWORD);
-        jdbc.update("insert into user_roles (user_id, role_id) select ?, id from roles where code = ?", u.id(), role);
+        jdbc.update("insert into user_roles (user_id, role_id) select ?, id from roles where code = ? on conflict do nothing", u.id(), role);
         return login(u.email(), PASSWORD);
     }
 
@@ -110,6 +110,104 @@ abstract class ImportPackageSupport extends ApiTestBase {
         throw new AssertionError("không có dòng " + key + " trong " + preview);
     }
 
+    long countRows(String table) {
+        return jdbc.queryForObject("select count(*) from " + table, Long.class);
+    }
+
+    /** Media READY (hoặc trạng thái khác) chèn thẳng; trả mã "M{id}". */
+    String mediaCode(String kind, String status) {
+        long user = jdbc.queryForObject("select min(id) from users", Long.class);
+        Map<String, Object> cols = new LinkedHashMap<>(m("kind", kind, "status", status, "storage_key", "media/" + UUID.randomUUID(),
+                "mime", "IMAGE".equals(kind) ? "image/webp" : "audio/mpeg", "size_bytes", 1000L, "uploaded_by", user));
+        if ("IMAGE".equals(kind)) {
+            cols.put("width", 40);
+            cols.put("height", 30);
+        } else {
+            cols.put("duration_ms", 1000);
+        }
+        return "M" + insert("media_assets", cols);
+    }
+
+    long questionId(long bank, String key) {
+        return jdbc.queryForObject("select id from questions where bank_id = ? and external_key = ?", Long.class, bank, key);
+    }
+
+    long groupId(long bank, String key) {
+        return jdbc.queryForObject("select id from question_groups where bank_id = ? and external_key = ?", Long.class, bank, key);
+    }
+
+    /** Tám bảng có khóa ngoại tới questions mà "đã có lượt làm" phải tính (bulk-import-spec mục 4). */
+    static final List<String> USAGE_TABLES = List.of("student_answers", "writing_sessions", "speaking_submissions", "assignments",
+            "regrade_runs", "attempt_question_checks", "attempt_questions", "script_views");
+
+    /** Ghi một dòng tham chiếu câu q vào bảng table như dữ liệu học viên thật để câu thành "đã có lượt làm". */
+    void markUsed(String table, Bank bank, long q) throws Exception {
+        long learner = register(newEmail(), PASSWORD).id();
+        var now = java.sql.Timestamp.from(java.time.Instant.now());
+        switch (table) {
+            case "writing_sessions" -> insert(table, m("user_id", learner, "question_id", q, "turns", jsonb("[]")));
+            case "speaking_submissions" -> insert(table, m("user_id", learner, "question_id", q, "object_key", "sp/" + UUID.randomUUID(),
+                    "max_seconds", 30, "max_bytes", 1000L, "upload_expires_at", now));
+            case "regrade_runs" -> insert(table, m("question_id", q, "question_version", 99, "requested_by", learner));
+            case "assignments" -> {
+                long cls = insert("classes", m("course_id", bank.course(), "name", "Lớp", "starts_on", java.sql.Date.valueOf("2026-01-01"),
+                        "ends_on", java.sql.Date.valueOf("2027-01-01"), "mode", "ONLINE", "capacity", 10));
+                insert(table, m("class_id", cls, "bank_id", bank.id(), "question_id", q, "due_at", now, "created_by", learner));
+            }
+            default -> {
+                long attempt = insert("student_exercise_attempts", m("user_id", learner, "bank_id", bank.id()));
+                Map<String, Object> cols = m("attempt_id", attempt, "question_id", q);
+                if ("attempt_questions".equals(table)) {
+                    cols.put("sort_order", 1);
+                }
+                if ("script_views".equals(table)) {
+                    cols.put("user_id", learner);
+                    cols.put("viewed_at", now);
+                }
+                if ("attempt_questions".equals(table)) { // khóa chính ghép, không có cột id
+                    new SimpleJdbcInsert(jdbc).withTableName(table).usingColumns(cols.keySet().toArray(String[]::new)).execute(cols);
+                } else {
+                    insert(table, cols);
+                }
+            }
+        }
+    }
+
+    /** jsonb cho SimpleJdbcInsert. */
+    static Object jsonb(String value) {
+        try {
+            var o = new org.postgresql.util.PGobject();
+            o.setType("jsonb");
+            o.setValue(value);
+            return o;
+        } catch (java.sql.SQLException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Mọi thông báo lỗi của một dòng xem trước, nối lại để so chứa. */
+    static String messages(JsonNode row) {
+        StringBuilder out = new StringBuilder();
+        row.path("errors").forEach(e -> out.append(e.path("field").asText()).append(": ").append(e.path("message").asText()).append(" | "));
+        return out.toString();
+    }
+
+    /** Dòng bị bỏ qua (kết quả xác nhận SKIP_INVALID) theo ref. */
+    static JsonNode skippedRef(JsonNode result, String ref) {
+        for (JsonNode r : result.get("skipped")) {
+            if (ref.equals(r.path("ref").asText())) {
+                return r;
+            }
+        }
+        throw new AssertionError("không có ref " + ref + " trong " + result);
+    }
+
+    /** Gắn câu vào nhóm (hoặc Phần) theo khóa. */
+    static Map<String, Object> in(String group, Map<String, Object> question) {
+        question.put("group", group);
+        return question;
+    }
+
     // ---- mẫu câu hợp lệ ----
 
     static Map<String, Object> choiceOne(String key, String prompt) {
@@ -128,16 +226,17 @@ abstract class ImportPackageSupport extends ApiTestBase {
         out.add(m("key", "K4", "type", "GAP_FILL", "prompt", "Điền", "payload", m("text", "I {1} home.", "gaps", List.of(m("id", "1", "mode", "TYPE"))),
                 "answerKey", m("gaps", m("1", m("accepted", List.of("am"))))));
         out.add(m("key", "K5", "type", "MATCH", "prompt", "Nối", "payload", m("items", List.of(m("id", "1", "text", "x")),
-                "options", List.of(m("id", "A", "text", "y")), "reuse", false, "scoring", "PARTIAL"), "answerKey", m("matches", m("1", "A"))));
+                "options", List.of(m("id", "A", "text", "y"), m("id", "B", "text", "z")), "reuse", false, "scoring", "PARTIAL"),
+                "answerKey", m("matches", m("1", "A"))));
         out.add(m("key", "K6", "type", "ORDER", "prompt", "Sắp xếp", "payload", m("units", List.of(m("id", "u1", "text", "has"), m("id", "u2", "text", "been")),
                 "join", "SPACE"), "answerKey", m("accepted", List.of("has been"))));
         out.add(m("key", "K7", "type", "FIX_ERROR", "prompt", "Sửa lỗi", "payload", m("tokens", List.of("I", "goed", "home")),
                 "answerKey", m("position", 1, "corrections", List.of("went"))));
-        out.add(m("key", "K8", "type", "REWRITE", "prompt", "Viết lại", "payload", m("sentence", "He is tall."), "answerKey", m("accepted", List.of("He is tall."))));
+        out.add(m("key", "K8", "type", "REWRITE", "prompt", "Viết lại", "payload", m("sentence", "He is tall.", "requiredWord", "very"), "answerKey", m("accepted", List.of("He is very tall."))));
         out.add(m("key", "K9", "type", "WRITING", "prompt", "Viết", "payload", m("task", "Write about your day.", "requiredWords", 50)));
         out.add(m("key", "K10", "type", "SPEAKING", "prompt", "Nói", "payload", m("part", 1, "prompt", "Tell me about your hometown.", "maxSeconds", 30)));
         out.add(m("key", "K11", "type", "PICK_IN_TEXT", "prompt", "Chọn", "payload", m("tokens", List.of("She", "has", "lived", "here"), "select", "WORD",
-                "scoring", "PARTIAL"), "answerKey", m("spans", List.of(m("start", 1, "end", 2)))));
+                "scoring", "PARTIAL"), "answerKey", m("spans", List.of(m("start", 1, "end", 1, "element", "PASSIVE")))));
         return out;
     }
 }
