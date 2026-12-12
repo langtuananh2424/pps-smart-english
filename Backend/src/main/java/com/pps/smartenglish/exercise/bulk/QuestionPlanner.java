@@ -47,8 +47,8 @@ import org.springframework.stereotype.Component;
 class QuestionPlanner {
 
     static final String USED_MESSAGE = "Câu đã có học viên làm, sửa trong CMS";
-    /** Nhóm đích khác nhóm đang lưu: truyền vào CmsQuestionService.differs thay cho id nhóm (không id nào bằng -1). */
-    private static final long OTHER_GROUP = -1L;
+    /** Nhóm đích khác nhóm đang lưu: truyền vào CmsQuestionService.differs thay cho id nhóm (không id nào bằng -1). Kiểu Long để câu không nhóm (null) không bị unbox. */
+    private static final Long OTHER_GROUP = -1L;
 
     private final Validator validator;
     private final RowChecker checker;
