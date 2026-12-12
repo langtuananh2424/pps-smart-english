@@ -28,7 +28,7 @@ import org.springframework.test.web.servlet.ResultActions;
  * D-193 (2)(3): nhập Excel nhận dạng theo mã trong ô ẩn (SheetMarker), tên sheet chỉ để đọc; mã giả mạo, mã lạ hay
  * giá trị độc không làm sập và không lộ mã/stack trace; sheet không phải dạng câu bị bỏ qua mà không tính vào trần dòng.
  */
-@TestPropertySource(properties = {"app.import.max-rows=24", "app.import.max-file-bytes=200000", "app.import.max-entry-bytes=400000"})
+@TestPropertySource(properties = {"app.import.max-rows=40", "app.import.max-file-bytes=200000", "app.import.max-entry-bytes=400000"})
 class CmsImportMarkerTest extends ApiTestBase {
 
     private static final String PASSWORD = "Password123!";
@@ -111,7 +111,7 @@ class CmsImportMarkerTest extends ApiTestBase {
         var preview = body(previewFile(admin, bank, renamed).andExpect(status().isOk())
                 .andExpect(jsonPath("$.warnings", hasSize(0))), json);
         assertEquals(0, preview.get("invalid").asInt(), preview.toString());
-        assertEquals(11, preview.get("rows").findValues("type").stream().map(JsonNode::asText).distinct().count());
+        assertEquals(11, java.util.stream.StreamSupport.stream(preview.get("rows").spliterator(), false).filter(r -> "QUESTION".equals(r.path("kind").asText())).map(r -> r.get("type").asText()).distinct().count());
     }
 
     @Test
@@ -119,7 +119,7 @@ class CmsImportMarkerTest extends ApiTestBase {
         var admin = admin();
         long bank = bank(admin);
         var wb = new XSSFWorkbook();
-        sheet(wb, "Trắc nghiệm một đáp án", "pps:type=WRITING;v=3", MCQ_ROWS);
+        sheet(wb, "Trắc nghiệm một đáp án", "pps:type=WRITING;v=4", MCQ_ROWS);
         var r = previewFile(admin, bank, bytes(wb)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.valid").value(0)).andExpect(jsonPath("$.invalid").value(1))
                 .andExpect(jsonPath("$.rows[0].valid").value(false));
@@ -136,7 +136,7 @@ class CmsImportMarkerTest extends ApiTestBase {
         sheet(wb, "Lạ 1", "pps:type=MCQ;v=2<script>alert(1)</script>", MCQ_ROWS);
         sheet(wb, "Lạ 2", "pps:type=" + "A".repeat(32_000) + ";v=2", MCQ_ROWS); // chuỗi rất dài
         sheet(wb, "Lạ 3", "pps:type=mcq;v=2", MCQ_ROWS);
-        sheet(wb, "Mẫu tương lai", "pps:type=CHOICE_ONE;v=4", MCQ_ROWS);
+        sheet(wb, "Mẫu tương lai", "pps:type=CHOICE_ONE;v=5", MCQ_ROWS);
         var result = previewFile(admin, bank, bytes(wb)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(5)).andExpect(jsonPath("$.invalid").value(5))
                 .andExpect(jsonPath("$.rows[0].line").value(2))
@@ -151,7 +151,7 @@ class CmsImportMarkerTest extends ApiTestBase {
         var wb = new XSSFWorkbook();
         sheet(wb, "Trắc nghiệm thường", null, MCQ_ROWS); // tên mẫu cũ
         sheet(wb, "Trắc nghiệm một đáp án", null, MCQ_ROWS); // nhãn chuẩn nhưng thiếu mã
-        sheet(wb, "Có mã", "pps:type=CHOICE_ONE;v=3", MCQ_ROWS);
+        sheet(wb, "Có mã", "pps:type=CHOICE_ONE;v=4", MCQ_ROWS);
         previewFile(admin, bank, bytes(wb)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.rows[0].type").value("CHOICE_ONE"))
                 .andExpect(jsonPath("$.warnings", hasSize(2)))
@@ -164,7 +164,7 @@ class CmsImportMarkerTest extends ApiTestBase {
         var admin = admin();
         long bank = bank(admin);
         var wb = new XSSFWorkbook();
-        sheet(wb, "Trắc nghiệm một đáp án", "pps:type=CHOICE_ONE;v=3", MCQ_ROWS);
+        sheet(wb, "Trắc nghiệm một đáp án", "pps:type=CHOICE_ONE;v=4", MCQ_ROWS);
         wb.getSheetAt(0).getRow(1).createCell(MARKER_COL).setCellValue("pps:type=WRITING;v=2");
         previewFile(admin, bank, bytes(wb)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.rows[0].type").value("CHOICE_ONE")).andExpect(jsonPath("$.rows[0].valid").value(true));
@@ -181,7 +181,7 @@ class CmsImportMarkerTest extends ApiTestBase {
             notes.add(List.of("ghi chú " + i));
         }
         sheet(wb, "Ghi chú", null, notes);
-        sheet(wb, "Trắc nghiệm một đáp án", "pps:type=CHOICE_ONE;v=3", MCQ_ROWS);
+        sheet(wb, "Trắc nghiệm một đáp án", "pps:type=CHOICE_ONE;v=4", MCQ_ROWS);
         previewFile(admin, bank, bytes(wb)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.warnings", hasItem(containsString("Ghi chú"))));
     }

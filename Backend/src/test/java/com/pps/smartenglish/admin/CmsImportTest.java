@@ -40,7 +40,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * FR-ADM-02, D-133, D-138: nhập hàng loạt (dán nhanh, Excel), xem trước không ghi DB, xác nhận một lô, gợi ý câu trùng,
  * hoàn tác lô (xóa hoặc ẩn), giới hạn tài nguyên và quyền.
  */
-@TestPropertySource(properties = {"app.import.max-rows=24", "app.import.max-file-bytes=60000", "app.import.max-entry-bytes=100000"})
+@TestPropertySource(properties = {"app.import.max-rows=40", "app.import.max-file-bytes=60000", "app.import.max-entry-bytes=100000"})
 class CmsImportTest extends ApiTestBase {
 
     private static final String PASSWORD = "Password123!";
@@ -163,7 +163,7 @@ class CmsImportTest extends ApiTestBase {
                     }
                 }
                 if (SHEET_TYPES.containsKey(name)) {
-                    sheet.getRow(0).createCell(99).setCellValue("pps:type=" + SHEET_TYPES.get(name) + ";v=3");
+                    sheet.getRow(0).createCell(99).setCellValue("pps:type=" + SHEET_TYPES.get(name) + ";v=4");
                 }
             });
             wb.write(out);
@@ -330,7 +330,7 @@ class CmsImportTest extends ApiTestBase {
             var sheet = wb.createSheet("Tên bất kỳ");
             var head = sheet.createRow(0);
             head.createCell(0).setCellValue("Các khối");
-            head.createCell(99).setCellValue("pps:type=ORDER;v=3");
+            head.createCell(99).setCellValue("pps:type=ORDER;v=4");
             sheet.createRow(1).createCell(0).setCellValue("a / b / c");
             wb.write(out);
             previewFile(admin, bank, out.toByteArray()).andExpect(status().isOk()).andExpect(jsonPath("$.warnings", hasSize(0)))
@@ -358,7 +358,7 @@ class CmsImportTest extends ApiTestBase {
                 .andExpect(content().contentTypeCompatibleWith(XLSX)).andReturn().getResponse().getContentAsByteArray();
         var preview = body(previewFile(admin, bank, file).andExpect(status().isOk()));
         assertEquals(0, preview.get("invalid").asInt(), preview.toString());
-        assertEquals(11, preview.get("rows").findValues("type").stream().map(JsonNode::asText).distinct().count(), "đủ 11 dạng");
+        assertEquals(11, java.util.stream.StreamSupport.stream(preview.get("rows").spliterator(), false).filter(r -> "QUESTION".equals(r.path("kind").asText())).map(r -> r.get("type").asText()).distinct().count(), "đủ 11 dạng");
 
         // một dạng
         call(get(CMS + "/import/templates.xlsx").param("type", "WRITING"), admin, null).andExpect(status().isOk());
@@ -380,15 +380,15 @@ class CmsImportTest extends ApiTestBase {
                 .andExpect(jsonPath("$.error.code").value("import_file_invalid"));
         previewFile(admin, bank, new byte[61_000]).andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.code").value("import_file_too_large"));
 
-        // quá nhiều dòng (trần 24)
+        // quá nhiều dòng (trần 40)
         var rows = new ArrayList<List<String>>();
         rows.add(List.of("Các khối"));
-        for (int i = 0; i < 25; i++) {
+        for (int i = 0; i < 41; i++) {
             rows.add(List.of("a / b " + i));
         }
         previewFile(admin, bank, xlsx(Map.of("Xếp khối", rows))).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("import_too_many_rows"));
-        previewPaste(admin, bank, "# Sắp xếp\n" + "Q: a / b\n".repeat(25)).andExpect(status().isBadRequest())
+        previewPaste(admin, bank, "# Sắp xếp\n" + "Q: a / b\n".repeat(41)).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("import_too_many_rows"));
 
         // zip bomb: một mục giải nén vượt trần 100000 byte dù file nén nhỏ

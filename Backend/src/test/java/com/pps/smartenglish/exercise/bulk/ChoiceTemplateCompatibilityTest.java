@@ -58,7 +58,7 @@ class ChoiceTemplateCompatibilityTest {
     @Test
     void newerUnknownMarkerReportsARowErrorEvenWhenTheSheetNameWouldMatch() throws IOException {
         try (var workbook = new XSSFWorkbook(); var output = new ByteArrayOutputStream()) {
-            sheet(workbook, "Trắc nghiệm một đáp án", "pps:type=CHOICE_ONE;v=4", ONE_HEADER, ONE_ROW);
+            sheet(workbook, "Trắc nghiệm một đáp án", "pps:type=CHOICE_ONE;v=5", ONE_HEADER, ONE_ROW);
             workbook.write(output);
             var row = new ExcelSource(output.toByteArray(), registry, PROPS).read().rows().getFirst();
             assertEquals(2, row.line());

@@ -42,7 +42,7 @@ class ImportLegacyRemovalTesterTest extends ApiTestBase {
     private static final String CMS = "/api/admin/cms";
     private static final String XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     private static final int MARKER_COL = 99;
-    private static final String BAD_MARKER = "Mã dạng hoặc phiên bản trong mẫu không hợp lệ";
+    private static final String BAD_MARKER = "Mã dạng hoặc phiên bản trong mẫu không hợp lệ, hãy tải file mẫu mới";
 
     private static MockHttpServletRequestBuilder post(String url) {
         return org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(url);
@@ -88,6 +88,9 @@ class ImportLegacyRemovalTesterTest extends ApiTestBase {
     }
 
     private ResultActions confirm(Account a, long bank, JsonNode preview, String source, String mode) throws Exception {
+        if (preview.hasNonNull("pkg")) { // Excel: gửi lại cả gói (Phần, Nhóm, khóa) như giao diện
+            return call(post(CMS + "/banks/" + bank + "/imports"), a, Map.of("source", source, "mode", mode, "pkg", preview.get("pkg")));
+        }
         List<Map<String, Object>> rows = new ArrayList<>();
         for (JsonNode r : preview.get("rows")) {
             if (r.hasNonNull("question")) {
@@ -127,10 +130,10 @@ class ImportLegacyRemovalTesterTest extends ApiTestBase {
     void oldMarkerVersionsAndOldTypeCodesGiveRowErrorNot500() throws Exception {
         var admin = admin();
         long bank = bank(admin);
-        for (String marker : List.of("pps:type=CHOICE_ONE;v=1", "pps:type=CHOICE_ONE;v=2", "pps:type=CHOICE_ONE;v=4",
-                "pps:type=CHOICE_ONE;v=0", "pps:type=CHOICE_ONE;v=99999999999", "pps:type=GRAMMAR_BUILD;v=3",
-                "pps:type=CONNECTIVE_MATCH;v=3", "pps:type=CONNECTIVE_CLOZE;v=3", "pps:type=IELTS_MATCH_HEADINGS;v=3",
-                "pps:type=IELTS_TFNG;v=3", "pps:type=MCQ;v=3", "pps:type=LISTEN_RECORD;v=3", "pps:type=SPEAKING_REFLEX;v=3",
+        for (String marker : List.of("pps:type=CHOICE_ONE;v=1", "pps:type=CHOICE_ONE;v=2", "pps:type=CHOICE_ONE;v=3", "pps:type=CHOICE_ONE;v=5",
+                "pps:type=CHOICE_ONE;v=0", "pps:type=CHOICE_ONE;v=99999999999", "pps:type=GRAMMAR_BUILD;v=4",
+                "pps:type=CONNECTIVE_MATCH;v=4", "pps:type=CONNECTIVE_CLOZE;v=4", "pps:type=IELTS_MATCH_HEADINGS;v=4",
+                "pps:type=IELTS_TFNG;v=4", "pps:type=MCQ;v=4", "pps:type=LISTEN_RECORD;v=4", "pps:type=SPEAKING_REFLEX;v=4",
                 "pps:type=GRAMMAR_BUILD;v=2", "pps:type=IELTS_MATCH_HEADINGS;v=1")) {
             previewFile(admin, bank, oneSheet("Trắc nghiệm một đáp án", marker, MCQ_ROWS)).andExpect(status().isOk())
                     .andExpect(jsonPath("$.valid").value(0)).andExpect(jsonPath("$.invalid").value(1))
@@ -151,7 +154,7 @@ class ImportLegacyRemovalTesterTest extends ApiTestBase {
             for (String n : names) {
                 addSheet(wb, n, null, MCQ_ROWS);
             }
-            addSheet(wb, "Có mã", "pps:type=CHOICE_ONE;v=3", MCQ_ROWS);
+            addSheet(wb, "Có mã", "pps:type=CHOICE_ONE;v=4", MCQ_ROWS);
             wb.write(out);
             file = out.toByteArray();
         }
@@ -180,7 +183,7 @@ class ImportLegacyRemovalTesterTest extends ApiTestBase {
         var admin = admin();
         long bank = bank(admin);
         // cột "Bộ lựa chọn" cũ không còn đọc: báo đúng cột Biến thể
-        previewFile(admin, bank, oneSheet("Đúng Sai", "pps:type=TRUE_FALSE;v=3",
+        previewFile(admin, bank, oneSheet("Đúng Sai", "pps:type=TRUE_FALSE;v=4",
                 List.of(List.of("Đề", "Bộ lựa chọn", "Đáp án"), List.of("The sun rises in the west.", "TF", "F"))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.valid").value(0))
                 .andExpect(jsonPath("$.rows[0].errors[0].field").value("Biến thể"));
@@ -199,7 +202,7 @@ class ImportLegacyRemovalTesterTest extends ApiTestBase {
                 .andReturn().getResponse().getContentAsByteArray();
         byte[] renamed;
         try (var wb = new XSSFWorkbook(new ByteArrayInputStream(file)); var out = new ByteArrayOutputStream()) {
-            assertEquals(11, wb.getNumberOfSheets());
+            assertEquals(14, wb.getNumberOfSheets());
             for (int i = 0; i < wb.getNumberOfSheets(); i++) {
                 wb.setSheetName(i, "Trắc nghiệm thường " + i); // cả tên cũ cũng không làm đổi dạng
             }
@@ -208,9 +211,13 @@ class ImportLegacyRemovalTesterTest extends ApiTestBase {
         }
         var preview = body(previewFile(admin, bank, renamed).andExpect(status().isOk()).andExpect(jsonPath("$.warnings", hasSize(0))));
         assertEquals(0, preview.get("invalid").asInt(), preview.toString());
-        assertEquals(11, preview.get("rows").findValues("type").stream().map(JsonNode::asText).distinct().count());
-        int valid = preview.get("valid").asInt();
-        confirm(admin, bank, preview, "EXCEL", "ALL_OR_NOTHING").andExpect(status().isCreated()).andExpect(jsonPath("$.imported").value(valid));
+        assertEquals(11, java.util.stream.StreamSupport.stream(preview.get("rows").spliterator(), false).filter(r -> "QUESTION".equals(r.path("kind").asText())).map(r -> r.get("type").asText()).distinct().count());
+        // imported chỉ đếm câu; dòng Phần P1 và Nhóm G1 của file mẫu cũng hợp lệ nhưng không phải câu
+        long questions = java.util.stream.StreamSupport.stream(preview.get("rows").spliterator(), false)
+                .filter(r -> "QUESTION".equals(r.path("kind").asText())).count();
+        assertEquals(questions + 2, preview.get("valid").asInt(), preview.toString());
+        confirm(admin, bank, preview, "EXCEL", "ALL_OR_NOTHING").andExpect(status().isCreated()).andExpect(jsonPath("$.imported").value((int) questions));
+        assertEquals(1, jdbc.queryForObject("select count(*) from question_groups where bank_id = ? and external_key = 'G1'", Integer.class, bank));
     }
 
     @Test

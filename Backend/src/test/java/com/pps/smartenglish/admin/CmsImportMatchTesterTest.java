@@ -1,6 +1,7 @@
 package com.pps.smartenglish.admin;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -71,6 +72,12 @@ class CmsImportMatchTesterTest extends ApiTestBase {
     }
 
     private void confirm(Account a, long bank, JsonNode preview, String source) throws Exception {
+        if (preview.hasNonNull("pkg")) { // Excel: gửi lại cả gói (Phần, Nhóm, khóa) như giao diện
+            var req = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(CMS + "/banks/" + bank + "/imports")
+                    .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("source", source, "mode", "ALL_OR_NOTHING", "pkg", preview.get("pkg"))));
+            send(req, a.accessToken()).andExpect(status().isCreated());
+            return;
+        }
         List<Map<String, Object>> rows = new ArrayList<>();
         for (JsonNode r : preview.get("rows")) {
             if (r.get("question") != null && !r.get("question").isNull()) {
@@ -159,16 +166,16 @@ class CmsImportMatchTesterTest extends ApiTestBase {
         var wb = new XSSFWorkbook();
         sheet(wb, "Ghép hai vế", null, CONNECTIVE_ROWS);
         sheet(wb, "Chọn mục", null, OPTIONS_ROWS);
-        sheet(wb, "Sheet tên lạ 1", "pps:type=CONNECTIVE_MATCH;v=3", CONNECTIVE_ROWS);
-        sheet(wb, "Sheet tên lạ 2", "pps:type=MATCH_OPTIONS;v=3", OPTIONS_ROWS);
-        sheet(wb, "Mới", "pps:type=MATCH;v=3", OPTIONS_ROWS);
+        sheet(wb, "Sheet tên lạ 1", "pps:type=CONNECTIVE_MATCH;v=4", CONNECTIVE_ROWS);
+        sheet(wb, "Sheet tên lạ 2", "pps:type=MATCH_OPTIONS;v=4", OPTIONS_ROWS);
+        sheet(wb, "Mới", "pps:type=MATCH;v=4", OPTIONS_ROWS);
         var preview = preview(a, bank, bytes(wb), null);
         assertEquals(2, preview.get("invalid").asInt(), preview.toString());
         assertEquals(1, preview.get("valid").asInt(), preview.toString());
         assertEquals(2, preview.get("warnings").size());
 
         var only = new XSSFWorkbook();
-        sheet(only, "Mới", "pps:type=MATCH;v=3", OPTIONS_ROWS);
+        sheet(only, "Mới", "pps:type=MATCH;v=4", OPTIONS_ROWS);
         var ok = preview(a, bank, bytes(only), null);
         assertEquals(0, ok.get("invalid").asInt(), ok.toString());
         confirm(a, bank, ok, "EXCEL");
@@ -203,23 +210,22 @@ class CmsImportMatchTesterTest extends ApiTestBase {
         byte[] file = send(get(CMS + "/import/templates.xlsx").param("type", "MATCH"), a.accessToken()).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsByteArray();
         try (var wb = new XSSFWorkbook(new ByteArrayInputStream(file))) {
-            assertEquals("Nối cặp", wb.getSheetAt(0).getSheetName());
+            assertNotNull(wb.getSheet("Nối cặp"), "file một dạng có sheet của dạng đó");
+            assertEquals("Hướng dẫn", wb.getSheetAt(0).getSheetName());
         }
         var first = preview(a, bank, file, null);
         assertEquals(0, first.get("invalid").asInt(), first.toString());
         confirm(a, bank, first, "EXCEL");
-        var second = preview(a, bank, file, null);
-        confirm(a, bank, second, "EXCEL");
         var rows = saved(bank);
-        assertTrue(rows.size() >= 2 && rows.size() % 2 == 0, rows.toString());
-        for (int i = 0; i < rows.size() / 2; i++) {
-            Saved x = rows.get(i);
-            Saved y = rows.get(i + rows.size() / 2);
+        assertTrue(rows.size() >= 2, rows.toString());
+        for (Saved x : rows) {
             assertEquals("MATCH", x.type());
-            assertEquals(x.payload(), y.payload());
-            assertEquals(x.key(), y.key());
             assertTrue(x.payload().has("items") && x.key().has("matches"), x.payload().toString());
         }
+        // dòng ví dụ có khóa VD-…: nhập lại cùng file thì mọi câu là SKIP, không tạo bản trùng
+        var second = preview(a, bank, file, null);
+        assertEquals(rows.size(), second.get("skipped").asInt(), second.toString());
+        assertEquals(0, second.get("created").asInt(), second.toString());
     }
 
     /** Mã IELTS_* cũ ra MATCH kèm biến thể; bộ thường chặn (D-161), không lọt thành câu thường. */
@@ -228,7 +234,7 @@ class CmsImportMatchTesterTest extends ApiTestBase {
         var a = admin();
         long bank = bank(a, false);
         var wb = new XSSFWorkbook();
-        sheet(wb, "IELTS cũ", "pps:type=IELTS_MATCH_HEADINGS;v=3", List.of(List.of("Đề", "Đáp án"), List.of("Paragraph B", "ii")));
+        sheet(wb, "IELTS cũ", "pps:type=IELTS_MATCH_HEADINGS;v=4", List.of(List.of("Đề", "Đáp án"), List.of("Paragraph B", "ii")));
         var preview = preview(a, bank, bytes(wb), null);
         assertEquals(1, preview.get("invalid").asInt(), preview.toString());
         assertEquals(0, (int) jdbc.queryForObject("select count(*) from questions where bank_id = ?", Integer.class, bank));
