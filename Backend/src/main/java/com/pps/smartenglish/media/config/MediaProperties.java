@@ -9,6 +9,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 public record MediaProperties(@DefaultValue Image image,
                               @DefaultValue Video video,
                               @DefaultValue LessonVideo lessonVideo,
+                              @DefaultValue External external,
                               @DefaultValue("20") int maxPerQuestion,
                               @DefaultValue("1") int maxImagesPerChoice,
                               @DefaultValue("120m") Duration urlTtl,
@@ -30,6 +31,23 @@ public record MediaProperties(@DefaultValue Image image,
         public LessonVideo {
             if (maxBytes <= 0) {
                 throw new IllegalArgumentException("app.media.lesson-video.max-bytes phải dương");
+            }
+        }
+    }
+
+    /**
+     * PR 7d (D-204 Q1): máy chủ tải ảnh, audio từ link ngoài một lần. Hết totalTimeout thì hủy kết nối dù máy chủ ngoài vẫn nhỏ giọt dữ liệu.
+     * maxBytes: trần khi tải (ảnh còn chịu thêm image.maxUploadBytes). maxRedirects: số lần chuyển hướng tối đa, mỗi lần kiểm lại địa chỉ.
+     */
+    public record External(@DefaultValue("5s") Duration connectTimeout,
+                           @DefaultValue("10s") Duration readTimeout,
+                           @DefaultValue("30s") Duration totalTimeout,
+                           @DefaultValue("3") int maxRedirects,
+                           @DefaultValue("20971520") long maxBytes) {
+        public External {
+            if (maxBytes <= 0 || maxRedirects < 0 || connectTimeout.isNegative() || connectTimeout.isZero() || readTimeout.isNegative()
+                    || readTimeout.isZero() || totalTimeout.isNegative() || totalTimeout.isZero()) {
+                throw new IllegalArgumentException("app.media.external.* phải dương");
             }
         }
     }

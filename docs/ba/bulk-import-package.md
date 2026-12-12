@@ -1,4 +1,4 @@
-# Gói nhập câu hỏi `pps-bank/1` (PR 7b, 7c)
+# Gói nhập câu hỏi `pps-bank/1` (PR 7b, 7c, 7d)
 
 Phiên bản 2026-12-12. Mô tả gói JSON và file Excel **như code đang chạy** sau PR 7c (D-195, D-202, D-204, D-205). Đặc tả gốc: `bulk-import-spec.md`; chỗ lệch PRD/SRS thì PRD/SRS đúng. Ví dụ ở mục 3 của đặc tả còn dùng tên cũ (`type: "MCQ"`, `layout` dạng chuỗi, `promptHtml` ở nhóm); tài liệu này dùng tên thật của code.
 
@@ -103,7 +103,20 @@ Trước khi cập nhật, lô lưu ảnh chụp bản cũ vào `import_batch_sn
 
 ## 5. Mã media
 
-`M{id}` của `media_assets`, chữ M hoa và số dương (ví dụ `M42`). Sai dạng: "Mã media phải có dạng M{số}, ví dụ M42". Mã không có, chưa READY hoặc sai loại (ảnh ở chỗ cần audio) là lỗi của trường đó (`audio`, `video`, `choices[i].image.media`, `media`). Ảnh lựa chọn không dùng được: "Ảnh M{id} không tồn tại hoặc chưa sẵn sàng". Thư viện media để chép mã là PR 7d, chưa làm.
+`M{id}` của `media_assets`, chữ M hoa và số dương (ví dụ `M42`). Sai dạng: "Mã media phải có dạng M{số}, ví dụ M42". Mã không có, chưa READY hoặc sai loại (ảnh ở chỗ cần audio) là lỗi của trường đó (`audio`, `video`, `choices[i].image.media`, `media`). Ảnh lựa chọn không dùng được: "Ảnh M{id} không tồn tại hoặc chưa sẵn sàng". Cột `Video` của nhóm nhận cả mã của một link YouTube trong thư viện: khi nhập, nhóm lưu link YouTube đó, thời lượng lấy theo thư viện nếu không điền; điền cả `Video` và `YouTube` là lỗi "Nhóm chỉ có một video".
+
+### 5.1. Thư viện media (PR 7d)
+
+Màn CMS **Thư viện media** (`/quan-tri/cms/thu-vien-media`, quyền `cms.content`): tải lên ảnh, audio, video mp4 qua API tải lên có sẵn, dán link, tìm theo tên hoặc mã, lọc loại, xem trước, chép mã `M{id}`.
+
+- `GET /api/admin/cms/media?kind=&q=&limit=&cursor=`: media READY, mới nhất trước, phân trang cursor (`limit` mặc định 30, tối đa 100). `kind` là IMAGE, AUDIO, VIDEO, YOUTUBE. `q` (tối đa 200 ký tự) tìm trong tên file gốc không phân biệt hoa thường, `%` và `_` là ký tự thường; `q` dạng `M42` hoặc `42` tìm cả theo mã. Mỗi mục: `id`, `code`, `kind`, `mime`, `originalName`, `sizeBytes`, `width`, `height`, `durationMs`, `youtubeId`, `sourceUrl`, `createdAt`, `url` (link xem tạm thời, YouTube thì null).
+- Xin permit tải lên (`POST /media/images|audio|video`) nhận thêm `fileName`; máy chủ bỏ đường dẫn, ký tự điều khiển, cắt 255 ký tự rồi lưu vào `original_name`.
+- `POST /api/admin/cms/media/external` thân `{ url, name?, durationSec? }`, trả mục thư viện (201):
+  - Link YouTube (`youtube.com`, `youtu.be`): lưu media loại YOUTUBE (chỉ mã video, không tải gì), `durationSec` tùy chọn. Link khác mà gửi `durationSec` thì lỗi 400.
+  - Link khác: máy chủ tải về một lần. Loại xác định bằng chữ ký byte, không tin Content-Type: ảnh JPEG, PNG, GIF, WebP đổi WebP như ảnh tải lên (giới hạn cỡ ảnh như cũ); audio MP3, M4A, WAV, OGG lưu nguyên. Còn lại `external_type_unsupported`. Tên mặc định là tên file cuối đường dẫn.
+  - Chặn SSRF: chỉ `https` cổng 443, không chứa thông tin đăng nhập; mọi IP của tên miền phải là IP công khai (chặn loopback, mạng riêng, link-local gồm `169.254.169.254`, CGNAT, multicast, dải dành riêng, IPv6 ULA/link-local, IPv4 nhúng trong IPv6). Kết nối dùng đúng IP đã kiểm (chống DNS rebinding), tự đi tối đa 3 lần chuyển hướng và kiểm lại từng đích, không dùng proxy hệ thống, không giải nén.
+  - Mã lỗi: `external_url_invalid`, `external_url_blocked`, `external_host_unknown`, `external_too_many_redirects`, `external_timeout`, `external_too_large`, `external_fetch_failed`, `external_type_unsupported`, `image_invalid`.
+  - Cấu hình `app.media.external.*`: `connect-timeout` 5s, `read-timeout` 10s, `total-timeout` 30s, `max-redirects` 3, `max-bytes` 20 MB.
 
 ## 6. Lỗi nhóm kéo theo câu
 
@@ -161,7 +174,9 @@ Bước xác nhận đọc thân request qua `ConfirmBodyConverter`, cùng trầ
 | `ImportPackageTypesTest` | 11 kiểu tạo được kèm khóa, SPEAKING_REFLEX bị chặn, xem trước không ghi gì (kể cả `prompt_hash`), khóa bắt buộc và trùng, Dán nhanh vẫn tạo câu không khóa |
 | `ImportPackageLayoutTest` | Phần, Nhóm, câu liên kết theo khóa; lỗi tham chiếu; bố cục TABLE IELTS; khóa học không phải IELTS; nhóm lỗi kéo theo câu và `SKIP_INVALID`; bỏ qua nhóm theo `skip` |
 | `ImportPackageReimportTest` | Cập nhật và `answer_version`, SKIP, `import_empty`, đổi kiểu câu, chặn câu đã dùng trên đủ 8 bảng, nhóm đã dùng, hoàn tác khôi phục và xóa, giữ bản nhập khi đã có học viên làm, lịch sử |
-| `ImportPackageMediaTest` | Audio nhóm, ảnh lựa chọn, ảnh câu: sai dạng, không có, chưa READY, sai loại, thiếu mô tả, cỡ và vị trí sai |
+| `ImportPackageMediaTest` | Audio nhóm, ảnh lựa chọn, ảnh câu: sai dạng, không có, chưa READY, sai loại, thiếu mô tả, cỡ và vị trí sai; mã YouTube ở cột Video |
+| `MediaLibraryApiTest` | Thư viện: chỉ READY, mới nhất trước, lọc loại, tìm theo tên (escape `%` `_`) và mã, cursor, tham số sai, 401/403, lưu tên file gốc; link ngoài: YouTube, ảnh đổi WebP, audio, nội dung giả mạo MIME, ảnh hỏng, chặn IP nội bộ, metadata và chuyển hướng |
+| `ExternalFetcherTest`, `AddressGuardTest` | Tải link: chuyển hướng, quá số lần, DNS trả IP nội bộ hoặc lẫn, DNS rebinding, quá cỡ (Content-Length, chunked), máy chủ im lặng, nhỏ giọt quá tổng thời gian, 404, tên miền không có, chính sách https/443; bảng IP bị chặn và được phép |
 | `ImportPackageSecurityTest`, `ConfirmBodyConverterTest` | File và thân bước xác nhận quá cỡ (kể cả chunked), lồng sâu, chuỗi dài, số dài ở cả hai bước, gói sâu đúng 40 tầng qua được cả hai bước, JSON hỏng, trường lạ, giới hạn số mục, nguồn sai, phân quyền 401/403, cách ly giữa các bộ, bộ đầu vào và bộ không có |
 | `ExcelPackageTest` | File mẫu xem trước sạch, liên kết P1/G1, nhập lại là Bỏ qua; sheet viết tay: lỗi từng dòng, ảnh lựa chọn, media câu, thẻ, cột JSON; gói giả trỏ nhóm bộ khác bị chặn |
 | `BankExportTest` | Xuất rồi nhập lại toàn Bỏ qua, sửa một ô thì Cập nhật; gán và giữ `Q{id}`/`P{id}`/`G{id}`, trùng khóa; bỏ câu lưu trữ và SPEAKING_REFLEX; 401/403/404/400; audit `EXPORT_BANK` |
@@ -169,4 +184,4 @@ Bước xác nhận đọc thân request qua `ConfirmBodyConverter`, cùng trầ
 
 ## 10. Chưa làm
 
-PR 7d: thư viện media, link ngoài. Sau đó: chạy nền cho bộ lớn, chế độ Thay thế, xuất JSON.
+Chạy nền cho bộ lớn, chế độ Thay thế, xuất JSON.

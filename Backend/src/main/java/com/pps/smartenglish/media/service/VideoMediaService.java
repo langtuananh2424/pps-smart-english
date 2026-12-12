@@ -40,22 +40,22 @@ public class VideoMediaService {
         this.clock = clock;
     }
 
-    public UploadPermit createUpload(long userId, String contentType) {
-        return permit(userId, contentType, media.video().maxBytes(), "media/video/");
+    public UploadPermit createUpload(long userId, String contentType, String fileName) {
+        return permit(userId, contentType, fileName, media.video().maxBytes(), "media/video/");
     }
 
     /** D-171: video bài giảng, trần dung lượng riêng; xác nhận dùng chung complete. */
-    public UploadPermit createLessonUpload(long userId, String contentType) {
-        return permit(userId, contentType, media.lessonVideo().maxBytes(), "media/lesson-video/");
+    public UploadPermit createLessonUpload(long userId, String contentType, String fileName) {
+        return permit(userId, contentType, fileName, media.lessonVideo().maxBytes(), "media/lesson-video/");
     }
 
-    private UploadPermit permit(long userId, String contentType, long max, String prefix) {
+    private UploadPermit permit(long userId, String contentType, String fileName, long max, String prefix) {
         if (!MP4.equals(contentType)) {
             throw bad("video_type_unsupported", "Chỉ nhận video MP4");
         }
         Instant expires = Instant.now(clock).plus(media.uploadTtl());
         String key = prefix + UUID.randomUUID();
-        var asset = assets.save(MediaAsset.pendingVideo(userId, key, max, expires));
+        var asset = assets.save(MediaAsset.pendingVideo(userId, key, max, expires).named(MediaNames.clean(fileName)));
         var form = storage.presignPost(key, contentType, max, media.uploadTtl());
         return new UploadPermit(asset.getId(), form.url(), form.fields(), max, contentType, expires);
     }

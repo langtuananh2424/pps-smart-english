@@ -17,6 +17,8 @@ public class MediaAsset extends Auditable {
     public static final String IMAGE = "IMAGE";
     public static final String AUDIO = "AUDIO";
     public static final String VIDEO = "VIDEO";
+    /** PR 7d: link YouTube trong thư viện, không có file trong kho. */
+    public static final String YOUTUBE = "YOUTUBE";
     public static final String PENDING = "PENDING";
     public static final String READY = "READY";
 
@@ -56,7 +58,58 @@ public class MediaAsset extends Auditable {
     @Column(name = "uploaded_by", nullable = false, updatable = false)
     private Long uploadedBy;
 
+    @Column(name = "original_name")
+    private String originalName;
+
+    @Column(name = "source_url", updatable = false)
+    private String sourceUrl;
+
+    @Column(name = "youtube_id", updatable = false)
+    private String youtubeId;
+
     protected MediaAsset() {}
+
+    /** Link YouTube của thư viện (D-156): READY ngay, durationMs do người soạn nhập (D-159), có thể null. */
+    public static MediaAsset youtube(long uploadedBy, String youtubeId, Integer durationMs, String name) {
+        var a = new MediaAsset();
+        a.kind = YOUTUBE;
+        a.status = READY;
+        a.uploadedBy = uploadedBy;
+        a.youtubeId = youtubeId;
+        a.durationMs = durationMs;
+        a.originalName = name;
+        return a;
+    }
+
+    /** Ảnh tải từ link ngoài: máy chủ đã đổi WebP và ghi vào storageKey trước khi tạo bản ghi. */
+    public static MediaAsset externalImage(long uploadedBy, String sourceUrl, String name, String storageKey, String mime, long size,
+                                           int width, int height) {
+        var a = new MediaAsset();
+        a.kind = IMAGE;
+        a.uploadedBy = uploadedBy;
+        a.sourceUrl = sourceUrl;
+        a.originalName = name;
+        a.ready(storageKey, mime, size, width, height);
+        return a;
+    }
+
+    /** Audio tải từ link ngoài, lưu nguyên file (như audio tải lên). */
+    public static MediaAsset externalAudio(long uploadedBy, String sourceUrl, String name, String storageKey, String mime, long size) {
+        var a = new MediaAsset();
+        a.kind = AUDIO;
+        a.uploadedBy = uploadedBy;
+        a.sourceUrl = sourceUrl;
+        a.originalName = name;
+        a.uploadKey = storageKey;
+        a.readyAudio(mime, size, null);
+        return a;
+    }
+
+    /** Tên file gốc lúc xin quyền tải lên; null giữ trống. */
+    public MediaAsset named(String name) {
+        this.originalName = name;
+        return this;
+    }
 
     public static MediaAsset pendingImage(long uploadedBy, String uploadKey, long maxBytes, Instant expiresAt) {
         var a = new MediaAsset();
@@ -127,4 +180,7 @@ public class MediaAsset extends Auditable {
     public Integer getHeight() { return height; }
     public Integer getDurationMs() { return durationMs; }
     public Long getUploadedBy() { return uploadedBy; }
+    public String getOriginalName() { return originalName; }
+    public String getSourceUrl() { return sourceUrl; }
+    public String getYoutubeId() { return youtubeId; }
 }

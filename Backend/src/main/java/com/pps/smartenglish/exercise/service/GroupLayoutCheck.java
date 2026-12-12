@@ -123,7 +123,10 @@ public class GroupLayoutCheck {
     /** Mốc của các câu Video phản xạ còn hiệu lực trong nhóm (trừ câu selfId). */
     private List<Mark> reflexMarks(QuestionGroup g, Long selfId) {
         List<Mark> out = new ArrayList<>();
-        for (Question q : questions.findByGroupIdAndArchivedAtIsNull(g.getId())) {
+        // Câu tạo trong CMS mặc định cùng thứ tự 0: xếp theo id (thứ tự tạo) để sort ổn định phía sau không phụ thuộc thứ tự hàng DB trả về.
+        List<Question> rows = new ArrayList<>(questions.findByGroupIdAndArchivedAtIsNull(g.getId()));
+        rows.sort(Comparator.comparing(Question::getId));
+        for (Question q : rows) {
             if (q.getType().isVideoReflex(q.getVariant()) && !q.getId().equals(selfId) && q.getPayload() != null) {
                 out.add(new Mark(q.getPayload().path("at").asInt(), q.getSortOrder(), false));
             }

@@ -19,6 +19,17 @@ public final class YoutubeRef {
 
     private YoutubeRef() {}
 
+    /** Link có máy chủ là YouTube (youtube.com, www/m.youtube.com, youtu.be), dù mã video có hợp lệ hay không. */
+    public static boolean isYoutubeLink(String raw) {
+        try {
+            String host = raw == null ? null : new URI(raw.strip()).getHost();
+            host = host == null ? "" : host.toLowerCase(Locale.ROOT);
+            return "youtu.be".equals(host) || HOSTS.contains(host);
+        } catch (URISyntaxException e) {
+            return false;
+        }
+    }
+
     static String normalize(String raw) {
         return normalize(raw, "videoRef");
     }

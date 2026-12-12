@@ -22,9 +22,10 @@ export interface UploadedAudio {
 
 const fail = (message: string) => new ApiError(400, 'upload_failed', message)
 
+// Gửi kèm tên tệp gốc để thư viện media tìm được theo tên.
 // Presigned POST: các fields đặt trước, field `file` phải là field cuối cùng (yêu cầu của kho lưu trữ).
 async function toStorage(kind: 'images' | 'audio', file: File): Promise<Permit> {
-  const permit = await postJson<Permit>(`/admin/cms/media/${kind}`, { contentType: file.type })
+  const permit = await postJson<Permit>(`/admin/cms/media/${kind}`, { contentType: file.type, fileName: file.name })
   if (file.size > permit.maxBytes) throw fail(`Tệp vượt quá ${Math.floor(permit.maxBytes / 1024 / 1024)} MB.`)
   const form = new FormData()
   for (const [k, v] of Object.entries(permit.fields)) form.append(k, v)
@@ -47,7 +48,7 @@ export async function uploadAudio(file: File): Promise<UploadedAudio> {
 
 // D-156: video lớn nên dùng XHR để báo tiến trình (fetch không có upload progress). Cùng presigned POST như audio.
 export async function uploadVideo(file: File, onProgress: (pct: number) => void, permitPath = '/admin/cms/media/video'): Promise<UploadedVideo> {
-  const permit = await postJson<Permit>(permitPath, { contentType: file.type })
+  const permit = await postJson<Permit>(permitPath, { contentType: file.type, fileName: file.name })
   if (file.size > permit.maxBytes) throw fail(`Tệp vượt quá ${Math.floor(permit.maxBytes / 1024 / 1024)} MB.`)
   const form = new FormData()
   for (const [k, v] of Object.entries(permit.fields)) form.append(k, v)

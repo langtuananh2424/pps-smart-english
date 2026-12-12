@@ -74,7 +74,8 @@ Một gói là cây Bộ → Phần → Nhóm → Câu → Lựa chọn. Dạng 
 - Thêm màn **Thư viện media** trong CMS: tải lên ảnh, audio, video (dùng API tải lên hiện có), tìm theo tên file và loại, xem trước, chép mã. Cần thêm API liệt kê, tìm (`GET /api/admin/cms/media?kind=&q=`, phân trang) và trường tên gốc của file.
 - **Link ngoài:** người soạn dán URL vào thư viện, nhận mã như file tải lên.
   - YouTube: lưu link (như video nhóm hiện có, D-156).
-  - Ảnh, audio từ URL: máy chủ tải về một lần rồi xử lý như file tải lên (đổi WebP, giới hạn cỡ). Chặn SSRF: chỉ `https`, chặn địa chỉ nội bộ và IP riêng, timeout, giới hạn dung lượng, kiểm MIME thật. Lý do: link ngoài có thể chết hoặc đổi nội dung sau khi học viên đã làm (chờ chủ dự án duyệt, câu hỏi Q1).
+  - Ảnh, audio từ URL: máy chủ tải về một lần rồi xử lý như file tải lên (đổi WebP, giới hạn cỡ). Chặn SSRF: chỉ `https`, chặn địa chỉ nội bộ và IP riêng, timeout, giới hạn dung lượng, kiểm MIME thật. Lý do: link ngoài có thể chết hoặc đổi nội dung sau khi học viên đã làm (D-204 Q1).
+- Đã làm ở PR 7d; chi tiết API, giới hạn và cấu hình ở `bulk-import-package.md` mục 5.
 - Khi nhập: mã không tồn tại, sai loại (ví dụ ảnh ở chỗ cần audio) hoặc chưa READY thì lỗi dòng.
 
 ## 6. Bộ chuyển đổi
@@ -131,8 +132,8 @@ e. Nhập hiện không kiểm trạng thái bộ (Nháp hay Đã xuất bản).
 
 | Giai đoạn | Nội dung |
 |---|---|
-| 1 | Gói chuẩn và endpoint; khóa ổn định, nhập lại cập nhật; Phần, Nhóm; đủ 12 kiểu chuẩn trong Excel mới; mã media và thư viện media (tải file); JSON; xuất Excel; báo cáo lỗi Excel |
-| 2 | Chạy nền; sửa tại chỗ ở bước xem trước; link ngoài cho ảnh, audio; chế độ Thay thế; xuất JSON |
+| 1 | Gói chuẩn và endpoint; khóa ổn định, nhập lại cập nhật; Phần, Nhóm; đủ 12 kiểu chuẩn trong Excel mới; mã media và thư viện media (tải file, link ngoài: PR 7d); JSON; xuất Excel; báo cáo lỗi Excel |
+| 2 | Chạy nền; sửa tại chỗ ở bước xem trước; chế độ Thay thế; xuất JSON |
 | 3 | Nhập từ Word |
 
 Ước lượng ngày công làm sau khi chủ dự án duyệt đặc tả.
