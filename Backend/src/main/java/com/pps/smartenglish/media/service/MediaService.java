@@ -46,14 +46,14 @@ public class MediaService {
         this.clock = clock;
     }
 
-    public UploadPermit createImageUpload(long userId, String contentType) {
+    public UploadPermit createImageUpload(long userId, String contentType, String fileName) {
         if (!IMAGE_TYPES.contains(contentType)) {
             throw bad("image_type_unsupported", "Chỉ nhận ảnh JPEG, PNG, GIF hoặc WebP");
         }
         long maxBytes = props.image().maxUploadBytes();
         Instant expires = Instant.now(clock).plus(props.uploadTtl());
         String key = "media/tmp/" + UUID.randomUUID();
-        var asset = assets.save(MediaAsset.pendingImage(userId, key, maxBytes, expires));
+        var asset = assets.save(MediaAsset.pendingImage(userId, key, maxBytes, expires).named(MediaNames.clean(fileName)));
         var form = storage.presignPost(key, contentType, maxBytes, props.uploadTtl());
         return new UploadPermit(asset.getId(), form.url(), form.fields(), maxBytes, contentType, expires);
     }

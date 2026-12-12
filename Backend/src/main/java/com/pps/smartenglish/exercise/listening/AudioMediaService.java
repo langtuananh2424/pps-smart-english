@@ -5,6 +5,8 @@ import com.pps.smartenglish.media.config.MediaProperties;
 import com.pps.smartenglish.media.domain.MediaAsset;
 import com.pps.smartenglish.media.dto.MediaDtos.UploadPermit;
 import com.pps.smartenglish.media.repository.MediaAssetRepository;
+import com.pps.smartenglish.media.service.MediaNames;
+import com.pps.smartenglish.media.service.MediaSniffer;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.storage.ObjectStorage;
 import java.time.Clock;
@@ -42,13 +44,13 @@ public class AudioMediaService {
         this.clock = clock;
     }
 
-    public UploadPermit createUpload(long userId, String contentType) {
+    public UploadPermit createUpload(long userId, String contentType, String fileName) {
         if (!TYPES.contains(contentType)) {
             throw bad("audio_type_unsupported", "Chỉ nhận audio MP3, M4A, WAV hoặc OGG");
         }
         Instant expires = Instant.now(clock).plus(media.uploadTtl());
         String key = "media/audio/" + UUID.randomUUID();
-        var asset = assets.save(MediaAsset.pendingAudio(userId, key, props.audioMaxBytes(), expires));
+        var asset = assets.save(MediaAsset.pendingAudio(userId, key, props.audioMaxBytes(), expires).named(MediaNames.clean(fileName)));
         var form = storage.presignPost(key, contentType, props.audioMaxBytes(), media.uploadTtl());
         return new UploadPermit(asset.getId(), form.url(), form.fields(), props.audioMaxBytes(), contentType, expires);
     }
@@ -107,22 +109,9 @@ public class AudioMediaService {
         return new AudioFile(a.getId(), a.getMime(), a.getSizeBytes(), a.getDurationMs());
     }
 
-    /** Chữ ký đầu file: MP3 (ID3 hoặc khung 0xFFEx), M4A (ftyp), WAV (RIFF....WAVE), OGG (OggS). null = không nhận. */
+    /** Chữ ký đầu file (MediaSniffer.audio). null = không nhận. */
     static String sniff(byte[] h) {
-        if (h.length >= 3 && h[0] == 'I' && h[1] == 'D' && h[2] == '3' || h.length >= 2 && (h[0] & 0xFF) == 0xFF && (h[1] & 0xE0) == 0xE0) {
-            return "audio/mpeg";
-        }
-        if (h.length >= 8 && h[4] == 'f' && h[5] == 't' && h[6] == 'y' && h[7] == 'p') {
-            return "audio/mp4";
-        }
-        if (h.length >= 12 && h[0] == 'R' && h[1] == 'I' && h[2] == 'F' && h[3] == 'F' && h[8] == 'W' && h[9] == 'A' && h[10] == 'V'
-                && h[11] == 'E') {
-            return "audio/wav";
-        }
-        if (h.length >= 4 && h[0] == 'O' && h[1] == 'g' && h[2] == 'g' && h[3] == 'S') {
-            return "audio/ogg";
-        }
-        return null;
+        return MediaSniffer.audio(h);
     }
 
     private static ApiException bad(String code, String message) {

@@ -71,7 +71,8 @@ final class ExcelColumns {
             G_PART + " (chỉ sheet Nhóm, tùy chọn): khóa Phần chứa nhóm; nhóm con của Phần không có bài đọc, audio, lời thoại, video riêng",
             TITLE + ", " + INSTRUCTION + " (tùy chọn): tiêu đề và lời hướng dẫn (đề) của nhóm",
             PASSAGE + ", " + TRANSCRIPT + " (tùy chọn): HTML đơn giản, được làm sạch như CMS",
-            AUDIO + ", " + VIDEO + " (tùy chọn): mã media M{số}; " + PLAY_LIMIT + ": số lần nghe tối đa",
+            AUDIO + ", " + VIDEO + " (tùy chọn): mã media M{số} chép từ Thư viện media (Video nhận cả mã của link YouTube); "
+                    + PLAY_LIMIT + ": số lần nghe tối đa",
             YOUTUBE + " (tùy chọn): mã hoặc link video YouTube; " + VIDEO_SEC + ": độ dài video",
             LAYOUT + " (tùy chọn, IELTS): đối tượng bố cục như CMS, vd {\"kind\":\"TABLE\",\"header\":[...],\"rows\":[[...]]}",
             G_ORDER + " (tùy chọn): số thứ tự của nhóm");

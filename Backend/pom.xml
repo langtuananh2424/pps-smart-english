@@ -116,6 +116,12 @@
             <artifactId>jsoup</artifactId>
             <version>${jsoup.version}</version>
         </dependency>
+        <!-- Tải media từ link ngoài (PR 7d, D-204 Q1): DnsResolver tùy biến để kiểm IP rồi nối đúng IP đó (chặn SSRF, DNS rebinding).
+             Phiên bản do Spring Boot quản lý; trước đây đã có sẵn ở scope runtime qua web-push. -->
+        <dependency>
+            <groupId>org.apache.httpcomponents.client5</groupId>
+            <artifactId>httpclient5</artifactId>
+        </dependency>
         <!-- Excel nhập hàng loạt (FR-ADM-02): Apache 2.0, còn bảo trì, ZipSecureFile chống zip bomb, parser XML chặn XXE -->
         <dependency>
             <groupId>org.apache.poi</groupId>
