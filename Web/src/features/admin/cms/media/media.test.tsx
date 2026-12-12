@@ -41,7 +41,7 @@ describe('CMS: thư viện media (bulk-import-spec mục 5)', () => {
     const calls = mock((u) =>
       u.searchParams.get('cursor') === 'c2'
         ? json(200, { data: [item(1, { kind: 'AUDIO', originalName: 'nghe.mp3', durationMs: 65000, width: null, height: null })], nextCursor: null })
-        : json(200, { data: [item(3, { kind: 'YOUTUBE', youtubeId: 'dQw4w9WgXcQ', url: null, originalName: 'Bài giảng' }), item(2)], nextCursor: 'c2' }),
+        : json(200, { data: [item(3, { kind: 'YOUTUBE', youtubeId: 'dQw4w9WgXcQ', url: null, originalName: 'Bài giảng', mime: null, sizeBytes: null, width: null, height: null }), item(2)], nextCursor: 'c2' }),
     )
     open()
     const t = await table()
