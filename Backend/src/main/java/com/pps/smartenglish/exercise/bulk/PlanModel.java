@@ -22,6 +22,22 @@ final class PlanModel {
 
     enum Action { CREATE, UPDATE, SKIP }
 
+    /**
+     * Nguồn của gói: ROWS (Dán nhanh, hoặc xác nhận Excel gửi lại từng câu) báo vị trí "sheet:dòng"; EXCEL và JSON báo vị trí trong gói
+     * ("questions[3]") để giao diện gửi lại cả gói kèm danh sách mục bỏ qua. Chỉ JSON bắt buộc khóa.
+     */
+    enum Source {
+        ROWS(false, false), EXCEL(false, true), JSON(true, true);
+
+        final boolean keysRequired;
+        final boolean positional;
+
+        Source(boolean keysRequired, boolean positional) {
+            this.keysRequired = keysRequired;
+            this.positional = positional;
+        }
+    }
+
     /** ref: vị trí để báo lỗi ("questions[3]", hoặc "sheet:dòng" với Excel/Dán nhanh). */
     static final class Entry {
         final Kind kind;

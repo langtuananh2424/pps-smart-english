@@ -3,6 +3,8 @@ package com.pps.smartenglish.exercise.bulk;
 import com.pps.smartenglish.exercise.domain.QuestionType;
 import com.pps.smartenglish.exercise.dto.CmsQuestionDtos.CreateQuestion;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 /**
  * Một dạng câu hỏi nhập được (question-editor-spec 5.3): cột Excel, dòng mẫu và cách đổi một dòng thành CreateQuestion.
@@ -28,4 +30,10 @@ public interface ImportTemplate {
 
     /** Mô tả ngắn từng cột cho tài liệu hướng dẫn. */
     List<String> columnNotes();
+
+    /**
+     * Đổi ngược câu đang lưu thành ô riêng của dạng (Đề, Biến thể và các cột giữa) cho file xuất. Rỗng khi cột riêng không diễn tả
+     * được câu (file xuất dùng cột "Dữ liệu (JSON)"). Người gọi luôn kiểm lại bằng cách nhập thử nên trả sai không làm hỏng dữ liệu.
+     */
+    Optional<Map<String, String>> exportCells(ExportQuestion q);
 }

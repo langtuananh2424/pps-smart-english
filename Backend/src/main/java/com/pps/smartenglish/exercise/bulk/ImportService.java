@@ -1,18 +1,16 @@
 package com.pps.smartenglish.exercise.bulk;
 
 import com.pps.smartenglish.exercise.bulk.DuplicateFinder.Candidate;
-import com.pps.smartenglish.exercise.bulk.ImportSource.SourceRow;
 import com.pps.smartenglish.exercise.bulk.PlanModel.Action;
 import com.pps.smartenglish.exercise.bulk.PlanModel.Entry;
 import com.pps.smartenglish.exercise.bulk.PlanModel.Plan;
+import com.pps.smartenglish.exercise.bulk.PlanModel.Source;
 import com.pps.smartenglish.exercise.content.PromptHash;
 import com.pps.smartenglish.exercise.domain.ImportBatch;
 import com.pps.smartenglish.exercise.domain.QuestionBank;
 import com.pps.smartenglish.exercise.dto.BankPackage;
-import com.pps.smartenglish.exercise.dto.BankPackage.ChoiceItem;
 import com.pps.smartenglish.exercise.dto.BankPackage.Origin;
 import com.pps.smartenglish.exercise.dto.BankPackage.QuestionItem;
-import com.pps.smartenglish.exercise.dto.CmsQuestionDtos.CreateQuestion;
 import com.pps.smartenglish.exercise.dto.ImportDtos.BatchView;
 import com.pps.smartenglish.exercise.dto.ImportDtos.ConfirmImport;
 import com.pps.smartenglish.exercise.dto.ImportDtos.ConfirmRow;
@@ -40,7 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Nhập hàng loạt câu hỏi (FR-ADM-02, D-133, D-195): mọi nguồn (dán nhanh, Excel, JSON) thành một gói chuẩn rồi xem trước (không ghi gì)
- * và xác nhận một lô. Xác nhận nhận lại câu (Excel/Dán nhanh) hoặc cả gói (JSON) và kiểm lại từ đầu bằng cùng bộ luật như xem trước.
+ * và xác nhận một lô. Xác nhận nhận lại câu (Dán nhanh) hoặc cả gói (Excel, JSON) và kiểm lại từ đầu bằng cùng bộ luật như xem trước.
  */
 @Service
 public class ImportService {
@@ -95,29 +93,31 @@ public class ImportService {
                             + String.join("; ", parsed.warnings().subList(0, Math.min(5, parsed.warnings().size())));
             throw new ApiException(HttpStatus.BAD_REQUEST, "import_empty", msg);
         }
-        return preview(bank, source.name(), BankPackage.ofQuestions(items(parsed.rows())), false, Set.of(), parsed.warnings());
+        // Excel có Phần, Nhóm, khóa câu: trả cả gói (vị trí theo gói) để xác nhận gửi lại; Dán nhanh chỉ có câu.
+        Source mode = "EXCEL".equals(source.name()) ? Source.EXCEL : Source.ROWS;
+        return preview(bank, source.name(), ExcelRows.build(parsed.rows()), mode, parsed.warnings());
     }
 
     /** File JSON theo gói pps-bank/1; khóa bắt buộc. Trả lại cả gói để giao diện gửi lại khi xác nhận. */
     @Transactional(readOnly = true)
     public PreviewResult previewJson(long bankId, byte[] data) {
         QuestionBank bank = importableBank(bankId);
-        return preview(bank, "JSON", packageJson.read(data), true, Set.of(), List.of());
+        return preview(bank, "JSON", packageJson.read(data), Source.JSON, List.of());
     }
 
-    private PreviewResult preview(QuestionBank bank, String source, BankPackage pkg, boolean json, Set<String> skip, List<String> warnings) {
-        Plan plan = planner.plan(bank, pkg, skip, json, cms.grammarElements());
+    private PreviewResult preview(QuestionBank bank, String source, BankPackage pkg, Source mode, List<String> warnings) {
+        Plan plan = planner.plan(bank, pkg, Set.of(), mode, cms.grammarElements());
         List<Entry> entries = plan.entries();
         Map<Integer, List<Duplicate>> dups = duplicates.find(bank, candidates(plan, entries));
         List<PreviewRow> rows = new ArrayList<>();
         for (int i = 0; i < entries.size(); i++) {
             Entry e = entries.get(i);
             rows.add(new PreviewRow(e.sheet, e.line, e.type, e.summary, e.valid(), List.copyOf(e.errors), dups.getOrDefault(i, List.of()),
-                    json ? null : e.request, e.kind.name(), e.key, e.action.name(), e.ref));
+                    mode == Source.JSON ? null : e.request, e.kind.name(), e.key, e.action.name(), e.ref));
         }
         int valid = (int) entries.stream().filter(Entry::valid).count();
         return new PreviewResult(source, rows.size(), valid, rows.size() - valid, rows, warnings, count(plan, Action.CREATE),
-                count(plan, Action.UPDATE), count(plan, Action.SKIP), json ? pkg : null);
+                count(plan, Action.UPDATE), count(plan, Action.SKIP), mode.positional ? pkg : null);
     }
 
     /** Chỉ câu sắp được tạo mới cần so trùng; câu cập nhật sẽ trùng chính nó. index = vị trí dòng trong danh sách xem trước. */
@@ -143,17 +143,13 @@ public class ImportService {
             throw new ApiException(HttpStatus.NOT_FOUND, "bank_not_found", "Không tìm thấy bộ câu hỏi");
         }
         QuestionBank bank = importableBank(bankId);
-        boolean json = "JSON".equals(req.source());
-        if (json ? req.pkg() == null || req.rows() != null : req.rows() == null || req.pkg() != null) {
-            throw ApiException.validation(json ? "pkg" : "rows", json ? "Nguồn JSON cần gửi gói (pkg), không gửi rows"
-                    : "Nguồn Excel/Dán nhanh cần gửi rows, không gửi pkg");
-        }
-        if (!json && req.rows().size() > props.maxRows()) {
+        Source mode = confirmMode(req);
+        if (mode == Source.ROWS && req.rows().size() > props.maxRows()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "import_too_many_rows", "Tối đa " + props.maxRows() + " câu mỗi lần nhập");
         }
-        BankPackage pkg = json ? req.pkg() : BankPackage.ofQuestions(rowItems(req.rows()));
+        BankPackage pkg = mode == Source.ROWS ? BankPackage.ofQuestions(rowItems(req.rows())) : req.pkg();
         Set<String> skip = req.skip() == null ? Set.of() : new HashSet<>(req.skip());
-        Plan plan = planner.plan(bank, pkg, skip, json, cms.grammarElements());
+        Plan plan = planner.plan(bank, pkg, skip, mode, cms.grammarElements());
         List<SkippedRow> skipped = plan.entries().stream().filter(e -> !e.valid()).map(e -> new SkippedRow(e.line, e.errors, e.ref)).toList();
         if (!skipped.isEmpty() && !"SKIP_INVALID".equals(req.mode())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "import_has_errors",
@@ -173,6 +169,30 @@ public class ImportService {
         return new ImportResult(batch.getId(), created + updated, skipped, created, updated, unchanged);
     }
 
+    /** JSON gửi gói; Dán nhanh gửi rows; Excel gửi gói (từ bản xem trước có Phần, Nhóm, khóa) hoặc rows như trước. */
+    private static Source confirmMode(ConfirmImport req) {
+        boolean hasPkg = req.pkg() != null;
+        boolean hasRows = req.rows() != null;
+        if (hasPkg == hasRows) {
+            throw ApiException.validation("pkg", "Gửi đúng một trong hai: gói (pkg) hoặc rows");
+        }
+        return switch (req.source()) {
+            case "JSON" -> {
+                if (!hasPkg) {
+                    throw ApiException.validation("pkg", "Nguồn JSON cần gửi gói (pkg), không gửi rows");
+                }
+                yield Source.JSON;
+            }
+            case "PASTE" -> {
+                if (!hasRows) {
+                    throw ApiException.validation("rows", "Nguồn Dán nhanh cần gửi rows, không gửi pkg");
+                }
+                yield Source.ROWS;
+            }
+            default -> hasPkg ? Source.EXCEL : Source.ROWS;
+        };
+    }
+
     @Transactional(readOnly = true)
     public List<BatchView> history(long bankId) {
         if (!banks.existsById(bankId)) {
@@ -187,7 +207,7 @@ public class ImportService {
     }
 
     /** Đề kiểm tra đầu vào bắt buộc skill và chỉ nhận dạng chấm tự động nên chưa nằm trong nhập hàng loạt. */
-    private QuestionBank importableBank(long bankId) {
+    QuestionBank importableBank(long bankId) {
         QuestionBank bank = banks.findById(bankId).filter(b -> !b.isExtra())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "bank_not_found", "Không tìm thấy bộ câu hỏi"));
         if (bank.isPlacement()) {
@@ -205,45 +225,9 @@ public class ImportService {
         return d;
     }
 
-    // ---- Excel/Dán nhanh -> gói ----
-
-    private static List<QuestionItem> items(List<SourceRow> rows) {
-        List<QuestionItem> out = new ArrayList<>();
-        for (SourceRow sr : rows) {
-            out.add(item(sr));
-        }
-        return out;
-    }
-
-    private static QuestionItem item(SourceRow sr) {
-        if (sr.error() != null) {
-            return blank(new Origin(sr.sheet(), sr.line(), "row", sr.error()));
-        }
-        try {
-            var cells = new RowCells();
-            sr.cells().forEach(cells::put);
-            return item(sr.template().toRequest(cells), new Origin(sr.sheet(), sr.line(), null, null));
-        } catch (RowException e) {
-            return blank(new Origin(sr.sheet(), sr.line(), e.field(), e.getMessage()));
-        }
-    }
+    // ---- xác nhận theo rows -> gói ----
 
     private static List<QuestionItem> rowItems(List<ConfirmRow> rows) {
-        return rows.stream().map(r -> item(r.question(), new Origin(null, r.line(), null, null))).toList();
-    }
-
-    private static QuestionItem blank(Origin o) {
-        return new QuestionItem(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, o);
-    }
-
-    /** Request CMS thành mục gói (1-1). Excel/Dán nhanh không có nhóm: groupId gửi thẳng ở bước xác nhận là dòng lỗi. */
-    private static QuestionItem item(CreateQuestion r, Origin o) {
-        if (r.groupId() != null) {
-            return blank(new Origin(o.sheet(), o.line(), "groupId", "Nhóm không tồn tại hoặc thuộc bộ câu hỏi khác"));
-        }
-        List<ChoiceItem> choices = r.choices() == null ? null : r.choices().stream()
-                .map(c -> c == null ? null : new ChoiceItem(c.label(), c.content(), c.contentHtml(), null, c.isCorrect(), c.explanation())).toList();
-        return new QuestionItem(null, null, r.type(), r.variant(), r.sortOrder(), r.prompt(), r.promptHtml(), choices, r.payload(), r.answerKey(),
-                r.explanation(), r.grammarElementCodes(), r.topicTags(), r.skill(), r.instruction(), r.transcriptExcerpt(), null, o);
+        return rows.stream().map(r -> ExcelRows.item(r.question(), new Origin(null, r.line(), null, null))).toList();
     }
 }

@@ -24,15 +24,15 @@ public final class ImportDtos {
     public record PreviewRow(String sheet, int line, String type, String prompt, boolean valid, List<RowError> errors,
                              List<Duplicate> duplicates, CreateQuestion question, String kind, String key, String action, String ref) {}
 
-    /** pkg chỉ có với nguồn JSON: giao diện gửi lại nguyên gói ở bước xác nhận, server kiểm lại từ đầu. */
+    /** pkg có với nguồn JSON và Excel: giao diện gửi lại nguyên gói ở bước xác nhận, server kiểm lại từ đầu. */
     public record PreviewResult(String source, int total, int valid, int invalid, List<PreviewRow> rows, List<String> warnings,
                                 int created, int updated, int skipped, BankPackage pkg) {}
 
     public record ConfirmRow(int line, @NotNull CreateQuestion question) {}
 
     /**
-     * mode: ALL_OR_NOTHING (mặc định, có dòng sai thì không ghi gì) hoặc SKIP_INVALID. Gửi đúng một trong hai: rows (Excel/Dán nhanh)
-     * hoặc pkg (JSON); skip là danh sách ref của mục người dùng bỏ qua (chỉ dùng với pkg).
+     * mode: ALL_OR_NOTHING (mặc định, có dòng sai thì không ghi gì) hoặc SKIP_INVALID. Gửi đúng một trong hai: rows (Dán nhanh, Excel kiểu cũ)
+     * hoặc pkg (JSON, Excel); skip là danh sách ref của mục người dùng bỏ qua (chỉ dùng với pkg).
      */
     public record ConfirmImport(@NotNull @Pattern(regexp = "PASTE|EXCEL|JSON", message = "Chỉ nhận PASTE, EXCEL hoặc JSON") String source,
                                 @Pattern(regexp = "ALL_OR_NOTHING|SKIP_INVALID", message = "Chỉ nhận ALL_OR_NOTHING hoặc SKIP_INVALID")
@@ -40,7 +40,7 @@ public final class ImportDtos {
                                 @Size(min = 1, max = 5000) List<ConfirmRow> rows, BankPackage pkg,
                                 @Size(max = 5000) List<@Size(max = 100) String> skip) {}
 
-    /** ref: vị trí trong gói ("questions[3]"); Excel/Dán nhanh chỉ có line. */
+    /** ref: vị trí trong gói ("questions[3]"); Dán nhanh chỉ có line. */
     public record SkippedRow(int line, List<RowError> errors, String ref) {}
 
     /** imported = created + updated; unchanged: mục khớp khóa nhưng nội dung không đổi nên bỏ qua. */

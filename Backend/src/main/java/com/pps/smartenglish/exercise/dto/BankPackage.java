@@ -13,7 +13,7 @@ public record BankPackage(String format, List<GroupItem> parts, List<GroupItem> 
 
     public static final String FORMAT = "pps-bank/1";
 
-    /** Gói chỉ có câu, không khóa, không nhóm: đầu ra của Excel và Dán nhanh. */
+    /** Gói chỉ có câu, không khóa, không nhóm: đầu ra của Dán nhanh. */
     public static BankPackage ofQuestions(List<QuestionItem> questions) {
         return new BankPackage(FORMAT, List.of(), List.of(), questions);
     }
@@ -32,11 +32,11 @@ public record BankPackage(String format, List<GroupItem> parts, List<GroupItem> 
 
     /**
      * Phần hoặc Nhóm (Phần là nhóm cấp trên). part: khóa của Phần cha, chỉ dùng ở groups[]. audio/video: mã media "M{id}";
-     * youtube: mã hoặc link; layout: đối tượng bố cục như CMS (D-154).
+     * youtube: mã hoặc link; layout: đối tượng bố cục như CMS (D-154). origin: vị trí dòng Excel (không đọc từ JSON).
      */
     public record GroupItem(String key, String part, String title, String instruction, String passageHtml, String transcriptHtml,
                             String audio, String video, String youtube, Integer videoDurationSec, JsonNode layout, Integer playLimit,
-                            Integer sortOrder) {}
+                            Integer sortOrder, @JsonIgnore Origin origin) {}
 
     /** image: ảnh của lựa chọn (D-196), media là mã "M{id}", alt bắt buộc, size SM|MD|LG, pos center|top|bottom|left|right. */
     public record ChoiceItem(String label, String content, String contentHtml, Image image, Boolean isCorrect, String explanation) {}

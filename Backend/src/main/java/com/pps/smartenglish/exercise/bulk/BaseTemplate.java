@@ -10,26 +10,29 @@ import com.pps.smartenglish.exercise.dto.CmsQuestionDtos.CreateQuestion;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 import java.util.regex.Pattern;
 
 /**
- * Khung chung (Template Method): cột "Giải thích" và "Thẻ" có ở mọi dạng; lớp con chỉ dựng nội dung riêng của dạng.
- * Ô có thẻ HTML đi đường promptHtml/contentHtml để bị làm sạch như khi soạn tay; ô chữ thường giữ nguyên.
+ * Khung chung (Template Method): cột chung đầu và cuối sheet (ExcelColumns) có ở mọi dạng; lớp con chỉ dựng nội dung riêng của dạng
+ * và (tùy chọn) đổi ngược câu đang lưu thành ô cho file xuất. Ô có thẻ HTML đi đường promptHtml/contentHtml để bị làm sạch như khi soạn
+ * tay; ô chữ thường giữ nguyên.
  */
 abstract class BaseTemplate implements ImportTemplate {
 
-    static final String EXPLAIN = "Giải thích";
-    static final String TAGS = "Thẻ";
-    static final String TOPIC_TAGS = "Thẻ chủ đề";
-    static final String SKILL = "Kỹ năng";
-    static final String PROMPT = "Đề";
+    static final String EXPLAIN = ExcelColumns.EXPLAIN;
+    static final String TAGS = ExcelColumns.TAGS;
+    static final String TOPIC_TAGS = ExcelColumns.TOPIC_TAGS;
+    static final String SKILL = ExcelColumns.SKILL;
+    static final String PROMPT = ExcelColumns.PROMPT;
+    static final String VARIANT = ExcelColumns.VARIANT;
 
-    private static final Pattern HTML_TAG = Pattern.compile("<[A-Za-z/!?]");
-    private static final String SKILL_NOTE = "Kỹ năng (tùy chọn): LISTENING (Nghe), READING (Đọc) hoặc GRAMMAR (Ngữ pháp); chỉ cho câu tự chấm trong bộ thi khóa, bắt buộc khi bộ đã có bảng band";
+    static final Pattern HTML_TAG = Pattern.compile("<[A-Za-z/!?]");
     private static final Map<String, String> SKILLS = Map.of("nghe", "LISTENING", "đọc", "READING", "ngữ pháp", "GRAMMAR");
     private static final JsonNodeFactory JSON = JsonNodeFactory.instance;
 
@@ -47,9 +50,9 @@ abstract class BaseTemplate implements ImportTemplate {
     private final QuestionType type;
     private final List<String> columns;
     private final List<String> notes;
-    private final List<List<String>> samples;
+    private final List<Map<String, String>> samples;
 
-    BaseTemplate(QuestionType type, List<String> columns, List<String> notes, List<List<String>> samples) {
+    BaseTemplate(QuestionType type, List<String> columns, List<String> notes, List<Map<String, String>> samples) {
         this.type = type;
         this.columns = columns;
         this.notes = notes;
@@ -58,6 +61,20 @@ abstract class BaseTemplate implements ImportTemplate {
 
     abstract Content content(RowCells row);
 
+    /** Ô riêng của dạng (kể cả Đề, Biến thể) cho câu đang lưu; rỗng nếu cột riêng không diễn tả được câu này. */
+    Optional<Map<String, String>> cells(ExportQuestion q) {
+        return Optional.empty();
+    }
+
+    @Override
+    public final Optional<Map<String, String>> exportCells(ExportQuestion q) {
+        try {
+            return cells(q);
+        } catch (RuntimeException e) { // payload lệch cấu trúc mong đợi: để file xuất dùng cột JSON
+            return Optional.empty();
+        }
+    }
+
     @Override
     public final QuestionType type() {
         return type;
@@ -65,38 +82,59 @@ abstract class BaseTemplate implements ImportTemplate {
 
     @Override
     public final List<String> columns() {
-        List<String> all = new ArrayList<>(columns);
-        all.add(EXPLAIN);
-        all.add(TAGS);
-        all.add(SKILL);
+        List<String> all = new ArrayList<>(ExcelColumns.HEAD);
+        all.addAll(columns);
+        all.addAll(ExcelColumns.TAIL);
         return all;
     }
 
     @Override
     public final List<String> columnNotes() {
-        List<String> all = new ArrayList<>(notes);
-        all.add(SKILL_NOTE);
+        List<String> all = new ArrayList<>(ExcelColumns.HEAD_NOTES);
+        all.addAll(notes);
+        all.addAll(ExcelColumns.TAIL_NOTES);
         return all;
     }
 
-    /** Dòng mẫu chỉ ghi các cột riêng của dạng; hai cột chung để trống cho người dùng tự điền. */
+    /** Dòng mẫu theo đúng thứ tự cột; cột không có trong mẫu để trống. */
     @Override
     public final List<List<String>> samples() {
-        return samples.stream().map(r -> {
-            List<String> full = new ArrayList<>(r);
-            while (full.size() < columns.size() + 3) {
-                full.add("");
-            }
-            return full;
-        }).toList();
+        List<String> cols = columns();
+        return samples.stream().map(m -> cols.stream().map(c -> m.getOrDefault(c, "")).toList()).toList();
     }
 
     @Override
     public final CreateQuestion toRequest(RowCells row) {
         Content c = content(row);
         boolean html = HTML_TAG.matcher(c.prompt()).find();
+        String variant = c.variant() != null ? c.variant() : variantCell(row);
         return new CreateQuestion(type.name(), html ? null : c.prompt(), html ? c.prompt() : null, null, c.payload(), c.answerKey(),
-                c.choices(), row.get(EXPLAIN), null, tags(row.get(TAGS)), skill(row.get(SKILL)), null, null, c.variant(), topicTags(row));
+                c.choices(), row.get(EXPLAIN), null, tags(row.get(TAGS)), skill(row.get(SKILL)), null, null, variant, topicTags(row));
+    }
+
+    static String variantCell(RowCells row) {
+        String v = row.get(VARIANT);
+        return v == null ? null : v.toUpperCase(Locale.ROOT);
+    }
+
+    /** Dạng tự sinh lời đề: ô Đề (nếu có) thay lời mặc định. */
+    static String prompt(RowCells row, String fallback) {
+        String p = row.get(PROMPT);
+        return p != null ? p : fallback;
+    }
+
+    /** Ô Đề cho file xuất: đề HTML nếu có, không thì đề chữ. */
+    static String promptCell(ExportQuestion q) {
+        return q.promptHtml() != null ? q.promptHtml() : q.prompt();
+    }
+
+    /** Dòng mẫu dạng cặp cột, giá trị. */
+    static Map<String, String> sample(String... columnValues) {
+        Map<String, String> m = new LinkedHashMap<>();
+        for (int i = 0; i + 1 < columnValues.length; i += 2) {
+            m.put(columnValues[i], columnValues[i + 1]);
+        }
+        return m;
     }
 
     // ---- tiện ích cho lớp con ----
@@ -131,7 +169,7 @@ abstract class BaseTemplate implements ImportTemplate {
         return cell == null ? List.of() : split(cell, "[,;]").stream().map(t -> t.toUpperCase(Locale.ROOT)).toList();
     }
 
-    private static List<String> topicTags(RowCells row) {
+    static List<String> topicTags(RowCells row) {
         String cell = row.get(TOPIC_TAGS);
         List<String> tags = new ArrayList<>();
         if (cell != null) {

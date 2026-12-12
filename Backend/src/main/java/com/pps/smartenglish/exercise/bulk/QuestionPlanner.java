@@ -71,13 +71,13 @@ class QuestionPlanner {
         this.media = media;
     }
 
-    void plan(QuestionBank bank, List<QuestionItem> items, Plan plan, Set<String> skipRefs, boolean keysRequired,
+    void plan(QuestionBank bank, List<QuestionItem> items, Plan plan, Set<String> skipRefs, PlanModel.Source source,
               Map<String, GrammarElement> elements) {
         Map<String, String> seen = new HashMap<>();
         for (int i = 0; i < items.size(); i++) {
             QuestionItem item = items.get(i);
             var o = item == null ? null : item.origin();
-            String ref = o != null ? (o.sheet() == null ? "" : o.sheet() + ":") + o.line() : "questions[" + i + "]";
+            String ref = o != null && !source.positional ? (o.sheet() == null ? "" : o.sheet() + ":") + o.line() : "questions[" + i + "]";
             if (item == null) {
                 throw new ApiException(org.springframework.http.HttpStatus.BAD_REQUEST, "import_json", "Mục rỗng tại " + ref);
             }
@@ -89,7 +89,7 @@ class QuestionPlanner {
             if (o != null && o.error() != null) {
                 e.error(o.errorField() == null ? "row" : o.errorField(), o.error());
             } else {
-                PlanSupport.checkKey(e, item.key(), keysRequired, seen);
+                PlanSupport.checkKey(e, item.key(), source.keysRequired, seen);
             }
         }
         Map<Long, Stored> stored = load(bank.getId(), plan.questions);
