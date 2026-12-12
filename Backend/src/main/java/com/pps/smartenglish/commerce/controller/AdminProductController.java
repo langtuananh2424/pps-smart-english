@@ -1,6 +1,7 @@
 package com.pps.smartenglish.commerce.controller;
 
 import com.pps.smartenglish.commerce.dto.ProductAdminDtos.Create;
+import com.pps.smartenglish.commerce.dto.ProductAdminDtos.LevelOption;
 import com.pps.smartenglish.commerce.dto.ProductAdminDtos.Patch;
 import com.pps.smartenglish.commerce.dto.ProductAdminDtos.View;
 import com.pps.smartenglish.commerce.service.ProductAdminService;
@@ -31,6 +32,11 @@ class AdminProductController {
     @GetMapping
     List<View> list() {
         return service.list();
+    }
+
+    @GetMapping("/level-options")
+    List<LevelOption> levelOptions() {
+        return service.levelOptions();
     }
 
     @PostMapping

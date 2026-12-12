@@ -17,4 +17,7 @@ public final class ActivationLinkDtos {
     public record Redeemed(String productName, Instant expiresAt) {}
 
     public record Revoked(Long id, Instant revokedAt) {}
+
+    /** Một lần kích hoạt, cho admin xem ai đã dùng link (QT-COM-03). displayName null khi chưa có hồ sơ. */
+    public record Redemption(Long id, Long userId, String email, String displayName, Instant redeemedAt) {}
 }

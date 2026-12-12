@@ -18,11 +18,19 @@ public interface ActivationLinkRepository extends JpaRepository<ActivationLink, 
 
     boolean existsByProductId(Long productId);
 
+    @Query("select distinct l.productId from ActivationLink l")
+    List<Long> findUsedProductIds();
+
     /** Không có token: danh sách admin chỉ thấy hash gián tiếp qua id. */
     @Query("select new com.pps.smartenglish.commerce.dto.ActivationLinkView(l.id, l.productId, p.name, l.maxUses, "
-            + "l.usedCount, l.expiresAt, l.revokedAt, l.note) "
+            + "l.usedCount, l.expiresAt, l.revokedAt, l.note, l.createdAt) "
             + "from ActivationLink l, Product p where p.id = l.productId and l.id < :before order by l.id desc")
     List<ActivationLinkView> findPage(@Param("before") Long before, Pageable page);
+
+    @Query("select new com.pps.smartenglish.commerce.dto.ActivationLinkView(l.id, l.productId, p.name, l.maxUses, "
+            + "l.usedCount, l.expiresAt, l.revokedAt, l.note, l.createdAt) "
+            + "from ActivationLink l, Product p where p.id = l.productId and l.id = :id")
+    Optional<ActivationLinkView> findView(@Param("id") Long id);
 
     /**
      * Giữ một lượt dùng: một UPDATE có điều kiện nên nhiều người đồng thời không vượt max_uses.
