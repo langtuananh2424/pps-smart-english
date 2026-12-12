@@ -114,13 +114,13 @@ class CmsImportGapFillTesterTest extends ApiTestBase {
         long bank = bank(false);
         var wb = new XSSFWorkbook();
         sheet(wb, "A1", "pps:type=FILL_TEXT;v=2", FILL);
-        sheet(wb, "A2", "pps:type=WORD_BANK;v=3", WORDS);
+        sheet(wb, "A2", "pps:type=WORD_BANK;v=4", WORDS);
         sheet(wb, "A3", "pps:type=CONNECTIVE_CLOZE;v=1", CLOZE);
         sheet(wb, "Điền chữ", null, FILL);
         sheet(wb, "Hộp từ", null, WORDS);
         sheet(wb, "Điền từ", null, CLOZE);
-        sheet(wb, "Mới 1", "pps:type=GAP_FILL;v=3", FILL);
-        sheet(wb, "Mới 2", "pps:type=GAP_FILL;v=3", WORDS);
+        sheet(wb, "Mới 1", "pps:type=GAP_FILL;v=4", FILL);
+        sheet(wb, "Mới 2", "pps:type=GAP_FILL;v=4", WORDS);
         var p = preview(admin, bank, bytes(wb));
         assertEquals(3, p.get("invalid").asInt(), p.toString());
         assertEquals(3, p.get("warnings").size());
@@ -139,7 +139,7 @@ class CmsImportGapFillTesterTest extends ApiTestBase {
         var admin = admin();
         long bank = bank(false);
         var wb = new XSSFWorkbook();
-        sheet(wb, "Điền từ", "pps:type=GAP_FILL;v=3", List.of(List.of("Đề", "Đáp án chỗ 1"), List.of("I stayed home { 1 } it rained.", "because")));
+        sheet(wb, "Điền từ", "pps:type=GAP_FILL;v=4", List.of(List.of("Đề", "Đáp án chỗ 1"), List.of("I stayed home { 1 } it rained.", "because")));
         var row = preview(admin, bank, bytes(wb)).get("rows").get(0);
         assertFalse(row.get("valid").asBoolean(), row.toString());
         assertEquals("Đề", row.at("/errors/0/field").asText());
@@ -158,7 +158,7 @@ class CmsImportGapFillTesterTest extends ApiTestBase {
         withGap.set(1, List.of("The dam was built in {1}.", "SENTENCE", "", "1990"));
         for (boolean ielts : new boolean[] {false, true}) {
             var wb = new XSSFWorkbook();
-            sheet(wb, "Điền chỗ trống", "pps:type=GAP_FILL;v=3", withGap);
+            sheet(wb, "Điền chỗ trống", "pps:type=GAP_FILL;v=4", withGap);
             var r = preview(admin, bank(ielts), bytes(wb)).get("rows");
             assertEquals(!ielts ? false : true, r.get(0).get("valid").asBoolean(), r.get(0).toString());
             assertEquals(!ielts ? false : true, r.get(1).get("valid").asBoolean(), r.get(1).toString());
@@ -179,7 +179,7 @@ class CmsImportGapFillTesterTest extends ApiTestBase {
         byte[] file = send(get(CMS + "/import/templates.xlsx").param("type", "GAP_FILL"), admin.accessToken()).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsByteArray();
         try (var wb = new XSSFWorkbook(new ByteArrayInputStream(file))) {
-            assertEquals(1, wb.getNumberOfSheets());
+            assertEquals(4, wb.getNumberOfSheets()); // Hướng dẫn, Phần, Nhóm và sheet của dạng
         }
         var p = preview(admin, bank, file);
         assertEquals(0, p.get("invalid").asInt(), p.toString());

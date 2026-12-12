@@ -68,7 +68,7 @@ class CmsImportNewTypesAbuseTest extends ApiTestBase {
                     }
                 }
                 if (SHEET_TYPES.containsKey(name)) {
-                    sheet.getRow(0).createCell(99).setCellValue("pps:type=" + SHEET_TYPES.get(name) + ";v=3");
+                    sheet.getRow(0).createCell(99).setCellValue("pps:type=" + SHEET_TYPES.get(name) + ";v=4");
                 }
             });
             wb.write(out);

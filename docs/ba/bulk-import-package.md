@@ -1,10 +1,10 @@
-# Gói nhập câu hỏi `pps-bank/1` (PR 7b)
+# Gói nhập câu hỏi `pps-bank/1` (PR 7b, 7c)
 
-Phiên bản 2026-12-12. Mô tả gói JSON **như code đang chạy** sau PR 7b (D-195, D-202, D-204, D-205). Đặc tả gốc: `bulk-import-spec.md`; chỗ lệch PRD/SRS thì PRD/SRS đúng. Ví dụ ở mục 3 của đặc tả còn dùng tên cũ (`type: "MCQ"`, `layout` dạng chuỗi, `promptHtml` ở nhóm); tài liệu này dùng tên thật của code.
+Phiên bản 2026-12-12. Mô tả gói JSON và file Excel **như code đang chạy** sau PR 7c (D-195, D-202, D-204, D-205). Đặc tả gốc: `bulk-import-spec.md`; chỗ lệch PRD/SRS thì PRD/SRS đúng. Ví dụ ở mục 3 của đặc tả còn dùng tên cũ (`type: "MCQ"`, `layout` dạng chuỗi, `promptHtml` ở nhóm); tài liệu này dùng tên thật của code.
 
 ## 1. Gói là gì
 
-Một file JSON (hoặc thân request ở bước xác nhận) gồm ba danh sách: Phần, Nhóm, Câu. Excel và Dán nhanh cũng chuyển về gói này (chỉ có câu, không khóa) rồi dùng chung bộ kiểm và bộ ghi. Danh sách thiếu hoặc `null` coi như rỗng.
+Một file JSON (hoặc thân request ở bước xác nhận) gồm ba danh sách: Phần, Nhóm, Câu. Excel (đủ Phần, Nhóm, Câu, khóa câu tùy chọn, mục 8) và Dán nhanh (chỉ có câu, không khóa) cũng chuyển về gói này rồi dùng chung bộ kiểm và bộ ghi. Danh sách thiếu hoặc `null` coi như rỗng.
 
 ```json
 {
@@ -71,7 +71,9 @@ Quyền `cms.content` cho mọi đường dẫn; thiếu quyền 403, chưa đă
 | Việc | Gọi |
 |---|---|
 | Xem trước | `POST /api/admin/cms/banks/{id}/imports/preview`, multipart `file` đuôi `.json` (hoặc `.xlsx`, hoặc `text` dán nhanh). Không ghi gì vào CSDL. |
-| Xác nhận | `POST /api/admin/cms/banks/{id}/imports` thân `{ "source": "JSON", "mode": "ALL_OR_NOTHING" | "SKIP_INVALID", "pkg": {...}, "skip": ["groups[0]", "questions[3]"] }`. Server kiểm lại từ đầu, ghi trong một transaction và khóa bộ. |
+| Xác nhận | `POST /api/admin/cms/banks/{id}/imports` thân `{ "source": "JSON" | "EXCEL", "mode": "ALL_OR_NOTHING" | "SKIP_INVALID", "pkg": {...}, "skip": ["groups[0]", "questions[3]"] }`. Server kiểm lại từ đầu, ghi trong một transaction và khóa bộ. Dán nhanh gửi `rows` thay cho `pkg`; gửi cả hai trả 400. |
+| Tải mẫu | `GET /api/admin/cms/import/templates.xlsx?type=` (bỏ `type` thì đủ 11 dạng). |
+| Xuất bộ | `GET /api/admin/cms/banks/{id}/export.xlsx` (mục 8). |
 | Lịch sử | `GET /api/admin/cms/banks/{id}/imports` (`questionCount` = tạo + cập nhật, `updatedCount`). |
 | Hoàn tác | `POST /api/admin/cms/imports/{batchId}/undo`. |
 
@@ -127,7 +129,32 @@ Trước khi cập nhật, lô lưu ảnh chụp bản cũ vào `import_batch_sn
 
 Bước xác nhận đọc thân request qua `ConfirmBodyConverter`, cùng trần với file: lồng 40 tầng tính trong gói (41 kể cả trường `pkg` bao ngoài), chuỗi 200.000 ký tự, số 30 chữ số, lỗi trả 400 `import_json`. Thân request lớn hơn `app.import.max-confirm-bytes` (mặc định 4 MB) trả 400 `import_too_large`, chặn theo `Content-Length` trước khi đọc, và đếm khi đọc nếu thân gửi kiểu chunked. Trần dung lượng rộng hơn file vì gói gửi lại do server dựng ở bước xem trước (có cả trường rỗng), còn dòng Excel đã giải nén lớn hơn file xlsx. Bước xác nhận không từ chối trường lạ như khi tải file. Chỉ người có `cms.content` gọi được.
 
-## 8. Test (PostgreSQL 17, Testcontainers)
+## 8. Excel và xuất bộ (PR 7c)
+
+**Sheet.** File gồm `Hướng dẫn`, `Phần`, `Nhóm`, rồi mỗi dạng chuẩn một sheet tên tiếng Việt (11 dạng, không có SPEAKING_REFLEX). Hệ thống nhận sheet theo mã ẩn ở cột 99 của dòng tiêu đề (`pps:type=CHOICE_ONE;v=4`, `pps:sheet=PARTS;v=4`), không theo tên sheet, nên đổi tên sheet vẫn nhập được. Sheet `Hướng dẫn` bị bỏ qua khi nhập. File mẫu cũ (`v=3`) báo "Mã dạng hoặc phiên bản trong mẫu không hợp lệ, hãy tải file mẫu mới".
+
+**Cột sheet câu.** Đầu: `Khóa câu`, `Nhóm`, `Thứ tự`, `Đề`. Giữa: cột riêng của dạng (lựa chọn A..J kèm cột `Ảnh A..J`, đáp án, cặp nối, đoạn điền...). Cuối: `Biến thể`, `Giải thích`, `Thẻ` (mã yếu tố ngữ pháp), `Thẻ chủ đề`, `Kỹ năng`, `Media`, `Dữ liệu (JSON)`.
+- `Khóa câu` tùy chọn: có thì nhập lại cùng khóa là cập nhật, trống thì luôn tạo câu mới.
+- `Nhóm` là khóa của Nhóm hoặc Phần (trong file hoặc đã có trong bộ).
+- Ô ảnh lựa chọn: `mã|mô tả|cỡ|vị trí`, ví dụ `M12|Một con mèo|SM|center`. Ô `Media`: mỗi ảnh một dòng `mã|vai trò|cỡ|mô tả`, ví dụ `M58|DIAGRAM|LG|Sơ đồ`.
+- `Dữ liệu (JSON)`: `{"payload", "answerKey", "choices", "instruction", "transcriptExcerpt"}` theo gói; có thì bỏ qua các cột riêng của dạng. Dùng cho câu mà cột riêng không diễn tả được.
+- Dạng có đề mặc định (Sắp xếp, Tìm lỗi sai, Viết lại câu...) coi `Đề` là đề ghi đè; để trống thì dùng đề mặc định. Dạng Điền chỗ trống có thêm cột `Đoạn`.
+
+**Cột sheet Phần, Nhóm.** `Khóa` (bắt buộc), `Phần` (chỉ sheet Nhóm), `Tên`, `Đề nhóm`, `Bài đọc`, `Lời thoại`, `Audio`, `Số lần nghe`, `Video`, `YouTube`, `Thời lượng video (giây)`, `Bố cục (JSON)`, `Thứ tự`. Media dùng mã `M{số}` như mục 5.
+
+**Xem trước.** Excel trả `pkg` như JSON; `ref` là vị trí trong gói, dòng hiện `sheet` và số dòng. Lỗi đọc ô (thiếu đáp án, mã media sai dạng, JSON hỏng, trường lạ trong ô JSON) báo theo dòng và vẫn giữ khóa câu. Xác nhận gửi lại `pkg` kèm `skip`. Bộ ghi vẫn nhận `rows` từ Excel kiểu cũ để không vỡ client cũ.
+
+**File mẫu.** Mỗi dạng 2–3 dòng ví dụ nhập được ngay, khóa `VD-{DẠNG}-{n}` để nhập lại file mẫu thì bỏ qua thay vì tạo trùng. Mẫu đủ dạng có thêm Phần `P1` và Nhóm `G1` (các ví dụ Trắc nghiệm một đáp án nằm trong `G1`).
+
+**Xuất bộ** (`GET .../export.xlsx`, quyền `cms.content`; bộ đầu vào trả 400, bộ không có hoặc id sai trả 404):
+- Ghi đúng định dạng trên, gồm Phần, Nhóm và câu chưa lưu trữ. Không xuất câu SPEAKING_REFLEX (không nhập được), sheet Hướng dẫn ghi số câu bị bỏ.
+- Câu, Phần, Nhóm chưa có khóa được gán và **lưu** mã `Q{id}`, `P{id}`, `G{id}` (trùng khóa sẵn có thì thêm `-2`, `-3`). Lần xuất sau giữ nguyên mã. Vì vậy endpoint GET này có ghi CSDL.
+- Mỗi dòng được kiểm bằng cách nhập thử (không ghi): cột riêng không dựng lại đúng câu thì dùng cột `Dữ liệu (JSON)`.
+- Nhập lại file vừa xuất mà không sửa gì thì mọi mục là Bỏ qua (`import_empty`); sửa ô nào thì câu đó là Cập nhật.
+- Bộ vượt trần một lần nhập (`max-rows`, `max-groups`) vẫn xuất đủ, sheet Hướng dẫn nhắc chia thành nhiều file khi nhập lại.
+- Ghi audit `EXPORT_BANK` (đích là bộ; `after_value` gồm số câu, phần, nhóm, số khóa vừa gán, số dòng dùng cột JSON).
+
+## 9. Test (PostgreSQL 17, Testcontainers)
 
 | Lớp | Phủ |
 |---|---|
@@ -136,8 +163,10 @@ Bước xác nhận đọc thân request qua `ConfirmBodyConverter`, cùng trầ
 | `ImportPackageReimportTest` | Cập nhật và `answer_version`, SKIP, `import_empty`, đổi kiểu câu, chặn câu đã dùng trên đủ 8 bảng, nhóm đã dùng, hoàn tác khôi phục và xóa, giữ bản nhập khi đã có học viên làm, lịch sử |
 | `ImportPackageMediaTest` | Audio nhóm, ảnh lựa chọn, ảnh câu: sai dạng, không có, chưa READY, sai loại, thiếu mô tả, cỡ và vị trí sai |
 | `ImportPackageSecurityTest`, `ConfirmBodyConverterTest` | File và thân bước xác nhận quá cỡ (kể cả chunked), lồng sâu, chuỗi dài, số dài ở cả hai bước, gói sâu đúng 40 tầng qua được cả hai bước, JSON hỏng, trường lạ, giới hạn số mục, nguồn sai, phân quyền 401/403, cách ly giữa các bộ, bộ đầu vào và bộ không có |
+| `ExcelPackageTest` | File mẫu xem trước sạch, liên kết P1/G1, nhập lại là Bỏ qua; sheet viết tay: lỗi từng dòng, ảnh lựa chọn, media câu, thẻ, cột JSON; gói giả trỏ nhóm bộ khác bị chặn |
+| `BankExportTest` | Xuất rồi nhập lại toàn Bỏ qua, sửa một ô thì Cập nhật; gán và giữ `Q{id}`/`P{id}`/`G{id}`, trùng khóa; bỏ câu lưu trữ và SPEAKING_REFLEX; 401/403/404/400; audit `EXPORT_BANK` |
 | `QuestionUsageCoverageTest`, `CmsDeleteBranchTest` | Điều kiện "đã dùng" đủ bảng; chấm lại không có lượt làm vẫn chặn xóa nhánh |
 
-## 9. Chưa làm
+## 10. Chưa làm
 
-PR 7c: Excel định dạng mới, file mẫu mới, xuất `export.xlsx` gán `Q{id}`, audit `EXPORT_BANK`. PR 7d: thư viện media, link ngoài. Sau đó: chạy nền cho bộ lớn, chế độ Thay thế, xuất JSON.
+PR 7d: thư viện media, link ngoài. Sau đó: chạy nền cho bộ lớn, chế độ Thay thế, xuất JSON.

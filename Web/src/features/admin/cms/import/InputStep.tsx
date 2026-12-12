@@ -6,6 +6,7 @@ import {
   MAX_FILE_BYTES,
   TEMPLATE_TYPES,
   downloadTemplate,
+  exportBank,
   fetchGuide,
   previewImport,
   type ImportInput,
@@ -34,6 +35,7 @@ export function InputStep({ bankId, text, onText, onPreview }: Props) {
 
   const guide = useQuery({ queryKey: ['admin', 'cms', 'import-guide'], queryFn: fetchGuide, enabled: showGuide })
   const tpl = useMutation({ mutationFn: downloadTemplate })
+  const exp = useMutation({ mutationFn: () => exportBank(bankId) })
   const preview = useMutation({
     mutationFn: (input: ImportInput) => previewImport(bankId, input),
     onSuccess: (p, input) => onPreview(p, input),
@@ -107,7 +109,9 @@ export function InputStep({ bankId, text, onText, onPreview }: Props) {
         </Block>
       ) : (
         <Block title="Tải file Excel">
-          <p className="text-[13px] text-ink-secondary">File .xlsx, tối đa 2 MB; mỗi dạng một sheet đúng mẫu.</p>
+          <p className="text-[13px] text-ink-secondary">
+            File .xlsx, tối đa 2 MB. Sheet Hướng dẫn giải thích các cột; sheet Phần và Nhóm khai báo phần, nhóm câu; mỗi dạng một sheet đúng mẫu. Câu có Khóa câu trùng câu đã có thì được cập nhật.
+          </p>
           <div className="flex flex-wrap items-end gap-2">
             <div className="flex flex-col gap-2">
               <label htmlFor="tpl" className={labelCls}>
@@ -124,8 +128,13 @@ export function InputStep({ bankId, text, onText, onPreview }: Props) {
             <button type="button" className={btnOutline} disabled={tpl.isPending} onClick={() => tpl.mutate(tplType)}>
               Tải mẫu
             </button>
+            <button type="button" className={btnOutline} disabled={exp.isPending} onClick={() => exp.mutate()}>
+              {exp.isPending ? 'Đang xuất...' : 'Xuất bộ ra Excel'}
+            </button>
           </div>
+          <p className="text-[13px] text-ink-secondary">Xuất bộ để sửa rồi nhập lại: câu chưa có khóa được gán mã Q và số câu.</p>
           {tpl.isError && <WriteError error={tpl.error} />}
+          {exp.isError && <WriteError error={exp.error} />}
           <label htmlFor="xlsx" className={labelCls}>
             Chọn file
           </label>

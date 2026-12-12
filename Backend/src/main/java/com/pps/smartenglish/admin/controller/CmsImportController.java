@@ -1,5 +1,6 @@
 package com.pps.smartenglish.admin.controller;
 
+import com.pps.smartenglish.exercise.bulk.BankExportService;
 import com.pps.smartenglish.exercise.bulk.ImportGuide;
 import com.pps.smartenglish.exercise.bulk.ImportProperties;
 import com.pps.smartenglish.exercise.bulk.ImportService;
@@ -36,7 +37,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * FR-ADM-02, D-133, D-138, D-195: nhập hàng loạt câu hỏi (dán nhanh, Excel, JSON), hoàn tác theo lô, file mẫu và hướng dẫn nhờ AI.
+ * FR-ADM-02, D-133, D-138, D-195: nhập hàng loạt câu hỏi (dán nhanh, Excel, JSON), hoàn tác theo lô, file mẫu, xuất bộ ra Excel và
+ * hướng dẫn nhờ AI.
  * Cùng quyền cms.content như CmsQuestionController (SecurityConfig); CMS dùng chung cho mọi biên tập viên nên hoàn tác không giới hạn theo người nhập.
  */
 @RestController
@@ -51,15 +53,17 @@ class CmsImportController {
     private final TemplateWorkbook workbook;
     private final ImportGuide guide;
     private final ImportProperties props;
+    private final BankExportService exporter;
 
     CmsImportController(ImportService imports, ImportUndoService undoer, TemplateRegistry templates, TemplateWorkbook workbook,
-                        ImportGuide guide, ImportProperties props) {
+                        ImportGuide guide, ImportProperties props, BankExportService exporter) {
         this.imports = imports;
         this.undoer = undoer;
         this.templates = templates;
         this.workbook = workbook;
         this.guide = guide;
         this.props = props;
+        this.exporter = exporter;
     }
 
     /** Gửi đúng một trong hai: text (dán nhanh) hoặc file (.xlsx, hoặc .json theo gói pps-bank/1). Chưa ghi gì. */
@@ -112,6 +116,15 @@ class CmsImportController {
         return ResponseEntity.ok().contentType(XLSX)
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"mau-nhap-" + (type == null ? "tat-ca" : type.toLowerCase()) + ".xlsx\"")
                 .body(workbook.build(chosen));
+    }
+
+    /** Xuất bộ theo đúng định dạng nhập (bulk-import-spec 9); gán khóa cho câu, Phần, Nhóm chưa có khóa nên là GET có ghi (audit EXPORT_BANK). */
+    @GetMapping("/banks/{id}/export.xlsx")
+    ResponseEntity<byte[]> export(@PathVariable String id) {
+        var export = exporter.export(bankId(id));
+        return ResponseEntity.ok().contentType(XLSX)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + export.filename() + "\"")
+                .body(export.data());
     }
 
     @GetMapping("/import/guide")

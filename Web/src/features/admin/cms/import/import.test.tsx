@@ -142,6 +142,33 @@ describe('nhập hàng loạt', () => {
       source: 'JSON', mode: 'SKIP_INVALID', pkg: jsonPkg, skip: ['questions[2]'],
     })
   })
+
+  test('Excel xác nhận gửi lại gói như JSON, kèm ref mục đã bỏ', async () => {
+    const writes = stubJson({ ...jsonPreview, source: 'EXCEL', rows: jsonPreview.rows.map((r) => ({ ...r, sheet: 'Nhóm' })) })
+    mount()
+    await userEvent.click(await screen.findByRole('button', { name: 'Excel' }))
+    await userEvent.upload(screen.getByLabelText('Chọn file'), new File(['x'], 'bo.xlsx'))
+    await userEvent.click(screen.getByRole('button', { name: 'Kiểm tra dữ liệu' }))
+    await screen.findByText(/1 tạo, 1 cập nhật, 1 lỗi/)
+    await userEvent.click(screen.getByRole('button', { name: 'Bỏ dòng 3' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Nhập 2 mục' }))
+    await screen.findByText('Đã tạo 1 câu, cập nhật 1 câu.')
+    expect(writes.find((w) => w.url === `${BASE}/imports`)!.body).toEqual({
+      source: 'EXCEL', mode: 'ALL_OR_NOTHING', pkg: jsonPkg, skip: ['questions[2]'],
+    })
+  })
+
+  test('nút xuất bộ tải file Excel của bộ', async () => {
+    const gets: string[] = []
+    stubJson(jsonPreview, gets)
+    const save = vi.fn(() => 'blob:x')
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: save, revokeObjectURL: vi.fn() }))
+    mount()
+    await userEvent.click(await screen.findByRole('button', { name: 'Excel' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Xuất bộ ra Excel' }))
+    await waitFor(() => expect(save).toHaveBeenCalled())
+    expect(gets).toContain(`${BASE}/export.xlsx`)
+  })
 })
 
 const jsonPkg = { format: 'pps-bank/1', parts: [{ key: 'P1' }], groups: [], questions: [{ key: 'Q1' }, { key: 'Q2' }, { key: 'Q3' }] }
@@ -155,13 +182,15 @@ const jsonPreview = {
   ],
 }
 
-function stubJson() {
+function stubJson(result: unknown = jsonPreview, gets: string[] = []) {
   const writes: { url: string; body: unknown }[] = []
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     const method = init.method ?? 'GET'
     if (method !== 'GET') writes.push({ url, body: init.body instanceof FormData ? init.body : init.body && JSON.parse(String(init.body)) })
+    else gets.push(url)
     if (url === `${BASE}/imports` && method === 'GET') return json(200, [])
-    if (url === `${BASE}/imports/preview`) return json(200, jsonPreview)
+    if (url === `${BASE}/export.xlsx`) return new Response(new Blob(['xlsx']))
+    if (url === `${BASE}/imports/preview`) return json(200, result)
     if (url === `${BASE}/imports`) return json(201, { batchId: 4, imported: 2, created: 1, updated: 1, unchanged: 1, skipped: [] })
     return json(404)
   })

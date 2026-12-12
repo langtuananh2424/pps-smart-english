@@ -48,6 +48,9 @@ class GroupPlanner {
             groups.findByBankIdAndExternalKeyIn(bank.getId(), keys).forEach(g -> stored.put(g.getExternalKey(), g));
         }
         items.forEach((w, item) -> {
+            if (item.origin() != null && item.origin().error() != null) {
+                return;
+            }
             w.existing = w.entry.valid() ? stored.get(w.entry.key) : null;
             prepare(w, item);
         });
@@ -68,10 +71,15 @@ class GroupPlanner {
                 }
                 continue;
             }
-            Entry e = new Entry(part ? Kind.PART : Kind.GROUP, item.key(), prefix, i + 1, ref);
+            var o = item.origin();
+            Entry e = new Entry(part ? Kind.PART : Kind.GROUP, item.key(), o != null ? o.sheet() : prefix, o != null ? o.line() : i + 1, ref);
             var w = new GroupWork(e, part ? null : blank(item.part()));
             (part ? plan.parts : plan.groups).add(w);
             out.put(w, item);
+            if (o != null && o.error() != null) { // dòng Excel sai cú pháp: không dựng nhóm, chỉ báo lỗi
+                e.error(o.errorField() == null ? "row" : o.errorField(), o.error());
+                continue;
+            }
             PlanSupport.checkKey(e, item.key(), keysRequired, seenKeys);
             if (part && blank(item.part()) != null) {
                 e.error("part", "Phần không nằm trong Phần khác");

@@ -91,7 +91,7 @@ class CmsImportSkillTesterTest extends ApiTestBase {
                         }
                     }
                 }
-                sheet.getRow(0).createCell(99).setCellValue("pps:type=" + type + ";v=3");
+                sheet.getRow(0).createCell(99).setCellValue("pps:type=" + type + ";v=4");
             }
             wb.write(out);
             return out.toByteArray();

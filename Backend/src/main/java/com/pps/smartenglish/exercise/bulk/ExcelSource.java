@@ -27,12 +27,12 @@ import org.xml.sax.InputSource;
 /**
  * Đọc xlsx theo luồng SAX (không dựng cả workbook vào RAM) và dừng ngay khi vượt số dòng. Chặn file độc bằng
  * ZipSecureFile (tỉ lệ nén, cỡ mục giải nén) và parser XML của POI (XMLHelper) đã tắt DOCTYPE/thực thể ngoài (XXE).
- * Mỗi sheet ứng với một dạng câu hỏi theo mã trong ô ẩn (SheetMarker); dòng đầu là tiêu đề cột.
+ * Mỗi sheet ứng với một dạng câu hỏi, hoặc Phần/Nhóm, theo dấu trong ô ẩn (SheetMarker); dòng đầu là tiêu đề cột.
  */
 final class ExcelSource implements ImportSource {
 
     /** Số cột tối đa đọc mỗi dòng: vượt là file bất thường, bỏ phần thừa. */
-    private static final int MAX_COLUMNS = 60;
+    private static final int MAX_COLUMNS = 80;
 
     private final byte[] data;
     private final TemplateRegistry templates;
@@ -80,7 +80,8 @@ final class ExcelSource implements ImportSource {
     private void readSheet(String sheetName, InputStream in, ReadOnlySharedStringsTable strings,
                            org.apache.poi.xssf.model.StylesTable styles, List<SourceRow> out, List<String> warnings) throws Exception {
         // Chỉ đọc dòng tiêu đề để tìm ô mã; sheet không có ô mã (Ghi chú...) thì phần còn lại không đọc và không tính trần.
-        var collector = new Collector(props.maxRows() + 1 - out.size()); // +1: dòng tiêu đề
+        // Trần chung cho câu + Phần/Nhóm (+1: dòng tiêu đề); trần riêng từng loại do bộ kiểm gói báo.
+        var collector = new Collector(props.maxRows() + props.maxGroups() + 1 - out.size());
         var xml = XMLHelper.newXMLReader();
         xml.setContentHandler(new XSSFSheetXMLHandler(styles, strings, collector, new DataFormatter(Locale.ROOT), false));
         try {
@@ -90,15 +91,19 @@ final class ExcelSource implements ImportSource {
                 throw e;
             }
         }
-        // Dạng câu chỉ nhận qua mã trong ô ẩn (D-193), không dựa vào tên sheet.
-        var resolved = collector.marker == null ? Optional.<TemplateRegistry.Resolved>empty()
-                : SheetMarker.read(collector.marker).flatMap(templates::resolveCode);
-        if (resolved.isEmpty()) {
+        // Loại sheet và dạng câu chỉ nhận qua dấu trong ô ẩn (D-193), không dựa vào tên sheet.
+        var marker = collector.marker == null ? Optional.<SheetMarker.Marker>empty() : SheetMarker.read(collector.marker);
+        if (marker.isPresent() && marker.get().section() == SheetMarker.Section.GUIDE) {
+            return;
+        }
+        var resolved = marker.filter(m -> m.section() == SheetMarker.Section.QUESTION).flatMap(m -> templates.resolveCode(m.code()));
+        boolean groupSheet = marker.isPresent() && marker.get().section() != SheetMarker.Section.QUESTION;
+        if (resolved.isEmpty() && !groupSheet) {
             if (collector.marker == null) {
                 warnings.add("Bỏ qua sheet \"" + sheetName + "\": thiếu mã dạng câu hỏi trong mẫu");
             } else {
                 for (var raw : collector.rows.stream().skip(1).toList()) {
-                    out.add(SourceRow.bad(sheetName, raw.rowNum + 1, "Mã dạng hoặc phiên bản trong mẫu không hợp lệ"));
+                    out.add(SourceRow.bad(sheetName, raw.rowNum + 1, "Mã dạng hoặc phiên bản trong mẫu không hợp lệ, hãy tải file mẫu mới"));
                 }
             }
             return;
@@ -115,7 +120,8 @@ final class ExcelSource implements ImportSource {
                     cells.put(h, value);
                 }
             });
-            out.add(SourceRow.parsed(sheetName, raw.rowNum + 1, resolved.get(), cells));
+            out.add(groupSheet ? SourceRow.group(sheetName, raw.rowNum + 1, marker.get().section(), cells)
+                    : SourceRow.parsed(sheetName, raw.rowNum + 1, resolved.get(), cells));
         }
     }
 
@@ -179,7 +185,7 @@ final class ExcelSource implements ImportSource {
                 }
             }
             if (headerOnly && (!rows.isEmpty() || marker != null)) {
-                if (marker == null) {
+                if (marker == null || marker.contains("sheet=GUIDE")) { // sheet Hướng dẫn: không đọc tiếp
                     throw new HeaderRead();
                 }
                 headerOnly = false;

@@ -65,7 +65,7 @@ class PackagePlanner {
         }
     }
 
-    Plan plan(QuestionBank bank, BankPackage pkg, Set<String> skipRefs, boolean keysRequired, Map<String, GrammarElement> elements) {
+    Plan plan(QuestionBank bank, BankPackage pkg, Set<String> skipRefs, PlanModel.Source source, Map<String, GrammarElement> elements) {
         PackageJson.requireFormat(pkg);
         if (pkg.questionList().size() > props.maxRows()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "import_too_many_rows", "Tối đa " + props.maxRows() + " câu mỗi lần nhập");
@@ -74,8 +74,8 @@ class PackagePlanner {
             throw new ApiException(HttpStatus.BAD_REQUEST, "import_too_many_groups", "Tối đa " + props.maxGroups() + " Phần và Nhóm mỗi lần nhập");
         }
         var plan = new Plan();
-        groupPlanner.plan(bank, pkg, plan, skipRefs, keysRequired, new HashMap<>());
-        questionPlanner.plan(bank, pkg.questionList(), plan, skipRefs, keysRequired, elements);
+        groupPlanner.plan(bank, pkg, plan, skipRefs, source.keysRequired, new HashMap<>());
+        questionPlanner.plan(bank, pkg.questionList(), plan, skipRefs, source, elements);
         Map<String, Ref> index = index(bank, plan);
         resolveParents(plan, index);
         decideGroups(plan, index);
