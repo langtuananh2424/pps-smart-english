@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 /** PR 7b: gói JSON độc hại (quá cỡ, lồng sâu, chuỗi khổng lồ), giới hạn số mục, phân quyền và cách ly giữa các bộ. */
@@ -52,23 +53,48 @@ class ImportPackageSecurityTest extends ImportPackageSupport {
                 .andExpect(status().isOk());
     }
 
-    /**
-     * Bước xác nhận nhận gói trong thân JSON do Jackson mặc định của Spring đọc (trần lồng 1000), không qua PackageJson (trần 40,
-     * chuỗi 200k, 2MB). Gói lồng sâu hay chuỗi dài vẫn bị bộ kiểm câu chặn, không ghi gì; lồng quá trần Jackson thì 400 ngay.
-     */
+    private ResultActions confirmRaw(Account a, long bank, String body) throws Exception {
+        return send(MockMvcRequestBuilders.post(CMS + "/banks/" + bank + "/imports").contentType(MediaType.APPLICATION_JSON).content(body),
+                a.accessToken());
+    }
+
+    /** Bước xác nhận đọc thân yêu cầu với cùng trần lồng, chuỗi, số như khi tải file (ConfirmBodyConverter), không ghi gì. */
     @Test
-    void confirmBodyIsCheckedBeforeAnythingIsWritten() throws Exception {
+    void confirmBodyHasTheSameParseLimitsAsTheFile() throws Exception {
         var admin = admin();
         long bank = bank(admin);
-        String deep = "{\"source\":\"JSON\",\"pkg\":" + HEAD + "\"payload\":" + "[".repeat(60) + "]".repeat(60) + "}]}}";
-        String huge = "{\"source\":\"JSON\",\"pkg\":" + HEAD + "\"explanation\":\"" + "a".repeat(250_000) + "\"}]}}";
-        for (String body : List.of(deep, huge)) {
-            send(MockMvcRequestBuilders.post(CMS + "/banks/" + bank + "/imports").contentType(MediaType.APPLICATION_JSON).content(body),
-                    admin.accessToken()).andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.code").value("import_has_errors"));
+        List<String> bad = List.of(HEAD + "\"payload\":" + "[".repeat(60) + "]".repeat(60) + "}]}",
+                HEAD + "\"explanation\":\"" + "a".repeat(250_000) + "\"}]}",
+                HEAD + "\"sortOrder\":" + "9".repeat(40) + "}]}",
+                HEAD + "\"payload\":" + "[".repeat(1100) + "]".repeat(1100) + "}]}");
+        for (String pkg : bad) {
+            confirmRaw(admin, bank, "{\"source\":\"JSON\",\"pkg\":" + pkg + "}").andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.code").value("import_json"));
         }
-        String tooDeep = "{\"source\":\"JSON\",\"pkg\":" + HEAD + "\"payload\":" + "[".repeat(1100) + "]".repeat(1100) + "}]}}";
-        send(MockMvcRequestBuilders.post(CMS + "/banks/" + bank + "/imports").contentType(MediaType.APPLICATION_JSON).content(tooDeep),
-                admin.accessToken()).andExpect(status().isBadRequest());
+        assertEquals(0, jdbc.queryForObject("select count(*) from questions where bank_id = ?", Integer.class, bank));
+    }
+
+    /** Gói sâu đúng 40 tầng: tải lên đọc được thì xác nhận cũng đọc được (trần cộng 1 cho trường pkg), đi tiếp tới bộ kiểm câu. */
+    @Test
+    void confirmAcceptsEveryDepthThePreviewAccepts() throws Exception {
+        var admin = admin();
+        long bank = bank(admin);
+        String atLimit = HEAD + "\"payload\":" + "[".repeat(37) + "]".repeat(37) + "}]}";
+        previewRaw(admin, bank, utf8(atLimit), "bo.json").andExpect(status().isOk());
+        confirmRaw(admin, bank, "{\"source\":\"JSON\",\"pkg\":" + atLimit + "}").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("import_has_errors"));
+        String overLimit = HEAD + "\"payload\":" + "[".repeat(38) + "]".repeat(38) + "}]}";
+        expectJsonError(admin, bank, overLimit, "import_json");
+        confirmRaw(admin, bank, "{\"source\":\"JSON\",\"pkg\":" + overLimit + "}").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("import_json"));
+    }
+
+    @Test
+    void oversizedConfirmBodyIsRejectedBeforeParsing() throws Exception {
+        var admin = admin();
+        long bank = bank(admin);
+        String body = "{\"source\":\"JSON\",\"pkg\":" + HEAD + "\"sortOrder\":1}]}" + " ".repeat(4 * 1024 * 1024) + "}";
+        confirmRaw(admin, bank, body).andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.code").value("import_too_large"));
         assertEquals(0, jdbc.queryForObject("select count(*) from questions where bank_id = ?", Integer.class, bank));
     }
 
