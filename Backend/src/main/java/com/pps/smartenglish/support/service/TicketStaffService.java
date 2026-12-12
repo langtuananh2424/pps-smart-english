@@ -29,6 +29,8 @@ public class TicketStaffService {
 
     public static final int DEFAULT_LIMIT = 20;
     public static final int MAX_LIMIT = 100;
+    /** Số ticket gần nhất hiện trên hồ sơ học viên. */
+    public static final int PROFILE_LIMIT = 20;
 
     private final SupportTicketRepository tickets;
     private final TicketMessenger messenger;
@@ -45,18 +47,30 @@ public class TicketStaffService {
         this.clock = clock;
     }
 
-    /** status rỗng/null = mọi trạng thái; sai giá trị thì 400. */
+    /** status rỗng/null = mọi trạng thái; assignee rỗng = mọi người, "me" = của tôi, "none" = chưa ai nhận; sai giá trị thì 400. */
     @Transactional(readOnly = true)
-    public CursorPage<StaffTicketRow> list(String status, String limit, String cursor) {
+    public CursorPage<StaffTicketRow> list(long staffId, String status, String assignee, String limit, String cursor) {
         String st = status == null ? "" : status.strip().toUpperCase();
         if (!st.isEmpty() && !List.of(SupportTicket.OPEN, SupportTicket.IN_PROGRESS, SupportTicket.CLOSED).contains(st)) {
             throw ApiException.validation("status", "Chỉ nhận OPEN, IN_PROGRESS hoặc CLOSED");
         }
+        long who = switch (assignee == null ? "" : assignee.strip().toLowerCase()) {
+            case "" -> 0L;
+            case "me" -> staffId;
+            case "none" -> -1L;
+            default -> throw ApiException.validation("assignee", "Chỉ nhận me hoặc none");
+        };
         int size = Cursors.size(limit, DEFAULT_LIMIT, MAX_LIMIT);
-        var rows = tickets.staffPage(st, Cursors.decode(cursor), size + 1).stream().map(TicketStaffService::row).toList();
+        var rows = tickets.staffPage(st, who, Cursors.decode(cursor), size + 1).stream().map(TicketStaffService::row).toList();
         boolean more = rows.size() > size;
         var page = more ? rows.subList(0, size) : rows;
         return new CursorPage<>(page, more ? Cursors.encode(page.get(size - 1).id()) : null);
+    }
+
+    /** Khối ticket trên hồ sơ học viên (#22): tối đa PROFILE_LIMIT ticket mới nhất. Học viên không tồn tại thì danh sách rỗng. */
+    @Transactional(readOnly = true)
+    public List<StaffTicketRow> forStudent(long studentId) {
+        return tickets.studentRows(studentId, PROFILE_LIMIT).stream().map(TicketStaffService::row).toList();
     }
 
     @Transactional(readOnly = true)
@@ -109,7 +123,7 @@ public class TicketStaffService {
 
     private static StaffTicketRow row(Object[] r) {
         return new StaffTicketRow(((Number) r[0]).longValue(), (String) r[1], (String) r[2], ((Number) r[3]).longValue(), (String) r[4],
-                (String) r[5], r[6] == null ? null : ((Number) r[6]).longValue(), instant(r[7]), instant(r[8]));
+                (String) r[5], r[6] == null ? null : ((Number) r[6]).longValue(), (String) r[9], instant(r[7]), instant(r[8]));
     }
 
     private static Instant instant(Object o) {

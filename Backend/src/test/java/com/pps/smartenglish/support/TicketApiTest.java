@@ -1,6 +1,7 @@
 package com.pps.smartenglish.support;
 
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -180,5 +181,88 @@ class TicketApiTest extends ApiTestBase {
         // xóa giờ làm việc: về luôn trong giờ
         putJson("/api/admin/support/settings", admin, Map.of("hours", List.of())).andExpect(status().isOk());
         send(get("/api/support/info"), s.accessToken()).andExpect(jsonPath("$.inHours").value(true));
+    }
+
+    @Test
+    void contactIsPublicAndSettingsAreValidated() throws Exception {
+        var admin = staff("ADMIN");
+        var full = Map.of("timezone", "Asia/Ho_Chi_Minh", "etaMessage", "Trong 2 giờ", "zaloUrl", " https://zalo.me/test-oa ",
+                "hotline", "1900 0000", "hours", List.of());
+        putJson("/api/admin/support/settings", admin, full).andExpect(status().isOk());
+
+        // D-128: khách chưa đăng nhập xem được Zalo/hotline để liên hệ
+        mvc.perform(get("/api/support/contact")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.zaloUrl").value("https://zalo.me/test-oa")).andExpect(jsonPath("$.hotline").value("1900 0000"))
+                .andExpect(jsonPath("$.etaMessage").value("Trong 2 giờ")).andExpect(jsonPath("$.inHours").value(true));
+
+        // link Zalo chỉ nhận https (chặn javascript:, http:), hotline chỉ số và ký tự điện thoại
+        for (String bad : List.of("javascript:alert(1)", "http://zalo.me/x", "zalo.me/x", "https://zalo.me/a b")) {
+            putJson("/api/admin/support/settings", admin, Map.of("zaloUrl", bad, "hours", List.of())).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.details.zaloUrl").exists());
+        }
+        for (String bad : List.of("gọi tôi", "abc", "+-()")) {
+            putJson("/api/admin/support/settings", admin, Map.of("hotline", bad, "hours", List.of())).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.details.hotline").exists());
+        }
+
+        // để trống: nút tương ứng ẩn
+        putJson("/api/admin/support/settings", admin, Map.of("zaloUrl", "", "hotline", "", "hours", List.of())).andExpect(status().isOk());
+        mvc.perform(get("/api/support/contact")).andExpect(jsonPath("$.zaloUrl").value(nullValue())).andExpect(jsonPath("$.hotline").value(nullValue()));
+
+        // xem cài đặt: người có ticket.manage hoặc support.configure; giáo viên không
+        send(get("/api/admin/support/settings"), staff("TEACHER").accessToken()).andExpect(status().isForbidden());
+        send(get("/api/admin/support/settings"), staff("SUPPORT").accessToken()).andExpect(status().isOk());
+    }
+
+    @Test
+    void studentProfileShowsTheirTicketsOnlyForTicketStaff() throws Exception {
+        var s = register(newEmail(), PASSWORD);
+        var other = register(newEmail(), PASSWORD);
+        var a = staff("SUPPORT");
+        jdbc.update("update user_profiles set display_name = 'Chị Hỗ Trợ' where user_id = ?", a.id());
+        long first = createTicket(s);
+        postJson("/api/admin/support/tickets/" + first + "/claim", a, Map.of()).andExpect(status().isOk());
+        postJson("/api/admin/support/tickets/" + first + "/close", a, Map.of()).andExpect(status().isOk());
+        long second = createTicket(s);
+        createTicket(other);
+
+        send(get("/api/admin/support/students/" + s.id() + "/tickets"), a.accessToken()).andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2))).andExpect(jsonPath("$[0].id").value(second))
+                .andExpect(jsonPath("$[0].status").value("OPEN")).andExpect(jsonPath("$[1].id").value(first))
+                .andExpect(jsonPath("$[1].status").value("CLOSED")).andExpect(jsonPath("$[1].assignedTo").value(a.id()))
+                .andExpect(jsonPath("$[1].assigneeName").value("Chị Hỗ Trợ"));
+
+        // giáo viên xem được hồ sơ (student.view) nhưng không thấy ticket
+        send(get("/api/admin/support/students/" + s.id() + "/tickets"), staff("TEACHER").accessToken()).andExpect(status().isForbidden());
+        send(get("/api/admin/support/students/abc/tickets"), a.accessToken()).andExpect(status().isNotFound());
+        send(get("/api/admin/support/students/999999999/tickets"), a.accessToken()).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void inboxFiltersByAssignee() throws Exception {
+        var a = staff("SUPPORT");
+        var b = staff("SUPPORT");
+        jdbc.update("update user_profiles set display_name = 'Anh Bình' where user_id = ?", b.id());
+        long mine = createTicket(register(newEmail(), PASSWORD));
+        long theirs = createTicket(register(newEmail(), PASSWORD));
+        long free = createTicket(register(newEmail(), PASSWORD));
+        postJson("/api/admin/support/tickets/" + mine + "/claim", a, Map.of()).andExpect(status().isOk());
+        postJson("/api/admin/support/tickets/" + theirs + "/claim", b, Map.of()).andExpect(status().isOk());
+
+        var me = ids(send(get("/api/admin/support/tickets").param("assignee", "me").param("limit", "100"), a.accessToken()));
+        assertEquals(true, me.contains(mine));
+        assertEquals(false, me.contains(theirs) || me.contains(free));
+        var none = ids(send(get("/api/admin/support/tickets").param("assignee", "none").param("limit", "100"), a.accessToken()));
+        assertEquals(true, none.contains(free));
+        assertEquals(false, none.contains(mine) || none.contains(theirs));
+        send(get("/api/admin/support/tickets").param("assignee", "me").param("status", "IN_PROGRESS"), b.accessToken())
+                .andExpect(jsonPath("$.data[0].id").value(theirs)).andExpect(jsonPath("$.data[0].assigneeName").value("Anh Bình"));
+        send(get("/api/admin/support/tickets").param("assignee", "42"), a.accessToken()).andExpect(status().isBadRequest());
+    }
+
+    private List<Long> ids(ResultActions r) throws Exception {
+        var out = new java.util.ArrayList<Long>();
+        json.readTree(r.andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).at("/data").forEach(n -> out.add(n.get("id").asLong()));
+        return out;
     }
 }
