@@ -39,9 +39,10 @@ export function PreviewStep({ bankId, preview, onBack, onDone }: Props) {
   const confirm = useConfirmImport(bankId)
 
   const kept = preview.rows.map((r, i) => ({ r, i })).filter((x) => !dropped.has(x.i))
-  const isJson = preview.source === 'JSON'
-  // Mục hợp lệ cần ghi: Bỏ qua (khớp khóa, không đổi) không ghi gì. Excel/Dán nhanh còn phải có câu để gửi lại.
-  const valid = kept.filter((x) => x.r.valid && x.r.action !== 'SKIP' && (isJson || x.r.question != null))
+  // JSON và Excel trả cả gói: gửi lại gói kèm ref mục bỏ. Dán nhanh gửi lại từng câu.
+  const hasPkg = preview.pkg != null && preview.source !== 'PASTE'
+  // Mục hợp lệ cần ghi: Bỏ qua (khớp khóa, không đổi) không ghi gì. Dán nhanh còn phải có câu để gửi lại.
+  const valid = kept.filter((x) => x.r.valid && x.r.action !== 'SKIP' && (hasPkg || x.r.question != null))
   const invalid = kept.filter((x) => !x.r.valid)
   const count = (a: RowAction) => kept.filter((x) => x.r.valid && x.r.action === a).length
   const shown = onlyErrors ? invalid : kept
@@ -50,8 +51,8 @@ export function PreviewStep({ bankId, preview, onBack, onDone }: Props) {
   const drop = (i: number) => setDropped((s) => new Set(s).add(i))
   const submit = () =>
     confirm.mutate(
-      isJson
-        ? { source: 'JSON', mode, pkg: preview.pkg, skip: [...dropped].map((i) => preview.rows[i].ref) }
+      hasPkg
+        ? { source: preview.source as 'JSON' | 'EXCEL', mode, pkg: preview.pkg, skip: [...dropped].map((i) => preview.rows[i].ref) }
         : { source: preview.source, mode, rows: valid.map((x) => ({ line: x.r.line, question: x.r.question })) },
       { onSuccess: onDone },
     )

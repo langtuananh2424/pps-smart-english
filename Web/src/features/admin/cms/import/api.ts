@@ -40,7 +40,7 @@ export interface PreviewResult {
   created: number
   updated: number
   skipped: number
-  // Gói pps-bank/1: chỉ có với nguồn JSON; gửi lại nguyên khi xác nhận.
+  // Gói pps-bank/1: có với nguồn JSON và Excel; gửi lại nguyên khi xác nhận.
   pkg: unknown
 }
 export interface SkippedRow {
@@ -76,10 +76,10 @@ export interface UndoResult {
 }
 export type ImportMode = 'ALL_OR_NOTHING' | 'SKIP_INVALID'
 export type ImportInput = { kind: 'PASTE'; text: string } | { kind: 'EXCEL'; file: File } | { kind: 'JSON'; file: File }
-// Excel/Dán nhanh gửi lại từng câu; JSON gửi lại cả gói kèm ref các mục người dùng bỏ.
+// Dán nhanh gửi lại từng câu; JSON và Excel gửi lại cả gói kèm ref các mục người dùng bỏ.
 export type ConfirmBody =
   | { source: string; mode: ImportMode; rows: { line: number; question: unknown }[] }
-  | { source: 'JSON'; mode: ImportMode; pkg: unknown; skip: string[] }
+  | { source: 'JSON' | 'EXCEL'; mode: ImportMode; pkg: unknown; skip: string[] }
 
 export const MAX_FILE_BYTES = 2 * 1024 * 1024
 const base = (bankId: string) => `/admin/cms/banks/${bankId}`
@@ -141,6 +141,12 @@ export const TEMPLATE_TYPES: { type: string; label: string }[] = [
 export async function downloadTemplate(type: string) {
   const res = await rawGet(`/admin/cms/import/templates.xlsx${type ? `?type=${type}` : ''}`)
   saveBlob(await res.blob(), `mau-nhap-${type ? type.toLowerCase() : 'tat-ca'}.xlsx`)
+}
+
+// Xuất cả bộ theo mẫu Excel mới; BE tự gán mã Q{id} cho câu chưa có khóa để nhập lại cập nhật được.
+export async function exportBank(bankId: string) {
+  const res = await rawGet(`${base(bankId)}/export.xlsx`)
+  saveBlob(await res.blob(), `bo-cau-hoi-${bankId}.xlsx`)
 }
 
 // BE không có file báo cáo lỗi: tự xuất CSV (BOM để Excel đọc đúng tiếng Việt).
