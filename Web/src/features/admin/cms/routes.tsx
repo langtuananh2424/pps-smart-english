@@ -5,6 +5,7 @@ import { CourseSettingsPage } from './CourseSettingsPage'
 import { CoursesPage } from './CoursesPage'
 import { practiceSetRoutes } from './practiceSets/routes'
 import { LessonEditPage, PublishedLessonPage } from './LessonPages'
+import { MediaLibraryPage } from './media/MediaLibraryPage'
 
 // FR-ADM-01: route con của /quan-tri/cms (quyền cms.content kiểm ở routes.tsx của admin).
 export const cmsRoutes: RouteObject[] = [
@@ -14,5 +15,6 @@ export const cmsRoutes: RouteObject[] = [
   { path: 'cms/khoa-hoc/:courseId/cau-hinh', element: <CourseSettingsPage /> },
   { path: 'cms/khoa-hoc/:courseId/bai-giang/:lessonId/da-xuat-ban', element: <PublishedLessonPage /> },
   { path: 'cms/khoa-hoc/:courseId/bai-giang/:lessonId', element: <LessonEditPage /> },
+  { path: 'cms/thu-vien-media', element: <MediaLibraryPage /> },
   ...practiceSetRoutes.map((r) => ({ ...r, path: `cms/${r.path}` })),
 ]

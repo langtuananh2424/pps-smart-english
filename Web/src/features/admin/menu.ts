@@ -89,6 +89,7 @@ const ALL_STAFF_GROUPS: StaffGroup[] = [
       { to: '/quan-tri/cms/ngan-hang', label: 'Ngân hàng câu hỏi', tab: 'Ngân hàng câu hỏi', desc: 'Quản lý câu hỏi và nhập hàng loạt', perm: 'cms.content' },
       { to: '/quan-tri/cms/de-thi', label: 'Đề thi & Quy đổi', tab: 'Đề thi', desc: 'Đề đầu vào, đề khóa và thang Band', perm: 'cms.content' },
       { to: '/quan-tri/cms/luyen-tap', label: 'Luyện tập', tab: 'Luyện tập', desc: 'Đề luyện tập theo kỹ năng, biên soạn riêng', perm: 'cms.content' },
+      { to: '/quan-tri/cms/thu-vien-media', label: 'Thư viện media', tab: 'Thư viện media', desc: 'Tải ảnh, audio, video và chép mã M{số}', perm: 'cms.content' },
     ],
   },
   {
