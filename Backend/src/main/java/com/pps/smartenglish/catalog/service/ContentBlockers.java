@@ -1,5 +1,6 @@
 package com.pps.smartenglish.catalog.service;
 
+import com.pps.smartenglish.exercise.repository.QuestionUsage;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -27,6 +28,8 @@ class ContentBlockers {
                 + " join student_exercise_attempts t on t.id = x.attempt_id where t.bank_id not in (:banks)");
         rule("writing", "bài viết đã nộp", "select count(*) from writing_sessions where question_id in " + QUESTIONS);
         rule("speaking", "bài nói đã nộp", "select count(*) from speaking_submissions where question_id in " + QUESTIONS);
+        // cùng định nghĩa với sửa câu/nhập lại/hoàn tác: bắt cả chấm lại, kiểm tra câu, xem script mà các dòng trên không đếm
+        rule("usedQuestions", "câu hỏi đã có học viên dùng", "select count(*) from questions q where q.bank_id in (:banks) and " + QuestionUsage.USED);
         rule("lessonProgress", "lượt học bài giảng", "select count(*) from lesson_progress where lesson_id in (:lessons)");
         rule("aiPeriodUsage", "kỳ đã ghi lượt chấm", "select count(*) from ai_period_usage where course_id in (:courses)");
         rule("classes", "lớp", "select count(*) from classes where course_id in (:courses)");
