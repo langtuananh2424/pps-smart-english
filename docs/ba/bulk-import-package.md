@@ -118,13 +118,14 @@ Trước khi cập nhật, lô lưu ảnh chụp bản cũ vào `import_batch_sn
 | Kiểm | Kết quả |
 |---|---|
 | File lớn hơn `app.import.max-file-bytes` (2 MB) | 400 `import_file_too_large`, chặn trước khi đọc |
+| Thân bước xác nhận lớn hơn `app.import.max-confirm-bytes` (4 MB) | 400 `import_too_large`, chặn trước khi đọc |
 | JSON sai cú pháp, có dữ liệu thừa sau gói, lồng quá 40 tầng, chuỗi quá 200.000 ký tự, số quá 30 chữ số, trường lạ, `null` | 400 `import_json` |
 | `format` khác `pps-bank/1` hoặc thiếu | 400 `import_format` |
 | Quá `max-rows` (500) câu | 400 `import_too_many_rows` |
 | Quá `max-groups` (200) Phần + Nhóm | 400 `import_too_many_groups` |
 | Bộ kiểm tra đầu vào | 400; bộ không có: 404 |
 
-Các trần đọc file nằm ở `PackageJson` và chỉ áp cho file ở bước xem trước. Bước xác nhận nhận gói trong thân JSON do Jackson mặc định của Spring đọc (trần lồng 1000, chưa có trần cỡ thân request): gói lồng sâu hay chuỗi dài vẫn bị bộ kiểm câu chặn và không ghi gì, nhưng server vẫn phải đọc hết thân request. Chỉ người có `cms.content` gọi được. Chờ chủ dự án quyết có đặt trần chung cho thân JSON toàn API hay không.
+Bước xác nhận đọc thân request qua `ConfirmBodyConverter`, cùng trần với file: lồng 40 tầng tính trong gói (41 kể cả trường `pkg` bao ngoài), chuỗi 200.000 ký tự, số 30 chữ số, lỗi trả 400 `import_json`. Thân request lớn hơn `app.import.max-confirm-bytes` (mặc định 4 MB) trả 400 `import_too_large`, chặn theo `Content-Length` trước khi đọc, và đếm khi đọc nếu thân gửi kiểu chunked. Trần dung lượng rộng hơn file vì gói gửi lại do server dựng ở bước xem trước (có cả trường rỗng), còn dòng Excel đã giải nén lớn hơn file xlsx. Bước xác nhận không từ chối trường lạ như khi tải file. Chỉ người có `cms.content` gọi được.
 
 ## 8. Test (PostgreSQL 17, Testcontainers)
 
@@ -134,7 +135,7 @@ Các trần đọc file nằm ở `PackageJson` và chỉ áp cho file ở bư�
 | `ImportPackageLayoutTest` | Phần, Nhóm, câu liên kết theo khóa; lỗi tham chiếu; bố cục TABLE IELTS; khóa học không phải IELTS; nhóm lỗi kéo theo câu và `SKIP_INVALID`; bỏ qua nhóm theo `skip` |
 | `ImportPackageReimportTest` | Cập nhật và `answer_version`, SKIP, `import_empty`, đổi kiểu câu, chặn câu đã dùng trên đủ 8 bảng, nhóm đã dùng, hoàn tác khôi phục và xóa, giữ bản nhập khi đã có học viên làm, lịch sử |
 | `ImportPackageMediaTest` | Audio nhóm, ảnh lựa chọn, ảnh câu: sai dạng, không có, chưa READY, sai loại, thiếu mô tả, cỡ và vị trí sai |
-| `ImportPackageSecurityTest` | File quá cỡ, lồng sâu, chuỗi dài, số dài, JSON hỏng, trường lạ, giới hạn số mục, nguồn sai, phân quyền 401/403, cách ly giữa các bộ, bộ đầu vào và bộ không có |
+| `ImportPackageSecurityTest`, `ConfirmBodyConverterTest` | File và thân bước xác nhận quá cỡ (kể cả chunked), lồng sâu, chuỗi dài, số dài ở cả hai bước, gói sâu đúng 40 tầng qua được cả hai bước, JSON hỏng, trường lạ, giới hạn số mục, nguồn sai, phân quyền 401/403, cách ly giữa các bộ, bộ đầu vào và bộ không có |
 | `QuestionUsageCoverageTest`, `CmsDeleteBranchTest` | Điều kiện "đã dùng" đủ bảng; chấm lại không có lượt làm vẫn chặn xóa nhánh |
 
 ## 9. Chưa làm
