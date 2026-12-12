@@ -116,6 +116,9 @@ class PackagePlanner {
                 continue;
             }
             Ref parent = index.get(w.partKey);
+            if (parent == null && brokenKey(plan.parts, w.partKey)) {
+                continue; // Phần trong gói có lỗi: cascade báo "Phần X có lỗi nên nhóm này bị bỏ"
+            }
             if (parent == null) {
                 w.entry.error("part", plan.excludedKeys.contains(w.partKey) ? "Phần " + w.partKey + " bị bỏ qua"
                         : "Không tìm thấy Phần có khóa " + w.partKey);
@@ -178,6 +181,8 @@ class PackagePlanner {
                 } catch (ApiException e) {
                     addErrors(q.entry, e);
                 }
+            } else if (!index.containsKey(gk) && (brokenKey(plan.parts, gk) || brokenKey(plan.groups, gk))) {
+                continue; // nhóm trong gói có lỗi: cascade báo "Nhóm X có lỗi nên câu này bị bỏ" thay vì "không tìm thấy"
             } else if (!index.containsKey(gk)) {
                 q.entry.error("group", plan.excludedKeys.contains(gk) ? "Nhóm " + gk + " bị bỏ qua" : "Không tìm thấy nhóm có khóa " + gk);
             } else {
@@ -244,6 +249,11 @@ class PackagePlanner {
                 q.entry.error("group", "Nhóm " + gk + " có lỗi nên câu này bị bỏ");
             }
         }
+    }
+
+    /** Khóa thuộc một Phần/Nhóm có trong gói nhưng lỗi (không dựng được bản nháp nên không vào index). */
+    private static boolean brokenKey(List<GroupWork> list, String key) {
+        return list.stream().anyMatch(w -> key.equals(w.entry.key) && !w.entry.valid());
     }
 
     private static void addErrors(Entry e, ApiException ex) {

@@ -75,20 +75,10 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
 
     /**
      * Trong ids, câu đã có người dùng tham chiếu (lượt làm, phiên viết/nói, bài giao, lần chấm lại, lần kiểm tra, danh sách luyện thêm,
-     * lượt xem script): xóa hoặc đổi dạng sẽ mất lịch sử. Một truy vấn chung cho hoàn tác lô, nhập lại và CMS; liệt kê mọi bảng
+     * lượt xem script): xóa hoặc đổi dạng sẽ mất lịch sử. Điều kiện ở QuestionUsage, dùng chung cho hoàn tác lô, nhập lại, CMS và chặn xóa nhánh; gồm mọi bảng
      * có khóa ngoại tới questions (trừ bảng con xóa cascade). ids rỗng thì không gọi.
      */
-    @Query(value = """
-            select q.id from questions q where q.id in (:ids) and (
-                exists (select 1 from student_answers a where a.question_id = q.id)
-                or exists (select 1 from writing_sessions w where w.question_id = q.id)
-                or exists (select 1 from speaking_submissions s where s.question_id = q.id)
-                or exists (select 1 from assignments x where x.question_id = q.id)
-                or exists (select 1 from regrade_runs r where r.question_id = q.id)
-                or exists (select 1 from attempt_question_checks c where c.question_id = q.id)
-                or exists (select 1 from attempt_questions aq where aq.question_id = q.id)
-                or exists (select 1 from script_views v where v.question_id = q.id))
-            """, nativeQuery = true)
+    @Query(value = "select q.id from questions q where q.id in (:ids) and " + QuestionUsage.USED, nativeQuery = true)
     List<Long> usedQuestionIds(@Param("ids") Collection<Long> ids);
 
     /** Câu của bộ theo khóa ổn định (nhập lại cập nhật); kể cả câu đã lưu trữ vì khóa duy nhất trong bộ. */

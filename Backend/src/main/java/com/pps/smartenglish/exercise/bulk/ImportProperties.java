@@ -6,6 +6,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 /**
  * app.import.*: trần tài nguyên của nhập hàng loạt (D-138: con số cấu hình được, có mặc định).
  * maxEntryBytes và minInflateRatio chặn zip bomb trong file xlsx; maxHashFill giới hạn số câu cũ tính dấu vân tay tạm mỗi lần so trùng; maxGroups giới hạn số Phần + Nhóm trong một gói.
+ * maxConfirmBytes là trần thân yêu cầu ở bước xác nhận: rộng hơn maxFileBytes vì gói gửi lại do server dựng (có cả trường rỗng)
+ * và dòng Excel đã giải nén lớn hơn file xlsx.
  */
 @ConfigurationProperties(prefix = "app.import")
 public record ImportProperties(
@@ -15,4 +17,5 @@ public record ImportProperties(
         @DefaultValue("20971520") long maxEntryBytes,
         @DefaultValue("0.01") double minInflateRatio,
         @DefaultValue("2000") int maxHashFill,
-        @DefaultValue("200") int maxGroups) {}
+        @DefaultValue("200") int maxGroups,
+        @DefaultValue("4194304") long maxConfirmBytes) {}

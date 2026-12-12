@@ -190,6 +190,22 @@ class CmsDeleteBranchTest extends ApiTestBase {
         assertEquals(0, count("select count(*) from audit_logs where action = 'DELETE' and target_id = ?", String.valueOf(t.course)));
     }
 
+    /** Bảng chỉ ghi lịch sử câu (chấm lại) mà không có lượt làm vẫn chặn xóa, cùng định nghĩa "đã dùng" với nhập lại và hoàn tác. */
+    @Test
+    void questionHistoryWithoutAttemptsStillBlocksTheDelete() throws Exception {
+        var admin = admin();
+        var t = tree(admin);
+        jdbc.update("insert into regrade_runs (question_id, question_version, requested_by) values (?, 2, ?)", t.q1, admin.id());
+
+        call(get(CMS + "/banks/" + t.bankOnLesson + "/delete-preview"), admin, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.blockers", hasSize(1))).andExpect(jsonPath("$.blockers[0]").value("1 câu hỏi đã có học viên dùng"));
+        call(delete(CMS + "/banks/" + t.bankOnLesson), admin, null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("has_dependents"))
+                .andExpect(jsonPath("$.error.details.usedQuestions").value("1 câu hỏi đã có học viên dùng"));
+        assertEquals(1, count("select count(*) from questions where id = ?", t.q1));
+        call(get(CMS + "/banks/" + t.bankDetached + "/delete-preview"), admin, null).andExpect(jsonPath("$.blockers", hasSize(0)));
+    }
+
     @Test
     void previewReportsCountsAndBlockers() throws Exception {
         var admin = admin();

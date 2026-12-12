@@ -19,15 +19,15 @@ import org.springframework.stereotype.Component;
 @Component
 class PackageJson {
 
-    private static final int MAX_DEPTH = 40;
+    static final int MAX_DEPTH = 40;
     private static final int MAX_STRING = 200_000;
+    private static final int MAX_NUMBER = 30;
 
     private final JsonMapper mapper;
 
     PackageJson(ImportProperties props) {
         var factory = new com.fasterxml.jackson.core.JsonFactory();
-        factory.setStreamReadConstraints(StreamReadConstraints.builder().maxNestingDepth(MAX_DEPTH).maxStringLength(MAX_STRING)
-                .maxNumberLength(30).maxDocumentLength(props.maxFileBytes()).build());
+        factory.setStreamReadConstraints(constraints(MAX_DEPTH).maxDocumentLength(props.maxFileBytes()).build());
         this.mapper = JsonMapper.builder(factory).enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
                 .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
     }
@@ -50,6 +50,11 @@ class PackageJson {
         }
         requireFormat(pkg);
         return pkg;
+    }
+
+    /** Trần dùng chung với bước xác nhận (ConfirmBodyConverter), để gói không lọt qua đường đó với trần lỏng hơn. */
+    static StreamReadConstraints.Builder constraints(int maxDepth) {
+        return StreamReadConstraints.builder().maxNestingDepth(maxDepth).maxStringLength(MAX_STRING).maxNumberLength(MAX_NUMBER);
     }
 
     static void requireFormat(BankPackage pkg) {

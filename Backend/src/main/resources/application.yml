@@ -204,6 +204,7 @@ app:
     max-entry-bytes: 20971520
     min-inflate-ratio: 0.01
     max-hash-fill: 2000
+    max-confirm-bytes: 4194304
   # bài giao (D-177): số lần làm lại bài giao có Video khi lượt nộp chưa đạt (không tính lượt đầu)
   assignment:
     video-retry-max: 3
