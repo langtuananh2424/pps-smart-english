@@ -6,6 +6,7 @@ import com.pps.smartenglish.catalog.service.CourseStatsService.Stats;
 import com.pps.smartenglish.placement.service.CourseRecommender;
 import com.pps.smartenglish.profile.dto.QaDtos.QaAnswers;
 import com.pps.smartenglish.profile.dto.QaDtos.QaRequest;
+import com.pps.smartenglish.profile.service.QaContentService;
 import com.pps.smartenglish.profile.service.QaService;
 import com.pps.smartenglish.shared.ratelimit.RateLimiter;
 import com.pps.smartenglish.suggestion.config.SuggestionProperties;
@@ -31,15 +32,17 @@ public class CourseSuggestionService {
     private final CourseStatsService stats;
     private final QaService qa;
     private final SuggestionProperties props;
+    private final QaContentService qaContent;
     private final RateLimiter limiter;
 
     CourseSuggestionService(List<BandSource> sources, CourseRecommender recommender, CourseStatsService stats, QaService qa,
-                            SuggestionProperties props, RateLimiter limiter) {
+                            SuggestionProperties props, QaContentService qaContent, RateLimiter limiter) {
         this.sources = sources;
         this.recommender = recommender;
         this.stats = stats;
         this.qa = qa;
         this.props = props;
+        this.qaContent = qaContent;
         this.limiter = limiter;
     }
 
@@ -57,7 +60,7 @@ public class CourseSuggestionService {
     public CourseSuggestion forGuest(QaRequest req, String ip) {
         limiter.requireHit("suggestion:ip:" + ip, props.guestIpLimit(), WINDOW, "suggestion:ip:" + ip);
         QaAnswers a = QaService.normalize(req);
-        return build(Basis.SELF_LEVEL, props.bandOf(a.selfLevel()), a.targetBand());
+        return build(Basis.SELF_LEVEL, qaContent.bandOf(a.selfLevel()), a.targetBand());
     }
 
     private CourseSuggestion build(Basis basis, BigDecimal band, BigDecimal target) {

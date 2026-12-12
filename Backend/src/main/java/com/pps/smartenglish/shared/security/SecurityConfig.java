@@ -59,6 +59,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/catalog/course-suggestions").permitAll() // khách làm Q&A
                         .requestMatchers(HttpMethod.GET, "/api/products").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/support/contact").permitAll() // D-128: khách xem Zalo/hotline
+                        .requestMatchers(HttpMethod.GET, "/api/qa/content").permitAll() // #130: khách làm Q&A
                         .requestMatchers(HttpMethod.GET, "/api/activation-links/*").permitAll() // xem trước gói trước khi đăng nhập
                         // FR-ADM-04: quyền theo role và override, đọc từ DB mỗi lần gọi. Route không khai báo thì từ chối.
                         .requestMatchers("/api/admin/cms/**").access(guard.require("cms.content"))
