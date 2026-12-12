@@ -16,6 +16,7 @@ import com.pps.smartenglish.media.service.VideoMediaService;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.persistence.CmsWrites;
+import com.fasterxml.jackson.databind.JsonNode;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -64,26 +65,108 @@ public class CmsGroupService {
         this.audit = audit;
     }
 
+    /** Nội dung nhóm đã kiểm và làm sạch, chưa ghi: nhập hàng loạt kiểm trước rồi ghi sau (như Prepared của câu hỏi). */
+    public record Prepared(String title, String instruction, String passageHtml, Long audioAssetId, String transcriptHtml,
+                           Long videoAssetId, String videoYoutubeId, Integer videoDurationSec, JsonNode layout, Integer playLimit,
+                           int sortOrder) {
+
+        /** Nội dung đang lưu của nhóm, cùng dạng với bản đã kiểm để so sánh nhập lại. */
+        public static Prepared of(QuestionGroup g) {
+            return new Prepared(g.getTitle(), g.getInstruction(), g.getPassageHtml(), g.getAudioAssetId(), g.getTranscriptHtml(),
+                    g.getVideoAssetId(), g.getVideoYoutubeId(), g.getVideoDurationSec(), g.getLayout(), g.getPlayLimit(), g.getSortOrder());
+        }
+
+        /** Bài đọc, audio, script, video, bố cục: phần đổi thì câu đã có lượt làm có thể sai nghĩa. */
+        public boolean sameLearnerContent(Prepared o) {
+            return java.util.Objects.equals(passageHtml, o.passageHtml) && java.util.Objects.equals(audioAssetId, o.audioAssetId)
+                    && java.util.Objects.equals(transcriptHtml, o.transcriptHtml) && java.util.Objects.equals(videoAssetId, o.videoAssetId)
+                    && java.util.Objects.equals(videoYoutubeId, o.videoYoutubeId)
+                    && java.util.Objects.equals(videoDurationSec, o.videoDurationSec) && java.util.Objects.equals(layout, o.layout);
+        }
+
+        /** Nhóm chưa lưu (không id): đủ để GroupLayoutCheck kiểm câu với bản nháp. */
+        public QuestionGroup draft(long bankId) {
+            var g = new QuestionGroup(bankId, sortOrder, title, instruction, passageHtml);
+            fill(g);
+            return g;
+        }
+
+        public void fill(QuestionGroup g) {
+            g.setSortOrder(sortOrder);
+            g.setTitle(title);
+            g.setInstruction(instruction);
+            g.setPassageHtml(passageHtml);
+            g.setAudioAssetId(audioAssetId);
+            g.setTranscriptHtml(transcriptHtml);
+            g.setVideoAssetId(videoAssetId);
+            g.setVideoYoutubeId(videoYoutubeId);
+            g.setVideoDurationSec(videoDurationSec);
+            g.setLayout(layout);
+            g.setPlayLimit(playLimit);
+        }
+    }
+
     @Transactional
     public GroupView create(long bankId, CreateGroup req) {
         if (!banks.existsById(bankId)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "bank_not_found", "Không tìm thấy bộ câu hỏi");
         }
-        var group = new QuestionGroup(bankId, req.sortOrder() == null ? 0 : req.sortOrder(), blankToNull(req.title()),
-                blankToNull(req.instruction()), passage(req.passageHtml()));
-        group.setAudioAssetId(audioId(req.audioAssetId()));
-        group.setTranscriptHtml(passage(req.transcriptHtml()));
-        group.setVideoAssetId(videoId(req.videoAssetId()));
-        group.setVideoYoutubeId(youtubeId(req.videoYoutube()));
-        group.setVideoDurationSec(group.getVideoYoutubeId() == null ? null : durationSec(req.videoDurationSec()));
-        requireOneVideo(group);
-        group.setLayout(layoutOf(req.layout()));
-        group.setPlayLimit(req.playLimit());
+        var p = prepare(req);
+        var group = new QuestionGroup(bankId, 0, null, null, null);
+        p.fill(group);
         attach(group, req.partId());
-        requireChildEmpty(group);
+        requireChildEmpty(p, group.getPartId() != null);
         var after = view(writes.save(groups, group, "conflict", "Không lưu được nhóm câu hỏi"));
         audit.record("CREATE", AUDIT_TYPE, after.id(), null, after);
         return after;
+    }
+
+    /** Kiểm và làm sạch như create nhưng không ghi, không đọc Phần cha (partId của req bị bỏ qua). */
+    public Prepared prepare(CreateGroup req) {
+        String passage = passage(req.passageHtml());
+        Long audioId = audioId(req.audioAssetId());
+        String transcript = passage(req.transcriptHtml());
+        Long videoId = videoId(req.videoAssetId());
+        String youtube = youtubeId(req.videoYoutube());
+        Integer duration = youtube == null ? null : durationSec(req.videoDurationSec());
+        if (videoId != null && youtube != null) {
+            throw ApiException.validation("videoAssetId", "Chỉ chọn file tải lên hoặc link YouTube, không chọn cả hai");
+        }
+        return new Prepared(blankToNull(req.title()), blankToNull(req.instruction()), passage, audioId, transcript, videoId, youtube,
+                duration, layoutOf(req.layout()), req.playLimit(), req.sortOrder() == null ? 0 : req.sortOrder());
+    }
+
+    /** D-182: nhóm con không mang bài đọc, audio, script, video hay số lần nghe riêng. */
+    public static void requireChildEmpty(Prepared p, boolean hasPart) {
+        var g = p.draft(0);
+        g.setPartId(hasPart ? 0L : null);
+        requireChildEmpty(g);
+    }
+
+    /** Ghi nhóm đã kiểm (nhập hàng loạt); không ghi nhật ký, người gọi ghi một lần cho cả lô. */
+    @Transactional
+    public QuestionGroup insert(long bankId, Prepared p, Long partId, String externalKey, Long batchId) {
+        var group = new QuestionGroup(bankId, 0, null, null, null);
+        p.fill(group);
+        group.setExternalKey(externalKey);
+        group.setImportBatchId(batchId);
+        attach(group, partId);
+        requireChildEmpty(group);
+        return writes.save(groups, group, "conflict", "Không lưu được nhóm câu hỏi");
+    }
+
+    /** Cập nhật nhóm đã có theo bản đã kiểm (nhập lại theo khóa). Ghi đè mọi trường nội dung, giữ khóa. */
+    @Transactional
+    public QuestionGroup update(long id, Prepared p, Long partId) {
+        QuestionGroup g = find(id);
+        boolean hadVideo = g.hasVideo();
+        p.fill(g);
+        if (hadVideo != g.hasVideo()) {
+            requireQuizScopeUnlocked(id);
+        }
+        attach(g, partId);
+        requireChildEmpty(g);
+        return writes.save(groups, g, "conflict", "Không lưu được nhóm câu hỏi");
     }
 
     @Transactional

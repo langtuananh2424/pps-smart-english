@@ -33,13 +33,19 @@ class RowChecker {
     }
 
     Checked check(QuestionBank bank, CreateQuestion req, Map<String, GrammarElement> elements) {
+        return check(bank, req, elements, null, false);
+    }
+
+    /** detached: gói nhập (câu có thể thuộc nhóm chưa lưu nên chưa kiểm nhóm/layout); previousPayload: payload cũ khi cập nhật. */
+    Checked check(QuestionBank bank, CreateQuestion req, Map<String, GrammarElement> elements, com.fasterxml.jackson.databind.JsonNode previousPayload,
+                  boolean detached) {
         List<RowError> errors = new ArrayList<>();
         validator.validate(req).forEach(v -> errors.add(new RowError(v.getPropertyPath().toString(), v.getMessage())));
         if (!errors.isEmpty()) {
             return new Checked(null, errors);
         }
         try {
-            return new Checked(cms.prepare(bank, req, elements), List.of());
+            return new Checked(detached ? cms.prepareDetached(bank, req, elements, previousPayload) : cms.prepare(bank, req, elements), List.of());
         } catch (ApiException e) {
             if (e.getStatus() != HttpStatus.BAD_REQUEST) {
                 throw e; // 404/409... là lỗi của yêu cầu, không phải của dòng

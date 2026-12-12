@@ -36,7 +36,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * FR-ADM-02, D-133, D-138: nhập hàng loạt câu hỏi (dán nhanh, Excel), hoàn tác theo lô, file mẫu và hướng dẫn nhờ AI.
+ * FR-ADM-02, D-133, D-138, D-195: nhập hàng loạt câu hỏi (dán nhanh, Excel, JSON), hoàn tác theo lô, file mẫu và hướng dẫn nhờ AI.
  * Cùng quyền cms.content như CmsQuestionController (SecurityConfig); CMS dùng chung cho mọi biên tập viên nên hoàn tác không giới hạn theo người nhập.
  */
 @RestController
@@ -62,19 +62,23 @@ class CmsImportController {
         this.props = props;
     }
 
-    /** Gửi đúng một trong hai: text (dán nhanh) hoặc file (.xlsx). Chưa ghi câu nào. */
+    /** Gửi đúng một trong hai: text (dán nhanh) hoặc file (.xlsx, hoặc .json theo gói pps-bank/1). Chưa ghi gì. */
     @PostMapping("/banks/{id}/imports/preview")
     PreviewResult preview(@PathVariable String id, @RequestParam(required = false) String text,
                           @RequestParam(required = false) MultipartFile file) throws IOException {
         long bankId = bankId(id);
         if ((text == null) == (file == null)) {
-            throw ApiException.validation("text", "Gửi đúng một trong hai: text (dán nhanh) hoặc file (.xlsx)");
+            throw ApiException.validation("text", "Gửi đúng một trong hai: text (dán nhanh) hoặc file (.xlsx, .json)");
         }
         if (text != null) {
             return imports.preview(bankId, imports.pasteSource(text));
         }
         if (file.getSize() > props.maxFileBytes()) { // chặn trước khi đọc vào RAM
             throw new ApiException(HttpStatus.BAD_REQUEST, "import_file_too_large", "File quá lớn (tối đa " + props.maxFileBytes() / 1024 + " KB)");
+        }
+        String name = file.getOriginalFilename();
+        if (name != null && name.toLowerCase(java.util.Locale.ROOT).endsWith(".json")) {
+            return imports.previewJson(bankId, file.getBytes());
         }
         return imports.preview(bankId, imports.excelSource(file.getBytes()));
     }

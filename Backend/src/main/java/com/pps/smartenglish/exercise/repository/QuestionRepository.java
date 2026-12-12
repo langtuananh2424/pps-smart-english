@@ -62,6 +62,10 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
 
     List<Question> findByImportBatchId(Long batchId);
 
+    /** Mọi câu (kể cả đã lưu trữ) thuộc các nhóm: kiểm "nhóm có câu đã dùng" trước khi đổi bài đọc, audio, bố cục. */
+    @Query("select q.id from Question q where q.groupId in :groupIds")
+    List<Long> findIdsByGroupIdIn(@Param("groupIds") Collection<Long> groupIds);
+
     /** Câu còn hiệu lực chưa có dấu vân tay (soạn trước #70): điền lười khi so trùng. */
     @Query("select q from Question q where q.bankId in :bankIds and q.promptHash is null and q.archivedAt is null order by q.id")
     List<Question> findUnhashed(@Param("bankIds") Collection<Long> bankIds, Pageable page);
@@ -70,11 +74,12 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
     List<Question> findByHashes(@Param("bankIds") Collection<Long> bankIds, @Param("hashes") Collection<String> hashes);
 
     /**
-     * Câu của lô đã có người dùng tham chiếu (lượt làm, phiên viết/nói, bài giao, lần chấm lại, lần kiểm tra, danh sách luyện thêm, lượt xem script): xóa sẽ mất lịch sử nên
-     * hoàn tác chỉ ẩn những câu này. Liệt kê mọi bảng có khóa ngoại tới questions (trừ bảng con xóa cascade).
+     * Trong ids, câu đã có người dùng tham chiếu (lượt làm, phiên viết/nói, bài giao, lần chấm lại, lần kiểm tra, danh sách luyện thêm,
+     * lượt xem script): xóa hoặc đổi dạng sẽ mất lịch sử. Một truy vấn chung cho hoàn tác lô, nhập lại và CMS; liệt kê mọi bảng
+     * có khóa ngoại tới questions (trừ bảng con xóa cascade). ids rỗng thì không gọi.
      */
     @Query(value = """
-            select q.id from questions q where q.import_batch_id = :batchId and (
+            select q.id from questions q where q.id in (:ids) and (
                 exists (select 1 from student_answers a where a.question_id = q.id)
                 or exists (select 1 from writing_sessions w where w.question_id = q.id)
                 or exists (select 1 from speaking_submissions s where s.question_id = q.id)
@@ -84,5 +89,8 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
                 or exists (select 1 from attempt_questions aq where aq.question_id = q.id)
                 or exists (select 1 from script_views v where v.question_id = q.id))
             """, nativeQuery = true)
-    List<Long> findUsedIdsInBatch(@Param("batchId") Long batchId);
+    List<Long> usedQuestionIds(@Param("ids") Collection<Long> ids);
+
+    /** Câu của bộ theo khóa ổn định (nhập lại cập nhật); kể cả câu đã lưu trữ vì khóa duy nhất trong bộ. */
+    List<Question> findByBankIdAndExternalKeyIn(Long bankId, Collection<String> keys);
 }

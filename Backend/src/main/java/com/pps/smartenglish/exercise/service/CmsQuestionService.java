@@ -120,24 +120,48 @@ public class CmsQuestionService {
 
     /** Kiểm tra toàn bộ như khi tạo câu đơn lẻ (làm sạch HTML, validator theo dạng, thẻ) nhưng chưa ghi gì. */
     public Prepared prepare(QuestionBank bank, CreateQuestion req, Map<String, GrammarElement> elements) {
+        return prepare(bank, req, elements, null, true);
+    }
+
+    /**
+     * Như prepare nhưng không đọc nhóm trong DB và không kiểm chéo layout: gói nhập có thể đặt câu vào nhóm chưa lưu nên người gọi
+     * kiểm layout riêng (GroupLayoutCheck.checkMembers). previousPayload: payload cũ khi cập nhật, để ORDER giữ id khối cũ.
+     */
+    public Prepared prepareDetached(QuestionBank bank, CreateQuestion req, Map<String, GrammarElement> elements, JsonNode previousPayload) {
+        return prepare(bank, req, elements, previousPayload, false);
+    }
+
+    private Prepared prepare(QuestionBank bank, CreateQuestion req, Map<String, GrammarElement> elements, JsonNode previousPayload,
+                             boolean groupInDb) {
         QuestionType type = parseType(req.type());
         requireSkillRules(bank, type, req.skill());
         requireIeltsBank(bank, type, req.variant());
         Set<Long> assets = new LinkedHashSet<>();
         Text prompt = text("promptHtml", "prompt", req.prompt(), req.promptHtml(), QUESTION_TEXT_MAX, assets);
-        requireGroupInBank(req.groupId(), bank.getId());
+        if (groupInDb) {
+            requireGroupInBank(req.groupId(), bank.getId());
+        }
         var draft = new QuestionDraft(QuestionValidators.normalize(req.payload()), QuestionValidators.normalize(req.answerKey()),
                 drafts(req.choices(), assets), req.variant(), req.topicTags());
         rich.requireReady(assets);
         validators.validate(type, draft, elements.keySet());
-        draft = new QuestionDraft(OrderIds.scramble(type, draft.payload()), draft.answerKey(), draft.choices(), draft.variant(), draft.topicTags());
-        layoutCheck.checkQuestion(type, draft.variant(), draft.payload(), draft.answerKey(), req.groupId(), null, null);
+        draft = new QuestionDraft(OrderIds.scramble(type, draft.payload(), previousPayload), draft.answerKey(), draft.choices(), draft.variant(),
+                draft.topicTags());
+        if (groupInDb) {
+            layoutCheck.checkQuestion(type, draft.variant(), draft.payload(), draft.answerKey(), req.groupId(), null, null);
+        }
         return new Prepared(req, type, prompt.plain(), prompt.html(), draft, tagIds(req.grammarElementCodes(), elements));
     }
 
     /** Ghi câu đã kiểm tra; không ghi nhật ký (người gọi ghi một lần cho cả thao tác). batchId null = soạn tay. */
     @Transactional
     public Question insert(QuestionBank bank, Prepared p, int sortOrder, Long batchId) {
+        return insert(bank, p, sortOrder, batchId, p.req().groupId(), null);
+    }
+
+    /** groupId và externalKey do người gọi quyết (gói nhập: nhóm vừa tạo trong cùng lô, khóa ổn định). */
+    @Transactional
+    public Question insert(QuestionBank bank, Prepared p, int sortOrder, Long batchId, Long groupId, String externalKey) {
         var req = p.req();
         var entity = new Question(bank.getId(), p.type(), p.prompt(), p.draft().payload(), p.draft().answerKey(), req.explanation(),
                 sortOrder);
@@ -147,15 +171,65 @@ public class CmsQuestionService {
             entity.setTopicTags(p.draft().topicTags());
         }
         entity.setPromptHtml(p.promptHtml());
-        entity.setGroupId(req.groupId());
+        entity.setGroupId(groupId);
         entity.setInstruction(blankToNull(req.instruction()));
         entity.setTranscriptExcerpt(blankToNull(req.transcriptExcerpt()));
         entity.setImportBatchId(batchId);
+        entity.setExternalKey(externalKey);
         var question = writes.save(questions, entity, "conflict", "Không lưu được câu hỏi");
         saveChoices(question.getId(), p.draft().choices());
         saveTags(question.getId(), p.tagIds());
         reflexRules.requireStillValid(bank.getId(), bank.getStatus()); // cả nhập hàng loạt: vi phạm thì rollback cả lô
         return question;
+    }
+
+    /**
+     * Nhập lại theo khóa: ghi đè nội dung câu CHƯA có lượt làm bằng bản đã kiểm (người gọi chặn câu đã dùng). Tăng answer_version khi
+     * cách chấm đổi, giống patch (D-205); không chấm lại. Không ghi nhật ký, người gọi ghi một lần cho cả lô.
+     */
+    @Transactional
+    public Question update(Question q, Prepared p, int sortOrder, Long groupId) {
+        var req = p.req();
+        List<QuestionChoice> oldChoices = choices.findByQuestionIdInOrderByLabelAscIdAsc(List.of(q.getId()));
+        JsonNode oldPayload = QuestionValidators.normalize(q.getPayload());
+        boolean gradingChanged = !Objects.equals(p.draft().answerKey(), QuestionValidators.normalize(q.getAnswerKey()))
+                || !Objects.equals(p.draft().variant(), q.getVariant()) || !sameChoices(p.draft().choices(), oldChoices, true)
+                || !Objects.equals(gradingPayload(p.type(), p.draft().payload()), gradingPayload(p.type(), oldPayload));
+        q.setType(p.type());
+        q.setVariant(p.draft().variant());
+        q.setTopicTags(p.draft().topicTags() == null ? List.of() : p.draft().topicTags());
+        q.setPrompt(p.prompt());
+        q.setPromptHtml(p.promptHtml());
+        q.setPayload(p.draft().payload());
+        q.setAnswerKey(p.draft().answerKey());
+        q.setExplanation(req.explanation());
+        q.setSkill(req.skill());
+        q.setGroupId(groupId);
+        q.setInstruction(blankToNull(req.instruction()));
+        q.setTranscriptExcerpt(blankToNull(req.transcriptExcerpt()));
+        q.setSortOrder(sortOrder);
+        if (gradingChanged && p.type() != QuestionType.WRITING) {
+            q.bumpAnswerVersion();
+        }
+        syncChoices(q.getId(), p.draft().choices(), oldChoices);
+        replaceTags(q.getId(), p.tagIds());
+        var saved = writes.save(questions, q, "conflict", "Không lưu được câu hỏi");
+        reflexRules.requireStillValid(q.getBankId(), banks.findById(q.getBankId()).map(QuestionBank::getStatus).orElse(null));
+        return saved;
+    }
+
+    /** Bản đã kiểm có khác câu đang lưu không (không tính media, người gọi so riêng); không khác thì nhập lại bỏ qua. */
+    public static boolean differs(Question q, List<QuestionChoice> oldChoices, Set<Long> oldTagIds, Prepared p, int sortOrder, Long groupId) {
+        var req = p.req();
+        return q.getType() != p.type() || !Objects.equals(q.getVariant(), p.draft().variant())
+                || !q.getTopicTags().equals(p.draft().topicTags() == null ? List.of() : List.copyOf(new LinkedHashSet<>(p.draft().topicTags())))
+                || !Objects.equals(q.getPrompt(), p.prompt()) || !Objects.equals(q.getPromptHtml(), p.promptHtml())
+                || !Objects.equals(q.getGroupId(), groupId) || !Objects.equals(q.getInstruction(), blankToNull(req.instruction()))
+                || !Objects.equals(q.getTranscriptExcerpt(), blankToNull(req.transcriptExcerpt()))
+                || !Objects.equals(QuestionValidators.normalize(q.getPayload()), p.draft().payload())
+                || !Objects.equals(QuestionValidators.normalize(q.getAnswerKey()), p.draft().answerKey())
+                || !Objects.equals(q.getExplanation(), req.explanation()) || !Objects.equals(q.getSkill(), req.skill())
+                || q.getSortOrder() != sortOrder || !oldTagIds.equals(p.tagIds()) || !sameChoices(p.draft().choices(), oldChoices);
     }
 
     /**
@@ -384,11 +458,12 @@ public class CmsQuestionService {
 
     /** Đã có bài nộp: không đổi dạng; câu trắc nghiệm không được bỏ nhãn đang có (student_answers lưu choiceId). */
     private void requireUnlocked(long id, Question q, QuestionType newType, List<ChoiceDraft> wanted, List<QuestionChoice> old) {
+        // Một truy vấn "đã dùng" chung với nhập hàng loạt (QuestionRepository.usedQuestionIds): gồm cả phiên viết/nói, bài giao...
+        if (newType != q.getType() && !questions.usedQuestionIds(List.of(id)).isEmpty()) {
+            throw new ApiException(HttpStatus.CONFLICT, "has_submissions", "Câu hỏi đã có bài nộp: không đổi được dạng câu hỏi");
+        }
         if (!answers.existsByQuestionId(id)) {
             return;
-        }
-        if (newType != q.getType()) {
-            throw new ApiException(HttpStatus.CONFLICT, "has_submissions", "Câu hỏi đã có bài nộp: không đổi được dạng câu hỏi");
         }
         Set<String> kept = wanted.stream().map(c -> c.label().strip()).collect(Collectors.toSet());
         if (old.stream().anyMatch(c -> !kept.contains(c.getLabel()))) {

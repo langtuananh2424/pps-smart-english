@@ -13,7 +13,9 @@ import com.pps.smartenglish.media.service.VideoMediaService;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.springframework.stereotype.Component;
 
@@ -63,6 +65,35 @@ public class GroupLayoutCheck {
             marks.add(new Mark(payload.path("at").asInt(), sortOrder == null ? Integer.MAX_VALUE : sortOrder, true));
             requireIncreasing(g, marks);
         }
+    }
+
+    /** Một câu thành viên của nhóm khi kiểm trước khi ghi; tag để người gọi biết lỗi thuộc câu nào. */
+    public record Member(QuestionType type, String variant, JsonNode payload, JsonNode key, Integer sortOrder, Object tag) {}
+
+    /**
+     * Nhập hàng loạt: kiểm các câu với một nhóm chưa lưu ("nhóm ảo" dựng từ bản nháp) hoặc nhóm đã lưu có nội dung sắp đổi, mà không
+     * đụng DB. Trả lỗi theo tag của câu; lỗi chung của nhóm (mốc video) có tag null.
+     */
+    public Map<Object, ApiException> checkMembers(QuestionGroup g, boolean hasAudio, List<Member> members) {
+        Map<Object, ApiException> errors = new LinkedHashMap<>();
+        Set<String> taken = new HashSet<>();
+        List<Mark> marks = new ArrayList<>();
+        for (Member m : members) {
+            try {
+                one(m.type(), m.variant(), m.payload(), m.key(), g, hasAudio, taken);
+            } catch (ApiException e) {
+                errors.putIfAbsent(m.tag(), e);
+            }
+            if (m.type().isVideoReflex(m.variant()) && m.payload() != null) {
+                marks.add(new Mark(m.payload().path("at").asInt(), m.sortOrder() == null ? Integer.MAX_VALUE : m.sortOrder(), false));
+            }
+        }
+        try {
+            requireIncreasing(g, marks);
+        } catch (ApiException e) {
+            errors.putIfAbsent(null, e);
+        }
+        return errors;
     }
 
     /** Lưu nhóm đã có id: mọi câu còn hiệu lực trong nhóm vẫn phải khớp layout và audio mới. */

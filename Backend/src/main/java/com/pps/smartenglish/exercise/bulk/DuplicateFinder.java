@@ -1,5 +1,6 @@
 package com.pps.smartenglish.exercise.bulk;
 
+import com.pps.smartenglish.exercise.content.PromptHash;
 import com.pps.smartenglish.exercise.domain.Question;
 import com.pps.smartenglish.exercise.domain.QuestionBank;
 import com.pps.smartenglish.exercise.dto.ImportDtos.Duplicate;
@@ -36,7 +37,7 @@ class DuplicateFinder {
         this.props = props;
     }
 
-    /** Khóa kết quả là Candidate.index; dòng không trùng thì không có khóa. Có thể điền dấu vân tay cho câu cũ (ghi DB). */
+    /** Khóa kết quả là Candidate.index; dòng không trùng thì không có khóa. */
     Map<Integer, List<Duplicate>> find(QuestionBank bank, List<Candidate> rows) {
         Map<Integer, List<Duplicate>> out = new HashMap<>();
         if (rows.isEmpty()) {
@@ -51,9 +52,9 @@ class DuplicateFinder {
         }
         List<Long> bankIds = bank.getTopicId() == null ? List.of(bank.getId())
                 : banks.findByTopicIdOrderByIdAsc(bank.getTopicId()).stream().map(QuestionBank::getId).toList();
-        fillMissingHashes(bankIds);
         Map<String, List<Question>> existing = questions.findByHashes(bankIds, firstLine.keySet()).stream()
                 .collect(Collectors.groupingBy(Question::getPromptHash, LinkedHashMap::new, Collectors.toList()));
+        addUnhashed(bankIds, firstLine.keySet(), existing);
         if (existing.isEmpty()) {
             return out;
         }
@@ -68,12 +69,17 @@ class DuplicateFinder {
         return out;
     }
 
-    /** Câu soạn trước #70 chưa có dấu vân tay: điền dần theo lần so trùng (tối đa maxHashFill câu mỗi lần). */
-    private void fillMissingHashes(List<Long> bankIds) {
-        List<Question> missing = questions.findUnhashed(bankIds, PageRequest.of(0, props.maxHashFill()));
-        if (!missing.isEmpty()) {
-            missing.forEach(Question::refreshHash);
-            questions.saveAll(missing);
+    /**
+     * Câu soạn trước #70 chưa có dấu vân tay: tính tạm trong bộ nhớ (tối đa maxHashFill câu mỗi lần), không ghi DB để xem trước
+     * không đổi dữ liệu. Câu cũ vẫn được điền khi nó được lưu lại.
+     */
+    private void addUnhashed(List<Long> bankIds, java.util.Set<String> wanted, Map<String, List<Question>> into) {
+        for (Question q : questions.findUnhashed(bankIds, PageRequest.of(0, props.maxHashFill()))) {
+            String hash = PromptHash.of(q.getPrompt(), q.getPayload());
+            if (wanted.contains(hash)) {
+                into.computeIfAbsent(hash, k -> new ArrayList<>()).add(q);
+            }
         }
+        into.values().forEach(list -> list.sort(java.util.Comparator.comparing(Question::getId)));
     }
 }

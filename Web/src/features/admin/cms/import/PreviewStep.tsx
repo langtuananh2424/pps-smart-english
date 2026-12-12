@@ -2,7 +2,20 @@ import { useState } from 'react'
 import { Status } from '../../../../components/staff'
 import { WriteError } from '../../ui'
 import { btnOutline, btnPrimary, Block } from '../staffForm'
-import { errorReportCsv, saveBlob, useConfirmImport, type Duplicate, type ImportMode, type ImportResult, type PreviewResult } from './api'
+import {
+  errorReportCsv,
+  saveBlob,
+  useConfirmImport,
+  type Duplicate,
+  type ImportMode,
+  type ImportResult,
+  type PreviewResult,
+  type RowAction,
+  type RowKind,
+} from './api'
+
+const KIND: Record<RowKind, string> = { PART: 'Phần', GROUP: 'Nhóm', QUESTION: 'Câu' }
+const ACTION: Record<RowAction, string> = { CREATE: 'Tạo', UPDATE: 'Cập nhật', SKIP: 'Bỏ qua' }
 
 const dupText = (d: Duplicate) =>
   d.scope === 'FILE'
@@ -26,14 +39,22 @@ export function PreviewStep({ bankId, preview, onBack, onDone }: Props) {
   const confirm = useConfirmImport(bankId)
 
   const kept = preview.rows.map((r, i) => ({ r, i })).filter((x) => !dropped.has(x.i))
-  const valid = kept.filter((x) => x.r.valid && x.r.question != null)
+  const isJson = preview.source === 'JSON'
+  // Mục hợp lệ cần ghi: Bỏ qua (khớp khóa, không đổi) không ghi gì. Excel/Dán nhanh còn phải có câu để gửi lại.
+  const valid = kept.filter((x) => x.r.valid && x.r.action !== 'SKIP' && (isJson || x.r.question != null))
   const invalid = kept.filter((x) => !x.r.valid)
+  const count = (a: RowAction) => kept.filter((x) => x.r.valid && x.r.action === a).length
   const shown = onlyErrors ? invalid : kept
   const blocked = valid.length === 0 || (mode === 'ALL_OR_NOTHING' && invalid.length > 0)
 
   const drop = (i: number) => setDropped((s) => new Set(s).add(i))
   const submit = () =>
-    confirm.mutate({ source: preview.source, mode, rows: valid.map((x) => ({ line: x.r.line, question: x.r.question })) }, { onSuccess: onDone })
+    confirm.mutate(
+      isJson
+        ? { source: 'JSON', mode, pkg: preview.pkg, skip: [...dropped].map((i) => preview.rows[i].ref) }
+        : { source: preview.source, mode, rows: valid.map((x) => ({ line: x.r.line, question: x.r.question })) },
+      { onSuccess: onDone },
+    )
   const report = () =>
     saveBlob(
       new Blob([errorReportCsv(invalid.map((x) => ({ line: x.r.line, sheet: x.r.sheet, errors: x.r.errors })))], { type: 'text/csv;charset=utf-8' }),
@@ -44,7 +65,8 @@ export function PreviewStep({ bankId, preview, onBack, onDone }: Props) {
     <>
       <Block title="Kết quả kiểm tra">
         <p role="status" className="text-[15px] font-extrabold text-ink">
-          {valid.length} hợp lệ, {invalid.length} lỗi
+          {count('CREATE')} tạo, {count('UPDATE')} cập nhật, {invalid.length} lỗi
+          {count('SKIP') > 0 && `, ${count('SKIP')} không đổi`}
         </p>
         {preview.warnings.map((w) => (
           <p key={w} className="font-semibold text-ink-secondary">
@@ -71,8 +93,10 @@ export function PreviewStep({ bankId, preview, onBack, onDone }: Props) {
               <span className="text-[13px] font-extrabold text-ink-secondary">
                 {r.sheet ? `${r.sheet} · ` : ''}Dòng {r.line}
               </span>
+              <span className="text-xs font-bold text-ink-secondary">{KIND[r.kind]}</span>
+              {r.key && <span className="text-xs text-ink-muted">{r.key}</span>}
               {r.type && <span className="text-xs text-ink-muted">{r.type}</span>}
-              <Status tone={r.valid ? 'success' : 'danger'}>{r.valid ? 'Hợp lệ' : 'Có lỗi'}</Status>
+              <Status tone={!r.valid ? 'danger' : r.action === 'SKIP' ? 'neutral' : 'success'}>{r.valid ? ACTION[r.action] : 'Có lỗi'}</Status>
               <button type="button" className="ml-auto min-h-11 text-[13px] font-bold text-brand-strong hover:underline md:min-h-9" onClick={() => drop(i)} aria-label={`Bỏ dòng ${r.line}`}>
                 Bỏ dòng này
               </button>
@@ -112,7 +136,7 @@ export function PreviewStep({ bankId, preview, onBack, onDone }: Props) {
         {confirm.isError && <WriteError error={confirm.error} />}
         <div className="flex flex-wrap gap-2">
           <button type="button" className={btnPrimary} disabled={blocked || confirm.isPending} onClick={submit}>
-            {confirm.isPending ? 'Đang nhập...' : `Nhập ${valid.length} câu hợp lệ`}
+            {confirm.isPending ? 'Đang nhập...' : `Nhập ${valid.length} mục`}
           </button>
           <button type="button" className={btnOutline} onClick={onBack}>
             Chọn lại

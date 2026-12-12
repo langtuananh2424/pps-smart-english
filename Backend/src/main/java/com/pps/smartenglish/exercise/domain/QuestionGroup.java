@@ -63,6 +63,14 @@ public class QuestionGroup extends Auditable {
     @Column(name = "play_limit")
     private Integer playLimit;
 
+    /** Khóa ổn định trong gói nhập (D-195), duy nhất trong bộ. */
+    @Column(name = "external_key", length = 64)
+    private String externalKey;
+
+    /** Lô nhập tạo ra nhóm/Phần này; null = soạn tay. Hoàn tác lô xóa nhóm không còn câu. */
+    @Column(name = "import_batch_id", updatable = false)
+    private Long importBatchId;
+
     protected QuestionGroup() {}
 
     public QuestionGroup(Long bankId, int sortOrder, String title, String instruction, String passageHtml) {
@@ -80,6 +88,10 @@ public class QuestionGroup extends Auditable {
     public String getInstruction() { return instruction; }
     public String getPassageHtml() { return passageHtml; }
 
+    public String getExternalKey() { return externalKey; }
+    public void setExternalKey(String externalKey) { this.externalKey = externalKey; }
+    public Long getImportBatchId() { return importBatchId; }
+    public void setImportBatchId(Long importBatchId) { this.importBatchId = importBatchId; }
     public Long getPartId() { return partId; }
     public void setPartId(Long partId) { this.partId = partId; }
     public Integer getPlayLimit() { return playLimit; }

@@ -26,7 +26,7 @@ const tab = (on: boolean) =>
 
 // Bước 1+2: chọn cách nhập rồi dán/tải lên; gửi xem trước, chưa ghi câu nào.
 export function InputStep({ bankId, text, onText, onPreview }: Props) {
-  const [mode, setMode] = useState<'PASTE' | 'EXCEL'>('PASTE')
+  const [mode, setMode] = useState<'PASTE' | 'EXCEL' | 'JSON'>('PASTE')
   const [file, setFile] = useState<File | null>(null)
   const [fileErr, setFileErr] = useState('')
   const [showGuide, setShowGuide] = useState(false)
@@ -39,22 +39,31 @@ export function InputStep({ bankId, text, onText, onPreview }: Props) {
     onSuccess: (p, input) => onPreview(p, input),
   })
 
+  const switchTo = (m: 'PASTE' | 'EXCEL' | 'JSON') => {
+    setMode(m)
+    setFile(null)
+    setFileErr('')
+  }
   const pick = (f: File | null) => {
     setFileErr('')
-    if (f && !f.name.toLowerCase().endsWith('.xlsx')) return setFileErr('Chỉ nhận file .xlsx.')
+    const ext = mode === 'JSON' ? '.json' : '.xlsx'
+    if (f && !f.name.toLowerCase().endsWith(ext)) return setFileErr(`Chỉ nhận file ${ext}.`)
     if (f && f.size > MAX_FILE_BYTES) return setFileErr('File quá lớn (tối đa 2 MB).')
     setFile(f)
   }
-  const input: ImportInput | null = mode === 'PASTE' ? (text.trim() ? { kind: 'PASTE', text } : null) : file ? { kind: 'EXCEL', file } : null
+  const input: ImportInput | null = mode === 'PASTE' ? (text.trim() ? { kind: 'PASTE', text } : null) : file ? { kind: mode, file } : null
 
   return (
     <>
       <nav aria-label="Cách nhập" className="flex flex-wrap gap-2">
-        <button type="button" aria-pressed={mode === 'PASTE'} onClick={() => setMode('PASTE')} className={tab(mode === 'PASTE')}>
+        <button type="button" aria-pressed={mode === 'PASTE'} onClick={() => switchTo('PASTE')} className={tab(mode === 'PASTE')}>
           Dán nhanh
         </button>
-        <button type="button" aria-pressed={mode === 'EXCEL'} onClick={() => setMode('EXCEL')} className={tab(mode === 'EXCEL')}>
+        <button type="button" aria-pressed={mode === 'EXCEL'} onClick={() => switchTo('EXCEL')} className={tab(mode === 'EXCEL')}>
           Excel
+        </button>
+        <button type="button" aria-pressed={mode === 'JSON'} onClick={() => switchTo('JSON')} className={tab(mode === 'JSON')}>
+          JSON
         </button>
       </nav>
 
@@ -81,6 +90,19 @@ export function InputStep({ bankId, text, onText, onPreview }: Props) {
               {guide.isError && <p role="alert">Không tải được hướng dẫn.</p>}
               {guide.data && <pre className="whitespace-pre-wrap break-words text-sm font-semibold text-ink">{guide.data}</pre>}
             </div>
+          )}
+        </Block>
+      ) : mode === 'JSON' ? (
+        <Block title="Tải file JSON">
+          <p className="text-[13px] text-ink-secondary">File .json theo gói pps-bank/1, tối đa 2 MB; mỗi Phần, Nhóm, Câu có khóa (key).</p>
+          <label htmlFor="json" className={labelCls}>
+            Chọn file
+          </label>
+          <input id="json" type="file" accept=".json,application/json" onChange={(e) => pick(e.target.files?.[0] ?? null)} className="font-semibold" />
+          {fileErr && (
+            <p role="alert" className="text-sm font-bold text-danger-fg">
+              {fileErr}
+            </p>
           )}
         </Block>
       ) : (

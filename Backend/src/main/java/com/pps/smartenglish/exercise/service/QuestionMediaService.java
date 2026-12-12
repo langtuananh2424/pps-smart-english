@@ -43,6 +43,16 @@ public class QuestionMediaService {
         if (!questions.existsById(questionId)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "question_not_found", "Không tìm thấy câu hỏi");
         }
+        var ids = check(items);
+        var before = forQuestions(List.of(questionId)).getOrDefault(questionId, List.of());
+        set(questionId, items);
+        var after = forQuestions(List.of(questionId)).getOrDefault(questionId, List.of());
+        audit.record("UPDATE", "QUESTION_MEDIA", questionId, ids(before), ids(after));
+        return after;
+    }
+
+    /** Kiểm danh sách ảnh (số lượng, trùng, READY); trả các id. Dùng chung với nhập hàng loạt. */
+    public List<Long> check(List<MediaInput> items) {
         if (items.size() > props.maxPerQuestion()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "too_many_images", "Mỗi câu tối đa " + props.maxPerQuestion() + " ảnh");
         }
@@ -51,7 +61,12 @@ public class QuestionMediaService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "duplicate_image", "Một ảnh chỉ gắn một lần vào mỗi câu");
         }
         media.requireImages(ids);
-        var before = forQuestions(List.of(questionId)).getOrDefault(questionId, List.of());
+        return ids;
+    }
+
+    /** Thay toàn bộ liên kết ảnh của câu, không kiểm và không ghi nhật ký (người gọi đã check). */
+    @Transactional
+    public void set(long questionId, List<MediaInput> items) {
         links.deleteByQuestionId(questionId);
         links.flush();
         links.saveAll(IntStream.range(0, items.size()).mapToObj(i -> {
@@ -59,9 +74,17 @@ public class QuestionMediaService {
             return new QuestionMedia(questionId, m.assetId(), m.role(), m.displaySize(), m.altText(), i);
         }).toList());
         links.flush();
-        var after = forQuestions(List.of(questionId)).getOrDefault(questionId, List.of());
-        audit.record("UPDATE", "QUESTION_MEDIA", questionId, ids(before), ids(after));
-        return after;
+    }
+
+    /** Liên kết ảnh đang lưu theo câu, đúng thứ tự hiển thị (so sánh và ảnh chụp khi nhập lại). */
+    @Transactional(readOnly = true)
+    public Map<Long, List<MediaInput>> stored(Collection<Long> questionIds) {
+        if (questionIds.isEmpty()) {
+            return Map.of();
+        }
+        return links.findByQuestionIdInOrderByQuestionIdAscSortOrderAscIdAsc(questionIds).stream().collect(Collectors.groupingBy(
+                QuestionMedia::getQuestionId, java.util.LinkedHashMap::new,
+                Collectors.mapping(r -> new MediaInput(r.getAssetId(), r.getRole(), r.getDisplaySize(), r.getAltText()), Collectors.toList())));
     }
 
     @Transactional(readOnly = true)

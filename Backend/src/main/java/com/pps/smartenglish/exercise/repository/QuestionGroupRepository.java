@@ -21,4 +21,8 @@ public interface QuestionGroupRepository extends JpaRepository<QuestionGroup, Lo
     Optional<QuestionGroup> lockById(@Param("id") Long id);
 
     boolean existsByPartId(Long partId);
+
+    List<QuestionGroup> findByBankIdAndExternalKeyIn(Long bankId, java.util.Collection<String> keys);
+
+    List<QuestionGroup> findByImportBatchId(Long batchId);
 }

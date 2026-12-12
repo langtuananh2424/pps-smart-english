@@ -13,15 +13,16 @@ export function ResultStep({ bankId, result, onAgain }: Props) {
   return (
     <Block title="Nhập câu hỏi thành công">
       <p role="status" className="text-[15px] font-extrabold text-ink">
-        Đã thêm {result.imported} câu.
+        Đã tạo {result.created} câu, cập nhật {result.updated} câu.
       </p>
+      {result.unchanged > 0 && <p className="font-semibold text-ink-secondary">{result.unchanged} mục không đổi.</p>}
       {result.skipped.length > 0 && (
         <>
           <p className="font-extrabold text-ink">Dòng bị bỏ ({result.skipped.length}):</p>
           <ul className="flex flex-col gap-1.5">
             {result.skipped.map((s) => (
-              <li key={s.line} className="font-semibold text-ink-secondary">
-                Dòng {s.line}: {s.errors.map((e) => e.message).join('; ')}
+              <li key={`${s.ref}-${s.line}`} className="font-semibold text-ink-secondary">
+                {s.ref && s.ref.includes('[') ? s.ref : `Dòng ${s.line}`}: {s.errors.map((e) => e.message).join('; ')}
               </li>
             ))}
           </ul>

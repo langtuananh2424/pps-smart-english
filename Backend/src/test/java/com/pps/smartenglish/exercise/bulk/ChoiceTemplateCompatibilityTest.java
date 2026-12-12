@@ -15,7 +15,7 @@ class ChoiceTemplateCompatibilityTest {
 
     private static final List<String> ONE_HEADER = List.of("Đề", "Lựa chọn A", "Lựa chọn B", "Đáp án đúng");
     private static final List<String> ONE_ROW = List.of("Choose a word.", "And", "But", "B");
-    private static final ImportProperties PROPS = new ImportProperties(200_000, 24, 200_000, 400_000, 0.01, 100);
+    private static final ImportProperties PROPS = new ImportProperties(200_000, 24, 200_000, 400_000, 0.01, 100, 200);
     private final TemplateRegistry registry = new TemplateRegistry(List.of(
             new ChoiceTemplates.Mcq(), new NewTypeTemplates.Multi(), new NewTypeTemplates.TrueFalse()));
 

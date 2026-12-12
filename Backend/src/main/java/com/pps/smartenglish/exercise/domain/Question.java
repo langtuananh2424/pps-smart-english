@@ -88,6 +88,10 @@ public class Question extends Auditable {
     @Column(name = "prompt_hash")
     private String promptHash;
 
+    /** Khóa ổn định trong gói nhập (D-195), duy nhất trong bộ; null = soạn tay hoặc nhập không khóa. */
+    @Column(name = "external_key", length = 64)
+    private String externalKey;
+
     protected Question() {}
 
     public Question(Long bankId, QuestionType type, String prompt, JsonNode payload, JsonNode answerKey, String explanation,
@@ -123,6 +127,9 @@ public class Question extends Auditable {
     public Instant getArchivedAt() { return archivedAt; }
     public String getPromptHash() { return promptHash; }
     public void setImportBatchId(Long importBatchId) { this.importBatchId = importBatchId; }
+    public String getExternalKey() { return externalKey; }
+    public void setExternalKey(String externalKey) { this.externalKey = externalKey; }
+    public void restoreAnswerVersion(int version) { this.answerVersion = version; }
     public void archive(Instant at) { this.archivedAt = at; }
     public String getSkill() { return skill; }
     public String getTranscriptExcerpt() { return transcriptExcerpt; }

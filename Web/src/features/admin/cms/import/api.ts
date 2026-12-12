@@ -14,6 +14,8 @@ export interface Duplicate {
   bankTitle: string | null
   line: number | null
 }
+export type RowKind = 'PART' | 'GROUP' | 'QUESTION'
+export type RowAction = 'CREATE' | 'UPDATE' | 'SKIP'
 export interface PreviewRow {
   sheet: string
   line: number
@@ -23,23 +25,36 @@ export interface PreviewRow {
   errors: RowError[]
   duplicates: Duplicate[]
   question: unknown
+  kind: RowKind
+  key: string | null
+  action: RowAction
+  ref: string
 }
 export interface PreviewResult {
-  source: 'PASTE' | 'EXCEL'
+  source: 'PASTE' | 'EXCEL' | 'JSON'
   total: number
   valid: number
   invalid: number
   rows: PreviewRow[]
   warnings: string[]
+  created: number
+  updated: number
+  skipped: number
+  // Gói pps-bank/1: chỉ có với nguồn JSON; gửi lại nguyên khi xác nhận.
+  pkg: unknown
 }
 export interface SkippedRow {
   line: number
   errors: RowError[]
+  ref: string | null
 }
 export interface ImportResult {
   batchId: number
   imported: number
   skipped: SkippedRow[]
+  created: number
+  updated: number
+  unchanged: number
 }
 export interface BatchView {
   id: number
@@ -50,14 +65,21 @@ export interface BatchView {
   questionCount: number
   createdAt: string
   undoneAt: string | null
+  updatedCount: number
 }
 export interface UndoResult {
   batchId: number
   deleted: number
   archived: number
+  restored: number
+  keptUpdated: number
 }
 export type ImportMode = 'ALL_OR_NOTHING' | 'SKIP_INVALID'
-export type ImportInput = { kind: 'PASTE'; text: string } | { kind: 'EXCEL'; file: File }
+export type ImportInput = { kind: 'PASTE'; text: string } | { kind: 'EXCEL'; file: File } | { kind: 'JSON'; file: File }
+// Excel/Dán nhanh gửi lại từng câu; JSON gửi lại cả gói kèm ref các mục người dùng bỏ.
+export type ConfirmBody =
+  | { source: string; mode: ImportMode; rows: { line: number; question: unknown }[] }
+  | { source: 'JSON'; mode: ImportMode; pkg: unknown; skip: string[] }
 
 export const MAX_FILE_BYTES = 2 * 1024 * 1024
 const base = (bankId: string) => `/admin/cms/banks/${bankId}`
@@ -69,8 +91,7 @@ export const previewImport = (bankId: string, input: ImportInput) => {
   return api<PreviewResult>(`${base(bankId)}/imports/preview`, { method: 'POST', body: form })
 }
 
-export const confirmImport = (bankId: string, source: string, mode: ImportMode, rows: { line: number; question: unknown }[]) =>
-  postJson<ImportResult>(`${base(bankId)}/imports`, { source, mode, rows })
+export const confirmImport = (bankId: string, body: ConfirmBody) => postJson<ImportResult>(`${base(bankId)}/imports`, body)
 
 const historyKey = (bankId: string) => ['admin', 'cms', 'import-history', bankId]
 
@@ -88,8 +109,7 @@ export function useUndoImport(bankId: string) {
 export const useConfirmImport = (bankId: string) => {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (v: { source: string; mode: ImportMode; rows: { line: number; question: unknown }[] }) =>
-      confirmImport(bankId, v.source, v.mode, v.rows),
+    mutationFn: (v: ConfirmBody) => confirmImport(bankId, v),
     onSuccess: () => qc.invalidateQueries({ queryKey: historyKey(bankId) }),
   })
 }

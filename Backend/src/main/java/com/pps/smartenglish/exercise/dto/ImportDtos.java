@@ -17,29 +17,44 @@ public final class ImportDtos {
     /** scope: FILE (trùng dòng trước trong cùng lần nhập), BANK (cùng bộ), TOPIC (bộ khác cùng topic). */
     public record Duplicate(String scope, Long questionId, Long bankId, String bankTitle, Integer line) {}
 
-    /** question có khi đọc được dòng (kể cả khi sai nội dung) để giao diện sửa tại chỗ rồi gửi lại ở bước xác nhận. */
+    /**
+     * question có khi đọc được dòng Excel/Dán nhanh (kể cả khi sai nội dung) để giao diện gửi lại ở bước xác nhận.
+     * kind PART|GROUP|QUESTION, key, action CREATE|UPDATE|SKIP, ref (vị trí: "sheet:dòng" hoặc "questions[3]") theo gói (D-195).
+     */
     public record PreviewRow(String sheet, int line, String type, String prompt, boolean valid, List<RowError> errors,
-                             List<Duplicate> duplicates, CreateQuestion question) {}
+                             List<Duplicate> duplicates, CreateQuestion question, String kind, String key, String action, String ref) {}
 
-    public record PreviewResult(String source, int total, int valid, int invalid, List<PreviewRow> rows, List<String> warnings) {}
+    /** pkg chỉ có với nguồn JSON: giao diện gửi lại nguyên gói ở bước xác nhận, server kiểm lại từ đầu. */
+    public record PreviewResult(String source, int total, int valid, int invalid, List<PreviewRow> rows, List<String> warnings,
+                                int created, int updated, int skipped, BankPackage pkg) {}
 
     public record ConfirmRow(int line, @NotNull CreateQuestion question) {}
 
-    /** mode: ALL_OR_NOTHING (mặc định, có dòng sai thì không ghi gì) hoặc SKIP_INVALID. */
-    public record ConfirmImport(@NotNull @Pattern(regexp = "PASTE|EXCEL", message = "Chỉ nhận PASTE hoặc EXCEL") String source,
+    /**
+     * mode: ALL_OR_NOTHING (mặc định, có dòng sai thì không ghi gì) hoặc SKIP_INVALID. Gửi đúng một trong hai: rows (Excel/Dán nhanh)
+     * hoặc pkg (JSON); skip là danh sách ref của mục người dùng bỏ qua (chỉ dùng với pkg).
+     */
+    public record ConfirmImport(@NotNull @Pattern(regexp = "PASTE|EXCEL|JSON", message = "Chỉ nhận PASTE, EXCEL hoặc JSON") String source,
                                 @Pattern(regexp = "ALL_OR_NOTHING|SKIP_INVALID", message = "Chỉ nhận ALL_OR_NOTHING hoặc SKIP_INVALID")
                                 String mode,
-                                @NotNull @Size(min = 1, max = 5000) List<ConfirmRow> rows) {}
+                                @Size(min = 1, max = 5000) List<ConfirmRow> rows, BankPackage pkg,
+                                @Size(max = 5000) List<@Size(max = 100) String> skip) {}
 
-    public record SkippedRow(int line, List<RowError> errors) {}
+    /** ref: vị trí trong gói ("questions[3]"); Excel/Dán nhanh chỉ có line. */
+    public record SkippedRow(int line, List<RowError> errors, String ref) {}
 
-    public record ImportResult(Long batchId, int imported, List<SkippedRow> skipped) {}
+    /** imported = created + updated; unchanged: mục khớp khóa nhưng nội dung không đổi nên bỏ qua. */
+    public record ImportResult(Long batchId, int imported, List<SkippedRow> skipped, int created, int updated, int unchanged) {}
 
+    /** questionCount = số câu tạo + cập nhật; số tạo = questionCount - updatedCount. */
     public record BatchView(Long id, Long bankId, Long userId, String source, String status, int questionCount, Instant createdAt,
-                            Instant undoneAt) {}
+                            Instant undoneAt, int updatedCount) {}
 
-    /** deleted: câu chưa có lượt làm bị xóa; archived: câu đã có lượt làm bị ẩn, lịch sử học viên còn nguyên. */
-    public record UndoResult(Long batchId, int deleted, int archived) {}
+    /**
+     * deleted: câu chưa có lượt làm bị xóa; archived: câu đã có lượt làm bị ẩn; restored: câu được cập nhật đã khôi phục bản trước lô;
+     * keptUpdated: câu được cập nhật nhưng đã có học viên làm nên giữ bản đã nhập (D-205).
+     */
+    public record UndoResult(Long batchId, int deleted, int archived, int restored, int keptUpdated) {}
 
     public record TemplateView(String type, String label, List<String> columns, List<String> notes, List<List<String>> samples,
                                boolean pasteSupported) {}

@@ -548,7 +548,7 @@ class CmsImportTest extends ApiTestBase {
     }
 
     @Test
-    void oldQuestionsWithoutHashAreHashedLazilyWhenCompared() throws Exception {
+    void oldQuestionsWithoutHashAreComparedInMemoryAndNotWrittenByPreview() throws Exception {
         var admin = withRole("ADMIN");
         long bank = bank(admin, topic());
         long qid = idOf(call(post(CMS + "/banks/" + bank + "/questions"), admin, Map.of("type", "CHOICE_ONE", "prompt", "Câu cũ trước #70",
@@ -558,7 +558,8 @@ class CmsImportTest extends ApiTestBase {
 
         previewPaste(admin, bank, "# Trắc nghiệm một đáp án\nQ: câu cũ  TRƯỚC #70\nA) a\n*B) b\n").andExpect(status().isOk())
                 .andExpect(jsonPath("$.rows[0].duplicates[0].questionId").value(qid));
-        assertNotNull(jdbc.queryForObject("select prompt_hash from questions where id = ?", String.class, qid));
+        // PR 7b: xem trước không ghi DB, dấu vân tay của câu cũ chỉ tính tạm trong bộ nhớ
+        assertNull(jdbc.queryForObject("select prompt_hash from questions where id = ?", String.class, qid));
     }
 
     @Test

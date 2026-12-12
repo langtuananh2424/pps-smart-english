@@ -258,12 +258,12 @@ class ImportLegacyRemovalTesterTest extends ApiTestBase {
 
     /**
      * Mọi khóa ngoại tới questions phải được hoàn tác xử lý: hoặc ON DELETE CASCADE, hoặc bị xóa trước (choices, thẻ ngữ pháp),
-     * hoặc nằm trong findUsedIdsInBatch (câu được ẩn). Bảng mới có FK mà quên thêm thì hoàn tác sẽ lỗi khóa ngoại.
+     * hoặc nằm trong usedQuestionIds (câu được ẩn). Bảng mới có FK mà quên thêm thì hoàn tác sẽ lỗi khóa ngoại.
      */
     @Test
     void everyForeignKeyToQuestionsIsHandledByUndo() throws Exception {
         Set<String> deletedFirst = Set.of("question_choices", "question_grammar_tags"); // ImportUndoService xóa trước
-        String usedSql = QuestionRepository.class.getMethod("findUsedIdsInBatch", Long.class).getAnnotation(Query.class).value();
+        String usedSql = QuestionRepository.class.getMethod("usedQuestionIds", java.util.Collection.class).getAnnotation(Query.class).value();
         var rows = jdbc.queryForList("""
                 select cl.relname as tbl, c.confdeltype as del from pg_constraint c join pg_class cl on cl.oid = c.conrelid
                 where c.contype = 'f' and c.confrelid = 'questions'::regclass""");
