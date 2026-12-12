@@ -21,7 +21,7 @@ class ImageConverterWebpTesterTest {
 
     private static ImageConverter converter(long maxPixels) {
         return new ImageConverter(new MediaProperties(new MediaProperties.Image(10_485_760, 1600, 80, 70, 307_200, maxPixels),
-                new MediaProperties.Video(104_857_600), new MediaProperties.LessonVideo(314_572_800), 20, 1,
+                new MediaProperties.Video(104_857_600), new MediaProperties.LessonVideo(314_572_800), MediaPropertiesFixtures.EXTERNAL, 20, 1,
                 Duration.ofMinutes(120), Duration.ofMinutes(15), Duration.ofHours(24), false));
     }
 

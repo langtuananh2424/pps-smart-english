@@ -119,4 +119,28 @@ class ImportPackageMediaTest extends ImportPackageSupport {
                 "alt", "Sơ đồ")))).andExpect(status().isOk()));
         assertEquals("UPDATE", row(again, "I1").get("action").asText(), again::toString);
     }
+
+    /** PR 7d: mã M{id} của link YouTube trong thư viện đặt ở cột Video thành video YouTube của nhóm, lấy độ dài đã nhập ở thư viện. */
+    @Test
+    void groupVideoCodeOfLibraryYoutubeLinkBecomesTheGroupYoutubeVideo() throws Exception {
+        var admin = admin();
+        long bank = bank(admin);
+        long user = jdbc.queryForObject("select min(id) from users", Long.class);
+        String yt = "M" + insert("media_assets", m("kind", "YOUTUBE", "status", "READY", "youtube_id", "dQw4w9WgXcQ", "duration_ms", 125_500,
+                "original_name", "Bài nghe YouTube", "uploaded_by", user));
+        var pkg = pkg(List.of(), List.of(m("key", "YT", "title", "Xem video", "video", yt),
+                        m("key", "BOTH", "title", "Hai video", "video", yt, "youtube", "https://youtu.be/aaaaaaaaaaa")),
+                List.of(in("YT", choiceOne("Q1", "Xem rồi chọn"))));
+
+        JsonNode preview = body(previewJson(admin, bank, pkg).andExpect(status().isOk()));
+        assertTrue(row(preview, "YT").get("valid").asBoolean(), preview::toString);
+        assertTrue(messages(row(preview, "BOTH")).contains("video: Nhóm chỉ có một video"), preview::toString);
+
+        body(confirmJson(admin, bank, pkg, "SKIP_INVALID", null).andExpect(status().isCreated()));
+        var g = jdbc.queryForMap("select video_asset_id, video_youtube_id, video_duration_sec from question_groups where id = ?",
+                groupId(bank, "YT"));
+        assertEquals("dQw4w9WgXcQ", g.get("video_youtube_id"));
+        assertEquals(null, g.get("video_asset_id"));
+        assertEquals(126, g.get("video_duration_sec"));
+    }
 }
