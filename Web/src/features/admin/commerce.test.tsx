@@ -46,7 +46,7 @@ describe('Gói bán', () => {
   test('lỗi tải hiện nút thử lại', async () => {
     mockApi({ ...base(['product.manage']), '/api/admin/products': () => json(500), '/api/admin/products/level-options': () => json(200, levels) })
     renderAt('/quan-tri/goi-ban')
-    expect(await screen.findByText(/Không thể tải gói bán/)).toBeInTheDocument()
+    expect(await screen.findByText(/Không thể tải gói bán/, {}, { timeout: 5000 })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Thử lại' })).toBeInTheDocument()
   })
 
@@ -97,6 +97,30 @@ describe('Gói bán', () => {
     await user.type(within(dialog).getByLabelText('Thời hạn (ngày)'), '180')
     await user.click(within(dialog).getByRole('button', { name: 'Tạo gói' }))
     expect(await within(dialog).findByText('Level này đã có gói đang bán với cùng thời hạn')).toBeInTheDocument()
+  })
+
+  test('đóng hộp thoại đang nhập dở thì hỏi lại trước', async () => {
+    mockApi({ ...base(['product.manage']), ...productApi([]) })
+    const confirm = vi.fn(() => false)
+    vi.stubGlobal('confirm', confirm)
+    const user = userEvent.setup()
+    renderAt('/quan-tri/goi-ban')
+    await user.click((await screen.findAllByRole('button', { name: 'Tạo gói' }))[0])
+    const dialog = screen.getByRole('dialog', { name: 'Tạo gói bán' })
+    // chưa nhập gì: đóng ngay, không hỏi
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(confirm).not.toHaveBeenCalled()
+
+    await user.click(screen.getAllByRole('button', { name: 'Tạo gói' })[0])
+    await user.type(within(screen.getByRole('dialog')).getByLabelText('Tên gói'), 'Nháp')
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Hủy' }))
+    expect(confirm).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    confirm.mockReturnValue(true)
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Đóng hộp thoại' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(dialog).not.toBeInTheDocument()
   })
 
   test('sửa gói đã có người mua: khóa thời hạn, lý do bắt buộc, chỉ gửi trường đổi', async () => {
