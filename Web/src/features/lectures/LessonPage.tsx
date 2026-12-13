@@ -4,6 +4,7 @@ import { useAuth } from '../../auth/AuthContext'
 import { MobileHeader } from '../../components/MobileHeader'
 import { Skeleton } from '../home/BlockState'
 import { useRoadmap } from '../home/api'
+import { LessonXp } from '../gamification/LessonXp'
 import { PracticeSession } from '../practice/PracticePage'
 import { useCatalogDetail, useLesson, useLessonProgress, type GlossaryEntry, type LessonDetail, type LessonProgress } from './api'
 import { FinishedCard } from './FinishedCard'
@@ -33,6 +34,7 @@ function Watch({ lesson, progress, topic, bankId, reload }: { lesson: LessonDeta
 
   // Vị trí bắt đầu chốt một lần: tiến độ cập nhật khi đang xem không được làm video nhảy.
   const [startAt] = useState(() => (progress && !progress.completed ? progress.maxPositionSec : 0))
+  const [doneBefore] = useState(() => !!progress?.completed) // đã xem xong từ trước: XP đã nhận lần đó, không báo lại
   const position = useRef<() => number>(() => 0)
   const { onPlay, onPause } = useProgressReporting(lesson.id, !!user && !!lesson.video && activeBankId == null, position)
   const [played, setPlayed] = useState(false)
@@ -150,6 +152,7 @@ function Watch({ lesson, progress, topic, bankId, reload }: { lesson: LessonDeta
                   bankId={bankId}
                   listHref={listHref}
                   onStartBank={user ? selectBank : undefined}
+                  reward={user ? <LessonXp lessonId={lesson.id} justFinished={(ended || !!progress?.completed) && !doneBefore} /> : null}
                 />
               )}
             </>
