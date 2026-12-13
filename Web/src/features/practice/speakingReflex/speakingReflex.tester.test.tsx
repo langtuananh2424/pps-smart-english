@@ -21,7 +21,7 @@ vi.mock('../ai/useAudioAnswer', () => ({
   },
 }))
 vi.mock('../../speaking/useRecorder', () => ({ canRecord: () => true, useRecorder: vi.fn() }))
-vi.mock('../../home/api', () => ({ useQuota: () => ({ data: { pool: 3, courses: [] }, dataUpdatedAt: 1 }) }))
+vi.mock('../../wallet/AiCostNote', () => ({ useAiEstimate: () => ({ data: { task: 'REFLEX_SET', cost: 1, available: 3, free: false, perSet: true } }) }))
 
 const qs: Question[] = [1, 2].map((id) => ({ id, type: 'SPEAKING_REFLEX', prompt: `Q${id}`, payload: { prompt: `Question ${id}?`, audioUrl: `https://cdn/${id}.mp3`, maxSeconds: 20 } }))
 const bank: Bank = { id: 1, title: 'B', lessonId: null, isTrial: false, mode: 'PRACTICE', timeLimitSec: null, questions: qs }
@@ -37,7 +37,7 @@ const begin = async () => userEvent.click(await screen.findByRole('button', { na
 beforeEach(() => { h.state = { audio: null, error: null, progress: null, send: vi.fn() }; h.recording = false })
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 
-test('màn giới thiệu cho biết số lượt còn (đặc tả mục 2.1; /api/me/quota đã có hook useQuota)', () => {
+test('màn giới thiệu cho biết số lượt còn (đặc tả mục 2.1; /api/me/quota/estimate qua useAiEstimate)', () => {
   mount()
   expect(screen.getByText(/còn\s*3\s*lượt/i)).toBeInTheDocument()
 })

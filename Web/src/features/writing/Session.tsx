@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import cam from '../../assets/exercises/cam-kinh-lup.webp'
 import { pillNeutral, pillPrimary } from '../practice/questions/ui'
 import { fetchSession, requestDraft, sendAnswer, submitWriting } from './api'
+import { AiCostNote } from '../wallet/AiCostNote'
 import { BlockingError, inlineMessage, QuotaCard } from './errors'
 import { area, card, Frame, PromptCard } from './Frame'
 import { JobWaiter } from './JobWaiter'
@@ -17,14 +18,14 @@ const KEEP = 'Chữ bạn đã gõ được giữ lại trong tab này; phiên v
 const LABEL = { followup: 'Cam đang đọc…', draft: 'Cam đang soạn bản nháp…', grade: 'Đang chấm bài, vài phút nữa có kết quả…' }
 
 // Một phiên viết: phát triển ý → bản nháp → chờ chấm → kết quả (FR-AI-01, FR-AI-02). Server là nguồn sự thật, mỗi bước xong thì nạp lại phiên.
-export function Session({ sessionId, onRewrite, rewrite }: { sessionId: number; onRewrite: () => void; rewrite?: RewriteState }) {
+export function Session({ sessionId, onRewrite, rewrite, assignmentId }: { sessionId: number; onRewrite: () => void; rewrite?: RewriteState; assignmentId?: number }) {
   const q = useQuery({ queryKey: ['writing', 'session', sessionId], queryFn: () => fetchSession(sessionId), retry: false, staleTime: 0, gcTime: 0 })
   if (q.isError) return <BlockingError error={q.error} onRetry={() => void q.refetch()} />
   if (!q.data) return <p role="status" className="p-10 text-center font-bold text-ink-secondary">Đang tải…</p>
-  return <Steps s={q.data} reload={async () => void (await q.refetch())} onRewrite={onRewrite} rewrite={rewrite} />
+  return <Steps s={q.data} reload={async () => void (await q.refetch())} onRewrite={onRewrite} rewrite={rewrite} assignmentId={assignmentId} />
 }
 
-function Steps({ s, reload, onRewrite, rewrite }: { s: SessionView; reload: () => Promise<void>; onRewrite: () => void; rewrite?: RewriteState }) {
+function Steps({ s, reload, onRewrite, rewrite, assignmentId }: { s: SessionView; reload: () => Promise<void>; onRewrite: () => void; rewrite?: RewriteState; assignmentId?: number }) {
   const id = s.sessionId
   const [view, setView] = useState<'qa' | 'draft'>(s.status === 'READY' && s.draft ? 'draft' : 'qa')
   const [local, setLocal] = useState<Wait | null>(null)
@@ -73,7 +74,7 @@ function Steps({ s, reload, onRewrite, rewrite }: { s: SessionView; reload: () =
     )
   }
   if (view === 'draft' && s.draft) {
-    return <DraftStep s={s} busy={!!wait} waiter={waiter} alert={alert} onBack={() => setView('qa')} onSubmit={(text, key) => run(async () => {
+    return <DraftStep s={s} assignmentId={assignmentId} busy={!!wait} waiter={waiter} alert={alert} onBack={() => setView('qa')} onSubmit={(text, key) => run(async () => {
       const r = await submitWriting(id, text, key)
       clearStoredText(`writing:draft:${id}`)
       return { jobId: r.jobId, label: LABEL.grade }
@@ -130,7 +131,7 @@ function Develop({ s, busy, waiter, alert, onAnswer, onDraft }: { s: SessionView
 }
 
 // Xem trước bản nháp (Figma "Xem trước bản nháp"): sửa được, gửi chấm với Idempotency-Key.
-function DraftStep({ s, busy, waiter, alert, onBack, onSubmit }: { s: SessionView; busy: boolean; waiter: React.ReactNode; alert: React.ReactNode; onBack: () => void; onSubmit: (t: string, key: string) => void }) {
+function DraftStep({ s, assignmentId, busy, waiter, alert, onBack, onSubmit }: { s: SessionView; assignmentId?: number; busy: boolean; waiter: React.ReactNode; alert: React.ReactNode; onBack: () => void; onSubmit: (t: string, key: string) => void }) {
   const [text, setText] = useStoredText(`writing:draft:${s.sessionId}`, s.draft ?? '')
   const keyRef = useRef({ text: '', key: '' })
   const required = s.question.payload?.requiredWords
@@ -149,6 +150,7 @@ function DraftStep({ s, busy, waiter, alert, onBack, onSubmit }: { s: SessionVie
         {waiter}
         {alert}
         <LeaveGuard active={!busy && !!text.trim()} note={KEEP} />
+        <AiCostNote target={{ kind: 'WRITING', questionId: s.question.id, assignmentId }} className="text-center" />
         <button type="button" disabled={busy || !text.trim()} onClick={submit} className={`${pillPrimary} w-full`}>Gửi chấm →</button>
         <button type="button" disabled={busy} onClick={onBack} className={`${pillNeutral} w-full`}>Quay lại chỉnh sửa</button>
       </section>

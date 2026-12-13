@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import cam from '../../../assets/exercises/cam-kinh-lup.webp'
-import { useQuota } from '../../home/api'
+import { useAiEstimate } from '../../wallet/AiCostNote'
 import { recorderMessage } from '../../speaking/errors'
 import { canRecord, type RecorderError } from '../../speaking/useRecorder'
 import { isSent } from '../ai/answer'
@@ -20,8 +20,8 @@ interface Props {
 
 // Bộ Luyện phản xạ nói (D-183): giới thiệu + kiểm tra micro → từng câu → báo xong, kết quả hiện sau khi nộp bài.
 export function ReflexSetSession({ attemptId, questions, refs, onSpoken, track, onFinished, submitError }: Props) {
-  const quota = useQuota().data
-  const left = quota ? quota.pool + quota.courses.reduce((n, c) => n + c.remaining, 0) : null
+  // Lượt của đúng khóa chứa bộ (không cộng các khóa khác) và đúng trọng số cả bộ.
+  const est = useAiEstimate({ kind: 'SPEAKING', questionId: questions[0]?.id ?? 0, attemptId }, questions.length > 0).data
   const [started, setStarted] = useState(false)
   const [blocked, setBlocked] = useState<RecorderError | null>(null)
   // Vào lại thì tiếp ở câu đầu chưa có bản ghi.
@@ -63,7 +63,7 @@ export function ReflexSetSession({ attemptId, questions, refs, onSpoken, track, 
         <img src={cam} alt="" width={96} height={96} />
         <h2 className="text-xl font-black text-ink">Luyện phản xạ nói</h2>
         <p className="text-base font-semibold text-ink-secondary">{questions.length} câu · mỗi câu tối đa {Math.max(...seconds)} giây. Nghe câu hỏi rồi trả lời ngay, máy tự ghi âm.</p>
-        <p className="text-sm font-bold text-ink-secondary">Nộp bài sẽ trừ 1 lượt chấm cho cả bộ.{left != null && ` Bạn còn ${left} lượt.`}</p>
+        <p className="text-sm font-bold text-ink-secondary">{est?.free ? 'Bài được giao: không trừ lượt chấm.' : <>Nộp bài sẽ trừ {est?.cost ?? 1} lượt chấm cho cả bộ.{est && ` Bạn còn ${est.available} lượt.`}</>}</p>
         {blocked && <p role="alert" className="rounded-md bg-danger-bg p-3 text-sm font-bold text-danger-fg">{recorderMessage(blocked)}</p>}
         <button type="button" onClick={() => void begin()} className={pillPrimary}>{blocked ? 'Thử lại' : idx > 0 ? 'Làm tiếp' : 'Bắt đầu'}</button>
       </section>

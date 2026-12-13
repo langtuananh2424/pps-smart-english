@@ -41,7 +41,7 @@ export function WritingPage() {
   const blocking = error as { status?: number } | null
   if (sessionId == null && blocking && (blocking.status === 402 || blocking.status === 403 || blocking.status === 404 || inOpenAttempt(error))) return <BlockingError error={error} />
 
-  if (sessionId != null) return <Session key={sessionId} sessionId={sessionId} onRewrite={() => void start()} rewrite={{ busy: starting, error: error != null ? inlineMessage(error) : null, cancelled }} />
+  if (sessionId != null) return <Session key={sessionId} sessionId={sessionId} assignmentId={assignmentId} onRewrite={() => void start()} rewrite={{ busy: starting, error: error != null ? inlineMessage(error) : null, cancelled }} />
   return (
     <div className="flex flex-1 flex-col bg-page px-4">
       <section className="mx-auto mt-10 flex max-w-lg flex-col items-center gap-4 rounded-lg border border-line-subtle bg-surface p-6 text-center shadow-edge-card sm:p-8">
