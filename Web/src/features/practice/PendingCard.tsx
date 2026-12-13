@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import cam from '../../assets/exercises/cam-kinh-lup.webp'
+import { CamMascot } from '../gamification/cam/CamMascot'
 import { chip } from '../lectures/ui'
 import { pillPrimary } from './questions/ui'
 import { ResultCamBubble } from './ResultCamBubble'
@@ -32,7 +32,7 @@ export function PendingCard({ title, pending, total, gaveUp, onReload, notice }:
           </div>
         </header>
         <section aria-label="Điểm" className="flex flex-col items-center gap-2.5 py-10 text-center">
-          <img src={cam} alt="" width={120} height={120} />
+          <div className="size-[120px]"><CamMascot mood="thinking" /></div>
           <h2 className="text-2xl font-black text-ink">Bạn đã nộp bài!</h2>
           {gaveUp ? (
             <p className="max-w-[540px] text-base font-semibold text-ink-secondary">
@@ -54,7 +54,7 @@ export function PendingCard({ title, pending, total, gaveUp, onReload, notice }:
           <Link to={back.to} className={`${pillPrimary} w-full md:w-[332px]`}>{back.from ? 'Quay lại →' : 'Về danh mục →'}</Link>
         </div>
       </main>
-      <ResultCamBubble message="Có kết quả mình sẽ báo bạn nhé!" />
+      <ResultCamBubble mood="thinking" message="Có kết quả mình sẽ báo bạn nhé!" />
     </div>
   )
 }

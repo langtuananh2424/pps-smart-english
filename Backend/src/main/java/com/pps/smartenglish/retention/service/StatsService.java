@@ -54,6 +54,6 @@ public class StatsService {
         }
         return new StatsResponse(p.getXp(), streak, p.getStreakBest(), last, current.name(),
                 next == null ? null : next.name(), next == null ? null : next.minXp(), activeToday,
-                activity.findDays(userId, monday, monday.plusDays(6)));
+                activity.findDays(userId, monday, monday.plusDays(6)), current.minXp());
     }
 }

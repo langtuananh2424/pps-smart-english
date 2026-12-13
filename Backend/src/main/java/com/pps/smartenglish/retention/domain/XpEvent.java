@@ -26,6 +26,9 @@ public class XpEvent {
 
     private int xp;
 
+    @Column(name = "attempt_id")
+    private Long attemptId;
+
     protected XpEvent() {}
 
     public String getSource() { return source; }

@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { SMALL, useMedia } from '../ielts/useMedia'
-import { CamMascot, type CamMood } from './CamMascot'
+import { CamMascot, type CamMood } from '../gamification/cam/CamMascot'
 import { FaqList, useBankFaqs } from './CamFaqs'
 import { readyPracticeMotion } from './QuestionFeedback'
 import type { Hint } from './types'

@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import cam from '../../assets/exercises/cam-kinh-lup.webp'
 import { allowsMotion } from './QuestionFeedback'
 import { playSfx } from './sfx'
 import { chip } from '../lectures/ui'
@@ -24,6 +23,8 @@ import { useAiOutcomes } from './useAiOutcomes'
 import { ForcedResultView } from './listening/ForcedResultView'
 import { ResultBreakdown } from './ResultBreakdown'
 import { ResultCamBubble } from './ResultCamBubble'
+import { CamMascot } from '../gamification/cam/CamMascot'
+import { XpEarned } from '../gamification/XpEarned'
 import { useBackTo } from './useBackTo'
 import { pillPrimary } from './questions/ui'
 import type { Answers, AttemptResult, Bank, GroupLayout, Question, QuestionResult } from './types'
@@ -119,11 +120,15 @@ export function ResultView({ bank, initial, answers, onRetry, onExit, embedded =
   if (review != null) return <AiReview bank={bank} questionId={review} outcomes={ai.outcomes} onGo={setReview} onBack={() => setReview(null)} />
   // Có câu Viết/Nói: hai cột theo Figma 608-17885 (tóm tắt trái, "Kết quả từng câu" phải); còn lại một cột giữa (Figma 294-38468).
   const split = hasAi && !hidden
+  // Cam theo kết quả (HV-GAME-11): đạt thì ăn mừng, chưa đạt thì động viên, chưa có ngưỡng thì vẫy chào.
+  const camMood = hidden ? 'thinking' : r.passed === true ? 'celebrate' : r.passed === false ? 'oops' : 'idle'
   const writingBand = r.bands?.skills.WRITING?.band
   const overallBand = r.bands?.overall
   const summary = (
     <section aria-label="Điểm" className={split ? 'flex items-center gap-4 rounded-lg border-[1.5px] border-line bg-surface p-4 md:sticky md:top-4 md:flex-col md:p-6 md:text-center' : 'flex flex-col items-center gap-2.5 p-6 text-center'}>
-      <img src={cam} alt="" width={120} height={120} className={split ? 'size-[76px] shrink-0 md:size-[135px]' : undefined} />
+      <div className={split ? 'size-[76px] shrink-0 md:size-[135px]' : 'size-[120px]'}>
+        <CamMascot mood={camMood} />
+      </div>
       <div className="flex min-w-0 flex-col items-start gap-2 md:items-center">
         {/* D-145 hướng b: chấm xong hết câu AI mới hiện điểm, Đạt/Chưa đạt và nhận xét. */}
         {!hidden && (
@@ -147,6 +152,8 @@ export function ResultView({ bank, initial, answers, onRetry, onExit, embedded =
         {!hidden && r.passed === false && <p className="text-base font-semibold text-ink-secondary">Thử lại câu cần xem nhé.</p>}
         {failed > 0 && <p className="text-base font-semibold text-ink-secondary">{failed} câu không chấm được, đã tính 0 điểm.</p>}
         {quotaNotice}
+        {/* HV-GAME-01: XP lượt này; lượt Thi cũng chỉ báo sau khi nộp (HV-GAME-14) */}
+        <XpEarned attemptId={r.id} ready={!hidden} score={r.score} />
       </div>
     </section>
   )
@@ -201,7 +208,7 @@ export function ResultView({ bank, initial, answers, onRetry, onExit, embedded =
           </button>
         </div>
       </main>
-      {!hidden && !embedded && <ResultCamBubble message={r.passed ? 'Sẵn sàng cho bài tiếp theo chưa?' : 'Xem lại câu sai rồi thử lại nhé!'} />}
+      {!hidden && !embedded && <ResultCamBubble mood={r.passed ? 'happy' : 'oops'} message={r.passed ? 'Sẵn sàng cho bài tiếp theo chưa?' : 'Xem lại câu sai rồi thử lại nhé!'} />}
     </div>
   )
 }

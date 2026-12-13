@@ -8,11 +8,13 @@ import { ReflexSetSession } from './speakingReflex/ReflexSetSession'
 import { AiAnswer } from './ai/AiAnswer'
 import { isSent, writingKey, type SendAction } from './ai/answer'
 import { useAiRefs } from './ai/useAiRefs'
+import { rememberStatsBefore, STATS_KEY } from '../gamification/api'
+import type { MeStats } from '../home/types'
 import { fetchProgress, fromItems, pauseAttempt, resumeAttempt, submitOrFetch } from './api'
 import { BottomBar } from './BottomBar'
 import { CheckBar, RevealedAnswer } from './CheckBar'
 import { CamHint, CamNoticeContext } from './CamHint'
-import type { CamMood } from './CamMascot'
+import type { CamMood } from '../gamification/cam/CamMascot'
 import { ConfirmDialog } from './ConfirmDialog'
 import { GroupPassage } from './GroupPassage'
 import { GroupVideo } from './GroupVideo'
@@ -125,6 +127,8 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
     setSubmitError(null)
     try {
       draft.discard()
+      // Chụp thống kê trước khi nộp để màn kết quả biết lượt này có mở chuỗi ngày/lên danh hiệu không.
+      rememberStatsBefore(attemptId, qc.getQueryData<MeStats>(STATS_KEY))
       const result = await submitOrFetch(attemptId, answersRef.current)
       bank.questions.forEach((x) => clearStoredText(writingKey(attemptId, x.id)))
       onDone(result, answersRef.current)
@@ -136,7 +140,7 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
       setError(msg)
       setSubmitError(msg)
     }
-  }, [attemptId, bank.questions, onDone])
+  }, [attemptId, bank.questions, onDone, qc])
   const answersRef = useRef(answers)
   answersRef.current = answers
   const draft = useDraft(attemptId, answers, !paused, () => void submit())
