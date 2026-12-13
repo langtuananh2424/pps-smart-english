@@ -140,7 +140,7 @@ test('khách: admin chưa cài Zalo/hotline thì mời đăng ký, không hiện
 test('khách: link Zalo không phải https thì không thành link', async () => {
   mockApi({ '/api/support/contact': () => json(200, { inHours: true, etaMessage: null, zaloUrl: 'javascript:alert(1)', hotline: null }) })
   renderAt('/ho-tro')
-  expect(await screen.findByRole('link', { name: 'Đăng nhập' })).toBeInTheDocument()
+  expect((await screen.findAllByRole('link', { name: 'Đăng nhập' })).length).toBeGreaterThan(0)
   await waitFor(() => expect(screen.queryByRole('link', { name: 'Mở Zalo' })).not.toBeInTheDocument())
 })
 

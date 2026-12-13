@@ -39,7 +39,7 @@ describe('CMS: bộ Q&A gợi ý khóa (#130)', () => {
     renderAt('/quan-tri/cms/hoi-dap-goi-y')
     const user = userEvent.setup()
     expect(await screen.findByRole('heading', { name: 'Bộ Q&A gợi ý khóa' })).toBeInTheDocument()
-    expect(screen.getByText('Bản mặc định')).toBeInTheDocument()
+    expect(await screen.findByText('Bản mặc định')).toBeInTheDocument() // tiêu đề hiện trước khi tải xong
     const title = screen.getByLabelText('Câu hỏi', { selector: '#steps-0-title' })
     await user.clear(title)
     await user.type(title, 'Bạn đang ở trình độ nào?')

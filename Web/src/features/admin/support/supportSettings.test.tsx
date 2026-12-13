@@ -111,7 +111,8 @@ describe('hộp thư: lọc người nhận (QT-SUP-01)', () => {
     expect(calls).toContain(LIST('assignee=me&'))
     await user.click(screen.getByRole('button', { name: 'Bỏ lọc' }))
     expect(await screen.findByText('Chị Hoa')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Cài đặt hỗ trợ' })).toHaveAttribute('href', '/quan-tri/ticket/cai-dat')
+    // nút ở đầu trang và tab của nhóm Vận hành
+    for (const a of screen.getAllByRole('link', { name: 'Cài đặt hỗ trợ' })) expect(a).toHaveAttribute('href', '/quan-tri/ticket/cai-dat')
   })
 })
 
