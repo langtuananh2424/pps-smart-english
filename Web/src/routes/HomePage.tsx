@@ -8,6 +8,7 @@ import { ResumeCard } from '../features/home/ResumeCard'
 import { RoadmapCard } from '../features/home/RoadmapCard'
 import { TodayTasks } from '../features/home/TodayTasks'
 import { WeekCard } from '../features/home/WeekCard'
+import { TitleCard } from '../features/gamification/TitleProgress'
 import { api } from '../lib/api'
 
 // Mobile xếp dọc theo `order`; từ xl chia hai cột (nội dung + cột phải) như Figma desktop.
@@ -58,7 +59,10 @@ export function HomePage() {
           <div className="order-2 empty:hidden xl:order-none">
             <TodayTasks />
           </div>
-          <div className="order-5 empty:hidden xl:order-none">
+          <div className="order-5 xl:order-none">
+            <TitleCard />
+          </div>
+          <div className="order-6 empty:hidden xl:order-none">
             <AiSuggestCard />
           </div>
         </div>

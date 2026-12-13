@@ -7,6 +7,7 @@ export interface MeStats {
   title: string
   nextTitle: string | null
   nextTitleXp: number | null
+  titleXp?: number // mốc XP của danh hiệu hiện tại (máy chủ cũ không có: coi như 0)
   activeToday: boolean
   weekDays: string[] // YYYY-MM-DD, ngày đã học trong tuần T2-CN (giờ VN)
 }

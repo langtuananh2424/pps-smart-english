@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { CamMascot } from './CamMascot'
+import { CamMascot, type CamMood } from '../gamification/cam/CamMascot'
 
 // Bong bóng Cam nổi ở màn kết quả / chờ chấm (Figma 331-7661): chỉ có lời nhắn soạn sẵn, đóng được.
-export function ResultCamBubble({ message }: { message: string }) {
+export function ResultCamBubble({ message, mood = 'idle' }: { message: string; mood?: CamMood }) {
   const [open, setOpen] = useState(true)
   return (
     <aside aria-label="Cam" className="fixed bottom-[148px] right-4 z-10 flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2 md:bottom-[96px] md:right-7">
@@ -15,7 +15,7 @@ export function ResultCamBubble({ message }: { message: string }) {
           <p className="text-sm font-semibold text-ink">{message}</p>
         </div>
       )}
-      <div className="size-[60px] rounded-full border border-line bg-surface p-0.5 md:size-[76px]"><CamMascot /></div>
+      <div className="size-[60px] rounded-full border border-line bg-surface p-0.5 md:size-[76px]"><CamMascot mood={mood} /></div>
     </aside>
   )
 }

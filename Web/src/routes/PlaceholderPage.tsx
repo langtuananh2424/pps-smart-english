@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router'
-import { CamMascot } from '../features/practice/CamMascot'
+import { CamMascot } from '../features/gamification/cam/CamMascot'
 import { pillNeutral, pillPrimary } from '../features/practice/questions/ui'
 
 export function PlaceholderPage({ title }: { title: string }) {

@@ -15,6 +15,7 @@ import type { DensityMode, FontChoice, ThemePresetId } from '../features/setting
 import { inPath, navItems, type NavItem } from './navItems'
 import { QUIZ_KEYS } from '../features/practice/useQuizKeys'
 import { isFocusRoute, QuickSettingsContext } from './quickSettings'
+import { LevelUpCelebration } from '../features/gamification/LevelUpCelebration'
 import { LogoutGlyph, ShellMain, SidebarFooterActions, SwapGlyph, shellDirection, useCleanLogout, type SwapTarget } from './ShellFrame'
 
 const BUBBLE_SIZE = 56
@@ -645,6 +646,7 @@ export function AppShell() {
         <Outlet />
       </ShellMain>
       {!focus && <GradedBubble />}
+      {!focus && <LevelUpCelebration />}
     </div>
     </QuickSettingsContext.Provider>
   )

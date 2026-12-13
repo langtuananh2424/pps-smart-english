@@ -6,6 +6,7 @@ import { formatDate, useGoalTarget } from '../goals/api'
 import { levelLabel, type Me } from './api'
 import { GoalCourse } from './GoalCourse'
 import { WalletCard } from './WalletCard'
+import { TitleProgressView } from '../gamification/TitleProgress'
 
 const outline = 'flex h-12 items-center justify-center rounded-sm border border-line bg-surface px-4 text-[15px] font-extrabold text-brand-strong'
 const card = 'flex min-w-0 flex-1 flex-col gap-2.5 rounded-[22px] border border-line bg-surface p-4 lg:rounded-lg lg:p-6'
@@ -67,6 +68,7 @@ function ProgressCard() {
           </div>
         ))}
       </dl>
+      {s && <TitleProgressView stats={s} />}
       <div className="flex flex-col gap-2 lg:flex-row">
         <Link to="/chuoi-hoc" className={outline}>Xem chuỗi học</Link>
         <Link to="/ho-so/nang-luc" className={outline}>Xem hồ sơ năng lực</Link>

@@ -52,6 +52,15 @@ export default {
         'edge-neutral': '0 4px 0 #efe3d8',
         'edge-card': '0 2px 0 #efe3d8',
       },
+      // Phần trò chơi hóa (HV-GAME): ngắn, chỉ transform/opacity để giữ 60 khung hình; giảm chuyển động thì tắt (index.css).
+      keyframes: {
+        'cam-pop': { '0%': { transform: 'scale(0.92)' }, '60%': { transform: 'scale(1.05)' }, '100%': { transform: 'none' } },
+        'xp-rise': { '0%': { opacity: '0', transform: 'translateY(6px)' }, '100%': { opacity: '1', transform: 'none' } },
+      },
+      animation: {
+        'cam-pop': 'cam-pop 320ms ease-out',
+        'xp-rise': 'xp-rise 360ms ease-out both',
+      },
     },
   },
   plugins: [

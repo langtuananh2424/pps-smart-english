@@ -1,4 +1,5 @@
 import flame from '../../assets/icons/flame.svg'
+import star from '../../assets/icons/star.svg'
 import { Icon } from '../../components/Icon'
 import { NotificationBell } from '../notifications/NotificationBell'
 import { useMeStats } from './api'
@@ -23,7 +24,13 @@ export function HomeHeader({ name }: { name: string }) {
               {stats.data.streakCurrent}
               <span className="max-sm:sr-only">&nbsp;ngày</span>
             </span>
-            <span className={`${chip} border-transparent bg-reward-bg text-reward-fg lg:border-line`}>{formatXp(stats.data.xp)}</span>
+            {/* HV-GAME-02, 04: danh hiệu đi liền số XP để học viên thấy mình đang ở hạng nào */}
+            <span className={`${chip} border-transparent bg-reward-bg text-reward-fg lg:border-line`}>
+              <Icon src={star} size={16} className="text-reward-star" />
+              <span className="max-[379px]:sr-only">{stats.data.title}</span>
+              <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-reward-fg/30 max-[379px]:hidden" />
+              <span>{formatXp(stats.data.xp)}</span>
+            </span>
           </>
         ) : stats.isError ? (
           <BlockError onRetry={() => stats.refetch()} />

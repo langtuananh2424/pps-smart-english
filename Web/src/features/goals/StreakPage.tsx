@@ -3,6 +3,7 @@ import cam from '../../assets/profile/cam-huy-hieu.png'
 import { BlockError, Skeleton } from '../home/BlockState'
 import { useMeStats, useMyCourses, useRoadmap } from '../home/api'
 import { currentCourse, formatXp } from '../home/format'
+import { TitleCard } from '../gamification/TitleProgress'
 
 const btn = 'flex h-12 items-center justify-center rounded-sm px-4 text-[15px] font-extrabold max-sm:w-full'
 
@@ -60,6 +61,8 @@ export function StreakPage() {
           </dl>
         </section>
       )}
+      {/* HV-GAME-02: chuỗi ngày và danh hiệu là hai thước đo tiến bộ học viên hay xem cùng nhau */}
+      {s && <TitleCard />}
       <div className="flex flex-col gap-2 sm:flex-row">
         <ContinueLink />
         <Link to="/ho-so" className={`${btn} border border-line bg-surface text-brand-strong`}>Về hồ sơ</Link>
