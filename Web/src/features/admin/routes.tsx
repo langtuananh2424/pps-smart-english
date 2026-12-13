@@ -4,6 +4,7 @@ import { AccountsPage } from './AccountsPage'
 import { ActivationLinkDetailPage } from './ActivationLinkDetailPage'
 import { ActivationLinksPage } from './ActivationLinksPage'
 import { AdminIndex, AdminShell } from './AdminShell'
+import { AiWeightsPage } from './AiWeightsPage'
 import { AuditPage } from './AuditPage'
 import { DashboardPage } from './DashboardPage'
 import { OrderDetailPage } from './OrderDetailPage'
@@ -38,7 +39,10 @@ export const adminRoutes: RouteObject = {
     { index: true, element: <AdminIndex /> },
     // FR-ADM-03, FR-COM-07, FR-COM-04: khu Kinh doanh.
     guarded('report.view', [{ path: 'tong-quan', element: <DashboardPage /> }]),
-    guarded('product.manage', [{ path: 'goi-ban', element: <ProductsPage /> }]),
+    guarded('product.manage', [
+      { path: 'goi-ban', element: <ProductsPage /> },
+      { path: 'trong-so-ai', element: <AiWeightsPage /> }, // D-32
+    ]),
     guarded('activation.manage', [
       { path: 'link-kich-hoat', element: <ActivationLinksPage /> },
       { path: 'link-kich-hoat/:id', element: <ActivationLinkDetailPage /> },

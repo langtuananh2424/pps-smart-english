@@ -33,7 +33,7 @@ describe('Gói bán', () => {
     expect(screen.getByText('Thêm 50 lượt').closest('tr')).toHaveTextContent('50 lượt')
     // menu Kinh doanh chỉ có mục người dùng được phép
     const sub = screen.getByRole('navigation', { name: 'Kinh doanh' })
-    expect(within(sub).getAllByRole('link').map((a) => a.textContent)).toEqual(['Gói bán', 'Link kích hoạt'])
+    expect(within(sub).getAllByRole('link').map((a) => a.textContent)).toEqual(['Gói bán', 'Trọng số AI', 'Link kích hoạt'])
   })
 
   test('chưa có gói nào: trạng thái trống có nút tạo', async () => {
@@ -285,5 +285,42 @@ describe('Link kích hoạt', () => {
     renderAt('/quan-tri/link-kich-hoat/4')
     expect(await screen.findByRole('heading', { name: 'Không có quyền truy cập' })).toBeInTheDocument()
     expect(calls.some((c) => c.startsWith('/api/admin/activation-links'))).toBe(false)
+  })
+})
+
+describe('Trọng số lượt AI (D-32)', () => {
+  const weights = { REFLEX_SET: 1, REWRITE_SET: 1, SPEAKING_PART: 2, WRITING_TASK1: 2, WRITING_TASK2: 3 }
+
+  test('hiện tên dễ hiểu theo thứ tự, chỉ gửi ô đã đổi và báo đã lưu', async () => {
+    const sent: unknown[] = []
+    mockApi({
+      ...base(['product.manage']),
+      '/api/admin/ai-weights': (body) => {
+        if (body) sent.push(body)
+        return json(200, { weights: body ? { ...weights, ...(body as { weights: object }).weights } : weights })
+      },
+    })
+    renderAt('/quan-tri/trong-so-ai')
+    expect(await screen.findByRole('heading', { name: 'Trọng số lượt AI', level: 1 })).toBeInTheDocument()
+    const task2 = await screen.findByLabelText('Writing Task 2')
+    expect(task2).toHaveValue(3)
+    expect(screen.getByRole('button', { name: 'Lưu trọng số' })).toBeDisabled()
+    await userEvent.clear(task2)
+    await userEvent.type(task2, '4')
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu trọng số' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Đã lưu')
+    expect(sent).toEqual([{ weights: { WRITING_TASK2: 4 } }])
+  })
+
+  test('số ngoài 1..20 báo lỗi ngay tại ô, không gửi', async () => {
+    const calls = mockApi({ ...base(['product.manage']), '/api/admin/ai-weights': () => json(200, { weights }) })
+    renderAt('/quan-tri/trong-so-ai')
+    const speaking = await screen.findByLabelText('Speaking')
+    await userEvent.clear(speaking)
+    await userEvent.type(speaking, '25')
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu trọng số' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nhập số nguyên từ 1 đến 20')
+    expect(speaking).toHaveAttribute('aria-invalid', 'true')
+    expect(calls.filter((c) => c === '/api/admin/ai-weights')).toHaveLength(1)
   })
 })

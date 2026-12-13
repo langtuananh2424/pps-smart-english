@@ -35,6 +35,7 @@ function mockAdmin(list: string[]) {
 const PAGES: [string, string, string][] = [
   ['/quan-tri/tong-quan', 'report.view', 'Tổng quan'],
   ['/quan-tri/goi-ban', 'product.manage', 'Gói bán'],
+  ['/quan-tri/trong-so-ai', 'product.manage', 'Trọng số lượt AI'],
   ['/quan-tri/link-kich-hoat', 'activation.manage', 'Link kích hoạt'],
   ['/quan-tri/cms', 'cms.content', 'CMS'],
   ['/quan-tri/cms/khoa-hoc', 'cms.content', 'Khóa học'],
