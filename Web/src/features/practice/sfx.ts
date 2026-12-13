@@ -84,7 +84,8 @@ function tone(ctx: AudioContext, freq: number, delay: number, duration: number, 
 }
 
 export function playSfx(kind: SfxKind): void {
-  if (isSfxMuted()) return
+  // Tab đang ẩn thì không phát: tiếng "ting" bất chợt khi người học ở tab khác gây khó chịu (HV-GAME-12).
+  if (isSfxMuted() || (typeof document !== 'undefined' && document.hidden)) return
   const ctx = audioContext()
   if (!ctx) return
   try {

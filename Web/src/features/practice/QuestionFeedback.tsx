@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from 'react'
+import { prefersReducedMotion } from '../../lib/motion'
 import { useSfx } from './sfx'
 
 export interface QuestionFeedbackEvent {
@@ -27,7 +28,7 @@ export function allowsMotion() {
     connection?: { saveData?: boolean; effectiveType?: string }
   }).connection
   return !!Element.prototype.animate && !document.hidden
-    && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    && !prefersReducedMotion()
     && !connection?.saveData && (!connection?.effectiveType || connection.effectiveType === '4g')
 }
 
