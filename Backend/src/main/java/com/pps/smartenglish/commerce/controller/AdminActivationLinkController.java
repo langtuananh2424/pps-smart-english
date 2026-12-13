@@ -1,6 +1,7 @@
 package com.pps.smartenglish.commerce.controller;
 
 import com.pps.smartenglish.commerce.dto.ActivationLinkDtos.Created;
+import com.pps.smartenglish.commerce.dto.ActivationLinkDtos.ProductOption;
 import com.pps.smartenglish.commerce.dto.ActivationLinkDtos.Redemption;
 import com.pps.smartenglish.commerce.dto.ActivationLinkDtos.Revoked;
 import com.pps.smartenglish.commerce.dto.ActivationLinkView;
@@ -12,6 +13,7 @@ import com.pps.smartenglish.shared.web.CursorPage;
 import com.pps.smartenglish.shared.web.Cursors;
 import com.pps.smartenglish.shared.web.PathId;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -44,6 +46,11 @@ class AdminActivationLinkController {
     CursorPage<ActivationLinkView> list(@RequestParam(required = false) String limit,
                                         @RequestParam(required = false) String cursor) {
         return service.list(Cursors.size(limit, ActivationLinkAdminService.DEFAULT_LIMIT, ActivationLinkAdminService.MAX_LIMIT), cursor);
+    }
+
+    @GetMapping("/product-options")
+    List<ProductOption> productOptions() {
+        return service.productOptions();
     }
 
     @GetMapping("/{id}")

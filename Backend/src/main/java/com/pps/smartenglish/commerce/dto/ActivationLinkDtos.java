@@ -18,6 +18,9 @@ public final class ActivationLinkDtos {
 
     public record Revoked(Long id, Instant revokedAt) {}
 
+    /** Gói đang bán chọn được khi tạo link; người có activation.manage không cần quyền product.manage để thấy. */
+    public record ProductOption(Long id, String name, String type, Integer accessDays, Integer aiQuota) {}
+
     /** Một lần kích hoạt, cho admin xem ai đã dùng link (QT-COM-03). displayName null khi chưa có hồ sơ. */
     public record Redemption(Long id, Long userId, String email, String displayName, Instant redeemedAt) {}
 }

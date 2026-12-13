@@ -3,6 +3,7 @@ package com.pps.smartenglish.commerce.service;
 import com.pps.smartenglish.auth.service.TokenUtil;
 import com.pps.smartenglish.commerce.domain.ActivationLink;
 import com.pps.smartenglish.commerce.dto.ActivationLinkDtos.Created;
+import com.pps.smartenglish.commerce.dto.ActivationLinkDtos.ProductOption;
 import com.pps.smartenglish.commerce.dto.ActivationLinkDtos.Redemption;
 import com.pps.smartenglish.commerce.dto.ActivationLinkDtos.Revoked;
 import com.pps.smartenglish.commerce.dto.ActivationLinkView;
@@ -65,6 +66,13 @@ public class ActivationLinkAdminService {
         after.put("note", req.note());
         audit.record("LINK_CREATE", "ACTIVATION_LINK", link.getId(), null, after);
         return new Created(link.getId(), baseUrl + "/activate/" + token);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProductOption> productOptions() {
+        return products.findActive().stream()
+                .map(p -> new ProductOption(p.getId(), p.getName(), p.getType(), p.getAccessDays(), p.getAiQuota()))
+                .toList();
     }
 
     @Transactional(readOnly = true)
