@@ -49,9 +49,9 @@ export const STAFF_TABS: AdminTab[] = [
 
 // Một chỗ duy nhất khai báo menu và quyền cần có.
 export const adminMenu: AdminItem[] = [
-  { label: 'Tổng quan', icon: overview, to: '/quan-tri/tong-quan', any: ['report.view'], soon: true },
-  { label: 'Gói bán', icon: products, to: '/quan-tri/goi-ban', any: ['product.manage'], soon: true },
-  { label: 'Link kích hoạt', icon: links, to: '/quan-tri/link-kich-hoat', any: ['activation.manage'], soon: true },
+  { label: 'Tổng quan', icon: overview, to: '/quan-tri/tong-quan', any: ['report.view'] },
+  { label: 'Gói bán', icon: products, to: '/quan-tri/goi-ban', any: ['product.manage'] },
+  { label: 'Link kích hoạt', icon: links, to: '/quan-tri/link-kich-hoat', any: ['activation.manage'] },
   { label: 'Đơn hàng', icon: orders, to: '/quan-tri/don-hang', any: ['order.view'] },
   { label: 'Ticket', icon: ticket, to: '/quan-tri/ticket', any: ['ticket.manage'] },
   { label: 'Học viên', icon: students, to: '/quan-tri/hoc-vien', any: ['student.view'] },
@@ -67,6 +67,17 @@ export const visibleMenu = (perms: Set<string>) =>
   adminMenu.filter((i) => hasAny(perms, i.any)).map((i) => ({ ...i, to: i.tabs?.find((t) => perms.has(t.perm))?.to ?? i.to, prefixes: i.tabs?.map((t) => t.to) ?? [i.to] }))
 
 const ALL_STAFF_GROUPS: StaffGroup[] = [
+  {
+    id: 'sales',
+    label: 'Kinh doanh',
+    icon: overview,
+    match: (p) => p.startsWith('/quan-tri/tong-quan') || p.startsWith('/quan-tri/goi-ban') || p.startsWith('/quan-tri/link-kich-hoat'),
+    items: [
+      { to: '/quan-tri/tong-quan', label: 'Tổng quan', tab: 'Tổng quan', desc: 'Doanh thu, người dùng mới và chi phí AI', perm: 'report.view' },
+      { to: '/quan-tri/goi-ban', label: 'Gói bán', tab: 'Gói bán', desc: 'Giá, thời hạn gói khóa học và gói lượt AI', perm: 'product.manage' },
+      { to: '/quan-tri/link-kich-hoat', label: 'Link kích hoạt', tab: 'Link kích hoạt', desc: 'Tặng gói qua link và xem ai đã dùng', perm: 'activation.manage' },
+    ],
+  },
   {
     id: 'ops',
     label: 'Vận hành',

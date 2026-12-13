@@ -1,11 +1,14 @@
 import type { RouteObject } from 'react-router'
-import { PlaceholderPage } from '../../routes/PlaceholderPage'
 import { AccountConfirmPage } from './AccountConfirmPage'
 import { AccountsPage } from './AccountsPage'
+import { ActivationLinkDetailPage } from './ActivationLinkDetailPage'
+import { ActivationLinksPage } from './ActivationLinksPage'
 import { AdminIndex, AdminShell } from './AdminShell'
 import { AuditPage } from './AuditPage'
+import { DashboardPage } from './DashboardPage'
 import { OrderDetailPage } from './OrderDetailPage'
 import { OrdersPage } from './OrdersPage'
+import { ProductsPage } from './ProductsPage'
 import { CmsHome } from './cms/CmsHome'
 import { bankRoutes } from './cms/questions/routes'
 import { examRoutes } from './cms/exams/routes'
@@ -25,7 +28,6 @@ import { TicketInboxPage } from './support/TicketInboxPage'
 import { TeachingReportPage } from './TeachingReportPage'
 
 const guarded = (perm: string, children: RouteObject[]): RouteObject => ({ element: <RequirePermission any={[perm]} />, children })
-const todo = (perm: string, path: string, title: string) => guarded(perm, [{ path, element: <PlaceholderPage title={title} /> }])
 
 // FR-ADM-04/05: khung quản trị; mỗi route kiểm quyền độc lập nên gõ thẳng URL cũng bị chặn.
 export const adminRoutes: RouteObject = {
@@ -33,9 +35,13 @@ export const adminRoutes: RouteObject = {
   element: <AdminShell />,
   children: [
     { index: true, element: <AdminIndex /> },
-    todo('report.view', 'tong-quan', 'Tổng quan'),
-    todo('product.manage', 'goi-ban', 'Gói bán'),
-    todo('activation.manage', 'link-kich-hoat', 'Link kích hoạt'),
+    // FR-ADM-03, FR-COM-07, FR-COM-04: khu Kinh doanh.
+    guarded('report.view', [{ path: 'tong-quan', element: <DashboardPage /> }]),
+    guarded('product.manage', [{ path: 'goi-ban', element: <ProductsPage /> }]),
+    guarded('activation.manage', [
+      { path: 'link-kich-hoat', element: <ActivationLinksPage /> },
+      { path: 'link-kich-hoat/:id', element: <ActivationLinkDetailPage /> },
+    ]),
     guarded('order.view', [
       { path: 'don-hang', element: <OrdersPage /> },
       { path: 'don-hang/:id', element: <OrderDetailPage /> },
