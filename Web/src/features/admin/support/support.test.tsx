@@ -39,6 +39,22 @@ describe('hộp thư ticket', () => {
     expect(calls).toContain(LIST('OPEN'))
   })
 
+  test('lọc theo một nhân viên cụ thể', async () => {
+    const calls = mockApi({
+      ...base(['ticket.manage']),
+      [LIST()]: () => json(200, { data: [ticket(), ticket({ id: 6, subject: 'Của Bình' })], nextCursor: null }),
+      '/api/admin/support/assignees': () => json(200, [{ id: 7, name: 'Anh Bình' }]),
+      '/api/admin/support/tickets?assignee=7&limit=20': () => json(200, { data: [ticket({ id: 6, subject: 'Của Bình' })], nextCursor: null }),
+    })
+    renderAt('/quan-tri/ticket')
+    await screen.findByRole('link', { name: /Tra cứu đơn hàng/ })
+    const select = screen.getByLabelText('Người nhận')
+    await screen.findByRole('option', { name: 'Anh Bình' })
+    await userEvent.setup().selectOptions(select, '7')
+    await waitFor(() => expect(screen.queryByRole('link', { name: /Tra cứu đơn hàng/ })).not.toBeInTheDocument())
+    expect(calls).toContain('/api/admin/support/tickets?assignee=7&limit=20')
+  })
+
   test('rỗng và lỗi 403', async () => {
     mockApi({ ...base(['ticket.manage']), [LIST()]: () => json(200, { data: [], nextCursor: null }) })
     renderAt('/quan-tri/ticket')
