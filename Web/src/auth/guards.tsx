@@ -24,11 +24,15 @@ export function FullScreenLoading() {
   )
 }
 
+// FR-AUTH-04: tài khoản giáo vụ cấp phải đổi mật khẩu và xác nhận ngày sinh trước khi vào bất kỳ khu nào.
+export const SETUP_PATH = '/thiet-lap-tai-khoan'
+
 export function RequireAuth() {
   const { user, loading, signedOut } = useAuth()
   const loc = useLocation()
   if (loading) return <FullScreenLoading />
   if (!user) return <Navigate to={signedOut ? '/dang-nhap' : `/dang-nhap?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />
+  if (user.setupRequired) return <Navigate to={SETUP_PATH} replace />
   return <Outlet />
 }
 
@@ -36,8 +40,9 @@ export function PublicOnly() {
   const { user, loading } = useAuth()
   const [params] = useSearchParams()
   const next = params.get('next')
-  const accessQ = useMyAccess(!!user)
+  const accessQ = useMyAccess(!!user && !user.setupRequired)
   if (loading) return <FullScreenLoading />
+  if (user?.setupRequired) return <Navigate to={SETUP_PATH} replace />
   if (user) {
     if (accessQ.isPending) return <FullScreenLoading />
     const perms = accessQ.data?.permissions

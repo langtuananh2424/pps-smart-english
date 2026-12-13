@@ -30,7 +30,7 @@ class LearnAccessZoneTest extends ApiTestBase {
     private static final List<String> PUBLIC = List.of(
             "POST /api/auth/register", "POST /api/auth/login", "POST /api/auth/oauth/google", "POST /api/auth/refresh",
             "POST /api/auth/logout", "POST /api/auth/verify-email", "POST /api/auth/forgot-password",
-            "POST /api/auth/reset-password",
+            "POST /api/auth/reset-password", "POST /api/auth/setup/invite", "POST /api/auth/setup/invite/info",
             "GET /api/catalog/courses", "GET /api/catalog/courses/*", "GET /api/lessons/*",
             "GET /api/placement/preview", "POST /api/placement/attempts", "POST /api/placement/attempts/*/submit", "PUT /api/placement/attempts/*/draft",
             "POST /api/catalog/course-suggestions", "GET /api/products", "GET /api/activation-links/*",

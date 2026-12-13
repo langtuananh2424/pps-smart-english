@@ -34,4 +34,12 @@ class AccountFactory {
         events.publishEvent(new UserCreated(user.getId(), displayName));
         return user;
     }
+
+    /** Tài khoản giáo vụ cấp (D-206): chưa có mật khẩu và chấp thuận, chờ học viên thiết lập (FR-AUTH-04). */
+    User createProvisioned(String email, String displayName, java.time.LocalDate dateOfBirth) {
+        User user = users.saveAndFlush(User.provisioned(email, dateOfBirth));
+        access.grantRole(user.getId(), "STUDENT", null);
+        events.publishEvent(new UserCreated(user.getId(), displayName));
+        return user;
+    }
 }

@@ -53,6 +53,12 @@ public class Enrollment extends Auditable {
         this.expiresAt = expiresAt;
     }
 
+    /** D-206: giáo vụ cấp hạn tới một ngày; giữ order_id cũ để không mất dấu đơn mua. */
+    public void extendTo(Instant expiresAt) {
+        this.status = "ACTIVE";
+        this.expiresAt = expiresAt;
+    }
+
     public Instant getExpiresAt() { return expiresAt; }
 
     /** Còn quyền học tại thời điểm now (cùng luật với EnrollmentRepository.existsActive). */

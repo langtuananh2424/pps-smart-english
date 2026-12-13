@@ -9,7 +9,10 @@ enum MailTemplate {
             "Nếu bạn không đăng ký, hãy bỏ qua thư này."),
     RESET("Đặt lại mật khẩu PPS Smart English", "/reset-password",
             "Bấm vào liên kết dưới đây để đặt lại mật khẩu (hiệu lực 30 phút):",
-            "Nếu bạn không yêu cầu, hãy bỏ qua thư này.");
+            "Nếu bạn không yêu cầu, hãy bỏ qua thư này."),
+    INVITE("Tài khoản học PPS Smart English của bạn", "/thiet-lap-tai-khoan",
+            "Trung tâm đã tạo tài khoản học cho bạn. Bấm vào liên kết dưới đây để đặt mật khẩu và bắt đầu học (hiệu lực 7 ngày, dùng một lần):",
+            "Nếu bạn không đăng ký học, hãy bỏ qua thư này. Liên kết hết hạn thì liên hệ giáo vụ để được gửi lại.");
 
     private final String subject;
     private final String path;

@@ -7,7 +7,9 @@ import com.pps.smartenglish.auth.dto.RegisterRequest;
 import com.pps.smartenglish.auth.repository.UserRepository;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.ratelimit.RateLimiter;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -31,12 +33,13 @@ public class AuthService {
     private final SessionService sessions;
     private final RateLimiter limiter;
     private final TransactionTemplate tx;
+    private final Clock clock;
     /** So khớp với hash giả khi email không tồn tại để thời gian phản hồi không lộ ra. */
     private final String dummyHash;
 
     AuthService(UserRepository users, PasswordEncoder encoder, AccountFactory accounts, ConsentPolicy consents,
                 EmailTokenService emailTokens, SessionService sessions, RateLimiter limiter,
-                TransactionTemplate tx) {
+                TransactionTemplate tx, Clock clock) {
         this.users = users;
         this.encoder = encoder;
         this.accounts = accounts;
@@ -45,6 +48,7 @@ public class AuthService {
         this.sessions = sessions;
         this.limiter = limiter;
         this.tx = tx;
+        this.clock = clock;
         this.dummyHash = encoder.encode("dummy-password-for-timing");
     }
 
@@ -87,6 +91,11 @@ public class AuthService {
         limiter.reset(counter, fallback);
         if (user.getStatus() == User.Status.LOCKED) {
             throw new ApiException(HttpStatus.FORBIDDEN, "account_locked", "Tài khoản đã bị khóa");
+        }
+        Instant tempUntil = user.isSetupPending() ? user.getTempPasswordExpiresAt() : null;
+        if (tempUntil != null && !tempUntil.isAfter(clock.instant())) { // FR-AUTH-04: mật khẩu tạm có hạn
+            throw new ApiException(HttpStatus.FORBIDDEN, "temp_password_expired",
+                    "Mật khẩu tạm đã hết hạn. Liên hệ giáo vụ để được cấp lại");
         }
         return sessions.open(user, deviceLabel);
     }

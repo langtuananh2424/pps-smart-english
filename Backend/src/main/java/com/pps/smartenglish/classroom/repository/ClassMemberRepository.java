@@ -2,6 +2,7 @@ package com.pps.smartenglish.classroom.repository;
 
 import com.pps.smartenglish.classroom.domain.ClassMember;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -23,6 +24,8 @@ public interface ClassMemberRepository extends JpaRepository<ClassMember, Long> 
     List<ClassMember> findByUserIdOrderByIdDesc(Long userId);
 
     List<ClassMember> findByUserIdAndStatus(Long userId, String status);
+
+    List<ClassMember> findByCourseIdAndStatusAndUserIdIn(Long courseId, String status, Collection<Long> userIds);
 
     /** [course id, tên khóa, ngày mua]: khóa có lớp học viên đã mua còn hạn mà chưa có lớp (cùng điều kiện danh sách chờ). */
     @Query(nativeQuery = true, value = """

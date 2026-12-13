@@ -38,6 +38,11 @@ class SecurityErrorHandlers implements AuthenticationEntryPoint, AccessDeniedHan
         write(res, HttpStatus.FORBIDDEN, "forbidden", "Bạn không có quyền thực hiện thao tác này");
     }
 
+    /** FR-AUTH-04: tài khoản giáo vụ cấp chưa thiết lập lần đầu; web chuyển sang màn thiết lập theo mã này. */
+    void setupRequired(HttpServletResponse res) throws IOException {
+        write(res, HttpStatus.FORBIDDEN, "account_setup_required", "Bạn cần đổi mật khẩu và xác nhận thông tin trước khi vào học");
+    }
+
     private void write(HttpServletResponse res, HttpStatus status, String code, String message) throws IOException {
         res.setStatus(status.value());
         res.setContentType(MediaType.APPLICATION_JSON_VALUE);

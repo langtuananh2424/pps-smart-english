@@ -14,5 +14,6 @@ public record AuthResponse(String accessToken, long expiresIn, UserSummary user,
         return new AuthResponse(accessToken, expiresIn, user, token);
     }
 
-    public record UserSummary(Long id, String displayName, String role) {}
+    /** setupRequired: tài khoản giáo vụ cấp chưa thiết lập lần đầu (FR-AUTH-04); web chuyển tới màn thiết lập. */
+    public record UserSummary(Long id, String displayName, String role, boolean setupRequired) {}
 }

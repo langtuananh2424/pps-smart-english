@@ -41,7 +41,8 @@ class RbacDefaultMatrixTest extends ApiTestBase {
         assertEquals(Set.of("regrade.manage", "student.view", "class.teach"), permissionsOf("TEACHER"));
         // D-99, D-109: trợ giảng và quản lý đào tạo
         assertEquals(Set.of("class.teach", "student.view"), permissionsOf("ASSISTANT"));
-        assertEquals(Set.of("class.manage", "report.teaching", "student.view"), permissionsOf("TRAINING_MANAGER"));
+        // D-206: quản lý đào tạo cấp tài khoản học viên trường liên kết
+        assertEquals(Set.of("class.manage", "report.teaching", "student.view", "student.provision"), permissionsOf("TRAINING_MANAGER"));
         assertEquals(Set.of("learn.access"), permissionsOf("STUDENT")); // D-186
         for (String p : List.of("product.manage", "order.view", "student.view")) {
             assertEquals(1, count("select count(*) from role_permissions rp join roles r on r.id = rp.role_id "
