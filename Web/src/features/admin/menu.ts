@@ -93,6 +93,7 @@ const ALL_STAFF_GROUPS: StaffGroup[] = [
       { to: '/quan-tri/cms/de-thi', label: 'Đề thi & Quy đổi', tab: 'Đề thi', desc: 'Đề đầu vào, đề khóa và thang Band', perm: 'cms.content' },
       { to: '/quan-tri/cms/luyen-tap', label: 'Luyện tập', tab: 'Luyện tập', desc: 'Đề luyện tập theo kỹ năng, biên soạn riêng', perm: 'cms.content' },
       { to: '/quan-tri/cms/thu-vien-media', label: 'Thư viện media', tab: 'Thư viện media', desc: 'Tải ảnh, audio, video và chép mã M{số}', perm: 'cms.content' },
+      { to: '/quan-tri/cms/hoi-dap-goi-y', label: 'Bộ Q&A gợi ý khóa', tab: 'Q&A gợi ý', desc: 'Chữ câu hỏi, lựa chọn và quy đổi trình độ sang band', perm: 'cms.content' },
     ],
   },
   {
