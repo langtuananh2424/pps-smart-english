@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { Button, ButtonLink, Field, Label, Select, Textarea } from '../../components/staff'
 import { formatDays } from '../checkout/format'
-import { AdminDialog, FieldError } from './AdminDialog'
+import { AdminDialog, confirmDiscard, FieldError } from './AdminDialog'
 import { commerceWrites, useCommerceWrite, useLinkProductOptions, type LinkProductOption } from './commerceApi'
 import { Loading, RetryError, WriteError } from './ui'
 
@@ -60,6 +60,10 @@ export function LinkCreateDialog({ onClose }: { onClose: () => void }) {
       { onSuccess: setCreated },
     )
 
+  // Đọc isDirty lúc render để react-hook-form theo dõi trường này.
+  const dirty = form.formState.isDirty
+  const close = () => confirmDiscard(dirty) && onClose()
+
   async function copyUrl() {
     if (!created) return
     try {
@@ -74,7 +78,7 @@ export function LinkCreateDialog({ onClose }: { onClose: () => void }) {
 
   if (created) {
     return (
-      <AdminDialog title="Đã tạo link kích hoạt" onClose={onClose}>
+      <AdminDialog title="Đã tạo link kích hoạt" onClose={() => confirmDiscard(copy !== 'done', 'Link chỉ hiện một lần. Bạn đã sao chép link chưa? Đóng lại sẽ không xem được link này nữa.') && onClose()}>
         <div className="rounded-[8px] bg-reward-bg p-3 text-[13px] font-semibold text-ink">
           Link chỉ hiện một lần. Hãy sao chép và gửi cho học viên ngay, sau khi đóng hộp thoại sẽ không xem lại được.
         </div>
@@ -105,7 +109,7 @@ export function LinkCreateDialog({ onClose }: { onClose: () => void }) {
   const busy = write.isPending
   const product = options.data?.find((p) => String(p.id) === form.watch('productId'))
   return (
-    <AdminDialog title="Tạo link kích hoạt" subtitle="Học viên mở link, đăng nhập và nhận gói miễn phí." onClose={onClose} busy={busy}>
+    <AdminDialog title="Tạo link kích hoạt" subtitle="Học viên mở link, đăng nhập và nhận gói miễn phí." onClose={close} busy={busy}>
       {options.isPending ? (
         <Loading text="Đang tải danh sách gói…" />
       ) : options.isError ? (
@@ -173,7 +177,7 @@ export function LinkCreateDialog({ onClose }: { onClose: () => void }) {
 
           {write.error != null && <WriteError error={write.error} />}
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-            <Button onClick={onClose} disabled={busy}>
+            <Button onClick={close} disabled={busy}>
               Hủy
             </Button>
             <Button type="submit" variant="primary" disabled={busy}>

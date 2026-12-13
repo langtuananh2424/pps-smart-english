@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { Button, Field, Label, Select, Textarea } from '../../components/staff'
 import { formatDays, formatVnd } from '../checkout/format'
-import { AdminDialog, FieldError } from './AdminDialog'
+import { AdminDialog, confirmDiscard, FieldError } from './AdminDialog'
 import { commerceWrites, useCommerceWrite, type AdminProduct, type LevelOption, type ProductPatch, type ProductType } from './commerceApi'
 import { WriteError } from './ui'
 
@@ -105,11 +105,14 @@ export function ProductFormDialog({
     write.mutate(() => commerceWrites.patchProduct(product.id, patch, reason), { onSuccess: (p) => onSaved(p, false) })
   }
 
+  // Đọc isDirty lúc render để react-hook-form theo dõi trường này.
+  const dirty = form.formState.isDirty
+  const close = () => confirmDiscard(dirty) && onClose()
   const busy = write.isPending
   const desc = (id: string, err?: string, hint?: boolean) => [err ? `${id}-err` : '', hint ? `${id}-hint` : ''].filter(Boolean).join(' ') || undefined
 
   return (
-    <AdminDialog title={edit ? 'Sửa gói bán' : 'Tạo gói bán'} subtitle={product ? product.name : 'Giá và quyền lợi người mua nhận được.'} onClose={onClose} busy={busy} wide>
+    <AdminDialog title={edit ? 'Sửa gói bán' : 'Tạo gói bán'} subtitle={product ? product.name : 'Giá và quyền lợi người mua nhận được.'} onClose={close} busy={busy} wide>
       <form noValidate onSubmit={form.handleSubmit(submit)} className="flex flex-col gap-4">
         {!edit && (
           <fieldset className="flex flex-col gap-1.5">
@@ -224,7 +227,7 @@ export function ProductFormDialog({
 
         {write.error != null && <WriteError error={write.error} />}
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-          <Button onClick={onClose} disabled={busy}>
+          <Button onClick={close} disabled={busy}>
             Hủy
           </Button>
           <Button type="submit" variant="primary" disabled={busy}>
