@@ -33,6 +33,9 @@ public final class TicketDtos {
 
     public record CreatedTicket(TicketView ticket, Info info) {}
 
+    /** Một nhân viên đã từng nhận ticket, để lọc hộp thư theo người nhận. */
+    public record AssigneeOption(Long id, String name) {}
+
     /** assigneeName: tên hiển thị (hoặc email) của nhân viên đang nhận, null khi chưa ai nhận. */
     public record StaffTicketRow(Long id, String subject, String status, Long studentId, String studentEmail, String studentName,
                                  Long assignedTo, String assigneeName, Instant lastMessageAt, Instant createdAt) {}

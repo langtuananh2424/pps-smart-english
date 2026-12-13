@@ -72,7 +72,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/orders/**").access(guard.require("order.view"))
                         .requestMatchers(HttpMethod.PUT, "/api/admin/support/settings").access(guard.require("support.configure"))
                         .requestMatchers(HttpMethod.GET, "/api/admin/support/settings").access(guard.requireAny("ticket.manage", "support.configure"))
-                        .requestMatchers("/api/admin/support/tickets", "/api/admin/support/tickets/**", "/api/admin/support/students/*/tickets")
+                        .requestMatchers("/api/admin/support/tickets", "/api/admin/support/tickets/**", "/api/admin/support/students/*/tickets",
+                                "/api/admin/support/assignees")
                         .access(guard.require("ticket.manage"))
                         .requestMatchers(HttpMethod.GET, "/api/admin/support/**").access(guard.require("student.view"))
                         .requestMatchers(HttpMethod.POST, "/api/admin/support/**").access(guard.require("student.support"))

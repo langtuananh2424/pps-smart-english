@@ -257,7 +257,18 @@ class TicketApiTest extends ApiTestBase {
         assertEquals(false, none.contains(mine) || none.contains(theirs));
         send(get("/api/admin/support/tickets").param("assignee", "me").param("status", "IN_PROGRESS"), b.accessToken())
                 .andExpect(jsonPath("$.data[0].id").value(theirs)).andExpect(jsonPath("$.data[0].assigneeName").value("Anh Bình"));
-        send(get("/api/admin/support/tickets").param("assignee", "42"), a.accessToken()).andExpect(status().isBadRequest());
+        // lọc theo một nhân viên cụ thể
+        var byB = ids(send(get("/api/admin/support/tickets").param("assignee", String.valueOf(b.id())).param("limit", "100"), a.accessToken()));
+        assertEquals(true, byB.contains(theirs));
+        assertEquals(false, byB.contains(mine) || byB.contains(free));
+        for (var bad : List.of("abc", "0", "-3")) {
+            send(get("/api/admin/support/tickets").param("assignee", bad), a.accessToken()).andExpect(status().isBadRequest());
+        }
+        // danh sách người nhận để chọn ở bộ lọc: có cả hai nhân viên đã nhận, tên ưu tiên tên hiển thị
+        send(get("/api/admin/support/assignees"), a.accessToken()).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == " + b.id() + ")].name").value("Anh Bình"))
+                .andExpect(jsonPath("$[?(@.id == " + a.id() + ")]").isNotEmpty());
+        send(get("/api/admin/support/assignees"), staff("TEACHER").accessToken()).andExpect(status().isForbidden());
     }
 
     private List<Long> ids(ResultActions r) throws Exception {
