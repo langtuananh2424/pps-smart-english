@@ -16,6 +16,7 @@ Dựa trên Phương pháp 24 Nguyên tắc vàng khi học Tiếng Anh — Chuy
 | v1.4 | 2026-11-19 | D-127 (chủ dự án cho phép): số khóa và các mức thời hạn do công ty quyết định, admin cấu hình, không cố định 6 hoặc 12 tháng (mục 1, FR-COM-01). |
 | v1.5 | 2026-11-23 | D-133..D-138 (chủ dự án cho phép): soạn câu hỏi giàu định dạng bằng TipTap, ảnh và âm thanh trong câu hỏi, nhóm câu, FR-EX-08 (kết quả cuối bài), FR-EX-09 (hồ sơ năng lực), FR-EX-10 (Nghe ép). Mọi con số nghiệp vụ cấu hình được. Thiết kế dữ liệu: `docs/ba/question-data-design.md`. |
 | v1.6 | 2026-12-11 | D-205 (chủ dự án cho phép): FR-ADM-02 nhập lại không cập nhật câu đã có lượt làm, sửa câu đó qua soạn tay. |
+| v1.7 | 2026-12-12 | D-206 (chủ dự án cho phép): mô hình liên kết trường. FR-CLS-08 giáo vụ cấp tài khoản, cấp khóa có hạn và xếp lớp hàng loạt từ Excel hoặc từng người; FR-AUTH-04 thiết lập tài khoản lần đầu (đổi mật khẩu, chấp thuận điều khoản). Chi tiết: `docs/ba/partner-school-spec.md`. |
 
 # **1\. GIỚI THIỆU (INTRODUCTION)**
 
@@ -92,7 +93,8 @@ Hệ thống vận hành theo kiến trúc Client-Server hiện đại, phi tậ
 * **Nhân sự nội bộ:** Mỗi người có một hoặc nhiều role; quyền thực tế theo bảng quyền (FR-ADM-04). Role mặc định gồm ít nhất: Admin, Giám đốc, Kế toán, Nhân viên hỗ trợ, Biên tập viên (Phòng Đào tạo), Giáo viên, Trợ giảng, Quản lý đào tạo (Phân hệ 11). Giáo viên, trợ giảng có thể là cộng tác viên (D-111).  
 * **Giáo viên:** trong lớp được phân công: xem tiến độ, giao bài, tạo và đổi buổi học, điểm danh, sửa điểm và nhận xét, mở sớm unit (D-99, D-124).  
 * **Trợ giảng:** cùng quyền thao tác như giáo viên trong lớp được phân công; kiêm gia sư kèm 1-1 (D-99, D-108).  
-* **Quản lý đào tạo (giáo vụ):** tạo lớp, xếp và chuyển lớp, phân công giáo viên, trợ giảng, xếp lịch kèm 1-1, xem báo cáo mọi lớp (D-109).  
+* **Quản lý đào tạo (giáo vụ):** tạo lớp, xếp và chuyển lớp, phân công giáo viên, trợ giảng, xếp lịch kèm 1-1, xem báo cáo mọi lớp (D-109); cấp tài khoản và xếp lớp cho học viên trường liên kết (FR-CLS-08, D-206).  
+* **Học viên trường liên kết:** do giáo vụ cấp tài khoản, khóa học và lớp (D-206); lần đầu đăng nhập phải đặt mật khẩu mới và chấp thuận điều khoản mới vào học được (FR-AUTH-04).  
 * **Học viên dưới 18 tuổi:** đăng ký cần phụ huynh chấp thuận điều khoản; không có tài khoản phụ huynh (D-114).  
 * **Cam — trợ lý AI:** Tác nhân hệ thống gợi ý khi luyện tập, trả lời câu hỏi học tập và hỗ trợ.  
 * **Hệ thống AI bên ngoài (External AI Services):** LLM Provider (chấm Writing, hội thoại Scaffolding, Cam), Whisper Provider và engine chấm nói.  
@@ -125,6 +127,7 @@ Hệ thống vận hành theo kiến trúc Client-Server hiện đại, phi tậ
 | :---- | :---- | :---- |
 | **FR-AUTH-01** | Đăng ký tài khoản | MVP hỗ trợ đăng ký qua Google OAuth2 hoặc Email kèm mật khẩu (tối thiểu 8 ký tự, không bắt buộc chữ hoa, số hay ký tự đặc biệt). Apple Sign-in bắt buộc trước khi phát hành lên App Store (NFR-MOB-01). Đăng ký bằng số điện thoại chưa làm trong MVP. Tài khoản mới không được cấp lượt AI. Đăng ký **bắt buộc ngày sinh**: dưới 18 tuổi phải có phụ huynh chấp thuận bộ điều khoản dành cho người dưới 18 trước khi tạo tài khoản; từ 18 tuổi chấp thuận bộ điều khoản thường (D-114). Cách chấp thuận và nội dung điều khoản: BQ-17. Lỗi: thiếu ngày sinh hoặc chưa chấp thuận thì không tạo tài khoản; ngày sinh ở tương lai hoặc không hợp lệ thì báo lỗi tại ô nhập. Đăng ký Google phải bổ sung ngày sinh và chấp thuận trước khi vào học. |
 | **FR-AUTH-02** | Đăng nhập & Quản lý phiên | Cấp phát JWT Token (Access Token hiệu lực 15 phút, Refresh Token hiệu lực 30 ngày lưu trong HttpOnly Cookie; app mobile gửi header `X-Client: mobile` để nhận và gửi Refresh Token trong body, lưu bằng secure storage, D-94). Hỗ trợ đăng xuất và hủy token từ xa. |
+| **FR-AUTH-04** | Thiết lập tài khoản lần đầu | Tài khoản do giáo vụ cấp (FR-CLS-08) ở trạng thái chờ thiết lập: chưa học được cho đến khi chính học viên hoàn tất một màn gồm mật khẩu mới (tối thiểu 8 ký tự, khác mật khẩu tạm), ngày sinh (điền sẵn từ danh sách nhập, sửa được) và chấp thuận điều khoản theo FR-AUTH-01 (dưới 18 tuổi: phụ huynh tick chấp thuận; từ 18 tuổi: điều khoản thường). Vào màn này bằng mật khẩu tạm (đăng nhập xong chuyển thẳng tới màn) hoặc bằng link mời qua email (dùng một lần, hiệu lực 7 ngày, xong thì đăng nhập luôn). Trong lúc chờ, API khu Học viên trả 403 `account_setup_required`. Mật khẩu tạm hết hạn sau 14 ngày nếu chưa dùng để thiết lập; hết hạn thì đăng nhập báo liên hệ giáo vụ để cấp lại. Lỗi: mật khẩu mới trùng mật khẩu tạm, ngày sinh không hợp lệ, thiếu chấp thuận thì báo tại ô và không lưu gì (D-206). |
 | **FR-AUTH-03** | Quản lý Hồ sơ & Streak | Cho phép cập nhật thông tin cá nhân, theo dõi chuỗi ngày học liên tục (Streak), số XP tích lũy và điều chỉnh mục tiêu đầu ra linh hoạt theo từng khóa học. |
 
 ## **PHÂN HỆ 2: KHẢO SÁT MỤC TIÊU, KIỂM TRA ĐẦU VÀO & ĐIỀU HƯỚNG KHÓA HỌC (MODULE 2: GOAL, PLACEMENT & CATALOG NAVIGATION)**
@@ -234,6 +237,7 @@ Chỉ áp dụng cho khóa có lớp. Mọi thao tác của giáo viên, trợ g
 | **FR-CLS-05** | Bảng tiến độ lớp | Giáo viên, trợ giảng, giáo vụ xem từng học viên: % hoàn thành bài giảng, unit hiện tại, bài được giao đã nộp/chưa nộp/nộp trễ, điểm trung bình, điểm kiểm tra chương, tỷ lệ chuyên cần. Đánh dấu học viên tụt lại khi có một trong các dấu hiệu: quá hạn chưa nộp bài được giao, vắng nhiều buổi, unit đang học chậm hơn lớp, điểm thấp; giáo vụ cài ngưỡng theo khóa (D-124). |
 | **FR-CLS-06** | Mở sớm unit | Giáo viên, trợ giảng mở một unit cho cả lớp hoặc từng học viên, bỏ qua điều kiện học tuần tự (D-122). Ghi người mở, thời điểm. Không áp dụng cho khóa tắt học tuần tự. |
 | **FR-CLS-07** | Báo cáo số buổi dạy | Kế toán, giáo vụ xem số buổi và tổng giờ dạy của từng giáo viên, trợ giảng theo khoảng ngày, tách buổi nhóm và kèm 1-1. Chỉ đếm buổi đã điểm danh. Xuất được file. Báo cáo hiện các buổi bị sửa điểm danh sau lần xuất trước để Kế toán đối chiếu. Hệ thống không tính lương (D-111). |
+| **FR-CLS-08** | Cấp tài khoản và xếp lớp cho học viên trường liên kết | Giáo vụ (quyền `student.provision`) nhập danh sách học viên từ file Excel theo mẫu (email, họ tên, ngày sinh không bắt buộc; tối đa 500 dòng, 2 MB) hoặc thêm từng người bằng form, chọn một khóa, hạn học (ngày, sau hôm nay, tối đa 5 năm) và một lớp của khóa đó (không bắt buộc; chỉ khóa có lớp). Bước xem trước chưa ghi gì, báo từng dòng: tạo tài khoản mới, dùng tài khoản đã có, hay lỗi kèm lý do. Xác nhận thì với mỗi dòng: tạo tài khoản học viên (chờ thiết lập, FR-AUTH-04) nếu email chưa có; cấp quyền học khóa đến hết ngày đã chọn (giờ Việt Nam), không bao giờ rút ngắn hạn đang có; xếp vào lớp nếu đã chọn. Nhập lại cùng email không tạo trùng, không đổi mật khẩu tài khoản đã có, chạy lại cùng file không đổi gì thêm. Cách giao thông tin đăng nhập chọn theo lô: mặc định gửi email mời đặt mật khẩu; hoặc mật khẩu tạm do hệ thống sinh, chỉ hiện một lần trong kết quả để tải file, không lưu bản rõ. Có tùy chọn cấp lại thông tin đăng nhập cho tài khoản đã cấp mà chưa thiết lập. Chế độ ghi: mặc định có dòng lỗi thì không ghi gì; hoặc bỏ qua dòng lỗi. Mỗi lô ghi một dòng nhật ký (FR-ADM-05), không chứa mật khẩu. Lỗi: email sai hoặc trùng trong file, thiếu họ tên, ngày sinh không hợp lệ, email thuộc tài khoản nhân sự hoặc tài khoản bị khóa, học viên đang học lớp khác cùng khóa, lớp không thuộc khóa, lớp đã đóng hoặc không đủ chỗ cho cả lô thì từ chối (D-206). |
 | **FR-SES-01** | Lịch buổi học nhóm | Giáo vụ hoặc giáo viên của lớp tạo buổi học: ngày giờ bắt đầu, kết thúc, người dạy. Buổi online có link Meet/Zoom do người tạo dán; buổi offline chỉ có thời gian (D-106, D-124). Tạo lặp theo tuần trong khoảng ngày của lớp. Lỗi: buổi nằm ngoài ngày của lớp, giờ kết thúc trước giờ bắt đầu, buổi online thiếu link thì từ chối. |
 | **FR-SES-02** | Buổi kèm 1-1 | Giáo vụ xếp buổi kèm cho một học viên với một trợ giảng của lớp; cùng quy tắc giờ, link như FR-SES-01 (D-108). |
 | **FR-SES-03** | Đổi, hủy buổi và nhắc lịch | Giáo vụ hoặc giáo viên của lớp đổi giờ, đổi link, hủy buổi; học viên liên quan nhận thông báo. Nhắc lịch trước giờ học theo mốc admin cài (D-124). Không đổi được buổi đã điểm danh. |
@@ -304,7 +308,8 @@ Hệ thống kế thừa cấu trúc dữ liệu đã được kiểm chứng t�
 * `classes`, `class_staff`, `class_members`: Lớp, phân công giáo viên/trợ giảng, học viên của lớp (FR-CLS).  
 * `class_sessions`, `attendance_marks`: Buổi học (nhóm/1-1, online/offline) và điểm danh, có lịch sử sửa (FR-SES).  
 * `assignments`, `assignment_targets`, `grade_overrides`: Bài được giao, người nhận, điểm giáo viên sửa (FR-ASG).  
-* `unlock_overrides`: Unit hoặc bài được mở sớm (FR-CLS-06, FR-ASG-01).
+* `unlock_overrides`: Unit hoặc bài được mở sớm (FR-CLS-06, FR-ASG-01).  
+* `users` thêm trạng thái chờ thiết lập và hạn mật khẩu tạm cho tài khoản do giáo vụ cấp (FR-CLS-08, FR-AUTH-04).
 
 Mô hình chi tiết phần lớp học: `docs/ba/lms-model.md`.
 
@@ -332,4 +337,5 @@ Tên bảng mới ở trên là tên khái niệm; tên vật lý chốt khi thi
 | Phân hệ 3 | Học tuần tự | FR-LMS-04 | High | Web khóa tự học |
 | Phân hệ 9 | Nhiều bài kiểm tra, quy đổi theo chương trình | FR-EXAM-02, 03 | High | Web khóa tự học |
 | Phân hệ 11 | Lớp, buổi học, điểm danh, giao bài, báo cáo số buổi dạy | FR-CLS-01 đến 07, FR-SES-01 đến 04, FR-ASG-01 đến 04 | High | Web khóa có lớp |
+| Phân hệ 11, Phân hệ 1 | Liên kết trường: cấp tài khoản, khóa, lớp hàng loạt; thiết lập tài khoản lần đầu | FR-CLS-08, FR-AUTH-04 | High | Web khóa có lớp |
 | Kiến trúc NFR | Hiệu năng, Bảo mật, Mở rộng 24 nguyên tắc, Mobile | NFR-PERF, NFR-SEC, NFR-SCAL, NFR-MOB | High | Toàn chu kỳ |
