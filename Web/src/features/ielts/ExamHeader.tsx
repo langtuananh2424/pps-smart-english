@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { formatClock } from '../practice/useCountdown'
+import { ExamClock } from '../practice/ExamClock'
 import type { IeltsMode } from './types'
 
 interface Props {
@@ -29,7 +29,7 @@ export function ExamHeader({ title, mode, secondsLeft, canPause, paused, onPause
       <div className="flex shrink-0 items-center gap-2">
         <span id={CAM_DOCK_ID} className="contents" />
         {canPause && !paused && <button type="button" onClick={onPause} className={btn}>Tạm dừng</button>}
-        {secondsLeft != null && <span role="timer" aria-label="Thời gian còn lại" className="rounded-[12px] bg-subtle px-3 py-2 text-sm font-extrabold text-brand-strong">{formatClock(secondsLeft)}</span>}
+        {secondsLeft != null && <ExamClock secondsLeft={secondsLeft} />}
         <button type="button" onClick={onFont} aria-label="Đổi cỡ chữ" className={btn}>Aa</button>
       </div>
     </header>
