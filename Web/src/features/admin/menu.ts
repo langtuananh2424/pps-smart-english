@@ -100,6 +100,7 @@ const ALL_STAFF_GROUPS: StaffGroup[] = [
     items: [
       { to: '/giao-vu', label: 'Chờ xếp lớp', tab: 'Chờ xếp lớp', desc: 'Học viên đã mua chờ xếp vào lớp', perm: 'class.manage', match: (p) => p === '/giao-vu' },
       { to: '/giao-vu/lop', label: 'Lớp học', tab: 'Lớp học', desc: 'Quản lý lớp, sĩ số và thành viên', perm: 'class.manage' },
+      { to: '/giao-vu/nhap-hoc-vien', label: 'Nhập học viên', tab: 'Nhập học viên', desc: 'Tạo tài khoản, cấp khóa, xếp lớp từ Excel', perm: 'student.provision' },
       { to: '/giao-vu/lich', label: 'Lịch học', tab: 'Lịch học', desc: 'Theo dõi buổi học và lịch kèm 1-1', perm: 'class.manage' },
       { to: '/giao-vu/giao-vien', label: 'Giáo viên', tab: 'Giáo viên', desc: 'Danh sách và phân công giảng dạy', perm: 'class.manage' },
       { to: '/quan-tri/buoi-day', label: 'Báo cáo buổi dạy', tab: 'Báo cáo', desc: 'Thống kê số buổi đã điểm danh', perm: 'report.teaching' },
