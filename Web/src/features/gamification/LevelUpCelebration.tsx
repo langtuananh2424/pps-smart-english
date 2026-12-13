@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../auth/AuthContext'
 import { useMeStats } from '../home/api'
 import { allowsMotion } from '../practice/QuestionFeedback'
@@ -40,8 +40,10 @@ export function LevelUpCelebration() {
     if (!prev || prev.title !== s.title || prev.xp !== s.xp) writeSeen(seen)
     if (prev && prev.title !== s.title && s.xp > prev.xp) setShown(s.title)
   }, [user, s])
+  // onClose ổn định: hộp không chạy lại hiệu ứng (lấy tiêu điểm, confetti) mỗi lần chỉ số tải lại.
+  const close = useCallback(() => setShown(null), [])
   if (!shown) return null
-  return <LevelUpDialog title={shown} xp={s?.xp ?? 0} onClose={() => setShown(null)} />
+  return <LevelUpDialog title={shown} xp={s?.xp ?? 0} onClose={close} />
 }
 
 export function LevelUpDialog({ title, xp, onClose }: { title: string; xp: number; onClose: () => void }) {

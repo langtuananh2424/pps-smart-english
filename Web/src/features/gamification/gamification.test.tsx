@@ -146,7 +146,8 @@ describe('chúc mừng lên danh hiệu', () => {
     const first = mount(stats({ xp: 510 }))
     const dialog = await screen.findByRole('dialog', { name: 'Lên danh hiệu mới!' })
     expect(dialog).toHaveTextContent('Tự tin')
-    expect(screen.getByRole('button', { name: 'Học tiếp thôi' })).toHaveFocus()
+    // Tiêu điểm đặt trong effect sau khi hộp hiện, nên chờ thay vì kiểm ngay.
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Học tiếp thôi' })).toHaveFocus())
     await userEvent.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     first.unmount()
