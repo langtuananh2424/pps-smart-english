@@ -28,6 +28,8 @@ export interface CourseView {
   lessonCompletePercent: number
   examUnlockPercent: number
   examRetakes: number
+  aiPeriod?: 'WEEK' | 'MONTH' // D-31: lượt chấm AI định kỳ của khóa
+  aiPeriodQuota?: number
   deliveryMode: string
   bandFrom?: number | null
   bandTo?: number | null

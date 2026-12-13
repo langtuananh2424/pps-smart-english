@@ -454,6 +454,19 @@ describe('cấu hình học tuần tự và kiểm tra', () => {
     expect(writes(calls)[0].body).toEqual({ examRetakes: 3 })
   })
 
+  test('lượt chấm AI của khóa: đổi chu kỳ và số lượt, chặn số ngoài 0..100000', async () => {
+    const calls = await open({ 'PATCH /api/admin/cms/courses/7': () => json(200, course) })
+    await set('Số lượt mỗi kỳ', '100001')
+    await save()
+    expect(await screen.findByText('Số lượt chấm AI mỗi kỳ từ 0 đến 100000')).toBeInTheDocument()
+    expect(writes(calls)).toEqual([])
+    await set('Số lượt mỗi kỳ', '40')
+    await userEvent.selectOptions(screen.getByLabelText('Chu kỳ nạp lại'), 'MONTH')
+    await save()
+    expect(await screen.findByText('Đã lưu cấu hình.')).toBeInTheDocument()
+    expect(writes(calls)[0].body).toEqual({ aiPeriod: 'MONTH', aiPeriodQuota: 40 })
+  })
+
   test('đổi sang Tự học khi khóa đã có lớp: 409 hiện thông báo, không báo đã lưu', async () => {
     const calls = await open({
       'PATCH /api/admin/cms/courses/7': () => err(409, 'course_has_classes', 'Khóa đã có lớp, không đổi về khóa tự học được'),
