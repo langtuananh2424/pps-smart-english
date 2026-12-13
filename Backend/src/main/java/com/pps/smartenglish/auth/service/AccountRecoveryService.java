@@ -72,5 +72,7 @@ public class AccountRecoveryService {
             user.setEmailVerifiedAt(clock.instant());
         }
         sessions.revokeAll(userId); // flush thay đổi ở trên trước khi chạy UPDATE
+        // Người có quyền với hộp thư không phải chờ hết trần đăng nhập theo tài khoản (SEC-02) do kẻ khác dò gây ra.
+        limiter.reset(AuthService.accountCounter(user.getEmail()), AuthService.accountFallback(user.getEmail()));
     }
 }

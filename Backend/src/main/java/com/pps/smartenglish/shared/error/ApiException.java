@@ -28,8 +28,10 @@ public class ApiException extends RuntimeException {
     }
 
     public static ApiException rateLimited(long retryAfterSeconds) {
+        long seconds = Math.max(1, retryAfterSeconds);
+        // Trả cả trong details vì trình duyệt không cho JS đọc header Retry-After khi khác origin (SEC-02: báo thời gian chờ).
         return new ApiException(HttpStatus.TOO_MANY_REQUESTS, "rate_limited", "Quá nhiều yêu cầu, vui lòng thử lại sau",
-                Map.of(), Math.max(1, retryAfterSeconds));
+                Map.of("retryAfterSeconds", seconds), seconds);
     }
 
     public static ApiException validation(String field, String message) {

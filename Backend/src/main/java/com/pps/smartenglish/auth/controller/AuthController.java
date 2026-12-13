@@ -2,6 +2,7 @@ package com.pps.smartenglish.auth.controller;
 
 import com.pps.smartenglish.shared.security.AuthenticatedApi;
 import com.pps.smartenglish.auth.dto.AuthResponse;
+import com.pps.smartenglish.auth.dto.ChangePasswordRequest;
 import com.pps.smartenglish.auth.dto.ForgotPasswordRequest;
 import com.pps.smartenglish.auth.dto.GoogleLoginRequest;
 import com.pps.smartenglish.auth.dto.LoginRequest;
@@ -18,6 +19,7 @@ import com.pps.smartenglish.auth.service.AccountRecoveryService;
 import com.pps.smartenglish.auth.service.AccountSetupService;
 import com.pps.smartenglish.auth.service.AuthService;
 import com.pps.smartenglish.auth.service.OAuthService;
+import com.pps.smartenglish.auth.service.PasswordChangeService;
 import com.pps.smartenglish.auth.service.SessionService;
 import com.pps.smartenglish.shared.security.CurrentUser;
 import com.pps.smartenglish.shared.web.ClientIp;
@@ -47,9 +49,11 @@ class AuthController {
     private final SessionService sessions;
     private final AccountRecoveryService recovery;
     private final AccountSetupService setup;
+    private final PasswordChangeService passwords;
 
     AuthController(AuthService auth, OAuthService oauth, SessionService sessions, AccountRecoveryService recovery,
-                   AccountSetupService setup) {
+                   AccountSetupService setup, PasswordChangeService passwords) {
+        this.passwords = passwords;
         this.auth = auth;
         this.oauth = oauth;
         this.sessions = sessions;
@@ -87,8 +91,26 @@ class AuthController {
 
     @AuthenticatedApi
     @GetMapping("/sessions")
-    List<SessionResponse> sessions(Authentication authn) {
-        return sessions.list(CurrentUser.id(authn));
+    List<SessionResponse> sessions(Authentication authn,
+                                   @CookieValue(name = RefreshCookies.NAME, required = false) String cookie) {
+        return sessions.list(CurrentUser.id(authn), cookie);
+    }
+
+    /** SEC-09, FR-AUTH-02: đăng xuất mọi thiết bị, kể cả thiết bị đang dùng. */
+    @AuthenticatedApi
+    @PostMapping("/sessions/revoke-all")
+    ResponseEntity<Void> revokeAllSessions(Authentication authn) {
+        sessions.revokeAll(CurrentUser.id(authn));
+        return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, RefreshCookies.cleared().toString()).build();
+    }
+
+    /** HV-ACC-02: đổi mật khẩu; mọi phiên cũ bị thu hồi, thiết bị đang dùng nhận phiên mới. */
+    @AuthenticatedApi
+    @PostMapping("/password")
+    ResponseEntity<AuthResponse> changePassword(Authentication authn, @Valid @RequestBody ChangePasswordRequest req,
+                                                HttpServletRequest http) {
+        return RefreshCookies.session(HttpStatus.OK,
+                passwords.change(CurrentUser.id(authn), req.currentPassword(), req.newPassword(), deviceLabel(http)), http);
     }
 
     @AuthenticatedApi

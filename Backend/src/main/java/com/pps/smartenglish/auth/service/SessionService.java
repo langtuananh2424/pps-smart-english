@@ -102,9 +102,12 @@ public class SessionService {
         }
     }
 
-    public List<SessionResponse> list(long userId) {
+    /** currentRaw: refresh token của thiết bị đang gọi (có thể null), để đánh dấu "Thiết bị này". */
+    public List<SessionResponse> list(long userId, String currentRaw) {
+        String currentHash = currentRaw == null || currentRaw.isBlank() ? null : TokenUtil.hash(currentRaw);
         return tokens.findActive(userId, clock.instant()).stream()
-                .map(t -> new SessionResponse(t.getId(), t.getDeviceLabel(), t.getCreatedAt(), t.getExpiresAt()))
+                .map(t -> new SessionResponse(t.getId(), t.getDeviceLabel(), t.getCreatedAt(), t.getExpiresAt(),
+                        t.getTokenHash().equals(currentHash)))
                 .toList();
     }
 
