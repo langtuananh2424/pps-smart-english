@@ -57,9 +57,7 @@ import { LoginPage } from './LoginPage'
 import { ForgotPasswordPage, ResetPasswordPage, VerifyEmailPage } from './RecoveryPages'
 import { SetupAccountPage } from './SetupAccountPage'
 import { RegisterPage } from './RegisterPage'
-import { PlaceholderPage } from './PlaceholderPage'
-
-const todo = (title: string) => <PlaceholderPage title={title} />
+import { TermsPage } from '../features/legal/TermsPage'
 
 export const routes: RouteObject[] = [
   {
@@ -73,7 +71,7 @@ export const routes: RouteObject[] = [
         ],
       },
       { path: '/quen-mat-khau', element: <ForgotPasswordPage /> },
-      { path: '/dieu-khoan', element: todo('Điều khoản sử dụng') }, // nội dung chờ pháp chế
+      { path: '/dieu-khoan', element: <TermsPage /> }, // nội dung chờ pháp chế: features/legal/content.ts
       // Đường dẫn tiếng Anh vì link trong email do backend tạo (MailTemplate).
       { path: '/reset-password', element: <ResetPasswordPage /> },
       { path: '/verify-email', element: <VerifyEmailPage /> },
