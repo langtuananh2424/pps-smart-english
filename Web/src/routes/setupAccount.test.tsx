@@ -24,7 +24,7 @@ test('mật khẩu tạm: mọi trang chuyển về màn thiết lập; người
       return json(200, ready)
     },
   })
-  const router = renderAt('/khoa-hoc')
+  const router = renderAt('/ho-so')
   expect(await screen.findByRole('heading', { name: 'Chào Bé Lan!' })).toBeInTheDocument()
   expect(router.state.location.pathname).toBe('/thiet-lap-tai-khoan')
   expect(screen.getByText('lan@truong.vn')).toBeInTheDocument()
