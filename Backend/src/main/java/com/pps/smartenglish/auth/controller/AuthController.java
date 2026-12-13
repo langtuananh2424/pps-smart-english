@@ -9,8 +9,13 @@ import com.pps.smartenglish.auth.dto.RefreshRequest;
 import com.pps.smartenglish.auth.dto.RegisterRequest;
 import com.pps.smartenglish.auth.dto.ResetPasswordRequest;
 import com.pps.smartenglish.auth.dto.SessionResponse;
+import com.pps.smartenglish.auth.dto.SetupDtos.CompleteInvite;
+import com.pps.smartenglish.auth.dto.SetupDtos.CompleteSetup;
+import com.pps.smartenglish.auth.dto.SetupDtos.InviteInfo;
+import com.pps.smartenglish.auth.dto.SetupDtos.SetupInfo;
 import com.pps.smartenglish.auth.dto.TokenRequest;
 import com.pps.smartenglish.auth.service.AccountRecoveryService;
+import com.pps.smartenglish.auth.service.AccountSetupService;
 import com.pps.smartenglish.auth.service.AuthService;
 import com.pps.smartenglish.auth.service.OAuthService;
 import com.pps.smartenglish.auth.service.SessionService;
@@ -41,12 +46,15 @@ class AuthController {
     private final OAuthService oauth;
     private final SessionService sessions;
     private final AccountRecoveryService recovery;
+    private final AccountSetupService setup;
 
-    AuthController(AuthService auth, OAuthService oauth, SessionService sessions, AccountRecoveryService recovery) {
+    AuthController(AuthService auth, OAuthService oauth, SessionService sessions, AccountRecoveryService recovery,
+                   AccountSetupService setup) {
         this.auth = auth;
         this.oauth = oauth;
         this.sessions = sessions;
         this.recovery = recovery;
+        this.setup = setup;
     }
 
     @PostMapping("/register")
@@ -113,6 +121,33 @@ class AuthController {
     ResponseEntity<Void> reset(@Valid @RequestBody ResetPasswordRequest req) {
         recovery.resetPassword(req.token(), req.newPassword());
         return ResponseEntity.noContent().build();
+    }
+
+    /** FR-AUTH-04: điền sẵn màn thiết lập cho học viên đăng nhập bằng mật khẩu tạm. */
+    @AuthenticatedApi
+    @GetMapping("/setup")
+    SetupInfo setupInfo(Authentication authn) {
+        return setup.info(CurrentUser.id(authn));
+    }
+
+    /** FR-AUTH-04: thiết lập xong thì mọi phiên cũ bị thu hồi, trả phiên mới. */
+    @AuthenticatedApi
+    @PostMapping("/setup")
+    ResponseEntity<AuthResponse> completeSetup(Authentication authn, @Valid @RequestBody CompleteSetup req, HttpServletRequest http) {
+        return RefreshCookies.session(HttpStatus.OK,
+                setup.complete(CurrentUser.id(authn), req.newPassword(), req.consent(), deviceLabel(http)), http);
+    }
+
+    /** Token trong body thay vì query để không lọt vào log truy cập. */
+    @PostMapping("/setup/invite/info")
+    InviteInfo inviteInfo(@Valid @RequestBody TokenRequest req) {
+        return setup.invite(req.token());
+    }
+
+    @PostMapping("/setup/invite")
+    ResponseEntity<AuthResponse> completeInvite(@Valid @RequestBody CompleteInvite req, HttpServletRequest http) {
+        return RefreshCookies.session(HttpStatus.OK,
+                setup.completeByInvite(req.token(), req.newPassword(), req.consent(), deviceLabel(http)), http);
     }
 
     /** Cookie (web) ưu tiên; không có thì lấy từ body (mobile). */

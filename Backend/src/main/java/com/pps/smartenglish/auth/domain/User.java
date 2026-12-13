@@ -45,6 +45,14 @@ public class User extends Auditable {
     @Column(name = "terms_accepted_at")
     private Instant termsAcceptedAt;
 
+    /** Tài khoản do giáo vụ cấp, học viên chưa tự đặt mật khẩu và chấp thuận điều khoản (FR-AUTH-04, D-206). */
+    @Column(name = "setup_pending", nullable = false)
+    private boolean setupPending;
+
+    /** Hạn mật khẩu tạm; null khi giao bằng email mời hoặc đã thiết lập. */
+    @Column(name = "temp_password_expires_at")
+    private Instant tempPasswordExpiresAt;
+
     protected User() {}
 
     public User(String email, String passwordHash, Instant emailVerifiedAt) {
@@ -57,6 +65,34 @@ public class User extends Auditable {
         this.dateOfBirth = dateOfBirth;
         this.termsVersion = termsVersion;
         this.termsAcceptedAt = at;
+    }
+
+    /** Tài khoản giáo vụ cấp: chưa có chấp thuận, chờ học viên thiết lập ở lần đầu (D-206). */
+    public static User provisioned(String email, LocalDate dateOfBirth) {
+        User u = new User(email, null, null);
+        u.dateOfBirth = dateOfBirth;
+        u.setupPending = true;
+        return u;
+    }
+
+    /** passwordHash null khi giao bằng email mời. */
+    public void issueCredential(String passwordHash, Instant tempExpiresAt) {
+        this.passwordHash = passwordHash;
+        this.tempPasswordExpiresAt = tempExpiresAt;
+    }
+
+    public void completeSetup(String passwordHash) {
+        this.passwordHash = passwordHash;
+        this.setupPending = false;
+        this.tempPasswordExpiresAt = null;
+    }
+
+    public boolean isSetupPending() {
+        return setupPending;
+    }
+
+    public Instant getTempPasswordExpiresAt() {
+        return tempPasswordExpiresAt;
     }
 
     public LocalDate getDateOfBirth() {
@@ -91,8 +127,10 @@ public class User extends Auditable {
         return passwordHash;
     }
 
+    /** Mật khẩu do chính người dùng đặt (đặt lại qua email...) thì không còn là mật khẩu tạm. */
     public void setPasswordHash(String passwordHash) {
         this.passwordHash = passwordHash;
+        this.tempPasswordExpiresAt = null;
     }
 
     public Status getStatus() {

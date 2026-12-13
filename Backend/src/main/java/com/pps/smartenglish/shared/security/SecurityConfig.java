@@ -24,7 +24,8 @@ public class SecurityConfig {
 
     private static final String[] PUBLIC_POST = {
         "/api/auth/register", "/api/auth/login", "/api/auth/oauth/google", "/api/auth/refresh",
-        "/api/auth/logout", "/api/auth/verify-email", "/api/auth/forgot-password", "/api/auth/reset-password"
+        "/api/auth/logout", "/api/auth/verify-email", "/api/auth/forgot-password", "/api/auth/reset-password",
+        "/api/auth/setup/invite", "/api/auth/setup/invite/info"
     };
 
     /** Đăng nhập/refresh... không cần token: token cũ hoặc của tài khoản vừa bị khóa không được làm hỏng các luồng này. */
@@ -73,6 +74,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/admin/support/**").access(guard.require("student.view"))
                         .requestMatchers(HttpMethod.POST, "/api/admin/support/**").access(guard.require("student.support"))
                         .requestMatchers("/api/admin/classes", "/api/admin/classes/**").access(guard.require("class.manage"))
+                        .requestMatchers("/api/admin/student-accounts/**").access(guard.require("student.provision")) // FR-CLS-08
                         .requestMatchers("/api/admin/ai-weights", "/api/admin/products/**", "/api/admin/products")
                         .access(guard.require("product.manage"))
                         .requestMatchers("/api/admin/accounts", "/api/admin/users/*/lock", "/api/admin/users/*/unlock")

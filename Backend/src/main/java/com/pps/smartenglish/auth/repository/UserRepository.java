@@ -16,6 +16,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     boolean existsByEmail(String email);
 
+    java.util.List<User> findByEmailIn(java.util.Collection<String> emails);
+
+    @Query("select u.setupPending from User u where u.id = :id")
+    java.util.Optional<Boolean> setupPending(@Param("id") Long id);
+
     /** Điều kiện email_verified_at IS NULL giữ nguyên thời điểm xác thực đầu tiên. */
     @Transactional
     @Modifying(flushAutomatically = true, clearAutomatically = true)

@@ -1,5 +1,6 @@
 package com.pps.smartenglish.shared.security;
 
+import com.pps.smartenglish.auth.service.AccountSetupService;
 import com.pps.smartenglish.auth.service.PermissionService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -19,10 +20,12 @@ public class LearnerApiInterceptor implements HandlerInterceptor, WebMvcConfigur
 
     private final PermissionService permissions;
     private final SecurityErrorHandlers errors;
+    private final AccountSetupService setup;
 
-    LearnerApiInterceptor(PermissionService permissions, SecurityErrorHandlers errors) {
+    LearnerApiInterceptor(PermissionService permissions, SecurityErrorHandlers errors, AccountSetupService setup) {
         this.permissions = permissions;
         this.errors = errors;
+        this.setup = setup;
     }
 
     @Override
@@ -37,7 +40,11 @@ public class LearnerApiInterceptor implements HandlerInterceptor, WebMvcConfigur
         }
         Long userId = CurrentUser.idOrNull(SecurityContextHolder.getContext().getAuthentication());
         if (userId != null && permissions.has(userId, PERMISSION)) {
-            return true;
+            if (!setup.pending(userId)) {
+                return true;
+            }
+            errors.setupRequired(res);
+            return false;
         }
         errors.handle(req, res, new AccessDeniedException(PERMISSION));
         return false;

@@ -18,7 +18,7 @@ public class EmailToken extends Auditable {
 
     /** Mỗi mục đích có thời hạn riêng. */
     public enum Purpose {
-        VERIFY(Duration.ofHours(24)), RESET(Duration.ofMinutes(30));
+        VERIFY(Duration.ofHours(24)), RESET(Duration.ofMinutes(30)), INVITE(Duration.ofDays(7));
 
         private final Duration ttl;
 
@@ -62,5 +62,10 @@ public class EmailToken extends Auditable {
 
     public Long getUserId() {
         return userId;
+    }
+
+    /** Cùng điều kiện với EmailTokenRepository.consume, chỉ để đọc. */
+    public boolean isUsable(Purpose expected, Instant now) {
+        return purpose == expected && usedAt == null && expiresAt.isAfter(now);
     }
 }

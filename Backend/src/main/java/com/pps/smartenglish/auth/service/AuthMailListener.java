@@ -23,6 +23,13 @@ class AuthMailListener {
         send(e);
     }
 
+    /** Thư mời của tài khoản giáo vụ cấp (D-206): gửi nền sau commit để lô lớn không giữ request. */
+    @Async
+    @TransactionalEventListener(fallbackExecution = true, condition = "#e.purpose.name() == 'INVITE'")
+    public void onInvite(EmailTokenIssued e) {
+        send(e);
+    }
+
     /** Bất đồng bộ để thời gian phản hồi quên mật khẩu không lộ email có tồn tại hay không. */
     @Async
     @TransactionalEventListener(fallbackExecution = true, condition = "#e.purpose.name() == 'RESET'")

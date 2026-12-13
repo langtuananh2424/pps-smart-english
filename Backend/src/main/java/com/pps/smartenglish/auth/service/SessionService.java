@@ -53,7 +53,7 @@ public class SessionService {
         String raw = TokenUtil.newToken();
         tokens.save(new RefreshToken(user.getId(), TokenUtil.hash(raw), clock.instant().plus(REFRESH_TTL), deviceLabel));
         return new LoginResult(new AuthResponse(accessToken(user), ACCESS_TTL_SECONDS,
-                new AuthResponse.UserSummary(user.getId(), profiles.displayName(user.getId()), permissions.primaryRole(user.getId()))),
+                new AuthResponse.UserSummary(user.getId(), profiles.displayName(user.getId()), permissions.primaryRole(user.getId()), user.isSetupPending())),
                 raw);
     }
 
