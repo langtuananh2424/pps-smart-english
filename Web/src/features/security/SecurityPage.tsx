@@ -9,7 +9,7 @@ import { pillNeutral } from '../practice/questions/ui'
 import { describeDevice, useRevokeAll, useRevokeSession, useSessions, type DeviceSession } from './api'
 import { btn, ChangePasswordForm } from './ChangePasswordForm'
 
-const card = 'flex flex-col gap-4 rounded-[22px] border border-line bg-surface p-4 lg:rounded-lg lg:p-6'
+export const card = 'flex flex-col gap-4 rounded-[22px] border border-line bg-surface p-4 lg:rounded-lg lg:p-6'
 const msgOf = (e: unknown) => (e instanceof ApiError ? (rateLimitMessage(e) ?? e.message) : NETWORK_ERROR)
 const when = (iso: string) =>
   new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso))
@@ -37,7 +37,7 @@ function SessionRow({ s }: { s: DeviceSession }) {
   )
 }
 
-function SessionsCard() {
+export function SessionsCard() {
   const { logout } = useAuth()
   const sessions = useSessions()
   const revokeAll = useRevokeAll()

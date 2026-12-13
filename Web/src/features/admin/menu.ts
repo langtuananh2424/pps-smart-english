@@ -153,7 +153,7 @@ const ALL_STAFF_GROUPS: StaffGroup[] = [
 ]
 
 const CORE_ADMIN_PERMS = ['order.view', 'ticket.manage', 'student.support', 'cms.content', 'rbac.manage', 'user.lock', 'audit.view', 'report.view', 'product.manage', 'activation.manage']
-const ADMIN_PERMS = [...CORE_ADMIN_PERMS, 'student.view', 'report.teaching']
+export const ADMIN_PERMS = [...CORE_ADMIN_PERMS, 'student.view', 'report.teaching']
 
 export const hasAdminAccess = (perms?: Set<string>) => !!perms && hasAny(perms, ADMIN_PERMS)
 

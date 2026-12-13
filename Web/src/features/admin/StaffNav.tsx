@@ -4,7 +4,7 @@ import settingsIcon from '../../assets/icons/nav-settings.svg'
 import logo from '../../assets/logo-pps.png'
 import { Icon } from '../../components/Icon'
 import { useUiSettings } from '../settings/settingsStore'
-import { SidebarFooterActions, SwapGlyph, useCleanLogout } from '../../layout/ShellFrame'
+import { LockGlyph, SidebarFooterActions, SwapGlyph, useCleanLogout } from '../../layout/ShellFrame'
 import { inPath } from '../../layout/navItems'
 import { useMyAccess } from './api'
 import { staffGroups, type StaffGroup, type StaffSubItem } from './menu'
@@ -101,6 +101,10 @@ export function StaffNav({ ariaLabel = 'Điều hướng quản trị' }: { aria
   const swapTarget = canStudent
     ? { to: '/', label: 'Học viên', title: 'Đổi sang giao diện Học viên' }
     : null
+
+  // Trang bảo mật nằm trong khu đang mở để giữ nguyên khung điều hướng.
+  const area = ['/giao-vu', '/giang-day'].find((a) => pathname === a || pathname.startsWith(`${a}/`)) ?? '/quan-tri'
+  const securityPath = `${area}/bao-mat`
 
   const isCompact = ui.navbarMode === 'compact'
   const isFloating = ui.navbarMode === 'floating'
@@ -238,7 +242,7 @@ export function StaffNav({ ariaLabel = 'Điều hướng quản trị' }: { aria
       </div>
 
       {/* Desktop footer utilities: Swap (nếu được phép) ngay trên Đăng xuất */}
-      <SidebarFooterActions swap={swapTarget} compact={isCompact} />
+      <SidebarFooterActions swap={swapTarget} compact={isCompact} security={securityPath} />
 
       {/* Mobile bottom sheet */}
       {mobileSheet && (
@@ -280,6 +284,14 @@ export function StaffNav({ ariaLabel = 'Điều hướng quản trị' }: { aria
                   <span>Đổi sang giao diện Học viên</span>
                 </Link>
               )}
+              <Link
+                to={securityPath}
+                onClick={() => setMobileSheet(null)}
+                className="flex items-center gap-2 rounded-md px-3 py-2.5 text-sm font-extrabold text-ink hover:bg-subtle"
+              >
+                <LockGlyph size={16} />
+                <span>Bảo mật tài khoản</span>
+              </Link>
               <button
                 type="button"
                 onClick={() => void doLogout()}
