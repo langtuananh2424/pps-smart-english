@@ -178,4 +178,19 @@ class AdminCommerceScreensTest extends ApiTestBase {
         send(get("/api/admin/activation-links/1"), s.accessToken()).andExpect(status().isForbidden());
         send(get("/api/admin/activation-links/1/redemptions"), s.accessToken()).andExpect(status().isForbidden());
     }
+
+    @Test
+    void linkProductOptionsListOnlyActiveProductsForActivationManagers() throws Exception {
+        var admin = admin();
+        long lv = level(course("Khóa link", 5), "L1", 1);
+        long active = product(lv, 30);
+        long inactive = product(lv, 60);
+        jdbc.update("update products set status = 'INACTIVE' where id = ?", inactive);
+        String body = send(get("/api/admin/activation-links/product-options"), admin.accessToken()).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        var ids = new java.util.ArrayList<Long>();
+        json.readTree(body).forEach(n -> ids.add(n.get("id").asLong()));
+        org.assertj.core.api.Assertions.assertThat(ids).contains(active).doesNotContain(inactive);
+        send(get("/api/admin/activation-links/product-options"), student().accessToken()).andExpect(status().isForbidden());
+    }
 }
