@@ -7,7 +7,8 @@ export interface DayValue {
 
 const W = 640
 const H = 180
-const PAD = { top: 12, right: 8, bottom: 24, left: 8 }
+const PAD = { top: 22, right: 8, bottom: 24, left: 44 }
+const compact = new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 })
 
 export const fmtDay = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
 
@@ -23,7 +24,7 @@ export function fillDays(from: string, to: string, rows: DayValue[]): DayValue[]
 }
 
 // Biểu đồ cột một chuỗi theo ngày (QT-RPT-04): một trục, nhãn số bằng chữ, di chuột/chạm để xem từng ngày, kèm bảng thay thế.
-export function DailyBarChart({ title, data, format, unit }: { title: string; data: DayValue[]; format: (n: number) => string; unit: string }) {
+export function DailyBarChart({ title, data, format, unit, axisUnit }: { title: string; data: DayValue[]; format: (n: number) => string; unit: string; axisUnit: string }) {
   const [active, setActive] = useState<number | null>(null)
   const max = Math.max(1, ...data.map((d) => d.value))
   const innerW = W - PAD.left - PAD.right
@@ -44,8 +45,17 @@ export function DailyBarChart({ title, data, format, unit }: { title: string; da
         </span>
       </figcaption>
       <svg viewBox={`0 0 ${W} ${H}`} className="h-44 w-full" role="img" aria-label={`${title}, tổng ${format(total)}. Xem bảng số liệu bên dưới.`} onMouseLeave={() => setActive(null)}>
+        <text x={0} y={11} className="fill-ink-secondary text-[11px]">
+          {axisUnit}
+        </text>
         {[0, 0.5, 1].map((f) => (
-          <line key={f} x1={PAD.left} x2={W - PAD.right} y1={PAD.top + innerH * (1 - f)} y2={PAD.top + innerH * (1 - f)} className="stroke-line" strokeWidth={1} strokeDasharray={f === 0 ? undefined : '3 4'} />
+          <g key={f}>
+            <line x1={PAD.left} x2={W - PAD.right} y1={PAD.top + innerH * (1 - f)} y2={PAD.top + innerH * (1 - f)} className="stroke-line" strokeWidth={1} strokeDasharray={f === 0 ? undefined : '3 4'} />
+            {/* nhãn trục dọc rút gọn (1,5 Tr); số đầy đủ ở ô đọc số và bảng bên dưới */}
+            <text x={PAD.left - 6} y={PAD.top + innerH * (1 - f) + 4} textAnchor="end" className="fill-ink-secondary text-[11px]">
+              {compact.format(max * f)}
+            </text>
+          </g>
         ))}
         {data.map((d, i) => {
           const x = PAD.left + i * slot + (slot - bar) / 2

@@ -122,7 +122,7 @@ function Report({ d }: { d: Dashboard }) {
         <Kpi label="Doanh thu" value={formatVnd(d.revenue.totalVnd)} hint="Đơn đã thanh toán, tính theo ngày thanh toán" />
         <Kpi label="Người dùng mới" value={num(d.users.registered)} hint={`${num(d.users.verified)} người đã xác thực email`} />
         <Kpi
-          label="Tỷ lệ học viên mới mua gói"
+          label="Học viên mới chuyển sang trả phí"
           value={c.paidRatePercent == null ? '—' : `${Number(c.paidRatePercent).toLocaleString('vi-VN')}%`}
           hint={c.cohortSize === 0 ? 'Chưa có học viên mới trong khoảng này' : `${num(c.paidUsers)}/${num(c.cohortSize)} học viên mới đã thanh toán`}
         />
@@ -137,10 +137,10 @@ function Report({ d }: { d: Dashboard }) {
 
       <div className="grid gap-4 xl:grid-cols-2">
         <Card>
-          <DailyBarChart title="Người dùng mới theo ngày" unit="Người dùng mới" format={num} data={fillDays(d.from, d.to, d.users.daily.map((x) => ({ date: x.date, value: x.registered })))} />
+          <DailyBarChart title="Người dùng mới theo ngày" unit="Người dùng mới" axisUnit="Người" format={num} data={fillDays(d.from, d.to, d.users.daily.map((x) => ({ date: x.date, value: x.registered })))} />
         </Card>
         <Card>
-          <DailyBarChart title="Doanh thu theo ngày" unit="Doanh thu (VND)" format={formatVnd} data={fillDays(d.from, d.to, d.revenue.daily.map((x) => ({ date: x.date, value: x.revenueVnd })))} />
+          <DailyBarChart title="Doanh thu theo ngày" unit="Doanh thu (VND)" axisUnit="VND" format={formatVnd} data={fillDays(d.from, d.to, d.revenue.daily.map((x) => ({ date: x.date, value: x.revenueVnd })))} />
         </Card>
       </div>
 
