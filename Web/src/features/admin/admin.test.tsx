@@ -25,10 +25,10 @@ describe('khung quản trị và quyền', () => {
   test('admin thấy đủ menu, index chuyển tới mục đầu đã hoàn thiện có quyền', async () => {
     mockApi(base(ADMIN))
     const router = renderAt('/quan-tri')
-    expect(await screen.findByRole('heading', { name: 'CMS' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/quan-tri/cms')
+    expect(await screen.findByRole('heading', { name: 'Tổng quan', level: 1 })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/quan-tri/tong-quan')
     const links = within(menu()!).getAllByRole('link').map((a) => a.textContent)
-    expect(links).toEqual(['CMS', 'Nhân sự'])
+    expect(links).toEqual(['Kinh doanh', 'CMS', 'Nhân sự'])
     expect(within(menu()!).getByRole('link', { name: 'Nhân sự' })).toHaveAttribute('href', '/quan-tri/vai-tro')
   })
 

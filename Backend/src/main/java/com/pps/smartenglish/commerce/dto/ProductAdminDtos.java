@@ -29,6 +29,14 @@ public final class ProductAdminDtos {
             @Min(value = 0, message = "Không âm") Integer aiQuota,
             @Pattern(regexp = "ACTIVE|INACTIVE", message = "Chỉ nhận ACTIVE hoặc INACTIVE") String status) {}
 
+    /** inUse: đã có đơn hoặc link dùng gói, nên không đổi được thời hạn và lượt AI. */
     public record View(Long id, String type, String name, long priceVnd, Integer accessDays, Integer aiQuota, String status,
-                       List<Long> levelIds) {}
+                       List<Long> levelIds, boolean inUse) {}
+
+    /**
+     * Level chọn được khi tạo gói khóa học, kèm khóa và lượt AI định kỳ của khóa (D-31, cấu hình ở CMS khóa) để người
+     * cấu hình giá thấy quyền lợi đi kèm mà không cần quyền CMS.
+     */
+    public record LevelOption(Long levelId, String levelTitle, String levelStatus, Long courseId, String courseTitle,
+                              String courseStatus, String aiPeriod, int aiPeriodQuota) {}
 }

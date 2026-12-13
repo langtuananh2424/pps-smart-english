@@ -14,6 +14,10 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
 
     boolean existsByProductId(Long productId);
 
+    /** Sản phẩm đã có trong ít nhất một đơn (danh sách quản trị khóa sửa thời hạn, lượt). */
+    @Query("select distinct i.productId from OrderItem i")
+    List<Long> findUsedProductIds();
+
     /** [orderId, productId, name] của nhiều đơn trong một truy vấn. */
     @Query("select i.orderId, p.id, p.name from OrderItem i, Product p where i.orderId in :orderIds and p.id = i.productId order by i.id")
     List<Object[]> findNames(@Param("orderIds") Collection<Long> orderIds);
