@@ -259,12 +259,12 @@ class StreakXpTest extends AiTestSupport {
     @Test
     void titleThresholdsComeFromConfig() throws Exception {
         var u = student(0);
-        Object[][] cases = {{0, "Tập sự", "Tự tin", 500}, {499, "Tập sự", "Tự tin", 500}, {500, "Tự tin", "Chuyên gia", 2000},
-                {1999, "Tự tin", "Chuyên gia", 2000}, {2000, "Chuyên gia", null, null}};
+        Object[][] cases = {{0, "Tập sự", "Tự tin", 500, 0}, {499, "Tập sự", "Tự tin", 500, 0}, {500, "Tự tin", "Chuyên gia", 2000, 500},
+                {1999, "Tự tin", "Chuyên gia", 2000, 500}, {2000, "Chuyên gia", null, null, 2000}};
         for (Object[] c : cases) {
             jdbc.update("update user_profiles set xp = ? where user_id = ?", c[0], u.id());
             var r = getJson("/api/me/stats", u).andExpect(status().isOk()).andExpect(jsonPath("$.xp").value(c[0]))
-                    .andExpect(jsonPath("$.title").value(c[1]));
+                    .andExpect(jsonPath("$.title").value(c[1])).andExpect(jsonPath("$.titleXp").value(c[4]));
             if (c[2] == null) {
                 r.andExpect(jsonPath("$.nextTitle").doesNotExist()).andExpect(jsonPath("$.nextTitleXp").doesNotExist());
             } else {
