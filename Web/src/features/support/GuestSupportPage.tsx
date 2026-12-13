@@ -1,20 +1,38 @@
 import { Link, Navigate } from 'react-router'
 import { useAuth } from '../../auth/AuthContext'
-import { CenterCard, pillNeutral, pillPrimary } from './ui'
+import { useSupportContact } from './api'
+import { CenterCard, ContactLinks, pillPrimary } from './ui'
 
-// Khách chưa đăng nhập (D-128): chỉ mời đăng nhập, Zalo/hotline.
-// /api/support/info yêu cầu đăng nhập nên khách chưa có số: hai nút tắt tới khi chủ dự án chốt nguồn số công khai.
+// Khách chưa đăng nhập (D-128): mời đăng nhập; Zalo/hotline lấy từ cài đặt admin qua endpoint công khai.
 export function GuestSupportPage() {
   const { user } = useAuth()
+  const contact = useSupportContact()
   if (user) return <Navigate to="/tro-ly-cam" replace />
+  const c = contact.data
+  const hasContact = !!(c?.zaloUrl || c?.hotline)
   return (
     <CenterCard badge="Chưa đăng nhập" title="Đăng nhập để gặp nhân viên">
       <p className="font-semibold text-ink-secondary">Chat với nhân viên và ticket hỗ trợ dành cho học viên đã đăng nhập.</p>
-      <p className="font-semibold text-ink-secondary">Chưa có tài khoản? Liên hệ nhanh qua Zalo hoặc hotline.</p>
-      <div className="flex flex-wrap justify-center gap-2">
-        <Link to="/dang-nhap?next=%2Ftro-ly-cam" className={pillPrimary}>Đăng nhập</Link>
-        <button type="button" disabled title="Cần chốt: số Zalo công khai" className={pillNeutral}>Mở Zalo</button>
-        <button type="button" disabled title="Cần chốt: số hotline công khai" className={pillNeutral}>Gọi hotline</button>
+      <Link to="/dang-nhap?next=%2Ftro-ly-cam" className={`${pillPrimary} !h-11 !text-base`}>Đăng nhập</Link>
+      <div aria-live="polite" className="flex flex-col items-center gap-2">
+        {contact.isPending && <span className="h-11 w-56 animate-pulse rounded-full bg-line" aria-label="Đang tải cách liên hệ" />}
+        {hasContact && (
+          <>
+            <p className="font-semibold text-ink-secondary">Chưa có tài khoản? Liên hệ nhanh qua Zalo hoặc hotline.</p>
+            <ContactLinks info={c} />
+            {c.etaMessage && <p className="text-sm font-semibold text-ink-secondary">{c.etaMessage}</p>}
+          </>
+        )}
+        {contact.isSuccess && !hasContact && (
+          <p className="font-semibold text-ink-secondary">Chưa có tài khoản?{' '}
+            <Link to="/dang-ky" className="font-extrabold text-brand-strong underline">Đăng ký miễn phí</Link> rồi gửi yêu cầu hỗ trợ.</p>
+        )}
+        {contact.isError && (
+          <p className="font-semibold text-ink-secondary">
+            Chưa tải được cách liên hệ.{' '}
+            <button type="button" onClick={() => contact.refetch()} className="min-h-11 font-extrabold text-brand-strong underline">Thử lại</button>
+          </p>
+        )}
       </div>
     </CenterCard>
   )

@@ -66,6 +66,8 @@ export const hasAny = (perms: Set<string>, any: string[]) => any.some((p) => per
 export const visibleMenu = (perms: Set<string>) =>
   adminMenu.filter((i) => hasAny(perms, i.any)).map((i) => ({ ...i, to: i.tabs?.find((t) => perms.has(t.perm))?.to ?? i.to, prefixes: i.tabs?.map((t) => t.to) ?? [i.to] }))
 
+const SUPPORT_SETTINGS = '/quan-tri/ticket/cai-dat'
+
 const ALL_STAFF_GROUPS: StaffGroup[] = [
   {
     id: 'ops',
@@ -74,7 +76,8 @@ const ALL_STAFF_GROUPS: StaffGroup[] = [
     match: (p) => p.startsWith('/quan-tri/don-hang') || p.startsWith('/quan-tri/ticket') || p.startsWith('/quan-tri/hoc-vien'),
     items: [
       { to: '/quan-tri/don-hang', label: 'Đơn hàng', tab: 'Đơn hàng', desc: 'Theo dõi thanh toán và kích hoạt đơn', perm: 'order.view' },
-      { to: '/quan-tri/ticket', label: 'Ticket hỗ trợ', tab: 'Ticket', desc: 'Tiếp nhận và xử lý yêu cầu học viên', perm: 'ticket.manage' },
+      { to: '/quan-tri/ticket', label: 'Ticket hỗ trợ', tab: 'Ticket', desc: 'Tiếp nhận và xử lý yêu cầu học viên', perm: 'ticket.manage', match: (p) => p.startsWith('/quan-tri/ticket') && !p.startsWith(SUPPORT_SETTINGS) },
+      { to: SUPPORT_SETTINGS, label: 'Cài đặt hỗ trợ', tab: 'Cài đặt hỗ trợ', desc: 'Giờ trực, thời gian phản hồi, Zalo và hotline', perm: 'ticket.manage' },
       { to: '/quan-tri/hoc-vien', label: 'Học viên', tab: 'Học viên', desc: 'Tra cứu hồ sơ và hỗ trợ học viên', perm: 'student.view' },
     ],
   },

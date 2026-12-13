@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { DataTable, FilterBar, PageHeader, Select, Status, type StatusTone } from '../../../components/staff'
+import { ButtonLink, DataTable, FilterBar, PageHeader, Select, Status, staffIcon, type StatusTone } from '../../../components/staff'
 import { Loading, LoadMore, RetryError } from '../ui'
-import { useTickets, type TicketRow, type TicketStatus } from './api'
+import { useTickets, type AssigneeFilter, type TicketRow, type TicketStatus } from './api'
 
 export const STATUS: Record<TicketStatus, { label: string; tone: StatusTone }> = {
-  OPEN: { label: 'Chờ xử lý', tone: 'warning' },
+  OPEN: { label: 'Mới', tone: 'warning' }, // D-128
   IN_PROGRESS: { label: 'Đang xử lý', tone: 'brand' },
   CLOSED: { label: 'Đã đóng', tone: 'neutral' },
 }
@@ -17,15 +17,21 @@ export function waited(t: TicketRow, now = Date.now()) {
   return min < 1440 ? `${Math.floor(min / 60)} giờ` : `${Math.floor(min / 1440)} ngày`
 }
 
-// FR-SUP-02, D-128: hộp thư ticket cho nhân viên (ticket.manage), lọc theo trạng thái.
+// FR-SUP-02, D-128: hộp thư ticket cho nhân viên (ticket.manage), lọc theo trạng thái và người nhận.
 export function TicketInboxPage() {
   const [status, setStatus] = useState<TicketStatus | ''>('')
-  const list = useTickets(status)
+  const [assignee, setAssignee] = useState<AssigneeFilter>('')
+  const list = useTickets(status, assignee)
+  const filtered = status !== '' || assignee !== ''
   const rows = list.data?.pages.flatMap((p) => p.data) ?? []
 
   return (
     <>
-      <PageHeader title="Hộp thư ticket" subtitle="Theo dõi yêu cầu và thời gian chờ." />
+      <PageHeader
+        title="Hộp thư ticket"
+        subtitle="Theo dõi yêu cầu và thời gian chờ."
+        actions={<ButtonLink to="/quan-tri/ticket/cai-dat" icon={staffIcon.settings}>Cài đặt hỗ trợ</ButtonLink>}
+      />
       <FilterBar>
         <Select aria-label="Trạng thái" value={status} onChange={(e) => setStatus(e.target.value as TicketStatus | '')} className="w-full sm:w-44">
           <option value="">Trạng thái</option>
@@ -35,6 +41,16 @@ export function TicketInboxPage() {
             </option>
           ))}
         </Select>
+        <Select aria-label="Người nhận" value={assignee} onChange={(e) => setAssignee(e.target.value as AssigneeFilter)} className="w-full sm:w-44">
+          <option value="">Người nhận</option>
+          <option value="me">Của tôi</option>
+          <option value="none">Chưa ai nhận</option>
+        </Select>
+        {filtered && (
+          <button type="button" onClick={() => { setStatus(''); setAssignee('') }} className="min-h-11 px-2 text-[13px] font-bold text-brand-strong underline md:min-h-9">
+            Bỏ lọc
+          </button>
+        )}
       </FilterBar>
       {list.isPending ? (
         <Loading text="Đang tải ticket…" />
@@ -47,11 +63,12 @@ export function TicketInboxPage() {
             rows={rows}
             rowKey={(t) => t.id}
             rowHref={(t) => `/quan-tri/ticket/${t.id}`}
-            empty={<p className="font-semibold text-ink-secondary">Không có ticket nào.</p>}
+            empty={<p className="font-semibold text-ink-secondary">{filtered ? 'Không có ticket khớp bộ lọc.' : 'Không có ticket nào.'}</p>}
             columns={[
               { key: 'ticket', header: 'Ticket', render: (t) => <span>#{t.id} · {t.subject}</span> },
               { key: 'student', header: 'Học viên', render: (t) => <span>{t.studentName ?? t.studentEmail}</span> },
               { key: 'status', header: 'Trạng thái', render: (t) => <Status tone={STATUS[t.status].tone}>{STATUS[t.status].label}</Status> },
+              { key: 'assignee', header: 'Người nhận', render: (t) => t.assigneeName ?? (t.assignedTo ? 'Nhân viên' : <span className="text-ink-muted">Chưa ai nhận</span>) },
               { key: 'wait', header: 'Thời gian chờ', render: (t) => waited(t) },
             ]}
           />

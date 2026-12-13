@@ -12,6 +12,7 @@ interface Props {
   active: boolean | (() => boolean)
   note?: string
   clock?: boolean // lượt có đồng hồ đang chạy
+  title?: string // form khác bài làm (vd. cài đặt) đổi tiêu đề hộp hỏi
 }
 
 // Hỏi trước khi rời màn làm bài giữa chừng (điều hướng trong app và đóng/tải lại tab).
@@ -20,7 +21,7 @@ export function LeaveGuard(props: Props) {
   return useContext(UNSAFE_DataRouterContext) ? <Guard {...props} /> : null
 }
 
-function Guard({ active, note = KEEP_NOTE, clock }: Props) {
+function Guard({ active, note = KEEP_NOTE, clock, title = 'Thoát khi chưa nộp bài?' }: Props) {
   const on = useRef(active)
   on.current = active
   const isOn = useCallback(() => (typeof on.current === 'function' ? on.current() : on.current), [])
@@ -38,7 +39,7 @@ function Guard({ active, note = KEEP_NOTE, clock }: Props) {
 
   if (blocker.state !== 'blocked') return null
   return (
-    <Modal title="Thoát khi chưa nộp bài?" onClose={blocker.reset}>
+    <Modal title={title} onClose={blocker.reset}>
       <p className="mt-3 font-semibold text-ink-secondary">{note}{clock ? ` ${CLOCK_NOTE}` : ''}</p>
       <div className="mt-5 flex justify-end gap-3">
         <button type="button" data-autofocus onClick={blocker.reset} className={pillPrimary}>Ở lại</button>
