@@ -11,6 +11,7 @@ interface AuthState {
   register: (email: string, password: string, displayName: string, consent: Consent) => Promise<void>
   loginWithGoogle: (idToken: string, consent?: Consent) => Promise<void>
   logout: () => Promise<void>
+  completeSetup: (path: string, body: unknown) => Promise<void>
   setDisplayName: (name: string) => void
 }
 
@@ -54,6 +55,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [start],
   )
   const loginWithGoogle = useCallback((idToken: string, consent?: Consent) => start('/auth/oauth/google', { idToken, ...consent }), [start])
+  // FR-AUTH-04: thiết lập tài khoản (đã đăng nhập hoặc qua link mời) cũng trả AuthResponse với phiên mới.
+  const completeSetup = start
 
   const logout = useCallback(async () => {
     // Dù server lỗi vẫn xóa phiên phía client; đánh dấu signedOut để RequireAuth chuyển /dang-nhap sạch (không kẹp ?next).
@@ -68,8 +71,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const setDisplayName = useCallback((displayName: string) => setUser((u) => (u ? { ...u, displayName } : u)), [])
 
   const value = useMemo(
-    () => ({ user, loading, signedOut, login, register, loginWithGoogle, logout, setDisplayName }),
-    [user, loading, signedOut, login, register, loginWithGoogle, logout, setDisplayName],
+    () => ({ user, loading, signedOut, login, register, loginWithGoogle, logout, completeSetup, setDisplayName }),
+    [user, loading, signedOut, login, register, loginWithGoogle, logout, completeSetup, setDisplayName],
   )
   return <AuthContext value={value}>{children}</AuthContext>
 }

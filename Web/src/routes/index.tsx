@@ -54,6 +54,7 @@ import { ErrorPage, NotFoundPage } from './ErrorPages'
 import { HomePage } from './HomePage'
 import { LoginPage } from './LoginPage'
 import { ForgotPasswordPage, ResetPasswordPage, VerifyEmailPage } from './RecoveryPages'
+import { SetupAccountPage } from './SetupAccountPage'
 import { RegisterPage } from './RegisterPage'
 import { PlaceholderPage } from './PlaceholderPage'
 
@@ -75,6 +76,7 @@ export const routes: RouteObject[] = [
       // Đường dẫn tiếng Anh vì link trong email do backend tạo (MailTemplate).
       { path: '/reset-password', element: <ResetPasswordPage /> },
       { path: '/verify-email', element: <VerifyEmailPage /> },
+      { path: '/thiet-lap-tai-khoan', element: <SetupAccountPage /> },
       {
         // Công khai: khách làm Q&A và xem khóa (US-201).
         element: <AdaptiveShell />,
