@@ -76,7 +76,7 @@ export function NodeRow({ kind, id, depth, lead, title, meta, typeLabel, exercis
               aria-expanded={open}
               aria-label={`${open ? 'Thu gọn' : 'Mở rộng'} ${title}`}
               onClick={() => tree.toggle(key)}
-              className="-ml-1 inline-flex size-6 shrink-0 items-center justify-center rounded-[6px] text-ink-secondary hover:bg-page focus-visible:outline-2 focus-visible:outline-brand"
+              className="relative after:absolute after:-inset-2.5 after:content-[''] -ml-1 inline-flex size-6 shrink-0 items-center justify-center rounded-[6px] text-ink-secondary hover:bg-page focus-visible:outline-2 focus-visible:outline-brand"
             >
               <Icon src={open ? staffIcon.chevronDown : staffIcon.chevronRight} size={16} />
             </button>

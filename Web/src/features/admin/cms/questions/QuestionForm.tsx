@@ -170,7 +170,7 @@ export function QuestionForm({ bank, question, groups, elements, nextSortOrder, 
             <legend className={labelCls}>Thẻ chủ đề</legend>
             <div className="flex flex-wrap gap-2">
               {TOPIC_TAGS.map(({ code, label }) => (
-                <label key={code} className="flex min-h-9 items-center gap-1.5 rounded-[8px] border border-line px-2.5 text-[13px] font-bold text-ink">
+                <label key={code} className="flex min-h-11 md:min-h-9 items-center gap-1.5 rounded-[8px] border border-line px-2.5 text-[13px] font-bold text-ink">
                   <input type="checkbox" checked={draft.topicTags.includes(code)} onChange={() => toggleTopicTag(code)} />
                   {label}
                 </label>
@@ -182,7 +182,7 @@ export function QuestionForm({ bank, question, groups, elements, nextSortOrder, 
             <legend className={labelCls}>Thẻ yếu tố ngữ pháp (tối đa 8)</legend>
             <div className="flex flex-wrap gap-2">
               {elements.map((el) => (
-                <label key={el.code} className="flex min-h-9 items-center gap-1.5 rounded-[8px] border border-line px-2.5 text-[13px] font-bold text-ink">
+                <label key={el.code} className="flex min-h-11 md:min-h-9 items-center gap-1.5 rounded-[8px] border border-line px-2.5 text-[13px] font-bold text-ink">
                   <input type="checkbox" checked={draft.grammarCodes.includes(el.code)} onChange={() => toggleCode(el.code)} />
                   {el.name}
                 </label>

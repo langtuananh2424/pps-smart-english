@@ -214,7 +214,8 @@ export function StaffNav({ ariaLabel = 'Điều hướng quản trị' }: { aria
                     }`}
                   >
                     <Icon src={g.icon} size={20} />
-                    <span className="truncate">{g.label}</span>
+                    {/* Tối đa 7 cột trên 360px: cho xuống hai dòng thay vì cắt chữ (RES-02) */}
+                    <span className="line-clamp-2 w-full break-words text-center">{g.label}</span>
                   </button>
                 </li>
               )
@@ -246,7 +247,7 @@ export function StaffNav({ ariaLabel = 'Điều hướng quản trị' }: { aria
             <>
               <div className="mb-2 flex items-center justify-between px-1">
                 <p className="text-xs font-black uppercase tracking-wider text-brand-strong">{activeMobileGroup.label}</p>
-                <button type="button" onClick={() => setMobileSheet(null)} className="text-xs font-bold text-ink-secondary">
+                <button type="button" onClick={() => setMobileSheet(null)} className="-mr-2 min-h-11 px-3 text-xs font-bold text-ink-secondary">
                   Đóng ✕
                 </button>
               </div>

@@ -11,7 +11,7 @@ export interface LayoutProps {
 }
 
 const Reuse = ({ layout, set }: Omit<LayoutProps, 'errors'>) => (
-  <label className="flex min-h-9 items-center gap-2 font-bold text-ink">
+  <label className="flex min-h-11 md:min-h-9 items-center gap-2 font-bold text-ink">
     <input type="checkbox" checked={!!layout.reuse} onChange={(e) => set({ reuse: e.target.checked })} />
     Một lựa chọn được dùng cho nhiều câu
   </label>
@@ -24,7 +24,7 @@ export function OptionsLayout({ layout, set, errors }: LayoutProps) {
       <Err list={errAt(errors, 'layout.options')} />
       <Reuse layout={layout} set={set} />
       <Err list={errAt(errors, 'layout.reuse')} />
-      <label className="flex min-h-9 items-center gap-2 font-bold text-ink">
+      <label className="flex min-h-11 md:min-h-9 items-center gap-2 font-bold text-ink">
         Cách hiện
         <select aria-label="Cách hiện danh sách" className={smInput} value={layout.display ?? 'LIST'} onChange={(e) => set({ display: e.target.value })}>
           <option value="LIST">Danh sách</option>
@@ -42,7 +42,7 @@ export function TextLayout({ layout, set, errors }: LayoutProps) {
     <>
       <RichText label="Đoạn văn (chỗ trống viết dạng {tên})" value={layout.html ?? ''} onChange={(html) => set({ html })} />
       <Err list={errAt(errors, 'layout.html')} />
-      <label className="flex min-h-9 items-center gap-2 font-bold text-ink">
+      <label className="flex min-h-11 md:min-h-9 items-center gap-2 font-bold text-ink">
         <input type="checkbox" checked={!!bank} onChange={(e) => set({ bank: e.target.checked ? { words: [{ id: 'w1', text: '' }, { id: 'w2', text: '' }], reuse: false } : undefined })} />
         Có hộp từ cho các chỗ trống
       </label>

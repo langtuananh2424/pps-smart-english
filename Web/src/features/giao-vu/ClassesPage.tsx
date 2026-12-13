@@ -41,7 +41,7 @@ export function ClassesPage() {
               type="button"
               aria-pressed={status === v}
               onClick={() => setStatus(v)}
-              className={`min-h-10 rounded-[6px] px-3 text-[13px] font-bold focus-visible:outline-2 focus-visible:outline-brand md:min-h-8 ${status === v ? 'bg-subtle text-brand-strong' : 'text-ink-secondary'}`}
+              className={`min-h-11 rounded-[6px] px-3 text-[13px] font-bold focus-visible:outline-2 focus-visible:outline-brand md:min-h-8 ${status === v ? 'bg-subtle text-brand-strong' : 'text-ink-secondary'}`}
             >
               {l}
             </button>

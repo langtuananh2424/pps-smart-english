@@ -68,7 +68,7 @@ export function TagSelect({ options, value, onChange, placeholder, disabled, id,
           <span key={o.value} className="inline-flex min-h-8 items-center gap-1 rounded-full bg-subtle pl-3 pr-1 text-sm font-extrabold text-ink">
             {o.label}
             <button type="button" aria-label={`Bỏ ${o.label}`} disabled={disabled} onClick={(e) => { e.stopPropagation(); remove(o.value) }}
-              className="grid size-6 place-items-center rounded-full hover:bg-muted">×</button>
+              className="relative after:absolute after:-inset-2.5 after:content-[''] grid size-6 place-items-center rounded-full hover:bg-muted">×</button>
           </span>
         ))}
         <input ref={input} id={id} role="combobox" aria-label={ariaLabel} aria-expanded={open} aria-controls={listId} aria-autocomplete="list"
@@ -84,7 +84,7 @@ export function TagSelect({ options, value, onChange, placeholder, disabled, id,
             <li key={o.value} role="presentation">
               {o.group && o.group !== shown[i - 1]?.group && <p className="px-4 pb-1 pt-2 text-xs font-black uppercase text-ink-secondary">{o.group}</p>}
               <div id={`${uid}-o${o.value}`} role="option" aria-selected={false} onMouseEnter={() => setHi(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => add(o)}
-                className={`min-h-10 cursor-pointer px-4 py-2 font-semibold text-ink ${i === active ? 'bg-subtle' : ''}`}>
+                className={`min-h-11 cursor-pointer px-4 py-2 font-semibold text-ink ${i === active ? 'bg-subtle' : ''}`}>
                 {o.label}
               </div>
             </li>

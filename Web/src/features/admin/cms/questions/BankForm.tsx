@@ -121,7 +121,7 @@ export function BankForm({ bank, topicId, lessons, onDone, onCancel }: Props) {
             </Labeled>
           )}
         </div>
-        <label className="flex min-h-10 items-center gap-2 font-extrabold text-ink">
+        <label className="flex min-h-11 md:min-h-10 items-center gap-2 font-extrabold text-ink">
           <input type="checkbox" checked={isTrial} onChange={(e) => setIsTrial(e.target.checked)} />
           Cho học thử
         </label>

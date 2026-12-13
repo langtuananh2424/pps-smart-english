@@ -84,7 +84,7 @@ function SettingsForm({ course }: { course: CourseView }) {
       setMsg(own ? applyApiError(e, form.setError, FIELDS) : writeMessage(e))
     }
   })
-  const row = 'flex min-h-10 items-center justify-between gap-4 text-[13px] font-bold text-ink'
+  const row = 'flex min-h-11 md:min-h-10 items-center justify-between gap-4 text-[13px] font-bold text-ink'
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">

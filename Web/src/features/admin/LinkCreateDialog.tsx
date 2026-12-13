@@ -158,7 +158,7 @@ export function LinkCreateDialog({ onClose }: { onClose: () => void }) {
                     key={d}
                     type="button"
                     onClick={() => form.setValue('expiresAt', inDays(d), { shouldValidate: form.formState.isSubmitted })}
-                    className="min-h-9 rounded-full border border-line px-3 text-xs font-bold text-ink-secondary hover:bg-page"
+                    className="min-h-11 md:min-h-9 rounded-full border border-line px-3 text-xs font-bold text-ink-secondary hover:bg-page"
                   >
                     {d} ngày nữa
                   </button>

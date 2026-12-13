@@ -59,7 +59,7 @@ export function ChoiceEditor({ draft, patch, errors }: EditorProps) {
         <div key={c.uid} className="flex flex-col gap-2 rounded-sm border border-line-subtle p-3">
           <div className="flex items-center gap-2">
             <input aria-label={`Nhãn ${i + 1}`} value={c.label} maxLength={10} onChange={(e) => set(i, { label: e.target.value })} className={`${smInput} max-w-24`} />
-            <label className="flex min-h-10 items-center gap-2 font-extrabold text-ink">
+            <label className="flex min-h-11 md:min-h-10 items-center gap-2 font-extrabold text-ink">
               <input type={multi ? 'checkbox' : 'radio'} name="correct" checked={c.isCorrect} onChange={(e) => set(i, { isCorrect: multi ? e.target.checked : true })} />
               Đúng
             </label>
