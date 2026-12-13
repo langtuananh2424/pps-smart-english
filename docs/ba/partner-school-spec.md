@@ -84,11 +84,16 @@ Mỗi lô một dòng `STUDENT_PROVISION`, đối tượng `COURSE`: lớp, hạ
 | Phương thức | Đường dẫn | Ghi chú |
 |---|---|---|
 | GET | `/api/admin/student-accounts/template.xlsx` | File mẫu |
+| GET | `/api/admin/student-accounts/courses` | Khóa đang bán để chọn |
 | POST | `/api/admin/student-accounts/preview` | multipart `file`; trả các dòng đã đọc, chưa kiểm theo lô |
 | POST | `/api/admin/student-accounts/check` | JSON lô + dòng; trả trạng thái từng dòng, không ghi |
-| POST | `/api/admin/student-accounts` | JSON lô + dòng; ghi, trả kết quả và mật khẩu tạm (nếu có) |
+| POST | `/api/admin/student-accounts` | JSON lô + dòng; có lớp thì cần thêm `class.manage`. Ghi được: 201 kèm kết quả và mật khẩu tạm (nếu có). Dữ liệu đổi từ lần kiểm khiến không ghi được: 200, `written: false`, kèm lỗi từng dòng |
+| GET | `/api/auth/setup` | Thông tin điền sẵn cho học viên đang đăng nhập bằng mật khẩu tạm |
 | POST | `/api/auth/setup` | Học viên đã đăng nhập hoàn tất thiết lập |
+| POST | `/api/auth/setup/invite/info` | Token trong body; trả email, tên, ngày sinh để điền sẵn |
 | POST | `/api/auth/setup/invite` | Hoàn tất thiết lập bằng token link mời, trả phiên đăng nhập |
+
+Màn web: giáo vụ `/giao-vu/nhap-hoc-vien` (cần `student.provision`); học viên `/thiet-lap-tai-khoan` (mở bằng link mời `?token=` hoặc tự chuyển tới sau khi đăng nhập bằng mật khẩu tạm).
 
 ## 11. Chưa làm
 
