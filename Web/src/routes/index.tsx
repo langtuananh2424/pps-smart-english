@@ -29,6 +29,7 @@ import { ExtraRunPage } from '../features/extra/ExtraRunPage'
 import { ExercisePickerPage } from '../features/exercises/PickerPage'
 import { LearningProfilePage } from '../features/profile/LearningProfilePage'
 import { ProfilePage } from '../features/profile/ProfilePage'
+import { SecurityPage } from '../features/security/SecurityPage'
 import { SettingsPage } from '../features/settings/SettingsPage'
 import { AttemptResultPage } from '../features/practice/AttemptResultPage'
 import { IeltsPage } from '../features/ielts/IeltsPage'
@@ -115,6 +116,7 @@ export const routes: RouteObject[] = [
               { path: '/ho-so', element: <ProfilePage /> },
               { path: '/cai-dat', element: <SettingsPage /> },
               { path: '/ho-so/nang-luc', element: <LearningProfilePage /> },
+              { path: '/ho-so/bao-mat', element: <SecurityPage /> },
               { path: '/ho-so/ticket', element: <TicketsPage /> },
               { path: '/ho-so/ticket/:id', element: <TicketPage /> },
               { path: '/chuoi-hoc', element: <StreakPage /> },

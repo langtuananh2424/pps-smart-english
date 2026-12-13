@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api, ApiError } from '../lib/api'
-import { NETWORK_ERROR } from './formErrors'
+import { NETWORK_ERROR, rateLimitMessage } from './formErrors'
 
 const COOLDOWN_MS = 60_000
 
@@ -17,7 +17,7 @@ export function ResendVerification({ className = '' }: { className?: string }) {
       setState('sent')
       setTimeout(() => setState('idle'), COOLDOWN_MS)
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : NETWORK_ERROR)
+      setError(e instanceof ApiError ? (rateLimitMessage(e) ?? e.message) : NETWORK_ERROR)
       setState('idle')
     }
   }
