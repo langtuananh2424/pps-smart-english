@@ -42,22 +42,40 @@ public interface SupportTicketRepository extends JpaRepository<SupportTicket, Lo
     int touch(@Param("id") Long id, @Param("now") Instant now);
 
     /**
-     * Danh sách cho nhân viên: [id, tiêu đề, trạng thái, mã học viên, email, tên hiển thị, người nhận, tin nhắn cuối, tạo lúc].
-     * status '' = mọi trạng thái (không dùng NULL vì PostgreSQL không suy ra kiểu tham số null). Con trỏ theo id giảm dần.
+     * Danh sách cho nhân viên: [id, tiêu đề, trạng thái, mã học viên, email, tên hiển thị, người nhận, tin nhắn cuối, tạo lúc,
+     * tên người nhận]. status '' = mọi trạng thái (không dùng NULL vì PostgreSQL không suy ra kiểu tham số null).
+     * assignee 0 = mọi người, -1 = chưa ai nhận, khác = mã người nhận. Con trỏ theo id giảm dần.
      */
     @Query(nativeQuery = true, value = """
-            SELECT t.id, t.subject, t.status, t.user_id, u.email, p.display_name, t.assigned_to, t.last_message_at, t.created_at
+            SELECT t.id, t.subject, t.status, t.user_id, u.email, p.display_name, t.assigned_to, t.last_message_at, t.created_at,
+                   COALESCE(ap.display_name, au.email)
             FROM support_tickets t JOIN users u ON u.id = t.user_id LEFT JOIN user_profiles p ON p.user_id = u.id
+            LEFT JOIN users au ON au.id = t.assigned_to LEFT JOIN user_profiles ap ON ap.user_id = au.id
             WHERE t.id < :before AND (:status = '' OR t.status = :status)
+              AND (:assignee = 0 OR (:assignee = -1 AND t.assigned_to IS NULL) OR t.assigned_to = :assignee)
             ORDER BY t.id DESC LIMIT :max
             """)
-    List<Object[]> staffPage(@Param("status") String status, @Param("before") long before, @Param("max") int max);
+    List<Object[]> staffPage(@Param("status") String status, @Param("assignee") long assignee, @Param("before") long before,
+                             @Param("max") int max);
 
     /** Cùng cột với staffPage cho một ticket. */
     @Query(nativeQuery = true, value = """
-            SELECT t.id, t.subject, t.status, t.user_id, u.email, p.display_name, t.assigned_to, t.last_message_at, t.created_at
+            SELECT t.id, t.subject, t.status, t.user_id, u.email, p.display_name, t.assigned_to, t.last_message_at, t.created_at,
+                   COALESCE(ap.display_name, au.email)
             FROM support_tickets t JOIN users u ON u.id = t.user_id LEFT JOIN user_profiles p ON p.user_id = u.id
+            LEFT JOIN users au ON au.id = t.assigned_to LEFT JOIN user_profiles ap ON ap.user_id = au.id
             WHERE t.id = :id
             """)
     List<Object[]> staffRow(@Param("id") long id);
+
+    /** Cùng cột với staffPage: ticket của một học viên cho hồ sơ (FR-SUP-03), mới nhất trước. */
+    @Query(nativeQuery = true, value = """
+            SELECT t.id, t.subject, t.status, t.user_id, u.email, p.display_name, t.assigned_to, t.last_message_at, t.created_at,
+                   COALESCE(ap.display_name, au.email)
+            FROM support_tickets t JOIN users u ON u.id = t.user_id LEFT JOIN user_profiles p ON p.user_id = u.id
+            LEFT JOIN users au ON au.id = t.assigned_to LEFT JOIN user_profiles ap ON ap.user_id = au.id
+            WHERE t.user_id = :userId
+            ORDER BY t.id DESC LIMIT :max
+            """)
+    List<Object[]> studentRows(@Param("userId") long userId, @Param("max") int max);
 }

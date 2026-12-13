@@ -119,11 +119,35 @@ test('ticket không phải của mình (404) báo không tìm thấy', async () 
   expect(await screen.findByText(/Không tìm thấy ticket/)).toBeInTheDocument()
 })
 
-test('khách chưa đăng nhập thấy thẻ đăng nhập, Zalo và hotline tắt', async () => {
-  mockApi({})
+test('khách chưa đăng nhập thấy thẻ đăng nhập, Zalo và hotline do admin cài', async () => {
+  mockApi({ '/api/support/contact': () => json(200, { ...info, etaMessage: 'Phản hồi trong 2 giờ.' }) })
   renderAt('/ho-tro')
   expect(await screen.findByRole('heading', { name: 'Đăng nhập để gặp nhân viên' })).toBeInTheDocument()
   expect(screen.getAllByRole('link', { name: 'Đăng nhập' }).map((a) => a.getAttribute('href'))).toContain('/dang-nhap?next=%2Ftro-ly-cam')
-  expect(screen.getByRole('button', { name: 'Mở Zalo' })).toBeDisabled()
-  expect(screen.getByRole('button', { name: 'Gọi hotline' })).toBeDisabled()
+  expect(await screen.findByRole('link', { name: 'Mở Zalo' })).toHaveAttribute('href', 'https://zalo.me/x')
+  expect(screen.getByRole('link', { name: 'Gọi hotline' })).toHaveAttribute('href', 'tel:19001234')
+  expect(screen.getByText('Phản hồi trong 2 giờ.')).toBeInTheDocument()
+})
+
+test('khách: admin chưa cài Zalo/hotline thì mời đăng ký, không hiện nút chết', async () => {
+  mockApi({ '/api/support/contact': () => json(200, { inHours: true, etaMessage: null, zaloUrl: null, hotline: null }) })
+  renderAt('/ho-tro')
+  expect(await screen.findByRole('link', { name: 'Đăng ký miễn phí' })).toHaveAttribute('href', '/dang-ky')
+  expect(screen.queryByText('Mở Zalo')).not.toBeInTheDocument()
+  expect(screen.queryByText('Gọi hotline')).not.toBeInTheDocument()
+})
+
+test('khách: link Zalo không phải https thì không thành link', async () => {
+  mockApi({ '/api/support/contact': () => json(200, { inHours: true, etaMessage: null, zaloUrl: 'javascript:alert(1)', hotline: null }) })
+  renderAt('/ho-tro')
+  expect((await screen.findAllByRole('link', { name: 'Đăng nhập' })).length).toBeGreaterThan(0)
+  await waitFor(() => expect(screen.queryByRole('link', { name: 'Mở Zalo' })).not.toBeInTheDocument())
+})
+
+test('khách: tải cách liên hệ lỗi thì có nút thử lại', async () => {
+  let calls = 0
+  mockApi({ '/api/support/contact': () => (++calls <= 2 ? apiError(500, 'Lỗi') : json(200, info)) })
+  renderAt('/ho-tro')
+  await userEvent.click(await screen.findByRole('button', { name: 'Thử lại' }, { timeout: 4000 }))
+  expect(await screen.findByRole('link', { name: 'Mở Zalo' })).toBeInTheDocument()
 })

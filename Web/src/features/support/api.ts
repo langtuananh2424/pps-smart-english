@@ -14,6 +14,9 @@ export const formatTime = (iso: string) =>
   new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })
 
 export const useSupportInfo = () => useQuery({ queryKey: ['support', 'info'], queryFn: () => api<SupportInfo>('/support/info'), retry: false })
+// D-128: khách chưa đăng nhập cũng cần Zalo/hotline nên dùng endpoint công khai.
+export const useSupportContact = () =>
+  useQuery({ queryKey: ['support', 'contact'], queryFn: () => api<SupportInfo>('/support/contact'), retry: 1, staleTime: 5 * 60_000 })
 export const useMyTickets = () => useQuery({ queryKey: ['support', 'tickets'], queryFn: () => api<Ticket[]>('/support/tickets'), retry: false })
 
 export const createTicket = (v: { subject: string; message: string }) => postJson<{ ticket: Ticket; info: SupportInfo }>('/support/tickets', v)

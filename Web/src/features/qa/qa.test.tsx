@@ -108,3 +108,53 @@ test('lỗi khi đồng bộ không chặn đăng nhập và giữ localStorage'
   await waitFor(() => expect(router.state.location.pathname).toBe('/'))
   expect(localStorage.getItem('pps.qa')).not.toBeNull()
 })
+
+test('chữ Q&A lấy từ CMS: đổi câu hỏi, nhãn, thứ tự và ẩn lựa chọn (#130)', async () => {
+  const o = (code: string, label: string, enabled = true) => ({ code, label, description: null, enabled })
+  mockApi({
+    ...base,
+    '/api/qa/content': () =>
+      json(200, {
+        steps: [
+          { topic: 'Trình độ', title: 'Bạn đang ở trình độ nào?', description: null },
+          { topic: 'Mục tiêu', title: 'Mục tiêu học của bạn?', description: 'Chọn tối đa 2 mục.' },
+          { topic: 'Band', title: 'Band mong muốn?', description: null },
+          { topic: 'Thời gian', title: 'Mỗi tuần học bao lâu?', description: null },
+        ],
+        selfLevels: [o('KHA', 'Khá tốt'), o('TRUNG_CAP', 'Trung cấp'), o('CO_BAN', 'Cơ bản'), o('MAT_GOC', 'Mới bắt đầu')],
+        goals: [o('IELTS_CERT', 'IELTS'), o('STUDY_ABROAD', 'Du học'), o('WORK', 'Đi làm'), o('SCHOOL', 'Ở trường'), o('UNSURE', 'Chưa rõ', false)],
+        weeklyHours: [o('LT3', 'Dưới 3 giờ'), o('H3_5', '3–5 giờ'), o('H5_10', '5–10 giờ'), o('GT10', 'Trên 10 giờ')],
+        skills: [o('LISTENING', 'Nghe'), o('SPEAKING', 'Nói'), o('READING', 'Đọc'), o('WRITING', 'Viết')],
+      }),
+  })
+  renderAt('/goi-y-khoa')
+  const user = userEvent.setup()
+  expect(await screen.findByRole('heading', { name: 'Bạn đang ở trình độ nào?' })).toBeInTheDocument()
+  const levels = screen.getAllByRole('button', { pressed: false }).map((b) => b.textContent ?? '')
+  expect(levels.findIndex((t) => t.startsWith('Khá tốt'))).toBeLessThan(levels.findIndex((t) => t.startsWith('Mới bắt đầu')))
+  await user.click(btn(/^Mới bắt đầu/))
+  await user.click(btn('Tiếp tục'))
+  expect(screen.getByRole('heading', { name: 'Mục tiêu học của bạn?' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /^IELTS/ })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^Chưa rõ/ })).not.toBeInTheDocument() // CMS đã ẩn
+})
+
+test('đã chọn một lựa chọn rồi CMS ẩn nó: vẫn hiện để giữ câu trả lời', async () => {
+  localStorage.setItem('pps.qa', JSON.stringify({ ...answers, goals: ['UNSURE'] }))
+  const o = (code: string, label: string, enabled = true) => ({ code, label, description: null, enabled })
+  mockApi({
+    ...base,
+    '/api/qa/content': () =>
+      json(200, {
+        steps: [0, 1, 2, 3].map((i) => ({ topic: `Chủ đề ${i}`, title: `Câu hỏi ${i}`, description: null })),
+        selfLevels: [o('MAT_GOC', 'Mất gốc'), o('CO_BAN', 'Cơ bản'), o('TRUNG_CAP', 'Trung cấp'), o('KHA', 'Khá')],
+        goals: [o('IELTS_CERT', 'IELTS'), o('STUDY_ABROAD', 'Du học'), o('WORK', 'Đi làm'), o('SCHOOL', 'Ở trường'), o('UNSURE', 'Chưa rõ', false)],
+        weeklyHours: [o('LT3', 'Dưới 3 giờ'), o('H3_5', '3–5 giờ'), o('H5_10', '5–10 giờ'), o('GT10', 'Trên 10 giờ')],
+        skills: [o('LISTENING', 'Nghe'), o('SPEAKING', 'Nói'), o('READING', 'Đọc'), o('WRITING', 'Viết')],
+      }),
+  })
+  renderAt('/goi-y-khoa')
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'Tiếp tục' }))
+  expect(screen.getByRole('button', { name: /^Chưa rõ/ })).toHaveAttribute('aria-pressed', 'true')
+})

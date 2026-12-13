@@ -21,6 +21,7 @@ import { StaffPage } from './StaffPage'
 import { StudentProfilePage } from './StudentProfilePage'
 import { StudentsPage } from './StudentsPage'
 import { TicketDetailPage } from './support/TicketDetailPage'
+import { SupportSettingsPage } from './support/SupportSettingsPage'
 import { TicketInboxPage } from './support/TicketInboxPage'
 import { TeachingReportPage } from './TeachingReportPage'
 
@@ -49,6 +50,8 @@ export const adminRoutes: RouteObject = {
       { path: 'ticket', element: <TicketInboxPage /> },
       { path: 'ticket/:id', element: <TicketDetailPage /> },
     ]),
+    // Cài đặt hỗ trợ (D-128): xem với ticket.manage hoặc support.configure, trang tự khóa ô khi không có quyền sửa.
+    { element: <RequirePermission any={['ticket.manage', 'support.configure']} />, children: [{ path: 'ticket/cai-dat', element: <SupportSettingsPage /> }] },
     // Báo cáo số buổi dạy (#62, D-176).
     guarded('report.teaching', [{ path: 'buoi-day', element: <TeachingReportPage /> }]),
     guarded('cms.content', [{ path: 'cms', element: <CmsHome /> }]),

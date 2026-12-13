@@ -12,6 +12,7 @@ import com.pps.smartenglish.support.dto.TicketDtos.UpdateSettings;
 import com.pps.smartenglish.support.service.SupportSettingsService;
 import com.pps.smartenglish.support.service.TicketStaffService;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,7 +25,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** FR-SUP-02 phía nhân viên: ticket cần ticket.manage; sửa cấu hình cần support.configure (SecurityConfig). */
+/** FR-SUP-02 phía nhân viên: ticket cần ticket.manage; xem cấu hình cần ticket.manage hoặc support.configure, sửa cần support.configure. */
 @RestController
 @RequestMapping("/api/admin/support")
 class AdminTicketController {
@@ -41,9 +42,16 @@ class AdminTicketController {
     }
 
     @GetMapping("/tickets")
-    CursorPage<StaffTicketRow> list(@RequestParam(required = false) String status, @RequestParam(required = false) String limit,
+    CursorPage<StaffTicketRow> list(Authentication auth, @RequestParam(required = false) String status,
+                                    @RequestParam(required = false) String assignee, @RequestParam(required = false) String limit,
                                     @RequestParam(required = false) String cursor) {
-        return tickets.list(status, limit, cursor);
+        return tickets.list(CurrentUser.id(auth), status, assignee, limit, cursor);
+    }
+
+    /** Khối ticket trên hồ sơ học viên (#22, FR-SUP-03): cần ticket.manage như hộp thư. */
+    @GetMapping("/students/{id}/tickets")
+    List<StaffTicketRow> studentTickets(@PathVariable String id) {
+        return tickets.forStudent(PathId.parse(id, "student_not_found", "Không tìm thấy học viên"));
     }
 
     @GetMapping("/tickets/{id}")

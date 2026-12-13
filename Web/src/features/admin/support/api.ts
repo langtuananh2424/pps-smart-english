@@ -11,6 +11,7 @@ export interface TicketRow {
   studentEmail: string
   studentName: string | null
   assignedTo: number | null
+  assigneeName: string | null
   lastMessageAt: string | null
   createdAt: string
 }
@@ -30,8 +31,32 @@ export const CLOSED_POLL_MS = 15_000 // ticket đóng: học viên có thể m�
 const PAGE = 100 // số tin tối đa backend trả mỗi lần
 const base = (id: string | number) => `/admin/support/tickets/${encodeURIComponent(String(id))}`
 
-// FR-SUP-02, quyền ticket.manage. status rỗng = tất cả.
-export const useTickets = (status: TicketStatus | '') => useCursorList<TicketRow>('tickets', '/admin/support/tickets', { status }, 20)
+export type AssigneeFilter = '' | 'me' | 'none'
+// FR-SUP-02, quyền ticket.manage. Giá trị rỗng = tất cả.
+export const useTickets = (status: TicketStatus | '', assignee: AssigneeFilter = '') =>
+  useCursorList<TicketRow>('tickets', '/admin/support/tickets', { status, assignee }, 20)
+
+// FR-SUP-03, QT-STU-02: 20 ticket gần nhất của một học viên cho hồ sơ; cần ticket.manage.
+export const useStudentTickets = (studentId: number, enabled: boolean) =>
+  useQuery({
+    queryKey: ['admin', 'tickets', 'student', studentId],
+    queryFn: () => api<TicketRow[]>(`/admin/support/students/${studentId}/tickets`),
+    enabled,
+    retry: false,
+  })
+
+export interface SupportHour { dayOfWeek: number; open: string; close: string }
+export interface SupportSettings { timezone: string; etaMessage: string | null; zaloUrl: string | null; hotline: string | null; hours: SupportHour[] }
+const SETTINGS = '/admin/support/settings'
+// D-128: xem với ticket.manage hoặc support.configure, sửa chỉ support.configure.
+export const useSupportSettings = () => useQuery({ queryKey: ['admin', 'support-settings'], queryFn: () => api<SupportSettings>(SETTINGS), retry: false })
+export function useSaveSupportSettings() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (v: SupportSettings) => api<SupportSettings>(SETTINGS, { method: 'PUT', body: JSON.stringify(v) }),
+    onSuccess: (saved) => qc.setQueryData(['admin', 'support-settings'], saved),
+  })
+}
 
 const merge = (a: TicketMessage[], b: TicketMessage[]) => {
   const seen = new Set(a.map((m) => m.id))

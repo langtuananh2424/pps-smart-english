@@ -6,17 +6,17 @@ import cam from '../../assets/qa/cam-gioi-thieu.webp'
 import { useAuth } from '../../auth/AuthContext'
 import { Skeleton } from '../home/BlockState'
 import { useMyQa, useSaveQa } from './api'
-import { STEP_META } from './content'
 import { qaSchema, stepSchemas, type Draft } from './schema'
 import { StepBand, StepGoals, StepLevel, StepTime } from './QaSteps'
 import { readLocalQa, writeLocalQa } from './storage'
+import { DEFAULT_CONTENT, useQaContent, type QaContent } from './useQaContent'
 
 const STEPS = [StepLevel, StepGoals, StepBand, StepTime]
 const ghostBtn = 'flex min-h-14 items-center justify-center gap-2 rounded-md border-2 border-line-input bg-surface px-6 text-lg font-extrabold text-ink disabled:opacity-40'
 
 const backBtn = 'grid size-11 place-items-center rounded-sm bg-surface'
 
-function Wizard({ initial }: { initial: Draft }) {
+function Wizard({ initial, content }: { initial: Draft; content: QaContent }) {
   const { user } = useAuth()
   const navigate = useNavigate()
   const save = useSaveQa()
@@ -26,7 +26,7 @@ function Wizard({ initial }: { initial: Draft }) {
   const last = step === STEPS.length - 1
   const valid = stepSchemas[step].safeParse(draft).success
   const Step = STEPS[step]
-  const meta = STEP_META[step]
+  const meta = content.steps[step]
 
   const next = () => {
     if (!last) return setStep(step + 1)
@@ -93,9 +93,9 @@ function Wizard({ initial }: { initial: Draft }) {
             <h1 id="qa-title" className="text-2xl font-black leading-[30px] text-ink lg:text-[30px] lg:leading-[38px]">
               {meta.title}
             </h1>
-            <p className="text-sm font-semibold text-ink-secondary lg:text-base">{meta.desc}</p>
+            {meta.desc && <p className="text-sm font-semibold text-ink-secondary lg:text-base">{meta.desc}</p>}
           </div>
-          <Step draft={draft} set={(p) => setDraft((d) => ({ ...d, ...p }))} onNotice={setNotice} />
+          <Step draft={draft} set={(p) => setDraft((d) => ({ ...d, ...p }))} onNotice={setNotice} content={content} />
           {notice && (
             <p role="status" className="rounded-sm bg-reward-bg px-4 py-3 text-sm font-bold text-reward-fg">
               {notice}
@@ -129,10 +129,12 @@ function Wizard({ initial }: { initial: Draft }) {
   )
 }
 
-// Điền sẵn câu trả lời cũ: từ server nếu đăng nhập, từ localStorage nếu khách.
+// Điền sẵn câu trả lời cũ: từ server nếu đăng nhập, từ localStorage nếu khách. Chữ của câu hỏi lấy từ CMS (#130).
 export function QaPage() {
   const { user } = useAuth()
   const mine = useMyQa(!!user)
-  if (user && mine.isPending) return <Skeleton className="h-[480px] w-full" />
-  return <Wizard initial={(user ? mine.data : readLocalQa()) ?? {}} />
+  const content = useQaContent()
+  // Chờ chữ từ máy chủ để không đổi nhãn sau khi đã hiện; lỗi thì dùng bản mặc định.
+  if ((user && mine.isPending) || content.isPending) return <Skeleton className="h-[480px] w-full" />
+  return <Wizard initial={(user ? mine.data : readLocalQa()) ?? {}} content={content.data ?? DEFAULT_CONTENT} />
 }

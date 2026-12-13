@@ -7,6 +7,7 @@ const links = [
   { to: '/quan-tri/cms/ngan-hang', label: 'Ngân hàng câu hỏi', desc: 'Tạo câu hỏi theo kỹ năng, nhóm bài đọc/nghe và nhập dữ liệu hàng loạt.' },
   { to: '/quan-tri/cms/de-thi', label: 'Đề thi và bảng quy đổi', desc: 'Cấu hình đề đầu vào, đề cuối khóa, ngưỡng mở khóa và bảng quy đổi Band.' },
   { to: '/quan-tri/cms/luyen-tap', label: 'Luyện tập', desc: 'Tạo đề luyện theo kỹ năng, gắn nhiều khóa, độc lập với bài tập của bài giảng.' },
+  { to: '/quan-tri/cms/hoi-dap-goi-y', label: 'Bộ Q&A gợi ý khóa', desc: 'Sửa chữ 4 câu hỏi, nhãn và thứ tự lựa chọn, bảng quy đổi trình độ tự chọn sang band.' },
 ]
 
 // Trang chủ CMS: lối vào khóa học, ngân hàng câu hỏi, đề thi (thanh tab đã có cùng lối vào; đây là bản rút gọn).

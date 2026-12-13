@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
@@ -32,8 +33,9 @@ public final class TicketDtos {
 
     public record CreatedTicket(TicketView ticket, Info info) {}
 
+    /** assigneeName: tên hiển thị (hoặc email) của nhân viên đang nhận, null khi chưa ai nhận. */
     public record StaffTicketRow(Long id, String subject, String status, Long studentId, String studentEmail, String studentName,
-                                 Long assignedTo, Instant lastMessageAt, Instant createdAt) {}
+                                 Long assignedTo, String assigneeName, Instant lastMessageAt, Instant createdAt) {}
 
     public record StaffTicketDetail(StaffTicketRow ticket, List<MessageView> messages) {}
 
@@ -41,9 +43,18 @@ public final class TicketDtos {
                           @NotBlank(message = "Bắt buộc") String open,
                           @NotBlank(message = "Bắt buộc") String close) {}
 
-    /** hours rỗng = chưa cài giờ làm việc (luôn trong giờ). Có hours thì bắt buộc timezone hợp lệ (vd. Asia/Ho_Chi_Minh). */
-    public record UpdateSettings(@Size(max = 64) String timezone, @Size(max = 300) String etaMessage, @Size(max = 300) String zaloUrl,
-                                 @Size(max = 50) String hotline, @Valid List<HourDto> hours) {}
+    /**
+     * hours rỗng = chưa cài giờ làm việc (luôn trong giờ). Có hours thì bắt buộc timezone hợp lệ (vd. Asia/Ho_Chi_Minh).
+     * zaloUrl chỉ nhận https và hotline chỉ nhận chữ số, dấu + ( ) . - và khoảng trắng: hai giá trị này thành href ở trang khách.
+     */
+    public record UpdateSettings(@Size(max = 64, message = "Tối đa 64 ký tự") String timezone,
+                                 @Size(max = 300, message = "Tối đa 300 ký tự") String etaMessage,
+                                 @Size(max = 300, message = "Tối đa 300 ký tự")
+                                 @Pattern(regexp = "^$|^\\s*https://[^\\s<>\"]+\\s*$", message = "Link Zalo phải bắt đầu bằng https://") String zaloUrl,
+                                 @Size(max = 50, message = "Tối đa 50 ký tự")
+                                 @Pattern(regexp = "^$|^[0-9+().\\s-]*[0-9][0-9+().\\s-]*$", message = "Hotline chỉ gồm chữ số, dấu + ( ) . - và khoảng trắng")
+                                 String hotline,
+                                 @Valid @Size(max = 50, message = "Tối đa 50 khung giờ") List<HourDto> hours) {}
 
     public record SettingsView(String timezone, String etaMessage, String zaloUrl, String hotline, List<HourDto> hours) {}
 }

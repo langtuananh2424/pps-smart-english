@@ -12,7 +12,7 @@ describe('StaffSubNav', () => {
     mockApi({ ...base(['order.view', 'ticket.manage']), '/api/admin/orders?limit=50': () => json(200, { data: [], nextCursor: null }) })
     renderAt('/quan-tri/don-hang')
     const nav = await screen.findByRole('navigation', { name: 'Vận hành' })
-    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Đơn hàng', 'Ticket'])
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Đơn hàng', 'Ticket', 'Cài đặt hỗ trợ'])
     expect(within(nav).getByRole('link', { name: 'Đơn hàng' })).toHaveAttribute('aria-current', 'page')
   })
 

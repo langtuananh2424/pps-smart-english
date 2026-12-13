@@ -1,13 +1,15 @@
 import type { ReactNode } from 'react'
 import { formatBand } from '../courses/format'
-import { BANDS, GOALS, HOURS, SELF_LEVELS, SKILLS } from './content'
+import { BANDS } from './content'
 import { OptionCard } from './OptionCard'
 import type { Draft, Goal } from './schema'
+import { visible, type QaContent } from './useQaContent'
 
 interface StepProps {
   draft: Draft
   set: (patch: Draft) => void
   onNotice: (text: string) => void
+  content: QaContent
 }
 
 const two = 'grid gap-2.5 lg:grid-cols-2 lg:gap-3.5'
@@ -21,17 +23,17 @@ function Group({ label, children, className = two }: { label: string; children: 
   )
 }
 
-export function StepLevel({ draft, set }: StepProps) {
+export function StepLevel({ draft, set, content }: StepProps) {
   return (
     <Group label="Trình độ hiện tại">
-      {SELF_LEVELS.map((o) => (
+      {visible(content.selfLevels, [draft.selfLevel]).map((o) => (
         <OptionCard key={o.value} label={o.label} desc={o.desc} selected={draft.selfLevel === o.value} onClick={() => set({ selfLevel: o.value })} />
       ))}
     </Group>
   )
 }
 
-export function StepGoals({ draft, set, onNotice }: StepProps) {
+export function StepGoals({ draft, set, onNotice, content }: StepProps) {
   const goals = draft.goals ?? []
   const pick = (g: Goal) => {
     // Chọn mục thứ 3: không cho, nhắc nhẹ.
@@ -41,7 +43,7 @@ export function StepGoals({ draft, set, onNotice }: StepProps) {
   }
   return (
     <Group label="Mục tiêu học (tối đa 2)" className="grid gap-2.5 lg:grid-cols-3 lg:gap-3.5">
-      {GOALS.map((g) => (
+      {visible(content.goals, goals).map((g) => (
         <OptionCard key={g.value} label={g.label} desc={g.desc} icon={g.icon} tile={g.tile} selected={goals.includes(g.value)} onClick={() => pick(g.value)} />
       ))}
     </Group>
@@ -68,12 +70,12 @@ export function StepBand({ draft, set }: StepProps) {
   )
 }
 
-export function StepTime({ draft, set }: StepProps) {
+export function StepTime({ draft, set, content }: StepProps) {
   const skills = draft.skills ?? []
   return (
     <div className="flex flex-col gap-6">
       <Group label="Thời gian học mỗi tuần">
-        {HOURS.map((o) => (
+        {visible(content.weeklyHours, [draft.weeklyHours]).map((o) => (
           <OptionCard key={o.value} label={o.label} desc={o.desc} selected={draft.weeklyHours === o.value} onClick={() => set({ weeklyHours: o.value })} />
         ))}
       </Group>
@@ -81,7 +83,7 @@ export function StepTime({ draft, set }: StepProps) {
         <h2 className="mb-1 text-lg font-black text-ink">Kỹ năng muốn cải thiện</h2>
         <p className="mb-3 text-sm font-semibold text-ink-secondary">Chọn nhiều tùy ý, không bắt buộc.</p>
         <Group label="Kỹ năng muốn cải thiện">
-          {SKILLS.map((o) => (
+          {visible(content.skills, skills).map((o) => (
             <OptionCard key={o.value} label={o.label} desc={o.desc} selected={skills.includes(o.value)} onClick={() => set({ skills: toggle(skills, o.value) })} />
           ))}
         </Group>

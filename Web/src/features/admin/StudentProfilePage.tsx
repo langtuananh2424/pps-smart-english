@@ -4,6 +4,7 @@ import { Card, DataTable, KeyValue, PageHeader, Status, type StatusTone } from '
 import { formatVnd } from '../checkout/format'
 import { useStudent } from './studentsApi'
 import { StudentActions } from './support/StudentActions'
+import { StudentTickets } from './support/StudentTickets'
 import { fmtTime, Loading, OrderStatusDot, RetryError } from './ui'
 
 const ACCOUNT: Record<string, { label: string; tone: StatusTone }> = {
@@ -18,7 +19,7 @@ const ENROLL: Record<string, { label: string; tone: StatusTone }> = {
 const LIST_CRUMB = { label: 'Tra cứu học viên', to: '/quan-tri/hoc-vien' }
 const note = (t: string) => <p className="px-4 py-3 text-[13px] text-ink-secondary">{t}</p>
 
-// FR-SUP-03: hồ sơ học viên; thao tác hỗ trợ (cần student.support) ở StudentActions.
+// FR-SUP-03, QT-STU-02: hồ sơ học viên (khóa, hạn, đơn, lượt, ticket); thao tác hỗ trợ (cần student.support) ở StudentActions.
 export function StudentProfilePage() {
   const { id = '' } = useParams()
   const q = useStudent(id)
@@ -85,6 +86,7 @@ export function StudentProfilePage() {
               ]}
             />
           </Card>
+          <StudentTickets studentId={s.id} />
         </div>
         <div className="flex flex-col gap-4 lg:w-[360px] lg:shrink-0">
           <Card title="Ví lượt chấm" flush>
