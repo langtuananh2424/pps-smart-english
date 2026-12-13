@@ -115,6 +115,35 @@ class AiPeriodQuotaTest extends AiTestSupport {
     }
 
     @Test
+    void estimateTellsCostAndRemainingBeforeGrading() throws Exception {
+        var u = student(5);
+        var s = setup();
+        String url = "/api/me/quota/estimate?kind=WRITING&questionId=";
+        // Học thử (chưa ghi danh): chỉ pool.
+        getJson(url + s.task2, u).andExpect(status().isOk())
+                .andExpect(jsonPath("$.task").value("WRITING_TASK2"))
+                .andExpect(jsonPath("$.cost").value(3))
+                .andExpect(jsonPath("$.available").value(5))
+                .andExpect(jsonPath("$.free").value(false))
+                .andExpect(jsonPath("$.perSet").value(false));
+        enroll(u, s.course, null);
+        getJson(url + s.task1, u).andExpect(jsonPath("$.task").value("WRITING_TASK1"))
+                .andExpect(jsonPath("$.cost").value(2))
+                .andExpect(jsonPath("$.available").value(20 + 5));
+        submit(u, s.task2).andExpect(status().isAccepted());
+        getJson(url + s.task2, u).andExpect(jsonPath("$.available").value(17 + 5));
+
+        long speak = question(s.bank(), "SPEAKING", 3, "Describe a trip.", "{\"part\":1,\"prompt\":\"Describe a trip.\"}", "{}");
+        getJson("/api/me/quota/estimate?kind=SPEAKING&questionId=" + speak, u)
+                .andExpect(jsonPath("$.task").value("SPEAKING_PART")).andExpect(jsonPath("$.cost").value(2));
+        getJson("/api/me/quota/estimate?kind=READING&questionId=" + s.task2, u).andExpect(status().isBadRequest());
+        getJson(url + "abc", u).andExpect(status().isNotFound());
+        getJson(url + s.task2 + "&attemptId=999999999", u).andExpect(status().isNotFound()); // lượt không phải của mình
+        // Câu của bộ không có quyền vào: như lúc mở phiên thật.
+        getJson(url + writingQuestion(bank(false)), u).andExpect(status().isForbidden());
+    }
+
+    @Test
     void shortfallComesFromPoolAndInsufficientTotalChargesNothing() throws Exception {
         var u = student(1);
         var s = setup();
