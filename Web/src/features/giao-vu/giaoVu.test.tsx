@@ -204,6 +204,30 @@ test('lịch: nhãn Đã đổi, Đã hủy, Đã điểm danh', async () => {
   expect(screen.getByText('Đã điểm danh')).toBeInTheDocument()
 })
 
+test('lịch: lọc theo giáo viên và đánh dấu buổi trùng giờ cùng giáo viên', async () => {
+  const day = new Date()
+  const iso = (h: number, m = 0) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m).toISOString()
+  const item = (o = {}) => ({ id: 1, classId: 5, className: 'Lớp A1', courseTitle: 'IELTS Foundation', kind: 'GROUP', mode: 'ONLINE', startsAt: iso(9), endsAt: iso(10), meetingUrl: null, taughtBy: 7, taughtByName: 'Cô Hoa', status: 'SCHEDULED', marked: false, ...o })
+  mockApi({ ...base(), '/api/admin/classes?status=OPEN&limit=100': () => page([cls()]) })
+  const f = globalThis.fetch
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) =>
+    url.startsWith('/api/admin/classes/schedule?')
+      ? json(200, [
+          item(),
+          item({ id: 2, classId: 6, className: 'Lớp B2', startsAt: iso(9, 30), endsAt: iso(10, 30) }),
+          item({ id: 3, classId: 7, className: 'Lớp C3', taughtBy: 8, taughtByName: 'Thầy Nam', startsAt: iso(14), endsAt: iso(15) }),
+        ])
+      : f(url, init),
+  )
+  const router = renderAt('/giao-vu/lich')
+  expect(await screen.findByText(/Có 2 buổi trùng giờ cùng giáo viên/)).toBeInTheDocument()
+  expect(screen.getAllByText('Trùng giờ GV')).toHaveLength(2)
+  await userEvent.selectOptions(screen.getByLabelText('Giáo viên'), '8')
+  await waitFor(() => expect(screen.queryByRole('link', { name: 'Lớp A1' })).not.toBeInTheDocument())
+  expect(screen.getByRole('link', { name: 'Lớp C3' })).toBeInTheDocument()
+  expect(router.state.location.search).toContain('gv=8')
+})
+
 test('ngưỡng tụt lại: nhãn theo đơn vị, lưu gửi PUT', async () => {
   const puts: string[] = []
   mockApi({
