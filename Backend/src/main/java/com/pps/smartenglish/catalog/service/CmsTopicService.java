@@ -1,0 +1,169 @@
+package com.pps.smartenglish.catalog.service;
+
+import com.pps.smartenglish.catalog.domain.ContentStatus;
+import com.pps.smartenglish.catalog.domain.CourseLevel;
+import com.pps.smartenglish.catalog.domain.Topic;
+import com.pps.smartenglish.catalog.dto.CmsDtos.CreateTopic;
+import com.pps.smartenglish.catalog.dto.CmsDtos.PatchTopic;
+import com.pps.smartenglish.catalog.dto.CmsDtos.TopicView;
+import com.pps.smartenglish.catalog.repository.CourseLevelRepository;
+import com.pps.smartenglish.catalog.repository.CourseRepository;
+import com.pps.smartenglish.catalog.repository.LessonRepository;
+import com.pps.smartenglish.catalog.repository.TopicRepository;
+import com.pps.smartenglish.shared.audit.AuditRecorder;
+import com.pps.smartenglish.exercise.domain.QuestionBank;
+import com.pps.smartenglish.exercise.repository.QuestionBankRepository;
+import com.pps.smartenglish.shared.error.ApiException;
+import com.pps.smartenglish.shared.persistence.CmsWrites;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** CMS cho Topic. level_id không đổi sau khi tạo. */
+@Service
+public class CmsTopicService {
+
+    private static final String CONFLICT = "conflict";
+
+    private final TopicRepository topics;
+    private final CourseLevelRepository levels;
+    private final CourseRepository courses;
+    private final LessonRepository lessons;
+    private final QuestionBankRepository banks;
+    private final CmsWrites writes;
+    private final AuditRecorder audit;
+    private final ContentTreeDeleter deleter;
+
+    CmsTopicService(TopicRepository topics, CourseLevelRepository levels, CourseRepository courses, LessonRepository lessons,
+                    QuestionBankRepository banks, CmsWrites writes, AuditRecorder audit,
+                    ContentTreeDeleter deleter) {
+        this.deleter = deleter;
+        this.banks = banks;
+        this.courses = courses;
+        this.audit = audit;
+        this.topics = topics;
+        this.levels = levels;
+        this.lessons = lessons;
+        this.writes = writes;
+    }
+
+    @Transactional
+    public TopicView create(long levelId, CreateTopic req) {
+        var level = levels.findById(levelId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "level_not_found", "Không tìm thấy level"));
+        // không nói rõ isFreeTrial: topic đầu của level đầu mà khóa chưa có học thử thì mặc định học thử (D-57)
+        boolean free = req.isFreeTrial() != null ? req.isFreeTrial() : isFirstTopicOfFirstLevel(level);
+        var topic = new Topic(levelId, req.title().strip(), req.sortOrder() == null ? 0 : req.sortOrder(), free);
+        topic.setSkill(req.skill());
+        var saved = writes.save(topics, topic, CONFLICT, "Không lưu được topic");
+        if (saved.isFreeTrial()) {
+            keepSingleFreeTrial(saved);
+        }
+        var after = view(saved);
+        audit.record("CREATE", "TOPIC", after.id(), null, after);
+        return after;
+    }
+
+    @Transactional
+    public TopicView patch(long id, PatchTopic req) {
+        Topic topic = find(id);
+        var before = view(topic);
+        if (req.title() != null) {
+            topic.setTitle(req.title().strip());
+        }
+        if (req.sortOrder() != null) {
+            topic.setSortOrder(req.sortOrder());
+        }
+        if (req.skill() != null) {
+            topic.setSkill(req.skill());
+        }
+        applyChapterTest(topic, req);
+        if (req.isFreeTrial() != null) {
+            topic.setFreeTrial(req.isFreeTrial());
+            if (req.isFreeTrial()) {
+                keepSingleFreeTrial(topic);
+            }
+        }
+        var after = view(writes.save(topics, topic, CONFLICT, "Không lưu được topic"));
+        audit.record("UPDATE", "TOPIC", id, before, after);
+        return after;
+    }
+
+    /** Xóa cả nhánh (bài, bộ câu hỏi kể cả bộ đã gỡ khỏi bài); 409 has_dependents nếu có dữ liệu học viên. */
+    @Transactional
+    public void delete(long id) {
+        deleter.delete(ContentRoot.TOPIC, id, view(find(id)));
+    }
+
+    /** Idempotent. Xuất bản topic không tự xuất bản bài con. */
+    @Transactional
+    public TopicView setPublished(long id, boolean published) {
+        Topic topic = find(id);
+        var before = view(topic);
+        topic.setStatus(published ? ContentStatus.PUBLISHED : ContentStatus.DRAFT);
+        var after = view(writes.save(topics, topic, CONFLICT, "Không lưu được topic"));
+        audit.record(published ? "PUBLISH" : "UNPUBLISH", "TOPIC", id, before, after);
+        return after;
+    }
+
+    /**
+     * D-118: kiểm tra chương là bộ câu hỏi mode EXAM của chính topic, không trùng bài thi cuối khóa và không dùng cho topic khác.
+     * clearChapterTest bỏ gắn; không dùng cùng chapterTestBankId.
+     */
+    private void applyChapterTest(Topic topic, PatchTopic req) {
+        if (Boolean.TRUE.equals(req.clearChapterTest())) {
+            if (req.chapterTestBankId() != null) {
+                throw ApiException.validation("clearChapterTest", "Không dùng cùng chapterTestBankId");
+            }
+            topic.setChapterTestBankId(null);
+        }
+        if (req.chapterTestBankId() != null) {
+            Long bankId = req.chapterTestBankId();
+            boolean ok = banks.findById(bankId).filter(b -> topic.getId().equals(b.getTopicId())
+                    && QuestionBank.EXAM.equals(b.getMode()) && "COURSE".equals(b.getPurpose())).isPresent();
+            if (!ok) {
+                throw ApiException.validation("chapterTestBankId", "Phải là bộ câu hỏi chế độ EXAM thuộc chính topic này");
+            }
+            if (courses.findByExamBankId(bankId).isPresent()
+                    || topics.findByChapterTestBankId(bankId).filter(o -> !o.getId().equals(topic.getId())).isPresent()) {
+                throw ApiException.validation("chapterTestBankId", "Bộ câu hỏi đã là bài thi khóa hoặc kiểm tra chương khác");
+            }
+            topic.setChapterTestBankId(bankId);
+        }
+        if (req.chapterTestRetakes() != null) {
+            topic.setChapterTestRetakes(req.chapterTestRetakes());
+        }
+    }
+
+    private boolean isFirstTopicOfFirstLevel(CourseLevel level) {
+        courses.lockById(level.getCourseId());
+        return !topics.existsByLevelId(level.getId())
+                && levels.findByCourseIdOrderBySortOrderAscIdAsc(level.getCourseId()).get(0).getId().equals(level.getId())
+                && topics.findFreeTrialByCourse(level.getCourseId()).isEmpty();
+    }
+
+    /**
+     * D-57: mỗi khóa tối đa một topic học thử; bật topic này thì tắt các topic khác của khóa. Khóa dòng course trước
+     * để hai lần bật đồng thời chạy tuần tự (topic không có course_id nên không có unique index chặn ở DB).
+     */
+    private void keepSingleFreeTrial(Topic topic) {
+        Long courseId = levels.findById(topic.getLevelId()).orElseThrow().getCourseId();
+        courses.lockById(courseId);
+        for (Topic other : topics.findFreeTrialByCourse(courseId)) {
+            if (!other.getId().equals(topic.getId())) {
+                var before = view(other);
+                other.setFreeTrial(false);
+                audit.record("UPDATE", "TOPIC", other.getId(), before, view(other));
+            }
+        }
+    }
+
+    private Topic find(long id) {
+        return topics.findById(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "topic_not_found", "Không tìm thấy topic"));
+    }
+
+    static TopicView view(Topic t) {
+        return new TopicView(t.getId(), t.getLevelId(), t.getTitle(), t.getSortOrder(), t.isFreeTrial(), t.getSkill(), t.getStatus(),
+                t.getChapterTestBankId(), t.getChapterTestRetakes());
+    }
+}

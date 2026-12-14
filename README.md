@@ -7,45 +7,107 @@
 | `Mobile/` | Flutter |
 | DB | PostgreSQL 17 |
 
+Thiết kế giao diện: [Figma PPS Smart English](https://www.figma.com/design/CYuJRLBrMAXMwlLe43uZyy/PPS-Smart-English?m=auto&t=2MJ7jl8hjpoGj9tn-1). Dữ liệu trong Figma (tên khóa, đề, đáp án) là mẫu, chỉ lấy bố cục và hành vi.
+
 ## Chạy bằng Docker Compose
 
 ```bash
-cp .env.example .env     # đổi POSTGRES_PASSWORD
+cp .env.example .env     # đổi POSTGRES_PASSWORD, JWT_SECRET (>= 32 byte; giữ giá trị mẫu thì backend không khởi động)
 docker compose up --build
 ```
 
 - Web: http://localhost:3000 (nginx proxy `/api` sang backend)
-- Backend: http://localhost:8080/api/courses, `/actuator/health`
+- Backend: http://localhost:8080/actuator/health
 - PostgreSQL: localhost:5432
+- Redis: 127.0.0.1:6379 (bộ đếm rate limit; Redis lỗi thì backend vẫn chạy, giới hạn chuyển sang bộ nhớ)
+
+Dev và staging khởi động với DB trống (không có dữ liệu demo); nạp dữ liệu mẫu bằng script SQL riêng khi cần. DB dev cũ đã nạp demo thì tạo lại volume (`docker compose down -v`) để Flyway không báo thiếu migration demo.
+
+## Nhập từ điển Wiktionary (D-175)
+
+Gợi ý nghĩa cho glossary bài giảng lấy từ bảng `dictionary_entries`. Nạp một lần từ file wiktextract JSONL (`.jsonl` hoặc `.jsonl.gz`, tải ở kaikki.org), chạy xong ứng dụng tự thoát; chạy lại thì xóa và nạp lại:
+
+```bash
+cd Backend && mvn spring-boot:run -Dspring-boot.run.arguments="--app.dictionary.import-file=/duong/dan/file.jsonl.gz --app.dictionary.import-edition=vi"
+```
+
+`import-edition`: `vi` (vi.wiktionary, nghĩa tiếng Việt trong glosses, mặc định) hoặc `en` (en.wiktionary, lấy bản dịch sang tiếng Việt, không có ví dụ).
 
 ## Chạy từng phần khi phát triển
 
 ```bash
-docker compose up -d db                 # chỉ chạy DB
-cd Backend && mvn spring-boot:run       # http://localhost:8080
+docker compose up -d db redis            # chỉ chạy DB và Redis
+cd Backend && JWT_SECRET=<chuỗi-32-byte-trở-lên> mvn spring-boot:run   # http://localhost:8080
 cd Web && npm install && npm run dev    # http://localhost:5173 (proxy /api -> 8080)
 ```
 
-Mobile (cần Flutter SDK). Lần đầu tạo thư mục nền tảng android/ios:
+Mobile (cần Flutter SDK **3.47.9**, cùng bản CI ghim trong `mobile-ci.yml`). Lần đầu tạo thư mục nền tảng android/ios:
 
 ```bash
 cd Mobile
 flutter create . --platforms=android,ios --project-name pps_smart_english
-flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080   # 10.0.2.2 = máy host từ Android emulator
+flutter run --dart-define API_BASE_URL=http://10.0.2.2:8080/api   # mặc định đã là giá trị này
 ```
+
+Ghi chú Mobile (thư mục `android/` chưa có trong repo, thêm sau `flutter create`):
+
+- Android cần quyền `<uses-permission android:name="android.permission.INTERNET"/>` trong `AndroidManifest.xml` và `android:usesCleartextTraffic="true"` ở thẻ `<application>` khi dev với `http://`; bỏ cờ này ở bản phát hành. `flutter_secure_storage` cần `minSdkVersion 23`.
+- Thiết bị thật: đặt `API_BASE_URL` về IP máy dev hoặc domain staging.
+- Phông Nunito chưa đóng gói (theme chỉ khai báo `fontFamily: 'Nunito'`); thêm file phông vào `assets/fonts/` và khai báo trong `pubspec.yaml` khi cần.
 
 ## Test
 
 ```bash
-cd Backend && mvn verify      # test dùng H2 chế độ PostgreSQL
+cd Backend && mvn verify      # cần Docker: test chạy PostgreSQL 17 thật qua Testcontainers
 cd Web && npm test
 cd Mobile && flutter analyze && flutter test
 ```
 
+Migration mới là SQL PostgreSQL đặt ở `db/migration`. `db/migration-pg` và migration Java là di sản, không thêm mới trừ khi thật sự cần logic Java.
+
 ## CI/CD (GitHub Actions)
 
-- `backend-ci.yml`, `web-ci.yml`, `mobile-ci.yml`: chạy khi có thay đổi trong thư mục tương ứng (push `main` và pull request).
-- `docker-publish.yml`: khi push `main` hoặc tag `v*`, build và đẩy image `backend` và `web` lên GHCR
-  (`ghcr.io/<owner>/<repo>/backend|web`). Job `deploy` chỉ chạy khi đã đặt repository variable
-  `DEPLOY_ENABLED=true` và các secrets `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_PATH`
-  (server cần clone repo này tại `DEPLOY_PATH` và có file `.env`). Server chạy `docker-compose.prod.yml`.
+| Nhánh | Vai trò |
+|---|---|
+| `feat/*` | Làm tính năng, mở PR vào `develop` |
+| `develop` | Chỉ tích hợp và chạy CI, không deploy |
+| `main` | Staging: push thì build image `staging-*` và deploy |
+| `production` | Bản cho người dùng: merge từ `main`, build image `prod-*` và deploy |
+| `hotfix/*` | Sửa gấp, merge vào `production` rồi vào `main` |
+
+- `backend-ci.yml`, `web-ci.yml`, `mobile-ci.yml`: chạy khi push `develop`, `main`, `production` và khi có pull request (chạy trên `ubuntu-latest`).
+- `docker-publish.yml`: sau khi CI pass, build và đẩy image `backend`, `web` lên GHCR. Job `deploy` chạy trên self-hosted runner,
+  chỉ khi repository variable `DEPLOY_ENABLED=true`; nó chép `docker-compose.prod.yml` vào `/opt/pps-smart-english/<môi trường>/docker-compose.yml`
+  rồi `docker compose pull` và `up -d`.
+
+Chuẩn bị máy chủ (dùng chung với pps-education, không có IP tĩnh nên phải dùng self-hosted runner):
+
+1. Đăng ký self-hosted runner cho repo này với label `pps-smart-english`.
+2. Tạo `/opt/pps-smart-english/staging/.env` và `/opt/pps-smart-english/production/.env` theo `.env.example`
+   (staging: `APP_ENV=staging`, `WEB_PORT=8091`, `TAG=staging-latest`; production: `APP_ENV=production`, `WEB_PORT=8090`, `TAG=prod-latest`).
+3. Trỏ hostname của cloudflared vào `127.0.0.1:WEB_PORT` của từng môi trường.
+4. Tạo GitHub Environment `staging` và `production`, rồi đặt repository variable `DEPLOY_ENABLED=true`.
+
+## Sao lưu CSDL (NFR-AVAIL-02, thiết kế: docs/system-design.md mục 8.2)
+
+Script ở `ops/backup/`, chạy bằng cron trên máy chủ (compose prod chỉ được chép riêng file compose nên không đặt script vào đó). Mỗi đêm: `pg_dump -Fc` trong container `db`, mã hóa bằng `age` ngay trên đường ống (không có file thô trên đĩa), lưu `/mnt/pps-backup/pps-YYYYmmdd-HHMMSS.dump.age`, giữ 7 ngày + 4 tuần gần nhất.
+
+Cài đặt (một lần, trên máy chủ):
+1. `apt install age util-linux` (cần `flock`, `timeout`, Docker). Sinh cặp khóa ở máy cá nhân: `age-keygen -o key.txt`; chỉ đưa **khóa công khai** (`age1...`) lên server, cất `key.txt` ngoài server.
+2. Chép `ops/backup` vào `/opt/pps-smart-english/ops/backup`, tạo `/opt/pps-smart-english/backup.env` (quyền 600):
+   ```
+   BACKUP_AGE_RECIPIENT=age1...
+   COMPOSE_DIR=/opt/pps-smart-english/production
+   # tùy chọn: BACKUP_DIR (mặc định /mnt/pps-backup), BACKUP_TIMEOUT (3600 giây), BACKUP_MAX_AGE_HOURS (26)
+   BACKUP_R2_ENABLED=false   # true khi chủ dự án cho phép (Q-26); cần thêm aws cli và
+   # BACKUP_R2_BUCKET, BACKUP_R2_ENDPOINT, BACKUP_R2_ACCESS_KEY_ID, BACKUP_R2_SECRET_ACCESS_KEY (khóa chỉ có quyền ghi)
+   ```
+3. Chép `ops/backup/pps-backup.cron` vào `/etc/cron.d/pps-backup`. Thiếu `BACKUP_AGE_RECIPIENT` thì job dừng lỗi, không tạo file.
+
+Theo dõi: `check.sh` trả mã 1 khi quá 26 giờ chưa có bản mới (kênh cảnh báo chờ Q-23; hiện chỉ có exit code và `/var/log/pps-backup.log`). R2: bản tải lên không tự xóa; đặt quy tắc vòng đời cho bucket (ví dụ xóa sau 35 ngày) trong Cloudflare.
+
+Khôi phục: `age -d -i key.txt pps-....dump.age | docker compose exec -T db pg_restore -U pps -d pps --clean --if-exists --no-owner` (dừng backend trước).
+
+Thử khôi phục hằng tháng: đưa tạm `key.txt` lên máy, chạy `BACKUP_AGE_IDENTITY=/path/key.txt ops/backup/restore-test.sh` (dựng PostgreSQL 17 tạm, nạp bản mới nhất, in số bản ghi các bảng chính, xóa container), rồi xóa `key.txt`.
+
+Tự kiểm: `ops/backup/test.sh` (cần age, docker); CI chạy ở `.github/workflows/backup-ci.yml`.

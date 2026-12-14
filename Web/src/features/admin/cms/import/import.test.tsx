@@ -1,0 +1,198 @@
+import { QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { setAccessToken } from '../../../../lib/api'
+import { makeQueryClient } from '../../../../lib/queryClient'
+import { json } from '../../../../testUtils'
+import { importRoutes } from './routes'
+
+const BASE = '/api/admin/cms/banks/5'
+const q = { type: 'CHOICE_ONE', prompt: 'x' }
+const row = (line: number, ok: boolean, extra = {}) => ({
+  sheet: 'Trắc nghiệm một đáp án', line, type: 'CHOICE_ONE', prompt: `Câu ${line}`, valid: ok,
+  errors: ok ? [] : [{ field: 'Đáp án đúng', message: 'Thiếu đáp án đúng.' }], duplicates: [], question: q, kind: 'QUESTION', key: null, action: 'CREATE', ref: String(line), ...extra,
+})
+const preview = {
+  source: 'PASTE', total: 3, valid: 2, invalid: 1, warnings: [], created: 2, updated: 0, skipped: 0, pkg: null,
+  rows: [row(1, true, { duplicates: [{ scope: 'BANK', questionId: 9, bankId: 5, bankTitle: 'B', line: null }] }), row(4, false), row(7, true)],
+}
+
+// Giả backend: ghi lại lời gọi ghi (method + body) để test kiểm tra.
+function stub(history: unknown[] = []) {
+  const writes: { url: string; body: unknown }[] = []
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+    const method = init.method ?? 'GET'
+    if (method !== 'GET') writes.push({ url, body: init.body instanceof FormData ? init.body : init.body && JSON.parse(String(init.body)) })
+    if (url === `${BASE}/imports` && method === 'GET') return json(200, history)
+    if (url === `${BASE}/imports/preview`) return json(200, preview)
+    if (url === `${BASE}/imports`) return json(201, { batchId: 3, imported: 1, created: 1, updated: 0, unchanged: 0, skipped: [{ line: 4, ref: null, errors: [{ field: null, message: 'Lỗi X' }] }] })
+    if (url === '/api/admin/cms/imports/2/undo') return json(200, { batchId: 2, deleted: 4, archived: 1, restored: 3, keptUpdated: 2 })
+    if (url === '/api/admin/cms/import/guide') return new Response('# Đổi đề Word sang Excel')
+    return json(404)
+  })
+  return writes
+}
+
+function mount() {
+  const router = createMemoryRouter([{ path: '/quan-tri/cms', children: importRoutes }], { initialEntries: ['/quan-tri/cms/ngan-hang/5/nhap-hang-loat'] })
+  render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
+}
+
+beforeEach(() => setAccessToken(null))
+afterEach(() => vi.unstubAllGlobals())
+
+async function previewPasted() {
+  await userEvent.click(await screen.findByRole('button', { name: 'Chèn ví dụ' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Kiểm tra dữ liệu' }))
+  await screen.findByText('2 tạo, 0 cập nhật, 1 lỗi')
+}
+
+describe('nhập hàng loạt', () => {
+  test('xem hướng dẫn từ backend', async () => {
+    stub()
+    mount()
+    await userEvent.click(await screen.findByRole('button', { name: 'Xem hướng dẫn' }))
+    expect(await screen.findByText('# Đổi đề Word sang Excel')).toBeInTheDocument()
+  })
+
+  test('preview có lỗi và trùng: lọc dòng lỗi, ALL_OR_NOTHING bị chặn tới khi bỏ dòng lỗi', async () => {
+    const writes = stub()
+    mount()
+    await previewPasted()
+    expect(writes[0].body).toBeInstanceOf(FormData)
+    expect((writes[0].body as FormData).get('text')).toContain('# Trắc nghiệm một đáp án')
+    expect(screen.getByText('Cảnh báo: Trùng câu #9 trong bộ này')).toBeInTheDocument()
+    expect(screen.getByText('Đáp án đúng: Thiếu đáp án đúng.')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByLabelText('Chỉ dòng lỗi'))
+    expect(screen.queryByText('Câu 1')).not.toBeInTheDocument()
+    expect(screen.getByText('Câu 4')).toBeInTheDocument()
+
+    const go = screen.getByRole('button', { name: 'Nhập 2 mục' })
+    expect(go).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Bỏ dòng 4' }))
+    expect(screen.getByText('2 tạo, 0 cập nhật, 0 lỗi')).toBeInTheDocument()
+    expect(go).toBeEnabled()
+  })
+
+  test('SKIP_INVALID gửi chỉ dòng hợp lệ chưa bỏ rồi hiện kết quả và dòng bị bỏ', async () => {
+    const writes = stub()
+    mount()
+    await previewPasted()
+    await userEvent.click(screen.getByRole('button', { name: 'Bỏ dòng 7' }))
+    await userEvent.click(screen.getByLabelText('Bỏ qua dòng lỗi'))
+    await userEvent.click(screen.getByRole('button', { name: 'Nhập 1 mục' }))
+
+    expect(await screen.findByText('Đã tạo 1 câu, cập nhật 0 câu.')).toBeInTheDocument()
+    expect(screen.getByText('Dòng 4: Lỗi X')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Mở bộ câu hỏi' })).toHaveAttribute('href', '/quan-tri/cms/ngan-hang/5')
+    const confirm = writes.find((w) => w.url === `${BASE}/imports`)!
+    expect(confirm.body).toEqual({ source: 'PASTE', mode: 'SKIP_INVALID', rows: [{ line: 1, question: q }] })
+  })
+
+  test('hoàn tác lô trong lịch sử báo số xóa và ẩn', async () => {
+    stub([{ id: 2, bankId: 5, userId: 1, source: 'EXCEL', status: 'DONE', questionCount: 5, updatedCount: 2, createdAt: '2026-11-20T01:00:00Z', undoneAt: null }])
+    mount()
+    await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác lần nhập 2' }))
+    await waitFor(() => expect(screen.getByText(/xóa 4 câu, ẩn 1 câu.*khôi phục 3 câu/)).toBeInTheDocument())
+    expect(screen.getByText(/2 câu đã có học viên làm nên giữ bản đã nhập/)).toBeInTheDocument()
+    expect(screen.getByText(/3 tạo, 2 cập nhật/)).toBeInTheDocument()
+  })
+
+  test('tab JSON: chọn file .json, bảng hiện Loại, Khóa, Hành động và banner tạo/cập nhật/lỗi', async () => {
+    const writes = stubJson()
+    mount()
+    await userEvent.click(await screen.findByRole('button', { name: 'JSON' }))
+    await userEvent.upload(screen.getByLabelText('Chọn file'), new File(['{}'], 'bo.json', { type: 'application/json' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Kiểm tra dữ liệu' }))
+    await screen.findByText('1 tạo, 1 cập nhật, 1 lỗi, 1 không đổi')
+    expect(((writes[0].body as FormData).get('file') as File).name).toBe('bo.json')
+    expect(screen.getByText('Phần')).toBeInTheDocument()
+    expect(screen.getByText('P1')).toBeInTheDocument()
+    expect(screen.getByText('Cập nhật')).toBeInTheDocument()
+    expect(screen.getByText('Bỏ qua')).toBeInTheDocument()
+    expect(screen.getByText('key: Đã có học viên làm: sửa trong CMS')).toBeInTheDocument()
+  })
+
+  test('tab JSON từ chối file không phải .json', async () => {
+    stubJson()
+    mount()
+    await userEvent.click(await screen.findByRole('button', { name: 'JSON' }))
+    await userEvent.upload(screen.getByLabelText('Chọn file'), new File(['x'], 'bo.xlsx'), { applyAccept: false })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Chỉ nhận file .json.')
+  })
+
+  test('JSON xác nhận gửi lại gói và ref các mục đã bỏ, không gửi rows', async () => {
+    const writes = stubJson()
+    mount()
+    await userEvent.click(await screen.findByRole('button', { name: 'JSON' }))
+    await userEvent.upload(screen.getByLabelText('Chọn file'), new File(['{}'], 'bo.json', { type: 'application/json' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Kiểm tra dữ liệu' }))
+    await screen.findByText(/1 tạo, 1 cập nhật, 1 lỗi/)
+    await userEvent.click(screen.getByRole('button', { name: 'Bỏ dòng 3' }))
+    await userEvent.click(screen.getByLabelText('Bỏ qua dòng lỗi'))
+    await userEvent.click(screen.getByRole('button', { name: 'Nhập 2 mục' }))
+    expect(await screen.findByText('Đã tạo 1 câu, cập nhật 1 câu.')).toBeInTheDocument()
+    expect(writes.find((w) => w.url === `${BASE}/imports`)!.body).toEqual({
+      source: 'JSON', mode: 'SKIP_INVALID', pkg: jsonPkg, skip: ['questions[2]'],
+    })
+  })
+
+  test('Excel xác nhận gửi lại gói như JSON, kèm ref mục đã bỏ', async () => {
+    const writes = stubJson({ ...jsonPreview, source: 'EXCEL', rows: jsonPreview.rows.map((r) => ({ ...r, sheet: 'Nhóm' })) })
+    mount()
+    await userEvent.click(await screen.findByRole('button', { name: 'Excel' }))
+    await userEvent.upload(screen.getByLabelText('Chọn file'), new File(['x'], 'bo.xlsx'))
+    await userEvent.click(screen.getByRole('button', { name: 'Kiểm tra dữ liệu' }))
+    await screen.findByText(/1 tạo, 1 cập nhật, 1 lỗi/)
+    await userEvent.click(screen.getByRole('button', { name: 'Bỏ dòng 3' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Nhập 2 mục' }))
+    await screen.findByText('Đã tạo 1 câu, cập nhật 1 câu.')
+    expect(writes.find((w) => w.url === `${BASE}/imports`)!.body).toEqual({
+      source: 'EXCEL', mode: 'ALL_OR_NOTHING', pkg: jsonPkg, skip: ['questions[2]'],
+    })
+  })
+
+  test('nút xuất bộ tải file Excel của bộ', async () => {
+    const gets: string[] = []
+    stubJson(jsonPreview, gets)
+    const save = vi.fn(() => 'blob:x')
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: save, revokeObjectURL: vi.fn() }))
+    mount()
+    await userEvent.click(await screen.findByRole('button', { name: 'Excel' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Xuất bộ ra Excel' }))
+    await waitFor(() => expect(save).toHaveBeenCalled())
+    expect(gets).toContain(`${BASE}/export.xlsx`)
+  })
+})
+
+const jsonPkg = { format: 'pps-bank/1', parts: [{ key: 'P1' }], groups: [], questions: [{ key: 'Q1' }, { key: 'Q2' }, { key: 'Q3' }] }
+const jsonPreview = {
+  source: 'JSON', total: 4, valid: 3, invalid: 1, warnings: [], created: 1, updated: 1, skipped: 1, pkg: jsonPkg,
+  rows: [
+    row(1, true, { kind: 'PART', key: 'P1', type: null, prompt: 'Part 1', ref: 'parts[0]', sheet: 'parts', question: null }),
+    row(1, true, { key: 'Q1', action: 'UPDATE', ref: 'questions[0]', sheet: 'questions', question: null }),
+    row(2, true, { key: 'Q2', action: 'SKIP', ref: 'questions[1]', sheet: 'questions', question: null }),
+    row(3, false, { key: 'Q3', ref: 'questions[2]', sheet: 'questions', question: null, errors: [{ field: 'key', message: 'Đã có học viên làm: sửa trong CMS' }] }),
+  ],
+}
+
+function stubJson(result: unknown = jsonPreview, gets: string[] = []) {
+  const writes: { url: string; body: unknown }[] = []
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+    const method = init.method ?? 'GET'
+    if (method !== 'GET') writes.push({ url, body: init.body instanceof FormData ? init.body : init.body && JSON.parse(String(init.body)) })
+    else gets.push(url)
+    if (url === `${BASE}/imports` && method === 'GET') return json(200, [])
+    if (url === `${BASE}/export.xlsx`) return new Response(new Blob(['xlsx']))
+    if (url === `${BASE}/imports/preview`) return json(200, result)
+    if (url === `${BASE}/imports`) return json(201, { batchId: 4, imported: 2, created: 1, updated: 1, unchanged: 1, skipped: [] })
+    return json(404)
+  })
+  return writes
+}

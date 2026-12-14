@@ -1,0 +1,127 @@
+package com.pps.smartenglish.auth.service;
+
+import com.pps.smartenglish.auth.domain.User;
+import com.pps.smartenglish.auth.dto.AccountAdminDtos.AccountView;
+import com.pps.smartenglish.auth.repository.AccessRepository;
+import com.pps.smartenglish.auth.repository.UserRepository;
+import com.pps.smartenglish.profile.service.ProfileService;
+import com.pps.smartenglish.shared.audit.AuditRecorder;
+import com.pps.smartenglish.shared.error.ApiException;
+import com.pps.smartenglish.shared.security.CurrentUser;
+import com.pps.smartenglish.shared.web.CursorPage;
+import com.pps.smartenglish.shared.web.Cursors;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Quản lý tài khoản (FR-ADM-07, D-184): danh sách, khóa (có lý do), mở khóa. Chỉ chặn đăng nhập và thu hồi phiên;
+ * quyền học và hạn khóa học giữ nguyên. Khóa/mở khóa lặp lại là idempotent: trả trạng thái hiện tại, không ghi nhật ký.
+ */
+@Service
+public class AccountAdminService {
+
+    private final UserRepository users;
+    private final AccessRepository access;
+    private final ProfileService profiles;
+    private final SessionService sessions;
+    private final RbacService rbac;
+    private final AuditRecorder audit;
+
+    AccountAdminService(UserRepository users, AccessRepository access, ProfileService profiles, SessionService sessions,
+                        RbacService rbac, AuditRecorder audit) {
+        this.users = users;
+        this.access = access;
+        this.profiles = profiles;
+        this.sessions = sessions;
+        this.rbac = rbac;
+        this.audit = audit;
+    }
+
+    /** Mọi tài khoản, id giảm dần; role lọc theo mã (STUDENT hoặc role nhân sự), status ACTIVE|LOCKED. */
+    @Transactional(readOnly = true)
+    public CursorPage<AccountView> list(String q, String role, String status, String limit, String cursor) {
+        int size = Cursors.size(limit, 20, 50);
+        String st = blankToNull(status);
+        if (st != null && !st.equals("ACTIVE") && !st.equals("LOCKED")) {
+            throw ApiException.validation("status", "Phải là ACTIVE hoặc LOCKED");
+        }
+        String key = blankToNull(q) == null ? null : "%" + q.strip().toLowerCase().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+        var rows = access.accountPage(Cursors.decode(cursor), blankToNull(role), st, key, size + 1);
+        boolean more = rows.size() > size;
+        var page = more ? rows.subList(0, size) : rows;
+        Map<Long, List<String>> rolesOf = new HashMap<>();
+        if (!page.isEmpty()) {
+            for (Object[] r : access.roleCodesOfUsers(page.stream().map(r -> ((Number) r[0]).longValue()).toList())) {
+                rolesOf.computeIfAbsent(((Number) r[0]).longValue(), k -> new ArrayList<>()).add((String) r[1]);
+            }
+        }
+        var data = page.stream().map(r -> {
+            long id = ((Number) r[0]).longValue();
+            return new AccountView(id, (String) r[1], (String) r[2], rolesOf.getOrDefault(id, List.of()), (String) r[3], toInstant(r[4]));
+        }).toList();
+        return new CursorPage<>(data, more ? Cursors.encode(data.get(size - 1).id()) : null);
+    }
+
+    @Transactional
+    public AccountView lock(long id, String reason) {
+        if (id == actor()) {
+            throw new ApiException(HttpStatus.CONFLICT, "self_lock", "Không thể tự khóa tài khoản của mình");
+        }
+        User user = require(id);
+        if (user.lock()) {
+            users.saveAndFlush(user);
+            rbac.requireSomeoneCanManageRbac(); // rollback cả khóa nếu đây là quản trị viên cuối cùng
+            sessions.revokeAll(id);
+            audit.record("LOCK", "USER", id, Map.of("status", "ACTIVE"), Map.of("status", "LOCKED"), reason.strip());
+        }
+        return view(user);
+    }
+
+    @Transactional
+    public AccountView unlock(long id) {
+        if (id == actor()) { // phòng hờ: người bị khóa không được tự mở
+            throw new ApiException(HttpStatus.CONFLICT, "self_unlock", "Không thể tự mở khóa tài khoản của mình");
+        }
+        User user = require(id);
+        if (user.unlock()) {
+            audit.record("UNLOCK", "USER", id, Map.of("status", "LOCKED"), Map.of("status", "ACTIVE"));
+        }
+        return view(user);
+    }
+
+    private User require(long id) {
+        return users.findById(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "user_not_found", "Không tìm thấy tài khoản"));
+    }
+
+    private AccountView view(User u) {
+        return new AccountView(u.getId(), u.getEmail(), profiles.displayName(u.getId()), access.roleCodesOf(u.getId()),
+                u.getStatus().name(), u.getCreatedAt());
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s.strip();
+    }
+
+    /** Native query: PostgreSQL trả Instant/OffsetDateTime, H2 trả Timestamp. */
+    private static Instant toInstant(Object o) {
+        if (o instanceof Timestamp t) {
+            return t.toInstant();
+        }
+        if (o instanceof java.time.OffsetDateTime d) {
+            return d.toInstant();
+        }
+        return (Instant) o;
+    }
+
+    private static long actor() {
+        return CurrentUser.id(SecurityContextHolder.getContext().getAuthentication());
+    }
+}

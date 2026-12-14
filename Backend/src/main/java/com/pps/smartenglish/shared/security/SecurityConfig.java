@@ -1,0 +1,103 @@
+package com.pps.smartenglish.shared.security;
+
+import com.pps.smartenglish.auth.service.PermissionGuard;
+import jakarta.servlet.DispatcherType;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import java.util.List;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig {
+
+    private static final String[] PUBLIC_POST = {
+        "/api/auth/register", "/api/auth/login", "/api/auth/oauth/google", "/api/auth/refresh",
+        "/api/auth/logout", "/api/auth/verify-email", "/api/auth/forgot-password", "/api/auth/reset-password",
+        "/api/auth/setup/invite", "/api/auth/setup/invite/info"
+    };
+
+    /** Đăng nhập/refresh... không cần token: token cũ hoặc của tài khoản vừa bị khóa không được làm hỏng các luồng này. */
+    private static BearerTokenResolver publicPostsIgnoreBearer() {
+        var delegate = new DefaultBearerTokenResolver();
+        return req -> "POST".equals(req.getMethod()) && List.of(PUBLIC_POST).contains(req.getRequestURI()) ? null : delegate.resolve(req);
+    }
+
+    @Bean
+    PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder(12); // NFR-SEC-01
+    }
+
+    @Bean
+    SecurityFilterChain filterChain(HttpSecurity http, JwtDecoder decoder, SecurityErrorHandlers errors, PermissionGuard guard,
+                                   JdbcTemplate jdbc)
+            throws Exception {
+        // CSRF tắt: xác thực bằng Bearer; cookie refresh là SameSite=Strict và chỉ gửi tới /api/auth.
+        return http
+                .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(a -> a
+                        // SSE: request gốc đã xác thực; lần dispatch ASYNC chỉ để ghi nốt phản hồi, không có JWT để kiểm lại
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
+                        .requestMatchers(HttpMethod.POST, PUBLIC_POST).permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/catalog/courses", "/api/catalog/courses/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/lessons/*").permitAll() // FR-LMS-02: bài học thử cho khách
+                        // FR-TEST-01: khách làm kiểm tra đầu vào; quyền theo token của lượt được kiểm trong PlacementAccess
+                        .requestMatchers(HttpMethod.GET, "/api/placement/preview").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/placement/attempts", "/api/placement/attempts/*/submit").permitAll()
+                        .requestMatchers(HttpMethod.PUT, "/api/placement/attempts/*/draft").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/catalog/course-suggestions").permitAll() // khách làm Q&A
+                        .requestMatchers(HttpMethod.GET, "/api/products").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/support/contact").permitAll() // D-128: khách xem Zalo/hotline
+                        .requestMatchers(HttpMethod.GET, "/api/qa/content").permitAll() // #130: khách làm Q&A
+                        .requestMatchers(HttpMethod.GET, "/api/activation-links/*").permitAll() // xem trước gói trước khi đăng nhập
+                        // FR-ADM-04: quyền theo role và override, đọc từ DB mỗi lần gọi. Route không khai báo thì từ chối.
+                        .requestMatchers("/api/admin/cms/**").access(guard.require("cms.content"))
+                        .requestMatchers("/api/admin/reports/teaching", "/api/admin/reports/teaching/**").access(guard.require("report.teaching"))
+                        .requestMatchers("/api/admin/reports/**").access(guard.require("report.view"))
+                        .requestMatchers("/api/admin/activation-links/**").access(guard.require("activation.manage"))
+                        .requestMatchers("/api/admin/regrades/**", "/api/admin/questions/**").access(guard.require("regrade.manage"))
+                        .requestMatchers("/api/admin/audit-logs/**").access(guard.require("audit.view"))
+                        .requestMatchers("/api/admin/orders/**").access(guard.require("order.view"))
+                        .requestMatchers(HttpMethod.PUT, "/api/admin/support/settings").access(guard.require("support.configure"))
+                        .requestMatchers(HttpMethod.GET, "/api/admin/support/settings").access(guard.requireAny("ticket.manage", "support.configure"))
+                        .requestMatchers("/api/admin/support/tickets", "/api/admin/support/tickets/**", "/api/admin/support/students/*/tickets",
+                                "/api/admin/support/assignees")
+                        .access(guard.require("ticket.manage"))
+                        .requestMatchers(HttpMethod.GET, "/api/admin/support/**").access(guard.require("student.view"))
+                        .requestMatchers(HttpMethod.POST, "/api/admin/support/**").access(guard.require("student.support"))
+                        .requestMatchers("/api/admin/classes", "/api/admin/classes/**").access(guard.require("class.manage"))
+                        .requestMatchers("/api/admin/student-accounts/**").access(guard.require("student.provision")) // FR-CLS-08
+                        .requestMatchers("/api/admin/ai-weights", "/api/admin/products/**", "/api/admin/products")
+                        .access(guard.require("product.manage"))
+                        .requestMatchers("/api/admin/accounts", "/api/admin/users/*/lock", "/api/admin/users/*/unlock")
+                        .access(guard.require("user.lock")) // FR-ADM-07: trước luật users/** của rbac.manage
+                        .requestMatchers("/api/admin/roles/**", "/api/admin/permissions", "/api/admin/users/**")
+                        .access(guard.require("rbac.manage"))
+                        .requestMatchers("/api/admin/**").denyAll()
+                        .requestMatchers("/api/teaching/**").access(guard.requireAny("class.teach", "class.manage"))
+                        // Khu Học viên (learn.access) kiểm bằng @LearnerApi trong LearnerApiInterceptor
+                        // webhook xác thực bằng chữ ký của cổng thanh toán, không bằng token
+                        .requestMatchers(HttpMethod.POST, "/api/payments/webhook/*").permitAll()
+                        .requestMatchers("/actuator/health/**").permitAll()
+                        .anyRequest().authenticated())
+                .oauth2ResourceServer(o -> o
+                        .bearerTokenResolver(publicPostsIgnoreBearer())
+                        .jwt(j -> j.decoder(new ActiveUserJwtDecoder(decoder, jdbc))) // khóa tài khoản có hiệu lực ngay
+                        .authenticationEntryPoint(errors)
+                        .accessDeniedHandler(errors))
+                .exceptionHandling(e -> e.authenticationEntryPoint(errors).accessDeniedHandler(errors))
+                .build();
+    }
+}

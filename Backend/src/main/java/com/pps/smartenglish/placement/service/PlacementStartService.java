@@ -1,0 +1,158 @@
+package com.pps.smartenglish.placement.service;
+
+import com.pps.smartenglish.exercise.domain.Question;
+import com.pps.smartenglish.exercise.content.RichText;
+import com.pps.smartenglish.exercise.domain.QuestionBank;
+import com.pps.smartenglish.exercise.domain.QuestionChoice;
+import com.pps.smartenglish.exercise.dto.BankResponse.QuestionView;
+import com.pps.smartenglish.exercise.dto.QuestionSkillCount;
+import com.pps.smartenglish.exercise.repository.QuestionBankRepository;
+import com.pps.smartenglish.exercise.repository.QuestionRepository;
+import com.pps.smartenglish.exercise.service.BankService;
+import com.pps.smartenglish.exercise.service.QuestionLoader;
+import com.pps.smartenglish.exercise.service.QuestionMediaService;
+import com.pps.smartenglish.placement.domain.PlacementAttempt;
+import com.pps.smartenglish.placement.domain.PlacementConfig;
+import com.pps.smartenglish.placement.dto.PlacementDtos.Preview;
+import com.pps.smartenglish.placement.dto.PlacementDtos.QuestionOut;
+import com.pps.smartenglish.placement.dto.PlacementDtos.Started;
+import com.pps.smartenglish.placement.repository.PlacementAttemptRepository;
+import com.pps.smartenglish.placement.repository.PlacementConfigRepository;
+import com.pps.smartenglish.shared.error.ApiException;
+import com.pps.smartenglish.shared.ratelimit.RateLimiter;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * FR-TEST-01: bắt đầu lượt. Khách (không đăng nhập) nhận token một lần và bị giới hạn theo IP và toàn cục; học viên bị
+ * giới hạn bởi số lần làm lại (D-23). Đề trả về không kèm đáp án.
+ */
+@Service
+public class PlacementStartService {
+
+    private static final Duration WINDOW = Duration.ofHours(1);
+
+    private final PlacementAttemptRepository attempts;
+    private final QuestionBankRepository banks;
+    private final QuestionRepository questions;
+    private final PlacementConfigRepository config;
+    private final QuestionLoader loader;
+    private final QuestionMediaService media;
+    private final RichText rich;
+    private final PlacementSubmitService submits;
+    private final RateLimiter limiter;
+    private final Clock clock;
+    private final int ipLimit;
+    private final int previewIpLimit;
+    private final int globalLimit;
+
+    PlacementStartService(PlacementAttemptRepository attempts, QuestionBankRepository banks, QuestionRepository questions,
+                          PlacementConfigRepository config,
+                          QuestionLoader loader, QuestionMediaService media, RichText rich, PlacementSubmitService submits, RateLimiter limiter, Clock clock,
+                          @Value("${app.placement.guest-ip-limit:5}") int ipLimit,
+                          @Value("${app.placement.preview-ip-limit:60}") int previewIpLimit,
+                          @Value("${app.placement.guest-global-limit:500}") int globalLimit) {
+        this.attempts = attempts;
+        this.banks = banks;
+        this.questions = questions;
+        this.config = config;
+        this.loader = loader;
+        this.media = media;
+        this.rich = rich;
+        this.submits = submits;
+        this.limiter = limiter;
+        this.clock = clock;
+        this.ipLimit = ipLimit;
+        this.previewIpLimit = previewIpLimit;
+        this.globalLimit = globalLimit;
+    }
+
+    private QuestionBank publishedBank() {
+        return banks.findFirstByPurposeAndStatusOrderByIdDesc(QuestionBank.PLACEMENT, QuestionBank.PUBLISHED)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "placement_unavailable",
+                        "Chưa có đề kiểm tra đầu vào"));
+    }
+
+    @Transactional(readOnly = true)
+    public Preview preview(Long userId, String ip) {
+        if (userId == null) {
+            limitGuestIp("placement:preview", ip, previewIpLimit);
+        }
+        QuestionBank bank = publishedBank();
+        return summarize(bank.getTimeLimitSec(), questions.countActiveBySkill(bank.getId()));
+    }
+
+    static Preview summarize(int timeLimitSec, List<QuestionSkillCount> counts) {
+        long total = counts.stream().mapToLong(QuestionSkillCount::count).sum();
+        var bySkill = counts.stream()
+                .filter(count -> count.skill() != null)
+                .collect(Collectors.toUnmodifiableMap(QuestionSkillCount::skill, QuestionSkillCount::count));
+        return new Preview(total, timeLimitSec, bySkill);
+    }
+
+    @Transactional
+    public Started start(Long userId, String ip) {
+        QuestionBank bank = publishedBank();
+        Instant now = Instant.now(clock);
+        if (userId == null) {
+            limitGuest(ip);
+            String token = PlacementTokens.generate();
+            var a = attempts.save(new PlacementAttempt(bank.getId(), null, PlacementTokens.hash(token), now, bank.getTimeLimitSec()));
+            return view(a, bank, token, now);
+        }
+        attempts.lockUser(userId);
+        var open = attempts.findFirstByUserIdAndSubmittedAtIsNullOrderByIdDesc(userId);
+        if (open.isPresent()) {
+            var a = open.get();
+            if (!PlacementSubmitService.pastGrace(a, now)) {
+                return view(a, banks.findById(a.getBankId()).orElseThrow(), null, now);
+            }
+            submits.autoSubmit(a.getId()); // lượt quá hạn tính là đã dùng một lần
+        }
+        long used = attempts.countByUserIdAndSubmittedAtIsNotNull(userId);
+        int allowed = config.findById(PlacementConfig.ID).orElseThrow().allowedAttempts();
+        if (used >= allowed) {
+            throw new ApiException(HttpStatus.CONFLICT, "placement_retakes_exhausted", "Đã hết số lần làm kiểm tra đầu vào",
+                    Map.of("used", used, "allowed", allowed), null);
+        }
+        var a = attempts.save(new PlacementAttempt(bank.getId(), userId, null, now, bank.getTimeLimitSec()));
+        return view(a, bank, null, now);
+    }
+
+    /** Hai cửa sổ cố định theo giờ: theo IP, rồi toàn hệ thống (chặn xoay IP làm đầy bảng lượt). */
+    private void limitGuest(String ip) {
+        limitGuestIp("placement", ip, ipLimit);
+        limiter.requireHit("placement:global", globalLimit, WINDOW, "placement:global");
+    }
+
+    private void limitGuestIp(String scope, String ip, int limit) {
+        String key = scope + ":ip:" + ip;
+        limiter.requireHit(key, limit, WINDOW, key);
+    }
+
+    private Started view(PlacementAttempt a, QuestionBank bank, String guestToken, Instant now) {
+        var set = loader.load(a.getBankId());
+        List<Question> qs = set.questions();
+        // D-134/D-135: HTML và ảnh của đề, nạp theo lô (một lần cho cả đề) như BankService.get
+        var html = rich.render(Stream.concat(qs.stream().map(Question::getPromptHtml),
+                set.choices().values().stream().flatMap(List::stream).map(QuestionChoice::getContentHtml)).toList());
+        var mediaByQuestion = media.forQuestions(qs.stream().map(Question::getId).toList());
+        List<QuestionView> views = BankService.questionViews(set, Map.of(), mediaByQuestion, html, a.getId());
+        List<QuestionOut> out = IntStream.range(0, qs.size()).mapToObj(i -> {
+            var v = views.get(i);
+            return new QuestionOut(v.id(), qs.get(i).getSkill(), v.type(), v.prompt(), v.promptHtml(), v.payload(), v.choices(), v.media(), v.variant());
+        }).toList();
+        return new Started(a.getId(), guestToken, bank.getTitle(), a.getStartedAt(), a.getDeadlineAt(), a.getTimeLimitSec(),
+                PlacementSubmitService.remainingSec(a, now), a.getDraftAnswers(), out);
+    }
+}

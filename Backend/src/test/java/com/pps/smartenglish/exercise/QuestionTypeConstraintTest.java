@@ -1,0 +1,44 @@
+package com.pps.smartenglish.exercise;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import com.pps.smartenglish.ai.AiTestSupport;
+import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
+
+/** V28: DB nhận 5 kiểu và 2 kỹ năng mới, vẫn từ chối giá trị lạ. */
+class QuestionTypeConstraintTest extends AiTestSupport {
+
+    private void insertQuestion(long bank, String type, String skill) {
+        jdbc.update("insert into questions (bank_id, type, prompt, sort_order, skill) values (?, ?, 'p', 0, ?)", bank, type, skill);
+    }
+
+    @Test
+    void acceptsNewTypesAndSkills() {
+        long bank = bank(true);
+        for (String t : new String[] {"CHOICE_MANY", "TRUE_FALSE", "GAP_FILL", "MATCH", "CHOICE_ONE"}) {
+            assertDoesNotThrow(() -> insertQuestion(bank, t, null), t);
+        }
+        for (String s : new String[] {"LISTENING", "READING", "GRAMMAR", "WRITING", "SPEAKING"}) {
+            assertDoesNotThrow(() -> insertQuestion(bank, "GAP_FILL", s), s);
+        }
+    }
+
+    /** Mỗi giá trị enum phải qua CHECK: thêm kiểu vào QuestionType mà quên migration nới CHECK thì test này đỏ. */
+    @Test
+    void acceptsEveryQuestionType() {
+        long bank = bank(true);
+        for (var t : com.pps.smartenglish.exercise.domain.QuestionType.values()) {
+            assertDoesNotThrow(() -> insertQuestion(bank, t.name(), null), t.name());
+        }
+    }
+
+    @Test
+    void rejectsUnknownTypeAndSkill() {
+        long bank = bank(true);
+        assertThrows(DataIntegrityViolationException.class, () -> insertQuestion(bank, "ESSAY", null));
+        assertThrows(DataIntegrityViolationException.class, () -> insertQuestion(bank, "gap_fill", null));
+        assertThrows(DataIntegrityViolationException.class, () -> insertQuestion(bank, "GAP_FILL", "MATH"));
+    }
+}

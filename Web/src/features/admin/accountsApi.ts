@@ -1,0 +1,26 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { api } from '../../lib/api'
+import { useCursorList } from './api'
+
+// FR-ADM-07, D-184: quyền user.lock.
+export interface Account {
+  id: number
+  email: string
+  displayName: string | null
+  roles: string[]
+  status: 'ACTIVE' | 'LOCKED'
+  createdAt: string
+}
+
+export const useAccounts = (params: { q: string; role: string; status: string }) =>
+  useCursorList<Account>('accounts', '/admin/accounts', params, 20)
+
+// Khóa cần lý do (nằm trong body, backend ghi vào nhật ký); mở khóa không cần.
+export function useAccountLock(mode: 'lock' | 'unlock') {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: number; reason?: string }) =>
+      api<Account>(`/admin/users/${id}/${mode}`, { method: 'POST', body: JSON.stringify(mode === 'lock' ? { reason } : {}) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'accounts'] }),
+  })
+}

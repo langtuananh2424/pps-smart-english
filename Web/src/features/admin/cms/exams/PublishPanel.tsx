@@ -1,0 +1,104 @@
+import { useState } from 'react'
+import cam from '../../../../assets/cam-chao.png'
+import { Button, Card, KeyValue, Status } from '../../../../components/staff'
+import { examApi, isPlacement, SKILL_LABEL, useBandRules, useExamWrite, usePlacementBanks, type BankDetail } from './api'
+import { publishBlockers } from './rules'
+import { ErrorText } from './ui'
+
+// Figma 482:17489: xác nhận ngừng xuất bản.
+function ConfirmCard({ title, lines, confirm, busy, onConfirm, onCancel }: { title: string; lines: string[]; confirm: string; busy: boolean; onConfirm: () => void; onCancel: () => void }) {
+  return (
+    <section role="alertdialog" aria-label={title} className="flex w-full max-w-[400px] flex-col items-center gap-3 self-center rounded-[12px] border border-line bg-page p-6 text-center">
+      <img src={cam} alt="" className="size-28 rounded-full bg-subtle object-contain" />
+      <h2 className="text-[18px] font-extrabold text-ink">{title}</h2>
+      {lines.map((l) => (
+        <p key={l} className="text-[13px] text-ink-secondary">
+          {l}
+        </p>
+      ))}
+      <div className="flex flex-wrap justify-center gap-3">
+        <Button variant="primary" disabled={busy} onClick={onConfirm}>
+          {confirm}
+        </Button>
+        <Button onClick={onCancel}>Hủy</Button>
+      </div>
+    </section>
+  )
+}
+
+// FR-ADM-06 (Figma 482:17381): tóm tắt đề, kiểm điều kiện, xuất bản / ngừng xuất bản.
+export function PublishPanel({ detail }: { detail: BankDetail }) {
+  const { bank, questions } = detail
+  const placement = isPlacement(bank)
+  const rules = useBandRules()
+  const others = usePlacementBanks()
+  const write = useExamWrite(({ published }: { published: boolean }) => examApi.setPublished(bank, published))
+  const [confirm, setConfirm] = useState<'publish' | 'unpublish' | null>(null)
+
+  const published = bank.status === 'PUBLISHED'
+  const bySkill = new Map<string, number>()
+  questions.forEach((q) => bySkill.set(q.skill, (bySkill.get(q.skill) ?? 0) + 1))
+  const blockers = publishBlockers(bank.questionCount, placement, questions, rules.data ?? [])
+  // Chỉ một đề đầu vào hoạt động: xuất bản đề này sẽ hạ các đề đang xuất bản khác xuống nháp.
+  const replaced = placement ? (others.data ?? []).filter((b) => b.id !== bank.id && b.status === 'PUBLISHED') : []
+  const run = (p: boolean) => write.mutate({ published: p }, { onSettled: () => setConfirm(null) })
+
+  if (confirm === 'unpublish') {
+    return (
+      <ConfirmCard
+        title="Xác nhận ngừng xuất bản"
+        lines={['Đề sẽ chuyển sang trạng thái bản nháp.', 'Học viên không còn thấy đề này.']}
+        confirm="Xác nhận ngừng xuất bản"
+        busy={write.isPending}
+        onConfirm={() => run(false)}
+        onCancel={() => setConfirm(null)}
+      />
+    )
+  }
+  if (confirm === 'publish') {
+    return (
+      <ConfirmCard
+        title="Xuất bản đề này?"
+        lines={[`Đề đầu vào đang xuất bản (${replaced.map((b) => b.title).join(', ')}) sẽ chuyển về bản nháp.`]}
+        confirm="Xác nhận xuất bản"
+        busy={write.isPending}
+        onConfirm={() => run(true)}
+        onCancel={() => setConfirm(null)}
+      />
+    )
+  }
+
+  return (
+    <Card title="Xem trước và xuất bản">
+      <div className="flex flex-col gap-3">
+        <KeyValue
+          items={[
+            { label: 'Loại đề', value: placement ? 'Kiểm tra đầu vào' : 'Đề thi trong khóa' },
+            { label: 'Số câu', value: bank.questionCount },
+            { label: 'Kỹ năng', value: [...bySkill].map(([s, n]) => `${SKILL_LABEL[s] ?? s}: ${n}`).join(', ') || 'Chưa có' },
+            { label: 'Thời gian', value: bank.timeLimitSec ? `${Math.round((bank.timeLimitSec / 60) * 10) / 10} phút` : 'Không giới hạn' },
+            { label: 'Trạng thái', value: <Status tone={published ? 'success' : 'neutral'}>{published ? 'Xuất bản' : 'Nháp'}</Status> },
+          ]}
+        />
+        {!published && blockers.length > 0 && (
+          <ul role="alert" className="rounded-[8px] bg-reward-bg p-3 text-[13px] font-bold text-reward-fg">
+            {blockers.map((b) => (
+              <li key={b}>{b}</li>
+            ))}
+          </ul>
+        )}
+        {published && <p className="rounded-[8px] bg-reward-bg p-3 text-[13px] text-reward-fg">Nếu thay đổi đáp án, hệ thống sẽ chấm lại bài đã nộp.</p>}
+        <ErrorText error={write.error} />
+        <div className="flex flex-wrap gap-3">
+          {published ? (
+            <Button onClick={() => setConfirm('unpublish')}>Ngừng xuất bản</Button>
+          ) : (
+            <Button variant="primary" disabled={blockers.length > 0 || write.isPending} onClick={() => (replaced.length ? setConfirm('publish') : run(true))}>
+              Xuất bản
+            </Button>
+          )}
+        </div>
+      </div>
+    </Card>
+  )
+}

@@ -1,0 +1,84 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { syncGuestQa } from '../features/qa/sync'
+import { api, postJson, refreshSession, setAccessToken, setSessionLostHandler, type AuthResponse, type SessionUser } from '../lib/api'
+
+interface AuthState {
+  user: SessionUser | null
+  loading: boolean
+  signedOut: boolean
+  login: (email: string, password: string) => Promise<void>
+  register: (email: string, password: string, displayName: string, consent: Consent) => Promise<void>
+  loginWithGoogle: (idToken: string, consent?: Consent) => Promise<void>
+  logout: () => Promise<void>
+  completeSetup: (path: string, body: unknown) => Promise<void>
+  setDisplayName: (name: string) => void
+}
+
+// Phần chấp thuận gửi kèm khi tạo tài khoản (consentPayload).
+type Consent = { dateOfBirth: string; termsAccepted?: boolean; guardianConsent?: boolean }
+
+const AuthContext = createContext<AuthState | null>(null)
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const qc = useQueryClient()
+  const [user, setUser] = useState<SessionUser | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [signedOut, setSignedOut] = useState(false)
+
+  useEffect(() => {
+    setSessionLostHandler(() => {
+      qc.clear()
+      setSignedOut(false)
+      setUser(null)
+    })
+    refreshSession()
+      .then((a) => setUser(a.user))
+      .catch(() => setUser(null))
+      .finally(() => setLoading(false))
+  }, [qc])
+
+  // Đăng nhập, đăng ký và Google cùng trả AuthResponse.
+  const start = useCallback(async (path: string, body: unknown) => {
+    const a = await postJson<AuthResponse>(path, body)
+    setAccessToken(a.accessToken)
+    qc.removeQueries({ queryKey: ['me'] })
+    // Xong trước khi vào app để trang Khóa học không đọc Q&A cũ.
+    await syncGuestQa()
+    setSignedOut(false)
+    setUser(a.user)
+  }, [qc])
+  const login = useCallback((email: string, password: string) => start('/auth/login', { identifier: email, password }), [start])
+  const register = useCallback(
+    (email: string, password: string, displayName: string, consent: Consent) =>
+      start('/auth/register', { email, password, displayName, ...consent }),
+    [start],
+  )
+  const loginWithGoogle = useCallback((idToken: string, consent?: Consent) => start('/auth/oauth/google', { idToken, ...consent }), [start])
+  // FR-AUTH-04: thiết lập tài khoản (đã đăng nhập hoặc qua link mời) cũng trả AuthResponse với phiên mới.
+  const completeSetup = start
+
+  const logout = useCallback(async () => {
+    // Dù server lỗi vẫn xóa phiên phía client; đánh dấu signedOut để RequireAuth chuyển /dang-nhap sạch (không kẹp ?next).
+    await api('/auth/logout', { method: 'POST' }).catch(() => {})
+    setAccessToken(null)
+    qc.clear()
+    setSignedOut(true)
+    setUser(null)
+  }, [qc])
+
+  // Đổi tên ở Hồ sơ: header và sidebar đọc từ phiên nên cập nhật tại đây.
+  const setDisplayName = useCallback((displayName: string) => setUser((u) => (u ? { ...u, displayName } : u)), [])
+
+  const value = useMemo(
+    () => ({ user, loading, signedOut, login, register, loginWithGoogle, logout, completeSetup, setDisplayName }),
+    [user, loading, signedOut, login, register, loginWithGoogle, logout, completeSetup, setDisplayName],
+  )
+  return <AuthContext value={value}>{children}</AuthContext>
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext)
+  if (!ctx) throw new Error('useAuth phải nằm trong AuthProvider')
+  return ctx
+}
