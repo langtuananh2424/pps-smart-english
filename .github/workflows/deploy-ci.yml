@@ -1,0 +1,18 @@
+name: Deploy script CI
+
+on:
+  push:
+    branches: [develop, main, production, "feat/**", "claude/**", "hotfix/**"]
+    paths: ["ops/deploy/**", ".github/workflows/deploy-ci.yml"]
+  pull_request:
+    paths: ["ops/deploy/**", ".github/workflows/deploy-ci.yml"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck ops/deploy/*.sh
+      # Docker thật: registry local, PostgreSQL 17, backend/web giả (xem đầu file test.sh)
+      - run: bash ops/deploy/test.sh
