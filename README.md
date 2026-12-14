@@ -85,8 +85,11 @@ Chuẩn bị máy chủ (dùng chung với pps-education, không có IP tĩnh n�
 1. Đăng ký self-hosted runner cho repo này với label `pps-smart-english`.
 2. Tạo `/opt/pps-smart-english/staging/.env` và `/opt/pps-smart-english/production/.env` theo `.env.example`
    (staging: `APP_ENV=staging`, `WEB_PORT=8091`, `TAG=staging-latest`; production: `APP_ENV=production`, `WEB_PORT=8090`, `TAG=prod-latest`).
-3. Trỏ hostname của cloudflared vào `127.0.0.1:WEB_PORT` của từng môi trường.
-4. Tạo GitHub Environment `staging` và `production`, rồi đặt repository variable `DEPLOY_ENABLED=true`.
+3. Trỏ hostname của cloudflared vào `127.0.0.1:WEB_PORT` của từng môi trường, và một hostname riêng cho MinIO vào `127.0.0.1:MINIO_PORT`
+   (đặt hostname này vào `MINIO_PUBLIC_URL`; trình duyệt tải video và upload ghi âm thẳng lên đó).
+4. Backend vào mạng Docker của `speaking-engine` (mặc định `speaking-engine-net`, đổi bằng `ENGINE_NETWORK`) và gọi `http://speaking-engine:8100`.
+   Mỗi môi trường cần token riêng trong `ENGINE_TOKENS` của engine (xem `docs/speaking-engine-local.md` mục Thêm token mới), đặt vào `ENGINE_TOKEN`.
+5. Tạo GitHub Environment `staging` và `production`, rồi đặt repository variable `DEPLOY_ENABLED=true`.
 
 ## Sao lưu CSDL (NFR-AVAIL-02, thiết kế: docs/system-design.md mục 8.2)
 
