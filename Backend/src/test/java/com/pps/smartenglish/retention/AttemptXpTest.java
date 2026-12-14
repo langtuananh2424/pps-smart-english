@@ -67,6 +67,17 @@ class AttemptXpTest extends AiTestSupport {
     }
 
     @Test
+    void lessonXpIsReportedOnlyToTheLearnerWhoEarnedIt() throws Exception {
+        var owner = student(0);
+        var other = student(1);
+        long lessonId = 987_654_321L; // tham chiếu thuần, không cần bài thật
+        getJson("/api/me/xp/lessons/" + lessonId, owner).andExpect(status().isOk()).andExpect(jsonPath("$.xp").value(0));
+        insert("xp_events", Map.of("user_id", owner.id(), "source", "LESSON", "ref_id", lessonId, "xp", 5));
+        getJson("/api/me/xp/lessons/" + lessonId, owner).andExpect(jsonPath("$.xp").value(5));
+        getJson("/api/me/xp/lessons/" + lessonId, other).andExpect(jsonPath("$.xp").value(0));
+    }
+
+    @Test
     void requiresSignIn() throws Exception {
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/me/xp/attempts/1"))
                 .andExpect(status().isUnauthorized());

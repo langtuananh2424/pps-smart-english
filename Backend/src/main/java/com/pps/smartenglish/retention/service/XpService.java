@@ -4,6 +4,7 @@ import com.pps.smartenglish.profile.repository.UserProfileRepository;
 import com.pps.smartenglish.retention.config.RetentionProperties;
 import com.pps.smartenglish.retention.dto.AttemptXpView;
 import com.pps.smartenglish.retention.repository.XpEventRepository;
+import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +30,13 @@ public class XpService {
                 .map(e -> new AttemptXpView.Item(e.getSource(), e.getXp()))
                 .toList();
         return new AttemptXpView(items, items.stream().mapToInt(AttemptXpView.Item::xp).sum(), props.xp().highScorePercent());
+    }
+
+    /** XP bài giảng đã nhận (0 nếu chưa xem xong hoặc bài thuộc người khác: lọc theo userId nên không lộ gì). */
+    @Transactional(readOnly = true)
+    public int earnedByLesson(long userId, long lessonId) {
+        return events.findByUserIdAndSourceInAndRefIdIn(userId, List.of("LESSON"), List.of(lessonId)).stream()
+                .mapToInt(e -> e.getXp()).sum();
     }
 
     /** Chèn được dòng mới thì mới cộng, bằng một câu UPDATE nguyên tử. false = đã thưởng việc này rồi. */

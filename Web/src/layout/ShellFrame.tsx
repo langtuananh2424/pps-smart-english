@@ -20,6 +20,15 @@ export function SwapGlyph({ size = 18 }: { size?: number }) {
   )
 }
 
+export function LockGlyph({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="4" y="11" width="16" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </svg>
+  )
+}
+
 export function LogoutGlyph({ size = 18 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -99,10 +108,13 @@ export function SidebarFooterActions({
   swap,
   compact = false,
   inline = false,
+  security,
 }: {
   swap: SwapTarget | null
   compact?: boolean
   inline?: boolean
+  /** Đường tới trang Bảo mật tài khoản của khu nhân sự; học viên đi qua Hồ sơ nên không truyền. */
+  security?: string
 }) {
   const doLogout = useCleanLogout()
 
@@ -145,6 +157,17 @@ export function SidebarFooterActions({
         >
           <SwapGlyph size={20} />
           {!compact && <span>{swap.label}</span>}
+        </Link>
+      )}
+      {security && (
+        <Link
+          to={security}
+          title="Bảo mật tài khoản"
+          aria-label="Bảo mật tài khoản"
+          className="flex flex-col items-center justify-center gap-1 rounded-[28px] px-1 py-2.5 text-center text-xs font-extrabold leading-4 text-ink-secondary transition-colors hover:bg-subtle hover:text-ink"
+        >
+          <LockGlyph size={20} />
+          {!compact && <span>Bảo mật</span>}
         </Link>
       )}
       <button

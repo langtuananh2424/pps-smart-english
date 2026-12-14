@@ -195,7 +195,7 @@ export function ProductFormDialog({
                       type="button"
                       onClick={() => form.setValue('days', String(d), { shouldValidate: form.formState.isSubmitted })}
                       aria-pressed={days === String(d)}
-                      className="min-h-9 rounded-full border border-line px-3 text-xs font-bold text-ink-secondary aria-pressed:border-brand aria-pressed:bg-brand-soft aria-pressed:text-brand-strong"
+                      className="min-h-11 md:min-h-9 rounded-full border border-line px-3 text-xs font-bold text-ink-secondary aria-pressed:border-brand aria-pressed:bg-brand-soft aria-pressed:text-brand-strong"
                     >
                       {formatDays(d)}
                     </button>

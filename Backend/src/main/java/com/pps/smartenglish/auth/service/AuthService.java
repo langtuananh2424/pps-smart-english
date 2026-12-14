@@ -21,6 +21,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class AuthService {
 
     private static final int MAX_FAILED_LOGINS = 5;
+    /** SEC-02: trần theo tài khoản, không phụ thuộc IP, để kẻ dò đổi IP liên tục cũng không thử được quá mức này. */
+    static final int MAX_FAILED_LOGINS_PER_ACCOUNT = 20;
     private static final Duration LOGIN_WINDOW = Duration.ofMinutes(15);
     private static final int LOGIN_PER_IP_PER_MINUTE = 25;
     private static final int REGISTER_PER_IP_PER_HOUR = 15;
@@ -79,6 +81,8 @@ public class AuthService {
         String fallback = "login:ip:" + ip;
         // Đếm trước BCrypt (mỗi lần thử tính một lần) để request song song không vượt được giới hạn; đăng nhập đúng thì xóa.
         limiter.requireHit(counter, MAX_FAILED_LOGINS, LOGIN_WINDOW, fallback);
+        String account = accountCounter(req.identifier());
+        limiter.requireHit(account, MAX_FAILED_LOGINS_PER_ACCOUNT, LOGIN_WINDOW, accountFallback(req.identifier()));
 
         User user = users.findByEmail(req.identifier()).orElse(null);
         boolean hasPassword = user != null && user.getPasswordHash() != null;
@@ -89,6 +93,7 @@ public class AuthService {
             throw ApiException.unauthenticated();
         }
         limiter.reset(counter, fallback);
+        limiter.reset(account, accountFallback(req.identifier()));
         if (user.getStatus() == User.Status.LOCKED) {
             throw new ApiException(HttpStatus.FORBIDDEN, "account_locked", "Tài khoản đã bị khóa");
         }
@@ -98,6 +103,14 @@ public class AuthService {
                     "Mật khẩu tạm đã hết hạn. Liên hệ giáo vụ để được cấp lại");
         }
         return sessions.open(user, deviceLabel);
+    }
+
+    static String accountCounter(String email) {
+        return "rl:login:acct:" + email;
+    }
+
+    static String accountFallback(String email) {
+        return "login:acct:" + email;
     }
 
     private static ApiException emailTaken() {

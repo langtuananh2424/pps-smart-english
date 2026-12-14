@@ -61,6 +61,10 @@ public class RefreshToken extends Auditable {
         return replacedAt;
     }
 
+    public String getTokenHash() {
+        return tokenHash;
+    }
+
     public String getDeviceLabel() {
         return deviceLabel;
     }

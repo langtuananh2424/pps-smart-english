@@ -29,6 +29,7 @@ import { ExtraRunPage } from '../features/extra/ExtraRunPage'
 import { ExercisePickerPage } from '../features/exercises/PickerPage'
 import { LearningProfilePage } from '../features/profile/LearningProfilePage'
 import { ProfilePage } from '../features/profile/ProfilePage'
+import { SecurityPage } from '../features/security/SecurityPage'
 import { SettingsPage } from '../features/settings/SettingsPage'
 import { AttemptResultPage } from '../features/practice/AttemptResultPage'
 import { IeltsPage } from '../features/ielts/IeltsPage'
@@ -56,9 +57,7 @@ import { LoginPage } from './LoginPage'
 import { ForgotPasswordPage, ResetPasswordPage, VerifyEmailPage } from './RecoveryPages'
 import { SetupAccountPage } from './SetupAccountPage'
 import { RegisterPage } from './RegisterPage'
-import { PlaceholderPage } from './PlaceholderPage'
-
-const todo = (title: string) => <PlaceholderPage title={title} />
+import { TermsPage } from '../features/legal/TermsPage'
 
 export const routes: RouteObject[] = [
   {
@@ -72,7 +71,7 @@ export const routes: RouteObject[] = [
         ],
       },
       { path: '/quen-mat-khau', element: <ForgotPasswordPage /> },
-      { path: '/dieu-khoan', element: todo('Điều khoản sử dụng') }, // nội dung chờ pháp chế
+      { path: '/dieu-khoan', element: <TermsPage /> }, // nội dung chờ pháp chế: features/legal/content.ts
       // Đường dẫn tiếng Anh vì link trong email do backend tạo (MailTemplate).
       { path: '/reset-password', element: <ResetPasswordPage /> },
       { path: '/verify-email', element: <VerifyEmailPage /> },
@@ -115,6 +114,7 @@ export const routes: RouteObject[] = [
               { path: '/ho-so', element: <ProfilePage /> },
               { path: '/cai-dat', element: <SettingsPage /> },
               { path: '/ho-so/nang-luc', element: <LearningProfilePage /> },
+              { path: '/ho-so/bao-mat', element: <SecurityPage /> },
               { path: '/ho-so/ticket', element: <TicketsPage /> },
               { path: '/ho-so/ticket/:id', element: <TicketPage /> },
               { path: '/chuoi-hoc', element: <StreakPage /> },

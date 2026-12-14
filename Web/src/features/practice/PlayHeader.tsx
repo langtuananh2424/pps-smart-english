@@ -6,7 +6,7 @@ import { QuickSettingsContext } from '../../layout/quickSettings'
 import { pillNeutral } from './questions/ui'
 import { useBackTo } from './useBackTo'
 import type { DraftStatus } from './useDraft'
-import { formatClock } from './useCountdown'
+import { ExamClock } from './ExamClock'
 
 // Mobile chật: bỏ tiền tố trước dấu " · " đầu tiên ("Luyện tập · Tên bài" → "Tên bài").
 export const shortTitle = (t: string) => (t.includes(' · ') ? t.slice(t.indexOf(' · ') + 3) : t)
@@ -61,9 +61,7 @@ export function PlayHeader({ title, secondsLeft, draft, canPause, paused, onPaus
           </button>
         )}
         {secondsLeft != null && (
-          <span aria-label="Thời gian còn lại" className="rounded-full bg-subtle px-3.5 py-2 text-sm font-black tabular-nums text-brand-ink">
-            {formatClock(secondsLeft)}
-          </span>
+          <ExamClock secondsLeft={secondsLeft} />
         )}
         {camSlot && <div ref={camSlot} className="empty:hidden md:hidden" />}
         {canPause && !paused && (

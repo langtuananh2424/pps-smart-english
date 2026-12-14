@@ -73,9 +73,13 @@ export function refreshSession(): Promise<AuthResponse> {
   return refreshing
 }
 
+// /auth/* đa số là luồng công khai (đăng nhập, refresh...): 401 ở đó là thật, không refresh để khỏi lặp.
+// Riêng phiên và đổi mật khẩu cần đăng nhập nên vẫn refresh khi access token hết hạn.
+const canRefresh = (path: string) => !path.startsWith('/auth/') || /^\/auth\/(sessions|password)/.test(path)
+
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   let res = await send(path, init)
-  if (res.status === 401 && !path.startsWith('/auth/')) {
+  if (res.status === 401 && canRefresh(path)) {
     try {
       await refreshSession()
     } catch {

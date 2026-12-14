@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router'
 import { RequirePermission } from '../admin/guards'
+import { StaffSecurityPage } from '../security/StaffSecurityPage'
 import { ClassCreatePage, ClassEditPage } from './ClassFormPage'
 import { ClassDetailPage } from './ClassDetailPage'
 import { ClassesPage } from './ClassesPage'
@@ -19,6 +20,7 @@ export const giaoVuRoutes: RouteObject = {
   path: '/giao-vu',
   element: <GiaoVuShell />,
   children: [
+    { element: <RequirePermission any={['class.manage', 'student.provision']} />, children: [{ path: 'bao-mat', element: <StaffSecurityPage /> }] },
     {
       element: <RequirePermission any={['class.manage']} />,
       children: [

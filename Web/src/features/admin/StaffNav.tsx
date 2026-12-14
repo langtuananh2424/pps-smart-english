@@ -4,7 +4,7 @@ import settingsIcon from '../../assets/icons/nav-settings.svg'
 import logo from '../../assets/logo-pps.png'
 import { Icon } from '../../components/Icon'
 import { useUiSettings } from '../settings/settingsStore'
-import { SidebarFooterActions, SwapGlyph, useCleanLogout } from '../../layout/ShellFrame'
+import { LockGlyph, SidebarFooterActions, SwapGlyph, useCleanLogout } from '../../layout/ShellFrame'
 import { inPath } from '../../layout/navItems'
 import { useMyAccess } from './api'
 import { staffGroups, type StaffGroup, type StaffSubItem } from './menu'
@@ -101,6 +101,10 @@ export function StaffNav({ ariaLabel = 'Điều hướng quản trị' }: { aria
   const swapTarget = canStudent
     ? { to: '/', label: 'Học viên', title: 'Đổi sang giao diện Học viên' }
     : null
+
+  // Trang bảo mật nằm trong khu đang mở để giữ nguyên khung điều hướng.
+  const area = ['/giao-vu', '/giang-day'].find((a) => pathname === a || pathname.startsWith(`${a}/`)) ?? '/quan-tri'
+  const securityPath = `${area}/bao-mat`
 
   const isCompact = ui.navbarMode === 'compact'
   const isFloating = ui.navbarMode === 'floating'
@@ -214,7 +218,8 @@ export function StaffNav({ ariaLabel = 'Điều hướng quản trị' }: { aria
                     }`}
                   >
                     <Icon src={g.icon} size={20} />
-                    <span className="truncate">{g.label}</span>
+                    {/* Tối đa 7 cột trên 360px: cho xuống hai dòng thay vì cắt chữ (RES-02) */}
+                    <span className="line-clamp-2 w-full break-words text-center">{g.label}</span>
                   </button>
                 </li>
               )
@@ -237,7 +242,7 @@ export function StaffNav({ ariaLabel = 'Điều hướng quản trị' }: { aria
       </div>
 
       {/* Desktop footer utilities: Swap (nếu được phép) ngay trên Đăng xuất */}
-      <SidebarFooterActions swap={swapTarget} compact={isCompact} />
+      <SidebarFooterActions swap={swapTarget} compact={isCompact} security={securityPath} />
 
       {/* Mobile bottom sheet */}
       {mobileSheet && (
@@ -246,7 +251,7 @@ export function StaffNav({ ariaLabel = 'Điều hướng quản trị' }: { aria
             <>
               <div className="mb-2 flex items-center justify-between px-1">
                 <p className="text-xs font-black uppercase tracking-wider text-brand-strong">{activeMobileGroup.label}</p>
-                <button type="button" onClick={() => setMobileSheet(null)} className="text-xs font-bold text-ink-secondary">
+                <button type="button" onClick={() => setMobileSheet(null)} className="-mr-2 min-h-11 px-3 text-xs font-bold text-ink-secondary">
                   Đóng ✕
                 </button>
               </div>
@@ -279,6 +284,14 @@ export function StaffNav({ ariaLabel = 'Điều hướng quản trị' }: { aria
                   <span>Đổi sang giao diện Học viên</span>
                 </Link>
               )}
+              <Link
+                to={securityPath}
+                onClick={() => setMobileSheet(null)}
+                className="flex items-center gap-2 rounded-md px-3 py-2.5 text-sm font-extrabold text-ink hover:bg-subtle"
+              >
+                <LockGlyph size={16} />
+                <span>Bảo mật tài khoản</span>
+              </Link>
               <button
                 type="button"
                 onClick={() => void doLogout()}

@@ -16,7 +16,7 @@ vi.mock('../ai/useAudioAnswer', () => ({
   },
 }))
 vi.mock('../../speaking/useRecorder', () => ({ canRecord: () => true, useRecorder: vi.fn() }))
-vi.mock('../../home/api', () => ({ useQuota: () => ({ data: { pool: 2, courses: [{ remaining: 1 }] }, dataUpdatedAt: 1 }) }))
+vi.mock('../../wallet/AiCostNote', () => ({ useAiEstimate: () => ({ data: { task: 'REFLEX_SET', cost: 1, available: 3, free: false, perSet: true } }) }))
 
 const qs: Question[] = [1, 2].map((id) => ({ id, type: 'SPEAKING_REFLEX', prompt: `Q${id}`, payload: { prompt: `Question ${id}?`, audioUrl: `https://cdn/${id}.mp3`, maxSeconds: 20 } }))
 
@@ -66,7 +66,7 @@ test('bỏ qua sang câu sau không tạo bản nộp; nộp xong thì báo lên
   expect(screen.getByText(/Đang nộp bài/)).toBeInTheDocument()
 })
 
-test('giới thiệu hiện số lượt còn (ví + khóa); làm xong câu cuối thì tự nộp, vào lại khi đã đủ thì không tự nộp', async () => {
+test('giới thiệu hiện số lượt còn của đúng khóa; làm xong câu cuối thì tự nộp, vào lại khi đã đủ thì không tự nộp', async () => {
   finished.mockClear()
   mount()
   expect(screen.getByText(/Bạn còn 3 lượt/)).toBeInTheDocument()

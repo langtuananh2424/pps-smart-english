@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ButtonLink, DataTable, FilterBar, PageHeader, Select, Status, staffIcon, type StatusTone } from '../../../components/staff'
 import { Loading, LoadMore, RetryError } from '../ui'
-import { useTickets, type AssigneeFilter, type TicketRow, type TicketStatus } from './api'
+import { useAssignees, useTickets, type AssigneeFilter, type TicketRow, type TicketStatus } from './api'
 
 export const STATUS: Record<TicketStatus, { label: string; tone: StatusTone }> = {
   OPEN: { label: 'Mới', tone: 'warning' }, // D-128
@@ -22,6 +22,7 @@ export function TicketInboxPage() {
   const [status, setStatus] = useState<TicketStatus | ''>('')
   const [assignee, setAssignee] = useState<AssigneeFilter>('')
   const list = useTickets(status, assignee)
+  const people = useAssignees()
   const filtered = status !== '' || assignee !== ''
   const rows = list.data?.pages.flatMap((p) => p.data) ?? []
 
@@ -41,10 +42,19 @@ export function TicketInboxPage() {
             </option>
           ))}
         </Select>
-        <Select aria-label="Người nhận" value={assignee} onChange={(e) => setAssignee(e.target.value as AssigneeFilter)} className="w-full sm:w-44">
+        <Select aria-label="Người nhận" value={assignee} onChange={(e) => setAssignee(e.target.value as AssigneeFilter)} className="w-full sm:w-52">
           <option value="">Người nhận</option>
           <option value="me">Của tôi</option>
           <option value="none">Chưa ai nhận</option>
+          {people.data?.length ? (
+            <optgroup label="Nhân viên">
+              {people.data.map((p) => (
+                <option key={p.id} value={String(p.id)}>
+                  {p.name}
+                </option>
+              ))}
+            </optgroup>
+          ) : null}
         </Select>
         {filtered && (
           <button type="button" onClick={() => { setStatus(''); setAssignee('') }} className="min-h-11 px-2 text-[13px] font-bold text-brand-strong underline md:min-h-9">

@@ -110,7 +110,7 @@ function CreateBankDialog({ lesson, topicId, onClose, onCreated }: { lesson: Les
             </p>
           )}
         </div>
-        <label className="flex min-h-10 items-center gap-2 text-[13px] font-bold text-ink">
+        <label className="flex min-h-11 md:min-h-10 items-center gap-2 text-[13px] font-bold text-ink">
           <input type="checkbox" checked={isTrial} onChange={(e) => setIsTrial(e.target.checked)} />
           Cho học thử
         </label>

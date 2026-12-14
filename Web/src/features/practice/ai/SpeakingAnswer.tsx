@@ -7,6 +7,7 @@ import { canRecord } from '../../speaking/useRecorder'
 import { pillNeutral, pillPrimary } from '../questions/ui'
 import { AnswerCard } from './AnswerCard'
 import { isSent, usePublishSend, type AnswerProps } from './answer'
+import { AiCostNote } from '../../wallet/AiCostNote'
 import { QuotaNotice, useQuotaGate } from './QuotaGate'
 import { RedoDialog } from './RedoDialog'
 import { useAudioAnswer } from './useAudioAnswer'
@@ -85,6 +86,7 @@ export function SpeakingAnswer({ question, attemptId, session, loaded, disabled,
             </>
           )}
           {a.rec.error && <p role="alert" className="text-sm font-bold text-danger-fg">{recorderMessage(a.rec.error)}</p>}
+          {!sent && <AiCostNote target={{ kind: 'SPEAKING', questionId: question.id, attemptId }} enabled={loaded} />}
         </AnswerCard>
       )}
       {a.error && <p role="alert" className="rounded-md bg-danger-bg p-3 text-sm font-bold text-danger-fg">{a.error}</p>}

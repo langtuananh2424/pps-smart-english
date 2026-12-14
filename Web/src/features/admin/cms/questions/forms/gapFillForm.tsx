@@ -196,7 +196,7 @@ function GapsEditor({ draft, patch }: EditorProps) {
       {bank && (
         <>
           <IdTextList label="Hộp từ" prefix="w" min={2} items={bank.words} onChange={(words) => setBank({ words })} />
-          <label className="flex min-h-10 items-center gap-2 font-extrabold text-ink">
+          <label className="flex min-h-11 md:min-h-10 items-center gap-2 font-extrabold text-ink">
             <input type="checkbox" checked={!!bank.reuse} onChange={(e) => setBank({ reuse: e.target.checked })} />
             Cho dùng lại một từ ở nhiều chỗ trống
           </label>

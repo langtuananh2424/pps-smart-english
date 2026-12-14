@@ -58,6 +58,14 @@ public interface SupportTicketRepository extends JpaRepository<SupportTicket, Lo
     List<Object[]> staffPage(@Param("status") String status, @Param("assignee") long assignee, @Param("before") long before,
                              @Param("max") int max);
 
+    /** [mã, tên hiển thị hoặc email] của mọi nhân viên đang hoặc đã nhận ticket, theo tên. */
+    @Query(nativeQuery = true, value = """
+            SELECT DISTINCT au.id, COALESCE(ap.display_name, au.email) AS name
+            FROM support_tickets t JOIN users au ON au.id = t.assigned_to LEFT JOIN user_profiles ap ON ap.user_id = au.id
+            ORDER BY name
+            """)
+    List<Object[]> assignees();
+
     /** Cùng cột với staffPage cho một ticket. */
     @Query(nativeQuery = true, value = """
             SELECT t.id, t.subject, t.status, t.user_id, u.email, p.display_name, t.assigned_to, t.last_message_at, t.created_at,

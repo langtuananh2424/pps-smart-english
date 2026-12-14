@@ -73,10 +73,11 @@ const ALL_STAFF_GROUPS: StaffGroup[] = [
     id: 'sales',
     label: 'Kinh doanh',
     icon: overview,
-    match: (p) => p.startsWith('/quan-tri/tong-quan') || p.startsWith('/quan-tri/goi-ban') || p.startsWith('/quan-tri/link-kich-hoat'),
+    match: (p) => ['/quan-tri/tong-quan', '/quan-tri/goi-ban', '/quan-tri/trong-so-ai', '/quan-tri/link-kich-hoat'].some((x) => p.startsWith(x)),
     items: [
       { to: '/quan-tri/tong-quan', label: 'Tổng quan', tab: 'Tổng quan', desc: 'Doanh thu, người dùng mới và chi phí AI', perm: 'report.view' },
       { to: '/quan-tri/goi-ban', label: 'Gói bán', tab: 'Gói bán', desc: 'Giá, thời hạn gói khóa học và gói lượt AI', perm: 'product.manage' },
+      { to: '/quan-tri/trong-so-ai', label: 'Trọng số lượt AI', tab: 'Trọng số AI', desc: 'Mỗi lần chấm AI trừ bao nhiêu lượt', perm: 'product.manage' },
       { to: '/quan-tri/link-kich-hoat', label: 'Link kích hoạt', tab: 'Link kích hoạt', desc: 'Tặng gói qua link và xem ai đã dùng', perm: 'activation.manage' },
     ],
   },
@@ -152,7 +153,7 @@ const ALL_STAFF_GROUPS: StaffGroup[] = [
 ]
 
 const CORE_ADMIN_PERMS = ['order.view', 'ticket.manage', 'student.support', 'cms.content', 'rbac.manage', 'user.lock', 'audit.view', 'report.view', 'product.manage', 'activation.manage']
-const ADMIN_PERMS = [...CORE_ADMIN_PERMS, 'student.view', 'report.teaching']
+export const ADMIN_PERMS = [...CORE_ADMIN_PERMS, 'student.view', 'report.teaching']
 
 export const hasAdminAccess = (perms?: Set<string>) => !!perms && hasAny(perms, ADMIN_PERMS)
 

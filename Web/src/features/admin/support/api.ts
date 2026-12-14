@@ -31,7 +31,11 @@ export const CLOSED_POLL_MS = 15_000 // ticket đóng: học viên có thể m�
 const PAGE = 100 // số tin tối đa backend trả mỗi lần
 const base = (id: string | number) => `/admin/support/tickets/${encodeURIComponent(String(id))}`
 
-export type AssigneeFilter = '' | 'me' | 'none'
+export type AssigneeFilter = '' | 'me' | 'none' | `${number}` // số = mã nhân viên
+export interface AssigneeOption { id: number; name: string }
+// Nhân viên đã từng nhận ticket, để chọn ở bộ lọc hộp thư. Lỗi thì bộ lọc chỉ còn "Của tôi" và "Chưa ai nhận".
+export const useAssignees = () =>
+  useQuery({ queryKey: ['admin', 'tickets', 'assignees'], queryFn: () => api<AssigneeOption[]>('/admin/support/assignees'), retry: false })
 // FR-SUP-02, quyền ticket.manage. Giá trị rỗng = tất cả.
 export const useTickets = (status: TicketStatus | '', assignee: AssigneeFilter = '') =>
   useCursorList<TicketRow>('tickets', '/admin/support/tickets', { status, assignee }, 20)

@@ -115,6 +115,7 @@ export function Overview({ me, saved, onEdit, onLogout }: Props) {
         <button type="button" onClick={onLogout} className={`${outline} rounded-[14px] text-danger`}>Đăng xuất</button>
         <Link to="/don-hang" className={outline}>Đơn hàng</Link>
         <Link to="/ho-so/ticket" className={outline}>Ticket của tôi</Link>
+        <Link to="/ho-so/bao-mat" className={outline}>Bảo mật tài khoản</Link>
       </div>
     </div>
   )

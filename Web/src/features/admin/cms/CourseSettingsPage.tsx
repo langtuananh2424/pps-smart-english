@@ -5,7 +5,7 @@ import { useParams } from 'react-router'
 import { z } from 'zod'
 import { applyApiError } from '../../../auth/formErrors'
 import { ApiError } from '../../../lib/api'
-import { Button, ButtonLink, buttonClass, Card, PageHeader } from '../../../components/staff'
+import { Button, ButtonLink, buttonClass, Card, labelClass, PageHeader, Select } from '../../../components/staff'
 import { FieldText, Loading, RetryError } from '../ui'
 import { cmsWrites, useCmsWrite, useCourseTree, type CourseView } from './api'
 import { uploadImage } from './questions/upload'
@@ -23,6 +23,8 @@ const base = z.object({
   lessonCompletePercent: int(1, 100, 'Tỷ lệ xem bài giảng'),
   examUnlockPercent: int(0, 100, 'Ngưỡng mở kiểm tra cuối khóa'),
   examRetakes: int(0, 1000, 'Số lần thi lại'),
+  aiPeriod: z.enum(['WEEK', 'MONTH']),
+  aiPeriodQuota: int(0, 100000, 'Số lượt chấm AI mỗi kỳ'),
   bandFrom: band('Band đầu vào'),
   bandTo: band('Band đầu ra'),
 })
@@ -55,6 +57,8 @@ function SettingsForm({ course }: { course: CourseView }) {
       lessonCompletePercent: String(course.lessonCompletePercent),
       examUnlockPercent: String(course.examUnlockPercent),
       examRetakes: String(course.examRetakes),
+      aiPeriod: course.aiPeriod === 'MONTH' ? 'MONTH' : 'WEEK',
+      aiPeriodQuota: String(course.aiPeriodQuota ?? 20),
       bandFrom: course.bandFrom == null ? '' : String(course.bandFrom),
       bandTo: course.bandTo == null ? '' : String(course.bandTo),
     },
@@ -70,7 +74,8 @@ function SettingsForm({ course }: { course: CourseView }) {
       if (d.deliveryMode) body.deliveryMode = v.deliveryMode
       if (d.sequential) body.sequential = v.sequential
       if (d.ielts) body.ielts = v.ielts
-      for (const k of ['lessonCompletePercent', 'examUnlockPercent', 'examRetakes'] as const) if (d[k]) body[k] = Number(v[k])
+      if (d.aiPeriod) body.aiPeriod = v.aiPeriod
+      for (const k of ['lessonCompletePercent', 'examUnlockPercent', 'examRetakes', 'aiPeriodQuota'] as const) if (d[k]) body[k] = Number(v[k])
       // Backend cần đủ cặp band; xóa trắng cả hai thì gửi clearBand.
       if (d.bandFrom || d.bandTo) {
         if (v.bandFrom === '') body.clearBand = true
@@ -84,7 +89,7 @@ function SettingsForm({ course }: { course: CourseView }) {
       setMsg(own ? applyApiError(e, form.setError, FIELDS) : writeMessage(e))
     }
   })
-  const row = 'flex min-h-10 items-center justify-between gap-4 text-[13px] font-bold text-ink'
+  const row = 'flex min-h-11 md:min-h-10 items-center justify-between gap-4 text-[13px] font-bold text-ink'
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
@@ -130,6 +135,18 @@ function SettingsForm({ course }: { course: CourseView }) {
           <div className="grid gap-3 md:grid-cols-2">
             <FieldText id="lessonCompletePercent" label="Tỷ lệ xem bài giảng để mở Unit" reg={form.register('lessonCompletePercent')} error={errors.lessonCompletePercent} placeholder="Nhập tỷ lệ %" hint="Từ 1 đến 100" />
             <FieldText id="examUnlockPercent" label="Ngưỡng mở kiểm tra cuối khóa" reg={form.register('examUnlockPercent')} error={errors.examUnlockPercent} placeholder="80% mặc định" hint="Từ 0 đến 100" />
+          </div>
+        </Card>
+        <Card title="Lượt chấm AI của khóa">
+          <div className="grid gap-3 md:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="aiPeriod" className={labelClass}>Chu kỳ nạp lại</label>
+              <Select id="aiPeriod" {...form.register('aiPeriod')}>
+                <option value="WEEK">Mỗi tuần</option>
+                <option value="MONTH">Mỗi tháng</option>
+              </Select>
+            </div>
+            <FieldText id="aiPeriodQuota" label="Số lượt mỗi kỳ" reg={form.register('aiPeriodQuota')} error={errors.aiPeriodQuota} placeholder="20 lượt mặc định" hint="Học viên còn hạn nhận đủ số lượt này mỗi kỳ" />
           </div>
         </Card>
         <Card title="Bài kiểm tra trong khóa">

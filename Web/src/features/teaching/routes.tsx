@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router'
 import { RequirePermission } from '../admin/guards'
+import { StaffSecurityPage } from '../security/StaffSecurityPage'
 import { AssignPage } from './AssignPage'
 import { AttendancePage } from './AttendancePage'
 import { AllAssignmentsPage, ClassAssignmentsPage } from './AssignmentsPage'
@@ -21,6 +22,7 @@ export const teachingRoutes: RouteObject = {
     {
       element: <RequirePermission any={['class.teach', 'class.manage']} />,
       children: [
+        { path: 'bao-mat', element: <StaffSecurityPage /> },
         { index: true, element: <ClassesPage /> },
         { path: 'lich', element: <SchedulePage /> },
         { path: 'lich/tao', element: <SessionFormPage /> },

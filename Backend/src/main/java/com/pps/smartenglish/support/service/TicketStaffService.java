@@ -5,6 +5,7 @@ import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.web.CursorPage;
 import com.pps.smartenglish.shared.web.Cursors;
+import com.pps.smartenglish.support.dto.TicketDtos.AssigneeOption;
 import com.pps.smartenglish.support.dto.TicketDtos.MessageView;
 import com.pps.smartenglish.support.dto.TicketDtos.StaffTicketDetail;
 import com.pps.smartenglish.support.dto.TicketDtos.StaffTicketRow;
@@ -47,7 +48,10 @@ public class TicketStaffService {
         this.clock = clock;
     }
 
-    /** status rỗng/null = mọi trạng thái; assignee rỗng = mọi người, "me" = của tôi, "none" = chưa ai nhận; sai giá trị thì 400. */
+    /**
+     * status rỗng/null = mọi trạng thái; assignee rỗng = mọi người, "me" = của tôi, "none" = chưa ai nhận, số = mã nhân viên;
+     * sai giá trị thì 400.
+     */
     @Transactional(readOnly = true)
     public CursorPage<StaffTicketRow> list(long staffId, String status, String assignee, String limit, String cursor) {
         String st = status == null ? "" : status.strip().toUpperCase();
@@ -58,13 +62,32 @@ public class TicketStaffService {
             case "" -> 0L;
             case "me" -> staffId;
             case "none" -> -1L;
-            default -> throw ApiException.validation("assignee", "Chỉ nhận me hoặc none");
+            default -> staffIdOf(assignee);
         };
         int size = Cursors.size(limit, DEFAULT_LIMIT, MAX_LIMIT);
         var rows = tickets.staffPage(st, who, Cursors.decode(cursor), size + 1).stream().map(TicketStaffService::row).toList();
         boolean more = rows.size() > size;
         var page = more ? rows.subList(0, size) : rows;
         return new CursorPage<>(page, more ? Cursors.encode(page.get(size - 1).id()) : null);
+    }
+
+    /** Lọc theo mã người nhận: chỉ nhận số dương, mã không ai dùng thì chỉ ra danh sách rỗng. */
+    private static long staffIdOf(String raw) {
+        try {
+            long id = Long.parseLong(raw.strip());
+            if (id > 0) {
+                return id;
+            }
+        } catch (NumberFormatException ignored) {
+            // rơi xuống báo lỗi bên dưới
+        }
+        throw ApiException.validation("assignee", "Chỉ nhận me, none hoặc mã nhân viên");
+    }
+
+    /** Người nhận để chọn ở bộ lọc hộp thư. */
+    @Transactional(readOnly = true)
+    public List<AssigneeOption> assignees() {
+        return tickets.assignees().stream().map(r -> new AssigneeOption(((Number) r[0]).longValue(), (String) r[1])).toList();
     }
 
     /** Khối ticket trên hồ sơ học viên (#22): tối đa PROFILE_LIMIT ticket mới nhất. Học viên không tồn tại thì danh sách rỗng. */

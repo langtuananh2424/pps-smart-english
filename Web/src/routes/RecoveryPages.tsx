@@ -9,7 +9,7 @@ import lock from '../assets/icons/lock.svg'
 import user from '../assets/icons/user.svg'
 import { useAuth } from '../auth/AuthContext'
 import { AuthHeading, AuthShell, cardClass, primaryBtn, ServerError } from '../auth/AuthShell'
-import { NETWORK_ERROR } from '../auth/formErrors'
+import { NETWORK_ERROR, rateLimitMessage } from '../auth/formErrors'
 import { ResendVerification } from '../auth/ResendVerification'
 import { confirmMatches, emailSchema, passwordSchema } from '../auth/schemas'
 import { TextField } from '../auth/TextField'
@@ -17,7 +17,7 @@ import { Icon } from '../components/Icon'
 import { ApiError, postJson } from '../lib/api'
 
 const linkBtn = `${primaryBtn} px-6 text-center`
-const msgOf = (e: unknown) => (e instanceof ApiError ? e.message : NETWORK_ERROR)
+const msgOf = (e: unknown) => (e instanceof ApiError ? (rateLimitMessage(e) ?? e.message) : NETWORK_ERROR)
 
 // ---- Quên mật khẩu ----
 const forgotSchema = z.object({ email: emailSchema })

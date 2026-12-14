@@ -75,6 +75,7 @@ export interface ScheduleItem {
   startsAt: string
   endsAt: string
   meetingUrl: string | null
+  taughtBy?: number | null
   taughtByName: string | null
   status: string
   marked: boolean

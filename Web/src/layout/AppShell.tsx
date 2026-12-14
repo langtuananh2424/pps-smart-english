@@ -16,6 +16,7 @@ import { inPath, navItems, type NavItem } from './navItems'
 import { QUIZ_KEYS } from '../features/practice/useQuizKeys'
 import { isFocusRoute, QuickSettingsContext } from './quickSettings'
 import { LevelUpCelebration } from '../features/gamification/LevelUpCelebration'
+import { StatsStrip } from '../features/gamification/StatsStrip'
 import { LogoutGlyph, ShellMain, SidebarFooterActions, SwapGlyph, shellDirection, useCleanLogout, type SwapTarget } from './ShellFrame'
 
 const BUBBLE_SIZE = 56
@@ -24,6 +25,8 @@ const EDGE_MARGIN = 18
 
 // Màn làm bài: nút Cài đặt mở bảng cài đặt gọn thay vì rời bài.
 const STUDY_ROUTES = ['/bai-tap/:bankId', '/bai-tap/luyen-them/:attemptId', '/bai-tap/:bankId/ket-qua/:attemptId', '/ielts/:bankId', '/viet/:questionId', '/noi/:questionId']
+const STATS_PAGES = ['/', '/chuoi-hoc', '/ho-so']
+
 function getViewport() {
   if (typeof window === 'undefined') return { w: 1280, h: 800 }
   return {
@@ -641,7 +644,15 @@ export function AppShell() {
         stage={focus}
         bottomFlush={qa || focus || effectiveMode === 'bubble' || isBookmark}
         isBookmark={isBookmark}
-        topBanner={focus ? null : <VerifyEmailBanner />}
+        topBanner={
+          focus ? null : (
+            <>
+              <VerifyEmailBanner />
+              {/* Trang chủ, Chuỗi học và Hồ sơ đã hiện chuỗi ngày/XP to hơn */}
+              {!STATS_PAGES.includes(pathname) && !qa && <StatsStrip />}
+            </>
+          )
+        }
       >
         <Outlet />
       </ShellMain>

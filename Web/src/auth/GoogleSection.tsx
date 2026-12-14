@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ApiError } from '../lib/api'
 import { useAuth } from './AuthContext'
-import { NETWORK_ERROR } from './formErrors'
+import { NETWORK_ERROR, rateLimitMessage } from './formErrors'
 import { GoogleConsentStep } from './GoogleConsentStep'
 
 // Google Identity Services, nạp động; không thêm thư viện npm.
@@ -52,7 +52,7 @@ export function GoogleSection({ onError }: { onError: (msg: string) => void }) {
       await loginWithGoogle(idToken)
     } catch (e) {
       if (e instanceof ApiError && e.details && typeof e.details === 'object' && 'dateOfBirth' in e.details) setPendingToken(idToken)
-      else onError(e instanceof ApiError ? e.message : NETWORK_ERROR)
+      else onError(e instanceof ApiError ? (rateLimitMessage(e) ?? e.message) : NETWORK_ERROR)
     }
   }
   const errorRef = useRef(onError)

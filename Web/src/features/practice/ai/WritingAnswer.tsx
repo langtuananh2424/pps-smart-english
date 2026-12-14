@@ -8,6 +8,7 @@ import { useStoredText, wordCount } from '../../writing/useStoredText'
 import { pillNeutral } from '../questions/ui'
 import { AnswerCard } from './AnswerCard'
 import { isSent, usePublishSend, writingKey, type AnswerProps } from './answer'
+import { AiCostNote } from '../../wallet/AiCostNote'
 import { QuotaNotice, useQuotaGate } from './QuotaGate'
 import { RedoDialog } from './RedoDialog'
 
@@ -63,6 +64,7 @@ export function WritingAnswer({ question, attemptId, session, loaded, disabled, 
             disabled={disabled || busy} placeholder="Viết bài của bạn tại đây…" onChange={(e) => setText(e.target.value)}
           />
           <p className="text-[13px] font-extrabold text-ink-secondary">{required != null ? `${wordCount(shown)}/${required} từ` : `${wordCount(shown)} từ`}</p>
+          {!sent && <AiCostNote target={{ kind: 'WRITING', questionId: question.id, attemptId }} enabled={loaded} />}
           {sent && <button type="button" disabled={disabled} onClick={() => setRedo(true)} className={`${pillNeutral} self-start`}>Viết lại</button>}
           {notice && <p role="alert" className="rounded-md bg-danger-bg p-3 text-sm font-bold text-danger-fg">{notice}</p>}
         </AnswerCard>

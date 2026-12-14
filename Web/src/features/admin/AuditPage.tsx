@@ -74,7 +74,7 @@ export function AuditPage() {
                   type="button"
                   aria-pressed={r.id === selectedId}
                   onClick={() => setSelectedId(r.id)}
-                  className={`min-h-8 break-all rounded-[8px] px-2 text-left font-bold text-ink hover:text-brand-strong focus-visible:outline-2 focus-visible:outline-brand`}
+                  className={`min-h-11 md:min-h-8 break-all rounded-[8px] px-2 text-left font-bold text-ink hover:text-brand-strong focus-visible:outline-2 focus-visible:outline-brand`}
                 >
                   {r.action}
                 </button>

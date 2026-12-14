@@ -3,6 +3,7 @@ package com.pps.smartenglish.support.controller;
 import com.pps.smartenglish.shared.security.CurrentUser;
 import com.pps.smartenglish.shared.web.CursorPage;
 import com.pps.smartenglish.shared.web.PathId;
+import com.pps.smartenglish.support.dto.TicketDtos.AssigneeOption;
 import com.pps.smartenglish.support.dto.TicketDtos.MessageView;
 import com.pps.smartenglish.support.dto.TicketDtos.SendMessage;
 import com.pps.smartenglish.support.dto.TicketDtos.SettingsView;
@@ -46,6 +47,12 @@ class AdminTicketController {
                                     @RequestParam(required = false) String assignee, @RequestParam(required = false) String limit,
                                     @RequestParam(required = false) String cursor) {
         return tickets.list(CurrentUser.id(auth), status, assignee, limit, cursor);
+    }
+
+    /** Người nhận để lọc hộp thư (chỉ những ai đã nhận ít nhất một ticket). */
+    @GetMapping("/assignees")
+    List<AssigneeOption> assignees() {
+        return tickets.assignees();
     }
 
     /** Khối ticket trên hồ sơ học viên (#22, FR-SUP-03): cần ticket.manage như hộp thư. */

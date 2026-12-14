@@ -79,7 +79,7 @@ function MatchTableEditor({ draft, patch }: EditorProps) {
         </select>
       </Labeled>
       <ScoringSelect id="scoring" value={draft.payload.scoring} onChange={(scoring) => patch({ payload: { ...draft.payload, scoring } })} />
-      <label className="flex min-h-9 items-center gap-2 font-bold text-ink">
+      <label className="flex min-h-11 md:min-h-9 items-center gap-2 font-bold text-ink">
         <input type="checkbox" checked={!!draft.payload.reuse} onChange={(e) => patch({ payload: { ...draft.payload, reuse: e.target.checked } })} />
         Một lựa chọn được dùng cho nhiều mục
       </label>
