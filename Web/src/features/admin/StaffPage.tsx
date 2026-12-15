@@ -6,7 +6,7 @@ import { LoadMoreButton } from './staffFields'
 import { useDebounced } from './useDebounced'
 import { Loading, RetryError } from './ui'
 
-// FR-ADM-04: danh sách nhân sự; lọc tên/email + vai trò, tải thêm theo cursor.
+// FR-ADM-04: danh sách nhân sự; lọc tên/tên đăng nhập/email + vai trò, tải thêm theo cursor.
 export function StaffPage() {
   const [q, setQ] = useState('')
   const [role, setRole] = useState('')
@@ -17,7 +17,7 @@ export function StaffPage() {
     <div className="flex flex-col gap-4">
       <PageHeader title="Quản lý nhân sự" subtitle="Tìm nhân sự và chỉnh quyền riêng của từng người." />
       <FilterBar>
-        <SearchInput aria-label="Tên hoặc email" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tên hoặc email" className="w-full md:w-[260px]" />
+        <SearchInput aria-label="Tên, tên đăng nhập hoặc email" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tên, tên đăng nhập hoặc email" className="w-full md:w-[260px]" />
         <Select aria-label="Vai trò" value={role} onChange={(e) => setRole(e.target.value)} className="w-full md:w-48">
           <option value="">Vai trò</option>
           {roles.data?.map((r) => (
@@ -45,7 +45,7 @@ export function StaffPage() {
               render: (u) => (
                 <span className="min-w-0 break-words">
                   {u.displayName}
-                  <span className="block text-xs font-normal text-ink-secondary">{u.email}</span>
+                  <span className="block text-xs font-normal text-ink-secondary">@{u.username}{u.email && <> · <span>{u.email}</span></>}</span>
                 </span>
               ),
             },

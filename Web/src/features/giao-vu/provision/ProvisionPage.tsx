@@ -10,6 +10,7 @@ import { Modal } from '../../practice/Modal'
 import type { ClassRow } from '../api'
 import { MAX_ROWS, useCheck, useConfirm, useProvisionCourses, type BatchSettings, type CheckResult, type StudentRow } from './api'
 import { ProvisionResult } from './ProvisionResult'
+import { ResetTempPasswordCard } from './ResetTempPasswordCard'
 import { fmtIso, RowsTable } from './RowsTable'
 import { defaultSettings, settingsSchema, SettingsFields, type Settings } from './SettingsFields'
 import { StudentsSource } from './StudentsSource'
@@ -196,6 +197,7 @@ export function ProvisionPage() {
           </div>
         </Modal>
       )}
+      <ResetTempPasswordCard />
     </>
   )
 }

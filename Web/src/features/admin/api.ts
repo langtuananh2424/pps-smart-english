@@ -15,7 +15,8 @@ export interface Role {
 }
 export interface StaffUser {
   id: number
-  email: string
+  username: string
+  email: string | null
   displayName: string
   roles: string[]
 }

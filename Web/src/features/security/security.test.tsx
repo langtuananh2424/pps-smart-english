@@ -32,7 +32,7 @@ test('nhãn thiết bị và thời gian chờ dễ đọc', () => {
 test('đăng nhập bị chặn vì thử quá nhiều thì báo thời gian chờ', async () => {
   mockApi({ '/api/auth/login': () => limited(600) })
   renderAt('/dang-nhap')
-  await userEvent.type(await screen.findByLabelText('Email'), 'lan@example.com')
+  await userEvent.type(await screen.findByLabelText('Tên đăng nhập hoặc email'), 'lan@example.com')
   await userEvent.type(screen.getByLabelText('Mật khẩu'), 'sai-mat-khau')
   await userEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }))
   expect(await screen.findByText('Bạn đã thử quá nhiều lần. Vui lòng thử lại sau 10 phút.')).toBeInTheDocument()

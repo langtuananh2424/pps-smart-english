@@ -4,8 +4,10 @@ import { api, ApiError, postJson, rawFetch } from '../../../lib/api'
 // FR-CLS-08, D-206: hình dạng khớp ProvisionDtos của backend.
 export type Delivery = 'INVITE' | 'TEMP_PASSWORD'
 export type Mode = 'ALL_OR_NOTHING' | 'SKIP_INVALID'
+// D-208: tên đăng nhập bắt buộc, email không bắt buộc.
 export interface StudentRow {
   row: number
+  username: string
   email: string
   fullName: string
   dateOfBirth: string
@@ -20,7 +22,8 @@ export interface BatchSettings {
 }
 export interface RowResult {
   row: number
-  email: string
+  username: string | null
+  email: string | null
   fullName: string
   status: 'NEW' | 'EXISTING' | 'UNCHANGED' | 'ERROR'
   access: 'CREATED' | 'EXTENDED' | 'UNCHANGED' | null
@@ -66,6 +69,16 @@ type Body = BatchSettings & { rows: StudentRow[] }
 export const useCheck = () => useMutation({ mutationFn: (b: Body) => postJson<CheckResult>(`${B}/check`, b) })
 export const useConfirm = () => useMutation({ mutationFn: (b: Body) => postJson<CheckResult>(B, b) })
 
+// D-208: cấp lại mật khẩu tạm cho học viên (thường là tài khoản không có email). Mật khẩu chỉ trả về một lần.
+export interface PasswordReset {
+  username: string
+  displayName: string | null
+  tempPassword: string
+  expiresAt: string
+}
+export const useResetTempPassword = () =>
+  useMutation({ mutationFn: (username: string) => postJson<PasswordReset>(`${B}/reset-password`, { username }) })
+
 // File xlsx không đọc bằng `api` được nên gọi thô, vẫn kèm Bearer.
 export async function downloadTemplate() {
   const res = await rawFetch(`${B}/template.xlsx`)
@@ -85,6 +98,6 @@ export function saveBlob(blob: Blob, filename: string) {
 // Mật khẩu tạm chỉ trả một lần: giáo vụ tải về ngay để phát cho học viên. BOM để Excel đọc đúng tiếng Việt.
 export function credentialsCsv(rows: RowResult[]) {
   const cell = (s: string) => `"${s.replace(/"/g, '""')}"`
-  const lines = rows.filter((r) => r.tempPassword).map((r) => [r.fullName ?? '', r.email, r.tempPassword ?? ''].map(cell).join(','))
-  return '﻿' + ['Họ và tên,Email đăng nhập,Mật khẩu tạm', ...lines].join('\r\n')
+  const lines = rows.filter((r) => r.tempPassword).map((r) => [r.fullName ?? '', r.username ?? '', r.tempPassword ?? ''].map(cell).join(','))
+  return '﻿' + ['Họ và tên,Tên đăng nhập,Mật khẩu tạm', ...lines].join('\r\n')
 }

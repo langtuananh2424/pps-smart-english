@@ -16,14 +16,14 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _form = GlobalKey<FormState>();
-  final _email = TextEditingController();
+  final _identifier = TextEditingController();
   final _password = TextEditingController();
   bool _busy = false;
   String _error = '';
 
   @override
   void dispose() {
-    _email.dispose();
+    _identifier.dispose();
     _password.dispose();
     super.dispose();
   }
@@ -36,7 +36,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
     try {
       // Router tự chuyển trang khi có phiên.
-      await ref.read(authProvider.notifier).login(_email.text.trim(), _password.text);
+      await ref.read(authProvider.notifier).login(_identifier.text.trim(), _password.text);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
@@ -56,12 +56,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AppTextField(
-                label: 'Email',
-                hint: 'vd: ban@example.com',
-                controller: _email,
-                validator: validateEmail,
+                label: 'Tên đăng nhập hoặc email',
+                hint: 'vd: an.nguyen',
+                controller: _identifier,
+                validator: validateIdentifier,
                 keyboardType: TextInputType.emailAddress,
-                autofillHints: const [AutofillHints.email],
+                autofillHints: const [AutofillHints.username, AutofillHints.email],
               ),
               AppTextField(
                 label: 'Mật khẩu',

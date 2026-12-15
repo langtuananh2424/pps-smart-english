@@ -25,6 +25,7 @@ const schema = z
   })
 type Values = z.infer<typeof schema>
 
+export const card = 'flex flex-col gap-4 rounded-[22px] border border-line bg-surface p-4 lg:rounded-lg lg:p-6'
 export const btn = 'flex min-h-12 items-center justify-center rounded-sm px-5 text-[15px] font-extrabold disabled:opacity-60'
 
 // HV-ACC-02: đổi mật khẩu khi đang đăng nhập; thành công thì các thiết bị khác bị đăng xuất.

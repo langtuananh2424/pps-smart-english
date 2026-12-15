@@ -8,11 +8,15 @@ export type SelfLevel = QaAnswers['selfLevel']
 // GET /api/me; selfLevel null khi chưa chọn.
 export interface Me {
   id: number
-  email: string
+  username: string
+  // D-208: null khi tài khoản không có email
+  email: string | null
   emailVerified: boolean
   role: string
   displayName: string
   selfLevel: SelfLevel | null
+  // false với tài khoản chỉ đăng nhập Google (chưa có mật khẩu).
+  hasPassword?: boolean
 }
 
 export const useMe = () => useQuery({ queryKey: ['me'], queryFn: () => api<Me>('/me') })

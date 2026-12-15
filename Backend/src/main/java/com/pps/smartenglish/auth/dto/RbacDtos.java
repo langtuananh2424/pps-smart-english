@@ -33,7 +33,7 @@ public final class RbacDtos {
     public record RoleView(Long id, String code, String name, List<String> permissions, long memberCount) {}
 
     /** Một nhân sự trong danh sách (có ít nhất một role khác STUDENT). */
-    public record StaffView(Long id, String email, String displayName, List<String> roles) {}
+    public record StaffView(Long id, String username, String email, String displayName, List<String> roles) {}
 
     public record MyPermissions(List<String> permissions) {}
 

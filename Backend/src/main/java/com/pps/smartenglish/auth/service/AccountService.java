@@ -20,8 +20,8 @@ public class AccountService {
 
     public AccountInfo get(long userId) {
         return users.findById(userId)
-                .map(u -> new AccountInfo(u.getId(), u.getEmail(), u.getEmailVerifiedAt() != null,
-                        permissions.primaryRole(u.getId())))
+                .map(u -> new AccountInfo(u.getId(), u.getUsername(), u.getEmail(), u.getEmailVerifiedAt() != null,
+                        permissions.primaryRole(u.getId()), u.getPasswordHash() != null))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "not_found", "Không tìm thấy tài khoản"));
     }
 }

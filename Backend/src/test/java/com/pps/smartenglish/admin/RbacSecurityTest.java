@@ -198,7 +198,7 @@ class RbacSecurityTest extends ApiTestBase {
         JsonNode first = body(call(get(USERS).param("limit", "5"), admin, null).andExpect(status().isOk())).get("data").get(0);
         var fields = new java.util.TreeSet<String>();
         first.fieldNames().forEachRemaining(fields::add);
-        assertEquals(new java.util.TreeSet<>(List.of("id", "email", "displayName", "roles")), fields);
+        assertEquals(new java.util.TreeSet<>(List.of("id", "username", "email", "displayName", "roles")), fields);
     }
 
     @Test

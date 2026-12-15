@@ -10,13 +10,14 @@ type Props = ComponentProps<'input'> & {
   error?: string
   aside?: ReactNode // vd: link "Quên mật khẩu?" cạnh nhãn
   secret?: boolean // ô mật khẩu có nút hiện/ẩn
+  hint?: string // gợi ý dưới ô, ẩn khi có lỗi
 }
 
 const box = 'flex min-h-[52px] items-center gap-2.5 rounded-md border-2 bg-input px-4 focus-within:border-brand'
 const bare = 'min-w-0 flex-1 bg-transparent px-0.5 py-px font-bold text-ink outline-none placeholder:text-[#757575]'
 
 // Ô nhập kiểu Figma; nhận {...register()} trực tiếp (ref là prop thường ở React 19).
-export function TextField({ id, label, icon, error, aside, secret, type, ...input }: Props) {
+export function TextField({ id, label, icon, error, aside, secret, hint, type, ...input }: Props) {
   const [shown, setShown] = useState(false)
   return (
     <div className="flex flex-col gap-2">
@@ -30,7 +31,7 @@ export function TextField({ id, label, icon, error, aside, secret, type, ...inpu
           id={id}
           type={secret ? (shown ? 'text' : 'password') : type}
           aria-invalid={!!error}
-          aria-describedby={error ? `${id}-err` : undefined}
+          aria-describedby={error ? `${id}-err` : hint ? `${id}-hint` : undefined}
           className={bare}
           {...input}
         />
@@ -47,6 +48,7 @@ export function TextField({ id, label, icon, error, aside, secret, type, ...inpu
         )}
       </div>
       {error && <FieldError id={`${id}-err`} text={error} />}
+      {!error && hint && <p id={`${id}-hint`} className="text-sm font-semibold text-ink-secondary">{hint}</p>}
     </div>
   )
 }

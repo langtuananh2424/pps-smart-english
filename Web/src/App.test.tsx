@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { AuthProvider } from './auth/AuthContext'
@@ -33,7 +33,7 @@ function renderAt(path: string) {
 }
 
 async function fillAndSubmit(user: ReturnType<typeof userEvent.setup>, pw: string) {
-  await user.type(await screen.findByLabelText('Email'), 'lan@example.com')
+  await user.type(await screen.findByLabelText('Tên đăng nhập hoặc email'), 'lan@example.com')
   await user.type(screen.getByLabelText('Mật khẩu'), pw)
   await user.click(screen.getByRole('button', { name: 'Đăng nhập' }))
 }
@@ -71,11 +71,8 @@ test('validate form hiển thị lỗi tiếng Việt', async () => {
   const user = userEvent.setup()
   renderAt('/dang-nhap')
   await user.click(await screen.findByRole('button', { name: 'Đăng nhập' }))
-  expect(await screen.findByText('Vui lòng nhập email')).toBeInTheDocument()
+  expect(await screen.findByText('Vui lòng nhập tên đăng nhập hoặc email')).toBeInTheDocument()
   expect(screen.getByText('Vui lòng nhập mật khẩu')).toBeInTheDocument()
-  await user.type(screen.getByLabelText('Email'), 'abc')
-  await user.click(screen.getByRole('button', { name: 'Đăng nhập' }))
-  await waitFor(() => expect(screen.getByText('Email không hợp lệ')).toBeInTheDocument())
 })
 
 test('nút hiện mật khẩu đổi kiểu input', async () => {

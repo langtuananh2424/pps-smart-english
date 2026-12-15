@@ -87,7 +87,7 @@ describe('đổi người dùng không lộ quyền của phiên trước', () =
     await user.click(screen.getAllByRole('button', { name: 'Đăng xuất' })[0])
     await waitFor(() => expect(router.state.location.pathname).toBe('/dang-nhap'))
 
-    await user.type(await screen.findByLabelText('Email', {}, { timeout: 4000 }), 'hv@example.com')
+    await user.type(await screen.findByLabelText('Tên đăng nhập hoặc email', {}, { timeout: 4000 }), 'hv@example.com')
     await user.type(screen.getByLabelText('Mật khẩu'), 'Password123!')
     await user.click(screen.getByRole('button', { name: 'Đăng nhập' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/'))

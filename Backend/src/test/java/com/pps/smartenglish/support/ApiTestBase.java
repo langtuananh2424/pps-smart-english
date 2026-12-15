@@ -58,6 +58,21 @@ public abstract class ApiTestBase {
         return "user-" + UUID.randomUUID() + "@example.com";
     }
 
+    protected static String newUsername() {
+        return "u_" + UUID.randomUUID().toString().replace("-", "").substring(0, 20);
+    }
+
+    /** Tên đăng nhập suy ra cố định từ email để test cũ vẫn đăng ký theo email (D-208: tên đăng nhập bắt buộc). */
+    protected static String usernameFor(String email) {
+        String local = email.strip().toLowerCase(java.util.Locale.ROOT);
+        local = local.contains("@") ? local.substring(0, local.indexOf('@')) : local;
+        String u = local.replaceAll("[^a-z0-9._]", "_").replaceAll("^[._]+", "");
+        if (u.length() < 3) {
+            u = "u" + u + "__";
+        }
+        return u.length() > 30 ? u.substring(0, 30) : u;
+    }
+
     protected static String newIp() {
         var r = java.util.concurrent.ThreadLocalRandom.current();
         return "10." + r.nextInt(256) + "." + r.nextInt(256) + "." + r.nextInt(1, 255);
@@ -77,7 +92,7 @@ public abstract class ApiTestBase {
     }
 
     protected Account register(String email, String password) throws Exception {
-        var res = post("/api/auth/register", java.util.Map.of("email", email, "password", password, "displayName", "Học viên", "dateOfBirth", "2000-01-01", "termsAccepted", true),
+        var res = post("/api/auth/register", java.util.Map.of("username", usernameFor(email), "email", email, "password", password, "displayName", "Học viên", "dateOfBirth", "2000-01-01", "termsAccepted", true),
                 newIp()).andReturn().getResponse();
         return account(email, res.getStatus(), res.getContentAsString(), res.getCookie("refresh_token"));
     }
