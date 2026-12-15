@@ -53,18 +53,25 @@ class AuthController extends Notifier<AuthState> {
   }
 
   /// Ném [ApiException] khi lỗi để màn hình hiển thị message.
-  Future<void> login(String email, String password) =>
-      _start('/auth/login', {'identifier': email, 'password': password});
+  /// [identifier] là tên đăng nhập hoặc email (D-208).
+  Future<void> login(String identifier, String password) =>
+      _start('/auth/login', {'identifier': identifier, 'password': password});
 
-  Future<void> register(String email, String password, String displayName) =>
+  Future<void> register(
+    String username,
+    String? email,
+    String password,
+    String displayName,
+  ) =>
       _start('/auth/register', {
-        'email': email,
+        'username': username.toLowerCase(),
+        if (email != null && email.isNotEmpty) 'email': email,
         'password': password,
         'displayName': displayName,
       });
 
-  Future<void> forgotPassword(String email) =>
-      _api.post('/auth/forgot-password', {'email': email});
+  Future<void> forgotPassword(String identifier) =>
+      _api.post('/auth/forgot-password', {'identifier': identifier});
 
   Future<void> logout() async {
     await _api.logout();

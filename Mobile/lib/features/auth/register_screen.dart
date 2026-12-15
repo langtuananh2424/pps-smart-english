@@ -17,6 +17,7 @@ class RegisterScreen extends ConsumerStatefulWidget {
 class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
+  final _username = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
@@ -26,6 +27,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   void dispose() {
     _name.dispose();
+    _username.dispose();
     _email.dispose();
     _password.dispose();
     _confirm.dispose();
@@ -41,7 +43,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     try {
       await ref
           .read(authProvider.notifier)
-          .register(_email.text.trim(), _password.text, _name.text.trim());
+          .register(
+            _username.text.trim(),
+            _email.text.trim(),
+            _password.text,
+            _name.text.trim(),
+          );
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
@@ -68,10 +75,17 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 autofillHints: const [AutofillHints.nickname],
               ),
               AppTextField(
-                label: 'Email',
+                label: 'Tên đăng nhập',
+                hint: 'vd: lan.anh',
+                controller: _username,
+                validator: validateUsername,
+                autofillHints: const [AutofillHints.newUsername],
+              ),
+              AppTextField(
+                label: 'Email (không bắt buộc)',
                 hint: 'vd: ban@example.com',
                 controller: _email,
-                validator: validateEmail,
+                validator: validateOptionalEmail,
                 keyboardType: TextInputType.emailAddress,
                 autofillHints: const [AutofillHints.email],
               ),
