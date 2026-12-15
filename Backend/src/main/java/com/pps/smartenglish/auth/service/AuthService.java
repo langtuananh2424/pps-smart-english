@@ -85,7 +85,8 @@ public class AuthService {
         limiter.requireHit(account, MAX_FAILED_LOGINS_PER_ACCOUNT, LOGIN_WINDOW, accountFallback(req.identifier()));
 
         User user = users.findByEmail(req.identifier()).orElse(null);
-        boolean hasPassword = user != null && user.getPasswordHash() != null;
+        // Tài khoản đã xóa coi như không tồn tại, kể cả khi ai đó gõ đúng email giữ chỗ và mật khẩu cũ.
+        boolean hasPassword = user != null && user.getPasswordHash() != null && !user.isDeleted();
         // Mật khẩu quá 72 byte chắc chắn sai (đăng ký đã chặn); so với chuỗi rỗng để khỏi ném lỗi của BCrypt.
         String attempt = PasswordRules.tooLong(req.password()) ? "" : req.password();
         boolean matches = encoder.matches(attempt, hasPassword ? user.getPasswordHash() : dummyHash);

@@ -35,4 +35,9 @@ public interface PushSubscriptionRepository extends JpaRepository<PushSubscripti
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from PushSubscription s where s.id = :id")
     int deleteBySubscriptionId(@Param("id") Long id);
+
+    /** Tài khoản đã xóa: thiết bị không còn nhận thông báo đẩy. */
+    @Modifying(flushAutomatically = true)
+    @Query("delete from PushSubscription s where s.userId = :userId")
+    int deleteAllOfUser(@Param("userId") Long userId);
 }

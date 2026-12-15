@@ -45,6 +45,9 @@ public class OAuthService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "not_found", "Không hỗ trợ nhà cung cấp này"));
         ExternalIdentity g = verifier.verify(idToken);
         User user = tx.execute(status -> resolveUser(provider, g, consent));
+        if (user.isDeleted()) { // phòng hờ: liên kết của tài khoản đã xóa đã được gỡ khi xóa
+            throw ApiException.unauthenticated();
+        }
         if (user.getStatus() == User.Status.LOCKED) {
             throw new ApiException(HttpStatus.FORBIDDEN, "account_locked", "Tài khoản đã bị khóa");
         }

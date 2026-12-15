@@ -16,7 +16,10 @@ import java.time.LocalDate;
 @Table(name = "users")
 public class User extends Auditable {
 
-    public enum Status { ACTIVE, LOCKED }
+    public enum Status { ACTIVE, LOCKED, DELETED }
+
+    /** Đuôi .invalid (RFC 2606) không bao giờ nhận thư: email giữ chỗ không gửi nhầm tới ai. */
+    static final String DELETED_EMAIL_DOMAIN = "@deleted.invalid";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -52,6 +55,14 @@ public class User extends Auditable {
     /** Hạn mật khẩu tạm; null khi giao bằng email mời hoặc đã thiết lập. */
     @Column(name = "temp_password_expires_at")
     private Instant tempPasswordExpiresAt;
+
+    /** Học viên tự xóa tài khoản (soft delete). */
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
+    /** Email gốc của tài khoản đã xóa, để nhân sự tra cứu; email chính đã thành địa chỉ giữ chỗ. */
+    @Column(name = "deleted_email")
+    private String deletedEmail;
 
     protected User() {}
 
@@ -137,7 +148,33 @@ public class User extends Auditable {
         return status;
     }
 
-    /** Trả false nếu tài khoản đã bị khóa. */
+    public boolean isDeleted() {
+        return status == Status.DELETED;
+    }
+
+    public Instant getDeletedAt() {
+        return deletedAt;
+    }
+
+    public String getDeletedEmail() {
+        return deletedEmail;
+    }
+
+    /**
+     * Soft delete: giữ dòng và mọi dữ liệu học, chỉ đổi trạng thái và nhả email gốc (đổi sang địa chỉ giữ chỗ duy nhất theo id)
+     * để người đó đăng ký lại được bằng email cũ như một tài khoản mới.
+     */
+    public void markDeleted(Instant at) {
+        if (status == Status.DELETED) {
+            throw new IllegalStateException("Tài khoản đã xóa");
+        }
+        this.deletedEmail = email;
+        this.email = "deleted-" + id + DELETED_EMAIL_DOMAIN;
+        this.status = Status.DELETED;
+        this.deletedAt = at;
+    }
+
+    /** Trả false nếu tài khoản đã bị khóa. Không gọi với tài khoản đã xóa (xem AccountAdminService). */
     public boolean lock() {
         if (status == Status.LOCKED) {
             return false;

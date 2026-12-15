@@ -94,7 +94,7 @@ public class AccountSetupService {
             } catch (ApiException e) {
                 throw invalidInvite();
             }
-            User u = users.findById(userId).orElseThrow(AccountSetupService::invalidInvite);
+            User u = users.findById(userId).filter(x -> !x.isDeleted()).orElseThrow(AccountSetupService::invalidInvite);
             requirePending(u);
             if (u.getStatus() == User.Status.LOCKED) {
                 throw new ApiException(HttpStatus.FORBIDDEN, "account_locked", "Tài khoản đã bị khóa");

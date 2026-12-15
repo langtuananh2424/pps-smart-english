@@ -30,6 +30,10 @@ class SecurityErrorHandlers implements AuthenticationEntryPoint, AccessDeniedHan
             write(res, HttpStatus.UNAUTHORIZED, "account_locked", "Tài khoản đã bị khóa");
             return;
         }
+        if (e.getCause() instanceof ActiveUserJwtDecoder.AccountDeletedException) {
+            write(res, HttpStatus.UNAUTHORIZED, "account_deleted", "Tài khoản đã bị xóa");
+            return;
+        }
         write(res, HttpStatus.UNAUTHORIZED, "unauthenticated", "Bạn cần đăng nhập");
     }
 
