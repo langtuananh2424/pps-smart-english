@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# pass() luôn trả 0 nên mẫu "A && pass || fail" an toàn.
+# shellcheck disable=SC2015
+# Tự kiểm deploy.sh với Docker thật: registry local, PostgreSQL thật, backend/web giả bằng busybox.
+# Compose ở đây là bản thu gọn (db, backend, web) cùng tên service và healthcheck với docker-compose.prod.yml.
+# Cần docker + compose v2. Ảnh nền đổi được qua TEST_*_IMAGE khi Docker Hub giới hạn lượt tải.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+PG_IMAGE="${TEST_PG_IMAGE:-postgres:17-alpine}"
+BUSYBOX_IMAGE="${TEST_BUSYBOX_IMAGE:-busybox:1.37}"
+REGISTRY_IMAGE="${TEST_REGISTRY_IMAGE:-registry:2}"
+
+work="$(mktemp -d)"
+reg=""
+fails=0
+cleanup() {
+  (cd "$work/env" 2>/dev/null && docker compose down -v --remove-orphans >/dev/null 2>&1) || true
+  [ -n "$reg" ] && docker rm -f "$reg" >/dev/null 2>&1 || true
+  docker images --format '{{.Repository}}:{{.Tag}}' | grep -F "$prefix/" | xargs -r docker rmi >/dev/null 2>&1 || true
+  rm -rf "$work"
+}
+trap cleanup EXIT
+pass() { echo "PASS: $*"; }
+fail() { echo "FAIL: $*" >&2; fails=$((fails + 1)); }
+
+reg="$(docker run -d -p 127.0.0.1:0:5000 "$REGISTRY_IMAGE")"
+port="$(docker port "$reg" 5000/tcp | head -1 | sed 's/.*://')"
+prefix="127.0.0.1:$port/deploytest"
+for _ in $(seq 1 30); do curl -fsS "http://127.0.0.1:$port/v2/" >/dev/null 2>&1 && break; sleep 0.5; done
+
+# Ảnh giả: backend trả health theo biến thể, web trả trang chủ.
+build() { # <service> <tag> <health body | crash>
+  local d="$work/img/$1-$2"
+  mkdir -p "$d/www/actuator"
+  if [ "$3" = crash ]; then
+    printf 'FROM %s\nCMD ["sh","-c","exit 1"]\n' "$BUSYBOX_IMAGE" > "$d/Dockerfile"
+  else
+    echo "$3" > "$d/www/actuator/health"
+    echo ok > "$d/www/index.html"
+    local p=8080; [ "$1" = web ] && p=80
+    printf 'FROM %s\nCOPY www /www\nCMD ["httpd","-f","-p","%s","-h","/www"]\n' "$BUSYBOX_IMAGE" "$p" > "$d/Dockerfile"
+  fi
+  docker build -q -t "$prefix/$1:$2" "$d" >/dev/null
+  docker push -q "$prefix/$1:$2" >/dev/null
+}
+up='{"status":"UP"}'
+for t in staging-aaaaaaa staging-bbbbbbb staging-ccccccc staging-ddddddd; do build web "$t" ok; done
+build backend staging-aaaaaaa "$up"
+build backend staging-bbbbbbb "$up"
+build backend staging-ccccccc '{"status":"DOWN"}'
+build backend staging-ddddddd crash
+
+mkdir -p "$work/env"
+cat > "$work/env/docker-compose.yml" <<EOF
+name: pps-deploytest
+services:
+  db:
+    image: $PG_IMAGE
+    environment:
+      POSTGRES_DB: pps
+      POSTGRES_USER: pps
+      POSTGRES_PASSWORD: \${POSTGRES_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pps -d pps"]
+      interval: 2s
+      retries: 15
+  backend:
+    image: \${IMAGE_PREFIX}/backend:\${TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health || exit 1"]
+      interval: 2s
+      retries: 5
+  web:
+    image: \${IMAGE_PREFIX}/web:\${TAG:-latest}
+    depends_on:
+      backend:
+        condition: service_healthy
+EOF
+# TAG trong .env trỏ tới tag không có trên registry: deploy chỉ chạy được nếu TAG của shell ghi đè.
+printf 'IMAGE_PREFIX=%s\nPOSTGRES_PASSWORD=test\nTAG=staging-latest\n' "$prefix" > "$work/env/.env"
+
+dep() { DEPLOY_PATH="$work/env" TAG="$1" HEALTH_TIMEOUT="${HT:-60}" BACKUP_KEEP=3 IMAGE_KEEP=1 "$here/deploy.sh" > "$work/out" 2>&1; }
+dc() { (cd "$work/env" && docker compose "$@"); }
+backend_tag() { local id; id="$(dc ps -q backend)"; [ -n "$id" ] && docker inspect -f '{{.Config.Image}}' "$id" | sed 's/.*://'; }
+backups() { find "$work/env/backups" -maxdepth 1 -name 'pre-*.dump' 2>/dev/null | wc -l; }
+
+if dep latest; then fail "TAG sai dạng phải bị từ chối"; else pass "từ chối TAG sai dạng"; fi
+[ -z "$(dc ps -q)" ] && pass "TAG sai dạng không khởi động gì" || fail "TAG sai dạng đã khởi động container"
+
+if dep staging-aaaaaaa; then pass "deploy lần đầu (chưa có db)"; else fail "deploy lần đầu"; cat "$work/out"; fi
+grep -q "bỏ qua sao lưu" "$work/out" && [ "$(backups)" -eq 0 ] && pass "lần đầu bỏ qua sao lưu" || fail "lần đầu không được sao lưu"
+[ "$(backend_tag)" = staging-aaaaaaa ] && pass "chạy đúng tag sha thay cho TAG trong .env" || fail "tag đang chạy: $(backend_tag)"
+grep -q 'staging-aaaaaaa' "$work/env/deploy-history.log" && pass "ghi deploy-history.log" || fail "thiếu deploy-history.log"
+
+dc exec -T db psql -q -U pps -d pps -c "create table marker(v text); insert into marker values ('before-b');" >/dev/null
+if dep staging-bbbbbbb; then pass "deploy bản mới"; else fail "deploy bản mới"; cat "$work/out"; fi
+f="$(find "$work/env/backups" -name 'pre-*-staging-aaaaaaa.dump' | head -1)"
+[ -n "$f" ] && pass "sao lưu trước deploy, tên ghi tag cũ" || fail "không có bản sao lưu mang tag cũ"
+[ "$(stat -c %a "$work/env/backups")" = 700 ] && pass "thư mục sao lưu quyền 700" || fail "quyền thư mục sao lưu"
+dc exec -T db pg_restore -l < "$f" | grep -q 'TABLE public marker' && pass "bản sao lưu đọc được và có dữ liệu" || fail "bản sao lưu không hợp lệ"
+
+if dep staging-eeeeeee; then fail "tag không có trên registry phải lỗi"; else pass "tag không tồn tại: lỗi ở bước pull"; fi
+[ "$(backend_tag)" = staging-bbbbbbb ] && [ "$(backups)" -eq 1 ] && pass "pull lỗi thì không sao lưu, không đổi bản đang chạy" || fail "pull lỗi đã đổi trạng thái"
+
+if HT=30 dep staging-ccccccc; then fail "health DOWN phải làm deploy lỗi"; else pass "health DOWN: deploy lỗi"; fi
+grep -q '"status":"DOWN"' "$work/out" && pass "log ghi body health" || fail "log thiếu body health"
+
+if HT=20 dep staging-ddddddd; then fail "backend chết phải làm deploy lỗi"; else pass "backend chết: deploy lỗi"; fi
+grep -q "không healthy" "$work/out" && pass "log ghi lý do và hướng dẫn rollback" || fail "log thiếu lý do lỗi"
+
+if dep staging-aaaaaaa; then pass "rollback về tag cũ"; else fail "rollback"; cat "$work/out"; fi
+[ "$(backend_tag)" = staging-aaaaaaa ] && pass "đang chạy tag cũ sau rollback" || fail "sau rollback chạy $(backend_tag)"
+[ "$(backups)" -eq 3 ] && pass "chỉ giữ BACKUP_KEEP=3 bản sao lưu" || fail "số bản sao lưu: $(backups)"
+n="$(docker images "$prefix/backend" --format '{{.Tag}}' | grep -c '^staging-')"
+[ "$n" -eq 2 ] && pass "dọn image cũ, giữ tag đang chạy + IMAGE_KEEP=1" || fail "số tag backend còn lại: $n"
+
+[ "$fails" -eq 0 ] && echo "Tất cả kiểm tra đạt" || { echo "$fails kiểm tra lỗi" >&2; exit 1; }
