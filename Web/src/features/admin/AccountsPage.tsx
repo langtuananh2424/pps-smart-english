@@ -7,7 +7,8 @@ import { useAccounts, type Account } from './accountsApi'
 import { LoadMoreButton } from './staffFields'
 import { useDebounced } from './useDebounced'
 
-const STATUS = { ACTIVE: 'Hoạt động', LOCKED: 'Đã khóa' }
+const STATUS = { ACTIVE: 'Hoạt động', LOCKED: 'Đã khóa', DELETED: 'Đã xóa' }
+const TONE = { ACTIVE: 'success', LOCKED: 'danger', DELETED: 'neutral' } as const
 
 // FR-ADM-07: danh sách tài khoản học viên và nhân sự, lọc tên/email, vai trò, trạng thái.
 export function AccountsPage() {
@@ -35,6 +36,7 @@ export function AccountsPage() {
           <option value="">Trạng thái</option>
           <option value="ACTIVE">{STATUS.ACTIVE}</option>
           <option value="LOCKED">{STATUS.LOCKED}</option>
+          <option value="DELETED">{STATUS.DELETED}</option>
         </Select>
       </FilterBar>
       {list.isPending ? (
@@ -66,10 +68,10 @@ export function AccountsPage() {
               key: 'status',
               header: 'Trạng thái',
               width: 'w-36',
-              render: (a) => <Status tone={a.status === 'LOCKED' ? 'danger' : 'success'}>{STATUS[a.status]}</Status>,
+              render: (a) => <Status tone={TONE[a.status]}>{STATUS[a.status]}</Status>,
             },
             // Không khóa chính mình: backend cũng chặn (409 self_lock).
-            { key: 'action', header: 'Thao tác', width: 'w-28', render: (a) => (a.id === user?.id ? null : <LockLink a={a} />) },
+            { key: 'action', header: 'Thao tác', width: 'w-28', render: (a) => (a.id === user?.id || a.status === 'DELETED' ? null : <LockLink a={a} />) },
           ]}
         />
       )}

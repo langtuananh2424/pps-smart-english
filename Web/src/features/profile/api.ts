@@ -13,6 +13,8 @@ export interface Me {
   role: string
   displayName: string
   selfLevel: SelfLevel | null
+  // false với tài khoản chỉ đăng nhập Google (chưa có mật khẩu).
+  hasPassword?: boolean
 }
 
 export const useMe = () => useQuery({ queryKey: ['me'], queryFn: () => api<Me>('/me') })

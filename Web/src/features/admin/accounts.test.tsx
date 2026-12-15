@@ -4,7 +4,7 @@ import { setAccessToken } from '../../lib/api'
 import { auth, json, mockApi, renderAt } from '../../testUtils'
 
 const perms = (list: string[]) => ({ '/api/auth/refresh': () => json(200, auth), '/api/me/permissions': () => json(200, { permissions: list }), '/api/admin/roles': () => json(200, []) })
-const row = (id: number, name: string, status: 'ACTIVE' | 'LOCKED') => ({ id, email: `${name}@x.vn`, displayName: name, roles: ['STUDENT'], status, createdAt: '2026-01-01T00:00:00Z' })
+const row = (id: number, name: string, status: 'ACTIVE' | 'LOCKED' | 'DELETED') => ({ id, email: `${name}@x.vn`, displayName: name, roles: ['STUDENT'], status, createdAt: '2026-01-01T00:00:00Z' })
 const LIST = '/api/admin/accounts?limit=20'
 
 beforeEach(() => setAccessToken(null))
@@ -24,6 +24,20 @@ describe('quản lý tài khoản (FR-ADM-07)', () => {
     await userEvent.selectOptions(screen.getByLabelText('Trạng thái'), 'LOCKED')
     await waitFor(() => expect(calls).toContain('/api/admin/accounts?status=LOCKED&limit=20'))
     await waitFor(() => expect(screen.queryByRole('link', { name: 'Khóa Minh' })).not.toBeInTheDocument())
+  })
+
+  test('tài khoản học viên đã tự xóa chỉ hiện nhãn Đã xóa, không có nút khóa hay mở khóa', async () => {
+    const calls = mockApi({
+      ...perms(['user.lock']),
+      [LIST]: () => json(200, { data: [row(4, 'Tuan', 'DELETED'), row(2, 'Minh', 'ACTIVE')], nextCursor: null }),
+      '/api/admin/accounts?status=DELETED&limit=20': () => json(200, { data: [row(4, 'Tuan', 'DELETED')], nextCursor: null }),
+    })
+    renderAt('/quan-tri/tai-khoan')
+    expect(await screen.findByRole('link', { name: 'Khóa Minh' })).toBeInTheDocument()
+    expect(screen.getAllByText('Đã xóa').length).toBeGreaterThan(0)
+    expect(screen.queryByRole('link', { name: /Tuan/ })).not.toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByLabelText('Trạng thái'), 'DELETED')
+    await waitFor(() => expect(calls).toContain('/api/admin/accounts?status=DELETED&limit=20'))
   })
 
   test('khóa bắt buộc lý do rồi gửi body {reason} và quay về danh sách', async () => {
