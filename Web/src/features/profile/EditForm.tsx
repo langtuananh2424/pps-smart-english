@@ -59,9 +59,13 @@ export function EditForm({ me, onCancel, onSaved }: { me: Me; onCancel: () => vo
           {errors.displayName && <FieldError id="displayName-err" text={errors.displayName.message} />}
         </div>
         <div className="flex flex-col gap-1.5">
+          <label htmlFor="username" className={label}>Tên đăng nhập</label>
+          <input id="username" readOnly value={me.username} aria-describedby="account-note" className={`${box} border-line-input bg-subtle text-ink-secondary`} />
+        </div>
+        <div className="flex flex-col gap-1.5">
           <label htmlFor="email" className={label}>Email</label>
-          <input id="email" readOnly value={me.email} aria-describedby="email-note" className={`${box} border-line-input bg-subtle text-ink-secondary`} />
-          <p id="email-note" className="text-xs font-semibold text-ink-secondary">Email dùng để đăng nhập, chưa đổi được.</p>
+          <input id="email" readOnly value={me.email ?? 'Chưa có'} aria-describedby="account-note" className={`${box} border-line-input bg-subtle text-ink-secondary`} />
+          <p id="account-note" className="text-xs font-semibold text-ink-secondary">Tên đăng nhập và email chưa đổi được ở đây.</p>
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="selfLevel" className={label}>Trình độ tự đánh giá</label>

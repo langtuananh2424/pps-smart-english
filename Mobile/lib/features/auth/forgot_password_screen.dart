@@ -16,14 +16,14 @@ class ForgotPasswordScreen extends ConsumerStatefulWidget {
 
 class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   final _form = GlobalKey<FormState>();
-  final _email = TextEditingController();
+  final _identifier = TextEditingController();
   bool _busy = false;
   bool _sent = false;
   String _error = '';
 
   @override
   void dispose() {
-    _email.dispose();
+    _identifier.dispose();
     super.dispose();
   }
 
@@ -34,7 +34,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       _error = '';
     });
     try {
-      await ref.read(authProvider.notifier).forgotPassword(_email.text.trim());
+      await ref.read(authProvider.notifier).forgotPassword(_identifier.text.trim());
       // Backend luôn trả thành công chung, không lộ email có tồn tại không.
       if (mounted) setState(() => _sent = true);
     } on ApiException catch (e) {
@@ -53,14 +53,15 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     if (_sent) {
       return AuthScaffold(
         title: 'Kiểm tra email của bạn',
-        subtitle: 'Nếu email tồn tại, chúng tôi đã gửi hướng dẫn đặt lại mật khẩu. '
-            'Link có hiệu lực trong thời gian ngắn.',
+        subtitle: 'Nếu tài khoản tồn tại và có email, chúng tôi đã gửi hướng dẫn đặt lại mật khẩu. '
+            'Link có hiệu lực trong thời gian ngắn. Tài khoản không có email: '
+            'hãy nhờ giáo vụ cấp lại mật khẩu tạm.',
         children: [back],
       );
     }
     return AuthScaffold(
       title: 'Quên mật khẩu?',
-      subtitle: 'Nhập email đăng ký, chúng tôi sẽ gửi link đặt lại mật khẩu.',
+      subtitle: 'Nhập tên đăng nhập hoặc email, chúng tôi sẽ gửi link đặt lại mật khẩu tới email của tài khoản.',
       children: [
         Form(
           key: _form,
@@ -68,12 +69,12 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AppTextField(
-                label: 'Email',
-                hint: 'vd: ban@example.com',
-                controller: _email,
-                validator: validateEmail,
+                label: 'Tên đăng nhập hoặc email',
+                hint: 'vd: an.nguyen',
+                controller: _identifier,
+                validator: validateIdentifier,
                 keyboardType: TextInputType.emailAddress,
-                autofillHints: const [AutofillHints.email],
+                autofillHints: const [AutofillHints.username, AutofillHints.email],
                 textInputAction: TextInputAction.done,
                 onSubmitted: _submit,
               ),

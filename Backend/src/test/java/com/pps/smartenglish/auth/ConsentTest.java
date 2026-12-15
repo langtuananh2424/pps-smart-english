@@ -23,7 +23,8 @@ class ConsentTest extends ApiTestBase {
     @MockitoBean IdentityTokenVerifier verifier;
 
     private Map<String, Object> body(Object dob, Object terms, Object guardian) {
-        Map<String, Object> m = new HashMap<String, Object>(Map.of("email", newEmail(), "password", PASSWORD, "displayName", "A"));
+        String email = newEmail();
+        Map<String, Object> m = new HashMap<String, Object>(Map.of("username", usernameFor(email), "email", email, "password", PASSWORD, "displayName", "A"));
         if (dob != null) m.put("dateOfBirth", dob);
         if (terms != null) m.put("termsAccepted", terms);
         if (guardian != null) m.put("guardianConsent", guardian);

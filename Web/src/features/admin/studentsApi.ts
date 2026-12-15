@@ -4,7 +4,8 @@ import type { OrderStatus } from '../checkout/api'
 
 export interface StudentRow {
   id: number
-  email: string
+  username: string
+  email: string | null
   displayName: string | null
   status: string
   emailVerified: boolean

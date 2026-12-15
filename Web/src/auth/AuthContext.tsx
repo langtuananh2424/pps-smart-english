@@ -9,8 +9,8 @@ interface AuthState {
   signedOut: boolean
   // Thông báo cho trang đăng nhập sau khi tự đăng xuất (ví dụ vừa xóa tài khoản).
   signOutNotice?: string
-  login: (email: string, password: string) => Promise<void>
-  register: (email: string, password: string, displayName: string, consent: Consent) => Promise<void>
+  login: (identifier: string, password: string) => Promise<void>
+  register: (account: NewAccount, consent: Consent) => Promise<void>
   loginWithGoogle: (idToken: string, consent?: Consent) => Promise<void>
   logout: (notice?: string) => Promise<void>
   completeSetup: (path: string, body: unknown) => Promise<void>
@@ -19,6 +19,9 @@ interface AuthState {
 
 // Phần chấp thuận gửi kèm khi tạo tài khoản (consentPayload).
 type Consent = { dateOfBirth: string; termsAccepted?: boolean; guardianConsent?: boolean }
+
+// D-208: tên đăng nhập bắt buộc, email không bắt buộc.
+export type NewAccount = { username: string; email?: string; password: string; displayName: string }
 
 const AuthContext = createContext<AuthState | null>(null)
 
@@ -52,10 +55,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSignedOut(false)
     setUser(a.user)
   }, [qc])
-  const login = useCallback((email: string, password: string) => start('/auth/login', { identifier: email, password }), [start])
+  const login = useCallback((identifier: string, password: string) => start('/auth/login', { identifier, password }), [start])
   const register = useCallback(
-    (email: string, password: string, displayName: string, consent: Consent) =>
-      start('/auth/register', { email, password, displayName, ...consent }),
+    (account: NewAccount, consent: Consent) => start('/auth/register', { ...account, ...consent }),
     [start],
   )
   const loginWithGoogle = useCallback((idToken: string, consent?: Consent) => start('/auth/oauth/google', { idToken, ...consent }), [start])

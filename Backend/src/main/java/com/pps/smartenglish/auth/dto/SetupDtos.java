@@ -29,8 +29,8 @@ public final class SetupDtos {
     }
 
     /** Điền sẵn màn thiết lập mở từ link mời. */
-    public record InviteInfo(String email, String displayName, LocalDate dateOfBirth) {}
+    public record InviteInfo(String username, String email, String displayName, LocalDate dateOfBirth) {}
 
     /** Thông tin điền sẵn cho học viên đang đăng nhập (mật khẩu tạm). */
-    public record SetupInfo(String email, String displayName, LocalDate dateOfBirth, boolean setupRequired) {}
+    public record SetupInfo(String username, String email, String displayName, LocalDate dateOfBirth, boolean setupRequired) {}
 }

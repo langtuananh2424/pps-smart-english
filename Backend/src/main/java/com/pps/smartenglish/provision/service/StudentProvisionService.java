@@ -123,7 +123,7 @@ public class StudentProvisionService {
             if (!r.writes()) {
                 continue;
             }
-            long userId = r.userId() != null ? r.userId() : accounts.create(r.email(), r.fullName(), r.dateOfBirth());
+            long userId = r.userId() != null ? r.userId() : accounts.create(r.username(), r.email(), r.fullName(), r.dateOfBirth());
             userIds.add(userId);
             if (r.access() != Outcome.UNCHANGED) {
                 grants.grantUntil(userId, plan.course().getId(), plan.accessUntil(), now);
@@ -134,7 +134,7 @@ public class StudentProvisionService {
             if (r.credential() == Credential.TEMP_PASSWORD) {
                 TempPassword pw = pool.isEmpty() ? accounts.newTempPasswords(1).get(0) : pool.pop();
                 accounts.useTempPassword(userId, pw);
-                passwords.put(r.email(), pw.plain());
+                passwords.put(r.username(), pw.plain());
             } else if (r.credential() == Credential.INVITE) {
                 accounts.sendInvite(userId);
             }
@@ -167,9 +167,9 @@ public class StudentProvisionService {
     }
 
     private static CheckResult result(Plan p, boolean written, Map<String, String> passwords) {
-        List<RowResult> rows = p.rows().stream().map(r -> new RowResult(r.row(), r.email(), r.fullName(), r.status().name(),
+        List<RowResult> rows = p.rows().stream().map(r -> new RowResult(r.row(), r.username(), r.email(), r.fullName(), r.status().name(),
                 r.access() == null ? null : r.access().name(), r.placement().name(), r.credential().name(),
-                r.writes() ? passwords.get(r.email()) : null, r.error())).toList();
+                r.writes() ? passwords.get(r.username()) : null, r.error())).toList();
         int placed = (int) p.rows().stream().filter(r -> r.status() != Status.ERROR && r.placement() == Placement.PLACE).count();
         int creds = (int) p.rows().stream().filter(r -> r.status() != Status.ERROR && r.credential() != Credential.NONE).count();
         var summary = new Summary(p.rows().size(), (int) p.count(Status.NEW), (int) p.count(Status.EXISTING),

@@ -181,7 +181,9 @@ class StudentProvisionApiTest extends ProvisionTestBase {
             h.createCell(0).setCellValue("Họ và tên");
             h.createCell(1).setCellValue("EMAIL");
             h.createCell(2).setCellValue("Ngày sinh");
+            h.createCell(3).setCellValue("Tên đăng nhập");
             Row r1 = sheet.createRow(1);
+            r1.createCell(3).setCellValue("an");
             r1.createCell(0).setCellValue("An");
             r1.createCell(1).setCellValue("an@example.com");
             var date = wb.createCellStyle();
@@ -192,6 +194,7 @@ class StudentProvisionApiTest extends ProvisionTestBase {
             r2.createCell(0).setCellValue("Bình");
             r2.createCell(1).setCellValue("binh@example.com");
             r2.createCell(2).setCellValue("05/09/2011");
+            r2.createCell(3).setCellValue("binh.tran");
             wb.write(out);
             file = out.toByteArray();
         }
@@ -201,6 +204,7 @@ class StudentProvisionApiTest extends ProvisionTestBase {
         assertThat(res.at("/rows/0/row").asInt()).isEqualTo(2);
         assertThat(res.at("/rows/1/dateOfBirth").asText()).isEqualTo("05/09/2011");
         assertThat(res.at("/rows/1/email").asText()).isEqualTo("binh@example.com");
+        assertThat(res.at("/rows/1/username").asText()).isEqualTo("binh.tran");
     }
 
     @Test

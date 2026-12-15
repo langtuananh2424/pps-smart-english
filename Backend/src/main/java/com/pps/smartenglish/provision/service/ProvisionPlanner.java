@@ -2,6 +2,7 @@ package com.pps.smartenglish.provision.service;
 
 import com.pps.smartenglish.auth.service.StudentAccounts;
 import com.pps.smartenglish.auth.service.StudentAccounts.Existing;
+import com.pps.smartenglish.auth.service.Usernames;
 import com.pps.smartenglish.catalog.domain.ContentStatus;
 import com.pps.smartenglish.catalog.domain.Course;
 import com.pps.smartenglish.catalog.repository.CourseRepository;
@@ -50,7 +51,7 @@ class ProvisionPlanner {
 
     enum Credential { INVITE, TEMP_PASSWORD, NONE }
 
-    record RowPlan(int row, String email, String fullName, LocalDate dateOfBirth, Long userId, Status status, Outcome access,
+    record RowPlan(int row, String username, String email, String fullName, LocalDate dateOfBirth, Long userId, Status status, Outcome access,
                    Placement placement, Credential credential, String error) {
 
         boolean writes() {
@@ -96,13 +97,21 @@ class ProvisionPlanner {
         Instant now = clock.instant();
 
         List<Parsed> parsed = b.rows().stream().map(r -> parse(r, today)).toList();
+        Set<String> usernames = new LinkedHashSet<>();
         Set<String> emails = new LinkedHashSet<>();
-        parsed.stream().filter(p -> p.error == null).forEach(p -> emails.add(p.email));
-        Map<String, Existing> existing = accounts.findByEmails(emails);
+        parsed.stream().filter(p -> p.error == null).forEach(p -> {
+            usernames.add(p.username);
+            if (p.email != null) {
+                emails.add(p.email);
+            }
+        });
+        Map<String, Existing> existing = accounts.findByUsernames(usernames);
+        Map<String, Existing> byEmail = accounts.findByEmails(emails);
         Map<Long, Long> activeClass = target == null ? Map.of()
                 : placements.activeClassOf(existing.values().stream().map(Existing::id).toList(), course.getId());
 
         Map<String, Integer> firstRow = new HashMap<>();
+        Map<String, Integer> firstEmailRow = new HashMap<>();
         List<RowPlan> rows = new ArrayList<>();
         Delivery delivery = b.deliveryOrDefault();
         for (Parsed p : parsed) {
@@ -110,23 +119,42 @@ class ProvisionPlanner {
                 rows.add(error(p, p.error));
                 continue;
             }
-            Integer dup = firstRow.putIfAbsent(p.email, p.row);
+            Integer dup = firstRow.putIfAbsent(p.username, p.row);
             if (dup != null) {
-                rows.add(error(p, "Email trùng với dòng " + dup));
+                rows.add(error(p, "Tên đăng nhập trùng với dòng " + dup));
                 continue;
             }
-            Existing ex = existing.get(p.email);
+            Integer dupEmail = p.email == null ? null : firstEmailRow.putIfAbsent(p.email, p.row);
+            if (dupEmail != null) {
+                rows.add(error(p, "Email trùng với dòng " + dupEmail));
+                continue;
+            }
+            Existing ex = existing.get(p.username);
+            Existing owner = p.email == null ? null : byEmail.get(p.email);
+            if (owner != null && (ex == null || owner.id() != ex.id())) {
+                rows.add(error(p, "Email đã thuộc tài khoản khác (" + owner.username() + ")"));
+                continue;
+            }
             if (ex == null) {
                 if (p.fullName == null) {
                     rows.add(error(p, "Thiếu họ và tên cho tài khoản mới"));
                     continue;
                 }
-                rows.add(new RowPlan(p.row, p.email, p.fullName, p.dob, null, Status.NEW, Outcome.CREATED,
-                        target == null ? Placement.NONE : Placement.PLACE, credential(delivery), null));
+                Credential cred = credential(delivery);
+                if (cred == Credential.INVITE && p.email == null) {
+                    rows.add(error(p, "Gửi lời mời cần email; hãy thêm email hoặc chọn cấp mật khẩu tạm"));
+                    continue;
+                }
+                rows.add(new RowPlan(p.row, p.username, p.email, p.fullName, p.dob, null, Status.NEW, Outcome.CREATED,
+                        target == null ? Placement.NONE : Placement.PLACE, cred, null));
                 continue;
             }
             if (ex.kind() == StudentAccounts.Kind.STAFF) {
-                rows.add(error(p, "Email thuộc tài khoản nhân sự, không cấp làm học viên được"));
+                rows.add(error(p, "Tên đăng nhập thuộc tài khoản nhân sự, không cấp làm học viên được"));
+                continue;
+            }
+            if (p.email != null && !p.email.equals(ex.email())) {
+                rows.add(error(p, "Email khác với email của tài khoản " + ex.username() + "; để trống cột email để dùng tài khoản có sẵn"));
                 continue;
             }
             if (ex.kind() == StudentAccounts.Kind.LOCKED) {
@@ -144,8 +172,12 @@ class ProvisionPlanner {
             }
             Outcome access = grants.preview(ex.id(), course.getId(), until, now);
             Credential cred = ex.setupPending() && b.reissuePending() ? credential(delivery) : Credential.NONE;
+            if (cred == Credential.INVITE && ex.email() == null) {
+                rows.add(error(p, "Tài khoản chưa có email nên không gửi lại lời mời được; hãy chọn cấp mật khẩu tạm"));
+                continue;
+            }
             boolean changes = access != Outcome.UNCHANGED || placement == Placement.PLACE || cred != Credential.NONE;
-            rows.add(new RowPlan(p.row, p.email, p.fullName, p.dob, ex.id(), changes ? Status.EXISTING : Status.UNCHANGED,
+            rows.add(new RowPlan(p.row, ex.username(), ex.email(), p.fullName, p.dob, ex.id(), changes ? Status.EXISTING : Status.UNCHANGED,
                     access, placement, cred, null));
         }
         return new Plan(course, target, until, rows, capacityError(target, rows));
@@ -183,19 +215,22 @@ class ProvisionPlanner {
     }
 
     private static RowPlan error(Parsed p, String message) {
-        return new RowPlan(p.row, p.email, p.fullName, p.dob, null, Status.ERROR, null, Placement.NONE, Credential.NONE, message);
+        return new RowPlan(p.row, p.username, p.email, p.fullName, p.dob, null, Status.ERROR, null, Placement.NONE, Credential.NONE, message);
     }
 
-    private record Parsed(int row, String email, String fullName, LocalDate dob, String error) {}
+    private record Parsed(int row, String username, String email, String fullName, LocalDate dob, String error) {}
 
     private static Parsed parse(StudentRow r, LocalDate today) {
         int row = r.row() == null ? 0 : r.row();
-        String email = r.email() == null ? "" : r.email().strip().toLowerCase(Locale.ROOT);
+        String username = Usernames.normalize(r.username());
+        String email = r.email() == null || r.email().isBlank() ? null : r.email().strip().toLowerCase(Locale.ROOT);
         String name = r.fullName() == null || r.fullName().isBlank() ? null : r.fullName().strip().replaceAll("\\s+", " ");
         String err = null;
-        if (email.isEmpty()) {
-            err = "Thiếu email";
-        } else if (email.length() > 255 || !EMAIL.matcher(email).matches()) {
+        if (username == null) {
+            err = "Thiếu tên đăng nhập";
+        } else if (!Usernames.valid(username)) {
+            err = Usernames.RULE;
+        } else if (email != null && (email.length() > 255 || !EMAIL.matcher(email).matches())) {
             err = "Email không đúng định dạng";
         } else if (name != null && name.length() > 100) {
             err = "Họ và tên tối đa 100 ký tự";
@@ -209,7 +244,7 @@ class ProvisionPlanner {
                 err = "Ngày sinh không hợp lệ";
             }
         }
-        return new Parsed(row, email, name, dob, err);
+        return new Parsed(row, username, email, name, dob, err);
     }
 
     private static LocalDate date(String s) {

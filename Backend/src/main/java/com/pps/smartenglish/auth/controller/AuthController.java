@@ -121,7 +121,7 @@ class AuthController {
     @AuthenticatedApi
     @PostMapping("/account/delete")
     ResponseEntity<Void> deleteAccount(Authentication authn, @Valid @RequestBody DeleteAccountRequest req) {
-        deletion.delete(CurrentUser.id(authn), req.password(), req.confirmEmail());
+        deletion.delete(CurrentUser.id(authn), req.password(), req.confirmIdentifier());
         return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, RefreshCookies.cleared().toString()).build();
     }
 
@@ -147,7 +147,7 @@ class AuthController {
 
     @PostMapping("/forgot-password")
     ResponseEntity<Void> forgot(@Valid @RequestBody ForgotPasswordRequest req, HttpServletRequest http) {
-        recovery.forgotPassword(req.email(), ClientIp.of(http));
+        recovery.forgotPassword(req.identifier(), ClientIp.of(http));
         return ResponseEntity.accepted().build();
     }
 

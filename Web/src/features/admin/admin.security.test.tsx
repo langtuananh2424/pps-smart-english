@@ -121,7 +121,7 @@ describe('danh sách nhân sự', () => {
     expect(screen.queryByRole('button', { name: 'Tải thêm' })).toBeNull()
 
     await user.selectOptions(screen.getByLabelText('Vai trò'), 'EDITOR')
-    await user.type(screen.getByLabelText('Tên hoặc email'), '  Nguyễn & co  ')
+    await user.type(screen.getByLabelText('Tên, tên đăng nhập hoặc email'), '  Nguyễn & co  ')
     expect(await screen.findByText('Không có nhân sự phù hợp.')).toBeInTheDocument()
     expect(calls).toContain('/api/admin/users?q=Nguy%E1%BB%85n+%26+co&role=EDITOR&limit=20')
   })

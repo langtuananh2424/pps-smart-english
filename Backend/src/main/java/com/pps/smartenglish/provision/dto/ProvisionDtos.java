@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -19,6 +20,7 @@ public final class ProvisionDtos {
     /** Một dòng như đọc từ file hoặc form; ngày sinh để dạng chữ để lỗi định dạng báo đúng dòng. */
     public record StudentRow(
             Integer row,
+            @Size(max = 64, message = "Tên đăng nhập quá dài") String username,
             @Size(max = 320, message = "Email quá dài") String email,
             @Size(max = 200, message = "Họ và tên quá dài") String fullName,
             @Size(max = 40, message = "Ngày sinh không hợp lệ") String dateOfBirth) {}
@@ -49,13 +51,19 @@ public final class ProvisionDtos {
      * access: CREATED / EXTENDED / UNCHANGED; placement: PLACE / ALREADY / NONE;
      * credential: INVITE / TEMP_PASSWORD / NONE. tempPassword chỉ có trong kết quả ghi, đúng một lần.
      */
-    public record RowResult(int row, String email, String fullName, String status, String access, String placement,
+    public record RowResult(int row, String username, String email, String fullName, String status, String access, String placement,
                             String credential, String tempPassword, String error) {}
 
     public record Summary(int total, int created, int reused, int unchanged, int errors, int placed, int credentials) {}
 
     /** batchError: lỗi cả lô (lớp hết chỗ...), khi có thì không ghi gì. */
     public record CheckResult(Summary summary, List<RowResult> rows, String batchError, boolean written) {}
+
+    /** D-208: giáo vụ cấp lại mật khẩu tạm cho học viên (thường là học viên không có email). */
+    public record PasswordResetRequest(@Size(max = 64, message = "Tên đăng nhập quá dài") String username) {}
+
+    /** tempPassword chỉ trả đúng một lần trong body này. */
+    public record PasswordReset(String username, String displayName, String tempPassword, Instant expiresAt) {}
 
     public record CourseOption(Long id, String title, String deliveryMode) {}
 }

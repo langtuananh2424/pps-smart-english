@@ -54,7 +54,7 @@ public class AccountSetupService {
 
     public SetupInfo info(long userId) {
         User u = users.findById(userId).orElseThrow(ApiException::unauthenticated);
-        return new SetupInfo(u.getEmail(), profiles.displayName(userId), u.getDateOfBirth(), u.isSetupPending());
+        return new SetupInfo(u.getUsername(), u.getEmail(), profiles.displayName(userId), u.getDateOfBirth(), u.isSetupPending());
     }
 
     /** Học viên đã đăng nhập bằng mật khẩu tạm. */
@@ -80,7 +80,7 @@ public class AccountSetupService {
                 .filter(x -> x.isUsable(Purpose.INVITE, clock.instant()))
                 .orElseThrow(AccountSetupService::invalidInvite);
         User u = users.findById(t.getUserId()).filter(User::isSetupPending).orElseThrow(AccountSetupService::invalidInvite);
-        return new InviteInfo(u.getEmail(), profiles.displayName(u.getId()), u.getDateOfBirth());
+        return new InviteInfo(u.getUsername(), u.getEmail(), profiles.displayName(u.getId()), u.getDateOfBirth());
     }
 
     /** Link mời: dùng token một lần, đặt mật khẩu, đánh dấu email đã xác thực (chủ hộp thư đã nhận link) và đăng nhập luôn. */

@@ -13,21 +13,24 @@ class AdminBootstrapRunnerTest {
 
     @Test
     void doesNothingWithoutConfig() {
-        new AdminBootstrapRunner(service, "", "", "").run(null);
-        new AdminBootstrapRunner(service, "   ", "", "").run(null);
+        new AdminBootstrapRunner(service, "", "", "", "").run(null);
+        new AdminBootstrapRunner(service, "   ", "  ", "", "").run(null);
         verifyNoInteractions(service);
     }
 
     @Test
-    void passwordWithoutEmailStopsStartup() {
-        assertThatThrownBy(() -> new AdminBootstrapRunner(service, "", "admin-pass-0123", "").run(null))
-                .isInstanceOf(IllegalStateException.class).hasMessageContaining("ADMIN_EMAIL");
+    void passwordOrEmailWithoutUsernameStopsStartup() {
+        // cấu hình kiểu cũ chỉ có ADMIN_EMAIL: dừng hẳn để người vận hành biết phải thêm ADMIN_USERNAME
+        assertThatThrownBy(() -> new AdminBootstrapRunner(service, "", "", "admin-pass-0123", "").run(null))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("ADMIN_USERNAME");
+        assertThatThrownBy(() -> new AdminBootstrapRunner(service, "", "admin@example.com", "admin-pass-0123", "").run(null))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("ADMIN_USERNAME");
         verifyNoInteractions(service);
     }
 
     @Test
-    void delegatesWhenEmailIsSet() {
-        new AdminBootstrapRunner(service, "admin@example.com", "admin-pass-0123", "Chủ dự án").run(null);
-        verify(service).ensure("admin@example.com", "admin-pass-0123", "Chủ dự án");
+    void delegatesWhenUsernameIsSet() {
+        new AdminBootstrapRunner(service, "admin", "", "admin-pass-0123", "Chủ dự án").run(null);
+        verify(service).ensure("admin", "", "admin-pass-0123", "Chủ dự án");
     }
 }

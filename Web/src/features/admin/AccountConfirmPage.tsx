@@ -30,7 +30,7 @@ export function AccountConfirmPage({ mode }: { mode: 'lock' | 'unlock' }) {
     await write.mutateAsync({ id, reason }).then(() => navigate(BACK), () => {})
   }
   const submit = form.handleSubmit(({ reason }) => run(reason))
-  const who = account ? `${account.displayName || account.email} (${account.email})` : `Tài khoản #${id}`
+  const who = account ? `${account.displayName || account.username} (${account.username})` : `Tài khoản #${id}`
   return (
     <form onSubmit={lock ? submit : (e) => { e.preventDefault(); void run() }} className="flex flex-col gap-4">
       <PageHeader

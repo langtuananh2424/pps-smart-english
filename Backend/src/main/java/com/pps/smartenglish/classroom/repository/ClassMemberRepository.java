@@ -40,7 +40,7 @@ public interface ClassMemberRepository extends JpaRepository<ClassMember, Long> 
 
     /** Chờ lâu nhất trước (D-180): keyset theo (ngày mua, id). [enrollment id, user id, tên hiển thị, email, course id, tên khóa, ngày mua]: đã mua khóa có lớp, còn hạn, chưa có lớp (FR-CLS-02); bỏ tài khoản đã tự xóa. */
     @Query(nativeQuery = true, value = """
-            SELECT e.id, e.user_id, p.display_name, u.email, e.course_id, c.title, e.created_at
+            SELECT e.id, e.user_id, p.display_name, COALESCE(u.email, u.username), e.course_id, c.title, e.created_at
             FROM user_course_enrollments e
             JOIN courses c ON c.id = e.course_id AND c.delivery_mode = 'CLASS_BASED'
             JOIN users u ON u.id = e.user_id LEFT JOIN user_profiles p ON p.user_id = e.user_id

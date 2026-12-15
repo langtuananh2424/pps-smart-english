@@ -69,7 +69,32 @@ class EmailFlowTest extends ApiTestBase {
         post("/api/auth/forgot-password", Map.of("email", unknown), newIp()).andExpect(status().isAccepted());
         verify(sender, never()).send(eq(unknown), anyString(), anyString());
 
-        post("/api/auth/forgot-password", Map.of("email", "khong-hop-le"), newIp()).andExpect(status().isBadRequest());
+        // D-208: nhận cả tên đăng nhập; chuỗi lạ cũng 202 để không lộ tài khoản nào tồn tại
+        post("/api/auth/forgot-password", Map.of("identifier", "khong-hop-le"), newIp()).andExpect(status().isAccepted());
+        post("/api/auth/forgot-password", Map.of("identifier", " "), newIp()).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void forgotPasswordByUsernameMailsTheAccountEmail() throws Exception {
+        Account a = register(newEmail(), PASSWORD);
+        post("/api/auth/forgot-password", Map.of("identifier", usernameFor(a.email()).toUpperCase()), newIp())
+                .andExpect(status().isAccepted());
+        assertThat(resetTokenFor(a.email())).isNotBlank();
+    }
+
+    @Test
+    void accountWithoutEmailGetsNoMailAndCannotResendVerification() throws Exception {
+        String username = newUsername();
+        String body = post("/api/auth/register", Map.of("username", username, "password", PASSWORD, "displayName", "Không email",
+                "dateOfBirth", "2000-01-01", "termsAccepted", true), newIp())
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String token = json.readTree(body).get("accessToken").asText();
+        long id = json.readTree(body).at("/user/id").asLong();
+
+        post("/api/auth/forgot-password", Map.of("identifier", username), newIp()).andExpect(status().isAccepted());
+        assertThat(count("select count(*) from email_tokens where user_id = ?", id)).isZero();
+        send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/auth/resend-verification"), token)
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("no_email"));
     }
 
     @Test

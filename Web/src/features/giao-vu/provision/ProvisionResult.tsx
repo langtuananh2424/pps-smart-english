@@ -74,7 +74,7 @@ export function ProvisionResult({ result, courseTitle, className, onNext }: Prop
             rowKey={(r) => r.row}
             columns={[
               { key: 'name', header: 'Họ và tên', render: (r) => r.fullName },
-              { key: 'email', header: 'Email đăng nhập', render: (r) => <span className="break-all">{r.email}</span> },
+              { key: 'username', header: 'Tên đăng nhập', render: (r) => <span className="break-all">{r.username}</span> },
               { key: 'pw', header: 'Mật khẩu tạm', render: (r) => <code className="font-mono text-[14px] font-bold tracking-wider">{r.tempPassword}</code> },
             ]}
           />
@@ -85,7 +85,7 @@ export function ProvisionResult({ result, courseTitle, className, onNext }: Prop
           <ul className="flex flex-col gap-1 text-[13px]">
             {skipped.map((r) => (
               <li key={r.row}>
-                Dòng {r.row} ({r.email || 'không có email'}): <span className="font-bold text-danger-fg">{r.error}</span>
+                Dòng {r.row} ({r.username || r.email || 'chưa có tên đăng nhập'}): <span className="font-bold text-danger-fg">{r.error}</span>
               </li>
             ))}
           </ul>
@@ -98,7 +98,7 @@ export function ProvisionResult({ result, courseTitle, className, onNext }: Prop
               .filter((r) => r.status !== 'ERROR')
               .map((r) => (
                 <li key={r.row}>
-                  <span className="font-bold">{r.fullName || r.email}</span>: {rowActions(r) || 'Không thay đổi'}
+                  <span className="font-bold">{r.fullName || r.username}</span>: {rowActions(r) || 'Không thay đổi'}
                 </li>
               ))}
           </ul>

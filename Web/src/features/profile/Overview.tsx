@@ -13,10 +13,10 @@ const outline = 'flex h-12 items-center justify-center rounded-sm border border-
 const card = 'flex min-w-0 flex-1 flex-col gap-2.5 rounded-[22px] border border-line bg-surface p-4 lg:rounded-lg lg:p-6'
 const DASH = '—'
 
-// Chữ viết tắt cho avatar: chữ đầu của hai từ cuối trong tên; không có tên thì lấy email.
-export function initials(name: string, email: string) {
+// Chữ viết tắt cho avatar: chữ đầu của hai từ cuối trong tên; không có tên thì lấy tên đăng nhập.
+export function initials(name: string, fallback: string) {
   const w = name.trim().split(/\s+/).filter(Boolean)
-  const src = w.length ? (w.length > 1 ? w[w.length - 2][0] + w[w.length - 1][0] : w[0].slice(0, 2)) : email.slice(0, 2)
+  const src = w.length ? (w.length > 1 ? w[w.length - 2][0] + w[w.length - 1][0] : w[0].slice(0, 2)) : fallback.slice(0, 2)
   return src.toLocaleUpperCase('vi-VN')
 }
 
@@ -98,11 +98,12 @@ export function Overview({ me, saved, onEdit, onLogout }: Props) {
       <section aria-label="Tài khoản" className="flex flex-col gap-3 rounded-lg border border-line-subtle bg-[#eaf1f4] p-4 lg:flex-row lg:items-center lg:rounded-[28px] lg:p-6">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <span aria-hidden="true" className="grid size-[52px] shrink-0 place-items-center rounded-[28px] border border-line bg-surface text-lg font-black text-brand-strong lg:size-16 lg:text-[22px]">
-            {initials(me.displayName, me.email)}
+            {initials(me.displayName, me.username)}
           </span>
           <div className="min-w-0 flex-1 break-words">
             <p className="text-[22px] font-black leading-[30px] text-ink lg:text-[28px] lg:leading-[38px]">{me.displayName}</p>
-            <p className="text-[15px] font-semibold text-ink-secondary">{me.email}</p>
+            <p className="text-[15px] font-semibold text-ink-secondary">@{me.username}</p>
+            {me.email && <p className="text-[15px] font-semibold text-ink-secondary">{me.email}</p>}
           </div>
         </div>
         <button type="button" onClick={onEdit} className={`${outline} rounded-[14px]`}>Chỉnh sửa hồ sơ</button>

@@ -4,7 +4,7 @@ import { MIN_QUERY, useStudentSearch } from './studentsApi'
 import { useDebounced } from './useDebounced'
 import { Loading, RetryError } from './ui'
 
-// FR-SUP-03: tra cứu học viên theo email, tên hoặc mã đơn (student.view). Backend giới hạn 20 kết quả.
+// FR-SUP-03: tra cứu học viên theo tên đăng nhập, email, tên hoặc mã đơn (student.view). Backend giới hạn 20 kết quả.
 export function StudentsPage() {
   const [text, setText] = useState('')
   const q = useDebounced(text.trim())
@@ -14,7 +14,7 @@ export function StudentsPage() {
 
   return (
     <>
-      <PageHeader title="Tra cứu học viên" subtitle="Tìm theo email, tên hoặc mã đơn." />
+      <PageHeader title="Tra cứu học viên" subtitle="Tìm theo tên đăng nhập, email, tên hoặc mã đơn." />
       <FilterBar>
         <SearchInput aria-label="Tiêu chí" value={text} onChange={(e) => setText(e.target.value)} placeholder="Email, tên hoặc mã đơn" className="w-full sm:w-[260px]" />
         {short && <p className="text-xs text-ink-muted">Nhập ít nhất {MIN_QUERY} ký tự để tìm.</p>}
@@ -40,7 +40,7 @@ export function StudentsPage() {
               render: (s) => (
                 <span className="flex min-w-0 flex-col break-words leading-tight">
                   {s.displayName && <span>{s.displayName}</span>}
-                  <span className="text-xs font-normal text-ink-secondary">{s.email}</span>
+                  <span className="text-xs font-normal text-ink-secondary">@{s.username}{s.email && <> · <span>{s.email}</span></>}</span>
                 </span>
               ),
             },

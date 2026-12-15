@@ -5,6 +5,7 @@ import com.pps.smartenglish.auth.domain.User;
 import com.pps.smartenglish.auth.repository.AccessRepository;
 import com.pps.smartenglish.auth.repository.EmailTokenRepository;
 import com.pps.smartenglish.auth.repository.UserRepository;
+import com.pps.smartenglish.shared.error.ApiException;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
@@ -35,8 +36,8 @@ public class StudentAccounts {
 
     public enum Kind { STUDENT, STAFF, LOCKED }
 
-    /** Tài khoản có sẵn theo email (đã chuẩn hóa chữ thường). */
-    public record Existing(long id, String email, Kind kind, boolean setupPending) {}
+    /** Tài khoản có sẵn; username, email đã chuẩn hóa chữ thường, email null nếu tài khoản không có. */
+    public record Existing(long id, String username, String email, Kind kind, boolean setupPending) {}
 
     /** Mật khẩu tạm: bản rõ chỉ để giao cho giáo vụ, hash để lưu. */
     public record TempPassword(String plain, String hash) {}
@@ -47,10 +48,12 @@ public class StudentAccounts {
     private final EmailTokenRepository tokens;
     private final EmailTokenService emailTokens;
     private final PasswordEncoder encoder;
+    private final SessionService sessions;
     private final Clock clock;
 
     StudentAccounts(UserRepository users, AccessRepository access, AccountFactory factory, EmailTokenRepository tokens,
-                    EmailTokenService emailTokens, PasswordEncoder encoder, Clock clock) {
+                    EmailTokenService emailTokens, PasswordEncoder encoder, SessionService sessions, Clock clock) {
+        this.sessions = sessions;
         this.users = users;
         this.access = access;
         this.factory = factory;
@@ -60,12 +63,18 @@ public class StudentAccounts {
         this.clock = clock;
     }
 
+    /** Theo tên đăng nhập (khóa chính của dòng nhập, D-208). */
+    public Map<String, Existing> findByUsernames(Collection<String> usernames) {
+        return usernames.isEmpty() ? new HashMap<>() : index(users.findByUsernameIn(usernames), User::getUsername);
+    }
+
+    /** Theo email, để báo dòng có email đã thuộc tài khoản khác. */
     public Map<String, Existing> findByEmails(Collection<String> emails) {
+        return emails.isEmpty() ? new HashMap<>() : index(users.findByEmailIn(emails), User::getEmail);
+    }
+
+    private Map<String, Existing> index(List<User> found, java.util.function.Function<User, String> key) {
         Map<String, Existing> out = new HashMap<>();
-        if (emails.isEmpty()) {
-            return out;
-        }
-        List<User> found = users.findByEmailIn(emails);
         Set<Long> staff = new HashSet<>();
         if (!found.isEmpty()) {
             access.roleCodesOfUsers(found.stream().map(User::getId).toList()).forEach(r -> {
@@ -76,13 +85,14 @@ public class StudentAccounts {
         }
         for (User u : found) {
             Kind kind = staff.contains(u.getId()) ? Kind.STAFF : u.getStatus() == User.Status.LOCKED ? Kind.LOCKED : Kind.STUDENT;
-            out.put(u.getEmail(), new Existing(u.getId(), u.getEmail(), kind, u.isSetupPending()));
+            out.put(key.apply(u), new Existing(u.getId(), u.getUsername(), u.getEmail(), kind, u.isSetupPending()));
         }
         return out;
     }
 
-    public long create(String email, String displayName, LocalDate dateOfBirth) {
-        return factory.createProvisioned(email, displayName, dateOfBirth).getId();
+    /** email null khi học viên không có email (chỉ giao được bằng mật khẩu tạm). */
+    public long create(String username, String email, String displayName, LocalDate dateOfBirth) {
+        return factory.createProvisioned(username, email, displayName, dateOfBirth).getId();
     }
 
     /**
@@ -105,15 +115,43 @@ public class StudentAccounts {
         tokens.retireUnused(userId, Purpose.INVITE, now);
     }
 
-    /** Gửi link mời (sau commit); link cũ và mật khẩu tạm cũ mất hiệu lực. */
+    /** Gửi link mời (sau commit); link cũ và mật khẩu tạm cũ mất hiệu lực. Nguồn gọi bảo đảm tài khoản có email. */
     public void sendInvite(long userId) {
         User u = users.findById(userId).orElseThrow();
+        if (!u.hasEmail()) {
+            throw new IllegalStateException("Tài khoản " + userId + " không có email để gửi thư mời");
+        }
         tokens.retireUnused(userId, Purpose.INVITE, clock.instant());
         if (u.getTempPasswordExpiresAt() != null) {
             u.issueCredential(null, null);
             users.save(u);
         }
         emailTokens.issueAndSend(userId, u.getEmail(), Purpose.INVITE);
+    }
+
+    /** Kết quả cấp lại mật khẩu: bản rõ chỉ trả về đúng một lần. */
+    public record Reset(long userId, String username, String tempPassword, Instant expiresAt) {}
+
+    /**
+     * D-208: học viên quên mật khẩu (nhất là tài khoản không có email) nhờ giáo vụ cấp mật khẩu tạm 14 ngày. Tài khoản về trạng thái
+     * chờ thiết lập nên lần đăng nhập sau phải đặt mật khẩu mới; mọi phiên và link email chưa dùng bị thu hồi. Chạy trong transaction.
+     */
+    public Reset resetToTempPassword(String username, TempPassword password) {
+        User u = users.findByUsername(username).filter(x -> !x.isDeleted())
+                .orElseThrow(() -> ApiException.validation("username", "Không tìm thấy học viên có tên đăng nhập này"));
+        if (access.roleCodesOf(u.getId()).stream().anyMatch(r -> !"STUDENT".equals(r))) {
+            throw ApiException.validation("username", "Đây là tài khoản nhân sự, không cấp lại mật khẩu ở đây được");
+        }
+        if (u.getStatus() == User.Status.LOCKED) {
+            throw ApiException.validation("username", "Tài khoản này đang bị khóa");
+        }
+        Instant now = clock.instant();
+        Instant until = now.plus(TEMP_PASSWORD_TTL);
+        u.resetWithTempPassword(password.hash(), until);
+        users.saveAndFlush(u);
+        tokens.retireAllUnused(u.getId(), now);
+        sessions.revokeAll(u.getId());
+        return new Reset(u.getId(), u.getUsername(), password.plain(), until);
     }
 
     static String randomPassword() {

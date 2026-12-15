@@ -13,15 +13,17 @@ import org.springframework.data.repository.query.Param;
 public interface SupportStudentRepository extends Repository<User, Long> {
 
     /**
-     * [id, email, tên hiển thị, trạng thái, email_verified_at]; chỉ tài khoản chỉ có role STUDENT (nhân sự không hiện ra); q khớp email,
-     * tên hoặc mã đơn. Tài khoản đã tự xóa hiện và tìm theo email gốc, trạng thái DELETED.
+     * [id, email, tên hiển thị, trạng thái, email_verified_at, tên đăng nhập]; chỉ tài khoản chỉ có role STUDENT (nhân sự không hiện ra);
+     * q khớp email, tên đăng nhập, tên hoặc mã đơn. Tài khoản đã tự xóa hiện và tìm theo email, tên đăng nhập gốc, trạng thái DELETED.
      */
     @Query(nativeQuery = true, value = """
-            SELECT u.id, COALESCE(u.deleted_email, u.email), p.display_name, u.status, u.email_verified_at
+            SELECT u.id, COALESCE(u.deleted_email, u.email), p.display_name, u.status, u.email_verified_at,
+                   COALESCE(u.deleted_username, u.username)
             FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id
             WHERE u.id IN (SELECT ur.user_id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.code = 'STUDENT')
               AND NOT EXISTS (SELECT 1 FROM user_roles ur2 JOIN roles r2 ON r2.id = ur2.role_id WHERE ur2.user_id = u.id AND r2.code <> 'STUDENT')
               AND (LOWER(COALESCE(u.deleted_email, u.email)) LIKE :like ESCAPE '\\' OR LOWER(p.display_name) LIKE :like ESCAPE '\\'
+                   OR COALESCE(u.deleted_username, u.username) LIKE :like ESCAPE '\\'
                    OR u.id IN (SELECT o.user_id FROM orders o WHERE o.code = :code))
             ORDER BY u.id DESC LIMIT :max
             """)
@@ -34,9 +36,10 @@ public interface SupportStudentRepository extends Repository<User, Long> {
             """)
     List<Object[]> courseTitles(@Param("ids") List<Long> ids);
 
-    /** [id, email, tên hiển thị, trạng thái, email_verified_at, created_at] của một học viên. */
+    /** [id, email, tên hiển thị, trạng thái, email_verified_at, created_at, tên đăng nhập] của một học viên. */
     @Query(nativeQuery = true, value = """
-            SELECT u.id, COALESCE(u.deleted_email, u.email), p.display_name, u.status, u.email_verified_at, u.created_at
+            SELECT u.id, COALESCE(u.deleted_email, u.email), p.display_name, u.status, u.email_verified_at, u.created_at,
+                   COALESCE(u.deleted_username, u.username)
             FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id
             WHERE u.id = :id AND u.id IN (SELECT ur.user_id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.code = 'STUDENT')
               AND NOT EXISTS (SELECT 1 FROM user_roles ur2 JOIN roles r2 ON r2.id = ur2.role_id WHERE ur2.user_id = u.id AND r2.code <> 'STUDENT')

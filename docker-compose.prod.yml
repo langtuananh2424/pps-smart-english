@@ -75,6 +75,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
       JWT_SECRET_PREVIOUS: ${JWT_SECRET_PREVIOUS:-}
       # admin đầu tiên tạo khi khởi động; để trống thì bỏ qua, có sẵn tài khoản thì không đổi mật khẩu
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       ADMIN_DISPLAY_NAME: ${ADMIN_DISPLAY_NAME:-}
