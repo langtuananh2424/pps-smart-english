@@ -12,13 +12,16 @@ import org.springframework.data.repository.query.Param;
  */
 public interface SupportStudentRepository extends Repository<User, Long> {
 
-    /** [id, email, tên hiển thị, trạng thái, email_verified_at]; chỉ tài khoản chỉ có role STUDENT (nhân sự không hiện ra); q khớp email, tên hoặc mã đơn. */
+    /**
+     * [id, email, tên hiển thị, trạng thái, email_verified_at]; chỉ tài khoản chỉ có role STUDENT (nhân sự không hiện ra); q khớp email,
+     * tên hoặc mã đơn. Tài khoản đã tự xóa hiện và tìm theo email gốc, trạng thái DELETED.
+     */
     @Query(nativeQuery = true, value = """
-            SELECT u.id, u.email, p.display_name, u.status, u.email_verified_at
+            SELECT u.id, COALESCE(u.deleted_email, u.email), p.display_name, u.status, u.email_verified_at
             FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id
             WHERE u.id IN (SELECT ur.user_id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.code = 'STUDENT')
               AND NOT EXISTS (SELECT 1 FROM user_roles ur2 JOIN roles r2 ON r2.id = ur2.role_id WHERE ur2.user_id = u.id AND r2.code <> 'STUDENT')
-              AND (LOWER(u.email) LIKE :like ESCAPE '\\' OR LOWER(p.display_name) LIKE :like ESCAPE '\\'
+              AND (LOWER(COALESCE(u.deleted_email, u.email)) LIKE :like ESCAPE '\\' OR LOWER(p.display_name) LIKE :like ESCAPE '\\'
                    OR u.id IN (SELECT o.user_id FROM orders o WHERE o.code = :code))
             ORDER BY u.id DESC LIMIT :max
             """)
@@ -33,7 +36,7 @@ public interface SupportStudentRepository extends Repository<User, Long> {
 
     /** [id, email, tên hiển thị, trạng thái, email_verified_at, created_at] của một học viên. */
     @Query(nativeQuery = true, value = """
-            SELECT u.id, u.email, p.display_name, u.status, u.email_verified_at, u.created_at
+            SELECT u.id, COALESCE(u.deleted_email, u.email), p.display_name, u.status, u.email_verified_at, u.created_at
             FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id
             WHERE u.id = :id AND u.id IN (SELECT ur.user_id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.code = 'STUDENT')
               AND NOT EXISTS (SELECT 1 FROM user_roles ur2 JOIN roles r2 ON r2.id = ur2.role_id WHERE ur2.user_id = u.id AND r2.code <> 'STUDENT')

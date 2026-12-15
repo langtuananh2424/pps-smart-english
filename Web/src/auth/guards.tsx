@@ -28,10 +28,14 @@ export function FullScreenLoading() {
 export const SETUP_PATH = '/thiet-lap-tai-khoan'
 
 export function RequireAuth() {
-  const { user, loading, signedOut } = useAuth()
+  const { user, loading, signedOut, signOutNotice } = useAuth()
   const loc = useLocation()
   if (loading) return <FullScreenLoading />
-  if (!user) return <Navigate to={signedOut ? '/dang-nhap' : `/dang-nhap?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />
+  if (!user)
+    return (
+      <Navigate to={signedOut ? '/dang-nhap' : `/dang-nhap?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace
+        state={signedOut && signOutNotice ? { notice: signOutNotice } : undefined} />
+    )
   if (user.setupRequired) return <Navigate to={SETUP_PATH} replace />
   return <Outlet />
 }

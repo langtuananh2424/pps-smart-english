@@ -3,6 +3,7 @@ package com.pps.smartenglish.auth.controller;
 import com.pps.smartenglish.shared.security.AuthenticatedApi;
 import com.pps.smartenglish.auth.dto.AuthResponse;
 import com.pps.smartenglish.auth.dto.ChangePasswordRequest;
+import com.pps.smartenglish.auth.dto.DeleteAccountRequest;
 import com.pps.smartenglish.auth.dto.ForgotPasswordRequest;
 import com.pps.smartenglish.auth.dto.GoogleLoginRequest;
 import com.pps.smartenglish.auth.dto.LoginRequest;
@@ -15,6 +16,7 @@ import com.pps.smartenglish.auth.dto.SetupDtos.CompleteSetup;
 import com.pps.smartenglish.auth.dto.SetupDtos.InviteInfo;
 import com.pps.smartenglish.auth.dto.SetupDtos.SetupInfo;
 import com.pps.smartenglish.auth.dto.TokenRequest;
+import com.pps.smartenglish.auth.service.AccountDeletionService;
 import com.pps.smartenglish.auth.service.AccountRecoveryService;
 import com.pps.smartenglish.auth.service.AccountSetupService;
 import com.pps.smartenglish.auth.service.AuthService;
@@ -50,10 +52,12 @@ class AuthController {
     private final AccountRecoveryService recovery;
     private final AccountSetupService setup;
     private final PasswordChangeService passwords;
+    private final AccountDeletionService deletion;
 
     AuthController(AuthService auth, OAuthService oauth, SessionService sessions, AccountRecoveryService recovery,
-                   AccountSetupService setup, PasswordChangeService passwords) {
+                   AccountSetupService setup, PasswordChangeService passwords, AccountDeletionService deletion) {
         this.passwords = passwords;
+        this.deletion = deletion;
         this.auth = auth;
         this.oauth = oauth;
         this.sessions = sessions;
@@ -111,6 +115,14 @@ class AuthController {
                                                 HttpServletRequest http) {
         return RefreshCookies.session(HttpStatus.OK,
                 passwords.change(CurrentUser.id(authn), req.currentPassword(), req.newPassword(), deviceLabel(http)), http);
+    }
+
+    /** Học viên tự xóa tài khoản (soft delete): mọi phiên bị thu hồi, xóa cookie refresh của thiết bị này. */
+    @AuthenticatedApi
+    @PostMapping("/account/delete")
+    ResponseEntity<Void> deleteAccount(Authentication authn, @Valid @RequestBody DeleteAccountRequest req) {
+        deletion.delete(CurrentUser.id(authn), req.password(), req.confirmEmail());
+        return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, RefreshCookies.cleared().toString()).build();
     }
 
     @AuthenticatedApi

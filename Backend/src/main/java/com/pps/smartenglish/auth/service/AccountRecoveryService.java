@@ -58,7 +58,8 @@ public class AccountRecoveryService {
         if (!emailOk || !ipOk) {
             return;
         }
-        users.findByEmail(email).ifPresent(u -> emailTokens.issueAndSend(u.getId(), u.getEmail(), Purpose.RESET));
+        users.findByEmail(email).filter(u -> !u.isDeleted())
+                .ifPresent(u -> emailTokens.issueAndSend(u.getId(), u.getEmail(), Purpose.RESET));
     }
 
     @Transactional

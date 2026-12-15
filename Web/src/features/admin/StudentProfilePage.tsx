@@ -10,6 +10,7 @@ import { fmtTime, Loading, OrderStatusDot, RetryError } from './ui'
 const ACCOUNT: Record<string, { label: string; tone: StatusTone }> = {
   ACTIVE: { label: 'Đang hoạt động', tone: 'success' },
   LOCKED: { label: 'Bị khóa', tone: 'danger' },
+  DELETED: { label: 'Đã tự xóa tài khoản', tone: 'neutral' },
 }
 const ENROLL: Record<string, { label: string; tone: StatusTone }> = {
   ACTIVE: { label: 'Còn hiệu lực', tone: 'success' },

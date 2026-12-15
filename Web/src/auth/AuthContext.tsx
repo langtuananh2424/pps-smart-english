@@ -7,10 +7,12 @@ interface AuthState {
   user: SessionUser | null
   loading: boolean
   signedOut: boolean
+  // Thông báo cho trang đăng nhập sau khi tự đăng xuất (ví dụ vừa xóa tài khoản).
+  signOutNotice?: string
   login: (email: string, password: string) => Promise<void>
   register: (email: string, password: string, displayName: string, consent: Consent) => Promise<void>
   loginWithGoogle: (idToken: string, consent?: Consent) => Promise<void>
-  logout: () => Promise<void>
+  logout: (notice?: string) => Promise<void>
   completeSetup: (path: string, body: unknown) => Promise<void>
   setDisplayName: (name: string) => void
 }
@@ -25,6 +27,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(null)
   const [loading, setLoading] = useState(true)
   const [signedOut, setSignedOut] = useState(false)
+  const [signOutNotice, setSignOutNotice] = useState<string>()
 
   useEffect(() => {
     setSessionLostHandler(() => {
@@ -45,6 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     qc.removeQueries({ queryKey: ['me'] })
     // Xong trước khi vào app để trang Khóa học không đọc Q&A cũ.
     await syncGuestQa()
+    setSignOutNotice(undefined)
     setSignedOut(false)
     setUser(a.user)
   }, [qc])
@@ -58,11 +62,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // FR-AUTH-04: thiết lập tài khoản (đã đăng nhập hoặc qua link mời) cũng trả AuthResponse với phiên mới.
   const completeSetup = start
 
-  const logout = useCallback(async () => {
+  const logout = useCallback(async (notice?: string) => {
     // Dù server lỗi vẫn xóa phiên phía client; đánh dấu signedOut để RequireAuth chuyển /dang-nhap sạch (không kẹp ?next).
     await api('/auth/logout', { method: 'POST' }).catch(() => {})
     setAccessToken(null)
     qc.clear()
+    setSignOutNotice(notice)
     setSignedOut(true)
     setUser(null)
   }, [qc])
@@ -71,8 +76,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const setDisplayName = useCallback((displayName: string) => setUser((u) => (u ? { ...u, displayName } : u)), [])
 
   const value = useMemo(
-    () => ({ user, loading, signedOut, login, register, loginWithGoogle, logout, completeSetup, setDisplayName }),
-    [user, loading, signedOut, login, register, loginWithGoogle, logout, completeSetup, setDisplayName],
+    () => ({ user, loading, signedOut, signOutNotice, login, register, loginWithGoogle, logout, completeSetup, setDisplayName }),
+    [user, loading, signedOut, signOutNotice, login, register, loginWithGoogle, logout, completeSetup, setDisplayName],
   )
   return <AuthContext value={value}>{children}</AuthContext>
 }

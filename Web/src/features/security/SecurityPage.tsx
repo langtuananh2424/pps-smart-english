@@ -7,9 +7,10 @@ import { Skeleton } from '../home/BlockState'
 import { Modal } from '../practice/Modal'
 import { pillNeutral } from '../practice/questions/ui'
 import { describeDevice, useRevokeAll, useRevokeSession, useSessions, type DeviceSession } from './api'
-import { btn, ChangePasswordForm } from './ChangePasswordForm'
+import { btn, card, ChangePasswordForm } from './ChangePasswordForm'
+import { DeleteAccountCard } from './DeleteAccountCard'
 
-export const card = 'flex flex-col gap-4 rounded-[22px] border border-line bg-surface p-4 lg:rounded-lg lg:p-6'
+export { card }
 const msgOf = (e: unknown) => (e instanceof ApiError ? (rateLimitMessage(e) ?? e.message) : NETWORK_ERROR)
 const when = (iso: string) =>
   new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso))
@@ -86,7 +87,7 @@ export function SessionsCard() {
   )
 }
 
-// HV-ACC-02, SEC-09: bảo mật tài khoản của học viên (đổi mật khẩu, thiết bị đăng nhập).
+// HV-ACC-02, SEC-09: bảo mật tài khoản của học viên (đổi mật khẩu, thiết bị đăng nhập, tự xóa tài khoản).
 export function SecurityPage() {
   return (
     <div className="flex flex-col gap-4 pb-8 lg:gap-6">
@@ -95,7 +96,7 @@ export function SecurityPage() {
       </div>
       <header className="hidden flex-col gap-1 md:flex">
         <h1 className="text-4xl font-black leading-[49px] text-ink">Bảo mật tài khoản</h1>
-        <p className="text-[15px] font-semibold text-ink-secondary">Đổi mật khẩu và quản lý thiết bị đang đăng nhập.</p>
+        <p className="text-[15px] font-semibold text-ink-secondary">Đổi mật khẩu, quản lý thiết bị đang đăng nhập hoặc xóa tài khoản.</p>
       </header>
       <h1 className="sr-only md:hidden">Bảo mật tài khoản</h1>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
@@ -105,6 +106,7 @@ export function SecurityPage() {
         </section>
         <div className="lg:flex-1"><SessionsCard /></div>
       </div>
+      <DeleteAccountCard />
     </div>
   )
 }

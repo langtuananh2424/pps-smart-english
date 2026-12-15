@@ -22,7 +22,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Quản lý tài khoản (FR-ADM-07, D-184): danh sách, khóa (có lý do), mở khóa. Chỉ chặn đăng nhập và thu hồi phiên;
+ * Quản lý tài khoản (FR-ADM-07, D-184): danh sách, khóa (có lý do), mở khóa. Tài khoản học viên đã tự xóa hiện với
+ * trạng thái DELETED và email gốc, chỉ xem. Chỉ chặn đăng nhập và thu hồi phiên;
  * quyền học và hạn khóa học giữ nguyên. Khóa/mở khóa lặp lại là idempotent: trả trạng thái hiện tại, không ghi nhật ký.
  */
 @Service
@@ -45,13 +46,13 @@ public class AccountAdminService {
         this.audit = audit;
     }
 
-    /** Mọi tài khoản, id giảm dần; role lọc theo mã (STUDENT hoặc role nhân sự), status ACTIVE|LOCKED. */
+    /** Mọi tài khoản, id giảm dần; role lọc theo mã (STUDENT hoặc role nhân sự), status ACTIVE|LOCKED|DELETED. */
     @Transactional(readOnly = true)
     public CursorPage<AccountView> list(String q, String role, String status, String limit, String cursor) {
         int size = Cursors.size(limit, 20, 50);
         String st = blankToNull(status);
-        if (st != null && !st.equals("ACTIVE") && !st.equals("LOCKED")) {
-            throw ApiException.validation("status", "Phải là ACTIVE hoặc LOCKED");
+        if (st != null && !st.equals("ACTIVE") && !st.equals("LOCKED") && !st.equals("DELETED")) {
+            throw ApiException.validation("status", "Phải là ACTIVE, LOCKED hoặc DELETED");
         }
         String key = blankToNull(q) == null ? null : "%" + q.strip().toLowerCase().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
         var rows = access.accountPage(Cursors.decode(cursor), blankToNull(role), st, key, size + 1);
@@ -75,7 +76,7 @@ public class AccountAdminService {
         if (id == actor()) {
             throw new ApiException(HttpStatus.CONFLICT, "self_lock", "Không thể tự khóa tài khoản của mình");
         }
-        User user = require(id);
+        User user = requireNotDeleted(id);
         if (user.lock()) {
             users.saveAndFlush(user);
             rbac.requireSomeoneCanManageRbac(); // rollback cả khóa nếu đây là quản trị viên cuối cùng
@@ -90,7 +91,7 @@ public class AccountAdminService {
         if (id == actor()) { // phòng hờ: người bị khóa không được tự mở
             throw new ApiException(HttpStatus.CONFLICT, "self_unlock", "Không thể tự mở khóa tài khoản của mình");
         }
-        User user = require(id);
+        User user = requireNotDeleted(id);
         if (user.unlock()) {
             audit.record("UNLOCK", "USER", id, Map.of("status", "LOCKED"), Map.of("status", "ACTIVE"));
         }
@@ -101,8 +102,17 @@ public class AccountAdminService {
         return users.findById(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "user_not_found", "Không tìm thấy tài khoản"));
     }
 
+    /** Tài khoản học viên đã tự xóa không khóa hay mở khóa được (mở khóa sẽ làm nó hoạt động lại). */
+    private User requireNotDeleted(long id) {
+        User user = require(id);
+        if (user.isDeleted()) {
+            throw new ApiException(HttpStatus.CONFLICT, "account_deleted", "Tài khoản đã bị xóa");
+        }
+        return user;
+    }
+
     private AccountView view(User u) {
-        return new AccountView(u.getId(), u.getEmail(), profiles.displayName(u.getId()), access.roleCodesOf(u.getId()),
+        return new AccountView(u.getId(), u.isDeleted() ? u.getDeletedEmail() : u.getEmail(), profiles.displayName(u.getId()), access.roleCodesOf(u.getId()),
                 u.getStatus().name(), u.getCreatedAt());
     }
 

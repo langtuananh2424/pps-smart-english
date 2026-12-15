@@ -17,6 +17,7 @@ Dựa trên Phương pháp 24 Nguyên tắc vàng khi học Tiếng Anh — Chuy
 | v1.5 | 2026-11-23 | D-133..D-138 (chủ dự án cho phép): soạn câu hỏi giàu định dạng bằng TipTap, ảnh và âm thanh trong câu hỏi, nhóm câu, FR-EX-08 (kết quả cuối bài), FR-EX-09 (hồ sơ năng lực), FR-EX-10 (Nghe ép). Mọi con số nghiệp vụ cấu hình được. Thiết kế dữ liệu: `docs/ba/question-data-design.md`. |
 | v1.6 | 2026-12-11 | D-205 (chủ dự án cho phép): FR-ADM-02 nhập lại không cập nhật câu đã có lượt làm, sửa câu đó qua soạn tay. |
 | v1.7 | 2026-12-12 | D-206 (chủ dự án cho phép): mô hình liên kết trường. FR-CLS-08 giáo vụ cấp tài khoản, cấp khóa có hạn và xếp lớp hàng loạt từ Excel hoặc từng người; FR-AUTH-04 thiết lập tài khoản lần đầu (đổi mật khẩu, chấp thuận điều khoản). Chi tiết: `docs/ba/partner-school-spec.md`. |
+| v1.8 | 2026-12-15 | D-207 (chủ dự án cho phép): FR-AUTH-05 học viên tự xóa tài khoản (soft delete); FR-ADM-07 hiển thị tài khoản đã xóa ở dạng chỉ xem. |
 
 # **1\. GIỚI THIỆU (INTRODUCTION)**
 
@@ -129,6 +130,7 @@ Hệ thống vận hành theo kiến trúc Client-Server hiện đại, phi tậ
 | **FR-AUTH-02** | Đăng nhập & Quản lý phiên | Cấp phát JWT Token (Access Token hiệu lực 15 phút, Refresh Token hiệu lực 30 ngày lưu trong HttpOnly Cookie; app mobile gửi header `X-Client: mobile` để nhận và gửi Refresh Token trong body, lưu bằng secure storage, D-94). Hỗ trợ đăng xuất và hủy token từ xa. |
 | **FR-AUTH-04** | Thiết lập tài khoản lần đầu | Tài khoản do giáo vụ cấp (FR-CLS-08) ở trạng thái chờ thiết lập: chưa học được cho đến khi chính học viên hoàn tất một màn gồm mật khẩu mới (tối thiểu 8 ký tự, khác mật khẩu tạm), ngày sinh (điền sẵn từ danh sách nhập, sửa được) và chấp thuận điều khoản theo FR-AUTH-01 (dưới 18 tuổi: phụ huynh tick chấp thuận; từ 18 tuổi: điều khoản thường). Vào màn này bằng mật khẩu tạm (đăng nhập xong chuyển thẳng tới màn) hoặc bằng link mời qua email (dùng một lần, hiệu lực 7 ngày, xong thì đăng nhập luôn). Trong lúc chờ, API khu Học viên trả 403 `account_setup_required`. Mật khẩu tạm hết hạn sau 14 ngày nếu chưa dùng để thiết lập; hết hạn thì đăng nhập báo liên hệ giáo vụ để cấp lại. Lỗi: mật khẩu mới trùng mật khẩu tạm, ngày sinh không hợp lệ, thiếu chấp thuận thì báo tại ô và không lưu gì (D-206). |
 | **FR-AUTH-03** | Quản lý Hồ sơ & Streak | Cho phép cập nhật thông tin cá nhân, theo dõi chuỗi ngày học liên tục (Streak), số XP tích lũy và điều chỉnh mục tiêu đầu ra linh hoạt theo từng khóa học. |
+| **FR-AUTH-05** | Học viên tự xóa tài khoản | Học viên (tài khoản chỉ có vai trò học viên) tự xóa tài khoản ở màn Bảo mật. Xác nhận bằng gõ lại email đang đăng nhập (không phân biệt hoa thường) và mật khẩu hiện tại; tài khoản chỉ đăng nhập Google chỉ cần gõ email. Xóa ngay, không có thời gian chờ, học viên không tự khôi phục. Đây là soft delete: hồ sơ, lượt làm, đơn hàng, quyền học và lịch sử được giữ; tài khoản chuyển trạng thái `DELETED`, lưu thời điểm xóa và email gốc; email được giải phóng để đăng ký tài khoản mới (không có tiến độ cũ); liên kết Google bị tách nên đăng nhập Google lần sau tạo tài khoản mới. Khi xóa: thu hồi mọi phiên (FR-AUTH-02), vô hiệu link email chưa dùng, xóa thiết bị nhận thông báo, rút khỏi các lớp đang học (ghi nhật ký rút lớp); ghi nhật ký `SELF_DELETE` (FR-ADM-05). Sau khi xóa, Access Token còn hạn bị từ chối (401 `account_deleted`); đăng nhập, làm mới phiên, đăng nhập Google, quên mật khẩu và link mời đều không dùng được tài khoản đã xóa. Lỗi: email không khớp hoặc sai mật khẩu thì báo tại ô và không đổi gì; sai quá 5 lần trong 15 phút thì báo chờ; tài khoản nhân sự thì từ chối (409 `staff_account`) (D-207). |
 
 ## **PHÂN HỆ 2: KHẢO SÁT MỤC TIÊU, KIỂM TRA ĐẦU VÀO & ĐIỀU HƯỚNG KHÓA HỌC (MODULE 2: GOAL, PLACEMENT & CATALOG NAVIGATION)**
 
@@ -206,7 +208,7 @@ Hệ thống vận hành theo kiến trúc Client-Server hiện đại, phi tậ
 | **FR-ADM-04** | Phân quyền hybrid | Quyền là đơn vị nhỏ nhất, mã dạng `module.action`, nhóm theo module, mỗi quyền có một câu mô tả tiếng Việt. Role là tập quyền, lưu trong DB, tạo thêm được. Nhân sự có nhiều role và có thể được cấp thêm (GRANT) hoặc chặn (REVOKE) từng quyền riêng, có ngày hết hạn tùy chọn. Quyền hiệu lực = hợp quyền các role − REVOKE còn hạn + GRANT còn hạn; thay đổi có hiệu lực ở lần gọi API kế tiếp. Không được xóa quyền quản trị cuối cùng. Mô hình như `pps-education` nhưng gọn hơn (khoảng 30–40 quyền). Ma trận role mặc định: `docs/ba/use-cases.md` mục 7.1. Thêm role Trợ giảng, Quản lý đào tạo và quyền `class.manage` (giáo vụ), `class.teach` (giáo viên, trợ giảng, chỉ trong lớp được phân công), `report.teaching` (xem báo cáo số buổi dạy); thay ma trận D-37 cho Giáo viên (D-99, D-109). |
 | **FR-ADM-05** | Nhật ký thao tác nội bộ | Ghi ai, lúc nào, thao tác, đối tượng, giá trị trước/sau và lý do cho mọi thay đổi của nhân sự nội bộ. Không sửa, không xóa được. Lọc theo người, đối tượng, ngày. |
 | **FR-ADM-06** | Quản lý đề thi, đề đầu vào, bảng quy đổi | Biên tập viên tạo đề (loại: đầu vào / thi khóa / luyện tập), chọn kỹ năng, phần, dạng câu, nhập câu hỏi, audio, bài đọc, hình, cấu hình thời gian từng phần và chế độ tạm dừng, nhập bảng quy đổi band, xem trước rồi xuất bản. Đề đã có người làm thì sửa đáp án phải chấm lại; không xóa đề, chỉ ngừng xuất bản. |
-| **FR-ADM-07** | Quản lý tài khoản | Admin (quyền `user.lock`, chỉ gán cho Admin) xem danh sách học viên và nhân sự, tìm theo email hoặc tên, lọc theo role và trạng thái; khóa hoặc mở khóa tài khoản. Khóa bắt buộc nhập lý do, mở khóa không cần lý do; mọi thao tác ghi nhật ký (FR-ADM-05). Không tự khóa chính mình, không khóa admin cuối cùng còn hoạt động. Tài khoản bị khóa bị đăng xuất ngay (thu hồi mọi phiên) và không đăng nhập được, kể cả qua Google; quyền học và hạn khóa giữ nguyên (D-184). |
+| **FR-ADM-07** | Quản lý tài khoản | Admin (quyền `user.lock`, chỉ gán cho Admin) xem danh sách học viên và nhân sự, tìm theo email hoặc tên, lọc theo role và trạng thái; khóa hoặc mở khóa tài khoản. Khóa bắt buộc nhập lý do, mở khóa không cần lý do; mọi thao tác ghi nhật ký (FR-ADM-05). Không tự khóa chính mình, không khóa admin cuối cùng còn hoạt động. Tài khoản bị khóa bị đăng xuất ngay (thu hồi mọi phiên) và không đăng nhập được, kể cả qua Google; quyền học và hạn khóa giữ nguyên (D-184). Tài khoản học viên đã tự xóa (FR-AUTH-05) hiện trạng thái Đã xóa, tìm theo email gốc, chỉ xem: không khóa, mở khóa được; thao tác hỗ trợ (FR-SUP-03) như tặng lượt, mở khóa, gửi lại email xác thực bị từ chối (409 `account_deleted`) (D-207). |
 
 ## **PHÂN HỆ 9: THI (MODULE 9: EXAMS)**
 
@@ -309,7 +311,8 @@ Hệ thống kế thừa cấu trúc dữ liệu đã được kiểm chứng t�
 * `class_sessions`, `attendance_marks`: Buổi học (nhóm/1-1, online/offline) và điểm danh, có lịch sử sửa (FR-SES).  
 * `assignments`, `assignment_targets`, `grade_overrides`: Bài được giao, người nhận, điểm giáo viên sửa (FR-ASG).  
 * `unlock_overrides`: Unit hoặc bài được mở sớm (FR-CLS-06, FR-ASG-01).  
-* `users` thêm trạng thái chờ thiết lập và hạn mật khẩu tạm cho tài khoản do giáo vụ cấp (FR-CLS-08, FR-AUTH-04).
+* `users` thêm trạng thái chờ thiết lập và hạn mật khẩu tạm cho tài khoản do giáo vụ cấp (FR-CLS-08, FR-AUTH-04).  
+* `users` thêm trạng thái `DELETED`, thời điểm xóa và email gốc cho tài khoản học viên tự xóa (FR-AUTH-05).
 
 Mô hình chi tiết phần lớp học: `docs/ba/lms-model.md`.
 
@@ -338,4 +341,5 @@ Tên bảng mới ở trên là tên khái niệm; tên vật lý chốt khi thi
 | Phân hệ 9 | Nhiều bài kiểm tra, quy đổi theo chương trình | FR-EXAM-02, 03 | High | Web khóa tự học |
 | Phân hệ 11 | Lớp, buổi học, điểm danh, giao bài, báo cáo số buổi dạy | FR-CLS-01 đến 07, FR-SES-01 đến 04, FR-ASG-01 đến 04 | High | Web khóa có lớp |
 | Phân hệ 11, Phân hệ 1 | Liên kết trường: cấp tài khoản, khóa, lớp hàng loạt; thiết lập tài khoản lần đầu | FR-CLS-08, FR-AUTH-04 | High | Web khóa có lớp |
+| Phân hệ 1 | Học viên tự xóa tài khoản (soft delete) | FR-AUTH-05 | Medium | Web khóa tự học |
 | Kiến trúc NFR | Hiệu năng, Bảo mật, Mở rộng 24 nguyên tắc, Mobile | NFR-PERF, NFR-SEC, NFR-SCAL, NFR-MOB | High | Toàn chu kỳ |

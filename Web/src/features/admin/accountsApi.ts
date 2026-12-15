@@ -8,7 +8,7 @@ export interface Account {
   email: string
   displayName: string | null
   roles: string[]
-  status: 'ACTIVE' | 'LOCKED'
+  status: 'ACTIVE' | 'LOCKED' | 'DELETED'
   createdAt: string
 }
 

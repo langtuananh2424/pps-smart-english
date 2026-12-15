@@ -25,4 +25,9 @@ public interface EmailTokenRepository extends JpaRepository<EmailToken, Long> {
     @Modifying(flushAutomatically = true)
     @Query("update EmailToken t set t.usedAt = :now where t.userId = :userId and t.purpose = :purpose and t.usedAt is null")
     int retireUnused(@Param("userId") Long userId, @Param("purpose") Purpose purpose, @Param("now") Instant now);
+
+    /** Tài khoản đã xóa: mọi link xác thực, đặt lại mật khẩu, mời chưa dùng đều mất hiệu lực. */
+    @Modifying(flushAutomatically = true)
+    @Query("update EmailToken t set t.usedAt = :now where t.userId = :userId and t.usedAt is null")
+    int retireAllUnused(@Param("userId") Long userId, @Param("now") Instant now);
 }
