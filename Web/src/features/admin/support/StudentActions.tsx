@@ -74,7 +74,7 @@ function ActionDialog({ kind, student, onClose, onDone }: { kind: Kind; student:
           <h2 id="act-title" className="text-[18px] font-extrabold text-ink">
             {TITLE[kind]}
           </h2>
-          <p className="text-[13px] text-ink-secondary">Kiểm tra đúng học viên trước khi xác nhận: {student.student.email}</p>
+          <p className="text-[13px] text-ink-secondary">Kiểm tra đúng học viên trước khi xác nhận: {student.student.username}{student.student.email && <> (<span>{student.student.email}</span>)</>}</p>
         </header>
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           {kind === 'activate' && (
@@ -129,7 +129,7 @@ function ActionDialog({ kind, student, onClose, onDone }: { kind: Kind; student:
   )
 }
 
-// FR-SUP-03: bốn thao tác hỗ trợ, chỉ hiện khi có quyền student.support. Mở khóa chỉ khi tài khoản đang khóa; gửi lại email chỉ khi chưa xác thực.
+// FR-SUP-03: bốn thao tác hỗ trợ, chỉ hiện khi có quyền student.support. Mở khóa chỉ khi tài khoản đang khóa; gửi lại email chỉ khi có email và chưa xác thực.
 // Tài khoản học viên đã tự xóa chỉ còn để tra cứu, backend từ chối mọi thao tác (409 account_deleted).
 export function StudentActions({ student }: { student: StudentDetail }) {
   const can = useMyPermissions().data?.has('student.support')
@@ -143,7 +143,7 @@ export function StudentActions({ student }: { student: StudentDetail }) {
       </Card>
     )
   const noOrders = unpaidOrders(student).length === 0
-  const kinds: Kind[] = ['activate', 'bonus', ...(student.student.status === 'LOCKED' ? (['unlock'] as const) : []), ...(student.student.emailVerified ? [] : (['resend'] as const))]
+  const kinds: Kind[] = ['activate', 'bonus', ...(student.student.status === 'LOCKED' ? (['unlock'] as const) : []), ...(student.student.emailVerified || !student.student.email ? [] : (['resend'] as const))]
 
   return (
     <Card title="Thao tác hỗ trợ">

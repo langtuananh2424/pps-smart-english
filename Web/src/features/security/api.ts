@@ -57,9 +57,9 @@ export function describeDevice(ua: string | null): string {
   return browser ?? os ?? 'Thiết bị khác'
 }
 
-// Học viên tự xóa tài khoản (soft delete): gõ lại email; tài khoản có mật khẩu nhập thêm mật khẩu.
+// Học viên tự xóa tài khoản (soft delete): gõ lại tên đăng nhập (hoặc email); tài khoản có mật khẩu nhập thêm mật khẩu.
 // Server thu hồi mọi phiên và xóa cookie; người gọi tự dọn phiên phía client.
 export const useDeleteAccount = () =>
   useMutation({
-    mutationFn: (body: { confirmEmail: string; password?: string }) => postJson<void>('/auth/account/delete', body),
+    mutationFn: (body: { confirmIdentifier: string; password?: string }) => postJson<void>('/auth/account/delete', body),
   })

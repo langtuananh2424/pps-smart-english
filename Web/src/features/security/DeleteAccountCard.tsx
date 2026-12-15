@@ -12,25 +12,25 @@ import { useMe } from '../profile/api'
 import { useDeleteAccount } from './api'
 import { btn, card } from './ChangePasswordForm'
 
-type Values = { confirmEmail: string; password: string }
+type Values = { confirmIdentifier: string; password: string }
 
-export const DELETED_NOTICE = 'Tài khoản của bạn đã được xóa. Bạn có thể đăng ký lại bằng email này như một tài khoản mới.'
+export const DELETED_NOTICE = 'Tài khoản của bạn đã được xóa. Bạn có thể đăng ký lại bằng tên đăng nhập hoặc email này như một tài khoản mới.'
 
-function ConfirmDialog({ email, hasPassword, onClose }: { email: string; hasPassword: boolean; onClose: () => void }) {
+function ConfirmDialog({ username, hasPassword, onClose }: { username: string; hasPassword: boolean; onClose: () => void }) {
   const { logout } = useAuth()
   const del = useDeleteAccount()
   const [serverError, setServerError] = useState('')
   const { register, handleSubmit, setError, watch, formState: { errors } } = useForm<Values>({
-    defaultValues: { confirmEmail: '', password: '' },
+    defaultValues: { confirmIdentifier: '', password: '' },
   })
-  const typed = watch('confirmEmail').trim().toLowerCase() === email.toLowerCase()
+  const typed = watch('confirmIdentifier').trim().toLowerCase() === username.toLowerCase()
 
   const onSubmit = async (v: Values) => {
     setServerError('')
     try {
-      await del.mutateAsync({ confirmEmail: v.confirmEmail.trim(), password: hasPassword ? v.password : undefined })
+      await del.mutateAsync({ confirmIdentifier: v.confirmIdentifier.trim(), password: hasPassword ? v.password : undefined })
     } catch (e) {
-      setServerError(applyApiError(e, setError, ['confirmEmail', 'password']))
+      setServerError(applyApiError(e, setError, ['confirmIdentifier', 'password']))
       return
     }
     await logout(DELETED_NOTICE) // server đã thu hồi mọi phiên; dọn phiên phía client và về trang đăng nhập
@@ -42,10 +42,10 @@ function ConfirmDialog({ email, hasPassword, onClose }: { email: string; hasPass
         <ul className="list-disc space-y-1 pl-5 text-[15px] font-semibold text-ink-secondary">
           <li>Bạn bị đăng xuất khỏi mọi thiết bị và không đăng nhập lại tài khoản này được nữa.</li>
           <li>Bạn mất quyền vào các khóa đã mua, lớp đang học và lượt chấm AI còn lại.</li>
-          <li>Đăng ký lại bằng email này sẽ là tài khoản mới, không có tiến độ cũ.</li>
+          <li>Đăng ký lại bằng tên đăng nhập hoặc email này sẽ là tài khoản mới, không có tiến độ cũ.</li>
         </ul>
-        <TextField id="confirmEmail" label={`Nhập ${email} để xác nhận`} icon={user} type="email" autoComplete="off"
-          data-autofocus error={errors.confirmEmail?.message} {...register('confirmEmail')} />
+        <TextField id="confirmIdentifier" label={`Nhập tên đăng nhập ${username} để xác nhận`} icon={user} autoComplete="off"
+          autoCapitalize="none" spellCheck={false} data-autofocus error={errors.confirmIdentifier?.message} {...register('confirmIdentifier')} />
         {hasPassword && (
           <TextField id="deletePassword" label="Mật khẩu" icon={lock} secret autoComplete="current-password"
             error={errors.password?.message} {...register('password')} />
@@ -62,7 +62,7 @@ function ConfirmDialog({ email, hasPassword, onClose }: { email: string; hasPass
   )
 }
 
-// Học viên tự xóa tài khoản (soft delete): có hộp xác nhận gõ lại email và mật khẩu.
+// Học viên tự xóa tài khoản (soft delete): có hộp xác nhận gõ lại tên đăng nhập và mật khẩu.
 export function DeleteAccountCard() {
   const me = useMe()
   const [open, setOpen] = useState(false)
@@ -79,7 +79,7 @@ export function DeleteAccountCard() {
         Xóa tài khoản
       </button>
       {open && me.data && (
-        <ConfirmDialog email={me.data.email} hasPassword={me.data.hasPassword !== false} onClose={() => setOpen(false)} />
+        <ConfirmDialog username={me.data.username} hasPassword={me.data.hasPassword !== false} onClose={() => setOpen(false)} />
       )}
     </section>
   )

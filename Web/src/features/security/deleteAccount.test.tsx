@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { setAccessToken } from '../../lib/api'
 import { apiError, auth, json, mockApi, renderAt } from '../../testUtils'
 
-const me = (hasPassword = true) => ({ id: 1, displayName: 'Lan', email: 'lan@example.com', emailVerified: true, hasPassword })
+const me = (hasPassword = true) => ({ id: 1, displayName: 'Lan', username: 'lan.anh', email: 'lan@example.com', emailVerified: true, hasPassword })
 
 beforeEach(() => setAccessToken(null))
 afterEach(() => vi.unstubAllGlobals())
@@ -32,13 +32,13 @@ test('nút xóa chỉ bật khi gõ đúng email; xóa xong đăng xuất và b�
   const dialog = await openDialog()
   const submit = within(dialog).getByRole('button', { name: 'Xóa tài khoản' })
   expect(submit).toBeDisabled()
-  await userEvent.type(within(dialog).getByLabelText('Nhập lan@example.com để xác nhận'), 'LAN@example.com')
+  await userEvent.type(within(dialog).getByLabelText('Nhập tên đăng nhập lan.anh để xác nhận'), 'LAN.ANH')
   await userEvent.type(within(dialog).getByLabelText('Mật khẩu'), 'mat-khau-cu')
   expect(submit).toBeEnabled()
   await userEvent.click(submit)
   expect(await screen.findByText(/Tài khoản của bạn đã được xóa/)).toBeInTheDocument()
   expect(router.state.location.pathname).toBe('/dang-nhap')
-  expect(bodies).toEqual([{ confirmEmail: 'LAN@example.com', password: 'mat-khau-cu' }])
+  expect(bodies).toEqual([{ confirmIdentifier: 'LAN.ANH', password: 'mat-khau-cu' }])
 })
 
 test('sai mật khẩu thì báo ngay ở ô mật khẩu và vẫn đăng nhập', async () => {
@@ -51,7 +51,7 @@ test('sai mật khẩu thì báo ngay ở ô mật khẩu và vẫn đăng nhậ
   })
   const router = renderAt('/ho-so/bao-mat')
   const dialog = await openDialog()
-  await userEvent.type(within(dialog).getByLabelText('Nhập lan@example.com để xác nhận'), 'lan@example.com')
+  await userEvent.type(within(dialog).getByLabelText('Nhập tên đăng nhập lan.anh để xác nhận'), 'lan.anh')
   await userEvent.type(within(dialog).getByLabelText('Mật khẩu'), 'sai')
   await userEvent.click(within(dialog).getByRole('button', { name: 'Xóa tài khoản' }))
   expect(await within(dialog).findByText('Mật khẩu không đúng')).toBeInTheDocument()

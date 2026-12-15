@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { todayIso } from '../../../auth/consent'
-import { emailSchema } from '../../../auth/schemas'
+import { optionalEmailSchema, usernameSchema } from '../../../auth/schemas'
 import { Button } from '../../../components/staff'
 import { WriteError } from '../../admin/ui'
 import { Field } from '../ui'
@@ -116,27 +116,29 @@ function ExcelSource({ hasRows, onReplace }: { hasRows: boolean; onReplace: (row
 }
 
 const oneSchema = z.object({
-  email: emailSchema,
+  username: usernameSchema,
+  email: optionalEmailSchema,
   fullName: z.string().trim().max(100, 'Họ và tên tối đa 100 ký tự'),
   dateOfBirth: z.string().refine((v) => !v || v <= todayIso(), 'Ngày sinh không thể ở tương lai'),
 })
-type One = z.infer<typeof oneSchema>
+type One = z.output<typeof oneSchema>
 
 function OneStudentForm({ full, onAdd }: { full: boolean; onAdd: (row: Omit<StudentRow, 'row'>) => void }) {
-  const { register, handleSubmit, reset, setFocus, formState: { errors } } = useForm<One>({
+  const { register, handleSubmit, reset, setFocus, formState: { errors } } = useForm<z.input<typeof oneSchema>, unknown, One>({
     resolver: zodResolver(oneSchema),
     mode: 'onTouched',
-    defaultValues: { email: '', fullName: '', dateOfBirth: '' },
+    defaultValues: { username: '', email: '', fullName: '', dateOfBirth: '' },
   })
   const add = (v: One) => {
-    onAdd({ email: v.email, fullName: v.fullName, dateOfBirth: v.dateOfBirth })
+    onAdd({ username: v.username, email: v.email ?? '', fullName: v.fullName, dateOfBirth: v.dateOfBirth })
     reset()
-    setFocus('email')
+    setFocus('username')
   }
   return (
     <form onSubmit={handleSubmit(add)} noValidate className="flex flex-col gap-3">
-      <div className="grid gap-3 md:grid-cols-3">
-        <Field id="pv-email" label="Email" type="email" placeholder="vd: hocvien@truong.edu.vn" reg={register('email')} error={errors.email} />
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <Field id="pv-username" label="Tên đăng nhập" placeholder="vd: an.nguyen" reg={register('username')} error={errors.username} />
+        <Field id="pv-email" label="Email (không bắt buộc)" type="email" placeholder="vd: hocvien@truong.edu.vn" reg={register('email')} error={errors.email} />
         <Field id="pv-name" label="Họ và tên" placeholder="Bắt buộc với tài khoản mới" reg={register('fullName')} error={errors.fullName} />
         <Field id="pv-dob" label="Ngày sinh (không bắt buộc)" type="date" reg={register('dateOfBirth')} error={errors.dateOfBirth} />
       </div>

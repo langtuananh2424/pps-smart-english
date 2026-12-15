@@ -40,7 +40,9 @@ export function RowsTable({ rows, results, onRemove, empty }: Props) {
       render: (r) => (
         <span className="min-w-0 text-right md:text-left">
           <span className="block font-bold">{r.fullName || results?.get(r.row)?.fullName || 'Chưa có họ tên'}</span>
-          <span className="block break-all text-xs font-normal text-ink-secondary">{r.email || 'Chưa có email'}</span>
+          <span className="block break-all text-xs font-normal text-ink-secondary">
+            {r.username || 'Chưa có tên đăng nhập'}{r.email ? ` · ${r.email}` : ''}
+          </span>
         </span>
       ),
     },

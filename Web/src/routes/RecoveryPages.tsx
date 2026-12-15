@@ -11,7 +11,7 @@ import { useAuth } from '../auth/AuthContext'
 import { AuthHeading, AuthShell, cardClass, primaryBtn, ServerError } from '../auth/AuthShell'
 import { NETWORK_ERROR, rateLimitMessage } from '../auth/formErrors'
 import { ResendVerification } from '../auth/ResendVerification'
-import { confirmMatches, emailSchema, passwordSchema } from '../auth/schemas'
+import { confirmMatches, identifierSchema, passwordSchema } from '../auth/schemas'
 import { TextField } from '../auth/TextField'
 import { Icon } from '../components/Icon'
 import { ApiError, postJson } from '../lib/api'
@@ -20,7 +20,7 @@ const linkBtn = `${primaryBtn} px-6 text-center`
 const msgOf = (e: unknown) => (e instanceof ApiError ? (rateLimitMessage(e) ?? e.message) : NETWORK_ERROR)
 
 // ---- Quên mật khẩu ----
-const forgotSchema = z.object({ email: emailSchema })
+const forgotSchema = z.object({ identifier: identifierSchema })
 
 export function ForgotPasswordPage() {
   const [sent, setSent] = useState(false)
@@ -46,8 +46,12 @@ export function ForgotPasswordPage() {
       <AuthShell>
         <div className={cardClass}>
           <AuthHeading title="Kiểm tra email của bạn">
-            Nếu email tồn tại, chúng tôi đã gửi hướng dẫn đặt lại mật khẩu. Link có hiệu lực trong thời gian ngắn.
+            Nếu tài khoản tồn tại và có email, chúng tôi đã gửi hướng dẫn đặt lại mật khẩu tới email đó. Link có hiệu lực
+            trong thời gian ngắn.
           </AuthHeading>
+          <p className="text-[15px] font-bold text-ink-secondary">
+            Tài khoản không có email: hãy nhờ giáo vụ của trường hoặc trung tâm cấp lại mật khẩu tạm.
+          </p>
           <Link to="/dang-nhap" className={linkBtn}>Về trang đăng nhập</Link>
         </div>
       </AuthShell>
@@ -56,16 +60,20 @@ export function ForgotPasswordPage() {
   return (
     <AuthShell>
       <form onSubmit={handleSubmit(onSubmit)} noValidate className={cardClass}>
-        <AuthHeading title="Quên mật khẩu?">Nhập email đăng ký, chúng tôi sẽ gửi link đặt lại mật khẩu.</AuthHeading>
+        <AuthHeading title="Quên mật khẩu?">
+          Nhập tên đăng nhập hoặc email, chúng tôi sẽ gửi link đặt lại mật khẩu tới email của tài khoản.
+        </AuthHeading>
         <TextField
-          id="email"
-          label="Email"
+          id="identifier"
+          label="Tên đăng nhập hoặc email"
           icon={user}
-          type="email"
-          autoComplete="email"
-          placeholder="vd: ban@example.com"
-          error={errors.email?.message}
-          {...register('email')}
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="vd: an.nguyen"
+          hint="Tài khoản không có email thì nhờ giáo vụ cấp lại mật khẩu tạm."
+          error={errors.identifier?.message}
+          {...register('identifier')}
         />
         <ServerError text={serverError} />
         <button type="submit" disabled={isSubmitting} className={primaryBtn}>

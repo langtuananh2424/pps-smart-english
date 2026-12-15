@@ -16,9 +16,10 @@ const snoozed = () => {
 
 // Dải nhắc trong khung app; không chặn dùng app. Dùng chung query ['me'] với trang chủ.
 export function VerifyEmailBanner() {
-  const me = useQuery({ queryKey: ['me'], queryFn: () => api<{ displayName: string; emailVerified?: boolean }>('/me') })
+  const me = useQuery({ queryKey: ['me'], queryFn: () => api<{ displayName: string; email?: string | null; emailVerified?: boolean }>('/me') })
   const [closed, setClosed] = useState(snoozed)
-  if (me.data?.emailVerified !== false || closed) return null
+  // D-208: tài khoản không có email thì không có gì để xác thực
+  if (me.data?.emailVerified !== false || me.data.email === null || closed) return null
   const close = () => {
     try {
       localStorage.setItem(KEY, String(Date.now()))
