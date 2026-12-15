@@ -103,6 +103,24 @@ app:
         min-xp: 500
       - name: Chuyên gia
         min-xp: 2000
+    # HV-GAME-07: huy hiệu, đạt khi chỉ số metric chạm threshold (số tạm, chủ dự án có thể đổi). code lưu trong DB nên
+    # không đổi sau khi phát hành; đổi name, description, threshold thoải mái. metric: STREAK_BEST, LESSONS, TOPICS,
+    # EXERCISES, PERFECT_SCORES (xem BadgeMetric).
+    badges:
+      - { code: STREAK_3, metric: STREAK_BEST, threshold: 3, name: Khởi động, description: Học 3 ngày liên tiếp }
+      - { code: STREAK_7, metric: STREAK_BEST, threshold: 7, name: Bền bỉ một tuần, description: Học 7 ngày liên tiếp }
+      - { code: STREAK_30, metric: STREAK_BEST, threshold: 30, name: Tháng không nghỉ, description: Học 30 ngày liên tiếp }
+      - { code: LESSON_1, metric: LESSONS, threshold: 1, name: Bài giảng đầu tiên, description: Xem xong 1 bài giảng }
+      - { code: LESSON_20, metric: LESSONS, threshold: 20, name: Chăm xem bài, description: Xem xong 20 bài giảng }
+      - { code: TOPIC_1, metric: TOPICS, threshold: 1, name: Xong Topic đầu tiên, description: Xem xong mọi bài giảng của 1 Topic }
+      - { code: TOPIC_5, metric: TOPICS, threshold: 5, name: Chinh phục 5 Topic, description: Xem xong mọi bài giảng của 5 Topic }
+      - { code: EXERCISE_1, metric: EXERCISES, threshold: 1, name: Bài tập đầu tiên, description: Nộp 1 bộ bài tập }
+      - { code: EXERCISE_20, metric: EXERCISES, threshold: 20, name: Luyện tập đều tay, description: Nộp 20 bộ bài tập khác nhau }
+      - { code: PERFECT_1, metric: PERFECT_SCORES, threshold: 1, name: Điểm tuyệt đối, description: Đạt trọn điểm 1 bộ bài tập }
+      - { code: PERFECT_10, metric: PERFECT_SCORES, threshold: 10, name: Bậc thầy chính xác, description: Đạt trọn điểm 10 bộ bài tập khác nhau }
+    # HV-GAME-08: số người đầu bảng xếp hạng tuần trả về
+    leaderboard:
+      size: 50
     push:
       # server POST vào endpoint của trình duyệt nên chỉ nhận các host này (chống SSRF); mục bắt đầu bằng "." là hậu tố
       allowed-hosts:

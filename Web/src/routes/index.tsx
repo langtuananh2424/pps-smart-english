@@ -9,6 +9,7 @@ import { HistoryPage } from '../features/wallet/HistoryPage'
 import { RenewPage } from '../features/courses/RenewPage'
 import { GoalPage } from '../features/goals/GoalPage'
 import { StreakPage } from '../features/goals/StreakPage'
+import { LeaderboardPage } from '../features/gamification/LeaderboardPage'
 import { CoursesPage } from '../features/courses/CoursesPage'
 import { CoursePage } from '../features/lectures/CoursePage'
 import { LessonPage } from '../features/lectures/LessonPage'
@@ -118,6 +119,7 @@ export const routes: RouteObject[] = [
               { path: '/ho-so/ticket', element: <TicketsPage /> },
               { path: '/ho-so/ticket/:id', element: <TicketPage /> },
               { path: '/chuoi-hoc', element: <StreakPage /> },
+              { path: '/bang-xep-hang', element: <LeaderboardPage /> },
               { path: '/muc-tieu', element: <GoalPage /> },
               { path: '/thanh-toan', element: <ConfirmPage /> },
               { path: '/don-hang', element: <OrdersPage /> },

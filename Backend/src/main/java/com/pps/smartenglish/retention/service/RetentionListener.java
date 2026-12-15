@@ -1,6 +1,7 @@
 package com.pps.smartenglish.retention.service;
 
 import com.pps.smartenglish.retention.config.RetentionProperties;
+import com.pps.smartenglish.retention.service.badge.BadgeService;
 import com.pps.smartenglish.shared.event.AiGradingFinished;
 import com.pps.smartenglish.shared.event.AttemptGradingSettled;
 import com.pps.smartenglish.shared.event.ExerciseScored;
@@ -27,18 +28,22 @@ public class RetentionListener {
     private final XpService xp;
     private final NotificationService notifications;
     private final RetentionProperties props;
+    private final BadgeService badges;
 
-    RetentionListener(StreakService streak, XpService xp, NotificationService notifications, RetentionProperties props) {
+    RetentionListener(StreakService streak, XpService xp, NotificationService notifications, RetentionProperties props,
+                      BadgeService badges) {
         this.streak = streak;
         this.xp = xp;
         this.notifications = notifications;
         this.props = props;
+        this.badges = badges;
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onLessonCompleted(LessonCompleted e) {
         safely("streak", () -> streak.recordActivity(e.userId()));
         safely("xp", () -> xp.grant(e.userId(), "LESSON", e.lessonId(), props.xp().lesson()));
+        safely("badge", () -> badges.evaluate(e.userId())); // HV-GAME-07: sau streak và XP để thấy số mới
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
@@ -54,6 +59,7 @@ public class RetentionListener {
                 .compareTo(BigDecimal.valueOf((long) props.xp().highScorePercent() * e.maxScore())) >= 0) {
             safely("xp-high", () -> xp.grant(e.userId(), "EXERCISE_HIGH", ref, props.xp().highScore(), e.attemptId()));
         }
+        safely("badge", () -> badges.evaluate(e.userId())); // gồm lần AI chấm xong làm lượt thành trọn điểm
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)

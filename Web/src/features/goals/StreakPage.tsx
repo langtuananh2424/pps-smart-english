@@ -65,6 +65,7 @@ export function StreakPage() {
       {s && <TitleCard />}
       <div className="flex flex-col gap-2 sm:flex-row">
         <ContinueLink />
+        <Link to="/bang-xep-hang" className={`${btn} border border-line bg-surface text-brand-strong`}>Bảng xếp hạng tuần</Link>
         <Link to="/ho-so" className={`${btn} border border-line bg-surface text-brand-strong`}>Về hồ sơ</Link>
       </div>
     </div>
