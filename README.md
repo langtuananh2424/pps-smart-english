@@ -116,6 +116,11 @@ Chuẩn bị máy chủ (dùng chung với pps-education, không có IP tĩnh n�
 4. Backend vào mạng Docker của `speaking-engine` (mặc định `speaking-engine-net`, đổi bằng `ENGINE_NETWORK`) và gọi `http://speaking-engine:8100`.
    Mỗi môi trường cần token riêng trong `ENGINE_TOKENS` của engine (xem `docs/speaking-engine-local.md` mục Thêm token mới), đặt vào `ENGINE_TOKEN`.
 5. Tạo GitHub Environment `staging` và `production`, rồi đặt repository variable `DEPLOY_ENABLED=true`.
+6. Admin đầu tiên: đặt `ADMIN_EMAIL`, `ADMIN_PASSWORD` (tối thiểu 12 ký tự), tùy chọn `ADMIN_DISPLAY_NAME` trong `.env` của môi trường.
+   Lần khởi động sau đó backend tạo tài khoản role ADMIN, email coi như đã xác thực nên không cần SMTP
+   (kiểm tra: `docker compose logs backend | grep -i admin` có dòng "Đã tạo tài khoản admin", rồi đăng nhập trên web).
+   Email đã có tài khoản thì chỉ gán thêm ADMIN khi email đó đã xác thực, không bao giờ đổi mật khẩu; cấu hình sai (email sai, mật khẩu ngắn)
+   thì backend không khởi động và job deploy báo lỗi (lý do nằm trong `docker compose logs backend`). Sau khi đăng nhập được, nên đổi mật khẩu trong ứng dụng và xóa `ADMIN_PASSWORD` khỏi `.env`.
 
 ## Sao lưu CSDL (NFR-AVAIL-02, thiết kế: docs/system-design.md mục 8.2)
 
