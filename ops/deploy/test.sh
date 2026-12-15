@@ -38,7 +38,12 @@ build() { # <service> <tag> <health body | crash>
     echo "$3" > "$d/www/actuator/health"
     echo ok > "$d/www/index.html"
     local p=8080; [ "$1" = web ] && p=80
-    printf 'FROM %s\nCOPY www /www\nCMD ["httpd","-f","-p","%s","-h","/www"]\n' "$BUSYBOX_IMAGE" "$p" > "$d/Dockerfile"
+    case "$3" in
+      # web chậm: nginx thật cần một lúc sau "Started" mới nghe cổng; web treo: chạy nhưng không bao giờ trả trang
+      slow) printf 'FROM %s\nCOPY www /www\nCMD ["sh","-c","sleep 4; exec httpd -f -p %s -h /www"]\n' "$BUSYBOX_IMAGE" "$p" > "$d/Dockerfile" ;;
+      hang) printf 'FROM %s\nCMD ["sleep","3600"]\n' "$BUSYBOX_IMAGE" > "$d/Dockerfile" ;;
+      *) printf 'FROM %s\nCOPY www /www\nCMD ["httpd","-f","-p","%s","-h","/www"]\n' "$BUSYBOX_IMAGE" "$p" > "$d/Dockerfile" ;;
+    esac
   fi
   docker build -q -t "$prefix/$1:$2" "$d" >/dev/null
   docker push -q "$prefix/$1:$2" >/dev/null
@@ -49,6 +54,10 @@ build backend staging-aaaaaaa "$up"
 build backend staging-bbbbbbb "$up"
 build backend staging-ccccccc '{"status":"DOWN"}'
 build backend staging-ddddddd crash
+build web staging-fffffff slow
+build backend staging-fffffff "$up"
+build web staging-1111111 hang
+build backend staging-1111111 "$up"
 
 mkdir -p "$work/env"
 cat > "$work/env/docker-compose.yml" <<EOF
@@ -111,6 +120,11 @@ grep -q '"status":"DOWN"' "$work/out" && pass "log ghi body health" || fail "log
 
 if HT=20 dep staging-ddddddd; then fail "backend chết phải làm deploy lỗi"; else pass "backend chết: deploy lỗi"; fi
 grep -q "không healthy" "$work/out" && pass "log ghi lý do và hướng dẫn rollback" || fail "log thiếu lý do lỗi"
+
+if dep staging-fffffff; then pass "web chậm vài giây sau Started: deploy chờ được"; else fail "web chậm làm deploy lỗi"; cat "$work/out"; fi
+
+if WEB_TIMEOUT=6 dep staging-1111111; then fail "web không trả trang phải làm deploy lỗi"; else pass "web treo: deploy lỗi"; fi
+grep -q "web không trả trang chủ sau 6s" "$work/out" && pass "log ghi web không trả trang" || fail "log thiếu lý do web"
 
 if dep staging-aaaaaaa; then pass "rollback về tag cũ"; else fail "rollback"; cat "$work/out"; fi
 [ "$(backend_tag)" = staging-aaaaaaa ] && pass "đang chạy tag cũ sau rollback" || fail "sau rollback chạy $(backend_tag)"

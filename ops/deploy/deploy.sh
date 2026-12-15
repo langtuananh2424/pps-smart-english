@@ -15,6 +15,7 @@ HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-300}"     # giây chờ mọi service healthy 
 BACKUP_TIMEOUT="${BACKUP_TIMEOUT:-900}"     # giây cho pg_dump trước deploy
 BACKUP_KEEP="${BACKUP_KEEP:-10}"            # số bản sao lưu trước deploy giữ lại
 IMAGE_KEEP="${IMAGE_KEEP:-3}"               # số tag cũ mỗi image giữ lại trên máy để rollback nhanh
+WEB_TIMEOUT="${WEB_TIMEOUT:-60}"            # giây chờ nginx của web trả trang chủ (web không có healthcheck nên up --wait không chờ)
 
 log() { echo "$(date -u +%FT%TZ) deploy: $*"; }
 die() { log "ERROR: $*" >&2; exit 1; }
@@ -80,7 +81,17 @@ check_health() {
   body="$(dc exec -T backend wget -qO- -T 5 http://localhost:8080/actuator/health 2>/dev/null || true)"
   log "backend /actuator/health: ${body:-<không phản hồi>}"
   [[ "$body" == *'"status":"UP"'* ]] || on_fail
-  dc exec -T web wget -qO /dev/null -T 5 http://localhost/ || { log "web không trả trang chủ" >&2; on_fail; }
+  # Container web "Started" chưa chắc nginx đã nghe cổng 80, nên thử lại tới WEB_TIMEOUT.
+  # 127.0.0.1 thay cho localhost: localhost có thể ra ::1 trong khi nginx chỉ nghe IPv4.
+  local waited=0
+  until dc exec -T web wget -qO /dev/null -T 5 http://127.0.0.1/ 2>/dev/null; do
+    if [ "$waited" -ge "$WEB_TIMEOUT" ]; then
+      log "web không trả trang chủ sau ${WEB_TIMEOUT}s" >&2
+      on_fail
+    fi
+    sleep 2
+    waited=$((waited + 2))
+  done
 }
 
 # Xóa tag cũ của image ứng dụng (cùng tiền tố môi trường), giữ IMAGE_KEEP bản mới nhất.
