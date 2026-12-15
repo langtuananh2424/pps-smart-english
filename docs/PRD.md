@@ -1,4 +1,4 @@
-# **TÀI LIỆU YÊU CẦU SẢN PHẨM SƠ BỘ (PRD v0.4)**
+# **TÀI LIỆU YÊU CẦU SẢN PHẨM SƠ BỘ (PRD v0.5)**
 
 NỀN TẢNG BÁN KHÓA HỌC & HỆ THỐNG BÀI TẬP THÔNG MINH  
 *Dựa trên 24 Nguyên Tắc Vàng Khi Học Tiếng Anh — Chuyên gia Nguyễn Hữu Phúc*
@@ -12,6 +12,7 @@ NỀN TẢNG BÁN KHÓA HỌC & HỆ THỐNG BÀI TẬP THÔNG MINH
 * **Cập nhật v0.2 (2026-11-13):** Theo quyết định D-01..D-20 trong `docs/ba/decisions.md`, chủ dự án cho phép (BQ-14). Mã nhóm mục tiêu đổi sang FR-GOAL cho khớp SRS; FR-TEST dùng cho kiểm tra đầu vào. Đặc tả chi tiết: SRS v1.1.  
 * **Cập nhật v0.3 (2026-11-19):** Chuyển hướng thành nền tảng bán khóa học kết hợp LMS theo D-97..D-124 trong `docs/ba/decisions.md`, chủ dự án cho phép: hai loại khóa (tự học, có lớp), nhiều chương trình, giáo viên và trợ giảng, giao bài, điểm danh, học tuần tự; làm web trước, app điện thoại sau. Đặc tả chi tiết: SRS v1.2.  
 * **Cập nhật v0.4 (2026-11-19):** Số khóa và các mức thời hạn bán do công ty quyết định, admin cấu hình, không cố định 6 hoặc 12 tháng (D-127, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.4.
+* **Cập nhật v0.5 (2026-12-15):** Học viên tự xóa tài khoản dạng soft delete (FR-AUTH-05, D-207, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.8.
 
 # **2\. TẦM NHÌN SẢN PHẨM & GIÁ TRỊ CỐT LÕI (PRODUCT VISION)**
 
@@ -73,6 +74,7 @@ Giáo viên vào danh sách lớp được phân công \-\> Xem tiến độ t�
   * *Tài khoản Khóa học (Paid/Premium):* Mở khóa đầy đủ toàn bộ bài giảng, bài tập, bài thi của khóa đã mua còn hạn và ví lượt AI hằng tuần của khóa.  
   * *Nhân sự nội bộ:* Admin, Giám đốc, Kế toán, Nhân viên hỗ trợ, Biên tập viên (Phòng Đào tạo), Giáo viên, Trợ giảng, Quản lý đào tạo; quyền theo phân quyền hybrid (FR-ADM-04).  
 * **FR-AUTH-03 (Quản lý Hồ sơ & Mục tiêu):** Lưu trữ trình độ hiện tại, mục tiêu kỳ vọng, thời gian mục tiêu, lịch sử làm bài và thống kê năng lực.
+* **FR-AUTH-05 (Tự xóa tài khoản):** Học viên tự xóa tài khoản sau khi gõ lại email và mật khẩu. Xóa ngay, không tự khôi phục; dữ liệu học tập và giao dịch được giữ (soft delete), email được dùng lại để đăng ký tài khoản mới. Nhân sự không tự xóa; nhân viên chỉ xem được tài khoản đã xóa (D-207).
 
 ## **5.2. Phân hệ 2: Khảo sát mục tiêu, Kiểm tra đầu vào & Điều hướng khóa học (Goal, Placement & Course Navigation Engine)**
 
