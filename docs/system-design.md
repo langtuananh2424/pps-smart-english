@@ -590,7 +590,7 @@ Server công ty, Docker Compose, Cloudflare Tunnel + nginx (domain đã có).
   6. Mỗi tháng thử khôi phục vào một PostgreSQL tạm và đếm bản ghi.
 
   Công tắc: biến `BACKUP_R2_ENABLED` (mặc định `false`). Khi chủ dự án cho phép thì bật, rồi thôi chép tay sang máy cá nhân. Chưa bật thì RPO ≤ 24 h và RTO ≤ 2 h (NFR-AVAIL-02) chưa được bảo đảm.
-- CI/CD: GitHub Actions build, test, đẩy image GHCR, deploy qua SSH (đã có trong `.github/workflows`).
+- CI/CD: GitHub Actions build, test, đẩy image GHCR, deploy bằng self-hosted runner trên máy chủ theo tag `<env>-<sha>`, sao lưu DB trước deploy, kiểm health sau deploy (`.github/workflows/docker-publish.yml`, `ops/deploy/deploy.sh`).
 - 99,5 % uptime với **một** server là rủi ro: server hỏng là dừng toàn bộ. Ghi nhận, chưa xử lý ở MVP.
 
 ## 9. Quyết định và đánh đổi

@@ -75,16 +75,42 @@ Migration mới là SQL PostgreSQL đặt ở `db/migration`. `db/migration-pg` 
 | `production` | Bản cho người dùng: merge từ `main`, build image `prod-*` và deploy |
 | `hotfix/*` | Sửa gấp, merge vào `production` rồi vào `main` |
 
-- `backend-ci.yml`, `web-ci.yml`, `mobile-ci.yml`: chạy khi push `develop`, `main`, `production` và khi có pull request (chạy trên `ubuntu-latest`).
-- `docker-publish.yml`: sau khi CI pass, build và đẩy image `backend`, `web` lên GHCR. Job `deploy` chạy trên self-hosted runner,
-  chỉ khi repository variable `DEPLOY_ENABLED=true`; nó chép `docker-compose.prod.yml` vào `/opt/pps-smart-english/<môi trường>/docker-compose.yml`
-  rồi `docker compose pull` và `up -d`.
+- `backend-ci.yml`, `web-ci.yml`: chạy khi push `develop`, `feat/**`, `claude/**`, `hotfix/**` và khi có pull request (chạy trên `ubuntu-latest`).
+  Push `main`/`production` không chạy riêng hai file này vì `docker-publish.yml` đã gọi chúng trước khi build. `mobile-ci.yml` vẫn chạy cả trên `main`, `production`.
+- `docker-publish.yml`: sau khi CI pass, build và đẩy image `backend`, `web` lên GHCR với tag `<env>-latest` và `<env>-<sha 7 ký tự>`
+  (`staging` cho `main`, `prod` cho `production`). Job `deploy` chạy trên self-hosted runner, chỉ khi repository variable `DEPLOY_ENABLED=true`;
+  nó chép `docker-compose.prod.yml` vào `/opt/pps-smart-english/<môi trường>/docker-compose.yml` rồi chạy `ops/deploy/deploy.sh` với `TAG=<env>-<sha>`
+  của commit (ghi đè `TAG` trong `.env`). Hai lần deploy cùng môi trường không chạy chồng (`concurrency`, không hủy lần đang chạy).
+- `ops/deploy/deploy.sh` theo thứ tự:
+  1. `docker compose pull`: thiếu image thì dừng ở đây, chưa đổi gì.
+  2. Sao lưu DB đang chạy: `pg_dump -Fc` ra `/opt/pps-smart-english/<môi trường>/backups/pre-<thời gian UTC>-<tag đang chạy>.dump`
+     (thư mục 700, chưa mã hóa để khôi phục nhanh khi migration hỏng; giữ 10 bản mới nhất, `BACKUP_KEEP`; timeout 900 giây, `BACKUP_TIMEOUT`).
+     Lần deploy đầu chưa có container `db` thì bỏ qua. `pg_dump` lỗi thì dừng deploy. Bản này không thay sao lưu hằng đêm ở mục dưới.
+  3. `docker compose up -d --wait` (chờ mọi service healthy, tối đa 300 giây, `HEALTH_TIMEOUT`), rồi kiểm `/actuator/health` của backend trả `UP`
+     và web trả trang chủ. Không đạt thì in `docker compose ps`, 200 dòng log backend và job báo đỏ.
+  4. Ghi tag vào `deploy-history.log` trong thư mục môi trường, xóa tag image cũ của môi trường đó (giữ 3 bản gần nhất, `IMAGE_KEEP`).
+  Tự kiểm: `ops/deploy/test.sh` (cần Docker); CI chạy ở `.github/workflows/deploy-ci.yml`.
+
+Quay lại bản trước (rollback):
+
+1. Xem tag cũ: `tail /opt/pps-smart-english/staging/deploy-history.log` (hoặc tag `staging-<sha>` trên GHCR).
+2. Actions → **Docker publish & deploy** → **Run workflow**, chọn nhánh `main` (staging) hoặc `production`, điền `rollback_tag`
+   (ví dụ `staging-1a2b3c4`; tag phải cùng môi trường với nhánh). Lần chạy này bỏ qua CI và build, chỉ deploy image đã có.
+3. Bản mới đã chạy migration không tương thích ngược thì khôi phục DB trước, rồi mới rollback image:
+   ```bash
+   cd /opt/pps-smart-english/staging
+   docker compose stop backend web
+   docker compose exec -T db pg_restore -U pps -d pps --clean --if-exists --no-owner < backups/pre-....dump
+   ```
+   Sau rollback, lệnh `docker compose` chạy tay trên máy chủ cần `TAG=<tag đang chạy>` ở đầu, nếu không compose sẽ lấy `TAG` trong `.env`.
 
 Chuẩn bị máy chủ (dùng chung với pps-education, không có IP tĩnh nên phải dùng self-hosted runner):
 
 1. Đăng ký self-hosted runner cho repo này với label `pps-smart-english`.
 2. Tạo `/opt/pps-smart-english/staging/.env` và `/opt/pps-smart-english/production/.env` theo `.env.example`
    (staging: `APP_ENV=staging`, `WEB_PORT=8091`, `TAG=staging-latest`; production: `APP_ENV=production`, `WEB_PORT=8090`, `TAG=prod-latest`).
+   Job deploy ghi đè `TAG`, giá trị trong `.env` chỉ dùng khi chạy compose bằng tay. User chạy runner phải ghi được vào thư mục môi trường
+   (job tạo `docker-compose.yml`, `backups/`, `deploy-history.log` ở đó).
 3. Trỏ hostname của cloudflared vào `127.0.0.1:WEB_PORT` của từng môi trường, và một hostname riêng cho MinIO vào `127.0.0.1:MINIO_PORT`
    (đặt hostname này vào `MINIO_PUBLIC_URL`; trình duyệt tải video và upload ghi âm thẳng lên đó).
 4. Backend vào mạng Docker của `speaking-engine` (mặc định `speaking-engine-net`, đổi bằng `ENGINE_NETWORK`) và gọi `http://speaking-engine:8100`.
