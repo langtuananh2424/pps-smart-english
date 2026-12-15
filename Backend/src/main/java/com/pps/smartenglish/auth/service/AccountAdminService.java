@@ -23,7 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Quản lý tài khoản (FR-ADM-07, D-184): danh sách, khóa (có lý do), mở khóa. Tài khoản học viên đã tự xóa hiện với
- * trạng thái DELETED và email gốc, chỉ xem. Chỉ chặn đăng nhập và thu hồi phiên;
+ * trạng thái DELETED, email và tên đăng nhập gốc, chỉ xem. Chỉ chặn đăng nhập và thu hồi phiên;
  * quyền học và hạn khóa học giữ nguyên. Khóa/mở khóa lặp lại là idempotent: trả trạng thái hiện tại, không ghi nhật ký.
  */
 @Service
@@ -66,7 +66,7 @@ public class AccountAdminService {
         }
         var data = page.stream().map(r -> {
             long id = ((Number) r[0]).longValue();
-            return new AccountView(id, (String) r[1], (String) r[2], rolesOf.getOrDefault(id, List.of()), (String) r[3], toInstant(r[4]));
+            return new AccountView(id, (String) r[5], (String) r[1], (String) r[2], rolesOf.getOrDefault(id, List.of()), (String) r[3], toInstant(r[4]));
         }).toList();
         return new CursorPage<>(data, more ? Cursors.encode(data.get(size - 1).id()) : null);
     }
@@ -112,7 +112,8 @@ public class AccountAdminService {
     }
 
     private AccountView view(User u) {
-        return new AccountView(u.getId(), u.isDeleted() ? u.getDeletedEmail() : u.getEmail(), profiles.displayName(u.getId()), access.roleCodesOf(u.getId()),
+        return new AccountView(u.getId(), u.isDeleted() ? u.getDeletedUsername() : u.getUsername(),
+                u.isDeleted() ? u.getDeletedEmail() : u.getEmail(), profiles.displayName(u.getId()), access.roleCodesOf(u.getId()),
                 u.getStatus().name(), u.getCreatedAt());
     }
 

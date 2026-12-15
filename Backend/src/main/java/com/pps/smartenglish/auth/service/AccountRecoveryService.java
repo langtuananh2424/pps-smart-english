@@ -44,6 +44,9 @@ public class AccountRecoveryService {
 
     public void resendVerification(long userId) {
         User user = users.findById(userId).orElseThrow(ApiException::unauthenticated);
+        if (!user.hasEmail()) {
+            throw new ApiException(HttpStatus.CONFLICT, "no_email", "Tài khoản chưa có email để xác thực");
+        }
         if (user.getEmailVerifiedAt() != null) {
             return;
         }
@@ -51,14 +54,18 @@ public class AccountRecoveryService {
         emailTokens.issueAndSend(userId, user.getEmail(), Purpose.VERIFY);
     }
 
-    /** Luôn trả bình thường: không để phản hồi lộ email có tồn tại hay đã bị giới hạn. */
-    public void forgotPassword(String email, String ip) {
-        boolean emailOk = limiter.hit("rl:forgot:email:" + email, MAX_PER_HOUR, HOUR, "forgot:email:" + email);
+    /**
+     * identifier là tên đăng nhập hoặc email. Luôn trả bình thường: không để phản hồi lộ tài khoản có tồn tại, có email hay đã
+     * bị giới hạn. Tài khoản không có email không nhận được thư: lấy lại mật khẩu qua giáo vụ (cấp mật khẩu tạm, D-208).
+     */
+    public void forgotPassword(String identifier, String ip) {
+        boolean idOk = limiter.hit("rl:forgot:email:" + identifier, MAX_PER_HOUR, HOUR, "forgot:email:" + identifier);
         boolean ipOk = limiter.hit("rl:forgot:ip:" + ip, MAX_PER_HOUR, HOUR, "forgot:ip:" + ip);
-        if (!emailOk || !ipOk) {
+        if (!idOk || !ipOk) {
             return;
         }
-        users.findByEmail(email).filter(u -> !u.isDeleted())
+        (Usernames.looksLikeEmail(identifier) ? users.findByEmail(identifier) : users.findByUsername(identifier))
+                .filter(u -> !u.isDeleted() && u.hasEmail())
                 .ifPresent(u -> emailTokens.issueAndSend(u.getId(), u.getEmail(), Purpose.RESET));
     }
 
@@ -74,6 +81,7 @@ public class AccountRecoveryService {
         }
         sessions.revokeAll(userId); // flush thay đổi ở trên trước khi chạy UPDATE
         // Người có quyền với hộp thư không phải chờ hết trần đăng nhập theo tài khoản (SEC-02) do kẻ khác dò gây ra.
-        limiter.reset(AuthService.accountCounter(user.getEmail()), AuthService.accountFallback(user.getEmail()));
+        String key = AuthService.accountKey(user);
+        limiter.reset(AuthService.accountCounter(key), AuthService.accountFallback(key));
     }
 }

@@ -51,7 +51,7 @@ public class SupportService {
         this.clock = clock;
     }
 
-    /** q khớp email hoặc tên (chứa), hoặc mã đơn (đúng). Tối thiểu 3 ký tự để không kéo cả danh sách. */
+    /** q khớp email, tên đăng nhập hoặc tên (chứa), hoặc mã đơn (đúng). Tối thiểu 3 ký tự để không kéo cả danh sách. */
     @Transactional(readOnly = true)
     public List<StudentRow> search(String q) {
         String term = q == null ? "" : q.strip();
@@ -107,6 +107,9 @@ public class SupportService {
     /** Gửi lại thư xác thực: không đổi dữ liệu nên không cần lý do; giới hạn 3 lần mỗi giờ theo người dùng. */
     public void resendVerification(long id) {
         User user = requireLiveStudent(id);
+        if (!user.hasEmail()) {
+            throw new ApiException(HttpStatus.CONFLICT, "no_email", "Tài khoản chưa có email");
+        }
         if (user.getEmailVerifiedAt() != null) {
             throw new ApiException(HttpStatus.CONFLICT, "already_verified", "Email đã được xác thực");
         }
@@ -136,7 +139,9 @@ public class SupportService {
     }
 
     private static StudentRow row(Object[] r, List<String> courses) {
-        return new StudentRow(((Number) r[0]).longValue(), (String) r[1], (String) r[2], String.valueOf(r[3]), r[4] != null, courses);
+        String username = (String) (r.length == 6 ? r[5] : r[6]); // tìm kiếm: cột 5; chi tiết: cột 6 (sau created_at)
+        return new StudentRow(((Number) r[0]).longValue(), username, (String) r[1], (String) r[2], String.valueOf(r[3]), r[4] != null,
+                courses);
     }
 
     private static Instant instant(Object o) {

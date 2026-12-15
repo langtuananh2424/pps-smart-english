@@ -67,9 +67,9 @@ public interface ClassRepository extends JpaRepository<ClassRoom, Long> {
             """)
     List<Object[]> classCourses();
 
-    /** [id, tên hiển thị, email] người đang hoạt động có vai role, sắp theo tên. */
+    /** [id, tên hiển thị, email (không có thì tên đăng nhập)] người đang hoạt động có vai role, sắp theo tên. */
     @Query(nativeQuery = true, value = """
-            SELECT u.id, p.display_name, u.email FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id
+            SELECT u.id, p.display_name, COALESCE(u.email, u.username) FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id
             WHERE u.status = 'ACTIVE' AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id
                                                   WHERE ur.user_id = u.id AND r.code = :role)
             ORDER BY LOWER(COALESCE(p.display_name, u.email)), u.id
@@ -94,9 +94,9 @@ public interface ClassRepository extends JpaRepository<ClassRoom, Long> {
     @Query(nativeQuery = true, value = "SELECT c.id, c.title FROM courses c WHERE c.id IN (:ids)")
     List<Object[]> courseTitles(@Param("ids") Collection<Long> ids);
 
-    /** [id, tên hiển thị, email] của các tài khoản. */
+    /** [id, tên hiển thị, email (không có thì tên đăng nhập)] của các tài khoản. */
     @Query(nativeQuery = true, value = """
-            SELECT u.id, p.display_name, u.email FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id WHERE u.id IN (:ids)
+            SELECT u.id, p.display_name, COALESCE(u.email, u.username) FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id WHERE u.id IN (:ids)
             """)
     List<Object[]> people(@Param("ids") Collection<Long> ids);
 }

@@ -26,98 +26,128 @@ class AdminBootstrapTest extends ApiTestBase {
 
     @Autowired AdminBootstrapService bootstrap;
 
-    private int adminRoles(String email) {
+    private int adminRoles(String username) {
         return count("select count(*) from user_roles ur join roles r on r.id = ur.role_id join users u on u.id = ur.user_id "
-                + "where r.code = 'ADMIN' and u.email = ?", email);
+                + "where r.code = 'ADMIN' and u.username = ?", username);
     }
 
     @Test
-    void createsVerifiedAdminThatCanLogInAndUseAdminApi() throws Exception {
-        String email = newEmail();
+    void createsAdminWithoutEmailThatCanLogInByUsername() throws Exception {
+        String username = newUsername();
 
-        assertThat(bootstrap.ensure("  " + email.toUpperCase() + " ", PASSWORD, "Chủ dự án")).isEqualTo(Outcome.CREATED);
+        assertThat(bootstrap.ensure("  " + username.toUpperCase() + " ", "", PASSWORD, "Chủ dự án")).isEqualTo(Outcome.CREATED);
 
-        assertThat(count("select count(*) from users where email = ? and email_verified_at is not null", email)).isEqualTo(1);
-        assertThat(count("select count(*) from users where email = ? and password_hash like '$2a$12$%'", email)).isEqualTo(1);
-        assertThat(adminRoles(email)).isEqualTo(1);
-        var admin = login(email, PASSWORD);
+        assertThat(count("select count(*) from users where username = ? and email is null and email_verified_at is null", username))
+                .isEqualTo(1);
+        assertThat(count("select count(*) from users where username = ? and password_hash like '$2a$12$%'", username)).isEqualTo(1);
+        assertThat(adminRoles(username)).isEqualTo(1);
+        var admin = login(username, PASSWORD);
         assertThat(count("select count(*) from user_profiles where user_id = ? and display_name = 'Chủ dự án'", admin.id())).isEqualTo(1);
         send(get("/api/me"), admin.accessToken()).andExpect(status().isOk())
                 .andExpect(jsonPath("$.role").value("ADMIN"))
-                .andExpect(jsonPath("$.emailVerified").value(true));
+                .andExpect(jsonPath("$.username").value(username))
+                .andExpect(jsonPath("$.emailVerified").value(false));
         send(get("/api/admin/accounts"), admin.accessToken()).andExpect(status().isOk());
     }
 
     @Test
-    void restartNeverOverwritesPassword() throws Exception {
+    void optionalEmailIsStoredAsVerifiedAndAlsoLogsIn() throws Exception {
+        String username = newUsername();
         String email = newEmail();
-        bootstrap.ensure(email, PASSWORD, null);
 
-        assertThat(bootstrap.ensure(email, "another-pass-0123", null)).isEqualTo(Outcome.ALREADY_ADMIN);
+        assertThat(bootstrap.ensure(username, email.toUpperCase(), PASSWORD, null)).isEqualTo(Outcome.CREATED);
 
+        assertThat(count("select count(*) from users where username = ? and email = ? and email_verified_at is not null", username, email))
+                .isEqualTo(1);
         login(email, PASSWORD);
-        post("/api/auth/login", Map.of("identifier", email, "password", "another-pass-0123"), newIp())
-                .andExpect(status().isUnauthorized());
-        assertThat(count("select count(*) from users where email = ?", email)).isEqualTo(1);
-        assertThat(adminRoles(email)).isEqualTo(1);
     }
 
     @Test
-    void verifiedExistingAccountGetsAdminAndKeepsItsPassword() throws Exception {
+    void restartNeverOverwritesPassword() throws Exception {
+        String username = newUsername();
+        bootstrap.ensure(username, null, PASSWORD, null);
+
+        assertThat(bootstrap.ensure(username, null, "another-pass-0123", null)).isEqualTo(Outcome.ALREADY_ADMIN);
+
+        login(username, PASSWORD);
+        post("/api/auth/login", Map.of("identifier", username, "password", "another-pass-0123"), newIp())
+                .andExpect(status().isUnauthorized());
+        assertThat(count("select count(*) from users where username = ?", username)).isEqualTo(1);
+        assertThat(adminRoles(username)).isEqualTo(1);
+    }
+
+    @Test
+    void existingAccountWithMatchingPasswordGetsAdmin() throws Exception {
+        String email = newEmail();
+        String username = usernameFor(email);
+        register(email, "mat-khau-cu-0123");
+
+        assertThat(bootstrap.ensure(username, null, "mat-khau-cu-0123", null)).isEqualTo(Outcome.GRANTED);
+
+        assertThat(adminRoles(username)).isEqualTo(1);
+        login(username, "mat-khau-cu-0123");
+    }
+
+    @Test
+    void existingAccountWithOtherPasswordIsNotPromoted() throws Exception {
+        // ai cũng đăng ký trước được tên đăng nhập này; không biết mật khẩu của nó thì không trao quyền admin
+        String email = newEmail();
+        String username = usernameFor(email);
+        register(email, "mat-khau-cu-1");
+
+        assertThat(bootstrap.ensure(username, null, PASSWORD, null)).isEqualTo(Outcome.SKIPPED_UNPROVEN);
+        assertThat(bootstrap.ensure(username, null, null, null)).isEqualTo(Outcome.SKIPPED_UNPROVEN);
+
+        assertThat(adminRoles(username)).isZero();
+        login(username, "mat-khau-cu-1");
+    }
+
+    @Test
+    void adminEmailOwnedByAnotherAccountStopsStartup() throws Exception {
         String email = newEmail();
         register(email, "mat-khau-cu-1");
-        jdbc.update("update users set email_verified_at = now() where email = ?", email);
+        String username = newUsername();
 
-        assertThat(bootstrap.ensure(email, PASSWORD, null)).isEqualTo(Outcome.GRANTED);
-
-        assertThat(adminRoles(email)).isEqualTo(1);
-        login(email, "mat-khau-cu-1");
-        post("/api/auth/login", Map.of("identifier", email, "password", PASSWORD), newIp())
-                .andExpect(status().isUnauthorized());
+        assertThatThrownBy(() -> bootstrap.ensure(username, email, PASSWORD, null))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("ADMIN_EMAIL");
+        assertThat(count("select count(*) from users where username = ?", username)).isZero();
     }
 
     @Test
-    void unverifiedExistingAccountIsNotPromoted() throws Exception {
-        // ai cũng đăng ký trước được email này; chưa chứng minh sở hữu hộp thư thì không trao quyền admin
-        String email = newEmail();
-        register(email, "mat-khau-cu-1");
-
-        assertThat(bootstrap.ensure(email, PASSWORD, null)).isEqualTo(Outcome.SKIPPED_UNVERIFIED);
-
-        assertThat(adminRoles(email)).isZero();
-    }
-
-    @Test
-    void emailWithoutPasswordOnlyPromotesExistingAccount() throws Exception {
-        String existing = newEmail();
-        bootstrap.ensure(existing, PASSWORD, null);
-        assertThat(bootstrap.ensure(existing, "", null)).isEqualTo(Outcome.ALREADY_ADMIN);
+    void usernameWithoutPasswordOnlyConfirmsExistingAdmin() throws Exception {
+        String existing = newUsername();
+        bootstrap.ensure(existing, null, PASSWORD, null);
+        assertThat(bootstrap.ensure(existing, null, "", null)).isEqualTo(Outcome.ALREADY_ADMIN);
         login(existing, PASSWORD);
 
-        String missing = newEmail();
-        assertThatThrownBy(() -> bootstrap.ensure(missing, null, null))
+        String missing = newUsername();
+        assertThatThrownBy(() -> bootstrap.ensure(missing, null, null, null))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("ADMIN_PASSWORD");
-        assertThat(count("select count(*) from users where email = ?", missing)).isZero();
+        assertThat(count("select count(*) from users where username = ?", missing)).isZero();
     }
 
     @Test
     void invalidConfigStopsStartupWithoutLeakingPassword() {
-        String email = newEmail();
+        String username = newUsername();
         for (String bad : List.of("ngan-qua", "ệ".repeat(25), "change-me-admin-1")) {
-            assertThatThrownBy(() -> bootstrap.ensure(email, bad, null))
+            assertThatThrownBy(() -> bootstrap.ensure(username, null, bad, null))
                     .isInstanceOf(IllegalStateException.class)
                     .satisfies(e -> assertThat(e.getMessage()).doesNotContain(bad));
         }
-        assertThatThrownBy(() -> bootstrap.ensure("khong-phai-email", PASSWORD, null))
+        for (String badName : List.of("ab", "admin@example.com", "quản.trị", "deleted-1", "_admin")) {
+            assertThatThrownBy(() -> bootstrap.ensure(badName, null, PASSWORD, null))
+                    .isInstanceOf(IllegalStateException.class).hasMessageContaining("ADMIN_USERNAME");
+        }
+        assertThatThrownBy(() -> bootstrap.ensure(username, "khong-phai-email", PASSWORD, null))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("ADMIN_EMAIL");
-        assertThatThrownBy(() -> bootstrap.ensure(email, PASSWORD, "a".repeat(101)))
+        assertThatThrownBy(() -> bootstrap.ensure(username, null, PASSWORD, "a".repeat(101)))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("ADMIN_DISPLAY_NAME");
-        assertThat(count("select count(*) from users where email = ?", email)).isZero();
+        assertThat(count("select count(*) from users where username = ?", username)).isZero();
     }
 
     @Test
     void concurrentStartsCreateOneAccount() throws Exception {
-        String email = newEmail();
+        String username = newUsername();
         int n = 4;
         ExecutorService pool = Executors.newFixedThreadPool(n);
         CountDownLatch start = new CountDownLatch(1);
@@ -126,7 +156,7 @@ class AdminBootstrapTest extends ApiTestBase {
             for (int i = 0; i < n; i++) {
                 results.add(pool.submit(() -> {
                     start.await();
-                    return bootstrap.ensure(email, PASSWORD, null);
+                    return bootstrap.ensure(username, null, PASSWORD, null);
                 }));
             }
             start.countDown();
@@ -139,8 +169,8 @@ class AdminBootstrapTest extends ApiTestBase {
         } finally {
             pool.shutdownNow();
         }
-        assertThat(count("select count(*) from users where email = ?", email)).isEqualTo(1);
-        assertThat(adminRoles(email)).isEqualTo(1);
-        login(email, PASSWORD);
+        assertThat(count("select count(*) from users where username = ?", username)).isEqualTo(1);
+        assertThat(adminRoles(username)).isEqualTo(1);
+        login(username, PASSWORD);
     }
 }

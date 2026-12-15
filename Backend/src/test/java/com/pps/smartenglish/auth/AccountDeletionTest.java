@@ -35,10 +35,10 @@ class AccountDeletionTest extends ApiTestBase {
         when(verifier.provider()).thenReturn("GOOGLE");
     }
 
-    private ResultActions delete(Account a, String password, String confirmEmail) throws Exception {
+    private ResultActions delete(Account a, String password, String confirm) throws Exception {
         Map<String, Object> body = new HashMap<>();
         body.put("password", password);
-        body.put("confirmEmail", confirmEmail);
+        body.put("confirmIdentifier", confirm);
         return send(MockMvcRequestBuilders.post("/api/auth/account/delete").contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(body)), a.accessToken());
     }
@@ -75,6 +75,9 @@ class AccountDeletionTest extends ApiTestBase {
                 a.id(), email)).isEqualTo(1);
         assertThat(jdbc.queryForObject("select email from users where id = ?", String.class, a.id()))
                 .isEqualTo("deleted-" + a.id() + "@deleted.invalid");
+        // D-208: tên đăng nhập gốc giữ ở deleted_username, chỗ cũ nhường lại cho người khác.
+        assertThat(count("select count(*) from users where id = ? and username = ? and deleted_username = ?",
+                a.id(), "deleted-" + a.id(), usernameFor(email))).isEqualTo(1);
         assertThat(count("select count(*) from user_profiles where user_id = ?", a.id())).isEqualTo(1);
         assertThat(count("select count(*) from refresh_tokens where user_id = ? and revoked_at is null", a.id())).isZero();
         assertThat(count("select count(*) from audit_logs where action = 'SELF_DELETE' and target_id = ?", String.valueOf(a.id())))
@@ -87,8 +90,23 @@ class AccountDeletionTest extends ApiTestBase {
                 .andExpect(status().isUnauthorized());
         // Không đăng nhập lại được, kể cả bằng email giữ chỗ.
         post("/api/auth/login", Map.of("identifier", email, "password", PASSWORD), newIp()).andExpect(status().isUnauthorized());
+        post("/api/auth/login", Map.of("identifier", usernameFor(email), "password", PASSWORD), newIp()).andExpect(status().isUnauthorized());
+        post("/api/auth/login", Map.of("identifier", "deleted-" + a.id(), "password", PASSWORD), newIp()).andExpect(status().isUnauthorized());
         post("/api/auth/login", Map.of("identifier", "deleted-" + a.id() + "@deleted.invalid", "password", PASSWORD), newIp())
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void confirmsByUsernameAndAcceptsOldFieldName() throws Exception {
+        String email = newEmail();
+        Account a = register(email, PASSWORD);
+        delete(a, PASSWORD, usernameFor(email).toUpperCase()).andExpect(status().isNoContent());
+
+        String other = newEmail();
+        Account b = register(other, PASSWORD);
+        send(MockMvcRequestBuilders.post("/api/auth/account/delete").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("password", PASSWORD, "confirmEmail", other))), b.accessToken())
+                .andExpect(status().isNoContent());
     }
 
     @Test
@@ -108,7 +126,7 @@ class AccountDeletionTest extends ApiTestBase {
         Account a = register(email, PASSWORD);
 
         delete(a, PASSWORD, "khac-" + email).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error.details.confirmEmail").exists());
+                .andExpect(jsonPath("$.error.details.confirmIdentifier").exists());
         delete(a, "sai-mat-khau", email).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.details.password").exists());
         delete(a, null, email).andExpect(status().isBadRequest())

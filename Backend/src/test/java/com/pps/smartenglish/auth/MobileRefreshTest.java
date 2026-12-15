@@ -36,7 +36,7 @@ class MobileRefreshTest extends ApiTestBase {
     @Test
     void mobileRegisterReturnsRefreshTokenInBody() throws Exception {
         MockHttpServletResponse res = mobile("/api/auth/register",
-                Map.of("email", newEmail(), "password", PASSWORD, "displayName", "Học viên", "dateOfBirth", "2000-01-01", "termsAccepted", true));
+                Map.of("username", "mobile_" + System.nanoTime(), "password", PASSWORD, "displayName", "Học viên", "dateOfBirth", "2000-01-01", "termsAccepted", true));
         assertThat(res.getStatus()).isEqualTo(201);
         assertThat(res.getCookie("refresh_token")).isNull();
         assertThat(json.readTree(res.getContentAsString()).path("refreshToken").asText()).isNotBlank();

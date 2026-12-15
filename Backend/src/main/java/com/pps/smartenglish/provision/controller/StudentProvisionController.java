@@ -3,8 +3,11 @@ package com.pps.smartenglish.provision.controller;
 import com.pps.smartenglish.provision.dto.ProvisionDtos.Batch;
 import com.pps.smartenglish.provision.dto.ProvisionDtos.CheckResult;
 import com.pps.smartenglish.provision.dto.ProvisionDtos.CourseOption;
+import com.pps.smartenglish.provision.dto.ProvisionDtos.PasswordReset;
+import com.pps.smartenglish.provision.dto.ProvisionDtos.PasswordResetRequest;
 import com.pps.smartenglish.provision.dto.ProvisionDtos.Preview;
 import com.pps.smartenglish.provision.excel.StudentSheetTemplate;
+import com.pps.smartenglish.provision.service.StudentPasswordResetService;
 import com.pps.smartenglish.provision.service.StudentProvisionService;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.security.CurrentUser;
@@ -34,10 +37,12 @@ class StudentProvisionController {
 
     private final StudentProvisionService provision;
     private final StudentSheetTemplate template;
+    private final StudentPasswordResetService passwordReset;
 
-    StudentProvisionController(StudentProvisionService provision, StudentSheetTemplate template) {
+    StudentProvisionController(StudentProvisionService provision, StudentSheetTemplate template, StudentPasswordResetService passwordReset) {
         this.provision = provision;
         this.template = template;
+        this.passwordReset = passwordReset;
     }
 
     @GetMapping("/template.xlsx")
@@ -75,5 +80,11 @@ class StudentProvisionController {
         CheckResult result = provision.confirm(CurrentUser.id(auth), batch);
         return ResponseEntity.status(result.written() ? HttpStatus.CREATED : HttpStatus.OK)
                 .cacheControl(CacheControl.noStore()).body(result);
+    }
+
+    /** D-208: cấp lại mật khẩu tạm theo tên đăng nhập. Mật khẩu chỉ nằm trong body này. */
+    @PostMapping("/reset-password")
+    ResponseEntity<PasswordReset> resetPassword(@Valid @RequestBody PasswordResetRequest req) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(passwordReset.reset(req.username()));
     }
 }

@@ -63,14 +63,14 @@ public class AccountDeletionService {
         this.clock = clock;
     }
 
-    public void delete(long userId, String password, String confirmEmail) {
+    public void delete(long userId, String password, String confirm) {
         String key = "rl:delete-account:" + userId;
         String fallback = "delete-account:" + userId;
         limiter.requireHit(key, MAX_ATTEMPTS, WINDOW, fallback);
         tx.executeWithoutResult(status -> {
             User user = users.findById(userId).orElseThrow(ApiException::unauthenticated);
             requireStudentOnly(userId);
-            requireConfirmed(user, password, confirmEmail);
+            requireConfirmed(user, password, confirm);
             Instant now = clock.instant();
             user.markDeleted(now);
             users.saveAndFlush(user);
@@ -92,13 +92,15 @@ public class AccountDeletionService {
         }
     }
 
-    private void requireConfirmed(User user, String password, String confirmEmail) {
-        String typed = confirmEmail == null ? "" : confirmEmail.strip().toLowerCase(Locale.ROOT);
-        if (!typed.equals(user.getEmail().toLowerCase(Locale.ROOT))) {
-            throw ApiException.validation("confirmEmail", "Email không khớp với tài khoản đang đăng nhập");
+    /** Gõ lại tên đăng nhập, hoặc email nếu tài khoản có email (không phân biệt hoa thường, D-208). */
+    private void requireConfirmed(User user, String password, String confirm) {
+        String typed = confirm == null ? "" : confirm.strip().toLowerCase(Locale.ROOT);
+        boolean matches = typed.equals(user.getUsername()) || (user.hasEmail() && typed.equals(user.getEmail().toLowerCase(Locale.ROOT)));
+        if (!matches) {
+            throw ApiException.validation("confirmIdentifier", "Tên đăng nhập không khớp với tài khoản đang đăng nhập");
         }
         if (user.getPasswordHash() == null) {
-            return; // chỉ đăng nhập Google: gõ đúng email là đủ
+            return; // chỉ đăng nhập Google: gõ đúng tên đăng nhập hoặc email là đủ
         }
         if (password == null || password.isEmpty()) {
             throw ApiException.validation("password", "Nhập mật khẩu để xác nhận");

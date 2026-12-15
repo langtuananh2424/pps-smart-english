@@ -20,12 +20,18 @@ public class User extends Auditable {
 
     /** Đuôi .invalid (RFC 2606) không bao giờ nhận thư: email giữ chỗ không gửi nhầm tới ai. */
     static final String DELETED_EMAIL_DOMAIN = "@deleted.invalid";
+    /** Có '-' nên không trùng được tên người dùng chọn (Usernames). */
+    static final String DELETED_USERNAME_PREFIX = "deleted-";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
+    /** Tên đăng nhập (D-208), chữ thường, duy nhất. */
+    @Column(nullable = false, length = 30)
+    private String username;
+
+    /** Không bắt buộc (D-208): học viên giáo vụ cấp hoặc tự đăng ký có thể chưa có email. */
     private String email;
 
     @Column(name = "email_verified_at")
@@ -64,9 +70,15 @@ public class User extends Auditable {
     @Column(name = "deleted_email")
     private String deletedEmail;
 
+    /** Tên đăng nhập gốc của tài khoản đã xóa; tên chính đã thành tên giữ chỗ. */
+    @Column(name = "deleted_username", length = 30)
+    private String deletedUsername;
+
     protected User() {}
 
-    public User(String email, String passwordHash, Instant emailVerifiedAt) {
+    /** email null khi tài khoản không có email; verifiedAt chỉ có nghĩa khi có email. */
+    public User(String username, String email, String passwordHash, Instant emailVerifiedAt) {
+        this.username = username;
         this.email = email;
         this.passwordHash = passwordHash;
         this.emailVerifiedAt = emailVerifiedAt;
@@ -79,8 +91,8 @@ public class User extends Auditable {
     }
 
     /** Tài khoản giáo vụ cấp: chưa có chấp thuận, chờ học viên thiết lập ở lần đầu (D-206). */
-    public static User provisioned(String email, LocalDate dateOfBirth) {
-        User u = new User(email, null, null);
+    public static User provisioned(String username, String email, LocalDate dateOfBirth) {
+        User u = new User(username, email, null, null);
         u.dateOfBirth = dateOfBirth;
         u.setupPending = true;
         return u;
@@ -122,8 +134,16 @@ public class User extends Auditable {
         return id;
     }
 
+    public String getUsername() {
+        return username;
+    }
+
     public String getEmail() {
         return email;
+    }
+
+    public boolean hasEmail() {
+        return email != null;
     }
 
     public Instant getEmailVerifiedAt() {
@@ -160,16 +180,29 @@ public class User extends Auditable {
         return deletedEmail;
     }
 
+    public String getDeletedUsername() {
+        return deletedUsername;
+    }
+
+    /** Tài khoản không có email chỉ lấy lại mật khẩu qua nhân sự: cấp mật khẩu tạm, học viên thiết lập lại ở lần đăng nhập sau. */
+    public void resetWithTempPassword(String passwordHash, Instant tempExpiresAt) {
+        this.passwordHash = passwordHash;
+        this.tempPasswordExpiresAt = tempExpiresAt;
+        this.setupPending = true;
+    }
+
     /**
-     * Soft delete: giữ dòng và mọi dữ liệu học, chỉ đổi trạng thái và nhả email gốc (đổi sang địa chỉ giữ chỗ duy nhất theo id)
-     * để người đó đăng ký lại được bằng email cũ như một tài khoản mới.
+     * Soft delete: giữ dòng và mọi dữ liệu học, chỉ đổi trạng thái và nhả email, tên đăng nhập gốc (đổi sang giá trị giữ chỗ
+     * duy nhất theo id) để người đó đăng ký lại được bằng email, tên cũ như một tài khoản mới.
      */
     public void markDeleted(Instant at) {
         if (status == Status.DELETED) {
             throw new IllegalStateException("Tài khoản đã xóa");
         }
         this.deletedEmail = email;
-        this.email = "deleted-" + id + DELETED_EMAIL_DOMAIN;
+        this.email = email == null ? null : "deleted-" + id + DELETED_EMAIL_DOMAIN;
+        this.deletedUsername = username;
+        this.username = DELETED_USERNAME_PREFIX + id;
         this.status = Status.DELETED;
         this.deletedAt = at;
     }

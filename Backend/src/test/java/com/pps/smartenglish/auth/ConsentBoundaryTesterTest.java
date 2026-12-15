@@ -27,7 +27,8 @@ class ConsentBoundaryTesterTest extends ApiTestBase {
     }
 
     private Map<String, Object> body(String dob, Boolean terms, Boolean guardian) {
-        var m = new HashMap<String, Object>(Map.of("email", newEmail(), "password", "mat-khau-1", "displayName", "A", "dateOfBirth", dob));
+        String email = newEmail();
+        var m = new HashMap<String, Object>(Map.of("username", usernameFor(email), "email", email, "password", "mat-khau-1", "displayName", "A", "dateOfBirth", dob));
         if (terms != null) m.put("termsAccepted", terms);
         if (guardian != null) m.put("guardianConsent", guardian);
         return m;

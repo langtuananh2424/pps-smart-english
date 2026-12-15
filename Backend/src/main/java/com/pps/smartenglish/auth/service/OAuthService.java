@@ -63,7 +63,9 @@ public class OAuthService {
         Instant now = clock.instant();
         User user = users.findByEmail(email).orElse(null);
         if (user == null) {
-            user = accounts.createStudent(email, null, now, displayName(g, email), consents.require(consent));
+            // Tên đăng nhập tự sinh từ email Google; học viên vẫn đăng nhập Google hoặc bằng email như trước (D-208).
+            user = accounts.createStudent(accounts.generateUsername(email), email, null, now, displayName(g, email),
+                    consents.require(consent));
         } else if (user.getEmailVerifiedAt() == null) {
             // Chặn kẻ đăng ký trước bằng email của người khác: bỏ mật khẩu và mọi phiên cũ trước khi nối.
             user.setPasswordHash(null);

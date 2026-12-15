@@ -39,7 +39,7 @@ public class AdminOrderRepository {
      */
     public List<AdminOrderView> search(long beforeId, String status, Instant now, Instant start, Instant end, String emailLike, int limit) {
         var sql = new StringBuilder("SELECT o.id, o.code, " + EFFECTIVE + """
-                , o.total_vnd, o.paid_at, o.created_at, u.email, p.display_name, o.provider
+                , o.total_vnd, o.paid_at, o.created_at, COALESCE(u.email, u.username), p.display_name, o.provider
                 FROM orders o JOIN users u ON u.id = o.user_id LEFT JOIN user_profiles p ON p.user_id = u.id
                 WHERE o.id < ?
                 """);
@@ -58,7 +58,8 @@ public class AdminOrderRepository {
             args.add(utc(end));
         }
         if (emailLike != null) {
-            sql.append(" AND LOWER(u.email) LIKE ? ESCAPE '!'");
+            sql.append(" AND (LOWER(u.email) LIKE ? ESCAPE '!' OR u.username LIKE ? ESCAPE '!')");
+            args.add(emailLike);
             args.add(emailLike);
         }
         sql.append(" ORDER BY o.id DESC LIMIT ?");
@@ -71,7 +72,7 @@ public class AdminOrderRepository {
     /** Keyset theo order_items.id tăng dần: mỗi lần một lô nhỏ, không giữ kết nối hay con trỏ trong lúc ghi ra client. */
     public List<ExportRow> paidItemsAfter(long afterItemId, Instant start, Instant end, int limit) {
         return jdbc.query("""
-                SELECT i.id, o.code, o.paid_at, u.email, p.display_name, pr.name, pr.type, i.price_vnd, o.provider, pt.provider_ref
+                SELECT i.id, o.code, o.paid_at, COALESCE(u.email, u.username), p.display_name, pr.name, pr.type, i.price_vnd, o.provider, pt.provider_ref
                 FROM order_items i
                 JOIN orders o ON o.id = i.order_id
                 JOIN products pr ON pr.id = i.product_id
@@ -89,7 +90,7 @@ public class AdminOrderRepository {
     public java.util.Optional<AdminOrderDetail> findDetail(long id, Instant now) {
         return jdbc.query("SELECT o.id, o.code, " + EFFECTIVE + """
                 , o.total_vnd, o.provider, o.created_at, o.expires_at, o.paid_at,
-                       u.id, u.email, p.display_name
+                       u.id, COALESCE(u.email, u.username), p.display_name
                 FROM orders o JOIN users u ON u.id = o.user_id LEFT JOIN user_profiles p ON p.user_id = u.id
                 WHERE o.id = ?
                 """, (rs, n) -> new AdminOrderDetail(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getLong(4),
