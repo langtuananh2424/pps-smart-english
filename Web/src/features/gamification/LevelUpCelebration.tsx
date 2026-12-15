@@ -26,7 +26,7 @@ function writeSeen(seen: Seen) {
 
 // HV-GAME-03: ăn mừng một lần khi danh hiệu đổi lên. Lần đầu gặp tài khoản trên máy này chỉ ghi nhớ, không bật hộp;
 // ghi ngay lúc bật nên tải lại trang không hiện lại. Chỉ gắn ngoài màn làm bài và màn thi (D-190, HV-GAME-14).
-export function LevelUpCelebration() {
+export function LevelUpCelebration({ onIdle }: { onIdle?: React.ReactNode } = {}) {
   const { user } = useAuth()
   const stats = useMeStats()
   const [shown, setShown] = useState<string | null>(null)
@@ -42,11 +42,29 @@ export function LevelUpCelebration() {
   }, [user, s])
   // onClose ổn định: hộp không chạy lại hiệu ứng (lấy tiêu điểm, confetti) mỗi lần chỉ số tải lại.
   const close = useCallback(() => setShown(null), [])
-  if (!shown) return null
+  // Hộp danh hiệu đi trước; xong mới tới phần ăn mừng khác (huy hiệu) để không chồng hai hộp.
+  if (!shown) return <>{onIdle ?? null}</>
   return <LevelUpDialog title={shown} xp={s?.xp ?? 0} onClose={close} />
 }
 
 export function LevelUpDialog({ title, xp, onClose }: { title: string; xp: number; onClose: () => void }) {
+  return (
+    <CelebrationDialog heading="Lên danh hiệu mới!" button="Học tiếp thôi" onClose={onClose}>
+      <TitleBadge title={title} className="text-base" />
+      <p className="text-base font-semibold text-ink-secondary">
+        Bạn đã tích lũy {xp.toLocaleString('vi-VN')} XP. Cam tự hào về bạn lắm!
+      </p>
+    </CelebrationDialog>
+  )
+}
+
+// Khung chung cho hộp ăn mừng (danh hiệu, huy hiệu): Cam vui, một nút đóng, confetti nếu cho phép chuyển động.
+export function CelebrationDialog({ heading, button: label, onClose, children }: {
+  heading: string
+  button: string
+  onClose: () => void
+  children: React.ReactNode
+}) {
   const button = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null
@@ -73,18 +91,15 @@ export function LevelUpDialog({ title, xp, onClose }: { title: string; xp: numbe
       <div
         role="dialog"
         aria-modal="true"
-        aria-labelledby="level-up-title"
+        aria-labelledby="celebration-title"
         onClick={(e) => e.stopPropagation()}
         className="flex w-full max-w-[400px] flex-col items-center gap-3 rounded-lg border border-line bg-surface p-6 text-center shadow-2xl"
       >
         <div className="size-[120px]"><CamMascot mood="celebrate" labelled /></div>
-        <h2 id="level-up-title" className="text-2xl font-black text-ink">Lên danh hiệu mới!</h2>
-        <TitleBadge title={title} className="text-base" />
-        <p className="text-base font-semibold text-ink-secondary">
-          Bạn đã tích lũy {xp.toLocaleString('vi-VN')} XP. Cam tự hào về bạn lắm!
-        </p>
+        <h2 id="celebration-title" className="text-2xl font-black text-ink">{heading}</h2>
+        {children}
         <button ref={button} type="button" onClick={onClose} className={`${pillPrimary} mt-1 w-full`}>
-          Học tiếp thôi
+          {label}
         </button>
       </div>
     </div>
