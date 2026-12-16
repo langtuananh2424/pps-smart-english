@@ -30,6 +30,7 @@ import { isSingleTyped } from './questions/GapFill'
 import { preloadPracticeMotion, QuestionFeedbackMotion, readyPracticeMotion } from './QuestionFeedback'
 import { SfxContext, setSfxAvailable } from './sfx'
 import { ErrorCard } from './StatusCard'
+import { bookNumbers } from './bookNumber'
 import { GroupLayoutView, isHeadLayout, isInlineLayout, LayoutHead, type LayoutItem } from './layout'
 import { canCheckAnswer, isAnswerable, isAnswered, rendererOf } from './questions/registry'
 import type { Answer, Answers, AttemptResult, Bank, Progress } from './types'
@@ -233,10 +234,14 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
   }, [bank.questions.length, checkEvent, checkState?.wrongCount, question.id, streak])
   // D-154: bố cục nhóm (phiếu, bảng...) hiện cả nhóm trên một màn, mỗi ô là một câu của bộ.
   const layout = group?.layout
+  // D-215: nhóm đặt tên theo sách (Ex. 2) thì ghi số câu của sách, kèm vị trí trong cả bộ để biết còn bao nhiêu câu.
+  const nums = bookNumbers(bank.questions, bank.groups ?? [])
+  const book = nums.get(question.id)
+  const position = book?.label ? `${book.label} · Câu ${book.n} (${index + 1}/${bank.questions.length})` : `Câu ${index + 1}`
   const inline = !aiQ && isInlineLayout(layout) ? layout : null
   const layoutItems: LayoutItem[] = inline
     ? bank.questions.flatMap((x, i) => x.groupId === group!.id && !isVideoQuizQuestion(x, group) ? [{
-        question: x, n: i + 1,
+        question: x, n: nums.get(x.id)?.n ?? i + 1,
         disabled: paused || busy || (retry.enabled && isCheckable(x.type) && (retry.pending || isLocked(retry.checks[x.id]))),
         checkState: retry.enabled ? retry.checks[x.id] : undefined,
         checkEvent: checkEvent?.questionId === x.id ? checkEvent : undefined,
@@ -279,9 +284,10 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
         ) : isVideoQuiz && group ? (
           <VideoQuizGroup key={group.id} attemptId={attemptId} group={group} questions={bank.questions.filter((x) => isVideoQuizQuestion(x, group))} answers={answers} onChange={(id, v) => setAnswers((a) => ({ ...a, [id]: v }))} disabled={paused || busy} />
         ) : (
-        <article ref={article} aria-label={`Câu ${index + 1}`} data-check-result={feedback && (locked || !edited[question.id]) ? (feedback.correct ? 'correct' : 'incorrect') : undefined} data-check-locked={locked || undefined} className="group/question flex flex-col gap-3 rounded-lg border-[1.5px] border-line bg-surface p-4 md:p-6">
+        <article ref={article} aria-label={position} data-check-result={feedback && (locked || !edited[question.id]) ? (feedback.correct ? 'correct' : 'incorrect') : undefined} data-check-locked={locked || undefined} className="group/question flex flex-col gap-3 rounded-lg border-[1.5px] border-line bg-surface p-4 md:p-6">
+          {group?.instruction && <p className="whitespace-pre-line text-sm font-semibold leading-5 text-ink-secondary">{group.instruction}</p>}
           <p className="text-[13px] font-extrabold leading-[18px] text-brand-strong">
-            Câu {index + 1}/{bank.questions.length} · {question.instruction ?? labelOf(question.type, question.variant)}
+            {book?.label ? position : `Câu ${index + 1}/${bank.questions.length}`} · {question.instruction ?? labelOf(question.type, question.variant)}
           </p>
           {inline ? (
             <GroupLayoutView layout={inline} items={layoutItems} answers={answers} onChange={(id, v) => setAnswers((a) => ({ ...a, [id]: v }))} />

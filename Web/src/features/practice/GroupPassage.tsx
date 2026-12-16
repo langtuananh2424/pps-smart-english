@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import type { BankGroup } from './types'
 
 interface Props {
-  group: BankGroup
+  group: Pick<BankGroup, 'title' | 'passageHtml'>
   // ielts: thẻ trắng, nhãn bài đọc, chữ cái đoạn ở cột riêng (Figma 283:822); mặc định như khung PPS
   variant?: 'default' | 'ielts'
   label?: string
