@@ -8,7 +8,7 @@ import type { BankGroup } from '../../../practice/types'
 import { GroupAudio } from './GroupAudio'
 import { answerText, layoutOf, NO_KEY, toQuestion } from './groupPreviewModel'
 import { fromDetail } from './draft'
-import { Body } from './Preview'
+import { QuestionBody } from './QuestionBody'
 import type { GrammarElement, GroupView, QuestionDetail } from './types'
 
 export interface PreviewCtx {
@@ -19,7 +19,7 @@ export interface PreviewCtx {
 }
 
 const noop = () => {}
-// Dạng mà renderer học viên cần lượt làm: dùng khung xem trước của biểu mẫu.
+// Dạng mà renderer học viên cần lượt làm: dùng khung chỉ đọc riêng.
 const FORM_ONLY = new Set(['WRITING', 'SPEAKING', 'SPEAKING_REFLEX', 'REWRITE'])
 const editBtn = 'min-h-11 self-start rounded-[8px] border border-line bg-surface px-3 text-[14px] font-bold text-brand-strong hover:bg-page md:min-h-9'
 
@@ -99,7 +99,7 @@ export function QuestionBlock({ group, questions, ctx }: { group: GroupView; que
             <QuestionMediaList question={q} />
             {!q.prompt && !q.promptHtml && <p className="text-sm font-semibold text-ink-secondary">{q.instruction ?? labelOf(q.type)}</p>}
             {FORM_ONLY.has(q.type) ? (
-              <div className="flex flex-col gap-2"><Body d={fromDetail(d)} elements={ctx.elements} layout={layout} /></div>
+              <div className="flex flex-col gap-2"><QuestionBody d={fromDetail(d)} elements={ctx.elements} /></div>
             ) : (
               <Component question={q} layout={layout} value={undefined} onChange={noop} disabled />
             )}

@@ -7,30 +7,34 @@ import { Err, Labeled, smBtn, smInput } from './fields'
 import { toLayoutBody } from './layout/layoutModel'
 import { LayoutSection } from './layout/LayoutSection'
 import { RichText } from './RichText'
+import { SHARED_LABEL, SharedPicker, type SharedKind } from './SharedPicker'
 import type { GroupView, Obj } from './types'
 import { uploadAudio, uploadVideo } from './upload'
-import { detailsOf, errAt } from './util'
+import { detailsOf, errAt, isEmptyHtml } from './util'
 
 interface Props {
   bankId: number
   group: GroupView | null
   nextSortOrder: number
-  groups?: GroupView[] // mọi nhóm của bộ, để chọn Phần
-  ielts?: boolean // D-182: chỉ khung IELTS có lớp Phần
+  groups?: GroupView[] // mọi nhóm của bộ, để chọn bài chứa
+  ielts?: boolean // số lần nghe riêng chỉ có ở khung IELTS
   listening?: boolean
   defaultPartId?: number | null
+  defaultTitle?: string // điền sẵn khi bấm "Thêm phần A"
   onSaved: (id: number) => void
   onDeleted: () => void
 }
 
 // Nhóm câu: bài đọc dùng chung, audio của part và script (script chỉ dùng cho Nghe ép).
-export function GroupForm({ bankId, group, nextSortOrder, groups = [], ielts = false, listening = false, defaultPartId = null, onSaved, onDeleted }: Props) {
+export function GroupForm({ bankId, group, nextSortOrder, groups = [], ielts = false, listening = false, defaultPartId = null, defaultTitle = '', onSaved, onDeleted }: Props) {
   const [partId, setPartId] = useState<number | null>(group?.partId ?? defaultPartId)
   const [playLimit, setPlayLimit] = useState(group?.playLimit != null ? String(group.playLimit) : '')
   const hasChildren = !!group && groups.some((g) => g.partId === group.id)
   const parts = groups.filter((g) => g.partId == null && g.id !== group?.id)
-  const inPart = ielts && partId !== null
-  const [title, setTitle] = useState(group?.title ?? '')
+  const inPart = partId !== null
+  const noun = inPart ? 'phần' : 'bài' // D-219: người soạn chỉ thấy "bài (Ex.)" và "phần" (A, B) nằm trong bài
+  const partName = parts.find((p) => p.id === partId)?.title || 'bài'
+  const [title, setTitle] = useState(group?.title ?? defaultTitle)
   const [instruction, setInstruction] = useState(group?.instruction ?? '')
   const [passage, setPassage] = useState(group?.passageHtml ?? '')
   const [transcript, setTranscript] = useState(group?.transcriptHtml ?? '')
@@ -47,6 +51,36 @@ export function GroupForm({ bankId, group, nextSortOrder, groups = [], ielts = f
   // D-154: null = không có bố cục; gửi null khi sửa nghĩa là gỡ.
   const [layout, setLayout] = useState<Obj | null>(group?.layout ?? null)
 
+  // Mục đã có nội dung thì tích sẵn. Bỏ tích là gỡ nội dung của mục đó.
+  const filled: Record<SharedKind, boolean> = {
+    passage: !isEmptyHtml(passage),
+    audio: audioId !== null,
+    video: videoId !== null || !!youtube.trim(),
+    layout: layout !== null,
+  }
+  const [shown, setShown] = useState<ReadonlySet<SharedKind>>(() => new Set((Object.keys(filled) as SharedKind[]).filter((k) => filled[k])))
+  const clear: Record<SharedKind, () => void> = {
+    passage: () => setPassage(''),
+    audio: () => { setAudioId(null); setAudioErr('') },
+    video: () => { setVideoId(null); setYoutube(''); setDuration(''); setVideoErr('') },
+    layout: () => setLayout(null),
+  }
+  const toggleShared = (k: SharedKind) => {
+    const next = new Set(shown)
+    if (!next.delete(k)) next.add(k)
+    else {
+      // Script chỉ có nghĩa khi còn audio hoặc video.
+      const dropScript = (k === 'audio' || k === 'video') && !next.has('audio') && !next.has('video')
+      const scriptFilled = dropScript && !isEmptyHtml(transcript)
+      if ((filled[k] || scriptFilled) && !window.confirm(`Bỏ "${SHARED_LABEL[k]}"${scriptFilled ? ' và script' : ''} đã nhập?`)) return
+      clear[k]()
+      if (dropScript) setTranscript('')
+    }
+    setShown(next)
+  }
+  const busyKinds = new Set<SharedKind>([...(uploading ? ['audio' as const] : []), ...(videoPct !== null ? ['video' as const] : [])])
+  const hasScript = shown.has('audio') || shown.has('video') || !isEmptyHtml(transcript)
+
   const markClean = useDirtyReport('g', { partId, playLimit, title, instruction, passage, transcript, audioId, videoId, youtube, duration, layout })
 
   const save = useCmsWrite(() => {
@@ -55,7 +89,7 @@ export function GroupForm({ bankId, group, nextSortOrder, groups = [], ielts = f
     const own = inPart
       ? { passageHtml: '', transcriptHtml: '', audioAssetId: null, videoAssetId: null, videoYoutube: '', videoDurationSec: null }
       : { passageHtml: passage, transcriptHtml: transcript, audioAssetId: audioId, videoAssetId: videoId, videoYoutube: youtube.trim(), videoDurationSec: youtube.trim() && duration ? Number(duration) : null }
-    const body = { title, instruction, ...own, layout: toLayoutBody(layout), ...(ielts ? { partId, playLimit: !inPart && listening && playLimit ? Number(playLimit) : null } : {}) }
+    const body = { title, instruction, ...own, layout: toLayoutBody(layout), partId, ...(ielts ? { playLimit: !inPart && listening && playLimit ? Number(playLimit) : null } : {}) }
     return group ? send<GroupView>('PATCH', `/groups/${group.id}`, body) : send<GroupView>('POST', `/banks/${bankId}/groups`, { ...body, sortOrder: nextSortOrder })
   })
   const remove = useCmsWrite(() => send<void>('DELETE', `/groups/${group!.id}`))
@@ -90,10 +124,13 @@ export function GroupForm({ bankId, group, nextSortOrder, groups = [], ielts = f
 
   return (
     <form
-      aria-label="Biểu mẫu nhóm câu"
-      className="flex min-w-0 flex-col gap-4 lg:col-span-2"
+      aria-label="Biểu mẫu bài"
+      className="flex min-w-0 flex-col gap-4"
       onSubmit={async (e) => {
         e.preventDefault()
+        // Phần không có bài đọc, audio, video riêng: lưu là xóa các mục này của bài vừa được chuyển vào.
+        const lost = (['passage', 'audio', 'video'] as const).filter((k) => filled[k])
+        if (inPart && lost.length && !window.confirm(`Đưa vào ${partName} sẽ xóa ${lost.map((k) => SHARED_LABEL[k]).join(', ')} của bài này. Muốn giữ thì nhập ở ${partName} trước. Vẫn lưu?`)) return
         const g = await save.mutateAsync().catch(() => null)
         if (g) {
           markClean()
@@ -101,8 +138,8 @@ export function GroupForm({ bankId, group, nextSortOrder, groups = [], ielts = f
         }
       }}
     >
-      <Block title={group ? 'Sửa nhóm câu' : 'Nhóm câu mới'}>
-        <Labeled label="Tiêu đề (ví dụ Part 1)" htmlFor="g-title">
+      <Block title={inPart ? `${group ? 'Sửa phần' : 'Phần mới'} trong ${partName}` : group ? 'Sửa bài (Ex.)' : 'Bài (Ex.) mới'}>
+        <Labeled label={inPart ? 'Tên phần (ví dụ Ex. 3A, Questions 1–7)' : 'Tên bài (ví dụ Ex. 1, Ex. 3A, Part 1)'} htmlFor="g-title">
           <input id="g-title" maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} className={smInput} />
           <Err list={errAt(errors, 'title')} />
         </Labeled>
@@ -110,30 +147,39 @@ export function GroupForm({ bankId, group, nextSortOrder, groups = [], ielts = f
           <input id="g-instruction" maxLength={300} value={instruction} onChange={(e) => setInstruction(e.target.value)} className={smInput} />
           <Err list={errAt(errors, 'instruction')} />
         </Labeled>
-        {ielts && !hasChildren && (
-          <Labeled label="Thuộc Phần" htmlFor="g-part">
+        {/* Tạo mới thì nơi chứa đã rõ từ nút bấm; chỉ cần khi chuyển bài, phần đã có sang chỗ khác. */}
+        {group && !hasChildren && parts.length > 0 && (
+          <Labeled label="Nằm trong bài" htmlFor="g-part">
             <select id="g-part" className={smInput} value={partId ?? ''} onChange={(e) => setPartId(e.target.value ? Number(e.target.value) : null)}>
-              <option value="">Không (là Phần hoặc nhóm độc lập)</option>
+              <option value="">Không, đây là một bài riêng</option>
               {parts.map((p, i) => (
                 <option key={p.id} value={p.id}>
-                  {p.title || `Nhóm ${i + 1}`}
+                  {p.title || `Bài ${i + 1}`}
                 </option>
               ))}
             </select>
-            <Err list={errAt(errors, 'partId')} />
           </Labeled>
         )}
+        <Err list={errAt(errors, 'partId')} />
+        {inPart && <p className="text-sm font-semibold text-ink-secondary">Có bài đọc, audio, video chung cho các phần thì nhập ở "Sửa thông tin Ex" của {partName}.</p>}
         {ielts && listening && !inPart && (
           <Labeled label="Số lần nghe (để trống = theo bộ)" htmlFor="g-play">
             <input id="g-play" type="number" min={1} value={playLimit} onChange={(e) => setPlayLimit(e.target.value)} className={smInput} />
             <Err list={errAt(errors, 'playLimit')} />
           </Labeled>
         )}
+        <SharedPicker
+          legend={inPart ? 'Phần này có (tích vào để nhập)' : 'Dùng chung cho cả bài (tích vào để nhập)'}
+          kinds={inPart ? ['layout'] : ['passage', 'audio', 'video', 'layout']}
+          value={shown}
+          busy={busyKinds}
+          onToggle={toggleShared}
+        />
         {!inPart && (<>
-        <RichText label="Bài đọc" value={passage} onChange={setPassage} />
+        {shown.has('passage') && <RichText label="Bài đọc" value={passage} onChange={setPassage} />}
         <Err list={errAt(errors, 'passageHtml')} />
-        <div className="flex flex-col gap-1.5">
-          <span className="text-sm font-extrabold text-ink">Audio của part</span>
+        {shown.has('audio') && <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-extrabold text-ink">Audio của bài</span>
           <div className="flex flex-wrap items-center gap-2">
             <label className={`${smBtn} cursor-pointer`}>
               {uploading ? 'Đang tải...' : audioId ? 'Đổi audio' : 'Tải audio lên'}
@@ -149,9 +195,9 @@ export function GroupForm({ bankId, group, nextSortOrder, groups = [], ielts = f
             )}
           </div>
           <Err list={[...(audioErr ? [audioErr] : []), ...errAt(errors, 'audioAssetId')]} />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <span className="text-sm font-extrabold text-ink">Video của nhóm</span>
+        </div>}
+        {shown.has('video') && <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-extrabold text-ink">Video của bài</span>
           <div className="flex flex-wrap items-center gap-2">
             <label className={`${smBtn} cursor-pointer`}>
               {videoPct !== null ? `Đang tải ${videoPct}%` : videoId ? 'Đổi video' : 'Tải video MP4 lên'}
@@ -185,29 +231,29 @@ export function GroupForm({ bankId, group, nextSortOrder, groups = [], ielts = f
             />
           )}
           <Err list={[...(videoErr ? [videoErr] : []), ...errAt(errors, 'videoAssetId'), ...errAt(errors, 'videoYoutube'), ...errAt(errors, 'videoDurationSec')]} />
-        </div>
-        <RichText label="Script của part (chỉ dùng cho Nghe ép)" value={transcript} onChange={setTranscript} />
+        </div>}
+        {hasScript && <RichText label="Script của bài (chỉ dùng cho Nghe ép)" value={transcript} onChange={setTranscript} />}
         <Err list={errAt(errors, 'transcriptHtml')} />
         </>)}
-        <LayoutSection value={layout} onChange={setLayout} errors={errors} />
+        {shown.has('layout') && <LayoutSection value={layout} onChange={setLayout} errors={errors} />}
       </Block>
       {save.isError && <WriteError error={save.error} hideDetails />}
       {remove.isError && <WriteError error={remove.error} hideDetails />}
       {save.isSuccess && !save.isPending && <p role="status" className="font-bold text-success-fg">Đã lưu.</p>}
       <div className="flex flex-wrap gap-2">
         <button type="submit" className={btnPrimary} disabled={save.isPending || uploading || videoPct !== null}>
-          Lưu nhóm
+          Lưu {noun}
         </button>
         {group && (
           <button
             type="button"
             className={smBtn}
             onClick={async () => {
-              if (!window.confirm('Xóa nhóm này?')) return
+              if (!window.confirm(`Xóa ${noun} này?`)) return
               if (await remove.mutateAsync().then(() => true, () => false)) onDeleted()
             }}
           >
-            Xóa nhóm
+            Xóa {noun}
           </button>
         )}
       </div>

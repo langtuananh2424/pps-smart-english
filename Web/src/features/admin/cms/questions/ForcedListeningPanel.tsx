@@ -52,7 +52,7 @@ function RuleForm({ bankId, rule, groups }: { bankId: number; rule: RuleView; gr
       </Labeled>
       {byPart ? (
         <div className="grid gap-3 sm:grid-cols-2">
-          {groups.map((g, i) => field(`fl-g${g.id}`, `Ngưỡng đạt (%) · ${g.title || `Nhóm ${i + 1}`}`, parts[g.id] ?? rule.passPctTotal, (n) => setParts({ ...parts, [g.id]: n }), 'groupThresholds', 100))}
+          {groups.map((g, i) => field(`fl-g${g.id}`, `Ngưỡng đạt (%) · ${g.title || `Bài ${i + 1}`}`, parts[g.id] ?? rule.passPctTotal, (n) => setParts({ ...parts, [g.id]: n }), 'groupThresholds', 100))}
         </div>
       ) : (
         field('fl-total', 'Ngưỡng đạt cả bài (%)', total, setTotal, 'passPctTotal', 100)

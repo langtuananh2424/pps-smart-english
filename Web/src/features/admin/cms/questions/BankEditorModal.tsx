@@ -53,8 +53,10 @@ export function BankEditorModal({ bankId, onClose }: { bankId: string; onClose: 
       // Hộp thoại con (vd. cắt ảnh) tự xử lý phím của nó.
       // Kiểm theo DOM chứ không theo e.target: tiêu điểm có thể rơi ra body.
       if (dialog.current?.querySelector('[role="dialog"]')) return
+      // Menu ⋯ vẽ ở cuối body và tự xử lý phím của nó.
+      if ((e.target as Element).closest?.('[role="menu"]')) return
       if (e.key === 'Tab') return trapTab(e, confirming ? dialog.current?.querySelector('[role="alertdialog"]') : dialog.current)
-      if (e.key !== 'Escape' || (e.target as Element).closest?.('[role="menu"]')) return
+      if (e.key !== 'Escape') return
       e.stopPropagation()
       if (confirming) setConfirming(false)
       else requestClose()

@@ -1,5 +1,5 @@
-import { useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useCallback, useContext, useEffect, useRef, useState, type RefObject } from 'react'
+import { useBlocker, useNavigate, useParams } from 'react-router'
 import { Button, ButtonLink, PageHeader, Status, staffIcon } from '../../../../components/staff'
 import { AdminDialog, confirmDiscard } from '../../AdminDialog'
 import { Loading, RetryError, WriteError } from '../../ui'
@@ -9,9 +9,20 @@ import { DirtyContext } from './dirty'
 import { ForcedListeningPanel } from './ForcedListeningPanel'
 import { GroupForm } from './GroupForm'
 import { GroupPreviewDialog } from './GroupPreviewDialog'
+import { orderQuestions } from './groupPreviewModel'
+import { newGroupSort } from './ordering'
 import { QuestionForm } from './QuestionForm'
 import { QuestionList, type Selection } from './QuestionList'
 import type { BankDetail } from './types'
+
+// Trang soạn: rời trang khi còn nội dung chưa lưu thì hỏi trước (popup tự hỏi khi đóng).
+function LeavePrompt({ dirty }: { dirty: RefObject<boolean> }) {
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => currentLocation.pathname !== nextLocation.pathname && !confirmDiscard(dirty.current))
+  useEffect(() => {
+    if (blocker.state === 'blocked') blocker.reset()
+  }, [blocker])
+  return null
+}
 
 // inModal: đang ở popup (nút đóng do vỏ popup vẽ), bỏ "Quay lại" và breadcrumb để không rời popup.
 function Editor({ detail, inModal = false }: { detail: BankDetail; inModal?: boolean }) {
@@ -26,11 +37,17 @@ function Editor({ detail, inModal = false }: { detail: BankDetail; inModal?: boo
     if (k === 'bank') propsDirty.current = d
     outerReport?.(k, d)
   }, [outerReport])
+  // Form câu hoặc bài đang mở: hỏi trước khi mở mục khác, nếu không nội dung vừa gõ mất lặng lẽ.
+  const formDirty = useRef(false)
+  const reportForm = useCallback((k: string, d: boolean) => {
+    formDirty.current = d
+    outerReport?.(k, d)
+  }, [outerReport])
   const closeProps = () => confirmDiscard(propsDirty.current, 'Bỏ thay đổi?') && setShowProps(false)
   const [nonce, setNonce] = useState(0)
   const [preview, setPreview] = useState<number | null>(null) // D-215: nhóm đang xem cả bài
-  const first = [...questions].sort((a, b) => a.sortOrder - b.sortOrder)[0]
-  const [sel, setSel] = useState<Selection>(first ? { k: 'q', id: first.id } : { k: 'newQ' })
+  const first = orderQuestions(questions)[0]
+  const [sel, setSel] = useState<Selection>(first ? { k: 'q', id: first.id } : { k: 'newQ', groupId: groups[0]?.id })
   const toggle = useCmsWrite(() => bankWrites.setPublished(bank.id, bank.status !== 'PUBLISHED'))
   const live = bank.status === 'PUBLISHED'
   // Lỗi xuất bản cũ (vd thiếu câu hỏi) hết đúng khi nội dung bộ đổi, nên xóa đi.
@@ -41,9 +58,9 @@ function Editor({ detail, inModal = false }: { detail: BankDetail; inModal?: boo
     setNonce((n) => n + 1)
     setSel(s)
   }
+  const pick = (s: Selection) => confirmDiscard(formDirty.current) && select(s)
   const question = sel.k === 'q' ? questions.find((q) => q.id === sel.id) : undefined
   const group = sel.k === 'g' ? groups.find((g) => g.id === sel.id) : undefined
-  const nextSort = questions.reduce((m, q) => Math.max(m, q.sortOrder + 1), 0)
 
   return (
     <div className="flex flex-col gap-4">
@@ -94,26 +111,29 @@ function Editor({ detail, inModal = false }: { detail: BankDetail; inModal?: boo
           onClose={() => setPreview(null)}
           onEdit={(id) => {
             setPreview(null)
-            select({ k: 'q', id })
+            pick({ k: 'q', id })
           }}
         />
       )}
       {bank.playbackMode === 'LOCKED' && <ForcedListeningPanel bankId={bank.id} groups={groups} />}
 
-      <div className="grid items-start gap-4 lg:grid-cols-[240px_minmax(0,1fr)_320px]">
-        <QuestionList questions={questions} groups={groups} ielts={!!bank.ielts} sel={sel} onSelect={select} onPreview={setPreview} />
+      {!inModal && <LeavePrompt dirty={formDirty} />}
+      <DirtyContext.Provider value={reportForm}>
+      <div className="grid items-start gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
+        <QuestionList questions={questions} groups={groups} sel={sel} onSelect={pick} onPreview={setPreview} />
         {sel.k === 'g' || sel.k === 'newG' ? (
           <GroupForm
             key={`g${sel.k === 'g' ? sel.id : nonce}`}
             bankId={bank.id}
             group={group ?? null}
-            nextSortOrder={groups.length}
+            nextSortOrder={newGroupSort(groups)}
             groups={groups}
             ielts={!!bank.ielts}
             listening={bank.skill === 'LISTENING'}
             defaultPartId={sel.k === 'newG' ? (sel.partId ?? null) : null}
+            defaultTitle={sel.k === 'newG' ? sel.title : undefined}
             onSaved={(id) => select({ k: 'g', id })}
-            onDeleted={() => select({ k: 'newQ' })}
+            onDeleted={() => select({ k: 'newQ', groupId: groups.find((g) => g.id !== group?.id)?.id })}
           />
         ) : (
           <QuestionForm
@@ -122,19 +142,20 @@ function Editor({ detail, inModal = false }: { detail: BankDetail; inModal?: boo
             question={question ?? null}
             groups={groups}
             elements={elements}
-            nextSortOrder={nextSort}
+            questions={questions}
             defaultGroupId={sel.k === 'newQ' ? (sel.groupId ?? null) : null}
             onCancel={() => select(question ? { k: 'q', id: question.id } : first ? { k: 'q', id: first.id } : { k: 'newQ' })}
             onSaved={(id) => (sel.k === 'q' ? undefined : select({ k: 'q', id }))}
-            onDeleted={() => select({ k: 'newQ' })}
+            onDeleted={() => select({ k: 'newQ', groupId: question?.groupId })}
           />
         )}
       </div>
+      </DirtyContext.Provider>
     </div>
   )
 }
 
-// FR-ADM-02, FR-EX-04/05: soạn bộ câu hỏi ba cột (danh sách câu, biểu mẫu, xem trước); dùng cho trang và popup.
+// FR-ADM-02, FR-EX-04/05: soạn bộ câu hỏi hai cột (danh sách câu, biểu mẫu; xem trước bằng nút "Xem"); dùng cho trang và popup.
 export function BankEditorPanel({ bankId, inModal }: { bankId: string; inModal?: boolean }) {
   const q = useBank(bankId)
   if (q.isPending) return <Loading />

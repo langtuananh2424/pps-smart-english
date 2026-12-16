@@ -51,7 +51,7 @@
   }
 
   /* Kiểu thẻ giấy dán có băng dính washi đa sắc ở mép trên (tham khảo Figma Sổ tay) */
-  :root[data-pps-card-style='sticker'] :is(section, article, div).shadow-edge-card:not(.rounded-full) {
+  :root[data-pps-card-style='sticker'] :is(section, article, div).shadow-edge-card:not(.rounded-full, .fixed, .absolute) {
     position: relative;
     overflow: visible;
     box-shadow:
@@ -59,7 +59,7 @@
       0 6px 14px -4px rgba(31, 36, 51, 0.1);
   }
 
-  :root[data-pps-card-style='sticker'] :is(section, article, div).shadow-edge-card:not(.rounded-full)::before {
+  :root[data-pps-card-style='sticker'] :is(section, article, div).shadow-edge-card:not(.rounded-full, .fixed, .absolute)::before {
     content: '';
     position: absolute;
     top: -7px;
@@ -75,14 +75,14 @@
     z-index: 2;
   }
 
-  :root[data-pps-card-style='sticker'] :is(section, article, div).shadow-edge-card:not(.rounded-full):nth-of-type(3n + 2)::before {
+  :root[data-pps-card-style='sticker'] :is(section, article, div).shadow-edge-card:not(.rounded-full, .fixed, .absolute):nth-of-type(3n + 2)::before {
     left: 50%;
     transform: translateX(-50%) rotate(1.8deg);
     background: rgba(167, 139, 250, 0.42);
     border-color: rgba(139, 92, 246, 0.26);
   }
 
-  :root[data-pps-card-style='sticker'] :is(section, article, div).shadow-edge-card:not(.rounded-full):nth-of-type(3n)::before {
+  :root[data-pps-card-style='sticker'] :is(section, article, div).shadow-edge-card:not(.rounded-full, .fixed, .absolute):nth-of-type(3n)::before {
     left: 82%;
     transform: translateX(-50%) rotate(-1.8deg);
     background: rgba(110, 231, 183, 0.46);

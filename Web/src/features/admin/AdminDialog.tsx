@@ -18,7 +18,7 @@ export function AdminDialog({
   busy?: boolean
   children: ReactNode
   wide?: boolean
-  // Rộng cho cửa sổ xem hai cột (khoảng 1100px).
+  // Gần hết bề ngang màn hình, cho cửa sổ xem hai cột.
   xwide?: boolean
 }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -60,7 +60,7 @@ export function AdminDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`flex w-full flex-col gap-4 rounded-[16px] border border-line bg-surface p-5 shadow-2xl outline-none md:p-6 ${xwide ? 'max-w-[1100px]' : wide ? 'max-w-2xl' : 'max-w-lg'}`}
+        className={`flex w-full flex-col gap-4 rounded-[16px] border border-line bg-surface p-5 shadow-2xl outline-none md:p-6 ${xwide ? 'md:max-w-[94vw]' : wide ? 'max-w-2xl' : 'max-w-lg'}`}
       >
         <header className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-1">
