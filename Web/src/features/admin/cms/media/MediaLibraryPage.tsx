@@ -8,6 +8,7 @@ import { uploadAudio, uploadImage, uploadVideo } from '../questions/upload'
 import { useMediaLibrary, useMediaWrite, type LibraryItem } from './api'
 import { ExternalLinkForm } from './ExternalLinkForm'
 import { details, KIND_LABEL, uploadKind } from './format'
+import { MediaNameCell } from './MediaNameCell'
 import { MediaPreview, Thumb } from './MediaPreview'
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/gif,audio/*,video/mp4'
@@ -129,12 +130,7 @@ export function MediaLibraryPage() {
             {
               key: 'name',
               header: 'Tên và mã',
-              render: (m) => (
-                <span className="min-w-0 break-words">
-                  {m.originalName ?? 'Chưa có tên'}
-                  <span className="block text-xs font-bold text-ink-secondary">{m.code}</span>
-                </span>
-              ),
+              render: (m) => <MediaNameCell m={m} />,
             },
             { key: 'kind', header: 'Loại', width: 'w-24', render: (m) => KIND_LABEL[m.kind] },
             { key: 'info', header: 'Thông tin', width: 'w-44', render: (m) => details(m) },
