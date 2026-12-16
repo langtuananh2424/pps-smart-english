@@ -30,14 +30,16 @@ export const SIZE_PCT: Record<string, number> = { SM: 33, MD: 50, LG: 75, FULL: 
 export interface CourseView {
   id: number
   title: string
+  deliveryMode?: string
 }
 export interface LessonView {
   id: number
   title: string
 }
+export type TopicSkill = 'LISTENING' | 'READING' | 'WRITING' | 'SPEAKING' | 'GRAMMAR_VOCAB'
 export interface CourseTree {
   course: CourseView
-  levels: { level: { id: number; title: string }; topics: { topic: { id: number; title: string }; lessons: LessonView[] }[] }[]
+  levels: { level: { id: number; title: string }; topics: { topic: { id: number; title: string; skill?: TopicSkill | null }; lessons: LessonView[] }[] }[]
 }
 
 export interface BankView {

@@ -197,7 +197,7 @@ describe('CMS khóa học', () => {
     })
     const router = renderAt('/quan-tri/cms/ngan-hang')
     expect(await screen.findByRole('heading', { name: 'Ngân hàng câu hỏi' })).toBeInTheDocument()
-    expect(await screen.findByRole('option', { name: 'IELTS cơ bản' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /^IELTS cơ bản/ })).toBeInTheDocument()
 
     await act(() => router.navigate('/quan-tri/cms/khoa-hoc'))
     expect(await screen.findByRole('heading', { name: 'Khóa học' })).toBeInTheDocument()
@@ -205,7 +205,7 @@ describe('CMS khóa học', () => {
 
     await act(() => router.navigate('/quan-tri/cms/ngan-hang'))
     expect(await screen.findByRole('heading', { name: 'Ngân hàng câu hỏi' })).toBeInTheDocument()
-    expect(await screen.findByRole('option', { name: 'IELTS cơ bản' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /^IELTS cơ bản/ })).toBeInTheDocument()
   })
 
   test('popup Chỉnh sửa bài giảng hiển thị bộ bài tập gắn kèm, cho gỡ bài và tạo nhanh bộ mới', async () => {
