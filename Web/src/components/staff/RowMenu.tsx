@@ -25,7 +25,7 @@ export interface RowMenuItem {
 
 const TABBABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
 
-const ITEM = 'flex min-h-11 w-full items-center gap-2 rounded-[8px] px-2 text-left text-[13px] focus-visible:bg-page focus-visible:outline-none hover:bg-page md:min-h-9'
+const ITEM = 'flex min-h-11 w-full items-center gap-2 rounded-[8px] px-2 text-left text-[14px] focus-visible:bg-page focus-visible:outline-none hover:bg-page md:min-h-9'
 
 export function RowMenu({ items, label = 'Thao tác' }: { items: RowMenuItem[]; label?: string }) {
   const [open, setOpen] = useState(false)
@@ -126,7 +126,7 @@ export function RowMenu({ items, label = 'Thao tác' }: { items: RowMenuItem[]; 
                 <>
                   {it.icon && <Icon src={it.icon} size={16} />}
                   <span className="flex-1">{it.label}</span>
-                  {it.hint && <span className="text-xs text-ink-muted">{it.hint}</span>}
+                  {it.hint && <span className="text-[13px] text-ink-muted">{it.hint}</span>}
                 </>
               )
               return (

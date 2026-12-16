@@ -15,7 +15,7 @@ const VARIANT: Record<ButtonVariant, string> = {
   danger: 'border border-line bg-surface text-danger-fg shadow-edge-card',
 }
 const BASE =
-  'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[8px] text-[13px] font-bold leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:pointer-events-none disabled:opacity-50'
+  'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[8px] text-[14px] font-bold leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:pointer-events-none disabled:opacity-50'
 
 export const buttonClass = (variant: ButtonVariant = 'secondary', className = '') =>
   `${BASE} min-h-11 px-3.5 md:min-h-9 ${VARIANT[variant]} ${className}`

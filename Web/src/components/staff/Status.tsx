@@ -14,7 +14,7 @@ const DOT: Record<StatusTone, string> = {
 
 export function Status({ tone = 'neutral', children }: { tone?: StatusTone; children: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-2 text-[13px] text-ink">
+    <span className="inline-flex items-center gap-2 text-[14px] text-ink">
       <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${DOT[tone]}`} />
       {children}
     </span>

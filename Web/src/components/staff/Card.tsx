@@ -9,7 +9,7 @@ export function Card({ title, action, children, className = '', flush }: { title
     <section className={`rounded-[12px] border border-line bg-surface ${className}`}>
       {(title || action) && (
         <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
-          {title && <h2 className="text-[14px] font-bold text-ink">{title}</h2>}
+          {title && <h2 className="text-[16px] font-bold text-ink">{title}</h2>}
           {action}
         </header>
       )}
@@ -25,8 +25,8 @@ export function KeyValue({ items, columns }: { items: { label: string; value: Re
     <dl className={`grid gap-x-6 gap-y-3 ${columns ? COLS[columns] : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'}`}>
       {items.map((i) => (
         <div key={i.label}>
-          <dt className="text-xs font-semibold text-ink-muted">{i.label}</dt>
-          <dd className="mt-0.5 text-[13px] font-bold text-ink md:text-[14px]">{i.value}</dd>
+          <dt className="text-[13px] font-semibold text-ink-muted">{i.label}</dt>
+          <dd className="mt-0.5 text-[14px] font-bold text-ink md:text-[15px]">{i.value}</dd>
         </div>
       ))}
     </dl>

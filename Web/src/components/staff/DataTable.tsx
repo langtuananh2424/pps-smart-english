@@ -37,7 +37,7 @@ interface Props<T> {
 export function DataTable<T>({ columns, rows, rowKey, caption, empty, rowHref, rowMenu, rowMenuLabel, twoLine, bare, selectedKey }: Props<T>) {
   if (rows.length === 0 && empty) return <>{empty}</>
   // Mobile-first: `max-*` không sinh được vì tailwind.config có màn hình raw `land`.
-  const cell = `flex items-center justify-between gap-3 px-3 py-1.5 text-[13px] md:table-cell md:py-0 ${twoLine ? 'md:h-11' : 'md:h-10'}`
+  const cell = `flex items-center justify-between gap-3 px-3 py-1.5 text-[14px] font-medium text-ink md:table-cell md:py-0 ${twoLine ? 'md:h-12' : 'md:h-11'}`
   return (
     <div className={bare ? 'bg-surface' : 'overflow-hidden rounded-[12px] border border-line bg-surface'}>
       <div className="md:overflow-x-auto">
@@ -46,7 +46,7 @@ export function DataTable<T>({ columns, rows, rowKey, caption, empty, rowHref, r
           <thead role="rowgroup" className="sr-only md:not-sr-only md:table-header-group">
             <tr role="row" className="h-[34px] bg-muted md:table-row">
               {columns.map((c) => (
-                <th key={c.key} role="columnheader" scope="col" className={`px-3 text-xs font-bold text-ink-secondary ${c.numeric ? 'text-right' : ''} ${c.width ?? ''}`}>
+                <th key={c.key} role="columnheader" scope="col" className={`px-3 text-[13px] font-bold text-ink-secondary ${c.numeric ? 'text-right' : ''} ${c.width ?? ''}`}>
                   {c.header}
                 </th>
               ))}
@@ -74,7 +74,7 @@ export function DataTable<T>({ columns, rows, rowKey, caption, empty, rowHref, r
                     key={c.key}
                     role="cell"
                     data-label={c.header}
-                    className={`${cell} ${c.numeric ? 'font-bold md:text-right' : ''} ${i === 0 ? 'whitespace-nowrap pt-2.5' : 'before:text-xs before:font-semibold before:text-ink-muted before:content-[attr(data-label)] md:before:content-none'} md:pt-0`}
+                    className={`${cell} ${c.numeric ? 'font-bold md:text-right' : ''} ${i === 0 ? 'whitespace-nowrap pt-2.5' : 'before:text-[13px] before:font-semibold before:text-ink-muted before:content-[attr(data-label)] md:before:content-none'} md:pt-0`}
                   >
                     {i === 0 && rowHref ? (
                       <Link to={rowHref(row)} className="font-bold text-ink after:absolute after:inset-0 hover:text-brand-strong focus-visible:outline-2 focus-visible:outline-brand">
