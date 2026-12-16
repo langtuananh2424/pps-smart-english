@@ -19,6 +19,16 @@ export const nextId = (ids: string[], prefix: string) => {
 
 export const isEmptyHtml = (h: string) => !h.replace(/<[^>]*>/g, '').trim() && !/<img/.test(h)
 
+// Chữ thuần của HTML (DOMParser không chạy script, textContent không dựng lại HTML).
+export const plainText = (html: string) => (new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '').replace(/\s+/g, ' ').trim()
+
+// Dòng đề rút gọn của một câu trong danh sách: đề bài, rồi hướng dẫn.
+export const questionTitle = (q: { promptHtml: string | null; prompt: string; instruction: string | null }) =>
+  plainText(q.promptHtml ?? '') || plainText(q.prompt ?? '') || (q.instruction ?? '').trim() || '(Chưa có đề)'
+
+// Chỗ trống s1, s2... hiện cho người soạn là "Ô 1", "Ô 2"; id gốc giữ nguyên trong dữ liệu.
+export const slotName = (id: string) => (/^s\d+$/.test(id) ? `Ô ${id.slice(1)}` : id)
+
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 // Dữ liệu cũ chỉ có chữ thuần: bọc thành đoạn để TipTap hiển thị được.
 export const textToHtml = (s: string) => (s ? `<p>${esc(s)}</p>` : '')
