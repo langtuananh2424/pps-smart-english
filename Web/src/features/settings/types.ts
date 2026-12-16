@@ -7,8 +7,8 @@ export type ContentWidth = '1200' | '1440' | 'full'
 export type PaperTexture = 'none' | 'dots' | 'lined' | 'grid'
 export type CardStyle = 'default' | 'sticker'
 export type FontChoice = 'nunito' | 'lora' | 'plus-jakarta' | 'inter'
-export type ButtonStyle = 'tactile-3d' | 'soft-glow' | 'pill-glass'
-export type ButtonEffect = 'sheen' | 'lift' | 'bounce' | 'none'
+export type ButtonStyle = 'tactile-3d' | 'soft-glow' | 'pill-glass' | 'flat' | 'outline' | 'tint' | 'block'
+export type ButtonEffect = 'sheen' | 'lift' | 'bounce' | 'fill' | 'press' | 'glow' | 'none'
 export type TransitionOrigin = 'click' | 'corner' | 'random' | 'none'
 
 export interface ButtonColors {
@@ -246,7 +246,7 @@ export const DEFAULT_UI_SETTINGS: UiSettings = {
   hideCamInPractice: false,
   soundEnabled: true,
   soundVolume: 80,
-  buttonStyle: 'tactile-3d',
+  buttonStyle: 'soft-glow',
   buttonEffect: 'sheen',
   buttonColors: {
     bg: '#e8590c',

@@ -203,6 +203,13 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
     setEdited((e) => (e[question.id] ? e : { ...e, [question.id]: true }))
   }
   const go = (n: number) => { retry.clearLastCheck(); setCamError(null); setCamCloseKey((k) => k + 1); setPraise(null); setCamMood('idle'); setIndex(n) }
+  // Chọn ô trong bố cục nhóm: thanh số câu nhảy theo, khung câu vẫn là một nên không chạy hiệu ứng chuyển câu
+  const focusSlot = (id: number) => {
+    const i = bank.questions.findIndex((x) => x.id === id)
+    if (i < 0 || i === index) return
+    previousIndex.current = i
+    go(i)
+  }
   useQuizKeys({ article, enabled: !embedded && !paused && !busy && !confirm, index, count: bank.questions.length, onGo: go })
   const setCamNotice = useCallback((text: string | null) => {
     setCamError((prev) => (text ? { questionId: question.id, text, n: (prev?.n ?? 0) + 1 } : null))
@@ -290,7 +297,7 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
             {book?.label ? position : `Câu ${index + 1}/${bank.questions.length}`} · {question.instruction ?? labelOf(question.type, question.variant)}
           </p>
           {inline ? (
-            <GroupLayoutView layout={inline} items={layoutItems} answers={answers} onChange={(id, v) => setAnswers((a) => ({ ...a, [id]: v }))} />
+            <GroupLayoutView layout={inline} items={layoutItems} answers={answers} onChange={(id, v) => setAnswers((a) => ({ ...a, [id]: v }))} onFocus={focusSlot} />
           ) : (
             stemInAnswer ? <QuestionMediaList question={question} /> : <QuestionStem question={question} className="text-lg font-black leading-6 text-ink md:text-2xl md:leading-[30px]" />
           )}
