@@ -12,6 +12,7 @@ import com.pps.smartenglish.exercise.domain.QuestionTag;
 import com.pps.smartenglish.exercise.domain.QuestionType;
 import com.pps.smartenglish.exercise.dto.QuestionMediaDtos.MediaInput;
 import com.pps.smartenglish.exercise.repository.QuestionChoiceRepository;
+import com.pps.smartenglish.exercise.repository.QuestionGroupRepository;
 import com.pps.smartenglish.exercise.repository.QuestionTagRepository;
 import com.pps.smartenglish.exercise.service.CmsGroupService.Prepared;
 import com.pps.smartenglish.exercise.service.QuestionMediaService;
@@ -37,14 +38,16 @@ class ImportSnapshots {
     private final QuestionChoiceRepository choices;
     private final QuestionTagRepository tags;
     private final QuestionMediaService media;
+    private final QuestionGroupRepository groups;
 
     ImportSnapshots(JdbcTemplate jdbc, ObjectMapper json, QuestionChoiceRepository choices, QuestionTagRepository tags,
-                    QuestionMediaService media) {
+                    QuestionMediaService media, QuestionGroupRepository groups) {
         this.jdbc = jdbc;
         this.json = json;
         this.choices = choices;
         this.tags = tags;
         this.media = media;
+        this.groups = groups;
     }
 
     void saveQuestion(long batchId, Stored s) {
@@ -67,6 +70,7 @@ class ImportSnapshots {
         n.put("skill", q.getSkill());
         n.put("answerVersion", q.getAnswerVersion());
         n.put("externalKey", q.getExternalKey());
+        n.put("archived", q.getArchivedAt() != null);
         ArrayNode ch = n.putArray("choices");
         for (QuestionChoice c : s.choices()) {
             ch.addObject().put("label", c.getLabel()).put("content", c.getContent()).put("contentHtml", c.getContentHtml())
@@ -111,7 +115,8 @@ class ImportSnapshots {
         q.setTopicTags(json.convertValue(s.path("topicTags"), new com.fasterxml.jackson.core.type.TypeReference<List<String>>() {}));
         q.setPrompt(text(s, "prompt"));
         q.setPromptHtml(text(s, "promptHtml"));
-        q.setGroupId(s.hasNonNull("groupId") ? s.get("groupId").asLong() : null);
+        Long groupId = longOf(s, "groupId");
+        q.setGroupId(groupId != null && groups.existsById(groupId) ? groupId : null); // nhóm cũ có thể đã bị xóa trong CMS sau lô
         q.setInstruction(text(s, "instruction"));
         q.setTranscriptExcerpt(text(s, "transcriptExcerpt"));
         q.setPayload(s.hasNonNull("payload") ? s.get("payload") : null);

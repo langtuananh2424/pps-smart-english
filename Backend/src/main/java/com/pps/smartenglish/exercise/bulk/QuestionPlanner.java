@@ -142,8 +142,8 @@ class QuestionPlanner {
         w.sortOrder = order;
         boolean changed = CmsQuestionService.differs(q, s.choices(), s.tagIds(), w.prepared, order, sameGroup ? q.getGroupId() : OTHER_GROUP)
                 || !Objects.equals(s.media(), w.media);
-        if (!changed) {
-            w.entry.action = Action.SKIP;
+        if (!changed) { // câu bị ẩn do hoàn tác lô trước: nhập lại đúng nội dung thì hiện lại, không đụng dữ liệu học viên
+            w.entry.action = q.getArchivedAt() == null ? Action.SKIP : Action.UPDATE;
         } else if (s.used()) {
             w.entry.error("key", USED_MESSAGE);
         } else {
