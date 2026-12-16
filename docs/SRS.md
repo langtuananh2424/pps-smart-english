@@ -1,4 +1,4 @@
-# **ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS v1.10)**
+# **ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS v1.11)**
 
 # **DỰ ÁN: NỀN TẢNG BÁN KHÓA HỌC & HỆ THỐNG BÀI TẬP THÔNG MINH (B2C)**
 
@@ -20,6 +20,7 @@ Dựa trên Phương pháp 24 Nguyên tắc vàng khi học Tiếng Anh — Chuy
 | v1.8 | 2026-12-15 | D-207 (chủ dự án cho phép): FR-AUTH-05 học viên tự xóa tài khoản (soft delete); FR-ADM-07 hiển thị tài khoản đã xóa ở dạng chỉ xem. |
 | v1.9 | 2026-12-15 | D-208 (chủ dự án cho phép): đăng nhập bằng tên đăng nhập và mật khẩu, email không bắt buộc (FR-AUTH-01, FR-AUTH-02, FR-AUTH-04, FR-AUTH-05); giáo vụ nhập học viên theo tên đăng nhập và cấp lại mật khẩu tạm (FR-CLS-08); tìm tài khoản theo tên đăng nhập (FR-ADM-07). |
 | v1.10 | 2026-12-16 | D-210 (chủ dự án cho phép): FR-EX-10 đổi Nghe ép thành Luyện ép, dùng cho bài Nghe và bài Đọc, làm lại phần đã chọn hoặc cả bài, giữ kết quả phần đã đạt; FR-EX-08 đổi tên theo. |
+| v1.11 | 2026-12-16 | D-216 (chủ dự án cho phép): thêm FR-LMS-05 Bài học theo bước, bản đầu, chủ dự án sẽ chỉnh sau. Phần chưa chốt: BQ-23. |
 
 # **1\. GIỚI THIỆU (INTRODUCTION)**
 
@@ -152,6 +153,7 @@ Hệ thống vận hành theo kiến trúc Client-Server hiện đại, phi tậ
 | **FR-LMS-02** | Trình phát Video tương tác | Streaming video bài giảng độ trễ thấp từ MinIO / YouTube Private; phụ đề tương tác song ngữ chạy đồng bộ. Chạm vào từ vựng/cụm từ có trong giải nghĩa của phụ đề sẽ dừng video và mở popup giải nghĩa \+ phát âm; đóng popup thì video phát tiếp. |
 | **FR-LMS-03** | Theo dõi tiến độ xem video | Tự động ghi nhận thời lượng xem; đánh dấu bài học hoàn thành khi học viên theo dõi đạt từ % thời lượng admin cài cho khóa trở lên (mặc định 80%). |
 | **FR-LMS-04** | Học tuần tự | Khi khóa bật học tuần tự: bài giảng và bài tập của unit sau chỉ mở khi học viên **xong unit trước** = mọi bài giảng của unit đạt hoàn thành (FR-LMS-03) và đã nộp mọi bài tập sẵn của unit, không cần điểm tối thiểu. Kiểm tra chương (cuối mỗi unit) phải nộp mới mở unit sau, không cần đạt (D-119, D-122, D-124). Giáo viên, trợ giảng được mở sớm unit cho cả lớp hoặc từng học viên (FR-CLS-06). Bài được giao nằm ở unit chưa mở thì mở riêng bài đó cho người được giao (FR-ASG-01). Lỗi: học viên mở trực tiếp nội dung chưa mở (qua link) thì máy chủ từ chối, không trả video hay câu hỏi; giao diện hiện unit đang khóa và việc còn thiếu. Khi tắt học tuần tự: mở hết. |
+| **FR-LMS-05** | Bài học theo bước | Bài giảng (`Lesson`) có thể là một chuỗi **bước** thay cho video. **Loại bước:** (1) Tình huống: hội thoại có nghe từng câu, chạm từ xem nghĩa, 1 câu hỏi hiểu ý; (2) Săn mẫu: chạm tìm từ trong đoạn văn; (3) Xếp nhóm: phân từ vào 2 nhóm để tự rút ra quy tắc; (4) Quy tắc: đổi chủ ngữ xem câu đổi theo, lật thẻ ví dụ; (5) Sửa lỗi: chạm từ sai rồi sửa; (6) Luyện nhanh: trộn nhiều kiểu câu; (7) Dùng thật: điền câu về người, việc có thật, ghép thành đoạn văn; (8) Ghi nhớ: thẻ tóm tắt. Một bài không bắt buộc đủ 8 loại; người soạn chọn, sắp thứ tự, dùng lặp được. **Luồng học:** màn giới thiệu (mục tiêu, số bước, số phút), làm lần lượt từng bước có thanh tiến độ, màn kết quả liệt kê từng câu. **Câu hỏi trong bước:** trả lời sai lần 1 thì Cam gợi ý và cho làm lại; sai lần 2 thì hiện đáp án kèm giải thích, câu đó quay lại một lần ở cuối bước (trừ câu hỏi của bước Tình huống). Gợi ý, báo sai, giải thích chỉ hiện trong bong bóng Cam (D-150, D-163). Học viên được bỏ qua câu hoặc bước. **Luồng soạn (CMS):** danh sách bước (thêm, đổi thứ tự, nhân bản, xóa), ô nhập theo loại bước, khung xem trước bấm thử được; bước thiếu nội dung bắt buộc được đánh dấu và chặn xuất bản. **Lỗi:** mất mạng hoặc thoát giữa chừng thì không mất phần đã làm; câu cần nghe mà không phát được âm thanh thì cho bỏ qua. Chưa chốt: điều kiện hoàn thành, quyền soạn, nguồn câu hỏi, nguồn âm thanh, giai đoạn (BQ-23); phần chạm các mục này chưa code. |
 
 ## **PHÂN HỆ 4: NGÂN HÀNG CÂU HỎI & ĐỘNG CƠ BÀI TẬP TƯƠNG TÁC (MODULE 4: MULTI-TYPE EXERCISE ENGINE)**
 
@@ -341,6 +343,7 @@ Tên bảng mới ở trên là tên khái niệm; tên vật lý chốt khi thi
 | Phân hệ 9 | Thi IELTS & Bài thi khóa | FR-EXAM-01 đến 03 | High | MVP |
 | Phân hệ 10 | Hỗ trợ học viên | FR-SUP-01 đến 03 | High (FR-SUP-03), Medium (FR-SUP-01, 02) | MVP |
 | Phân hệ 3 | Học tuần tự | FR-LMS-04 | High | Web khóa tự học |
+| Phân hệ 3 | Bài học theo bước | FR-LMS-05 | Chưa chốt (BQ-23) | Chưa chốt (BQ-23) |
 | Phân hệ 9 | Nhiều bài kiểm tra, quy đổi theo chương trình | FR-EXAM-02, 03 | High | Web khóa tự học |
 | Phân hệ 11 | Lớp, buổi học, điểm danh, giao bài, báo cáo số buổi dạy | FR-CLS-01 đến 07, FR-SES-01 đến 04, FR-ASG-01 đến 04 | High | Web khóa có lớp |
 | Phân hệ 11, Phân hệ 1 | Liên kết trường: cấp tài khoản, khóa, lớp hàng loạt; thiết lập tài khoản lần đầu | FR-CLS-08, FR-AUTH-04 | High | Web khóa có lớp |
