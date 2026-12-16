@@ -131,6 +131,7 @@ public class Question extends Auditable {
     public void setExternalKey(String externalKey) { this.externalKey = externalKey; }
     public void restoreAnswerVersion(int version) { this.answerVersion = version; }
     public void archive(Instant at) { this.archivedAt = at; }
+    public void unarchive() { this.archivedAt = null; }
     public String getSkill() { return skill; }
     public String getTranscriptExcerpt() { return transcriptExcerpt; }
     public void setTranscriptExcerpt(String transcriptExcerpt) { this.transcriptExcerpt = transcriptExcerpt; }
