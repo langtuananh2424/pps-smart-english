@@ -33,7 +33,7 @@ export function LayoutSection({ value, onChange, errors }: Props) {
   }
   return (
     <fieldset className="flex flex-col gap-3 rounded-sm border border-line-subtle p-3">
-      <legend className="px-1 text-sm font-extrabold text-ink">Bố cục dùng chung (IELTS, nghe điền phiếu)</legend>
+      <legend className="px-1 text-sm font-extrabold text-ink">Bố cục dùng chung (hộp từ, phiếu, bảng, sơ đồ…)</legend>
       <Labeled label="Kiểu bố cục" htmlFor="g-layout-kind">
         <select id="g-layout-kind" value={value?.kind ?? ''} onChange={(e) => change(e.target.value)} className={smInput}>
           <option value="">Không có</option>

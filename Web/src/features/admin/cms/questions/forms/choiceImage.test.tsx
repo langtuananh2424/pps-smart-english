@@ -35,6 +35,7 @@ test('tách và ghép html lựa chọn giữ chữ và thuộc tính ảnh', ()
 test('thêm ảnh gọi uploadImage, ghi data-asset-id, cỡ Vừa, căn Giữa', async () => {
   const up = mockUpload(9)
   render(<Harness initial="" />)
+  await userEvent.click(screen.getAllByRole('button', { name: '⋯ Thêm' })[0])
   await userEvent.click(screen.getAllByRole('button', { name: 'Thêm ảnh' })[0])
   await userEvent.upload(screen.getByLabelText('Tệp ảnh lựa chọn 1'), file)
   expect(up).toHaveBeenCalledWith(file)
@@ -77,4 +78,17 @@ test('Cắt ảnh mở hộp thoại, Esc đóng', async () => {
   expect(screen.getByRole('dialog', { name: 'Cắt ảnh' })).toBeInTheDocument()
   await userEvent.keyboard('{Escape}')
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+test('⋯ Thêm: ẩn ảnh và giải thích riêng, tự mở khi lựa chọn đã có ảnh hoặc giải thích', async () => {
+  const { unmount } = render(<Harness initial="" />)
+  expect(screen.queryByLabelText('Giải thích lựa chọn 1')).toBeNull()
+  const more = screen.getAllByRole('button', { name: '⋯ Thêm' })[0]
+  expect(more).toHaveAttribute('aria-expanded', 'false')
+  await userEvent.click(more)
+  expect(screen.getByLabelText('Giải thích lựa chọn 1')).toBeInTheDocument()
+  unmount()
+  render(<Harness initial='<img src="u" data-asset-id="7" alt="mèo" data-size="MD" data-pos="center">' />)
+  expect(screen.getByLabelText('Giải thích lựa chọn 1')).toBeInTheDocument()
+  expect(screen.queryByLabelText('Giải thích lựa chọn 2')).toBeNull()
 })

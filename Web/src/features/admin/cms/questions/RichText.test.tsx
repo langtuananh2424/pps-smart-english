@@ -32,3 +32,24 @@ describe('RichText (TipTap)', () => {
     await waitFor(() => expect(onChange).toHaveBeenLastCalledWith('<p>abc</p>'))
   })
 })
+
+describe('RichText variant="line" (FR-ADM-02)', () => {
+  test('thanh công cụ chỉ hiện khi ô đang focus, rồi ẩn khi rời', async () => {
+    render(
+      <>
+        <RichText variant="line" label="Lựa chọn" value="" onChange={() => {}} />
+        <button type="button">ngoài</button>
+      </>,
+    )
+    const box = await screen.findByRole('textbox', { name: 'Lựa chọn' })
+    expect(screen.queryByRole('button', { name: 'In đậm' })).toBeNull()
+    await userEvent.click(box)
+    expect(screen.getByRole('button', { name: 'In đậm' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Chèn bảng' })).toBeNull()
+    // Tab sang nút trong thanh công cụ thì thanh vẫn còn (vẫn trong vùng focus).
+    await userEvent.tab({ shift: true })
+    expect(screen.getByRole('button', { name: 'In đậm' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'ngoài' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'In đậm' })).toBeNull())
+  })
+})

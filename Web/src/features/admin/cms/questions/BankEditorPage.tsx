@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { Button, ButtonLink, PageHeader, Status, staffIcon } from '../../../../components/staff'
+import { AdminDialog, confirmDiscard } from '../../AdminDialog'
 import { Loading, RetryError, WriteError } from '../../ui'
 import { bankWrites, useBank, useCmsWrite, useGrammarElements } from './api'
 import { BankForm } from './BankForm'
+import { DirtyContext } from './dirty'
 import { ForcedListeningPanel } from './ForcedListeningPanel'
 import { GroupForm } from './GroupForm'
+import { GroupPreviewDialog } from './GroupPreviewDialog'
 import { QuestionForm } from './QuestionForm'
 import { QuestionList, type Selection } from './QuestionList'
 import type { BankDetail } from './types'
@@ -16,7 +19,16 @@ function Editor({ detail, inModal = false }: { detail: BankDetail; inModal?: boo
   const navigate = useNavigate()
   const elements = useGrammarElements().data ?? []
   const [showProps, setShowProps] = useState(false)
+  // Hộp "Thuộc tính bộ": báo dirty cho cả popup bên ngoài (nếu có) và giữ cờ riêng để hỏi trước khi đóng.
+  const outerReport = useContext(DirtyContext)
+  const propsDirty = useRef(false)
+  const reportProps = useCallback((k: string, d: boolean) => {
+    if (k === 'bank') propsDirty.current = d
+    outerReport?.(k, d)
+  }, [outerReport])
+  const closeProps = () => confirmDiscard(propsDirty.current, 'Bỏ thay đổi?') && setShowProps(false)
   const [nonce, setNonce] = useState(0)
+  const [preview, setPreview] = useState<number | null>(null) // D-215: nhóm đang xem cả bài
   const first = [...questions].sort((a, b) => a.sortOrder - b.sortOrder)[0]
   const [sel, setSel] = useState<Selection>(first ? { k: 'q', id: first.id } : { k: 'newQ' })
   const toggle = useCmsWrite(() => bankWrites.setPublished(bank.id, bank.status !== 'PUBLISHED'))
@@ -62,18 +74,34 @@ function Editor({ detail, inModal = false }: { detail: BankDetail; inModal?: boo
       />
       {toggle.isError && <WriteError error={toggle.error} />}
       {showProps && (
-        <BankForm
-          key={bank.id}
-          bank={bank}
-          lessons={bank.purpose === 'COURSE' ? detail.topicLessons : undefined}
-          onDone={() => setShowProps(false)}
-          onCancel={() => setShowProps(false)}
+        <AdminDialog title="Thuộc tính bộ câu hỏi" wide onClose={closeProps}>
+          <DirtyContext.Provider value={reportProps}>
+            <BankForm
+              key={bank.id}
+              bank={bank}
+              hideTitle
+              lessons={bank.purpose === 'COURSE' ? detail.topicLessons : undefined}
+              onDone={() => setShowProps(false)}
+              onCancel={closeProps}
+            />
+          </DirtyContext.Provider>
+        </AdminDialog>
+      )}
+      {preview != null && (
+        <GroupPreviewDialog
+          detail={detail}
+          groupId={preview}
+          onClose={() => setPreview(null)}
+          onEdit={(id) => {
+            setPreview(null)
+            select({ k: 'q', id })
+          }}
         />
       )}
       {bank.playbackMode === 'LOCKED' && <ForcedListeningPanel bankId={bank.id} groups={groups} />}
 
       <div className="grid items-start gap-4 lg:grid-cols-[240px_minmax(0,1fr)_320px]">
-        <QuestionList questions={questions} groups={groups} ielts={!!bank.ielts} sel={sel} onSelect={select} />
+        <QuestionList questions={questions} groups={groups} ielts={!!bank.ielts} sel={sel} onSelect={select} onPreview={setPreview} />
         {sel.k === 'g' || sel.k === 'newG' ? (
           <GroupForm
             key={`g${sel.k === 'g' ? sel.id : nonce}`}
@@ -89,12 +117,14 @@ function Editor({ detail, inModal = false }: { detail: BankDetail; inModal?: boo
           />
         ) : (
           <QuestionForm
-            key={`q${sel.k === 'q' ? sel.id : `new${nonce}`}`}
+            key={`q${sel.k === 'q' ? sel.id : 'new'}.${nonce}`}
             bank={bank}
             question={question ?? null}
             groups={groups}
             elements={elements}
             nextSortOrder={nextSort}
+            defaultGroupId={sel.k === 'newQ' ? (sel.groupId ?? null) : null}
+            onCancel={() => select(question ? { k: 'q', id: question.id } : first ? { k: 'q', id: first.id } : { k: 'newQ' })}
             onSaved={(id) => (sel.k === 'q' ? undefined : select({ k: 'q', id }))}
             onDeleted={() => select({ k: 'newQ' })}
           />

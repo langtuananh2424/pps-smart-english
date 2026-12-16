@@ -110,8 +110,9 @@ describe('ChoiceImage trong ChoiceEditor', () => {
     expect(html()).toContain('alt="mèo"')
   })
 
-  test('ô chọn tệp chỉ nhận JPEG, PNG, WebP, GIF', () => {
+  test('ô chọn tệp chỉ nhận JPEG, PNG, WebP, GIF', async () => {
     render(<Harness initial="" />)
+    await userEvent.click(screen.getAllByRole('button', { name: '⋯ Thêm' })[0])
     expect(screen.getByLabelText('Tệp ảnh lựa chọn 1')).toHaveAttribute('accept', 'image/jpeg,image/png,image/webp,image/gif')
   })
 
