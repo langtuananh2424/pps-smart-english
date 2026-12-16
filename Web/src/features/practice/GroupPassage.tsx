@@ -8,6 +8,11 @@ interface Props {
   label?: string
 }
 
+// Tailwind xóa kiểu mặc định của tiêu đề và khoảng cách đoạn trong HTML bài đọc.
+const PASSAGE_HTML = 'text-base leading-7 text-ink [&_p+p]:mt-3 [&_:is(h2,h3,h4)]:mb-2 [&_:is(h2,h3,h4)]:text-xl [&_:is(h2,h3,h4)]:font-black'
+// Tên chỉ là số thứ tự thì trùng với nhãn "Reading Passage 1" phía trên.
+const NUMBER_ONLY = /^((reading )?passage|part)\s*\d+$/i
+
 interface Block { letter?: string; html: string }
 
 const LETTER = /^\s*([A-H])\s*[.·:)]\s*/
@@ -41,17 +46,17 @@ export function GroupPassage({ group, variant = 'default', label }: Props) {
     return (
       <section className="flex flex-col gap-3 rounded-lg border-[1.5px] border-line bg-surface p-5 md:p-6">
         {label && <p className="text-xs font-extrabold uppercase tracking-wide text-brand-strong">{label}</p>}
-        {group.title && <h2 className="text-2xl font-black text-ink">{group.title}</h2>}
+        {group.title && !(label && NUMBER_ONLY.test(group.title.trim())) && <h2 className="text-2xl font-black text-ink">{group.title}</h2>}
         {/* passageHtml do máy chủ đã làm sạch */}
         {blocks ? (
           blocks.map((b, i) => (
             <div key={i} className={b.letter ? 'flex gap-3' : undefined}>
               {b.letter && <span className="w-5 shrink-0 font-extrabold leading-7 text-brand-strong">{b.letter}</span>}
-              <div className="min-w-0 flex-1 text-base leading-7 text-ink" dangerouslySetInnerHTML={{ __html: b.html }} />
+              <div className={`min-w-0 flex-1 ${PASSAGE_HTML}`} dangerouslySetInnerHTML={{ __html: b.html }} />
             </div>
           ))
         ) : (
-          group.passageHtml && <div className="text-base leading-7 text-ink" dangerouslySetInnerHTML={{ __html: group.passageHtml }} />
+          group.passageHtml && <div className={PASSAGE_HTML} dangerouslySetInnerHTML={{ __html: group.passageHtml }} />
         )}
       </section>
     )
@@ -60,7 +65,7 @@ export function GroupPassage({ group, variant = 'default', label }: Props) {
     <section className="flex flex-col gap-2 rounded-md bg-subtle p-4">
       <h2 className="text-xs font-extrabold uppercase tracking-wide text-brand-strong">{group.title ?? 'Đoạn đọc dùng chung'}</h2>
       {/* passageHtml do máy chủ đã làm sạch */}
-      {group.passageHtml && <div className="text-base leading-7 text-ink" dangerouslySetInnerHTML={{ __html: group.passageHtml }} />}
+      {group.passageHtml && <div className={PASSAGE_HTML} dangerouslySetInnerHTML={{ __html: group.passageHtml }} />}
     </section>
   )
 }

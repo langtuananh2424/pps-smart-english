@@ -15,7 +15,7 @@ import { EndConfirm } from './EndConfirm'
 import { ExamHeader } from './ExamHeader'
 import { IeltsCam } from './IeltsCam'
 import { LeaveGuard } from '../practice/LeaveGuard'
-import { aiStageOf, buildParts, flatParts, navState, skillTitle, type NavState } from './parts'
+import { aiStageOf, buildParts, flatParts, navState, partLabel, skillTitle, type NavState } from './parts'
 import { PartNav } from './PartNav'
 import { GroupPassage } from '../practice/GroupPassage'
 import { labelOf } from '../exercises/format'
@@ -171,7 +171,7 @@ function Session({ bank, attemptId, onDone, progress, syncedAt, ai }: Props & { 
         <>
         <div className="mb-3 land:hidden">
           <p className="text-xs font-extrabold uppercase tracking-wide text-brand-strong">IELTS {(bank.skill && skillTitle[bank.skill]) ?? bank.skill}</p>
-          <h2 className="text-xl font-black text-ink md:text-2xl">{labelOf(part.questions[0].type)}</h2>
+          <h2 className="text-xl font-black text-ink md:text-2xl">{part.group ? partLabel(bank.skill, partIdx + 1) : labelOf(part.questions[0].type)}</h2>
         </div>
         {audio && <div className="mb-4">{audio}</div>}
         {hasLeft && (

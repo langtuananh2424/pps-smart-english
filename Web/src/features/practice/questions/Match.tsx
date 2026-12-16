@@ -25,8 +25,13 @@ function MatchSingle({ value, onChange, disabled, layout }: QuestionProps) {
   const sfx = useSfx()
   const options = pickOptions(layout)
   if (options.length === 0) return <p className="text-sm font-semibold text-ink-secondary">Thiếu danh sách lựa chọn của nhóm.</p>
+  const codes = layout?.kind === 'OPTIONS' && options.length >= 5
+  const picked = codes ? options.find((o) => o.id === value?.value) : undefined
   return (
-    <PickSelect label="Chọn đáp án" value={value?.value as string | undefined} options={options} disabled={disabled} onChange={(v) => { sfx('pop'); onChange(v ? { value: v } : undefined) }} />
+    <div className="flex flex-col gap-2">
+      <PickSelect label="Chọn đáp án" codes={codes} value={value?.value as string | undefined} options={options} disabled={disabled} onChange={(v) => { sfx('pop'); onChange(v ? { value: v } : undefined) }} />
+      {picked && <p className="text-sm font-semibold text-ink-secondary">{picked.text}</p>}
+    </div>
   )
 }
 

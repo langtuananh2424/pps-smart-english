@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describeAnswer } from '../describe'
 import type { Answer, GroupLayout, Question } from '../types'
+import { Match } from './Match'
 import { canCheckAnswer, rendererOf } from './registry'
 
 // Tester D-202: MATCH Cách A (BUTTONS/LINES), Cách B (OPTIONS/MAP) và chữ hiện ở màn kết quả.
@@ -91,4 +92,17 @@ describe('MATCH ở màn kết quả hiện chữ, không hiện id', () => {
     expect(describeAnswer(question, { value: 'II' }, undefined, layout)).toBe('II') // không gộp hoa thường như trước D-202
     expect(describeAnswer(q({ item: 'x' }), { option: 'ii' }, undefined, layout)).toBe('ii. Decline') // không biến thể
   })
+})
+
+it('danh sách chung từ 5 lựa chọn: nút chỉ hiện mã, chọn xong hiện nội dung đã chọn', async () => {
+  const layout = { kind: 'OPTIONS', options: ['i', 'ii', 'iii', 'iv', 'v'].map((id) => ({ id, text: `Heading ${id}` })) } as never
+  const question = { id: 1, type: 'MATCH', variant: 'MATCH_HEADINGS', prompt: 'Paragraph A', payload: { item: 'Paragraph A' } } as never
+  const onChange = vi.fn()
+  const { rerender } = render(<Match question={question} layout={layout} value={undefined} onChange={onChange} />)
+  const btn = screen.getByRole('radio', { name: 'ii. Heading ii' })
+  expect(btn).toHaveTextContent(/^ii$/)
+  await userEvent.click(btn)
+  expect(onChange).toHaveBeenCalledWith({ value: 'ii' })
+  rerender(<Match question={question} layout={layout} value={{ value: 'ii' }} onChange={onChange} />)
+  expect(screen.getByText('ii. Heading ii')).toBeInTheDocument()
 })
