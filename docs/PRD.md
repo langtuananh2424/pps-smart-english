@@ -1,4 +1,4 @@
-# **TÀI LIỆU YÊU CẦU SẢN PHẨM SƠ BỘ (PRD v0.6)**
+# **TÀI LIỆU YÊU CẦU SẢN PHẨM SƠ BỘ (PRD v0.7)**
 
 NỀN TẢNG BÁN KHÓA HỌC & HỆ THỐNG BÀI TẬP THÔNG MINH  
 *Dựa trên 24 Nguyên Tắc Vàng Khi Học Tiếng Anh — Chuyên gia Nguyễn Hữu Phúc*
@@ -14,6 +14,7 @@ NỀN TẢNG BÁN KHÓA HỌC & HỆ THỐNG BÀI TẬP THÔNG MINH
 * **Cập nhật v0.4 (2026-11-19):** Số khóa và các mức thời hạn bán do công ty quyết định, admin cấu hình, không cố định 6 hoặc 12 tháng (D-127, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.4.
 * **Cập nhật v0.5 (2026-12-15):** Học viên tự xóa tài khoản dạng soft delete (FR-AUTH-05, D-207, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.8.
 * **Cập nhật v0.6 (2026-12-15):** Đăng nhập bằng tên đăng nhập và mật khẩu, email không bắt buộc (FR-AUTH-01, D-208, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.9.
+* **Cập nhật v0.7 (2026-12-16):** Nghe ép mở rộng thành Luyện ép cho cả bài Nghe và bài Đọc, làm lại theo phần hoặc cả bài (FR-EX-10, D-210, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.10.
 
 # **2\. TẦM NHÌN SẢN PHẨM & GIÁ TRỊ CỐT LÕI (PRODUCT VISION)**
 
@@ -114,14 +115,15 @@ Kế thừa các dạng bài từ core engine của pps-education và mở rộn
 * **FR-EX-05 (Dạng bài IELTS 4 kỹ năng):** Reading, Listening, Writing, Speaking với giao diện thi trên máy; mỗi bài có chế độ Luyện tập (có Cam gợi ý) và Mô phỏng thi.  
 * **FR-EX-06 (Thời gian làm bài):** Thời gian cấu hình theo từng đề / bộ bài tập. Luyện tập được tạm dừng và làm tiếp; kiểm tra và thi không được tạm dừng.  
 * **FR-EX-07 (Luyện thêm):** Học viên chọn dạng bài để luyện ngoài lộ trình Topic.  
-* **FR-EX-08 (Kết quả cuối bài):** Hệ thống lưu toàn bộ quá trình làm bài: đáp án từng câu, đúng hay sai, số lần làm, thời gian làm. Cuối mỗi bài tập thay màn hình hoàn thành đơn giản bằng màn hình kết quả cho học viên biết mình đang ở đâu: số câu đúng, các câu sai nhiều, phần (dạng, chủ điểm ngữ pháp, kỹ năng) còn yếu. Với bài đang áp dụng Nghe ép (chỉ cho biết số câu đúng, không hiện đáp án) thì màn hình kết quả tuân theo quy tắc ẩn đáp án của chế độ đó.  
+* **FR-EX-08 (Kết quả cuối bài):** Hệ thống lưu toàn bộ quá trình làm bài: đáp án từng câu, đúng hay sai, số lần làm, thời gian làm. Cuối mỗi bài tập thay màn hình hoàn thành đơn giản bằng màn hình kết quả cho học viên biết mình đang ở đâu: số câu đúng, các câu sai nhiều, phần (dạng, chủ điểm ngữ pháp, kỹ năng) còn yếu. Với bài đang áp dụng Luyện ép (chỉ cho biết số câu đúng, không hiện đáp án) thì màn hình kết quả tuân theo quy tắc ẩn đáp án của chế độ đó.  
 * **FR-EX-09 (Hồ sơ năng lực học viên):** Tổng hợp từ dữ liệu FR-EX-08 theo từng học viên: điểm mạnh, điểm yếu theo từng kỹ năng (Listening, Reading, Writing, Speaking) và theo dạng bài hoặc chủ điểm; diễn biến theo thời gian; gợi ý cần cải thiện gì. Học viên xem hồ sơ của mình; giáo viên xem hồ sơ học viên trong lớp mình phụ trách (cùng phạm vi phân quyền như bảng tiến độ lớp, FR-CLS-05) để biết lớp yếu ở đâu và tương tác, hỗ trợ đúng chỗ.
-* **FR-EX-10 (Nghe ép):** Phương pháp luyện tập cho bài Listening, làm theo kiểu thi, không phải bài kiểm tra.  
-  * Người tạo đề bật Nghe ép cho bộ bài. Mọi con số do người tạo đề (hoặc giáo viên khi giao bài) cấu hình, có mặc định: số lần nghe 3, ngưỡng đạt 70% số câu đúng, N = 3, số lần sai để coi là "sai nhiều" = 3.  
-  * Không tua; chỉ nghe lại được sau khi audio phát hết, tính trong số lần nghe. Chế độ Thi: audio tự phát, học viên không thao tác, số lần nghe do người tạo đề đặt. Các chế độ luyện tập khác nghe và tua tự do.  
-  * Sau khi nộp, học viên chỉ biết số câu đúng, không biết đáp án.  
-  * Ngưỡng tính theo % số câu đúng, đặt cho cả bài hoặc từng part. Chưa đạt thì làm lại, không giới hạn số lần. Không có ngưỡng mở unit kế và không chặn học tuần tự.  
-  * Cứ sau mỗi N lượt làm, hệ thống hiện danh sách các câu học viên sai nhiều và học viên được chọn câu để xem script của câu đó.  
+* **FR-EX-10 (Luyện ép):** Phương pháp luyện tập cho bài Listening và Reading, làm đi làm lại đến khi đạt, theo kiểu thi, không phải bài kiểm tra.  
+  * Người tạo đề bật Luyện ép cho bộ bài. Mọi con số do người tạo đề (hoặc giáo viên khi giao bài) cấu hình, có mặc định: số lần nghe 3 (chỉ bài Nghe), ngưỡng đạt 70% số câu đúng, N = 3, số lần sai để coi là "sai nhiều" = 3.  
+  * Bài Nghe: không tua; chỉ nghe lại được sau khi audio phát hết, tính trong số lần nghe. Chế độ Thi: audio tự phát, học viên không thao tác, số lần nghe do người tạo đề đặt. Các chế độ luyện tập khác nghe và tua tự do.  
+  * Sau khi nộp, học viên chỉ biết số câu đúng trên tổng số câu (ví dụ 23/40), không biết câu nào đúng hay sai và không biết đáp án.  
+  * Ngưỡng tính theo % số câu đúng, đặt cho cả bài hoặc từng part. Đặt theo part: part đã đạt giữ kết quả, chỉ bắt buộc làm lại các part chưa đạt; mọi part đều đạt thì cả bài đạt. Đặt cho cả bài: chưa đạt thì làm lại cả bài; lượt chỉ làm lại một vài part là luyện thêm, không dùng để xét đạt. Không có ngưỡng mở unit kế và không chặn học tuần tự.  
+  * Sau khi nộp, học viên có hai lựa chọn: **Làm lại phần đã chọn** (chọn một hoặc nhiều part, kể cả part đã đạt) và **Làm lại cả bài**. Có cả khi chưa đạt lẫn khi đã đạt hết, không giới hạn số lần; kết quả đạt không bị mất dù lượt sau thấp hơn.  
+  * Đếm lượt riêng từng part (làm lại cả bài thì mỗi part cộng một lượt). Cứ sau mỗi N lượt làm của một part, hệ thống hiện danh sách các câu học viên sai nhiều trong part đó và học viên bài Nghe được chọn câu để xem script của câu đó.  
 
 ## **5.5. Phân hệ 5: Trợ lý AI & Chấm bài tự động (AI Engine)**
 

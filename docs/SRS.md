@@ -1,4 +1,4 @@
-# **ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS v1.9)**
+# **ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS v1.10)**
 
 # **DỰ ÁN: NỀN TẢNG BÁN KHÓA HỌC & HỆ THỐNG BÀI TẬP THÔNG MINH (B2C)**
 
@@ -19,6 +19,7 @@ Dựa trên Phương pháp 24 Nguyên tắc vàng khi học Tiếng Anh — Chuy
 | v1.7 | 2026-12-12 | D-206 (chủ dự án cho phép): mô hình liên kết trường. FR-CLS-08 giáo vụ cấp tài khoản, cấp khóa có hạn và xếp lớp hàng loạt từ Excel hoặc từng người; FR-AUTH-04 thiết lập tài khoản lần đầu (đổi mật khẩu, chấp thuận điều khoản). Chi tiết: `docs/ba/partner-school-spec.md`. |
 | v1.8 | 2026-12-15 | D-207 (chủ dự án cho phép): FR-AUTH-05 học viên tự xóa tài khoản (soft delete); FR-ADM-07 hiển thị tài khoản đã xóa ở dạng chỉ xem. |
 | v1.9 | 2026-12-15 | D-208 (chủ dự án cho phép): đăng nhập bằng tên đăng nhập và mật khẩu, email không bắt buộc (FR-AUTH-01, FR-AUTH-02, FR-AUTH-04, FR-AUTH-05); giáo vụ nhập học viên theo tên đăng nhập và cấp lại mật khẩu tạm (FR-CLS-08); tìm tài khoản theo tên đăng nhập (FR-ADM-07). |
+| v1.10 | 2026-12-16 | D-210 (chủ dự án cho phép): FR-EX-10 đổi Nghe ép thành Luyện ép, dùng cho bài Nghe và bài Đọc, làm lại phần đã chọn hoặc cả bài, giữ kết quả phần đã đạt; FR-EX-08 đổi tên theo. |
 
 # **1\. GIỚI THIỆU (INTRODUCTION)**
 
@@ -163,9 +164,9 @@ Hệ thống vận hành theo kiến trúc Client-Server hiện đại, phi tậ
 | **FR-EX-05** | Dạng bài IELTS 4 kỹ năng | Reading, Listening, Writing (Task 1, Task 2), Speaking (Part 1–3) với giao diện giống thi trên máy: đề bên trái, câu hỏi bên phải, thanh điều hướng câu, đánh dấu câu xem lại. Mỗi bài có 2 chế độ: Luyện tập (được tạm dừng, có Cam gợi ý, FR-AI-06) và Mô phỏng thi (FR-EXAM-01). Kết quả Reading/Listening gồm số câu đúng, band (FR-EXAM-03) và giải thích từng câu. |
 | **FR-EX-06** | Thời gian làm bài, tạm dừng | Thời gian làm bài cấu hình theo từng đề / bộ bài tập. Chế độ Luyện tập: được tạm dừng, lưu câu trả lời và thời gian còn lại, mở lại thì làm tiếp. Chế độ Kiểm tra / Thi: không tạm dừng. Hết giờ thì máy chủ tự nộp. |
 | **FR-EX-07** | Luyện thêm | Học viên chọn dạng bài và luyện các câu ngoài lộ trình Topic. Nguồn câu hỏi và cách trừ lượt AI: chờ chủ dự án quyết định. |
-| **FR-EX-08** | Kết quả cuối bài | Lưu đáp án, đúng/sai, điểm từng phần, số lần làm và thời gian từng câu. Cuối bài hiện số câu đúng, các câu sai nhiều (theo số lần sai tích lũy của học viên) và phần yếu theo kỹ năng, dạng bài, yếu tố ngữ pháp. Bài ở chế độ Nghe ép chỉ hiện số câu đúng (FR-EX-10). |
+| **FR-EX-08** | Kết quả cuối bài | Lưu đáp án, đúng/sai, điểm từng phần, số lần làm và thời gian từng câu. Cuối bài hiện số câu đúng, các câu sai nhiều (theo số lần sai tích lũy của học viên) và phần yếu theo kỹ năng, dạng bài, yếu tố ngữ pháp. Bài ở chế độ Luyện ép chỉ hiện số câu đúng (FR-EX-10). |
 | **FR-EX-09** | Hồ sơ năng lực học viên | Tổng hợp từ FR-EX-08 theo từng học viên: điểm mạnh, điểm yếu theo kỹ năng (Listening, Reading, Writing, Speaking) và theo dạng bài hoặc chủ điểm, diễn biến theo thời gian, gợi ý cần cải thiện. Học viên xem của mình; giáo viên xem học viên trong lớp mình phụ trách (NFR-SEC-05). |
-| **FR-EX-10** | Nghe ép | Phương pháp luyện tập cho bài Listening, làm theo kiểu thi, không phải bài kiểm tra. Người tạo đề bật cho bộ bài; người tạo đề hoặc giáo viên (khi giao bài) cấu hình: số lần nghe (mặc định 3), ngưỡng đạt tính theo % số câu đúng (mặc định 70%, đặt được cho cả bài hoặc từng part), cứ sau N lượt làm thì hiện danh sách câu sai nhiều (N mặc định 3), một câu coi là sai nhiều từ số lần sai (mặc định 3). Không tua; chỉ nghe lại sau khi audio phát hết, tính trong số lần nghe. Sau khi nộp chỉ biết số câu đúng, không biết đáp án. Chưa đạt thì làm lại không giới hạn. Khi hiện danh sách câu sai nhiều, học viên chọn câu để xem script của câu đó. Không có ngưỡng mở unit kế và không chặn học tuần tự. Chế độ Thi: audio tự phát, học viên không thao tác, số lần nghe do người tạo đề đặt. Các chế độ luyện tập khác nghe và tua tự do. |
+| **FR-EX-10** | Luyện ép | Phương pháp luyện tập cho bài Listening và Reading, làm đi làm lại đến khi đạt, theo kiểu thi, không phải bài kiểm tra. Người tạo đề bật cho bộ bài; người tạo đề hoặc giáo viên (khi giao bài) cấu hình: số lần nghe (chỉ bài Nghe, mặc định 3), ngưỡng đạt tính theo % số câu đúng (mặc định 70%, đặt được cho cả bài hoặc từng part), cứ sau N lượt làm của một part thì hiện danh sách câu sai nhiều của part đó (N mặc định 3; đếm lượt riêng từng part, làm lại cả bài thì mỗi part cộng một lượt), một câu coi là sai nhiều từ số lần sai (mặc định 3). Bài Nghe: không tua; chỉ nghe lại sau khi audio phát hết, tính trong số lần nghe. Sau khi nộp chỉ biết số câu đúng trên tổng số câu, không biết câu nào đúng hay sai và không biết đáp án. Ngưỡng theo part: part đã đạt giữ kết quả, chỉ bắt buộc làm lại các part chưa đạt; mọi part đều đạt thì cả bài đạt. Ngưỡng cả bài: chưa đạt thì làm lại cả bài; lượt chỉ làm lại một vài part là luyện thêm, không dùng để xét đạt. Sau khi nộp, học viên có hai lựa chọn: làm lại phần đã chọn (một hoặc nhiều part, kể cả part đã đạt) và làm lại cả bài; có cả khi chưa đạt lẫn khi đã đạt hết, không giới hạn số lần, kết quả đạt không bị mất dù lượt sau thấp hơn. Khi hiện danh sách câu sai nhiều, học viên bài Nghe chọn câu để xem script của câu đó. Không có ngưỡng mở unit kế và không chặn học tuần tự. Chế độ Thi: audio tự phát, học viên không thao tác, số lần nghe do người tạo đề đặt. Các chế độ luyện tập khác nghe và tua tự do. |
 
 ## **PHÂN HỆ 5: TRỢ LÝ AI VIẾT PHÁT TRIỂN Ý & CHẤM CHỮA BÀI (MODULE 5: AI WRITING & EVALUATION ENGINE)**
 
@@ -329,7 +330,7 @@ Tên bảng mới ở trên là tên khái niệm; tên vật lý chốt khi thi
 | Phân hệ 3 | Bài giảng Video | FR-LMS-01 đến 03 | High | MVP |
 | Phân hệ 4 | Bài tập Luyện tập PPS, IELTS, thời gian làm bài | FR-EX-01 đến 06 | High | MVP |
 | Phân hệ 4 | Luyện thêm | FR-EX-07 | Medium | MVP |
-| Phân hệ 4 | Kết quả cuối bài, hồ sơ năng lực, Nghe ép | FR-EX-08 đến 10 | High | MVP |
+| Phân hệ 4 | Kết quả cuối bài, hồ sơ năng lực, Luyện ép | FR-EX-08 đến 10 | High | MVP |
 | Phân hệ 5 | AI Viết phát triển ý, Chấm chữa, Lượt AI theo khóa, Cam gợi ý | FR-AI-01 đến 04, FR-AI-06 | High | MVP |
 | Phân hệ 5 | Trợ lý AI hỏi đáp | FR-AI-07 | Medium | MVP nếu kịp |
 | Phân hệ 5 | Phát âm từng từ trên thiết bị | FR-AI-05 | High | MVP (đưa sớm, sau đợt thử nghiệm kỹ thuật) |
