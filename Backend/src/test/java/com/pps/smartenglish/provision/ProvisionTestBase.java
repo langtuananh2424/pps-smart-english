@@ -48,9 +48,15 @@ abstract class ProvisionTestBase extends ApiTestBase {
                 "capacity", capacity));
     }
 
+    /** Tên đăng nhập suy ra từ email như lúc đăng ký trong ApiTestBase, để dòng khớp tài khoản đã đăng ký. */
     static Map<String, Object> row(int n, String email, String name, String dob) {
+        return row(n, email == null ? null : usernameFor(email), email, name, dob);
+    }
+
+    static Map<String, Object> row(int n, String username, String email, String name, String dob) {
         var m = new LinkedHashMap<String, Object>();
         m.put("row", n);
+        m.put("username", username);
         m.put("email", email);
         m.put("fullName", name);
         m.put("dateOfBirth", dob);
@@ -83,6 +89,10 @@ abstract class ProvisionTestBase extends ApiTestBase {
 
     Long userId(String email) {
         return jdbc.query("select id from users where email = ?", rs -> rs.next() ? rs.getLong(1) : null, email);
+    }
+
+    Long userIdByUsername(String username) {
+        return jdbc.query("select id from users where username = ?", rs -> rs.next() ? rs.getLong(1) : null, username);
     }
 
     /** Token trong link mời gần nhất gửi tới email (thư gửi bất đồng bộ sau commit). */

@@ -5,10 +5,11 @@ import { useCursorList } from './api'
 // FR-ADM-07, D-184: quyền user.lock.
 export interface Account {
   id: number
-  email: string
+  username: string
+  email: string | null
   displayName: string | null
   roles: string[]
-  status: 'ACTIVE' | 'LOCKED'
+  status: 'ACTIVE' | 'LOCKED' | 'DELETED'
   createdAt: string
 }
 

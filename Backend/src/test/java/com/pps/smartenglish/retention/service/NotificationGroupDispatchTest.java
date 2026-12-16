@@ -34,7 +34,7 @@ class NotificationGroupDispatchTest {
     private final PushSender sender = mock(PushSender.class);
     private final Clock clock = Clock.systemUTC();
     private final PushDispatcher push = new PushDispatcher(subscriptions, repo, sender, clock,
-            new RetentionProperties(null, false, null, List.of(), new RetentionProperties.Push(List.of(), 1, "", "", "")));
+            new RetentionProperties(null, false, null, List.of(), new RetentionProperties.Push(List.of(), 1, "", "", ""), null, null));
     private final NotificationService service = new NotificationService(repo, writer, push, new ObjectMapper(), clock);
 
     @AfterEach

@@ -75,7 +75,7 @@ public class SessionService {
             if (tokens.rotate(row.getId(), now) == 0) {
                 return null;
             }
-            User user = users.findById(row.getUserId()).orElseThrow(ApiException::unauthenticated);
+            User user = users.findById(row.getUserId()).filter(u -> !u.isDeleted()).orElseThrow(ApiException::unauthenticated);
             if (user.getStatus() == User.Status.LOCKED) {
                 throw new ApiException(HttpStatus.FORBIDDEN, "account_locked", "Tài khoản đã bị khóa");
             }

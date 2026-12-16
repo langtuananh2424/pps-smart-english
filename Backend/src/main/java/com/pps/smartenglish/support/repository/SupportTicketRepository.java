@@ -47,8 +47,8 @@ public interface SupportTicketRepository extends JpaRepository<SupportTicket, Lo
      * assignee 0 = mọi người, -1 = chưa ai nhận, khác = mã người nhận. Con trỏ theo id giảm dần.
      */
     @Query(nativeQuery = true, value = """
-            SELECT t.id, t.subject, t.status, t.user_id, u.email, p.display_name, t.assigned_to, t.last_message_at, t.created_at,
-                   COALESCE(ap.display_name, au.email)
+            SELECT t.id, t.subject, t.status, t.user_id, COALESCE(u.email, u.username), p.display_name, t.assigned_to, t.last_message_at, t.created_at,
+                   COALESCE(ap.display_name, au.email, au.username)
             FROM support_tickets t JOIN users u ON u.id = t.user_id LEFT JOIN user_profiles p ON p.user_id = u.id
             LEFT JOIN users au ON au.id = t.assigned_to LEFT JOIN user_profiles ap ON ap.user_id = au.id
             WHERE t.id < :before AND (:status = '' OR t.status = :status)
@@ -60,7 +60,7 @@ public interface SupportTicketRepository extends JpaRepository<SupportTicket, Lo
 
     /** [mã, tên hiển thị hoặc email] của mọi nhân viên đang hoặc đã nhận ticket, theo tên. */
     @Query(nativeQuery = true, value = """
-            SELECT DISTINCT au.id, COALESCE(ap.display_name, au.email) AS name
+            SELECT DISTINCT au.id, COALESCE(ap.display_name, au.email, au.username) AS name
             FROM support_tickets t JOIN users au ON au.id = t.assigned_to LEFT JOIN user_profiles ap ON ap.user_id = au.id
             ORDER BY name
             """)
@@ -68,8 +68,8 @@ public interface SupportTicketRepository extends JpaRepository<SupportTicket, Lo
 
     /** Cùng cột với staffPage cho một ticket. */
     @Query(nativeQuery = true, value = """
-            SELECT t.id, t.subject, t.status, t.user_id, u.email, p.display_name, t.assigned_to, t.last_message_at, t.created_at,
-                   COALESCE(ap.display_name, au.email)
+            SELECT t.id, t.subject, t.status, t.user_id, COALESCE(u.email, u.username), p.display_name, t.assigned_to, t.last_message_at, t.created_at,
+                   COALESCE(ap.display_name, au.email, au.username)
             FROM support_tickets t JOIN users u ON u.id = t.user_id LEFT JOIN user_profiles p ON p.user_id = u.id
             LEFT JOIN users au ON au.id = t.assigned_to LEFT JOIN user_profiles ap ON ap.user_id = au.id
             WHERE t.id = :id
@@ -78,8 +78,8 @@ public interface SupportTicketRepository extends JpaRepository<SupportTicket, Lo
 
     /** Cùng cột với staffPage: ticket của một học viên cho hồ sơ (FR-SUP-03), mới nhất trước. */
     @Query(nativeQuery = true, value = """
-            SELECT t.id, t.subject, t.status, t.user_id, u.email, p.display_name, t.assigned_to, t.last_message_at, t.created_at,
-                   COALESCE(ap.display_name, au.email)
+            SELECT t.id, t.subject, t.status, t.user_id, COALESCE(u.email, u.username), p.display_name, t.assigned_to, t.last_message_at, t.created_at,
+                   COALESCE(ap.display_name, au.email, au.username)
             FROM support_tickets t JOIN users u ON u.id = t.user_id LEFT JOIN user_profiles p ON p.user_id = u.id
             LEFT JOIN users au ON au.id = t.assigned_to LEFT JOIN user_profiles ap ON ap.user_id = au.id
             WHERE t.user_id = :userId

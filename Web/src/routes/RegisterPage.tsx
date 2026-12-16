@@ -11,14 +11,15 @@ import { AuthHeading, AuthShell, cardClass, primaryBtn, ServerError } from '../a
 import { GoogleSection } from '../auth/GoogleSection'
 import { withNext } from '../auth/guards'
 import { checkConsent, consentApiError, ConsentFields, consentFields, consentPayload } from '../auth/consent'
-import { confirmMatches, emailSchema, passwordSchema } from '../auth/schemas'
+import { confirmMatches, optionalEmailSchema, passwordSchema, USERNAME_RULE, usernameSchema } from '../auth/schemas'
 import { TextField } from '../auth/TextField'
 import { Icon } from '../components/Icon'
 
 const schema = z
   .object({
     displayName: z.string().trim().min(1, 'Vui lòng nhập tên hiển thị').max(100, 'Tên hiển thị tối đa 100 ký tự'),
-    email: emailSchema,
+    username: usernameSchema,
+    email: optionalEmailSchema,
     password: passwordSchema,
     confirm: z.string().min(1, 'Vui lòng nhập lại mật khẩu'),
     ...consentFields,
@@ -27,13 +28,14 @@ const schema = z
     confirmMatches(v, ctx)
     checkConsent(v, ctx)
   })
-type Values = z.infer<typeof schema>
+type Input = z.input<typeof schema>
+type Values = z.output<typeof schema>
 
 export function RegisterPage() {
   const { register: signUp } = useAuth()
   const [params] = useSearchParams()
   const [serverError, setServerError] = useState('')
-  const form = useForm<Values>({
+  const form = useForm<Input, unknown, Values>({
     resolver: zodResolver(schema),
     defaultValues: { dateOfBirth: '', termsAccepted: false, guardianConsent: false },
   })
@@ -47,9 +49,9 @@ export function RegisterPage() {
   const onSubmit = async (v: Values) => {
     setServerError('')
     try {
-      await signUp(v.email, v.password, v.displayName, consentPayload(v)) // PublicOnly tự chuyển trang khi có phiên
+      await signUp({ username: v.username, email: v.email, password: v.password, displayName: v.displayName }, consentPayload(v)) // PublicOnly tự chuyển trang khi có phiên
     } catch (e) {
-      setServerError(consentApiError(e, setError, v.dateOfBirth, ['email', 'password', 'displayName']))
+      setServerError(consentApiError(e, setError, v.dateOfBirth, ['username', 'email', 'password', 'displayName']))
     }
   }
   const onGoogleError = useCallback((m: string) => setServerError(m), [])
@@ -70,12 +72,25 @@ export function RegisterPage() {
           {...register('displayName')}
         />
         <TextField
+          id="username"
+          label="Tên đăng nhập"
+          icon={user}
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="vd: lan.anh"
+          hint={USERNAME_RULE}
+          error={errors.username?.message}
+          {...register('username')}
+        />
+        <TextField
           id="email"
-          label="Email"
+          label="Email (không bắt buộc)"
           icon={user}
           type="email"
           autoComplete="email"
           placeholder="vd: ban@example.com"
+          hint="Có email thì bạn tự lấy lại được mật khẩu khi quên."
           error={errors.email?.message}
           {...register('email')}
         />

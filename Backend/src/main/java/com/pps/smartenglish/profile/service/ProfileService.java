@@ -57,8 +57,8 @@ public class ProfileService {
     public MeResponse me(long userId) {
         AccountInfo a = accounts.get(userId);
         UserProfile p = profile(userId);
-        return new MeResponse(a.id(), a.email(), a.emailVerified(), a.role(), p.getDisplayName(), p.getSelfLevel(),
-                p.getTimezone());
+        return new MeResponse(a.id(), a.username(), a.email(), a.emailVerified(), a.role(), p.getDisplayName(), p.getSelfLevel(),
+                p.getTimezone(), a.hasPassword());
     }
 
     @Transactional

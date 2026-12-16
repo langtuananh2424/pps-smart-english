@@ -72,7 +72,8 @@ test('khách làm lại: điền sẵn từ localStorage', async () => {
 
 async function register(user: ReturnType<typeof userEvent.setup>) {
   await user.type(await screen.findByLabelText('Tên hiển thị'), 'Lan')
-  await user.type(screen.getByLabelText('Email'), 'lan@example.com')
+  await user.type(screen.getByLabelText('Tên đăng nhập'), 'lan.anh')
+  await user.type(screen.getByLabelText('Email (không bắt buộc)'), 'lan@example.com')
   await user.type(screen.getByLabelText('Mật khẩu'), 'matkhau123')
   await user.type(screen.getByLabelText('Nhập lại mật khẩu'), 'matkhau123')
   fireEvent.change(screen.getByLabelText('Ngày sinh'), { target: { value: '2000-01-01' } })

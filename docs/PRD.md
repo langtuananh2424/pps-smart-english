@@ -1,4 +1,4 @@
-# **TÀI LIỆU YÊU CẦU SẢN PHẨM SƠ BỘ (PRD v0.4)**
+# **TÀI LIỆU YÊU CẦU SẢN PHẨM SƠ BỘ (PRD v0.7)**
 
 NỀN TẢNG BÁN KHÓA HỌC & HỆ THỐNG BÀI TẬP THÔNG MINH  
 *Dựa trên 24 Nguyên Tắc Vàng Khi Học Tiếng Anh — Chuyên gia Nguyễn Hữu Phúc*
@@ -12,6 +12,9 @@ NỀN TẢNG BÁN KHÓA HỌC & HỆ THỐNG BÀI TẬP THÔNG MINH
 * **Cập nhật v0.2 (2026-11-13):** Theo quyết định D-01..D-20 trong `docs/ba/decisions.md`, chủ dự án cho phép (BQ-14). Mã nhóm mục tiêu đổi sang FR-GOAL cho khớp SRS; FR-TEST dùng cho kiểm tra đầu vào. Đặc tả chi tiết: SRS v1.1.  
 * **Cập nhật v0.3 (2026-11-19):** Chuyển hướng thành nền tảng bán khóa học kết hợp LMS theo D-97..D-124 trong `docs/ba/decisions.md`, chủ dự án cho phép: hai loại khóa (tự học, có lớp), nhiều chương trình, giáo viên và trợ giảng, giao bài, điểm danh, học tuần tự; làm web trước, app điện thoại sau. Đặc tả chi tiết: SRS v1.2.  
 * **Cập nhật v0.4 (2026-11-19):** Số khóa và các mức thời hạn bán do công ty quyết định, admin cấu hình, không cố định 6 hoặc 12 tháng (D-127, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.4.
+* **Cập nhật v0.5 (2026-12-15):** Học viên tự xóa tài khoản dạng soft delete (FR-AUTH-05, D-207, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.8.
+* **Cập nhật v0.6 (2026-12-15):** Đăng nhập bằng tên đăng nhập và mật khẩu, email không bắt buộc (FR-AUTH-01, D-208, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.9.
+* **Cập nhật v0.7 (2026-12-16):** Nghe ép mở rộng thành Luyện ép cho cả bài Nghe và bài Đọc, làm lại theo phần hoặc cả bài (FR-EX-10, D-210, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.10.
 
 # **2\. TẦM NHÌN SẢN PHẨM & GIÁ TRỊ CỐT LÕI (PRODUCT VISION)**
 
@@ -67,12 +70,13 @@ Giáo viên vào danh sách lớp được phân công \-\> Xem tiến độ t�
 
 ## **5.1. Phân hệ 1: Tài khoản & Phân quyền (Auth & Profiles)**
 
-* **FR-AUTH-01 (Đăng ký / Đăng nhập):** MVP hỗ trợ đăng nhập nhanh qua Google OAuth2 hoặc Email kèm mật khẩu (tối thiểu 8 ký tự). Apple ID làm trước khi lên App Store; SĐT chưa làm trong MVP. Đăng ký bắt buộc ngày sinh; dưới 18 tuổi cần phụ huynh chấp thuận điều khoản (D-114, BQ-17).  
+* **FR-AUTH-01 (Đăng ký / Đăng nhập):** MVP hỗ trợ đăng nhập nhanh qua Google OAuth2 hoặc tên đăng nhập kèm mật khẩu (tối thiểu 8 ký tự); email không bắt buộc, có email thì đăng nhập bằng email cũng được và dùng để lấy lại mật khẩu; tài khoản không có email nhờ giáo vụ cấp lại mật khẩu tạm (D-208). Apple ID làm trước khi lên App Store; SĐT chưa làm trong MVP. Đăng ký bắt buộc ngày sinh; dưới 18 tuổi cần phụ huynh chấp thuận điều khoản (D-114, BQ-17).  
 * **FR-AUTH-02 (Cấp độ tài khoản \- User Tier):**  
   * *Tài khoản Phổ thông (Free/Trial):* Được làm Q&A tư vấn, kiểm tra đầu vào miễn phí, học thử Topic đầu của mỗi khóa; không được cấp lượt AI.  
   * *Tài khoản Khóa học (Paid/Premium):* Mở khóa đầy đủ toàn bộ bài giảng, bài tập, bài thi của khóa đã mua còn hạn và ví lượt AI hằng tuần của khóa.  
   * *Nhân sự nội bộ:* Admin, Giám đốc, Kế toán, Nhân viên hỗ trợ, Biên tập viên (Phòng Đào tạo), Giáo viên, Trợ giảng, Quản lý đào tạo; quyền theo phân quyền hybrid (FR-ADM-04).  
 * **FR-AUTH-03 (Quản lý Hồ sơ & Mục tiêu):** Lưu trữ trình độ hiện tại, mục tiêu kỳ vọng, thời gian mục tiêu, lịch sử làm bài và thống kê năng lực.
+* **FR-AUTH-05 (Tự xóa tài khoản):** Học viên tự xóa tài khoản sau khi gõ lại tên đăng nhập (hoặc email) và mật khẩu. Xóa ngay, không tự khôi phục; dữ liệu học tập và giao dịch được giữ (soft delete), tên đăng nhập và email được dùng lại để đăng ký tài khoản mới. Nhân sự không tự xóa; nhân viên chỉ xem được tài khoản đã xóa (D-207).
 
 ## **5.2. Phân hệ 2: Khảo sát mục tiêu, Kiểm tra đầu vào & Điều hướng khóa học (Goal, Placement & Course Navigation Engine)**
 
@@ -111,14 +115,15 @@ Kế thừa các dạng bài từ core engine của pps-education và mở rộn
 * **FR-EX-05 (Dạng bài IELTS 4 kỹ năng):** Reading, Listening, Writing, Speaking với giao diện thi trên máy; mỗi bài có chế độ Luyện tập (có Cam gợi ý) và Mô phỏng thi.  
 * **FR-EX-06 (Thời gian làm bài):** Thời gian cấu hình theo từng đề / bộ bài tập. Luyện tập được tạm dừng và làm tiếp; kiểm tra và thi không được tạm dừng.  
 * **FR-EX-07 (Luyện thêm):** Học viên chọn dạng bài để luyện ngoài lộ trình Topic.  
-* **FR-EX-08 (Kết quả cuối bài):** Hệ thống lưu toàn bộ quá trình làm bài: đáp án từng câu, đúng hay sai, số lần làm, thời gian làm. Cuối mỗi bài tập thay màn hình hoàn thành đơn giản bằng màn hình kết quả cho học viên biết mình đang ở đâu: số câu đúng, các câu sai nhiều, phần (dạng, chủ điểm ngữ pháp, kỹ năng) còn yếu. Với bài đang áp dụng Nghe ép (chỉ cho biết số câu đúng, không hiện đáp án) thì màn hình kết quả tuân theo quy tắc ẩn đáp án của chế độ đó.  
+* **FR-EX-08 (Kết quả cuối bài):** Hệ thống lưu toàn bộ quá trình làm bài: đáp án từng câu, đúng hay sai, số lần làm, thời gian làm. Cuối mỗi bài tập thay màn hình hoàn thành đơn giản bằng màn hình kết quả cho học viên biết mình đang ở đâu: số câu đúng, các câu sai nhiều, phần (dạng, chủ điểm ngữ pháp, kỹ năng) còn yếu. Với bài đang áp dụng Luyện ép (chỉ cho biết số câu đúng, không hiện đáp án) thì màn hình kết quả tuân theo quy tắc ẩn đáp án của chế độ đó.  
 * **FR-EX-09 (Hồ sơ năng lực học viên):** Tổng hợp từ dữ liệu FR-EX-08 theo từng học viên: điểm mạnh, điểm yếu theo từng kỹ năng (Listening, Reading, Writing, Speaking) và theo dạng bài hoặc chủ điểm; diễn biến theo thời gian; gợi ý cần cải thiện gì. Học viên xem hồ sơ của mình; giáo viên xem hồ sơ học viên trong lớp mình phụ trách (cùng phạm vi phân quyền như bảng tiến độ lớp, FR-CLS-05) để biết lớp yếu ở đâu và tương tác, hỗ trợ đúng chỗ.
-* **FR-EX-10 (Nghe ép):** Phương pháp luyện tập cho bài Listening, làm theo kiểu thi, không phải bài kiểm tra.  
-  * Người tạo đề bật Nghe ép cho bộ bài. Mọi con số do người tạo đề (hoặc giáo viên khi giao bài) cấu hình, có mặc định: số lần nghe 3, ngưỡng đạt 70% số câu đúng, N = 3, số lần sai để coi là "sai nhiều" = 3.  
-  * Không tua; chỉ nghe lại được sau khi audio phát hết, tính trong số lần nghe. Chế độ Thi: audio tự phát, học viên không thao tác, số lần nghe do người tạo đề đặt. Các chế độ luyện tập khác nghe và tua tự do.  
-  * Sau khi nộp, học viên chỉ biết số câu đúng, không biết đáp án.  
-  * Ngưỡng tính theo % số câu đúng, đặt cho cả bài hoặc từng part. Chưa đạt thì làm lại, không giới hạn số lần. Không có ngưỡng mở unit kế và không chặn học tuần tự.  
-  * Cứ sau mỗi N lượt làm, hệ thống hiện danh sách các câu học viên sai nhiều và học viên được chọn câu để xem script của câu đó.  
+* **FR-EX-10 (Luyện ép):** Phương pháp luyện tập cho bài Listening và Reading, làm đi làm lại đến khi đạt, theo kiểu thi, không phải bài kiểm tra.  
+  * Người tạo đề bật Luyện ép cho bộ bài. Mọi con số do người tạo đề (hoặc giáo viên khi giao bài) cấu hình, có mặc định: số lần nghe 3 (chỉ bài Nghe), ngưỡng đạt 70% số câu đúng, N = 3, số lần sai để coi là "sai nhiều" = 3.  
+  * Bài Nghe: không tua; chỉ nghe lại được sau khi audio phát hết, tính trong số lần nghe. Chế độ Thi: audio tự phát, học viên không thao tác, số lần nghe do người tạo đề đặt. Các chế độ luyện tập khác nghe và tua tự do.  
+  * Sau khi nộp, học viên chỉ biết số câu đúng trên tổng số câu (ví dụ 23/40), không biết câu nào đúng hay sai và không biết đáp án.  
+  * Ngưỡng tính theo % số câu đúng, đặt cho cả bài hoặc từng part. Đặt theo part: part đã đạt giữ kết quả, chỉ bắt buộc làm lại các part chưa đạt; mọi part đều đạt thì cả bài đạt. Đặt cho cả bài: chưa đạt thì làm lại cả bài; lượt chỉ làm lại một vài part là luyện thêm, không dùng để xét đạt. Không có ngưỡng mở unit kế và không chặn học tuần tự.  
+  * Sau khi nộp, học viên có hai lựa chọn: **Làm lại phần đã chọn** (chọn một hoặc nhiều part, kể cả part đã đạt) và **Làm lại cả bài**. Có cả khi chưa đạt lẫn khi đã đạt hết, không giới hạn số lần; kết quả đạt không bị mất dù lượt sau thấp hơn.  
+  * Đếm lượt riêng từng part (làm lại cả bài thì mỗi part cộng một lượt). Cứ sau mỗi N lượt làm của một part, hệ thống hiện danh sách các câu học viên sai nhiều trong part đó và học viên bài Nghe được chọn câu để xem script của câu đó.  
 
 ## **5.5. Phân hệ 5: Trợ lý AI & Chấm bài tự động (AI Engine)**
 

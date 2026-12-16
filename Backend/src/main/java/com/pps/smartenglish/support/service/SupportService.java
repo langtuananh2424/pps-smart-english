@@ -51,7 +51,7 @@ public class SupportService {
         this.clock = clock;
     }
 
-    /** q khớp email hoặc tên (chứa), hoặc mã đơn (đúng). Tối thiểu 3 ký tự để không kéo cả danh sách. */
+    /** q khớp email, tên đăng nhập hoặc tên (chứa), hoặc mã đơn (đúng). Tối thiểu 3 ký tự để không kéo cả danh sách. */
     @Transactional(readOnly = true)
     public List<StudentRow> search(String q) {
         String term = q == null ? "" : q.strip();
@@ -89,7 +89,7 @@ public class SupportService {
 
     @Transactional
     public void unlock(long id, String reason) {
-        User user = requireStudent(id);
+        User user = requireLiveStudent(id);
         if (!user.unlock()) {
             throw new ApiException(HttpStatus.CONFLICT, "not_locked", "Tài khoản không bị khóa");
         }
@@ -98,7 +98,7 @@ public class SupportService {
 
     @Transactional
     public BonusResult bonus(long id, int amount, String reason) {
-        requireStudent(id);
+        requireLiveStudent(id);
         int pool = quota.grantBonus(id, amount);
         audit.record("BONUS_QUOTA", "USER", id, null, Map.of("amount", amount, "pool", pool), reason);
         return new BonusResult(amount, pool);
@@ -106,7 +106,10 @@ public class SupportService {
 
     /** Gửi lại thư xác thực: không đổi dữ liệu nên không cần lý do; giới hạn 3 lần mỗi giờ theo người dùng. */
     public void resendVerification(long id) {
-        User user = requireStudent(id);
+        User user = requireLiveStudent(id);
+        if (!user.hasEmail()) {
+            throw new ApiException(HttpStatus.CONFLICT, "no_email", "Tài khoản chưa có email");
+        }
         if (user.getEmailVerifiedAt() != null) {
             throw new ApiException(HttpStatus.CONFLICT, "already_verified", "Email đã được xác thực");
         }
@@ -119,6 +122,15 @@ public class SupportService {
         return new ActivateResult(orderCode, activation.activate(orderCode, reason));
     }
 
+    /** Thao tác thay đổi không áp dụng cho tài khoản học viên đã tự xóa (chỉ xem). */
+    private User requireLiveStudent(long id) {
+        User user = requireStudent(id);
+        if (user.isDeleted()) {
+            throw new ApiException(HttpStatus.CONFLICT, "account_deleted", "Tài khoản đã bị xóa");
+        }
+        return user;
+    }
+
     private User requireStudent(long id) {
         if (students.findStudent(id).isEmpty()) {
             throw notFound();
@@ -127,7 +139,9 @@ public class SupportService {
     }
 
     private static StudentRow row(Object[] r, List<String> courses) {
-        return new StudentRow(((Number) r[0]).longValue(), (String) r[1], (String) r[2], String.valueOf(r[3]), r[4] != null, courses);
+        String username = (String) (r.length == 6 ? r[5] : r[6]); // tìm kiếm: cột 5; chi tiết: cột 6 (sau created_at)
+        return new StudentRow(((Number) r[0]).longValue(), username, (String) r[1], (String) r[2], String.valueOf(r[3]), r[4] != null,
+                courses);
     }
 
     private static Instant instant(Object o) {

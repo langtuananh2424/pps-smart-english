@@ -9,8 +9,8 @@ const until = `${new Date().getFullYear() + 1}-06-30`
 const page = (data: unknown[]) => json(200, { data, nextCursor: null })
 const cls = (o = {}) => ({ id: 5, courseId: 3, courseTitle: 'IELTS Foundation', name: 'Lớp A1', startsOn: '2026-12-01', endsOn: '2027-02-01', mode: 'ONLINE', capacity: 25, status: 'OPEN', activeMembers: 18, teacher: null, ...o })
 const summary = (o = {}) => ({ total: 2, created: 1, reused: 0, unchanged: 0, errors: 1, placed: 1, credentials: 1, ...o })
-const ok = (o = {}) => ({ row: 1, email: 'lan@truong.vn', fullName: 'Bé Lan', status: 'NEW', access: 'CREATED', placement: 'PLACE', credential: 'TEMP_PASSWORD', tempPassword: null, error: null, ...o })
-const bad = { row: 2, email: 'x@truong.vn', fullName: '', status: 'ERROR', access: null, placement: null, credential: null, tempPassword: null, error: 'Tài khoản mới cần họ và tên' }
+const ok = (o = {}) => ({ row: 1, username: 'lan', email: 'lan@truong.vn', fullName: 'Bé Lan', status: 'NEW', access: 'CREATED', placement: 'PLACE', credential: 'TEMP_PASSWORD', tempPassword: null, error: null, ...o })
+const bad = { row: 2, username: 'x', email: 'x@truong.vn', fullName: '', status: 'ERROR', access: null, placement: null, credential: null, tempPassword: null, error: 'Tài khoản mới cần họ và tên' }
 
 type Handler = (body: unknown) => Response
 // Như mockApi nhưng để nguyên FormData (tải file Excel).
@@ -40,9 +40,11 @@ async function fillSettings() {
   await userEvent.selectOptions(await screen.findByLabelText('Khóa học'), '3')
   await userEvent.type(screen.getByLabelText('Học đến hết ngày'), until)
 }
-async function addStudent(email: string, name: string) {
+const EMAIL = 'Email (không bắt buộc)'
+async function addStudent(username: string, email: string, name: string) {
   await userEvent.click(screen.getByRole('button', { name: 'Thêm từng học viên' }))
-  await userEvent.type(screen.getByLabelText('Email'), email)
+  await userEvent.type(screen.getByLabelText('Tên đăng nhập'), username)
+  if (email) await userEvent.type(screen.getByLabelText(EMAIL), email)
   await userEvent.type(screen.getByLabelText('Họ và tên'), name)
   await userEvent.click(screen.getByRole('button', { name: 'Thêm vào danh sách' }))
 }
@@ -83,12 +85,15 @@ test('kiểm tra trước khi ghi: thiếu thông tin báo tại ô; danh sách 
   expect(await screen.findByRole('option', { name: /Lớp đầy/ })).toBeDisabled()
   await userEvent.selectOptions(screen.getByLabelText('Xếp vào lớp (không bắt buộc)'), '5')
   await userEvent.click(screen.getByRole('radio', { name: /Cấp mật khẩu tạm/ }))
-  await addStudent('sai-email', 'Bé Lan')
+  await addStudent('lan', 'sai-email', 'Bé Lan')
   expect(await screen.findByText('Email không hợp lệ')).toBeInTheDocument()
-  await userEvent.clear(screen.getByLabelText('Email'))
-  await userEvent.type(screen.getByLabelText('Email'), 'lan@truong.vn')
+  await userEvent.clear(screen.getByLabelText(EMAIL))
+  await userEvent.type(screen.getByLabelText(EMAIL), 'lan@truong.vn')
   await userEvent.click(screen.getByRole('button', { name: 'Thêm vào danh sách' }))
-  await userEvent.type(screen.getByLabelText('Email'), 'x@truong.vn')
+  await userEvent.type(screen.getByLabelText('Tên đăng nhập'), 'x')
+  await userEvent.click(screen.getByRole('button', { name: 'Thêm vào danh sách' }))
+  expect(await screen.findByText(/^Tên đăng nhập gồm 3–30 ký tự/)).toBeInTheDocument()
+  await userEvent.type(screen.getByLabelText('Tên đăng nhập'), 'yz')
   await userEvent.click(screen.getByRole('button', { name: 'Thêm vào danh sách' }))
 
   await userEvent.click(screen.getByRole('button', { name: 'Kiểm tra danh sách' }))
@@ -101,8 +106,8 @@ test('kiểm tra trước khi ghi: thiếu thông tin báo tại ô; danh sách 
     mode: 'ALL_OR_NOTHING',
     reissuePending: false,
     rows: [
-      { row: 1, email: 'lan@truong.vn', fullName: 'Bé Lan', dateOfBirth: '' },
-      { row: 2, email: 'x@truong.vn', fullName: '', dateOfBirth: '' },
+      { row: 1, username: 'lan', email: 'lan@truong.vn', fullName: 'Bé Lan', dateOfBirth: '' },
+      { row: 2, username: 'xyz', email: '', fullName: '', dateOfBirth: '' },
     ],
   })
   expect(screen.getByText('Cấp khóa · Xếp vào lớp · Cấp mật khẩu tạm')).toBeInTheDocument()
@@ -130,7 +135,7 @@ test('tạo xong: mật khẩu tạm hiện một lần, tải CSV, rời đi kh
   await fillSettings()
   await userEvent.selectOptions(await screen.findByLabelText('Xếp vào lớp (không bắt buộc)'), '5')
   await userEvent.click(screen.getByRole('radio', { name: /Cấp mật khẩu tạm/ }))
-  await addStudent('lan@truong.vn', 'Bé Lan')
+  await addStudent('lan', 'lan@truong.vn', 'Bé Lan')
   await userEvent.click(screen.getByRole('button', { name: 'Kiểm tra danh sách' }))
   await userEvent.click(await screen.findByRole('button', { name: 'Tạo tài khoản và cấp khóa' }))
 
@@ -158,8 +163,8 @@ test('đọc file Excel: dòng theo số dòng trong file, cảnh báo hiện ra
       expect((b as FormData).get('file')).toBeInstanceOf(File)
       return json(200, {
         rows: [
-          { row: 2, email: 'an@truong.vn', fullName: 'Nguyễn An', dateOfBirth: '2012-03-04' },
-          { row: 3, email: 'binh@truong.vn', fullName: 'Trần Bình', dateOfBirth: null },
+          { row: 2, username: 'an', email: 'an@truong.vn', fullName: 'Nguyễn An', dateOfBirth: '2012-03-04' },
+          { row: 3, username: 'binh', email: null, fullName: 'Trần Bình', dateOfBirth: null },
         ],
         warnings: ['Bỏ qua 1 dòng trống'],
       })
@@ -193,7 +198,7 @@ test('lỗi cả lô và lỗi theo ô từ máy chủ; ghi bị từ chối vì
   renderAt('/giao-vu/nhap-hoc-vien')
   await fillSettings()
   await userEvent.selectOptions(await screen.findByLabelText('Xếp vào lớp (không bắt buộc)'), '5')
-  await addStudent('lan@truong.vn', 'Bé Lan')
+  await addStudent('lan', 'lan@truong.vn', 'Bé Lan')
   await userEvent.click(screen.getByRole('button', { name: 'Kiểm tra danh sách' }))
   expect(await screen.findByText('Lớp đã đóng')).toBeInTheDocument()
 
@@ -209,4 +214,31 @@ test('lỗi cả lô và lỗi theo ô từ máy chủ; ghi bị từ chối vì
   await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Xác nhận tạo' }))
   expect(await screen.findByText(/Dữ liệu đã thay đổi từ lần kiểm trước nên chưa ghi gì/)).toBeInTheDocument()
   expect(screen.getByText('Tài khoản mới cần họ và tên')).toBeInTheDocument()
+})
+
+test('D-208: cấp lại mật khẩu tạm theo tên đăng nhập, mật khẩu hiện một lần', async () => {
+  const bodies: unknown[] = []
+  stub({
+    [`${B}/reset-password`]: (b) => {
+      bodies.push(b)
+      return (b as { username: string }).username === 'khongco'
+        ? apiError(404, 'Không tìm thấy học viên có tên đăng nhập này')
+        : json(200, { username: 'lan', displayName: 'Bé Lan', tempPassword: 'Kp7xQm2vRt', expiresAt: `${until}T00:00:00Z` })
+    },
+  })
+  renderAt('/giao-vu/nhap-hoc-vien')
+  const btn = await screen.findByRole('button', { name: 'Cấp mật khẩu tạm' })
+  await userEvent.click(btn)
+  expect(await screen.findByText('Nhập tên đăng nhập của học viên')).toBeInTheDocument()
+  expect(bodies).toHaveLength(0)
+
+  await userEvent.type(screen.getByLabelText('Tên đăng nhập của học viên'), 'khongco')
+  await userEvent.click(btn)
+  expect(await screen.findByText('Không tìm thấy học viên có tên đăng nhập này')).toBeInTheDocument()
+
+  await userEvent.clear(screen.getByLabelText('Tên đăng nhập của học viên'))
+  await userEvent.type(screen.getByLabelText('Tên đăng nhập của học viên'), 'lan')
+  await userEvent.click(btn)
+  expect(await screen.findByText('Kp7xQm2vRt')).toBeInTheDocument()
+  expect(bodies).toEqual([{ username: 'khongco' }, { username: 'lan' }])
 })

@@ -71,7 +71,7 @@ public class RbacService {
         return roles.findAllByOrderByIdAsc().stream().map(r -> roleView(r, counts)).toList();
     }
 
-    /** Nhân sự (có role khác STUDENT), id giảm dần; q khớp một phần email/tên, role lọc theo mã. */
+    /** Nhân sự (có role khác STUDENT), id giảm dần; q khớp một phần email, tên đăng nhập hoặc tên, role lọc theo mã. */
     @Transactional(readOnly = true)
     public CursorPage<StaffView> staff(String q, String role, String limit, String cursor) {
         int size = Cursors.size(limit, 20, 100);
@@ -88,7 +88,7 @@ public class RbacService {
         }
         var data = page.stream().map(r -> {
             long id = ((Number) r[0]).longValue();
-            return new StaffView(id, (String) r[1], (String) r[2], rolesOf.getOrDefault(id, List.of()));
+            return new StaffView(id, (String) r[3], (String) r[1], (String) r[2], rolesOf.getOrDefault(id, List.of()));
         }).toList();
         return new CursorPage<>(data, more ? Cursors.encode(data.get(size - 1).id()) : null);
     }

@@ -19,6 +19,13 @@ class ActiveUserJwtDecoder implements JwtDecoder {
         }
     }
 
+    /** Học viên đã tự xóa tài khoản: web dọn phiên, không hiện thông báo khóa. */
+    static final class AccountDeletedException extends BadJwtException {
+        AccountDeletedException() {
+            super("account_deleted");
+        }
+    }
+
     private final JwtDecoder delegate;
     private final JdbcTemplate jdbc;
 
@@ -37,6 +44,9 @@ class ActiveUserJwtDecoder implements JwtDecoder {
             throw new BadJwtException("sub không hợp lệ");
         }
         var status = jdbc.queryForList("select status from users where id = ?", String.class, id);
+        if (!status.isEmpty() && "DELETED".equals(status.get(0))) {
+            throw new AccountDeletedException();
+        }
         if (status.isEmpty() || !"ACTIVE".equals(status.get(0))) {
             throw new AccountLockedException();
         }

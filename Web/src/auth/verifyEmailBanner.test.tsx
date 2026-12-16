@@ -28,3 +28,11 @@ test('đóng đã quá 7 ngày: banner hiện lại', async () => {
   show()
   expect(await screen.findByText(/Xác thực email/)).toBeInTheDocument()
 })
+
+test('D-208: tài khoản không có email thì không nhắc xác thực', async () => {
+  setAccessToken('t')
+  mockApi({ '/api/me': () => json(200, { displayName: 'Lan', email: null, emailVerified: false }) })
+  render(<QueryClientProvider client={new QueryClient()}><VerifyEmailBanner /></QueryClientProvider>)
+  await new Promise((r) => setTimeout(r, 50))
+  expect(screen.queryByText(/Xác thực email/)).not.toBeInTheDocument()
+})

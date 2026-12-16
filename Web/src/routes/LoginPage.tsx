@@ -11,12 +11,12 @@ import { AuthHeading, AuthShell, cardClass, Notice, primaryBtn, ServerError } fr
 import { applyApiError } from '../auth/formErrors'
 import { GoogleSection } from '../auth/GoogleSection'
 import { withNext } from '../auth/guards'
-import { emailSchema } from '../auth/schemas'
+import { identifierSchema } from '../auth/schemas'
 import { TextField } from '../auth/TextField'
 import { Icon } from '../components/Icon'
 
 const schema = z.object({
-  email: emailSchema,
+  identifier: identifierSchema,
   password: z.string().min(1, 'Vui lòng nhập mật khẩu'),
 })
 type Values = z.infer<typeof schema>
@@ -36,9 +36,9 @@ export function LoginPage() {
   const onSubmit = async (v: Values) => {
     setServerError('')
     try {
-      await login(v.email, v.password) // PublicOnly tự chuyển trang khi có phiên
+      await login(v.identifier, v.password) // PublicOnly tự chuyển trang khi có phiên
     } catch (e) {
-      setServerError(applyApiError(e, setError, ['email', 'password']))
+      setServerError(applyApiError(e, setError, ['identifier', 'password']))
     }
   }
   const onGoogleError = useCallback((m: string) => setServerError(m), [])
@@ -54,14 +54,15 @@ export function LoginPage() {
         {notice && <Notice text={notice} />}
 
         <TextField
-          id="email"
-          label="Email"
+          id="identifier"
+          label="Tên đăng nhập hoặc email"
           icon={user}
-          type="email"
-          autoComplete="email"
-          placeholder="vd: ban@example.com"
-          error={errors.email?.message}
-          {...register('email')}
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="vd: an.nguyen"
+          error={errors.identifier?.message}
+          {...register('identifier')}
         />
         <TextField
           id="password"

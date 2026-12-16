@@ -18,7 +18,7 @@ test('mật khẩu tạm: mọi trang chuyển về màn thiết lập; người
   mockApi({
     '/api/auth/refresh': () => json(200, pending),
     '/api/auth/setup': (b) => {
-      if (!b) return json(200, { email: 'lan@truong.vn', displayName: 'Bé Lan', dateOfBirth: '2015-05-01', setupRequired: true })
+      if (!b) return json(200, { username: 'be.lan', email: 'lan@truong.vn', displayName: 'Bé Lan', dateOfBirth: '2015-05-01', setupRequired: true })
       bodies.push(b)
       if (sameAsTemp) return err(400, 'validation_failed', 'Dữ liệu không hợp lệ', { newPassword: 'Mật khẩu mới phải khác mật khẩu tạm' })
       return json(200, ready)
@@ -27,6 +27,7 @@ test('mật khẩu tạm: mọi trang chuyển về màn thiết lập; người
   const router = renderAt('/ho-so')
   expect(await screen.findByRole('heading', { name: 'Chào Bé Lan!' })).toBeInTheDocument()
   expect(router.state.location.pathname).toBe('/thiet-lap-tai-khoan')
+  expect(screen.getByText('be.lan')).toBeInTheDocument()
   expect(screen.getByText('lan@truong.vn')).toBeInTheDocument()
   expect(screen.getByLabelText('Ngày sinh')).toHaveValue('2015-05-01')
 

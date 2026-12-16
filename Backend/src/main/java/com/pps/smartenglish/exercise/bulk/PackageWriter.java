@@ -89,6 +89,7 @@ class PackageWriter {
                 }
             } else {
                 snapshots.saveQuestion(batchId, w.existing);
+                w.existing.question().unarchive();
                 id = cmsQuestions.update(w.existing.question(), w.prepared, w.sortOrder, groupId).getId();
                 if (!w.media.equals(w.existing.media())) {
                     questionMedia.set(id, w.media);

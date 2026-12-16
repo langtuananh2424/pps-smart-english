@@ -112,6 +112,15 @@ describe('hồ sơ học viên', () => {
     expect(screen.queryByRole('link', { name: /Kích hoạt|lượt bù|Mở khóa|Gửi lại/ })).not.toBeInTheDocument()
   })
 
+  test('học viên đã tự xóa: nhãn trạng thái rõ, không có thao tác hỗ trợ', async () => {
+    const d = { ...detail(), student: student({ status: 'DELETED' }) }
+    mockApi({ ...base(['student.view', 'student.support']), [URL]: () => json(200, d) })
+    renderAt('/quan-tri/hoc-vien/3')
+    expect(await screen.findByText('Đã tự xóa tài khoản')).toBeInTheDocument()
+    expect(screen.getByText('Học viên đã tự xóa tài khoản. Hồ sơ chỉ còn để tra cứu.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Kích hoạt|lượt bù|Mở khóa|Gửi lại/ })).not.toBeInTheDocument()
+  })
+
   test('404 hiện không tìm thấy', async () => {
     mockApi({ ...base(['student.view']), [URL]: () => err(404, 'student_not_found', 'Không tìm thấy học viên') })
     renderAt('/quan-tri/hoc-vien/3')

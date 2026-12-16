@@ -19,7 +19,8 @@ import { api, ApiError, postJson } from '../lib/api'
 
 // FR-AUTH-04, D-206: tài khoản giáo vụ cấp (mật khẩu tạm hoặc link mời) phải đặt mật khẩu riêng và xác nhận ngày sinh.
 interface Prefill {
-  email: string
+  username: string
+  email: string | null
   displayName: string
   dateOfBirth: string | null
 }
@@ -142,7 +143,12 @@ function SetupForm({ prefill, path, extra, onDone }: FormProps) {
             Trung tâm đã tạo sẵn tài khoản và khóa học cho bạn. Đặt mật khẩu riêng và xác nhận ngày sinh để bắt đầu học.
           </AuthHeading>
           <p className="rounded-sm bg-brand-soft px-4 py-3 text-sm font-bold text-brand-ink">
-            Tài khoản: <span className="break-all">{prefill.email}</span>
+            Tên đăng nhập: <span className="break-all">{prefill.username}</span>
+            {prefill.email && (
+              <>
+                {' · '}Email: <span className="break-all">{prefill.email}</span>
+              </>
+            )}
           </p>
           <div className="flex flex-col gap-2">
             <TextField

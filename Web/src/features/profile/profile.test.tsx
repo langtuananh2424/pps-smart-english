@@ -4,7 +4,7 @@ import { setAccessToken } from '../../lib/api'
 import { apiError, auth, json, mockApi, renderAt } from '../../testUtils'
 import { initials } from './Overview'
 
-const me = { id: 1, email: 'minh.anh@example.com', emailVerified: true, role: 'STUDENT', displayName: 'Minh Anh', selfLevel: 'TRUNG_CAP' }
+const me = { id: 1, username: 'minh.anh', email: 'minh.anh@example.com', emailVerified: true, role: 'STUDENT', displayName: 'Minh Anh', selfLevel: 'TRUNG_CAP' }
 const stats = { xp: 1240, streakCurrent: 12, streakBest: 20, lastActiveDate: null, title: 'x', nextTitle: null, nextTitleXp: null, activeToday: false, weekDays: [] }
 const course = { courseId: 1, slug: 'ielts', title: 'IELTS Intermediate', targetType: 'IELTS', status: 'ACTIVE', expiresAt: null }
 const qa = { selfLevel: 'TRUNG_CAP', goals: ['IELTS_CERT'], targetBand: 7, weeklyHours: 'H3_5', skills: [], updatedAt: 'x' }
@@ -22,7 +22,7 @@ const base = {
 beforeEach(() => setAccessToken(null))
 afterEach(() => vi.unstubAllGlobals())
 
-test('initials lấy hai từ cuối, rơi về email', () => {
+test('initials lấy hai từ cuối, rơi về tên đăng nhập', () => {
   expect(initials('Minh Anh', 'a@b.c')).toBe('MA')
   expect(initials('Nguyễn Văn An', 'a@b.c')).toBe('VA')
   expect(initials('  ', 'zed@b.c')).toBe('ZE')
@@ -83,8 +83,10 @@ test('sửa và lưu: PATCH đúng body, banner đã lưu, tên mới hiện', a
   renderAt('/ho-so')
   const user = userEvent.setup()
   await user.click(await screen.findByRole('button', { name: 'Chỉnh sửa hồ sơ' }))
+  expect(screen.getByLabelText('Tên đăng nhập')).toHaveValue('minh.anh')
+  expect(screen.getByLabelText('Tên đăng nhập')).toHaveAttribute('readonly')
   expect(screen.getByLabelText('Email')).toHaveAttribute('readonly')
-  expect(screen.getByText('Email dùng để đăng nhập, chưa đổi được.')).toBeInTheDocument()
+  expect(screen.getByText('Tên đăng nhập và email chưa đổi được ở đây.')).toBeInTheDocument()
   const name = screen.getByLabelText('Tên hiển thị')
   await user.clear(name)
   await user.type(name, '  Lan Anh ')

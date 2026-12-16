@@ -45,6 +45,9 @@ public class OAuthService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "not_found", "Không hỗ trợ nhà cung cấp này"));
         ExternalIdentity g = verifier.verify(idToken);
         User user = tx.execute(status -> resolveUser(provider, g, consent));
+        if (user.isDeleted()) { // phòng hờ: liên kết của tài khoản đã xóa đã được gỡ khi xóa
+            throw ApiException.unauthenticated();
+        }
         if (user.getStatus() == User.Status.LOCKED) {
             throw new ApiException(HttpStatus.FORBIDDEN, "account_locked", "Tài khoản đã bị khóa");
         }
@@ -60,7 +63,9 @@ public class OAuthService {
         Instant now = clock.instant();
         User user = users.findByEmail(email).orElse(null);
         if (user == null) {
-            user = accounts.createStudent(email, null, now, displayName(g, email), consents.require(consent));
+            // Tên đăng nhập tự sinh từ email Google; học viên vẫn đăng nhập Google hoặc bằng email như trước (D-208).
+            user = accounts.createStudent(accounts.generateUsername(email), email, null, now, displayName(g, email),
+                    consents.require(consent));
         } else if (user.getEmailVerifiedAt() == null) {
             // Chặn kẻ đăng ký trước bằng email của người khác: bỏ mật khẩu và mọi phiên cũ trước khi nối.
             user.setPasswordHash(null);

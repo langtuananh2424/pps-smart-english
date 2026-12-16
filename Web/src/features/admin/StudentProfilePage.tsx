@@ -10,6 +10,7 @@ import { fmtTime, Loading, OrderStatusDot, RetryError } from './ui'
 const ACCOUNT: Record<string, { label: string; tone: StatusTone }> = {
   ACTIVE: { label: 'Đang hoạt động', tone: 'success' },
   LOCKED: { label: 'Bị khóa', tone: 'danger' },
+  DELETED: { label: 'Đã tự xóa tài khoản', tone: 'neutral' },
 }
 const ENROLL: Record<string, { label: string; tone: StatusTone }> = {
   ACTIVE: { label: 'Còn hiệu lực', tone: 'success' },
@@ -40,7 +41,7 @@ export function StudentProfilePage() {
 
   const s = d.student
   const account = ACCOUNT[s.status] ?? { label: s.status, tone: 'neutral' as const }
-  const name = s.displayName ?? s.email
+  const name = s.displayName ?? s.username
 
   return (
     <>
@@ -51,8 +52,9 @@ export function StudentProfilePage() {
             <KeyValue
               items={[
                 { label: 'Họ tên', value: s.displayName ?? '—' },
-                { label: 'Email', value: s.email },
-                { label: 'Xác thực email', value: s.emailVerified ? 'Đã xác thực' : 'Chưa xác thực' },
+                { label: 'Tên đăng nhập', value: s.username },
+                { label: 'Email', value: s.email ?? 'Chưa có' },
+                { label: 'Xác thực email', value: !s.email ? 'Không có email' : s.emailVerified ? 'Đã xác thực' : 'Chưa xác thực' },
                 { label: 'Ngày tạo', value: fmtTime(d.createdAt) },
               ]}
             />

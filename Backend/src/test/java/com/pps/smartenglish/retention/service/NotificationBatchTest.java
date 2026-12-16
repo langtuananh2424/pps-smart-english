@@ -33,7 +33,7 @@ class NotificationBatchTest {
         var writer = mock(NotificationWriter.class);
         var clock = Clock.systemUTC();
         var config = new RetentionProperties(null, false, null, List.of(),
-                new RetentionProperties.Push(List.of(), 1, "", "", ""));
+                new RetentionProperties.Push(List.of(), 1, "", "", ""), null, null);
         var push = new PushDispatcher(subscriptions, notifications, mock(PushSender.class), clock, config);
         var service = new NotificationService(notifications, writer, push, new ObjectMapper(), clock);
         var profiles = LongStream.rangeClosed(1, 502).mapToObj(id -> new UserProfile(id, "Học viên")).toList();

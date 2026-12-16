@@ -30,11 +30,12 @@ import org.xml.sax.InputSource;
 
 /**
  * Đọc danh sách học viên (D-206) theo luồng SAX như nhập câu hỏi (D-195): trần dung lượng, số dòng, chặn zip bomb và XXE.
- * Lấy sheet đầu tiên có cột Email ở dòng tiêu đề; cột nhận theo tên nên đổi thứ tự cột vẫn đọc được.
+ * Lấy sheet đầu tiên có cột Tên đăng nhập ở dòng tiêu đề (D-208); cột nhận theo tên nên đổi thứ tự cột vẫn đọc được.
  */
 @Component
 public class StudentSheetReader {
 
+    static final String USERNAME = "Tên đăng nhập";
     static final String EMAIL = "Email";
     static final String NAME = "Họ và tên";
     static final String DOB = "Ngày sinh";
@@ -84,20 +85,26 @@ public class StudentSheetReader {
             throw new ApiException(HttpStatus.BAD_REQUEST, "import_file_invalid",
                     "Không đọc được file: cần file Excel .xlsx đúng định dạng và không bị hỏng");
         }
-        throw new ApiException(HttpStatus.BAD_REQUEST, "import_no_email_column",
-                "Không thấy cột Email ở dòng đầu. Hãy dùng file mẫu và giữ nguyên dòng tiêu đề");
+        throw noUsernameColumn();
     }
 
-    /** null nếu sheet không có cột Email ở dòng đầu (sheet Hướng dẫn...). */
+    private static ApiException noUsernameColumn() {
+        return new ApiException(HttpStatus.BAD_REQUEST, "import_no_username_column",
+                "Không thấy cột \"" + USERNAME + "\" ở dòng đầu. Hãy tải file mẫu mới và giữ nguyên dòng tiêu đề");
+    }
+
+    /** null nếu sheet không có cột Tên đăng nhập hay Email ở dòng đầu (sheet Hướng dẫn...). */
     private static Preview toRows(List<Raw> raws) {
         if (raws.isEmpty()) {
             return null;
         }
         Map<Integer, String> header = raws.get(0).cells();
-        Integer email = null, name = null, dob = null;
+        Integer username = null, email = null, name = null, dob = null;
         for (var e : header.entrySet()) {
             String h = key(e.getValue());
-            if (h.equals("email")) {
+            if (h.equals("ten dang nhap") || h.equals("username")) {
+                username = e.getKey();
+            } else if (h.equals("email")) {
                 email = e.getKey();
             } else if (h.equals("ho va ten") || h.equals("ho ten")) {
                 name = e.getKey();
@@ -105,7 +112,10 @@ public class StudentSheetReader {
                 dob = e.getKey();
             }
         }
-        if (email == null) {
+        if (username == null) {
+            if (email != null) {
+                throw noUsernameColumn(); // file theo mẫu cũ chỉ có Email
+            }
             return null;
         }
         List<String> warnings = new ArrayList<>();
@@ -114,7 +124,7 @@ public class StudentSheetReader {
         }
         List<StudentRow> rows = new ArrayList<>();
         for (Raw r : raws.subList(1, raws.size())) {
-            rows.add(new StudentRow(r.rowNum() + 1, r.cells().get(email), name == null ? null : r.cells().get(name),
+            rows.add(new StudentRow(r.rowNum() + 1, r.cells().get(username), email == null ? null : r.cells().get(email), name == null ? null : r.cells().get(name),
                     dob == null ? null : r.cells().get(dob)));
         }
         if (rows.isEmpty()) {
