@@ -43,6 +43,30 @@ class RegisterLoginTest extends ApiTestBase {
     }
 
     @Test
+    void loginReturnsRoleNameFromRolesTable() throws Exception {
+        String email = newEmail();
+        var acc = register(email, PASSWORD);
+        jdbc.update("delete from user_roles where user_id = ?", acc.id());
+        jdbc.update("insert into user_roles (user_id, role_id) select ?, id from roles where code = 'TEACHER'", acc.id());
+        String name = jdbc.queryForObject("select name from roles where code = 'TEACHER'", String.class);
+        post("/api/auth/login", Map.of("identifier", email, "password", PASSWORD), newIp())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.role").value("TEACHER"))
+                .andExpect(jsonPath("$.user.roleName").value(name));
+    }
+
+    @Test
+    void loginWithoutRoleRowOmitsRoleName() throws Exception {
+        String email = newEmail();
+        var acc = register(email, PASSWORD);
+        jdbc.update("delete from user_roles where user_id = ?", acc.id());
+        post("/api/auth/login", Map.of("identifier", email, "password", PASSWORD), newIp())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.role").value("STUDENT"))
+                .andExpect(jsonPath("$.user.roleName").doesNotExist());
+    }
+
+    @Test
     void duplicateEmailIsConflict() throws Exception {
         String email = newEmail();
         register(email, PASSWORD);

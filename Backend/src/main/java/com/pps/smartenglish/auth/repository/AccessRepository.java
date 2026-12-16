@@ -50,6 +50,10 @@ public interface AccessRepository extends JpaRepository<User, Long> {
     @Query(value = "select r.code from roles r join user_roles ur on ur.role_id = r.id where ur.user_id = :userId", nativeQuery = true)
     List<String> roleCodesOf(@Param("userId") long userId);
 
+    /** (code, name) của các role của người này, một truy vấn. */
+    @Query(value = "select r.code, r.name from roles r join user_roles ur on ur.role_id = r.id where ur.user_id = :userId", nativeQuery = true)
+    List<Object[]> roleNamesOf(@Param("userId") long userId);
+
     @Query(value = "select p.code from permissions p join role_permissions rp on rp.permission_id = p.id where rp.role_id = :roleId",
             nativeQuery = true)
     List<String> permissionCodesOfRole(@Param("roleId") long roleId);

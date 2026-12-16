@@ -52,8 +52,9 @@ public class SessionService {
     public LoginResult open(User user, String deviceLabel) {
         String raw = TokenUtil.newToken();
         tokens.save(new RefreshToken(user.getId(), TokenUtil.hash(raw), clock.instant().plus(REFRESH_TTL), deviceLabel));
+        var role = permissions.primaryRoleWithName(user.getId());
         return new LoginResult(new AuthResponse(accessToken(user), ACCESS_TTL_SECONDS,
-                new AuthResponse.UserSummary(user.getId(), profiles.displayName(user.getId()), permissions.primaryRole(user.getId()), user.isSetupPending())),
+                new AuthResponse.UserSummary(user.getId(), profiles.displayName(user.getId()), role.code(), role.name(), user.isSetupPending())),
                 raw);
     }
 
