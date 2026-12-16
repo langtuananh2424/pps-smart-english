@@ -32,8 +32,9 @@ describe('Gói bán', () => {
     expect(screen.getByText(/Cấp độ chưa có gói đang bán: Advanced \(bản nháp\)/)).toBeInTheDocument()
     expect(screen.getByText('Thêm 50 lượt').closest('tr')).toHaveTextContent('50 lượt')
     // menu Kinh doanh chỉ có mục người dùng được phép
-    const sub = screen.getByRole('navigation', { name: 'Kinh doanh' })
-    expect(within(sub).getAllByRole('link').map((a) => a.textContent)).toEqual(['Gói bán', 'Trọng số AI', 'Link kích hoạt'])
+    const sub = screen.getByRole('navigation', { name: 'Điều hướng quản trị' })
+    expect(within(sub).getAllByRole('link').map((a) => a.textContent)).toEqual(['Gói bán', 'Trọng số lượt AI', 'Link kích hoạt'])
+    expect(within(sub).getByRole('link', { name: 'Gói bán' })).toHaveAttribute('aria-current', 'page')
   })
 
   test('chưa có gói nào: trạng thái trống có nút tạo', async () => {

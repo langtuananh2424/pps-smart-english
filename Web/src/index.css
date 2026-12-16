@@ -33,16 +33,16 @@
     background-size: 24px 24px;
   }
 
-  /* Đường kẻ lề đỏ dọc bên trái trang vở khi dùng kiểu giấy dán (Sổ tay) */
+  /* Đường kẻ lề đỏ dọc bên trái trang vở khi dùng kiểu giấy dán (Sổ tay); khu nhân sự không có (data-shell='staff') */
   @media (min-width: 768px) {
-    :root[data-pps-card-style='sticker'][data-pps-texture='dots'] main {
+    :root[data-pps-card-style='sticker'][data-pps-texture='dots'] main:not([data-shell='staff']) {
       background-image:
         linear-gradient(to right, transparent 35px, rgba(239, 68, 68, 0.2) 35px, rgba(239, 68, 68, 0.2) 36px, transparent 36px),
         radial-gradient(var(--pps-border, #ded5c3) 1.2px, transparent 1.2px);
       background-size: 100% 100%, 22px 22px;
     }
 
-    :root[data-pps-card-style='sticker'][data-pps-texture='lined'] main {
+    :root[data-pps-card-style='sticker'][data-pps-texture='lined'] main:not([data-shell='staff']) {
       background-image:
         linear-gradient(to right, transparent 35px, rgba(239, 68, 68, 0.2) 35px, rgba(239, 68, 68, 0.2) 36px, transparent 36px),
         linear-gradient(to bottom, transparent 27px, var(--pps-border, #ded5c3) 28px);
@@ -132,6 +132,37 @@
 }
 
 @layer utilities {
+  /* Mục sidebar đang mở: brand-strong của theme tối dịu chỉ đạt ~3.6:1 với chữ trắng, nên dùng chữ nền tối (~5.2:1, NFR-USAB-02). */
+  .staff-active {
+    @apply text-white;
+  }
+  :root[data-pps-theme='dark-calm'] .staff-active {
+    color: var(--pps-bg-page, #11151d);
+  }
+  /* Thanh cuộn mảnh, chỉ hiện khi rê chuột hoặc focus vào vùng cuộn; không có nút mũi tên. */
+  .staff-scroll {
+    scrollbar-width: thin;
+    scrollbar-gutter: stable;
+    scrollbar-color: transparent transparent;
+  }
+  .staff-scroll:hover,
+  .staff-scroll:focus-within {
+    scrollbar-color: theme('colors.line.input') transparent;
+  }
+  .staff-scroll::-webkit-scrollbar {
+    width: 6px;
+  }
+  .staff-scroll::-webkit-scrollbar-button {
+    display: none;
+  }
+  .staff-scroll::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 9999px;
+  }
+  .staff-scroll:hover::-webkit-scrollbar-thumb,
+  .staff-scroll:focus-within::-webkit-scrollbar-thumb {
+    background: theme('colors.line.input');
+  }
   /* Thẻ bấm được (Hub Bài tập, Chọn kỹ năng): nâng nhẹ + vệt sáng sheen khi rê chuột */
   .card-interactive {
     position: relative;

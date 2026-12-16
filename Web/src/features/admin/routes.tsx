@@ -1,4 +1,4 @@
-import type { RouteObject } from 'react-router'
+import { Navigate, type RouteObject } from 'react-router'
 import { AccountConfirmPage } from './AccountConfirmPage'
 import { AccountsPage } from './AccountsPage'
 import { ActivationLinkDetailPage } from './ActivationLinkDetailPage'
@@ -10,7 +10,6 @@ import { DashboardPage } from './DashboardPage'
 import { OrderDetailPage } from './OrderDetailPage'
 import { OrdersPage } from './OrdersPage'
 import { ProductsPage } from './ProductsPage'
-import { CmsHome } from './cms/CmsHome'
 import { bankRoutes } from './cms/questions/routes'
 import { examRoutes } from './cms/exams/routes'
 import { importRoutes } from './cms/import/routes'
@@ -67,7 +66,8 @@ export const adminRoutes: RouteObject = {
     { element: <RequirePermission any={['ticket.manage', 'support.configure']} />, children: [{ path: 'ticket/cai-dat', element: <SupportSettingsPage /> }] },
     // Báo cáo số buổi dạy (#62, D-176).
     guarded('report.teaching', [{ path: 'buoi-day', element: <TeachingReportPage /> }]),
-    guarded('cms.content', [{ path: 'cms', element: <CmsHome /> }]),
+    // Bỏ trang Tổng quan CMS: sidebar đã liệt kê mọi trang CMS; link cũ /quan-tri/cms chuyển sang Khóa học.
+    guarded('cms.content', [{ path: 'cms', element: <Navigate to="/quan-tri/cms/khoa-hoc" replace /> }]),
     // Khóa học, bài giảng, học tuần tự (#17, #63): /quan-tri/cms/khoa-hoc.
     guarded('cms.content', cmsRoutes),
     // Ngân hàng câu hỏi, nhập hàng loạt, đề thi (#18, #70, #24): path con của /quan-tri/cms.

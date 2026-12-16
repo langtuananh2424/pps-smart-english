@@ -3,6 +3,7 @@ export interface SessionUser {
   id: number
   displayName: string
   role: string
+  roleName?: string // tên hiển thị của role (bảng roles); có thể vắng
   setupRequired?: boolean // FR-AUTH-04: tài khoản giáo vụ cấp, chưa đổi mật khẩu tạm / xác nhận ngày sinh
 }
 export interface AuthResponse {

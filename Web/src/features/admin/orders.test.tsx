@@ -47,7 +47,8 @@ describe('quyền order.view', () => {
     renderAt('/quan-tri/don-hang')
     expect(await screen.findByRole('heading', { name: 'Đơn hàng' })).toBeInTheDocument()
     const menu = screen.getByRole('navigation', { name: 'Điều hướng quản trị' })
-    expect(within(menu).getByRole('link', { name: 'Vận hành' })).toHaveAttribute('href', '/quan-tri/don-hang') // nhóm trỏ vào mục đầu
+    expect(within(menu).getByRole('button', { name: 'Vận hành' })).toHaveAttribute('aria-expanded', 'true') // nhóm chứa trang hiện tại tự mở
+    expect(within(menu).getByRole('link', { name: 'Đơn hàng' })).toHaveAttribute('href', '/quan-tri/don-hang')
   })
 
   test.each(['/quan-tri/don-hang', '/quan-tri/don-hang/7'])('thiếu quyền: %s bị chặn và không gọi API đơn', async (path) => {

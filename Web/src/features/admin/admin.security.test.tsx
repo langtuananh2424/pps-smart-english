@@ -14,7 +14,8 @@ const NET = 'Không kết nối được máy chủ, vui lòng thử lại.'
 beforeEach(() => setAccessToken(null))
 afterEach(() => vi.unstubAllGlobals())
 
-const menuLinks = () => within(screen.getByRole('navigation', { name: 'Điều hướng quản trị' })).queryAllByRole('link')
+const menuNav = () => within(screen.getByRole('navigation', { name: 'Điều hướng quản trị' }))
+const menuGroups = () => menuNav().queryAllByRole('button').map((b) => b.textContent)
 
 // Trả lời mọi /api/admin/* rỗng để trang được phép hiển thị được.
 function mockAdmin(list: string[]) {
@@ -37,7 +38,7 @@ const PAGES: [string, string, string][] = [
   ['/quan-tri/goi-ban', 'product.manage', 'Gói bán'],
   ['/quan-tri/trong-so-ai', 'product.manage', 'Trọng số lượt AI'],
   ['/quan-tri/link-kich-hoat', 'activation.manage', 'Link kích hoạt'],
-  ['/quan-tri/cms', 'cms.content', 'CMS'],
+  ['/quan-tri/cms', 'cms.content', 'Khóa học'],
   ['/quan-tri/cms/khoa-hoc', 'cms.content', 'Khóa học'],
   ['/quan-tri/vai-tro', 'rbac.manage', 'Vai trò và quyền'],
   ['/quan-tri/vai-tro/moi', 'rbac.manage', 'Tạo vai trò'],
@@ -65,28 +66,31 @@ describe('route guard: gõ thẳng URL với từng tổ hợp quyền', () => {
 })
 
 describe('menu theo quyền', () => {
-  test('chỉ rbac.manage: menu Nhân sự trỏ tới Vai trò, tab không có Nhật ký', async () => {
+  test('chỉ rbac.manage: menu Nhân sự trỏ tới Vai trò, không có Nhật ký', async () => {
     mockAdmin(['rbac.manage'])
     const router = renderAt('/quan-tri')
     expect(await screen.findByRole('heading', { name: 'Vai trò và quyền' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/quan-tri/vai-tro')
-    expect(menuLinks().map((a) => a.textContent)).toEqual(['Nhân sự'])
-    expect(within(screen.getByRole('navigation', { name: 'Nhân sự' })).getAllByRole('link').map((a) => a.textContent)).toEqual(['Vai trò', 'Nhân sự'])
+    const links = await menuNav().findAllByRole('link')
+    expect(menuGroups()).toEqual(['Nhân sự'])
+    expect(links.map((a) => a.textContent)).toEqual(['Vai trò & Quyền', 'Phân quyền nhân sự'])
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/quan-tri/vai-tro', '/quan-tri/nhan-su'])
   })
 
   test('chỉ cms.content: index chuyển tới CMS, không có mục Nhân sự', async () => {
     mockAdmin(['cms.content'])
     const router = renderAt('/quan-tri')
-    expect(await screen.findByRole('heading', { name: 'CMS' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/quan-tri/cms')
-    expect(menuLinks().map((a) => a.textContent)).toEqual(['CMS'])
+    expect(await screen.findByRole('heading', { name: 'Khóa học' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/quan-tri/cms/khoa-hoc')
+    await waitFor(() => expect(menuGroups()).toEqual(['CMS']))
   })
 
   test('quyền lạ không mở thêm menu nào', async () => {
     mockAdmin(['order.manage', 'RBAC.MANAGE', 'rbac.manage '])
     renderAt('/quan-tri')
     expect(await screen.findByRole('heading', { name: FORBIDDEN })).toBeInTheDocument()
-    expect(menuLinks()).toHaveLength(0)
+    expect(menuNav().queryAllByRole('link')).toHaveLength(0)
+    expect(menuGroups()).toHaveLength(0)
   })
 
   test('nhật ký với người chỉ có audit.view không gọi danh sách nhân sự', async () => {

@@ -27,9 +27,11 @@ describe('khung quản trị và quyền', () => {
     const router = renderAt('/quan-tri')
     expect(await screen.findByRole('heading', { name: 'Tổng quan', level: 1 })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/quan-tri/tong-quan')
-    const links = within(menu()!).getAllByRole('link').map((a) => a.textContent)
-    expect(links).toEqual(['Kinh doanh', 'CMS', 'Nhân sự'])
-    expect(within(menu()!).getByRole('link', { name: 'Nhân sự' })).toHaveAttribute('href', '/quan-tri/vai-tro')
+    expect((await within(menu()!).findAllByRole('button')).map((b) => b.textContent)).toEqual(['Kinh doanh', 'Nhân sự', 'CMS'])
+    // nhóm chứa trang hiện tại tự mở, các nhóm khác đóng
+    expect(within(menu()!).getAllByRole('link').map((a) => a.textContent)).toEqual(['Tổng quan', 'Gói bán', 'Trọng số lượt AI', 'Link kích hoạt'])
+    await userEvent.setup().click(within(menu()!).getByRole('button', { name: 'Nhân sự' }))
+    expect(within(menu()!).getByRole('link', { name: 'Vai trò & Quyền' })).toHaveAttribute('href', '/quan-tri/vai-tro')
   })
 
   test('giám đốc chỉ thấy Nhân sự và tab Nhật ký; gõ thẳng URL vai trò bị chặn mà không gọi API', async () => {
@@ -37,8 +39,8 @@ describe('khung quản trị và quyền', () => {
     const router = renderAt('/quan-tri')
     expect(await screen.findByRole('heading', { name: 'Nhật ký thao tác' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/quan-tri/nhat-ky')
-    expect(within(menu()!).getAllByRole('link').map((a) => a.textContent)).toEqual(['Nhân sự'])
-    expect(screen.queryByRole('navigation', { name: 'Nhân sự' })).not.toBeInTheDocument() // một tab thì ẩn
+    expect((await within(menu()!).findAllByRole('button')).map((b) => b.textContent)).toEqual(['Nhân sự'])
+    expect(within(menu()!).getAllByRole('link').map((a) => a.textContent)).toEqual(['Nhật ký thao tác'])
 
     await act(() => router.navigate('/quan-tri/vai-tro'))
     expect(await screen.findByRole('heading', { name: 'Không có quyền truy cập' })).toBeInTheDocument()
@@ -242,7 +244,8 @@ describe('tách navbar học viên / nhân sự và nút swap (Phương án A)',
     expect(await screen.findByRole('heading', { name: 'Lớp của tôi' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/giang-day')
     const nav = screen.getByRole('navigation', { name: 'Điều hướng giảng dạy' })
-    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Vận hành', 'Giảng dạy'])
+    expect((await within(nav).findAllByRole('link')).map((a) => a.textContent)).toEqual(['Lớp của tôi', 'Lịch dạy', 'Bài đã giao'])
+    expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(['Giảng dạy', 'Vận hành'])
     expect(screen.queryByRole('link', { name: /Học viên/ })).toBeNull()
   })
 
