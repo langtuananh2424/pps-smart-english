@@ -334,11 +334,10 @@
 
   button.shadow-edge-neutral:not(:disabled),
   a.shadow-edge-neutral {
-    background-image: linear-gradient(180deg, #ffffff 0%, #fff3e8 100%);
-    border-color: #f5ceb0;
+    background-image: linear-gradient(180deg, var(--pps-bg-surface, #ffffff) 0%, var(--pps-bg-subtle, #fff1e6) 100%);
+    border-color: var(--rim);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.95),
-      0 4px 0 #eed4be,
+      0 4px 0 var(--rim),
       0 6px 14px -4px rgba(232, 89, 12, 0.12);
   }
   button.shadow-edge-neutral:not(:disabled):hover,
@@ -383,9 +382,10 @@
     backdrop-filter: blur(8px);
     box-shadow: 0 6px 18px -6px rgba(31, 36, 51, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.45);
   }
-  :root[data-pps-btn-style='pill-glass'] button.shadow-edge-neutral:not(:disabled),
-  :root[data-pps-btn-style='pill-glass'] a.shadow-edge-neutral {
-    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 243, 232, 0.58) 100%);
+  /* Chỉ lúc nghỉ: khi rê chuột/bấm nút phụ đổi sang chữ trắng trên nền màu nút */
+  :root[data-pps-btn-style='pill-glass'] button.shadow-edge-neutral:not(:disabled, :hover, :active),
+  :root[data-pps-btn-style='pill-glass'] a.shadow-edge-neutral:not(:hover, :active) {
+    background-image: linear-gradient(180deg, color-mix(in srgb, var(--pps-bg-surface, #ffffff) 72%, transparent) 0%, color-mix(in srgb, var(--pps-bg-subtle, #fff1e6) 58%, transparent) 100%);
   }
 
   /* --tone: màu chữ/viền đọc được trên nền sáng lẫn tối; pha với màu chữ của bộ giao diện để đủ tương phản */
@@ -393,7 +393,7 @@
   .shadow-edge-ai { --fill: #4c1d95; --glow: #6d28d9; --tone: color-mix(in srgb, #6d28d9 60%, var(--pps-ink, #1f2433)); }
   .shadow-edge-success { --fill: #15803d; --glow: #16a34a; --tone: color-mix(in srgb, #15803d 60%, var(--pps-ink, #1f2433)); }
   .shadow-edge-danger { --fill: #b91c1c; --glow: #dc2626; --tone: color-mix(in srgb, #b91c1c 60%, var(--pps-ink, #1f2433)); }
-  .shadow-edge-neutral { --tone: var(--pps-ink, #1f2433); }
+  .shadow-edge-neutral { --rim: color-mix(in srgb, var(--pps-btn-bg, #e8590c) 25%, var(--pps-bg-surface, #ffffff)); --tone: var(--pps-ink, #1f2433); }
 
   /* Phẳng: màu đặc, không bóng */
   :root[data-pps-btn-style='flat'] :is(button:not(:disabled), a)[class*='shadow-edge-']:not([class*='shadow-edge-card']) {
