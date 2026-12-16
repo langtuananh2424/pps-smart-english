@@ -1,5 +1,7 @@
 package com.pps.smartenglish.admin.controller;
 
+import com.pps.smartenglish.exercise.dto.BankSearchDtos.BankSearchItem;
+import com.pps.smartenglish.exercise.dto.BankSearchDtos.BankTopicCount;
 import com.pps.smartenglish.exercise.dto.CmsQuestionDtos.BankDetail;
 import com.pps.smartenglish.exercise.dto.CmsQuestionDtos.BankView;
 import com.pps.smartenglish.exercise.dto.CmsQuestionDtos.CreateBank;
@@ -13,10 +15,12 @@ import com.pps.smartenglish.exercise.dto.QuestionMediaDtos.ReplaceMedia;
 import com.pps.smartenglish.exercise.dto.QuestionGroupDtos.CreateGroup;
 import com.pps.smartenglish.exercise.dto.QuestionGroupDtos.GroupView;
 import com.pps.smartenglish.exercise.dto.QuestionGroupDtos.PatchGroup;
+import com.pps.smartenglish.exercise.service.CmsBankSearchService;
 import com.pps.smartenglish.exercise.service.CmsBankService;
 import com.pps.smartenglish.exercise.service.CmsGroupService;
 import com.pps.smartenglish.exercise.service.CmsQuestionService;
 import com.pps.smartenglish.exercise.service.QuestionMediaService;
+import com.pps.smartenglish.shared.web.CursorPage;
 import com.pps.smartenglish.shared.web.PathId;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -29,6 +33,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -44,13 +49,29 @@ class CmsQuestionController {
     private final CmsQuestionService questions;
     private final QuestionMediaService media;
     private final CmsGroupService groups;
+    private final CmsBankSearchService search;
 
-    CmsQuestionController(CmsBankService banks, CmsQuestionService questions, QuestionMediaService media,
+    CmsQuestionController(CmsBankService banks, CmsBankSearchService search, CmsQuestionService questions, QuestionMediaService media,
                           CmsGroupService groups) {
+        this.search = search;
         this.groups = groups;
         this.banks = banks;
         this.questions = questions;
         this.media = media;
+    }
+
+    /** Tìm bộ trên toàn CMS: q (tên, tối đa 100 ký tự), courseId, topicId, status; limit mặc định 20, tối đa 50. */
+    @GetMapping("/banks")
+    CursorPage<BankSearchItem> searchBanks(@RequestParam(required = false) String q, @RequestParam(required = false) Long courseId,
+                                           @RequestParam(required = false) Long topicId, @RequestParam(required = false) String status,
+                                           @RequestParam(required = false) String limit, @RequestParam(required = false) String cursor) {
+        return search.search(q, courseId, topicId, status, limit, cursor);
+    }
+
+    /** Số bộ theo topic cho cây bên trái màn Ngân hàng câu hỏi (D-213). */
+    @GetMapping("/banks/counts")
+    List<BankTopicCount> bankCounts() {
+        return search.countByTopic();
     }
 
     @GetMapping("/topics/{id}/banks")
