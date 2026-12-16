@@ -86,6 +86,7 @@ Xem trước trả mỗi mục một dòng: `kind` PART, GROUP, QUESTION; `key`;
 | Trường hợp | Kết quả |
 |---|---|
 | `key` chưa có trong bộ | CREATE |
+| `key` đã có, câu đang ẩn do hoàn tác lô trước, nội dung không đổi | UPDATE: câu hiện lại, giữ nguyên dữ liệu học viên. Hoàn tác lô này thì câu ẩn lại. |
 | `key` đã có, nội dung không đổi | SKIP; cả gói không đổi gì thì 400 `import_empty` "Không có gì thay đổi" |
 | `key` đã có, câu chưa có học viên dùng | UPDATE tại chỗ (giữ id). Đổi phần chấm thì tăng `answer_version`; chỉ sửa chữ đề thì không. Đổi kiểu câu được. |
 | `key` đã có, câu đã có học viên dùng, nội dung đổi | Lỗi "Câu đã có học viên làm, sửa trong CMS" |
@@ -99,6 +100,8 @@ Trước khi cập nhật, lô lưu ảnh chụp bản cũ vào `import_batch_sn
 - Câu tạo trong lô: chưa ai dùng thì xóa, đã dùng thì lưu trữ (`archived_at`).
 - Câu cập nhật trong lô: khôi phục nội dung, lựa chọn, thẻ, media, `answer_version` từ ảnh chụp; câu đã có học viên dùng sau lô thì giữ bản đã nhập (`keptUpdated`).
 - Nhóm cập nhật: khôi phục, trừ nhóm có câu đã có học viên dùng. Nhóm, Phần tạo trong lô: xóa khi không còn câu hay nhóm con.
+- Câu thuộc nhóm đã bị xóa trong CMS sau lô: khôi phục nội dung, để câu không thuộc nhóm nào.
+- Lô mới hơn chưa hoàn tác đã cập nhật cùng câu hoặc nhóm: 409 `import_undo_order`, thông báo ghi giờ của lần nhập cần hoàn tác trước (D-209).
 - Hoàn tác lần hai: 409 `import_already_undone`.
 
 ## 5. Mã media
