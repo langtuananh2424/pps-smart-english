@@ -111,6 +111,11 @@ public class MediaAsset extends Auditable {
         return this;
     }
 
+    /** Đổi tên hiển thị trong thư viện; không đụng khóa kho. */
+    public void rename(String name) {
+        this.originalName = name;
+    }
+
     public static MediaAsset pendingImage(long uploadedBy, String uploadKey, long maxBytes, Instant expiresAt) {
         var a = new MediaAsset();
         a.kind = IMAGE;
