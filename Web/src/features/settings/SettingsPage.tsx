@@ -544,6 +544,10 @@ export function SettingsPage() {
                 { value: 'tactile-3d', label: 'Nổi 3D hiện đại' },
                 { value: 'soft-glow', label: 'Phát sáng nhẹ' },
                 { value: 'pill-glass', label: 'Viên thuốc & Kính mờ' },
+                { value: 'flat', label: 'Phẳng' },
+                { value: 'outline', label: 'Viền nét' },
+                { value: 'tint', label: 'Nền nhạt' },
+                { value: 'block', label: 'Khối đậm' },
               ]}
             />
             <PillGroup<ButtonEffect>
@@ -554,6 +558,9 @@ export function SettingsPage() {
                 { value: 'sheen', label: 'Vệt sáng + Nâng nhẹ' },
                 { value: 'lift', label: 'Nâng nhẹ' },
                 { value: 'bounce', label: 'Nảy đàn hồi' },
+                { value: 'fill', label: 'Tô màu' },
+                { value: 'press', label: 'Lún xuống' },
+                { value: 'glow', label: 'Tỏa sáng' },
                 { value: 'none', label: 'Tối giản (Chỉ đổi màu)' },
               ]}
             />

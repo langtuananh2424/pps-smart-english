@@ -87,7 +87,15 @@ describe('SettingsPage & settingsStore', () => {
     settingsStore.updateButtonColors({ bg: '#2563eb', edge: '#1d4ed8' })
 
     expect(document.documentElement.dataset.ppsBtnStyle).toBe('pill-glass')
+    for (const [name, value] of [['Phẳng', 'flat'], ['Viền nét', 'outline'], ['Nền nhạt', 'tint'], ['Khối đậm', 'block']]) {
+      fireEvent.click(screen.getByRole('button', { name }))
+      expect(document.documentElement.dataset.ppsBtnStyle).toBe(value)
+    }
     expect(document.documentElement.dataset.ppsBtnEffect).toBe('bounce')
+    for (const [name, value] of [['Tô màu', 'fill'], ['Lún xuống', 'press'], ['Tỏa sáng', 'glow']]) {
+      fireEvent.click(screen.getByRole('button', { name }))
+      expect(document.documentElement.dataset.ppsBtnEffect).toBe(value)
+    }
     expect(document.documentElement.style.getPropertyValue('--pps-btn-bg')).toBe('#2563eb')
     expect(document.documentElement.style.getPropertyValue('--pps-btn-edge')).toBe('#1d4ed8')
   })
