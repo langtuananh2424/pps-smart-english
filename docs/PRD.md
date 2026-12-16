@@ -1,4 +1,4 @@
-# **TÀI LIỆU YÊU CẦU SẢN PHẨM SƠ BỘ (PRD v0.7)**
+# **TÀI LIỆU YÊU CẦU SẢN PHẨM SƠ BỘ (PRD v0.8)**
 
 NỀN TẢNG BÁN KHÓA HỌC & HỆ THỐNG BÀI TẬP THÔNG MINH  
 *Dựa trên 24 Nguyên Tắc Vàng Khi Học Tiếng Anh — Chuyên gia Nguyễn Hữu Phúc*
@@ -15,6 +15,7 @@ NỀN TẢNG BÁN KHÓA HỌC & HỆ THỐNG BÀI TẬP THÔNG MINH
 * **Cập nhật v0.5 (2026-12-15):** Học viên tự xóa tài khoản dạng soft delete (FR-AUTH-05, D-207, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.8.
 * **Cập nhật v0.6 (2026-12-15):** Đăng nhập bằng tên đăng nhập và mật khẩu, email không bắt buộc (FR-AUTH-01, D-208, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.9.
 * **Cập nhật v0.7 (2026-12-16):** Nghe ép mở rộng thành Luyện ép cho cả bài Nghe và bài Đọc, làm lại theo phần hoặc cả bài (FR-EX-10, D-210, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.10.
+* **Cập nhật v0.8 (2026-12-16):** Thêm bài học theo bước cho bài lý thuyết, không bắt buộc có video (FR-LMS-05, D-216, chủ dự án cho phép). Bản đầu, chủ dự án sẽ chỉnh sau. Đặc tả chi tiết: SRS v1.11.
 
 # **2\. TẦM NHÌN SẢN PHẨM & GIÁ TRỊ CỐT LÕI (PRODUCT VISION)**
 
@@ -96,6 +97,9 @@ Giáo viên vào danh sách lớp được phân công \-\> Xem tiến độ t�
   * Hiển thị phụ đề thông minh (interactive transcript), cho phép bấm vào từ vựng/cụm từ trong phụ đề để xem giải nghĩa, phát âm mẫu và ngữ cảnh sử dụng.  
   * Theo dõi tiến độ xem video (ghi nhận hoàn thành khi xem đạt \>= 80% thời lượng).  
 * **FR-LMS-04 (Học tuần tự):** Admin bật/tắt theo khóa. Xong unit trước (xem bài giảng đạt % admin cài, làm xong bài tập, nộp kiểm tra chương) mới mở unit sau; giáo viên được mở sớm cho lớp hoặc từng học viên (D-119, D-122, D-124).
+* **FR-LMS-05 (Bài học theo bước):** Bài lý thuyết (ngữ pháp, từ vựng...) dạy bằng chuỗi bước ngắn có tương tác thay cho một trang tài liệu dài: gặp mẫu câu trong tình huống, tự tìm ra quy tắc, xem quy tắc, sửa lỗi, luyện, tự viết câu về mình, xem thẻ ghi nhớ.  
+  * Người soạn ghép bài từ các loại bước có sẵn, xem trước ngay như học viên thấy.  
+  * Gợi ý, báo sai và giải thích đều do Cam nói trong bong bóng.
 
 ## **5.4. Phân hệ 4: Hệ thống bài tập đa dạng (Exercise Engine)**
 
