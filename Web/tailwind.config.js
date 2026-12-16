@@ -21,7 +21,8 @@ export default {
           ink: 'var(--pps-brand-strong, #9a3412)',
         },
         ink: {
-          DEFAULT: 'var(--pps-ink, #1f2433)',
+          // Tailwind 3 không pha được độ trong suốt vào var() nên bg-ink/50 (nền tối sau popup) không sinh ra CSS; có /NN thì dùng rgb.
+          DEFAULT: ({ opacityValue: o }) => (!o || String(o).startsWith('var(') ? 'var(--pps-ink, #1f2433)' : `rgb(31 36 51 / ${o})`),
           secondary: 'var(--pps-ink-secondary, #5b6170)',
           muted: '#6b7280',
         },
@@ -55,11 +56,13 @@ export default {
       // Phần trò chơi hóa (HV-GAME): ngắn, chỉ transform/opacity để giữ 60 khung hình; giảm chuyển động thì tắt (index.css).
       keyframes: {
         'cam-pop': { '0%': { transform: 'scale(0.92)' }, '60%': { transform: 'scale(1.05)' }, '100%': { transform: 'none' } },
+        'drawer-in': { '0%': { transform: 'translateX(-100%)' }, '100%': { transform: 'none' } },
         'xp-rise': { '0%': { opacity: '0', transform: 'translateY(6px)' }, '100%': { opacity: '1', transform: 'none' } },
       },
       animation: {
         'cam-pop': 'cam-pop 320ms ease-out',
         'xp-rise': 'xp-rise 360ms ease-out both',
+        'drawer-in': 'drawer-in 200ms ease-out',
       },
     },
   },
