@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { setAccessToken } from '../../../../lib/api'
@@ -24,6 +24,7 @@ function stub(history: unknown[] = []) {
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     const method = init.method ?? 'GET'
     if (method !== 'GET') writes.push({ url, body: init.body instanceof FormData ? init.body : init.body && JSON.parse(String(init.body)) })
+    if (url === BASE && method === 'GET') return json(200, { bank: { id: 5, title: 'Bộ Unit 1' }, questions: [], groups: [], topicLessons: [] })
     if (url === `${BASE}/imports` && method === 'GET') return json(200, history)
     if (url === `${BASE}/imports/preview`) return json(200, preview)
     if (url === `${BASE}/imports`) return json(201, { batchId: 3, imported: 1, created: 1, updated: 0, unchanged: 0, skipped: [{ line: 4, ref: null, errors: [{ field: null, message: 'Lỗi X' }] }] })
@@ -53,6 +54,15 @@ async function previewPasted() {
 }
 
 describe('nhập hàng loạt', () => {
+  test('breadcrumb: Bộ câu hỏi, tên bộ, Nhập hàng loạt', async () => {
+    stub()
+    mount()
+    const nav = await screen.findByRole('navigation', { name: /breadcrumb|đường dẫn/i })
+    expect(await within(nav).findByRole('link', { name: 'Bộ Unit 1' })).toHaveAttribute('href', '/quan-tri/cms/ngan-hang/5')
+    expect(within(nav).getByRole('link', { name: 'Bộ câu hỏi' })).toHaveAttribute('href', '/quan-tri/cms/ngan-hang')
+    expect(within(nav).getByText('Nhập hàng loạt')).toBeInTheDocument()
+  })
+
   test('xem hướng dẫn từ backend', async () => {
     stub()
     mount()
@@ -147,7 +157,9 @@ describe('nhập hàng loạt', () => {
     const writes = stubJson({ ...jsonPreview, source: 'EXCEL', rows: jsonPreview.rows.map((r) => ({ ...r, sheet: 'Nhóm' })) })
     mount()
     await userEvent.click(await screen.findByRole('button', { name: 'Excel' }))
-    await userEvent.upload(screen.getByLabelText('Chọn file'), new File(['x'], 'bo.xlsx'))
+    expect(screen.getByText('Chưa chọn file')).toBeInTheDocument()
+    await userEvent.upload(screen.getByLabelText('Chọn file .xlsx'), new File(['x'], 'bo.xlsx'))
+    expect(screen.getByText('bo.xlsx')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Kiểm tra dữ liệu' }))
     await screen.findByText(/1 tạo, 1 cập nhật, 1 lỗi/)
     await userEvent.click(screen.getByRole('button', { name: 'Bỏ dòng 3' }))
