@@ -222,20 +222,22 @@ Mã: `D-xx` quyết định đã chốt, `BQ-xx` câu hỏi BA còn mở (khác 
 | D-213 | (2026-12-15) **Màn Ngân hàng câu hỏi chia hai cột theo cấu trúc khóa học** (duyệt 15/12/2026). (1) Cột trái: cây Khóa học → Cấp độ → Chủ đề, mỗi nút có số bộ câu hỏi, chủ đề có icon kỹ năng (D-58), chủ đề chưa có bộ nào được đánh dấu. (2) Cột phải: các bộ của chủ đề đang chọn dạng thẻ hai dòng (tên; số câu, chế độ, học thử, trạng thái, sửa lần cuối), lọc nhanh Tất cả/Luyện tập/Học thử/Nháp, nút Tạo bộ tạo thẳng vào chủ đề đó. (3) Ô tìm theo tên giữ nguyên, khi đang tìm thì hiện kết quả mọi khóa kèm đường dẫn khóa › chủ đề. (4) Dưới 768px: cây thu thành nút chọn chủ đề phía trên danh sách. | FR-ADM-02 | Web: `BankListPage`; Backend: đếm bộ theo chủ đề |
 | D-214 | (2026-12-15) **Ưu tiên khóa có lớp, nội dung theo sách** (chủ dự án chốt 15/12/2026, tham khảo ý kiến anh Tuấn Anh). (1) Làm khóa có lớp trước; khóa tự học chưa có phương án nên tạm gác, kể cả học thử. (2) Mỗi khóa dùng 1 sách (sách có thể in thành nhiều tập, ví dụ G6 Advanced Tập 1 Unit 1–5, Tập 2 Unit 6–11). (3) Ánh xạ: Khóa học = khóa; Sách = Cấp độ (Level); Unit = Chủ đề (Topic, khớp D-124); Lesson của Unit = Bài giảng; phần Homework của mỗi Lesson = 1 bộ câu hỏi gắn vào Lesson đó, mỗi Ex. là một nhóm câu có hướng dẫn riêng. (4) Bỏ tầng Sub topic của sách (mỗi Unit 4 Lesson là đủ). (5) Đợt đầu chỉ đưa Homework lên; phần Practice đưa sau. Không đổi dữ liệu. | — (PRD/SRS không quy định cách tổ chức sách) | CMS, nhập nội dung |
 | D-215 | (2026-12-16) **Xem trước cả bài (một Ex.) và sắp lại cây khóa học ở Ngân hàng câu hỏi** (chủ dự án duyệt 16/12/2026). (1) Màn soạn bộ câu hỏi: mỗi nhóm câu có nút "Xem cả bài", mở cửa sổ chỉ xem nội dung đã lưu của cả nhóm (hướng dẫn, bài đọc, bố cục, ảnh, audio, mọi câu), có Ex. trước / Ex. sau, công tắc "Hiện đáp án" (mặc định tắt) và bấm một câu để quay về form sửa câu đó. Không tạo lượt làm, không chấm. (2) Cây bên trái chia hai mục "Khóa có lớp" (trên) và "Khóa tự học" theo `deliveryMode`. (3) Khóa chỉ có 1 cấp độ (1 sách, D-214) thì bỏ tầng cấp độ, mở khóa ra là thấy Unit; từ 2 cấp độ trở lên giữ như D-213. (4) Số câu theo sách: nhóm tên "Ex. n", "Bài n" đếm từ 1; nhóm tên "Questions 11–17", "Câu 11–17" đếm từ số đầu; nhóm tên khác giữ số liền cả bộ. Áp dụng ở danh sách câu, cửa sổ "Xem cả bài" và màn làm bài thường của học viên (ghi "Ex. 2 · Câu 1 (11/49)"); khung thi IELTS và màn kết quả chưa đổi. Không đổi dữ liệu, không đổi API. | D-213 (cách hiển thị cây) | CMS, ngân hàng câu hỏi |
+| D-216 | (2026-12-16) **Bài học theo bước cho bài lý thuyết** (chủ dự án: "tạm thời như vậy đã hãy viết vào tài liệu, tôi sẽ chỉnh sửa sau"). Bài lý thuyết không đưa nguyên tài liệu cho học viên đọc mà chia thành bước ngắn có tương tác: Tình huống → Săn mẫu → Xếp nhóm → Quy tắc → Sửa lỗi → Luyện nhanh → Dùng thật → Ghi nhớ. Thứ tự và số bước do người soạn chọn. Giao diện theo khung có sẵn: màn làm bài (thanh đầu bài, thẻ câu, thanh dưới) và mẫu CMS "Soạn bài giảng"; mọi lời giải thích nằm trong bong bóng Cam. Bản thử có bài mẫu "He, she, it: động từ thêm s/es" ở máy chủ dự án (`seed/soan-thu/`, ngoài Git). Phần chưa chốt: BQ-23. | Thêm FR-LMS-05; chạm FR-LMS-03 | Chưa code. `lessons` mới chỉ có trường video: cần chỗ lưu bước, màn học (web, mobile), màn soạn và cách tính hoàn thành |
+| D-217 | (2026-12-16) **Đổi danh mục 6 khóa IELTS theo lộ trình 2026–2027** (chủ dự án yêu cầu): Academic English 1 (0 → 3.0), Academic English 2 (3.0 → 4.0), Academic English 3 (4.0 → 5.0), Pre IELTS (5.0 → 5.5), IELTS Foundation (5.5 → 6.5), IELTS Intensive (6.5 → 7.5). Cấp độ trong khóa đặt theo band hoặc CEFR, không dùng "Cấp độ 1, 2, 3". Vẫn chỉ là dữ liệu mẫu theo D-127. | Thay tên và band ở D-02, D-54 | Bộ seed demo đã dựng lại theo khung này |
 | D-44 | (2026-11-14) **GRAMMAR_IDENTIFY** (nhận diện cấu trúc): học viên chọn cụm liền nhau trong câu và gắn một trong 8 yếu tố ngữ pháp. (a) Đề hiện số cụm cần tìm. (b) Cụm lồng nhau hiển thị bằng gạch chân nhiều lớp theo màu yếu tố, tối đa 3 lớp, kèm danh sách chip "cụm → nhãn". (c) **Chấm từng phần**: điểm câu = số cụm đúng ÷ max(số cụm đáp án, số cụm học viên chọn); câu "đúng" khi đạt 100%. (d) Không hỗ trợ cụm ngắt quãng trong MVP; người soạn đánh dấu phần lõi liền nhau. **GRAMMAR_BUILD** (xếp khối) vẫn chấm cả câu. Ứng với màn Figma nào: chủ dự án tự thiết kế. | FR-EX-02 | Điểm bài làm phải nhận số lẻ; trả số cụm cho học viên |
 
-## 2. Danh mục khóa MVP (D-01, D-02)
+## 2. Danh mục khóa MVP (D-01, D-02, tên và band theo D-217)
 
 | # | Tên khóa | Đầu vào → đầu ra | Giá gói 6 tháng (VNĐ) |
 |---|---|---|---|
-| 1 | Begin | 0 → 3.0 | 5.600.000 |
-| 2 | Academic English 1 | 3.0 → 4.0 | 4.200.000 |
-| 3 | Academic English 2 | 4.0 → 5.0 | 4.200.000 |
+| 1 | Academic English 1 | 0 → 3.0 | 5.600.000 |
+| 2 | Academic English 2 | 3.0 → 4.0 | 4.200.000 |
+| 3 | Academic English 3 | 4.0 → 5.0 | 4.200.000 |
 | 4 | Pre IELTS | 5.0 → 5.5 | 7.350.000 |
-| 5 | IELTS Foundation | 5.5 → 6.0 | 11.025.000 |
-| 6 | Super IELTS | 6.0 → 6.5/7.0 | 7.875.000 |
+| 5 | IELTS Foundation | 5.5 → 6.5 | 11.025.000 |
+| 6 | IELTS Intensive | 6.5 → 7.5 | 7.875.000 |
 
-Bảng giá tham khảo, có thể điều chỉnh. Giá gói 12 tháng: BQ-01.
+Bảng giá tham khảo, giữ nguyên theo vị trí khóa cũ khi đổi tên (D-217), có thể điều chỉnh. Giá gói 12 tháng: BQ-01.
 
 ## 3. Mô hình lượt AI (D-05, D-06)
 
@@ -269,6 +271,7 @@ Bảng giá tham khảo, có thể điều chỉnh. Giá gói 12 tháng: BQ-01.
 | BQ-20 | **Đã trả lời 2026-11-19, xem D-132.** Chương trình tạo linh hoạt; thang điểm và lộ trình từng chương trình do Phòng Đào tạo nhập khi có. | — |
 | BQ-21 | **Đã trả lời 2026-11-19, xem D-122.** | — |
 | BQ-22 | **Đã trả lời 2026-11-19, xem D-122.** | — |
+| BQ-23 | **Bài học theo bước (D-216)**: (1) khi nào tính hoàn thành để cộng tiến độ và mở unit sau (đi hết các bước, kể cả bước bỏ qua, hay phải đúng tới mức nào); (2) ai được soạn và có cần duyệt không (Phòng Đào tạo, giáo vụ); (3) câu hỏi trong bước soạn riêng hay lấy từ ngân hàng câu hỏi, có tính vào hồ sơ năng lực không; (4) âm thanh hội thoại thu thật hay dùng giọng máy; (5) một bài có vừa video vừa bước không; (6) dùng cho khóa tự học, khóa có lớp hay cả hai, làm ở giai đoạn nào. | Toàn bộ phần code FR-LMS-05 |
 | BQ-10 | **Đã trả lời 2026-11-14, xem D-35.** | — |
 | BQ-11 | **Đã trả lời 2026-11-14, xem D-36.** | — |
 | BQ-12 | **Đã trả lời 2026-11-14, xem D-38.** Nghĩa vụ hóa đơn: chờ Kế toán. | — |
