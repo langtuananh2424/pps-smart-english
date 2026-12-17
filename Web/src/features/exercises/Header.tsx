@@ -17,7 +17,7 @@ interface Props {
 export function Header({ courseTitle, answered, accuracy, query, onQuery }: Props) {
   const [searching, setSearching] = useState(false)
   const search = (
-    <label className={`min-h-12 items-center gap-2.5 rounded-md border-2 border-line bg-surface px-4 lg:flex lg:w-[300px] ${searching ? 'flex' : 'hidden'}`}>
+    <label className={`min-h-12 items-center gap-2.5 rounded-md border-2 border-line bg-surface focus-within:border-brand px-4 lg:flex lg:w-[300px] ${searching ? 'flex' : 'hidden'}`}>
       <img src={searchIcon} alt="" width={20} height={20} />
       <input
         type="search"

@@ -109,12 +109,8 @@
     z-index: 9999;
   }
 
-  a:focus-visible,
-  button:focus-visible,
-  input:focus-visible,
-  select:focus-visible,
-  textarea:focus-visible,
-  [tabindex]:focus-visible {
+  /* :where giữ độ ưu tiên thấp để lớp outline-none của ô nằm trong khung tắt được viền (khung tự đổi màu). */
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
     @apply outline-2 outline-offset-2 outline-brand;
   }
 
