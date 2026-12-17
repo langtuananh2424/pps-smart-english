@@ -206,6 +206,30 @@ class AdminOrderExportTest extends ApiTestBase {
     }
 
     @Test
+    void listByPageNumberCountsAllAndSearchesCodeEmailAndName() throws Exception {
+        var acc = staff("SUPPORT");
+        String tag = "tk" + UUID.randomUUID().toString().substring(0, 8);
+        long u = buyer(tag + "@example.com", "Người " + tag);
+        long p = product("Gói tìm", 5000);
+        String first = order(u, "PAID", "2005-02-02T05:00:00Z", p, 5000, "TX-" + tag);
+        for (int i = 0; i < 2; i++) {
+            pendingOrder(u, p, "2020-01-01T00:00:00Z"); // quá hạn: tính là EXPIRED
+        }
+        send(get("/api/admin/orders?q=" + tag + "&limit=2&page=1"), acc.accessToken()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(2)).andExpect(jsonPath("$.total").value(3));
+        send(get("/api/admin/orders?q=" + tag + "&limit=2&page=2"), acc.accessToken())
+                .andExpect(jsonPath("$.data.length()").value(1)).andExpect(jsonPath("$.data[0].code").value(first))
+                .andExpect(jsonPath("$.total").value(3)).andExpect(jsonPath("$.nextCursor").doesNotExist());
+        send(get("/api/admin/orders?q=Người " + tag + "&status=EXPIRED&page=1"), acc.accessToken()).andExpect(jsonPath("$.total").value(2));
+        send(get("/api/admin/orders?q=" + first.toLowerCase() + "&page=1"), acc.accessToken())
+                .andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.data[0].code").value(first));
+        // tham số email vẫn chỉ tìm theo email; không có page thì không trả total
+        send(get("/api/admin/orders?email=" + first), acc.accessToken())
+                .andExpect(jsonPath("$.data.length()").value(0)).andExpect(jsonPath("$.total").doesNotExist());
+        send(get("/api/admin/orders?page=0"), acc.accessToken()).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void detailShowsItemsTransactionsWithoutRawPayloadAndNeedsPermission() throws Exception {
         long u = buyer("ct-" + UUID.randomUUID() + "@example.com", "Khách chi tiết");
         long p = product("Gói chi tiết", 7000);

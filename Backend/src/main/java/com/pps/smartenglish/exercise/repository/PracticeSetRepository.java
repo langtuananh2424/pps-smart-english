@@ -11,6 +11,16 @@ import org.springframework.data.repository.query.Param;
 /** D-187: truy vấn của đề luyện tập (bảng practice_set_courses/topics, danh sách CMS và danh sách học viên). Mượn QuestionBank làm kiểu gốc. */
 public interface PracticeSetRepository extends Repository<QuestionBank, Long> {
 
+    /** Bộ lọc danh sách CMS, dùng chung cho danh sách và đếm tổng. */
+    String LIST_FILTER = """
+            b.purpose = 'PRACTICE_SET'
+              and (cast(:status as varchar) is null or b.status = cast(:status as varchar))
+              and (cast(:skill as varchar) is null or b.skill = cast(:skill as varchar))
+              and (:q = '' or lower(b.title) like :q escape '!')
+              and (cast(:courseId as bigint) is null
+                   or exists (select 1 from practice_set_courses pc where pc.bank_id = b.id and pc.course_id = cast(:courseId as bigint)))
+            """;
+
     @Query(value = "select course_id from practice_set_courses where bank_id = :id order by course_id", nativeQuery = true)
     List<Long> courseIds(@Param("id") long id);
 
@@ -40,20 +50,14 @@ public interface PracticeSetRepository extends Repository<QuestionBank, Long> {
     @Query(value = "select bank_id, count(*) from practice_set_topics where bank_id in :ids group by bank_id", nativeQuery = true)
     List<Object[]> topicCounts(@Param("ids") Collection<Long> ids);
 
-    /** Danh sách CMS, mới nhất trước, phân trang con trỏ theo id; tham số null = không lọc. q là mẫu LIKE đã chuẩn hóa chữ thường. */
-    @Query(value = """
-            select b.id from question_banks b
-            where b.purpose = 'PRACTICE_SET'
-              and (cast(:status as varchar) is null or b.status = cast(:status as varchar))
-              and (cast(:skill as varchar) is null or b.skill = cast(:skill as varchar))
-              and (cast(:q as varchar) is null or lower(b.title) like cast(:q as varchar))
-              and (cast(:courseId as bigint) is null
-                   or exists (select 1 from practice_set_courses pc where pc.bank_id = b.id and pc.course_id = cast(:courseId as bigint)))
-              and b.id < :before
-            order by b.id desc limit :size
-            """, nativeQuery = true)
+    /** Danh sách CMS, mới nhất trước; tham số null = không lọc. q là mẫu LIKE đã escape bằng '!' ('' = không lọc). */
+    @Query(value = "select b.id from question_banks b where " + LIST_FILTER + " and b.id < :before order by b.id desc limit :size offset :skip",
+            nativeQuery = true)
     List<Long> search(@Param("q") String q, @Param("skill") String skill, @Param("courseId") Long courseId, @Param("status") String status,
-                      @Param("before") long before, @Param("size") int size);
+                      @Param("before") long before, @Param("size") int size, @Param("skip") int skip);
+
+    @Query(value = "select count(*) from question_banks b where " + LIST_FILTER, nativeQuery = true)
+    long countSearch(@Param("q") String q, @Param("skill") String skill, @Param("courseId") Long courseId, @Param("status") String status);
 
     /** [topicId, title, courseId, levelTitle] */
     @Query("select t.id, t.title, lv.courseId, lv.title from Topic t, CourseLevel lv where t.id in :ids and lv.id = t.levelId order by lv.courseId, t.id")

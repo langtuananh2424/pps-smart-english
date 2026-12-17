@@ -394,6 +394,12 @@ class PracticeSetTesterTest extends AiTestSupport {
         var expected = new java.util.ArrayList<>(made);
         expected.sort(java.util.Comparator.reverseOrder());
         assertEquals(expected, seen);
+        // D-223: theo số trang, có tổng; '_' trong ô tìm là ký tự thường
+        call(HttpMethod.GET, CMS + "/practice-sets?limit=20&page=2&q=" + tag, cms, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(1)).andExpect(jsonPath("$.data[0].id").value(made.get(0)))
+                .andExpect(jsonPath("$.total").value(21));
+        call(HttpMethod.GET, CMS + "/practice-sets?page=1&status=PUBLISHED&q=" + tag, cms, null).andExpect(jsonPath("$.total").value(0));
+        call(HttpMethod.GET, CMS + "/practice-sets?page=1&q=" + tag.replace("pg", "p_"), cms, null).andExpect(jsonPath("$.total").value(0));
         // limit lớn hơn 100: kẹp về 100 như các list CMS khác (Cursors.size)
         call(HttpMethod.GET, CMS + "/practice-sets?limit=100000&q=" + tag, cms, null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.length()").value(21)).andExpect(jsonPath("$.nextCursor").doesNotExist());

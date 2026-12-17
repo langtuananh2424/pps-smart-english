@@ -13,6 +13,14 @@ import org.springframework.data.repository.query.Param;
 /** Mọi đổi trạng thái là một UPDATE có điều kiện: hai nhân viên bấm nhận cùng lúc chỉ một người thắng. */
 public interface SupportTicketRepository extends JpaRepository<SupportTicket, Long> {
 
+    /** Bộ lọc của hộp thư, dùng chung cho danh sách và đếm tổng. key là mẫu LIKE đã escape bằng '!', ticketId là mã ticket gõ trong ô tìm (0 = không). */
+    String INBOX_FILTER = """
+            (:status = '' OR t.status = :status)
+              AND (:assignee = 0 OR (:assignee = -1 AND t.assigned_to IS NULL) OR t.assigned_to = :assignee)
+              AND (:key = '' OR t.id = :ticketId OR LOWER(t.subject) LIKE :key ESCAPE '!' OR LOWER(u.email) LIKE :key ESCAPE '!'
+                   OR u.username LIKE :key ESCAPE '!' OR LOWER(p.display_name) LIKE :key ESCAPE '!')
+            """;
+
     /** Luôn kèm userId: ticket của người khác coi như không tồn tại. */
     Optional<SupportTicket> findByIdAndUserId(Long id, Long userId);
 
@@ -51,12 +59,15 @@ public interface SupportTicketRepository extends JpaRepository<SupportTicket, Lo
                    COALESCE(ap.display_name, au.email, au.username)
             FROM support_tickets t JOIN users u ON u.id = t.user_id LEFT JOIN user_profiles p ON p.user_id = u.id
             LEFT JOIN users au ON au.id = t.assigned_to LEFT JOIN user_profiles ap ON ap.user_id = au.id
-            WHERE t.id < :before AND (:status = '' OR t.status = :status)
-              AND (:assignee = 0 OR (:assignee = -1 AND t.assigned_to IS NULL) OR t.assigned_to = :assignee)
-            ORDER BY t.id DESC LIMIT :max
-            """)
-    List<Object[]> staffPage(@Param("status") String status, @Param("assignee") long assignee, @Param("before") long before,
-                             @Param("max") int max);
+            WHERE t.id < :before AND\s""" + INBOX_FILTER + " ORDER BY t.id DESC LIMIT :max OFFSET :skip")
+    List<Object[]> staffPage(@Param("status") String status, @Param("assignee") long assignee, @Param("key") String key,
+                             @Param("ticketId") long ticketId, @Param("before") long before, @Param("max") int max, @Param("skip") int skip);
+
+    @Query(nativeQuery = true, value = """
+            SELECT COUNT(*) FROM support_tickets t JOIN users u ON u.id = t.user_id LEFT JOIN user_profiles p ON p.user_id = u.id
+            WHERE\s""" + INBOX_FILTER)
+    long countInbox(@Param("status") String status, @Param("assignee") long assignee, @Param("key") String key,
+                    @Param("ticketId") long ticketId);
 
     /** [mã, tên hiển thị hoặc email] của mọi nhân viên đang hoặc đã nhận ticket, theo tên. */
     @Query(nativeQuery = true, value = """

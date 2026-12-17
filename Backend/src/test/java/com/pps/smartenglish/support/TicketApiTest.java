@@ -1,5 +1,6 @@
 package com.pps.smartenglish.support;
 
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -12,12 +13,14 @@ import com.pps.smartenglish.support.MutableClockConfig.MutableClock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 /** FR-SUP-02: ticket và chat với nhân viên, giờ làm việc theo cấu hình của admin (BQ-09). */
@@ -269,6 +272,33 @@ class TicketApiTest extends ApiTestBase {
                 .andExpect(jsonPath("$[?(@.id == " + b.id() + ")].name").value("Anh Bình"))
                 .andExpect(jsonPath("$[?(@.id == " + a.id() + ")]").isNotEmpty());
         send(get("/api/admin/support/assignees"), staff("TEACHER").accessToken()).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void inboxByPageNumberSearchesIdSubjectAndStudent() throws Exception {
+        var a = staff("SUPPORT");
+        var s = register(newEmail(), PASSWORD);
+        String tag = "tk" + UUID.randomUUID().toString().substring(0, 8);
+        jdbc.update("update user_profiles set display_name = ? where user_id = ?", "Bạn " + tag, s.id());
+        long first = createTicket(s);
+        postJson("/api/admin/support/tickets/" + first + "/claim", a, Map.of()).andExpect(status().isOk());
+        postJson("/api/admin/support/tickets/" + first + "/close", a, Map.of()).andExpect(status().isOk());
+        long second = createTicket(s);
+        jdbc.update("update support_tickets set subject = ? where id = ?", "Hỏi về " + tag, second);
+
+        send(search("Bạn " + tag).param("limit", "1").param("page", "2"), a.accessToken()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data", hasSize(1))).andExpect(jsonPath("$.data[0].id").value(first)).andExpect(jsonPath("$.total").value(2));
+        send(search(tag).param("status", "OPEN").param("page", "1"), a.accessToken())
+                .andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.data[0].id").value(second));
+        send(search("Hỏi về " + tag).param("page", "1"), a.accessToken()).andExpect(jsonPath("$.total").value(1));
+        send(search("#" + first).param("page", "1"), a.accessToken()).andExpect(jsonPath("$.data[*].id", hasItem((int) first)));
+        send(search(tag.replace("tk", "t_")).param("page", "1"), a.accessToken()).andExpect(jsonPath("$.total").value(0));
+        send(search(tag), a.accessToken()).andExpect(jsonPath("$.data", hasSize(2))).andExpect(jsonPath("$.total").doesNotExist());
+        send(search(tag).param("page", "0"), a.accessToken()).andExpect(status().isBadRequest());
+    }
+
+    private static MockHttpServletRequestBuilder search(String q) {
+        return get("/api/admin/support/tickets").param("q", q);
     }
 
     private List<Long> ids(ResultActions r) throws Exception {
