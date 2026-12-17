@@ -1,12 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router'
-import { Button, PageHeader, SearchInput, staffIcon } from '../../../../components/staff'
-import { LoadMoreButton } from '../../staffFields'
-import { useDebounced } from '../../useDebounced'
+import { Button, PageHeader, Pager, SearchInput, staffIcon, useListParams } from '../../../../components/staff'
+import { PAGE_SIZE } from '../../api'
 import { Loading, RetryError, WriteError } from '../../ui'
 import { bankWrites, send, useCmsWrite, useCourses, useCourseTree } from './api'
-import { BankCards, QUICK_FILTERS, bankMenuItems, passesFilter, type QuickFilter } from './BankCards'
+import { BankCards, QUICK_FILTERS, bankMenuItems, filterParams } from './BankCards'
 import { useBankCounts, useCountLookup } from './bankCounts'
 import { useBankSearch, type BankSearchItem } from './bankSearch'
 import { BankForm } from './BankForm'
@@ -18,23 +16,19 @@ import type { BankDetail, BankView, LessonView } from './types'
 // Có từ khóa thì tìm bộ trên mọi khóa; chưa chọn chủ đề thì hiện các bộ mới tạo gần đây (sắp theo id giảm dần).
 export function BankListPage() {
   const qc = useQueryClient()
-  const [params, setParams] = useSearchParams()
-  const course = params.get('course') ?? ''
-  const topic = params.get('topic') ?? ''
+  const f = useListParams({ q: '', course: '', topic: '', loc: 'ALL' })
+  const { q: query, course, topic, loc: quick } = f.params
   const [form, setForm] = useState<'new' | BankView | null>(null)
   const [formLessons, setFormLessons] = useState<LessonView[] | undefined>()
-  const [q, setQ] = useState('')
   const [treeFilter, setTreeFilter] = useState('')
   const [sheet, setSheet] = useState(false)
-  const [quick, setQuick] = useState<QuickFilter>('ALL')
   const [deleting, setDeleting] = useState<BankSearchItem | null>(null)
   const [loadErr, setLoadErr] = useState<unknown>(null)
-  const query = useDebounced(q.trim())
   const courses = useCourses()
   const tree = useCourseTree(course)
   const counts = useCountLookup(useBankCounts().data)
   // Đang tìm theo tên thì bỏ lọc khóa/chủ đề để thấy kết quả mọi khóa.
-  const search = useBankSearch({ q: query, courseId: query ? '' : course, topicId: query ? '' : topic }, true)
+  const search = useBankSearch({ q: query, courseId: query ? '' : course, topicId: query ? '' : topic, ...filterParams(quick) }, f.page)
   const toggle = useCmsWrite((b: BankSearchItem) => bankWrites.setPublished(b.id, b.status !== 'PUBLISHED'))
   const remove = useCmsWrite((b: BankSearchItem) => bankWrites.remove(b.id))
 
@@ -43,14 +37,13 @@ export function BankListPage() {
     return undefined
   }, [tree.data, topic])
   const courseTitle = courses.data?.data.find((c) => String(c.id) === course)?.title ?? tree.data?.course.title
-  const banks = (search.data?.pages.flatMap((p) => p.data) ?? []).filter((b) => passesFilter(b, quick))
+  const banks = search.data?.data ?? []
   const viewing = !query && !!topic
 
   const pickTopic = (c: number, t: number) => {
     setForm(null)
-    setQ('')
     setSheet(false)
-    setParams({ course: String(c), topic: String(t) })
+    f.reset({ course: String(c), topic: String(t), loc: quick }, false)
   }
   // Dòng danh sách chưa có đủ thuộc tính (thời gian, nghe, ngưỡng đạt...): lấy bộ đầy đủ rồi mở form.
   const edit = async (r: BankSearchItem) => {
@@ -91,17 +84,17 @@ export function BankListPage() {
               <Button variant="primary" icon={staffIcon.plus} className="min-h-12 md:min-h-0" onClick={() => { setFormLessons(undefined); setForm('new') }}>Tạo bộ</Button>
             )}
           </div>
-          <SearchInput aria-label="Tìm bộ câu hỏi" maxLength={100} placeholder="Tìm theo tên bộ" value={q} onChange={(e) => setQ(e.target.value)} className="w-full md:w-[320px]" />
+          <SearchInput aria-label="Tìm bộ câu hỏi" maxLength={100} placeholder="Tìm theo tên bộ" value={f.text} onChange={(e) => f.setText(e.target.value)} className="w-full md:w-[320px]" />
           <div role="group" aria-label="Lọc nhanh" className="flex flex-wrap gap-2">
-            {QUICK_FILTERS.map((f) => (
+            {QUICK_FILTERS.map((x) => (
               <button
-                key={f.key}
+                key={x.key}
                 type="button"
-                aria-pressed={quick === f.key}
-                onClick={() => setQuick(f.key)}
-                className={`min-h-12 rounded-full border px-4 text-[14px] font-semibold md:min-h-9 ${quick === f.key ? 'border-brand-strong bg-brand-strong text-white' : 'border-line bg-surface text-ink hover:bg-brand-soft'}`}
+                aria-pressed={quick === x.key}
+                onClick={() => f.set('loc', x.key)}
+                className={`min-h-12 rounded-full border px-4 text-[14px] font-semibold md:min-h-9 ${quick === x.key ? 'border-brand-strong bg-brand-strong text-white' : 'border-line bg-surface text-ink hover:bg-brand-soft'}`}
               >
-                {f.label}
+                {x.label}
               </button>
             ))}
           </div>
@@ -131,13 +124,16 @@ export function BankListPage() {
           ) : banks.length === 0 ? (
             <p className="py-3 font-bold text-ink-secondary">Không có bộ câu hỏi nào khớp</p>
           ) : (
-            <BankCards
-              banks={banks}
-              showPath={!viewing}
-              menu={(b) => bankMenuItems(b, { edit: () => void edit(b), toggle: () => toggle.mutate(b), remove: () => setDeleting(b), toggling: toggle.isPending, removing: remove.isPending })}
-            />
+            // Đang đổi chủ đề hay trang: danh sách cũ mờ đi để không tưởng là kết quả mới.
+            <div aria-busy={search.isPlaceholderData} className={search.isPlaceholderData ? 'opacity-50' : undefined}>
+              <BankCards
+                banks={banks}
+                showPath={!viewing}
+                menu={(b) => bankMenuItems(b, { edit: () => void edit(b), toggle: () => toggle.mutate(b), remove: () => setDeleting(b), toggling: toggle.isPending, removing: remove.isPending })}
+              />
+            </div>
           )}
-          {search.hasNextPage && <LoadMoreButton onClick={() => search.fetchNextPage()} busy={search.isFetchingNextPage} />}
+          <Pager page={f.page} size={PAGE_SIZE} total={search.data?.total} busy={search.isPlaceholderData} onPage={f.setPage} />
         </section>
       </div>
     </div>

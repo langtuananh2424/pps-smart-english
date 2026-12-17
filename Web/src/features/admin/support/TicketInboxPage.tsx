@@ -58,7 +58,7 @@ export function TicketInboxPage() {
           ) : null}
         </Select>
         {filtered && (
-          <button type="button" onClick={f.reset} className="min-h-11 px-2 text-[13px] font-bold text-brand-strong underline md:min-h-9">
+          <button type="button" onClick={() => f.reset()} className="min-h-11 px-2 text-[13px] font-bold text-brand-strong underline md:min-h-9">
             Bỏ lọc
           </button>
         )}

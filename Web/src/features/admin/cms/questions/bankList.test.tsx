@@ -9,7 +9,8 @@ import { bankRoutes } from './routes'
 
 // FR-ADM-02: danh sách bộ câu hỏi tìm trên toàn CMS, khóa học và topic chỉ là bộ lọc.
 const C = '/api/admin/cms'
-const S = `${C}/banks?limit=20`
+const url = (q = '', page = 1) => `${C}/banks?${q}limit=20&page=${page}`
+const S = url()
 const updated = new Date(2026, 11, 14, 13, 5).toISOString()
 const item = (id: number, over: object = {}) => ({
   id, title: `Bộ ${id}`, mode: 'PRACTICE', purpose: 'COURSE', isTrial: false, status: 'DRAFT', questionCount: 3,
@@ -75,7 +76,7 @@ describe('Ngân hàng câu hỏi hai cột (D-213)', () => {
     const calls = mockApi({
       ...base,
       [S]: () => json(200, { data: [item(1)], nextCursor: null }),
-      [`${S}&courseId=1&topicId=2`]: () => json(200, { data: [item(7)], nextCursor: null }),
+      [url('courseId=1&topicId=2&')]: () => json(200, { data: [item(7)], nextCursor: null }),
     })
     renderAt('/ngan-hang')
     await userEvent.click(await screen.findByRole('button', { name: /^IELTS/ }))
@@ -85,15 +86,15 @@ describe('Ngân hàng câu hỏi hai cột (D-213)', () => {
     expect(list.queryByText('IELTS › Unit 1')).toBeNull()
     expect(screen.getByRole('heading', { name: 'IELTS › Unit 1' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Tạo bộ' })).toBeInTheDocument()
-    expect(calls).toContain(`${S}&courseId=1&topicId=2`)
+    expect(calls).toContain(url('courseId=1&topicId=2&'))
   })
 
   test('gõ tên (trễ 300ms) tìm trên mọi khóa, bỏ lọc chủ đề, kèm đường dẫn', async () => {
     const calls = mockApi({
       ...base,
       [S]: () => json(200, { data: [item(1)], nextCursor: null }),
-      [`${S}&courseId=1&topicId=2`]: () => json(200, { data: [item(7)], nextCursor: null }),
-      [`${S}&q=abc`]: () => json(200, { data: [item(2, { courseTitle: 'TOEIC', topicTitle: 'Part 5' })], nextCursor: null }),
+      [url('courseId=1&topicId=2&')]: () => json(200, { data: [item(7)], nextCursor: null }),
+      [url('q=abc&')]: () => json(200, { data: [item(2, { courseTitle: 'TOEIC', topicTitle: 'Part 5' })], nextCursor: null }),
     })
     renderAt('/ngan-hang?course=1&topic=2')
     await screen.findByText('Bộ 7')
@@ -102,26 +103,31 @@ describe('Ngân hàng câu hỏi hai cột (D-213)', () => {
     expect(screen.getByText('TOEIC › Part 5')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Kết quả tìm kiếm' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Tạo bộ' })).toBeNull()
-    expect(calls.filter((u) => u.includes('q='))).toEqual([`${S}&q=abc`])
+    expect(calls.filter((u) => u.includes('q='))).toEqual([url('q=abc&')])
   })
 
-  test('lọc nhanh Luyện tập / Học thử / Nháp lọc các bộ đã tải', async () => {
+  test('lọc nhanh Luyện tập / Học thử / Nháp gửi lên máy chủ để tổng số đúng', async () => {
     mockApi({
       ...base,
       [S]: () => json(200, { data: [item(1, { status: 'PUBLISHED' }), item(2, { mode: 'EXAM', status: 'PUBLISHED' }), item(3, { isTrial: true, status: 'PUBLISHED' })], nextCursor: null }),
+      [url('mode=PRACTICE&')]: () => json(200, { data: [item(1), item(3)], nextCursor: null, total: 2 }),
+      [url('trial=true&')]: () => json(200, { data: [item(3)], nextCursor: null, total: 1 }),
+      [url('status=DRAFT&')]: () => json(200, { data: [], nextCursor: null, total: 0 }),
     })
     renderAt('/ngan-hang')
     await screen.findByText('Bộ 1')
     await userEvent.click(screen.getByRole('button', { name: 'Luyện tập' }))
+    expect(await screen.findByText('Tổng 2 dòng')).toBeInTheDocument()
     expect(screen.queryByText('Bộ 2')).toBeNull()
     expect(screen.getByText('Bộ 1')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Học thử' }))
+    expect(await screen.findByText('Tổng 1 dòng')).toBeInTheDocument()
     expect(screen.getByText('Bộ 3')).toBeInTheDocument()
     expect(screen.queryByText('Bộ 1')).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Nháp' }))
     expect(await screen.findByText('Không có bộ câu hỏi nào khớp')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Tất cả' }))
-    expect(screen.getByText('Bộ 2')).toBeInTheDocument()
+    expect(await screen.findByText('Bộ 2')).toBeInTheDocument()
   })
 
   test('ô tìm của cây lọc khóa theo tên chủ đề', async () => {
@@ -178,7 +184,7 @@ describe('Ngân hàng câu hỏi hai cột (D-213)', () => {
       await userEvent.click(await screen.findByRole('button', { name: /^IELTS/ }))
       await userEvent.click(await screen.findByRole('button', { name: /^Unit 1/ }))
       expect(screen.queryByRole('button', { name: /^Level 1/ })).toBeNull()
-      await waitFor(() => expect(calls).toContain(`${S}&courseId=1&topicId=2`))
+      await waitFor(() => expect(calls).toContain(url('courseId=1&topicId=2&')))
     })
 
     test('khóa 2 cấp độ còn dòng cấp độ', async () => {
@@ -199,14 +205,14 @@ describe('Ngân hàng câu hỏi hai cột (D-213)', () => {
     })
   })
 
-  test('Tải thêm lấy trang kế bằng con trỏ; không khớp thì báo trống', async () => {
-    mockApi({ ...base, [S]: () => json(200, { data: [item(1)], nextCursor: 'c2' }), [`${S}&cursor=c2`]: () => json(200, { data: [item(9)], nextCursor: null }) })
+  test('bấm số trang thay danh sách bằng trang kế', async () => {
+    mockApi({ ...base, [S]: () => json(200, { data: [item(1)], nextCursor: null, total: 21 }), [url('', 2)]: () => json(200, { data: [item(9)], nextCursor: null, total: 21 }) })
     renderAt('/ngan-hang')
     await screen.findByText('Bộ 1')
-    await userEvent.click(screen.getByRole('button', { name: /Tải thêm/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Trang 2' }))
     expect(await screen.findByText('Bộ 9')).toBeInTheDocument()
-    expect(screen.getByText('Bộ 1')).toBeInTheDocument()
-    await waitFor(() => expect(screen.queryByRole('button', { name: /Tải thêm/ })).not.toBeInTheDocument())
+    expect(screen.queryByText('Bộ 1')).toBeNull()
+    expect(screen.getByText('Hiện 21–21 trong 21')).toBeInTheDocument()
   })
 
   test('không có kết quả: Không có bộ câu hỏi nào khớp', async () => {
