@@ -1,10 +1,13 @@
 import { api, ApiError, postJson, sendKeepalive } from '../../lib/api'
-import type { AiSession, Answer, Answers, AnswerItem, AttemptResult, AttemptSummary, Bank, CheckState, PlayGrant, PlayState, Progress, ScriptView, Started } from './types'
+import type { AiSession, Answer, Answers, AnswerItem, AttemptResult, AttemptSummary, Bank, CheckState, ForcedStatus, PlayGrant, PlayState, Progress, ScriptView, Started } from './types'
 
 export const fetchBank = (id: number) => api<Bank>(`/banks/${id}`)
 export const fetchOpenAttempt = async (bankId: number) =>
   (await api<{ data: AttemptSummary[] }>(`/me/attempts?bankId=${bankId}&open=true&limit=1`)).data[0] ?? null
-export const startAttempt = (bankId: number) => postJson<Started>(`/banks/${bankId}/attempts`, {})
+export const startAttempt = (bankId: number, partIds?: number[]) => postJson<Started>(`/banks/${bankId}/attempts`, partIds ? { partIds } : {})
+export const fetchForcedParts = (bankId: number) => api<ForcedStatus>(`/banks/${bankId}/forced-parts`)
+// D-224: gợi ý Cam của bài Đọc, không gắn với câu nào.
+export const fetchForcedHints = async (attemptId: number) => (await api<{ hints: string[] }>(`/attempts/${attemptId}/forced-hints`)).hints
 export const fetchProgress = (id: number) => api<Progress>(`/attempts/${id}/progress`)
 export const pauseAttempt = (id: number) => api<Progress>(`/attempts/${id}/pause`, { method: 'POST' })
 export const resumeAttempt = (id: number) => api<Progress>(`/attempts/${id}/resume`, { method: 'POST' })

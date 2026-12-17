@@ -1,7 +1,10 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { ApiError } from '../../lib/api'
-import { fetchAttempt, fetchBank } from './api'
+import { startAssignment } from '../assignments/api'
+import { runPath } from '../assignments/useStart'
+import { fetchAttempt, fetchBank, startAttempt } from './api'
 import { ResultView } from './ResultView'
 import { ErrorCard } from './StatusCard'
 
@@ -15,6 +18,9 @@ export function AttemptResultPage() {
   const attemptId = Number(p.attemptId)
   const navigate = useNavigate()
   const { state } = useLocation()
+  const qc = useQueryClient()
+  const [busy, setBusy] = useState(false)
+  const [startError, setStartError] = useState<string | null>(null)
   const attempt = useQuery({ queryKey: ['attempt', attemptId, 'result'], queryFn: () => fetchAttempt(attemptId), retry: false })
   const bank = useQuery({ queryKey: ['bank', bankId], queryFn: () => fetchBank(bankId), retry: false, staleTime: Infinity })
 
@@ -27,5 +33,28 @@ export function AttemptResultPage() {
   if (attempt.data.bankId !== bankId) return <ErrorCard error={new ApiError(404, 'attempt_not_found', 'Không tìm thấy lượt làm bài')} />
   // Lượt chưa nộp chưa có kết quả: về màn làm bài để làm tiếp.
   if (!attempt.data.submittedAt) return <Navigate to={`/bai-tap/${bankId}`} state={state} replace />
-  return <ResultView bank={bank.data} initial={attempt.data} onRetry={() => navigate(`/bai-tap/${bankId}`, { state })} />
+  // D-210: làm lại theo part bắt đầu lượt ở đây rồi bỏ bộ và lượt mở đã lưu (bộ có thể đã lọc theo lượt) trước khi sang màn làm bài.
+  // Mở từ màn bài giao (state.assignment) thì làm lại trong bài giao, không thành lượt tự học.
+  const assignment = (state as { assignment?: { classId: number; id: number } } | null)?.assignment
+  const forced = attempt.data.forced
+  const retry = async (partIds?: number[]) => {
+    // D-224: mỗi lượt một phần, hàng đợi mang sang màn làm bài.
+    const [ids, forcedQueue] = forced?.byPart && partIds ? [partIds.slice(0, 1), partIds] : [partIds, []]
+    const go = (id?: number) => {
+      qc.removeQueries({ queryKey: ['bank', bankId] })
+      navigate(assignment && id ? runPath(assignment, id) : `/bai-tap/${bankId}`, { state: { ...state, forcedQueue } })
+    }
+    if (!partIds && !assignment) return go()
+    setBusy(true)
+    setStartError(null)
+    try {
+      go((await (assignment ? startAssignment(assignment.classId, assignment.id, ids) : startAttempt(bankId, ids))).id)
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'attempt_in_progress') go((e.details as { attemptId?: number } | undefined)?.attemptId) // đang có lượt dở: làm tiếp
+      else setStartError(e instanceof Error ? e.message : 'Không bắt đầu được, thử lại sau.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return <ResultView bank={bank.data} initial={attempt.data} past onRetry={(ids) => void retry(ids)} busy={busy} error={startError} />
 }

@@ -3,7 +3,8 @@ import { ApiError } from '../../lib/api'
 import { BlockError, Skeleton } from '../home/BlockState'
 import { btnNeutral } from '../lectures/ui'
 import { pillNeutral, pillPrimary } from '../practice/questions/ui'
-import { useMyAssignment, useMyResult } from './api'
+import { fetchAssignmentForcedParts, useMyAssignment, useMyResult } from './api'
+import { useForcedQueue } from '../practice/listening/useForcedQueue'
 import { AssignmentResult } from './AssignmentResult'
 import type { Assignment } from './types'
 import { CancelledCard } from './CancelledCard'
@@ -19,6 +20,9 @@ const NotFound = () => (
 
 function StartCard({ a }: { a: Assignment }) {
   const { start, busy, error } = useStart(a)
+  // D-224: bài Luyện ép nộp từng phần thì mở phần chưa làm đầu tiên.
+  const fq = useForcedQueue({ enabled: a.bankId != null && !a.questionType, queryKey: [a.classId, a.id], fetchStatus: () => fetchAssignmentForcedParts(a.classId, a.id), start })
+  const resuming = !!fq.status?.byPart && fq.status.parts.some((p) => p.done)
   return (
     <section className="mx-auto mt-6 flex max-w-lg flex-col items-center gap-3 rounded-lg border border-line-subtle bg-surface p-6 text-center shadow-edge-card">
       <span className="rounded-full bg-subtle px-3 py-1 text-xs font-extrabold text-brand-strong">{a.myStatus === 'OVERDUE' ? 'Bài đã quá hạn' : typeOf(a)}</span>
@@ -31,10 +35,10 @@ function StartCard({ a }: { a: Assignment }) {
           Bài này không trừ lượt chấm tuần của bạn.
         </div>
       )}
-      {error && <p role="alert" className="text-sm font-bold text-danger">{error}</p>}
+      {(error ?? fq.error) && <p role="alert" className="text-sm font-bold text-danger">{error ?? fq.error}</p>}
       <div className="flex flex-wrap justify-center gap-3">
         {a.questionType ? <Link to={aiPath(a)} className={pillPrimary}>Bắt đầu làm bài</Link>
-          : <button type="button" disabled={busy} onClick={() => void start()} className={pillPrimary}>{busy ? 'Đang bắt đầu…' : 'Bắt đầu làm bài'}</button>}
+          : <button type="button" disabled={busy || fq.loading} onClick={() => void fq.begin()} className={pillPrimary}>{busy ? 'Đang bắt đầu…' : resuming ? 'Làm tiếp' : 'Bắt đầu làm bài'}</button>}
         <Link to="/bai-giao" className={pillNeutral}>Về bài được giao</Link>
       </div>
     </section>

@@ -114,13 +114,13 @@ describe('chấm bài (FR-ASG-03)', () => {
     expect(code).toBe('assignment_cancelled')
   })
 
-  test('Nghe ép: grade_not_supported báo lỗi', async () => {
+  test('Luyện ép: grade_not_supported báo lỗi', async () => {
     mockApi({ ...base, '/api/classes/3/assignments/5/attempts/91/grade': () => err(409, 'grade_not_supported', 'x') })
     const user = userEvent.setup()
     renderAt(URL)
     await user.type(await screen.findByLabelText('Nhận xét'), 'Ok')
     await user.click(screen.getByRole('button', { name: 'Lưu nhận xét' }))
-    expect(await screen.findByText('Bài giao Nghe ép không có điểm nên không sửa điểm được.')).toBeInTheDocument()
+    expect(await screen.findByText('Bài giao Luyện ép không có điểm nên không sửa điểm được.')).toBeInTheDocument()
   })
 
   test('bộ câu: lỗi tải từng câu vẫn không chặn việc chấm', async () => {

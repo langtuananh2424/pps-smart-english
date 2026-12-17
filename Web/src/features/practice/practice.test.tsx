@@ -417,7 +417,7 @@ describe('trang làm bài', () => {
     if (to === from) expect(await screen.findByLabelText('Điểm')).toBeInTheDocument()
   })
 
-  test('có ?khoa nhưng là Nghe ép thì vẫn hiện kết quả Nghe ép', async () => {
+  test('có ?khoa nhưng là Luyện ép thì vẫn hiện kết quả Luyện ép', async () => {
     wire({ '/api/attempts/9/submit': () => json(200, { id: 9, bankId: 7, forced: { correctCount: 1, totalCount: 2, percent: 50, passed: false, parts: [], attemptNo: 1, hintEveryN: 3 } }) })
     const router = renderAt('/bai-tap/7?khoa=3')
     await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu' }))
@@ -426,6 +426,40 @@ describe('trang làm bài', () => {
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Nộp bài' }))
     expect(await screen.findByText('Chưa đạt yêu cầu')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/bai-tap/7')
+  })
+
+  test('Luyện ép: nhấn vào phần để làm lại gửi partIds, mở luôn lượt mới; lỗi hiện tại màn kết quả', async () => {
+    const parts = [
+      { groupId: 4, title: 'Part 1', correct: 1, total: 2, passPct: 70, passed: false, inAttempt: true },
+      { groupId: 5, title: 'Part 2', correct: 2, total: 2, passPct: 70, passed: true, inAttempt: true },
+    ]
+    const forced = { id: 9, bankId: 7, forced: { correctCount: 3, totalCount: 4, percent: 75, passed: false, parts, attemptNo: 1, hintEveryN: 3 } }
+    const bodies: unknown[] = []
+    let fail = true
+    const calls = wire({
+      '/api/attempts/9/submit': () => json(200, forced),
+      '/api/banks/7/attempts': (body) => {
+        if (body && (body as { partIds?: number[] }).partIds) {
+          bodies.push(body)
+          return fail ? apiError(409, 'Chưa làm lần nào') : json(201, { id: 10, bankId: 7, startedAt: 'x', timeLimitSec: null })
+        }
+        return json(201, { id: 9, bankId: 7, startedAt: 'x', timeLimitSec: null })
+      },
+      '/api/attempts/10/progress': () => json(200, { attemptId: 10, paused: false }),
+    })
+    renderAt('/bai-tap/7')
+    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Câu 3' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Nộp bài' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Nộp bài' }))
+    await userEvent.click(await screen.findByRole('button', { name: /Part 1/ }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Chưa làm lần nào')
+    expect(bodies).toEqual([{ partIds: [4] }])
+    fail = false
+    await userEvent.click(screen.getByRole('button', { name: /Part 1/ }))
+    expect(await screen.findByRole('radio', { name: /So/ })).toBeInTheDocument() // vào thẳng lượt mới, không qua Intro
+    expect(screen.queryByRole('button', { name: 'Bắt đầu' })).toBeNull()
+    expect(calls.filter((c) => c === '/api/banks/7/attempts')).toHaveLength(3)
   })
 
   test.each([

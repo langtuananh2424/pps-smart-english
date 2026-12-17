@@ -9,7 +9,7 @@ import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
 
-/** FR-EX-10, D-135, D-136: DTO âm thanh, luật Nghe ép và kết quả Nghe ép. */
+/** FR-EX-10, D-135, D-136: DTO âm thanh, luật Luyện ép và kết quả Luyện ép. */
 public final class ListeningDtos {
 
     private ListeningDtos() {}
@@ -54,22 +54,41 @@ public final class ListeningDtos {
     public record PlayState(int playNo, boolean completed, Integer playLimit, Integer remaining) {}
 
     /**
-     * Kết quả chế độ Nghe ép: chỉ số câu đúng, không có đáp án từng câu. hardQuestions null = chưa đến lượt hiện danh sách
-     * (mỗi hintEveryN lượt làm); có mặt (kể cả rỗng) thì học viên chọn câu xem script.
+     * Kết quả chế độ Luyện ép: chỉ số câu đúng, không có đáp án từng câu. correctCount/totalCount/percent là của riêng lượt này;
+     * passed tích lũy qua các lượt (D-210). hardQuestions null = chưa part nào đến mốc hintEveryN lượt; có mặt (kể cả rỗng) thì
+     * học viên chọn câu xem script.
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record ForcedResult(int correctCount, int totalCount, int percent, Integer passPct, boolean passed, List<PartResult> parts,
-                               int attemptNo, int hintEveryN, List<HardQuestion> hardQuestions) {}
+    public record ForcedResult(int correctCount, int totalCount, int percent, Integer passPct, Boolean passed, List<PartResult> parts,
+                               boolean partRetry, int attemptNo, int hintEveryN, List<HardQuestion> hardQuestions,
+                               boolean byPart, boolean allDone, Integer overallCorrect, Integer overallTotal) {}
 
-    /** passPct, passed chỉ có khi luật theo part (D-142). */
+    /**
+     * D-224: trạng thái nộp theo part trước khi bắt đầu lượt (tính trên mọi lượt đã nộp). byPart: bài nộp và chấm từng part. passed null khi
+     * chưa đủ part và chưa từng đạt; overallCorrect/overallTotal chỉ có khi allDone; passPct chỉ có khi luật theo cả bài.
+     */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record PartResult(Long groupId, String title, int correct, int total, Integer passPct, Boolean passed) {}
+    public record ForcedPartsView(boolean byPart, boolean allDone, Boolean passed, Integer overallCorrect, Integer overallTotal, Integer passPct,
+                                  List<PartResult> parts) {}
 
-    /** D-143: tiến độ Nghe ép của một người nhận bài giao (cho giáo viên), không có điểm (D-142). */
+    /** D-224: gợi ý soạn sẵn của Cam cho bài Đọc; không kèm mã hay số thứ tự câu. */
+    public record ForcedHints(List<String> hints) {}
+
+    /**
+     * Mọi part còn câu hiệu lực. passPct, passed chỉ có khi luật theo part (D-142); passed tích lũy. done false: chưa nộp lần nào, không có
+     * correct (total là số câu hiệu lực). inAttempt false: part không có trong lượt này, correct/total là của lượt gần nhất có part ấy.
+     * attemptNo: số lượt đã nộp có part này.
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record PartResult(Long groupId, String title, Integer correct, int total, Integer passPct, Boolean passed, boolean inAttempt,
+                             boolean done, int attemptNo) {}
+
+    /** D-143: tiến độ Luyện ép của một người nhận bài giao (cho giáo viên), không có điểm (D-142). */
     public record ForcedProgress(int attemptCount, long latestAttemptId, int latestCorrect, int latestTotal, boolean latestPassed,
                                  boolean everPassed) {}
 
-    public record HardQuestion(Long questionId, String prompt, long wrongCount) {}
+    /** hasScript: câu có script riêng hoặc part có script; bài Đọc không có. */
+    public record HardQuestion(Long questionId, String prompt, long wrongCount, boolean hasScript) {}
 
     /** Đúng một trong text (script của câu) hoặc html (script của nhóm, đã làm sạch). */
     @JsonInclude(JsonInclude.Include.NON_NULL)

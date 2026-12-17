@@ -101,7 +101,7 @@ describe('tester D-174: bài làm nhiều dạng câu', () => {
     expect(document.body.textContent).not.toMatch(/\bAI\b/)
   })
 
-  test('lượt Nghe ép (results null): báo không có kết quả từng câu, không dựng câu nào', async () => {
+  test('lượt Luyện ép (results null): báo không có kết quả từng câu, không dựng câu nào', async () => {
     mockApi({ ...base, [REVIEW]: () => json(200, { ...review, attempt: { ...review.attempt, score: null, results: null, forced: { attemptCount: 1 } } }) })
     renderAt(URL)
     expect(await screen.findByText(/Chưa có kết quả từng câu/)).toBeInTheDocument()

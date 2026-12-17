@@ -7,15 +7,16 @@ interface Props {
   grading: number // câu Viết/Nói đang chấm
   busy: boolean
   error: string | null
+  byPart?: boolean // Luyện ép nộp từng phần (D-224)
   onGo: (index: number) => void
   onConfirm: () => void
   onCancel: () => void
 }
 
 // Hộp xác nhận nộp bài (Figma 04): liệt kê câu chưa làm (bấm để quay lại), cảnh báo 0 điểm và câu đang chấm chỉ khi có.
-export function ConfirmDialog({ pending, zeroAi, grading, busy, error, onGo, onConfirm, onCancel }: Props) {
+export function ConfirmDialog({ pending, zeroAi, grading, busy, error, byPart, onGo, onConfirm, onCancel }: Props) {
   return (
-    <Modal title="Nộp bài?" locked={busy} onClose={onCancel}>
+    <Modal title={byPart ? 'Nộp phần này?' : 'Nộp bài?'} locked={busy} onClose={onCancel}>
       {pending.length > 0 ? (
         <>
           <p className="mt-3 font-extrabold text-ink">Còn {pending.length} câu chưa làm</p>
@@ -44,7 +45,7 @@ export function ConfirmDialog({ pending, zeroAi, grading, busy, error, onGo, onC
           Làm tiếp
         </button>
         <button type="button" disabled={busy} onClick={onConfirm} className={pillPrimary}>
-          {busy ? 'Đang nộp…' : 'Nộp bài'}
+          {busy ? 'Đang nộp…' : byPart ? 'Nộp phần này' : 'Nộp bài'}
         </button>
       </div>
     </Modal>

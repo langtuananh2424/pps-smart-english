@@ -15,6 +15,8 @@ interface Props {
   onFlag: () => void
   onSubmit: () => void
   disabled: boolean
+  partNo?: number // lượt chỉ chứa một phần: số thật của phần đó
+  submitLabel?: string // Luyện ép nộp từng phần: "Nộp phần này"
 }
 
 const tone: Record<NavState, string> = {
@@ -26,7 +28,7 @@ const arrow = 'grid size-11 shrink-0 place-items-center rounded-full text-base f
 
 // Thanh điều hướng câu (Figma 283:822): chỉ số câu của phần đang làm, chuyển phần bằng mũi tên;
 // "Câu đã đánh dấu" mở danh sách câu đánh dấu và nút đánh dấu câu hiện tại; Nộp bài (mobile: Xem lại).
-export function PartNav({ skill, parts, currentId, states, flaggedNow, onGo, onFlag, onSubmit, disabled }: Props) {
+export function PartNav({ skill, parts, currentId, states, flaggedNow, onGo, onFlag, onSubmit, disabled, partNo, submitLabel }: Props) {
   const [open, setOpen] = useState(false)
   const small = useMedia(SMALL)
   const land = useMedia(LAND)
@@ -47,7 +49,7 @@ export function PartNav({ skill, parts, currentId, states, flaggedNow, onGo, onF
       <div className="flex min-w-0 flex-1 flex-col md:flex-row md:items-center md:gap-2 land:flex-row land:items-center land:gap-2">
         <div className="flex shrink-0 items-center gap-1">
         {parts.length > 1 && <button type="button" aria-label="Phần trước" disabled={disabled || idx === 0} onClick={() => step(idx - 1)} className={arrow}>‹</button>}
-        <span className="shrink-0 text-xs font-extrabold text-ink-secondary">{partLabel(skill, idx + 1)}</span>
+        <span className="shrink-0 text-xs font-extrabold text-ink-secondary">{partLabel(skill, partNo ?? idx + 1)}</span>
         {parts.length > 1 && <button type="button" aria-label="Phần sau" disabled={disabled || idx === parts.length - 1} onClick={() => step(idx + 1)} className={arrow}>›</button>}
         </div>
         <div className="flex max-h-[84px] min-w-0 flex-wrap items-center gap-1.5 overflow-y-auto py-1 md:max-h-none md:flex-nowrap md:overflow-x-auto md:overflow-y-visible land:max-h-none land:flex-nowrap land:overflow-x-auto">
@@ -91,7 +93,7 @@ export function PartNav({ skill, parts, currentId, states, flaggedNow, onGo, onF
           )}
         </div>
         <button id="ielts-submit" type="button" disabled={disabled} onClick={onSubmit} className="min-h-11 land:min-h-9 rounded-full bg-brand shadow-edge-primary disabled:shadow-none px-5 text-base font-black text-white disabled:opacity-45">
-          {compact ? 'Xem lại' : 'Nộp bài'}
+          {compact ? 'Xem lại' : (submitLabel ?? 'Nộp bài')}
         </button>
       </div>
     </nav>

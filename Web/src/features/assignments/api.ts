@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { api, postJson } from '../../lib/api'
-import type { Started } from '../practice/types'
+import type { ForcedStatus, Started } from '../practice/types'
 import type { Assignment, MyResult } from './types'
 
 export const useMyAssignments = () =>
@@ -20,5 +20,6 @@ export const useMyResult = (classId: number, id: number, enabled: boolean) =>
   useQuery({ queryKey: ['me', 'assignments', classId, id, 'mine'], queryFn: () => api<MyResult>(`/classes/${classId}/assignments/${id}/mine`), enabled, retry: false, staleTime: 0 })
 
 // 409 attempt_in_progress kèm attemptId: người gọi làm tiếp lượt đó (D-147 mục 12).
-export const startAssignment = (classId: number, id: number) =>
-  postJson<Started>(`/classes/${classId}/assignments/${id}/start`, {})
+export const fetchAssignmentForcedParts = (classId: number, id: number) => api<ForcedStatus>(`/classes/${classId}/assignments/${id}/forced-parts`)
+export const startAssignment = (classId: number, id: number, partIds?: number[]) =>
+  postJson<Started>(`/classes/${classId}/assignments/${id}/start`, partIds ? { partIds } : {})

@@ -30,7 +30,7 @@ export function PickStep({ tree, pick, onPick }: { tree: Assignable; pick: Picke
           <div key={t.topicId} role="group" aria-label={t.title} className="flex flex-col gap-1">
             <h3 className="text-[13px] font-bold text-ink-secondary">{t.title}</h3>
             <ul className="flex flex-col">
-              {banks.map((b) => row(`b${b.bankId}`, b.title, `${ASG_MODE_LABEL[b.kind]} · ${b.questionCount} câu`, { key: `b${b.bankId}`, bankId: b.bankId, kind: b.kind, title: b.title }))}
+              {banks.map((b) => row(`b${b.bankId}`, b.title, `${ASG_MODE_LABEL[b.kind]} · ${b.questionCount} câu`, { key: `b${b.bankId}`, bankId: b.bankId, kind: b.kind, forced: b.forced, title: b.title }))}
               {ai.map((q) => row(`q${q.questionId}`, q.title, TYPE_WORD[q.type], { key: `q${q.questionId}`, questionId: q.questionId, title: q.title, type: q.type }))}
             </ul>
           </div>
