@@ -33,7 +33,7 @@ describe('bài giao đã hủy (D-153)', () => {
     expect(screen.queryByRole('button', { name: 'Nộp bài' })).not.toBeInTheDocument()
   })
 
-  test('Nghe ép: Làm lại khi bài vừa bị hủy (409 assignment_cancelled) báo lỗi, ở lại màn kết quả', async () => {
+  test('Luyện ép: Làm lại khi bài vừa bị hủy (409 assignment_cancelled) báo lỗi, ở lại màn kết quả', async () => {
     const forced = { id: 5, bankId: 41, forced: { correctCount: 0, totalCount: 1, percent: 0, passed: false, parts: [], attemptNo: 1, hintEveryN: 3 } }
     let submitted = false
     mockApi({
@@ -43,7 +43,7 @@ describe('bài giao đã hủy (D-153)', () => {
       '/api/attempts/5': () => json(200, submitted ? { ...forced, submittedAt: inH(0) } : { id: 5, bankId: 41, startedAt: inH(0) }),
       '/api/attempts/5/progress': () => json(200, { attemptId: 5, paused: false }),
       '/api/attempts/5/submit': () => { submitted = true; return json(200, forced) },
-      '/api/classes/3/assignments/1/start': cancelled409,
+      '/api/classes/3/assignments/1/forced-parts': () => json(200, { byPart: false, parts: [] }), '/api/classes/3/assignments/1/start': cancelled409,
     })
     const router = renderAt('/lop/3/bai-giao/1/lam-bai/5')
     await userEvent.click(await screen.findByRole('radio', { name: /Yes/ }))
@@ -61,7 +61,7 @@ describe('bài giao đã hủy (D-153)', () => {
     mockApi({
       ...member,
       '/api/me/assignments/1': () => json(200, asg(gone ? { status: 'CANCELLED' } : {})),
-      '/api/classes/3/assignments/1/start': () => { gone = true; return cancelled409() },
+      '/api/classes/3/assignments/1/forced-parts': () => json(200, { byPart: false, parts: [] }), '/api/classes/3/assignments/1/start': () => { gone = true; return cancelled409() },
     })
     renderAt('/lop/3/bai-giao/1')
     await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu làm bài' }))

@@ -78,7 +78,7 @@ describe('Bài được giao', () => {
   })
 
   test('bài bộ câu hỏi: bắt đầu gọi /start rồi sang màn làm bài', async () => {
-    const calls = mockApi({ ...member, ...one(list[0]), '/api/classes/3/assignments/1/start': () => json(201, { id: 55, bankId: 41, startedAt: inH(0), timeLimitSec: null }) })
+    const calls = mockApi({ ...member, ...one(list[0]), '/api/classes/3/assignments/1/forced-parts': () => json(200, { byPart: false, parts: [] }), '/api/classes/3/assignments/1/start': () => json(201, { id: 55, bankId: 41, startedAt: inH(0), timeLimitSec: null }) })
     const router = renderAt('/lop/3/bai-giao/1')
     await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu làm bài' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/lop/3/bai-giao/1/lam-bai/55'))
@@ -86,7 +86,7 @@ describe('Bài được giao', () => {
   })
 
   test('đang có lượt dở thì làm tiếp lượt đó', async () => {
-    mockApi({ ...member, ...one(list[0]), '/api/classes/3/assignments/1/start': () => json(409, { error: { code: 'attempt_in_progress', message: 'm', details: { attemptId: 70 } } }) })
+    mockApi({ ...member, ...one(list[0]), '/api/classes/3/assignments/1/forced-parts': () => json(200, { byPart: false, parts: [] }), '/api/classes/3/assignments/1/start': () => json(409, { error: { code: 'attempt_in_progress', message: 'm', details: { attemptId: 70 } } }) })
     const router = renderAt('/lop/3/bai-giao/1')
     await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu làm bài' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/lop/3/bai-giao/1/lam-bai/70'))

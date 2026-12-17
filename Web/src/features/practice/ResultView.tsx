@@ -38,13 +38,17 @@ interface Props {
   bank: Bank
   initial: AttemptResult
   answers?: Answers
-  onRetry: () => void
+  onRetry: (partIds?: number[]) => void
+  past?: boolean // xem lại lượt cũ: không bật popup điểm của Luyện ép
+  busy?: boolean // Luyện ép: đang mở lượt làm lại
+  error?: string | null
+  queue?: number[] // Luyện ép: các phần còn chờ
   onExit?: () => void
   embedded?: boolean
 }
 
 // Màn kết quả theo Figma 608-17885 / 294-38468: tiêu đề có nút quay lại, tóm tắt (+ danh sách câu), nút Làm lại cố định cuối trang.
-export function ResultView({ bank, initial, answers, onRetry, onExit, embedded = false }: Props) {
+export function ResultView({ bank, initial, answers, onRetry, onExit, embedded = false, busy, error, queue, past }: Props) {
   const back = useBackTo()
   const [gaveUp, setGaveUp] = useState(false)
   const [review, setReview] = useState<number | null>(null)
@@ -104,7 +108,7 @@ export function ResultView({ bank, initial, answers, onRetry, onExit, embedded =
       void confetti({ particleCount: 55, spread: 68, origin: { y: 0.58 }, disableForReducedMotion: true })
     }).catch(() => {})
   }, [hasAi, hidden, r.forced, r.id, r.passed])
-  if (r.forced) return <ForcedResultView bank={bank} attemptId={r.id} forced={r.forced} onRetry={onRetry} />
+  if (r.forced) return <ForcedResultView past={past} bank={bank} attemptId={r.id} forced={r.forced} onRetry={onRetry} busy={busy} error={error} queue={queue} />
   const byQuestion = new Map((r.results ?? []).map((x) => [x.questionId, x]))
   const quotaNotice = r.aiQuotaRequired && (
     <p role="alert" className="rounded-md bg-reward-bg px-4 py-2 text-sm font-bold text-reward-fg">
@@ -203,7 +207,7 @@ export function ResultView({ bank, initial, answers, onRetry, onExit, embedded =
 
         {/* Nhúng trong bài giảng: nút nằm trong khung, không cố định đè trang */}
         <div className={embedded ? 'flex justify-center pt-2' : 'sticky bottom-[var(--tab-h,0px)] z-20 flex justify-center bg-page px-4 pb-4 pt-2'}>
-          <button type="button" onClick={onRetry} className={`${pillPrimary} w-full md:w-[332px]`}>
+          <button type="button" onClick={() => onRetry()} className={`${pillPrimary} w-full md:w-[332px]`}>
             Làm lại
           </button>
         </div>

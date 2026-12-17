@@ -46,6 +46,8 @@ interface Props {
   onDone: (result: AttemptResult, answers: Answers) => void
   back?: { to: string; label: string; onClick?: () => void }
   embedded?: boolean
+  part?: { n: number; total: number; title: string } | null // Luyện ép nộp từng phần (D-222)
+  forcedHints?: string[] // gợi ý Cam của bài Đọc, không gắn với câu
 }
 
 const SYNC_MS = 60_000
@@ -68,7 +70,7 @@ export function Player(props: Props) {
   return <Session {...props} progress={q.data} syncedAt={q.dataUpdatedAt} />
 }
 
-function Session({ bank, attemptId, onDone, back, embedded = false, progress, syncedAt }: Props & { progress: Progress; syncedAt: number }) {
+function Session({ bank, attemptId, onDone, back, embedded = false, part, forcedHints = [], progress, syncedAt }: Props & { progress: Progress; syncedAt: number }) {
   const qc = useQueryClient()
   const [answers, setAnswers] = useState<Answers>(() => fromItems(progress.answers))
   const [index, setIndex] = useState(0)
@@ -265,6 +267,7 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
       {!embedded && <LeaveGuard active={() => !submitting.current} clock={secondsLeft != null && !paused} />}
       {!embedded && <PlayHeader title={bank.title} secondsLeft={secondsLeft} draft={draft.status} canPause={canPause} paused={paused} onPause={() => toggle(pauseAttempt)} back={back} camSlot={setCamSlot} />}
       <main className={embedded ? 'relative mx-auto flex w-full flex-1 flex-col' : `relative mx-auto w-full px-4 py-3 ${twoCol ? 'max-w-[1200px]' : 'max-w-[900px]'} ${centerCard ? 'flex w-full flex-1 flex-col' : ''}`}>
+        {part && <p className="mb-2 text-[13px] font-extrabold text-brand-strong">Phần {part.n}/{part.total} · {part.title}</p>}
         {error && !confirm && !(isSet && autoSubmitted && submitError) &&<p role="alert" className="mb-3 rounded-md bg-danger-bg px-4 py-2 text-sm font-bold text-danger">{error}</p>}
         <div className={twoCol || aiQ ? 'grid items-start gap-3 md:grid-cols-2' : `flex flex-col gap-3 ${centerCard ? 'md:my-auto' : ''}`}>
           {group && twoCol && (
@@ -334,7 +337,7 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
       </main>
       <CamHint
         slot={camSlot}
-        hints={paused ? [] : (question.hints ?? [])}
+        hints={paused ? [] : [...(question.hints ?? []), ...forcedHints.map((content, i) => ({ id: -1 - i, content }))]}
         notice={
           paused
             ? null
@@ -349,14 +352,14 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
         reveal={
           !paused && checkable && checkState && !checkState.correct && locked
             ? <RevealedAnswer state={checkState} question={question} layout={layout} />
-            : undefined
+            : forcedHints.length > 0 ? <p className="text-sm font-extrabold text-ink">Phần này có chỗ bạn hay nhầm:</p> : undefined
         }
         openKey={
           camError?.questionId === question.id
             ? camError.n + 10_000
             : retry.wrong?.questionId === question.id
               ? retry.wrong.n
-              : undefined
+              : forcedHints.length > 0 ? 1 : undefined // tự mở một lần ở đầu lượt
         }
         closeKey={camCloseKey}
         mood={camMood}
@@ -364,9 +367,9 @@ function Session({ bank, attemptId, onDone, back, embedded = false, progress, sy
         showMascot={bank.mode === 'PRACTICE' && !isReflex && !isSet && !isVideoQuiz}
         embedded={embedded}
       />
-      <BottomBar embedded={embedded} count={bank.questions.length} index={index} answered={answered} checked={checked} onGo={go} onSubmit={openConfirm} disabled={paused || busy} submitDisabled={uploading} send={aiQ ? send : null}
+      <BottomBar embedded={embedded} count={bank.questions.length} index={index} answered={answered} checked={checked} onGo={go} onSubmit={openConfirm} disabled={paused || busy} submitDisabled={uploading} submitLabel={part ? 'Nộp phần này' : undefined} send={aiQ ? send : null}
         check={needsCheck ? { onCheck: () => void runCheck(), ready: canCheckAnswer(question, answers[question.id]), disabled: paused || busy || retry.pending || !canCheckAnswer(question, answers[question.id]) } : undefined} />
-      {confirm && <ConfirmDialog pending={pending} zeroAi={zeroAi} grading={grading} busy={busy} error={error} onGo={(i) => { go(i); setConfirm(false) }} onConfirm={() => void submit()} onCancel={() => setConfirm(false)} />}
+      {confirm && <ConfirmDialog byPart={!!part} pending={pending} zeroAi={zeroAi} grading={grading} busy={busy} error={error} onGo={(i) => { go(i); setConfirm(false) }} onConfirm={() => void submit()} onCancel={() => setConfirm(false)} />}
     </div>
     </CamNoticeContext.Provider>
     </SfxContext.Provider>

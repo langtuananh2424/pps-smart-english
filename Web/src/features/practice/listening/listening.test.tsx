@@ -180,6 +180,54 @@ describe('ForcedResultView', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Đóng script' }))
     expect(screen.queryByText('Nội dung script')).not.toBeInTheDocument()
   })
+  describe('làm lại theo part (D-210)', () => {
+    const two = [
+      { groupId: 4, title: 'Part 1', correct: 3, total: 10, passPct: 70, passed: false, inAttempt: true },
+      { groupId: 5, title: 'Part 2', correct: 9, total: 10, passPct: 70, passed: true, inAttempt: false },
+    ]
+    const open = (parts: unknown[], extra = {}) => {
+      const onRetry = vi.fn()
+      render(wrap(<ForcedResultView bank={bank} attemptId={9} forced={forced({ parts, ...extra }).forced!} onRetry={onRetry} />))
+      return onRetry
+    }
+    test('nhấn vào phần là làm lại đúng phần đó, kể cả phần đã đạt (D-223)', async () => {
+      const onRetry = open(two)
+      expect(screen.getByText('Nhấn vào phần để làm lại')).toBeInTheDocument()
+      expect(screen.getByText('Kết quả lượt trước')).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: /Part 1/ }))
+      expect(onRetry).toHaveBeenLastCalledWith([4])
+      await userEvent.click(screen.getByRole('button', { name: /Part 2/ }))
+      expect(onRetry).toHaveBeenLastCalledWith([5])
+    })
+    test('Làm lại cả bài gọi không kèm partIds', async () => {
+      const onRetry = open(two)
+      await userEvent.click(screen.getByRole('button', { name: 'Làm lại cả bài' }))
+      expect(onRetry).toHaveBeenCalledWith()
+    })
+    test('câu sai nhiều chỉ hiện 3 câu, mở và thu gọn được (D-223)', async () => {
+      open(two, { hardQuestions: [1, 2, 3, 4, 5].map((n) => ({ questionId: n, prompt: `Câu khó ${n}`, wrongCount: 3 })) })
+      expect(screen.getAllByText(/^Câu khó/)).toHaveLength(3)
+      await userEvent.click(screen.getByRole('button', { name: 'Xem tất cả (5)' }))
+      expect(screen.getAllByText(/^Câu khó/)).toHaveLength(5)
+      await userEvent.click(screen.getByRole('button', { name: 'Thu gọn' }))
+      expect(screen.getAllByText(/^Câu khó/)).toHaveLength(3)
+    })
+    test('part đã đạt trước đó mà lượt này dưới ngưỡng ghi Đã đạt trước đó', () => {
+      open([{ ...two[1], inAttempt: true, correct: 5 }, two[0]])
+      expect(screen.getByText('Đã đạt trước đó')).toBeInTheDocument()
+    })
+    test('chỉ một part: một nút Làm lại, phần không nhấn được', async () => {
+      const onRetry = open([two[0]])
+      expect(screen.queryByRole('button', { name: /Part 1/ })).toBeNull()
+      await userEvent.click(screen.getByRole('button', { name: 'Làm lại' }))
+      expect(onRetry).toHaveBeenCalledWith()
+    })
+    test('hasScript false ẩn nút Xem script; tên mặc định Phần n; hiện lỗi', () => {
+      open([{ ...two[0], title: null }, two[1]], { hardQuestions: [{ questionId: 1, prompt: 'Câu khó', wrongCount: 2, hasScript: false }] })
+      expect(screen.queryByRole('button', { name: 'Xem script' })).toBeNull()
+      expect(screen.getByRole('button', { name: /Phần 1/ })).toBeInTheDocument()
+    })
+  })
   test('403 script_locked hiện lỗi', async () => {
     mockApi({ '/api/attempts/9/scripts/1': () => err(403, 'script_locked', 'Script chưa mở') })
     view(forced())
