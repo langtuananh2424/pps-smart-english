@@ -7,12 +7,13 @@ import { applyApiError } from '../../auth/formErrors'
 import { Button, Card, PageHeader } from '../../components/staff'
 import { rbacWrites, useRbacWrite, type Role } from './api'
 import { PermissionMatrix, toggled } from './PermissionMatrix'
+import { roleNameSchema } from './roleSchema'
 import { ReasonCard, TextField } from './staffFields'
 import { isLastAdmin, LastAdminBlock, reasonSchema } from './ui'
 
 const schema = reasonSchema.extend({
   code: z.string().regex(/^[A-Z][A-Z_]{1,49}$/, 'Mã dạng IN_HOA_GACH_DUOI, 2 đến 50 ký tự'),
-  name: z.string().trim().min(1, 'Vui lòng nhập tên vai trò').max(100, 'Tên tối đa 100 ký tự'),
+  name: roleNameSchema,
 })
 type Values = z.infer<typeof schema>
 

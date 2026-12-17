@@ -12,6 +12,7 @@ export interface Role {
   name: string
   permissions: string[]
   memberCount: number
+  builtIn: boolean // vai trò mặc định, không xóa được
 }
 export interface StaffUser {
   id: number
@@ -124,8 +125,8 @@ const write = <T>(method: string, path: string, reason: string, body?: unknown) 
 
 export const rbacWrites = {
   createRole: (body: { code: string; name: string; permissions: string[] }, reason: string) => write<Role>('POST', '/admin/roles', reason, body),
-  setRolePermissions: (id: number, permissions: string[], reason: string) =>
-    write<Role>('PUT', `/admin/roles/${id}/permissions`, reason, { permissions }),
+  updateRole: (id: number, body: { name: string; permissions: string[] }, reason: string) => write<Role>('PATCH', `/admin/roles/${id}`, reason, body),
+  deleteRole: (id: number, reason: string) => write<void>('DELETE', `/admin/roles/${id}`, reason),
   assignRole: (userId: number, roleCode: string, reason: string) => write<UserAccess>('POST', `/admin/users/${userId}/roles`, reason, { roleCode }),
   removeRole: (userId: number, roleCode: string, reason: string) => write<UserAccess>('DELETE', `/admin/users/${userId}/roles/${roleCode}`, reason),
   setOverride: (userId: number, permission: string, effect: 'GRANT' | 'REVOKE', expiresAt: string | null, reason: string) =>
