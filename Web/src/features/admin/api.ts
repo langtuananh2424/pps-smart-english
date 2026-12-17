@@ -21,6 +21,7 @@ export interface StaffUser {
   email: string | null
   displayName: string
   roles: string[]
+  status: 'ACTIVE' | 'LOCKED'
 }
 export interface Override {
   permission: string
@@ -120,7 +121,18 @@ export function usePagedList<T>(key: string | string[], path: string, params: Re
   })
 }
 
-export const useStaff = (params: { q: string; role: string }, page: number) => usePagedList<StaffUser>('users', '/admin/users', params, page)
+export interface CreatedStaff { id: number; username: string; password: string }
+
+// gcTime 0: mật khẩu chỉ hiện một lần, đóng hộp thoại là bỏ khỏi bộ nhớ đệm.
+export function useStaffCreate() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { displayName: string; username: string; email: string; roleCodes: string[]; reason: string }) =>
+      api<CreatedStaff>('/admin/users', { method: 'POST', body: JSON.stringify(body) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin'] }),
+    gcTime: 0,
+  })
+}
 
 export const useStaffOptions = (enabled: boolean) => useCursorList<StaffUser>('user-options', '/admin/users', {}, 100, enabled)
 

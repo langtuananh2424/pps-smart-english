@@ -43,7 +43,7 @@ describe('localStorage hỏng hoặc lạ', () => {
       mockApi(base(['order.view', 'audit.view']))
       renderAt('/quan-tri/don-hang')
       const nav = within(await screen.findByRole('navigation', { name: NAV }))
-      const staff = await nav.findByRole('button', { name: 'Nhân sự' })
+      const staff = await nav.findByRole('button', { name: 'Thiết lập' })
       await userEvent.click(staff)
       expect(staff).toHaveAttribute('aria-expanded', 'true')
     } finally {
@@ -90,7 +90,7 @@ describe('quyền: mọi trang con hiện ra đều vào được theo route gua
     const perms = new Set([perm])
     for (const g of staffGroups(perms)) {
       for (const it of g.items) {
-        expect(it.perm).toBe(perm)
+        expect([it.perm, ...(it.or ?? [])]).toContain(perm)
         expect(canVisitNext(it.to, perms, false)).toBe(true)
       }
     }
