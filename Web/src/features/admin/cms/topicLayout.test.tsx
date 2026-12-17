@@ -26,8 +26,8 @@ const err = (status: number, code: string, message: string) => json(status, { er
 
 const openDialog = async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'Thao tác Chào hỏi' }))
-  await userEvent.click(screen.getByRole('menuitem', { name: 'Phần học' }))
-  return within(await screen.findByRole('dialog', { name: 'Phần học' }))
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Sắp xếp nội dung' }))
+  return within(await screen.findByRole('dialog', { name: 'Sắp xếp nội dung' }))
 }
 
 beforeEach(() => setAccessToken(null))
@@ -53,8 +53,8 @@ describe('cây khóa: chủ đề có phần học', () => {
   })
 })
 
-describe('popup Phần học', () => {
-  test('chưa có phần: mẫu Theo sách tạo 4 phần, mục nằm ở Chưa xếp phần; chuyển mục rồi Lưu gửi PUT đúng version', async () => {
+describe('popup Sắp xếp nội dung', () => {
+  test('chưa có phần: mẫu Theo sách tạo 4 phần, mục nằm ở Chưa xếp; chuyển mục rồi Lưu gửi PUT đúng version', async () => {
     const puts: unknown[] = []
     mockApi({
       ...base,
@@ -69,7 +69,7 @@ describe('popup Phần học', () => {
     expect(d.getByRole('button', { name: 'Lưu' })).toBeDisabled()
     await userEvent.click(d.getByRole('button', { name: 'Theo sách' }))
     expect(d.getAllByLabelText('Tên phần').map((i) => (i as HTMLInputElement).value)).toEqual(['Lesson 1', 'Lesson 2', 'Lesson 3', 'Lesson 4'])
-    expect(within(d.getByRole('region', { name: 'Chưa xếp phần' })).getAllByRole('listitem')).toHaveLength(3)
+    expect(within(d.getByRole('region', { name: 'Chưa xếp' })).getAllByRole('listitem')).toHaveLength(3)
     await userEvent.selectOptions(d.getByLabelText('Phần của Bài một'), 'Lesson 1')
     await userEvent.selectOptions(d.getByLabelText('Phần của Bộ ôn tập'), 'Lesson 1')
     await userEvent.click(d.getByRole('button', { name: 'Đưa Bộ ôn tập lên' }))
@@ -88,7 +88,7 @@ describe('popup Phần học', () => {
         unsectioned: [L(2)],
       },
     ])
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Phần học' })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Sắp xếp nội dung' })).toBeNull())
   })
 
   test('phần còn mục: nút xóa bị khóa kèm chú thích; chuyển hết mục thì xóa được', async () => {

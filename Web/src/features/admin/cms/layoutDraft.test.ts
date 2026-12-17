@@ -20,7 +20,7 @@ describe('bản nháp bố cục', () => {
     expect(isDirty(d, layout)).toBe(false)
   })
 
-  test('chuyển mục: sang phần khác (cuối phần), sang Chưa xếp phần, không đổi gì thì giữ nguyên', () => {
+  test('chuyển mục: sang phần khác (cuối phần), sang Chưa xếp, không đổi gì thì giữ nguyên', () => {
     const d = fromLayout(layout)
     const moved = moveItem(d, L(1), 's11')
     expect(moved.sections[0].items).toEqual([B(7)])
@@ -48,7 +48,7 @@ describe('bản nháp bố cục', () => {
     expect(titles(removeSection(emptied, 's11'))).toEqual(['Từ vựng'])
   })
 
-  test('mẫu Toàn diện: sáu phần gắn kỹ năng, mục đang có dồn về Chưa xếp phần', () => {
+  test('mẫu Toàn diện: sáu phần gắn kỹ năng, mục đang có dồn về Chưa xếp', () => {
     const d = applyTemplate(fromLayout(layout), 'FULL')
     expect(titles(d)).toEqual(['Từ vựng', 'Ngữ pháp', 'Nghe', 'Đọc', 'Viết', 'Nói'])
     expect(d.sections.map((s) => s.skill)).toEqual(['VOCABULARY', 'GRAMMAR', 'LISTENING', 'READING', 'WRITING', 'SPEAKING'])

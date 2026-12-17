@@ -39,7 +39,7 @@ function ItemRow({ item, meta, draft, setDraft }: { item: LayoutItem; meta?: Met
             {s.title.trim() || 'Phần chưa đặt tên'}
           </option>
         ))}
-        <option value="">Chưa xếp phần</option>
+        <option value="">Chưa xếp</option>
       </Select>
     </li>
   )
@@ -131,7 +131,7 @@ function Editor({ node, onClose, onReload }: { node: TopicNode; onClose: () => v
   const requestClose = () => confirmDiscard(dirty) && onClose()
 
   return (
-    <AdminDialog title="Phần học" subtitle={node.topic.title} onClose={requestClose} busy={save.isPending} wide>
+    <AdminDialog title="Sắp xếp nội dung" subtitle={node.topic.title} onClose={requestClose} busy={save.isPending} wide>
       <div className="flex flex-col gap-3">
         {draft.sections.length === 0 && <Templates draft={draft} setDraft={setDraft} />}
         {draft.sections.map((s, i) => (
@@ -142,8 +142,8 @@ function Editor({ node, onClose, onReload }: { node: TopicNode; onClose: () => v
             Thêm phần
           </Button>
         </div>
-        <section aria-label="Chưa xếp phần" className="flex flex-col gap-1 rounded-[10px] border border-dashed border-line p-3">
-          <h3 className="text-[13px] font-extrabold text-ink">Chưa xếp phần</h3>
+        <section aria-label="Chưa xếp" className="flex flex-col gap-1 rounded-[10px] border border-dashed border-line p-3">
+          <h3 className="text-[13px] font-extrabold text-ink">Chưa xếp</h3>
           {draft.unsectioned.length === 0 ? (
             <p className="text-xs text-ink-muted">Không có mục nào.</p>
           ) : (
