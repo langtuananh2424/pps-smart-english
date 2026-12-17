@@ -454,7 +454,7 @@ sequenceDiagram
 | 429 | `rate_limited` | kèm `Retry-After`, `X-RateLimit-Limit`, `X-RateLimit-Remaining` |
 | 503 | `overloaded` | kèm `Retry-After`; `retryable: true` |
 
-- **Phân trang theo con trỏ** cho danh sách có thể dài (`/me/attempts`, `/me/notifications`, danh sách Admin): `?limit=20&cursor=<mã mờ>`, mặc định 20, tối đa 100; trả `{ "data": [...], "nextCursor": "…" | null }`. Danh mục khóa học nhỏ nên không phân trang nhưng bị chặn tối đa 200 phần tử.
+- **Phân trang theo con trỏ** cho danh sách có thể dài (`/me/attempts`, `/me/notifications`, danh sách Admin): `?limit=20&cursor=<mã mờ>`, mặc định 20, tối đa 100; trả `{ "data": [...], "nextCursor": "…" | null }`. Riêng các màn tra cứu của nhân sự (D-223) gọi `?page=<số trang>&limit=20&q=<từ khóa>`: đọc bằng OFFSET và trả thêm `total`; tối đa trang 10.000. Danh mục khóa học nhỏ nên không phân trang nhưng bị chặn tối đa 200 phần tử.
 - **Khóa chống lặp**: header `Idempotency-Key` (client sinh UUID mới cho mỗi lần *người dùng* bấm, giữ nguyên khi tự gửi lại) **bắt buộc** với `POST /orders`, `POST /writing/sessions/{id}/submit`, `POST /speaking/submissions`; thiếu ⇒ 400. Gửi lại cùng khóa trả lại đúng phản hồi cũ, không chạy lại. Nộp bài trắc nghiệm vốn đã chống lặp (nộp lần hai trả kết quả lần một).
 - Rate limit: nhóm AI 5 request/phút/user (NFR-SEC-03); nhóm auth theo mục 5.1 (đăng nhập sai, gửi thư); các nhóm khác chỉ có trần theo IP rộng để chặn lạm dụng.
 
