@@ -5,6 +5,7 @@ import { chip } from '../../lectures/ui'
 import { pillNeutral, pillPrimary } from '../questions/ui'
 import type { Bank, ForcedResult } from '../types'
 import { useBackTo } from '../useBackTo'
+import { UnitNextSlot } from '../../lectures/unitNext'
 import { ForcedPartPopup } from './ForcedPartPopup'
 import { HardList } from './HardRow'
 
@@ -115,6 +116,7 @@ export function ForcedResultView({ bank, attemptId, forced: f, onRetry, busy = f
         <div className="flex flex-wrap justify-center gap-3 pb-4">
           {unfinished && undone.length > 0 && resume}
           {retryAll}
+          <UnitNextSlot />
           <Link to={back.to} className={`${pillNeutral} w-full md:w-auto`}>{back.label}</Link>
         </div>
       </main>

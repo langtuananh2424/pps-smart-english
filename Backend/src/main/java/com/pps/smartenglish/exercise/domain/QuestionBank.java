@@ -76,6 +76,13 @@ public class QuestionBank extends Auditable {
     @Column(name = "thumbnail_asset_id")
     private Long thumbnailAssetId;
 
+    /** FR-LMS-06: phần học và thứ tự chung với bài giảng trong topic; chỉ đổi bằng SQL khi lưu bố cục. */
+    @Column(name = "section_id", insertable = false, updatable = false)
+    private Long sectionId;
+
+    @Column(name = "sort_order", updatable = false)
+    private int sortOrder;
+
     protected QuestionBank() {}
 
     /** Đề kiểm tra đầu vào: không topic, chế độ EXAM, có giới hạn thời gian. */
@@ -119,6 +126,9 @@ public class QuestionBank extends Auditable {
     public String getSkill() { return skill; }
     public String getLevel() { return level; }
     public Long getThumbnailAssetId() { return thumbnailAssetId; }
+    public Long getSectionId() { return sectionId; }
+    public int getSortOrder() { return sortOrder; }
+    public void setSortOrder(int sortOrder) { this.sortOrder = sortOrder; }
     public void setDescription(String description) { this.description = description; }
     public void setSkill(String skill) { this.skill = skill; }
     public void setLevel(String level) { this.level = level; }

@@ -26,6 +26,7 @@ import { ResultCamBubble } from './ResultCamBubble'
 import { CamMascot } from '../gamification/cam/CamMascot'
 import { XpEarned } from '../gamification/XpEarned'
 import { useBackTo } from './useBackTo'
+import { UnitNextSlot } from '../lectures/unitNext'
 import { pillPrimary } from './questions/ui'
 import type { Answers, AttemptResult, Bank, GroupLayout, Question, QuestionResult } from './types'
 
@@ -119,7 +120,12 @@ export function ResultView({ bank, initial, answers, onRetry, onExit, embedded =
   const failed = (r.results ?? []).filter((x) => x.aiFailure).length
   if (pending) {
     const total = (ai.sessions ?? []).filter((s) => s.status !== 'NOT_SUBMITTED').length
-    return <PendingCard title={bank.title} pending={r.pendingJobs?.length ?? 0} total={total} gaveUp={gaveUp} onReload={() => { setGaveUp(false); void q.refetch() }} notice={quotaNotice} />
+    return (
+      <>
+        <PendingCard title={bank.title} pending={r.pendingJobs?.length ?? 0} total={total} gaveUp={gaveUp} onReload={() => { setGaveUp(false); void q.refetch() }} notice={quotaNotice} />
+        <div className="flex justify-center bg-page px-4 pb-4"><UnitNextSlot /></div>
+      </>
+    )
   }
   if (review != null) return <AiReview bank={bank} questionId={review} outcomes={ai.outcomes} onGo={setReview} onBack={() => setReview(null)} />
   // Có câu Viết/Nói: hai cột theo Figma 608-17885 (tóm tắt trái, "Kết quả từng câu" phải); còn lại một cột giữa (Figma 294-38468).
@@ -206,10 +212,11 @@ export function ResultView({ bank, initial, answers, onRetry, onExit, embedded =
         </ol>}
 
         {/* Nhúng trong bài giảng: nút nằm trong khung, không cố định đè trang */}
-        <div className={embedded ? 'flex justify-center pt-2' : 'sticky bottom-[var(--tab-h,0px)] z-20 flex justify-center bg-page px-4 pb-4 pt-2'}>
+        <div className={embedded ? 'flex flex-wrap justify-center gap-3 pt-2' : 'sticky bottom-[var(--tab-h,0px)] z-20 flex flex-wrap justify-center gap-3 bg-page px-4 pb-4 pt-2'}>
           <button type="button" onClick={() => onRetry()} className={`${pillPrimary} w-full md:w-[332px]`}>
             Làm lại
           </button>
+          <UnitNextSlot />
         </div>
       </main>
       {!hidden && !embedded && <ResultCamBubble mood={r.passed ? 'happy' : 'oops'} message={r.passed ? 'Sẵn sàng cho bài tiếp theo chưa?' : 'Xem lại câu sai rồi thử lại nhé!'} />}

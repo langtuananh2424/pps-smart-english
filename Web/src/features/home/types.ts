@@ -49,6 +49,19 @@ export interface RoadmapBank {
   questionCount: number
 }
 
+// Phần học trong unit (FR-LMS-06): mục xen kẽ bài giảng và bộ bài tập theo thứ tự máy chủ trả.
+export type SectionSkill = 'VOCABULARY' | 'GRAMMAR' | 'LISTENING' | 'READING' | 'WRITING' | 'SPEAKING'
+export interface SectionItem {
+  kind: 'LESSON' | 'BANK'
+  id: number
+}
+export interface RoadmapSection {
+  id: number | null // null = nhóm "Khác" (mục chưa xếp phần)
+  title: string | null
+  skill: SectionSkill | null
+  items: SectionItem[]
+}
+
 export interface RoadmapTopic {
   id: number
   title: string
@@ -62,6 +75,7 @@ export interface RoadmapTopic {
   status: TopicStatus
   lessons: RoadmapLesson[]
   banks: RoadmapBank[]
+  sections?: RoadmapSection[] // máy chủ cũ chưa có: coi như rỗng
 }
 
 export interface RoadmapLevel {

@@ -4,13 +4,17 @@ import { useAuth } from '../../auth/AuthContext'
 import { MobileHeader } from '../../components/MobileHeader'
 import { Skeleton } from '../home/BlockState'
 import { useRoadmap } from '../home/api'
+import type { SectionItem } from '../home/types'
 import { LessonXp } from '../gamification/LessonXp'
 import { PracticeSession } from '../practice/PracticePage'
 import { useCatalogDetail, useLesson, useLessonProgress, type GlossaryEntry, type LessonDetail, type LessonProgress } from './api'
 import { FinishedCard } from './FinishedCard'
 import { LessonError } from './LessonStates'
+import { NextItemButton } from './NextItem'
 import { fromCatalog, fromRoadmap, LessonSidebar, type TopicView } from './LessonSidebar'
 import type { LessonStatus } from './status'
+import { nextItem } from './unitItems'
+import { UnitNextContext, unitQuery } from './unitNext'
 import { btnNeutral, btnPrimary, chip, chipTone } from './ui'
 import { useProgressReporting } from './useProgressReporting'
 import { SubtitleBlock } from './SubtitleBlock'
@@ -75,6 +79,12 @@ function Watch({ lesson, progress, topic, bankId, reload }: { lesson: LessonDeta
   const doneCount = lessons.filter((l) => (l.id === lesson.id ? status : l.status) === 'DONE').length
   const totalItems = lessons.length + (topic?.banks.length ?? 0)
 
+  // Unit có phần học: mục kế tiếp theo dãy xen kẽ của unit; unit không chia phần giữ hành vi cũ.
+  const sectioned = !!topic?.sectioned
+  const cur: SectionItem = activeBankId != null ? { kind: 'BANK', id: activeBankId } : { kind: 'LESSON', id: lesson.id }
+  const next = sectioned && topic ? nextItem(topic.items, cur) : null
+  const goNext = (it: SectionItem) => (it.kind === 'BANK' ? selectBank(it.id) : selectLesson(it.id))
+
   const activeBank = activeBankId != null ? topic?.banks.find((b) => b.id === activeBankId) : null
 
   return (
@@ -115,7 +125,10 @@ function Watch({ lesson, progress, topic, bankId, reload }: { lesson: LessonDeta
       <div className="grid flex-1 gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-stretch lg:gap-6">
         <div className="flex min-w-0 flex-1 flex-col gap-5">
           {activeBankId != null ? (
-            <PracticeSession key={activeBankId} bankId={activeBankId} embedded onExit={() => setSearchParams({})} />
+            // mobile đã có nút này ở thanh dưới
+            <UnitNextContext.Provider value={sectioned ? <NextItemButton next={next} go={goNext} listHref={listHref} className="px-5 max-lg:hidden" /> : null}>
+              <PracticeSession key={activeBankId} bankId={activeBankId} embedded onExit={() => setSearchParams({})} unitSearch={sectioned ? unitQuery(lesson.courseId, lesson.topicId) : ''} />
+            </UnitNextContext.Provider>
           ) : (
             <>
               <VideoPlayer
@@ -150,9 +163,10 @@ function Watch({ lesson, progress, topic, bankId, reload }: { lesson: LessonDeta
               {status === 'DONE' && (
                 <FinishedCard
                   order={current?.order ?? null}
-                  bankId={bankId}
+                  bankId={sectioned ? (next?.kind === 'BANK' ? next.id : null) : bankId}
                   listHref={listHref}
                   onStartBank={user ? selectBank : undefined}
+                  onNextLesson={sectioned && next?.kind === 'LESSON' ? () => selectLesson(next.id) : undefined}
                   reward={user ? <LessonXp lessonId={lesson.id} justFinished={!doneBefore} /> : null}
                 />
               )}
@@ -176,7 +190,7 @@ function Watch({ lesson, progress, topic, bankId, reload }: { lesson: LessonDeta
       </div>
 
       {/* Mobile Bottom Action Bar (Focus Mode) */}
-      <div className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-2.5 border-t border-line bg-surface px-4 py-3 lg:hidden">
+      <div className="fixed inset-x-0 bottom-[var(--tab-h,0px)] z-20 flex items-center gap-2.5 border-t border-line bg-surface px-4 py-3 lg:hidden">
         {prevLesson ? (
           <button
             type="button"
@@ -190,7 +204,9 @@ function Watch({ lesson, progress, topic, bankId, reload }: { lesson: LessonDeta
             ← Danh sách
           </Link>
         )}
-        {activeBankId == null && bankId != null && user ? (
+        {sectioned ? (
+          <NextItemButton next={next} go={goNext} listHref={listHref} className="flex-1" />
+        ) : activeBankId == null && bankId != null && user ? (
           <button type="button" onClick={() => selectBank(bankId)} className={`${btnPrimary} min-h-11 flex-1 rounded-xl text-sm`}>
             Làm bài tập tiếp theo →
           </button>

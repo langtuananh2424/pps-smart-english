@@ -1,0 +1,192 @@
+import { useState } from 'react'
+import { Icon } from '../../../components/Icon'
+import { Button, IconButton, Select, staffIcon } from '../../../components/staff'
+import { PRACTICE_SKILLS } from '../../exercises/practiceSets/skills'
+import { AdminDialog, confirmDiscard } from '../AdminDialog'
+import { WriteError } from '../ui'
+import { ApiError } from '../../../lib/api'
+import { cmsWrites, useCmsWrite, useCourseTree, type LayoutItem, type Status, type TopicNode } from './api'
+import {
+  addSection, applyTemplate, fromLayout, isDirty, itemKey, locate, moveItem, removeSection, shiftItem, shiftSection, titleErrors, toBody, updateSection,
+  type Draft, type DraftSection, type Template,
+} from './layoutDraft'
+import { StatusPill } from './ui'
+
+type Meta = { title: string; status: Status; bank: boolean }
+
+function metaOf(node: TopicNode) {
+  const m = new Map<string, Meta>()
+  node.lessons.forEach((l) => m.set(`LESSON:${l.id}`, { title: l.title, status: l.status, bank: false }))
+  node.banks?.forEach((b) => m.set(`BANK:${b.id}`, { title: b.title, status: b.status, bank: true }))
+  return m
+}
+
+function ItemRow({ item, meta, draft, setDraft }: { item: LayoutItem; meta?: Meta; draft: Draft; setDraft: (d: Draft) => void }) {
+  const at = locate(draft, item)
+  const list = at == null ? draft.unsectioned : (draft.sections.find((s) => s.key === at)?.items ?? [])
+  const i = list.findIndex((x) => itemKey(x) === itemKey(item))
+  const title = meta?.title ?? `Mục ${item.id}`
+  return (
+    <li className="flex flex-wrap items-center gap-2 py-1 pl-2">
+      <Icon src={meta?.bank ? staffIcon.exercises : staffIcon.typeTheory} size={16} className="shrink-0 text-ink-secondary" />
+      <span className="min-w-0 flex-1 break-words text-[13px] text-ink">{title}</span>
+      {meta && <StatusPill status={meta.status} />}
+      <IconButton aria-label={`Đưa ${title} lên`} icon={staffIcon.chevronUp} disabled={i <= 0} onClick={() => setDraft(shiftItem(draft, item, -1))} />
+      <IconButton aria-label={`Đưa ${title} xuống`} icon={staffIcon.chevronDown} disabled={i < 0 || i >= list.length - 1} onClick={() => setDraft(shiftItem(draft, item, 1))} />
+      <Select aria-label={`Phần của ${title}`} value={at ?? ''} onChange={(e) => setDraft(moveItem(draft, item, e.target.value || null))} className="w-40">
+        {draft.sections.map((s) => (
+          <option key={s.key} value={s.key}>
+            {s.title.trim() || 'Phần chưa đặt tên'}
+          </option>
+        ))}
+        <option value="">Chưa xếp phần</option>
+      </Select>
+    </li>
+  )
+}
+
+function SectionCard({ s, idx, draft, setDraft, metas, error }: { s: DraftSection; idx: number; draft: Draft; setDraft: (d: Draft) => void; metas: Map<string, Meta>; error?: string }) {
+  const label = s.title.trim() || `phần ${idx + 1}`
+  const hidden = s.items.length > 0 && !s.items.some((i) => metas.get(itemKey(i))?.status === 'PUBLISHED')
+  return (
+    <section aria-label={`Phần ${label}`} className="flex flex-col gap-2 rounded-[10px] border border-line p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          aria-label="Tên phần"
+          aria-invalid={error ? true : undefined}
+          value={s.title}
+          maxLength={200}
+          onChange={(e) => setDraft(updateSection(draft, s.key, { title: e.target.value }))}
+          className="min-h-11 min-w-0 flex-1 rounded-[8px] max-md:basis-full border border-line-input bg-surface px-3 text-[14px] text-ink md:min-h-9"
+        />
+        <Select aria-label={`Kỹ năng của ${label}`} value={s.skill ?? ''} onChange={(e) => setDraft(updateSection(draft, s.key, { skill: e.target.value || null }))} className="w-36">
+          <option value="">Không chọn</option>
+          {PRACTICE_SKILLS.map(([k, v]) => (
+            <option key={k} value={k}>
+              {v}
+            </option>
+          ))}
+        </Select>
+        <IconButton aria-label={`Đưa phần ${label} lên`} icon={staffIcon.chevronUp} disabled={idx === 0} onClick={() => setDraft(shiftSection(draft, s.key, -1))} />
+        <IconButton aria-label={`Đưa phần ${label} xuống`} icon={staffIcon.chevronDown} disabled={idx === draft.sections.length - 1} onClick={() => setDraft(shiftSection(draft, s.key, 1))} />
+        <IconButton aria-label={`Xóa phần ${label}`} icon={staffIcon.delete} disabled={s.items.length > 0} onClick={() => setDraft(removeSection(draft, s.key))} />
+      </div>
+      {error && <p role="alert" className="text-xs font-bold text-danger-fg">{error}</p>}
+      {s.items.length > 0 && <p className="text-xs text-ink-muted">Chuyển hết mục trước khi xóa</p>}
+      {hidden && <p className="text-xs text-ink-muted">Học viên chưa thấy</p>}
+      {s.items.length > 0 && (
+        <ul className="flex flex-col divide-y divide-line">
+          {s.items.map((it) => (
+            <ItemRow key={itemKey(it)} item={it} meta={metas.get(itemKey(it))} draft={draft} setDraft={setDraft} />
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+function Templates({ draft, setDraft }: { draft: Draft; setDraft: (d: Draft) => void }) {
+  const [skill, setSkill] = useState('LISTENING')
+  const apply = (t: Template) => setDraft(applyTemplate(draft, t, skill))
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-[10px] bg-page p-3">
+      <span className="text-[13px] font-bold text-ink">Tạo nhanh</span>
+      <Button onClick={() => apply('FULL')}>Toàn diện</Button>
+      <Button onClick={() => apply('BOOK')}>Theo sách</Button>
+      <Select aria-label="Kỹ năng cho mẫu một kỹ năng" value={skill} onChange={(e) => setSkill(e.target.value)} className="w-32">
+        {PRACTICE_SKILLS.map(([k, v]) => (
+          <option key={k} value={k}>
+            {v}
+          </option>
+        ))}
+      </Select>
+      <Button onClick={() => apply('SKILL')}>Một kỹ năng</Button>
+    </div>
+  )
+}
+
+function Editor({ node, onClose, onReload }: { node: TopicNode; onClose: () => void; onReload: () => Promise<void> }) {
+  const [draft, setDraft] = useState(() => fromLayout(node.layout))
+  const [reloading, setReloading] = useState(false)
+  const [reloadError, setReloadError] = useState<unknown>(null)
+  const version = node.layout?.version ?? 0
+  const save = useCmsWrite((b: ReturnType<typeof toBody>) => cmsWrites.putLayout(node.topic.id, b))
+  const metas = metaOf(node)
+  const errors = titleErrors(draft)
+  const dirty = isDirty(draft, node.layout)
+  const stale = save.error instanceof ApiError && save.error.status === 409 && save.error.code === 'layout_changed'
+
+  const submit = () => save.mutate(toBody(draft, version), { onSuccess: onClose })
+  const reload = async () => {
+    setReloading(true)
+    setReloadError(null)
+    try {
+      await onReload()
+    } catch (e) {
+      setReloadError(e)
+    } finally {
+      setReloading(false)
+    }
+  }
+  const requestClose = () => confirmDiscard(dirty) && onClose()
+
+  return (
+    <AdminDialog title="Phần học" subtitle={node.topic.title} onClose={requestClose} busy={save.isPending} wide>
+      <div className="flex flex-col gap-3">
+        {draft.sections.length === 0 && <Templates draft={draft} setDraft={setDraft} />}
+        {draft.sections.map((s, i) => (
+          <SectionCard key={s.key} s={s} idx={i} draft={draft} setDraft={setDraft} metas={metas} error={errors[s.key]} />
+        ))}
+        <div>
+          <Button variant="ghost" icon={staffIcon.plus} onClick={() => setDraft(addSection(draft))}>
+            Thêm phần
+          </Button>
+        </div>
+        <section aria-label="Chưa xếp phần" className="flex flex-col gap-1 rounded-[10px] border border-dashed border-line p-3">
+          <h3 className="text-[13px] font-extrabold text-ink">Chưa xếp phần</h3>
+          {draft.unsectioned.length === 0 ? (
+            <p className="text-xs text-ink-muted">Không có mục nào.</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-line">
+              {draft.unsectioned.map((it) => (
+                <ItemRow key={itemKey(it)} item={it} meta={metas.get(itemKey(it))} draft={draft} setDraft={setDraft} />
+              ))}
+            </ul>
+          )}
+        </section>
+        {save.isError &&
+          (stale ? (
+            <div role="alert" className="flex flex-wrap items-center gap-3 font-bold text-danger-fg">
+              <span>{(save.error as ApiError).message}</span>
+              <Button disabled={reloading} onClick={() => void reload()}>
+                Tải lại
+              </Button>
+              {reloadError != null && <WriteError error={reloadError} onRetry={() => void reload()} />}
+            </div>
+          ) : (
+            <WriteError error={save.error} onRetry={() => save.reset()} />
+          ))}
+        <div className="flex justify-end gap-2">
+          <Button onClick={requestClose} disabled={save.isPending}>
+            Hủy
+          </Button>
+          <Button variant="primary" disabled={save.isPending || !dirty || Object.keys(errors).length > 0} onClick={submit}>
+            {save.isPending ? 'Đang lưu…' : 'Lưu'}
+          </Button>
+        </div>
+      </div>
+    </AdminDialog>
+  )
+}
+
+// Popup soạn phần học của một chủ đề (D-226). "Tải lại" đọc lại cây và bỏ bản nháp.
+export function TopicLayoutDialog({ courseId, node, onClose }: { courseId: string; node: TopicNode; onClose: () => void }) {
+  const tree = useCourseTree(courseId)
+  const [seed, setSeed] = useState({ node, epoch: 0 })
+  const reload = async () => {
+    // throwOnError: đọc lỗi thì báo, không dựng lại popup từ cây cũ còn trong bộ nhớ
+    const fresh = (await tree.refetch({ throwOnError: true })).data?.levels.flatMap((l) => l.topics).find((t) => t.topic.id === node.topic.id)
+    if (fresh) setSeed((s) => ({ node: fresh, epoch: s.epoch + 1 }))
+  }
+  return <Editor key={seed.epoch} node={seed.node} onClose={onClose} onReload={reload} />
+}

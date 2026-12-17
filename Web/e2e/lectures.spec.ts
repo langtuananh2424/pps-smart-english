@@ -30,3 +30,12 @@ test('mở lại bài đã xem xong thấy thẻ làm bài tập khi video kết
   await expect(card.getByRole('button', { name: /Làm bài tập Bài 1/ })).toBeVisible()
   await expect.poll(() => posted.length).toBeGreaterThan(0)
 })
+
+test('mobile: thanh nút dưới của màn bài giảng không bị thanh tab che', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await mockLectures(page)
+  await page.goto('/bai-giang/104')
+  // click thật: Playwright báo lỗi nếu phần tử khác nằm đè lên nút
+  await page.getByRole('button', { name: 'Bài tiếp theo →' }).or(page.getByRole('button', { name: 'Làm bài tập tiếp theo →' })).click({ timeout: 5000 })
+  await expect(page).not.toHaveURL(/\/bai-giang\/104$/)
+})

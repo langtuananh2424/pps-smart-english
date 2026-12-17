@@ -9,6 +9,8 @@ import { cmsWrites, LESSON_TYPE_HINT, LESSON_TYPE_OPTIONS, lessonTypeLabel, TOPI
 import { LessonBanksCard } from './LessonBanksCard'
 import { LessonEditModal } from './LessonPages'
 import { NodeForm, type FieldDef } from './NodeForm'
+import { TopicLayoutDialog } from './TopicLayoutDialog'
+import { TopicLayoutRows } from './TopicLayoutRows'
 import { GRID, NodeRow, TreeOpen } from './NodeRow'
 import { BankEditorModal, useBankModal } from './questions/BankEditorModal'
 import { COURSES, courseUrl, StatusPill } from './ui'
@@ -94,12 +96,17 @@ function LessonLine({ l, topicId, onEdit }: { l: LessonView; topicId: number; on
   )
 }
 
-function TopicBlock({ n, lessons, onEditLesson }: { n: TopicNode; lessons: LessonView[]; onEditLesson: (lessonId: number) => void }) {
+function TopicBlock({ n, lessons, filtering, onEditLesson }: { n: TopicNode; lessons: LessonView[]; filtering: boolean; onEditLesson: (lessonId: number) => void }) {
   const t = n.topic
+  const { courseId = '' } = useParams()
+  const [layoutOpen, setLayoutOpen] = useState(false)
   const patch = useCmsWrite((b: object) => cmsWrites.patch('topics', t.id, b))
   const add = useCmsWrite((b: object) => cmsWrites.create(`topics/${t.id}`, 'lessons', b))
   const initial = { title: t.title, skill: t.skill ?? '', isFreeTrial: t.isFreeTrial }
+  const sectioned = !filtering && (n.layout?.sections.length ?? 0) > 0
+  const lessonLine = (l: LessonView) => <LessonLine key={l.id} l={l} topicId={t.id} onEdit={onEditLesson} />
   return (
+    <>
     <NodeRow
       kind="topics"
       id={t.id}
@@ -113,6 +120,7 @@ function TopicBlock({ n, lessons, onEditLesson }: { n: TopicNode; lessons: Lesso
       meta={[t.isFreeTrial ? 'Học thử' : null, `${n.lessons.length} bài`].filter(Boolean).join(' · ')}
       typeLabel={t.skill ? (skillLabel[t.skill as Skill] ?? t.skill) : undefined}
       status={t.status}
+      menu={[{ label: 'Phần học', icon: staffIcon.list, onSelect: () => setLayoutOpen(true) }]}
       editor={(close) => (
         <NodeForm
           fields={topicFields}
@@ -127,17 +135,17 @@ function TopicBlock({ n, lessons, onEditLesson }: { n: TopicNode; lessons: Lesso
         />
       )}
     >
-      {lessons.map((l) => (
-        <LessonLine key={l.id} l={l} topicId={t.id} onEdit={onEditLesson} />
-      ))}
+      {sectioned ? <TopicLayoutRows node={n} renderLesson={lessonLine} /> : lessons.map(lessonLine)}
       <div className="py-1 pl-[64px] pr-3">
         <AddBox label="Thêm bài giảng" fields={lessonFields} create={add.mutateAsync} />
       </div>
     </NodeRow>
+    {layoutOpen && <TopicLayoutDialog courseId={courseId} node={n} onClose={() => setLayoutOpen(false)} />}
+    </>
   )
 }
 
-function LevelBlock({ n, topics, onEditLesson }: { n: LevelNode; topics: { n: TopicNode; lessons: LessonView[] }[]; onEditLesson: (lessonId: number) => void }) {
+function LevelBlock({ n, topics, filtering, onEditLesson }: { n: LevelNode; topics: { n: TopicNode; lessons: LessonView[] }[]; filtering: boolean; onEditLesson: (lessonId: number) => void }) {
   const lv = n.level
   const patch = useCmsWrite((b: object) => cmsWrites.patch('levels', lv.id, b))
   const add = useCmsWrite((b: object) => cmsWrites.create(`levels/${lv.id}`, 'topics', b))
@@ -164,7 +172,7 @@ function LevelBlock({ n, topics, onEditLesson }: { n: LevelNode; topics: { n: To
       )}
     >
       {topics.map((t) => (
-        <TopicBlock key={t.n.topic.id} n={t.n} lessons={t.lessons} onEditLesson={onEditLesson} />
+        <TopicBlock key={t.n.topic.id} n={t.n} lessons={t.lessons} filtering={filtering} onEditLesson={onEditLesson} />
       ))}
       <div className="py-1 pl-11 pr-3">
         <AddBox label="Thêm chủ đề" fields={topicFields} create={add.mutateAsync} />
@@ -203,7 +211,8 @@ export function CourseContentPage() {
   )
 
   if (q.isPending) return <Loading />
-  if (q.isError) return <RetryError error={q.error} onRetry={() => q.refetch()} />
+  // Đọc nền lỗi thì giữ cây đang có, không gỡ popup đang soạn dở
+  if (!q.data) return <RetryError error={q.error} onRetry={() => q.refetch()} />
   const { course } = q.data
   const published = course.status === 'PUBLISHED'
   const topicCount = q.data.levels.reduce((s, l) => s + l.topics.length, 0)
@@ -277,7 +286,7 @@ export function CourseContentPage() {
           {q.data.levels.length === 0 && <p className="p-4 font-bold text-ink-secondary">Khóa học chưa có cấp độ nào.</p>}
           {q.data.levels.length > 0 && view.length === 0 && <p className="p-4 font-bold text-ink-secondary">Không có bài giảng phù hợp.</p>}
           {view.map((l) => (
-            <LevelBlock key={l.n.level.id} n={l.n} topics={l.topics} onEditLesson={(id) => setEditingLessonId(String(id))} />
+            <LevelBlock key={l.n.level.id} n={l.n} topics={l.topics} filtering={filtering} onEditLesson={(id) => setEditingLessonId(String(id))} />
           ))}
         </div>
       </TreeOpen.Provider>

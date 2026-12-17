@@ -1,6 +1,8 @@
 import { Link } from 'react-router'
-import type { RoadmapBank, RoadmapTopic } from '../home/types'
+import type { RoadmapBank, RoadmapTopic, SectionItem } from '../home/types'
 import type { CourseDetail } from '../courses/types'
+import { skillLabel as sectionSkillLabel } from '../exercises/practiceSets/skills'
+import { isSectioned, unitGroups, unitItems, type UnitGroup, type UnitSource } from './unitItems'
 import { formatClock, lessonStatus, percentOf, remainingSec, statusLabel, type LessonStatus } from './status'
 
 export interface SideLesson {
@@ -16,12 +18,18 @@ export interface TopicView {
   title: string
   lessons: SideLesson[]
   banks: RoadmapBank[]
+  sectioned: boolean // unit có phần học: xếp mục theo groups thay vì bài giảng rồi bài tập
+  groups: UnitGroup[]
+  items: SectionItem[] // dãy phẳng, để tìm mục kế tiếp
 }
+
+const unitView = (t: UnitSource) => ({ sectioned: isSectioned(t), groups: unitGroups(t), items: unitItems(t) })
 
 export function fromRoadmap(t: RoadmapTopic): TopicView {
   return {
     title: t.title,
     banks: t.banks,
+    ...unitView(t),
     lessons: t.lessons.map((l) => ({
       id: l.id,
       title: l.title,
@@ -40,6 +48,7 @@ export function fromCatalog(d: CourseDetail, topicId: number): TopicView | null 
   return {
     title: t.title,
     banks: [],
+    ...unitView(t),
     lessons: t.lessons.map((l, i) => ({ id: l.id, title: l.title, order: i + 1, durationSec: l.durationSec, status: null, remaining: null })),
   }
 }
@@ -80,6 +89,114 @@ export function LessonSidebar({
   const totalItems = withLive.length + topic.banks.length
   const pct = percentOf(done, withLive.length)
 
+  const renderLesson = (l: SideLesson) => {
+    const current = activeBankId == null && l.id === currentId
+    const content = (
+      <>
+        <span
+          className={`grid size-8 shrink-0 place-items-center rounded-full text-xs font-extrabold ${
+            current
+              ? 'bg-brand text-white'
+              : l.status === 'DONE'
+                ? 'bg-success-bg text-success-fg'
+                : 'bg-page text-ink-secondary'
+          }`}
+        >
+          {l.status === 'DONE' && !current ? '✓' : l.order}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className={`truncate text-sm font-extrabold ${current ? 'text-brand-strong' : 'text-ink'}`}>
+            Bài {l.order} · {l.title}
+          </span>
+          <span className={`text-xs font-semibold ${l.status === 'DONE' ? 'text-success-fg' : 'text-ink-muted'}`}>{caption(l)}</span>
+        </span>
+      </>
+    )
+    return (
+      <li key={`lesson-${l.id}`}>
+        {onSelectLesson && l.id === currentId ? (
+          <button
+            type="button"
+            onClick={() => onSelectLesson(l.id)}
+            aria-current={current ? 'true' : undefined}
+            className={`flex min-h-14 w-full items-center gap-3 rounded-[14px] border p-2.5 text-left ${
+              current ? 'border-brand bg-brand-soft' : tone[l.status ?? 'GUEST']
+            }`}
+          >
+            {content}
+          </button>
+        ) : (
+          <Link
+            to={`/bai-giang/${l.id}`}
+            onClick={() => onSelectLesson?.(l.id)}
+            aria-current={current ? 'true' : undefined}
+            className={`flex min-h-14 items-center gap-3 rounded-[14px] border p-2.5 ${
+              current ? 'border-brand bg-brand-soft' : tone[l.status ?? 'GUEST']
+            }`}
+          >
+            {content}
+          </Link>
+        )}
+      </li>
+    )
+  }
+
+  const renderBank = (b: RoadmapBank, idx: number) => {
+    const current = activeBankId === b.id
+    const inner = (
+      <>
+        <span
+          className={`grid size-8 shrink-0 place-items-center rounded-full text-xs font-extrabold ${
+            current ? 'bg-brand text-white' : 'bg-subtle text-brand-strong'
+          }`}
+        >
+          BT{idx + 1}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className={`truncate text-sm font-extrabold ${current ? 'text-brand-strong' : 'text-ink'}`}>{b.title}</span>
+          <span className="text-xs font-semibold text-ink-muted">Bài tập · {b.questionCount} câu</span>
+        </span>
+      </>
+    )
+    return (
+      <li key={`bank-${b.id}`}>
+        {onSelectBank ? (
+          <button
+            type="button"
+            onClick={() => onSelectBank(b.id)}
+            aria-current={current ? 'true' : undefined}
+            className={`flex min-h-14 w-full items-center gap-3 rounded-[14px] border p-2.5 text-left ${
+              current ? 'border-brand bg-brand-soft' : 'border-line-subtle bg-surface hover:bg-page'
+            }`}
+          >
+            {inner}
+          </button>
+        ) : (
+          <Link
+            to={`/bai-tap/${b.id}`}
+            aria-current={current ? 'true' : undefined}
+            className={`flex min-h-14 items-center gap-3 rounded-[14px] border p-2.5 ${
+              current ? 'border-brand bg-brand-soft' : 'border-line-subtle bg-surface hover:bg-page'
+            }`}
+          >
+            {inner}
+          </Link>
+        )}
+      </li>
+    )
+  }
+
+  const lessonById = new Map(withLive.map((l) => [l.id, l]))
+  const bankIdx = new Map(topic.banks.map((b, i) => [b.id, i]))
+  const renderItem = (it: SectionItem) => {
+    if (it.kind === 'LESSON') {
+      const l = lessonById.get(it.id)
+      return l && renderLesson(l)
+    }
+    const idx = bankIdx.get(it.id)
+    return idx != null && renderBank(topic.banks[idx], idx)
+  }
+
   return (
     <aside
       aria-label="Bài trong chủ đề"
@@ -105,102 +222,17 @@ export function LessonSidebar({
       </div>
 
       <ol className="flex flex-col gap-2.5 p-3">
-        {withLive.map((l) => {
-          const current = activeBankId == null && l.id === currentId
-          const content = (
-            <>
-              <span
-                className={`grid size-8 shrink-0 place-items-center rounded-full text-xs font-extrabold ${
-                  current
-                    ? 'bg-brand text-white'
-                    : l.status === 'DONE'
-                      ? 'bg-success-bg text-success-fg'
-                      : 'bg-page text-ink-secondary'
-                }`}
-              >
-                {l.status === 'DONE' && !current ? '✓' : l.order}
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className={`truncate text-sm font-extrabold ${current ? 'text-brand-strong' : 'text-ink'}`}>
-                  Bài {l.order} · {l.title}
-                </span>
-                <span className={`text-xs font-semibold ${l.status === 'DONE' ? 'text-success-fg' : 'text-ink-muted'}`}>{caption(l)}</span>
-              </span>
-            </>
-          )
-          return (
-            <li key={`lesson-${l.id}`}>
-              {onSelectLesson && l.id === currentId ? (
-                <button
-                  type="button"
-                  onClick={() => onSelectLesson(l.id)}
-                  aria-current={current ? 'true' : undefined}
-                  className={`flex min-h-14 w-full items-center gap-3 rounded-[14px] border p-2.5 text-left ${
-                    current ? 'border-brand bg-brand-soft' : tone[l.status ?? 'GUEST']
-                  }`}
-                >
-                  {content}
-                </button>
-              ) : (
-                <Link
-                  to={`/bai-giang/${l.id}`}
-                  onClick={() => onSelectLesson?.(l.id)}
-                  aria-current={current ? 'true' : undefined}
-                  className={`flex min-h-14 items-center gap-3 rounded-[14px] border p-2.5 ${
-                    current ? 'border-brand bg-brand-soft' : tone[l.status ?? 'GUEST']
-                  }`}
-                >
-                  {content}
-                </Link>
-              )}
-            </li>
-          )
-        })}
-
-        {topic.banks.map((b, idx) => {
-          const current = activeBankId === b.id
-          const inner = (
-            <>
-              <span
-                className={`grid size-8 shrink-0 place-items-center rounded-full text-xs font-extrabold ${
-                  current ? 'bg-brand text-white' : 'bg-subtle text-brand-strong'
-                }`}
-              >
-                BT{idx + 1}
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className={`truncate text-sm font-extrabold ${current ? 'text-brand-strong' : 'text-ink'}`}>{b.title}</span>
-                <span className="text-xs font-semibold text-ink-muted">Bài tập · {b.questionCount} câu</span>
-              </span>
-            </>
-          )
-          return (
-            <li key={`bank-${b.id}`}>
-              {onSelectBank ? (
-                <button
-                  type="button"
-                  onClick={() => onSelectBank(b.id)}
-                  aria-current={current ? 'true' : undefined}
-                  className={`flex min-h-14 w-full items-center gap-3 rounded-[14px] border p-2.5 text-left ${
-                    current ? 'border-brand bg-brand-soft' : 'border-line-subtle bg-surface hover:bg-page'
-                  }`}
-                >
-                  {inner}
-                </button>
-              ) : (
-                <Link
-                  to={`/bai-tap/${b.id}`}
-                  aria-current={current ? 'true' : undefined}
-                  className={`flex min-h-14 items-center gap-3 rounded-[14px] border p-2.5 ${
-                    current ? 'border-brand bg-brand-soft' : 'border-line-subtle bg-surface hover:bg-page'
-                  }`}
-                >
-                  {inner}
-                </Link>
-              )}
-            </li>
-          )
-        })}
+        {topic.sectioned
+          ? topic.groups.map((g) => (
+              <li key={g.id ?? 'other'} className="flex flex-col gap-2.5">
+                <h3 className="flex items-center gap-2 px-1 pt-1 text-[11px] font-extrabold uppercase tracking-wide text-ink-secondary">
+                  {g.title ?? 'Khác'}
+                  {g.skill && <span className="rounded-full bg-subtle px-2 py-0.5 normal-case text-brand-strong">{sectionSkillLabel(g.skill)}</span>}
+                </h3>
+                <ol className="flex flex-col gap-2.5">{g.items.map(renderItem)}</ol>
+              </li>
+            ))
+          : [...withLive.map(renderLesson), ...topic.banks.map(renderBank)]}
       </ol>
     </aside>
   )

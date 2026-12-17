@@ -1,4 +1,4 @@
-import type { Skill } from '../home/types'
+import type { RoadmapSection, Skill } from '../home/types'
 
 // Kiểu dữ liệu khớp JSON backend của catalog và gợi ý khóa.
 export interface CourseSummary {
@@ -30,6 +30,7 @@ export interface CourseDetail extends CourseSummary {
       skill: Skill | null
       isFreeTrial: boolean
       lessons: { id: number; title: string; type: string; durationSec: number | null }[]
+      sections?: RoadmapSection[] // chỉ có mục LESSON
     }[]
   }[]
   products: { id: number; name: string; priceVnd: number; accessDays: number }[]
