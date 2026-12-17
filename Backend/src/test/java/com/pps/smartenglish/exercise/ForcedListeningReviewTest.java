@@ -202,6 +202,7 @@ class ForcedListeningReviewTest extends ListeningTestSupport {
         List<Long> imported = jdbc.queryForList("select id from questions where import_batch_id = ? order by id", Long.class, batch);
         assertEquals(2, imported.size());
         jdbc.update("update questions set transcript_excerpt = 'EXCERPT-IMPORTED' where id = ?", imported.get(0));
+        jdbc.update("update questions set group_id = ? where import_batch_id = ?", w.g1(), batch); // D-222: danh sách câu sai chỉ xét câu thuộc part có audio
 
         // một lượt Nghe ép: nghe part 1, sai cả hai câu nhập, xem script câu nhập
         long attempt = startAttempt(u, w);

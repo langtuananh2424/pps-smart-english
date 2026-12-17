@@ -82,24 +82,27 @@ public class BankService {
         exam.guardView(userId, bankId); // trước gate: cùng mã lỗi exam_* như lúc bắt đầu thi
         var bank = gate.requireReadable(bankId, userId);
         // D-155: lượt Thi (đang mở, hoặc bài giao Thi) không có gợi ý; lượt Luyện tập lấy qua /attempts/{id}/hints
-        var examNow = attempts.findFirstByUserIdAndBankIdAndSubmittedAtIsNullOrderByIdDesc(userId, bankId)
-                .map(a -> !modes.practiceAllowed(a)).orElseGet(() -> modes.examAssigned(userId, bankId));
-        long attemptId = attempts.findFirstByUserIdAndBankIdAndSubmittedAtIsNullOrderByIdDesc(userId, bankId)
-                .map(StudentAttempt::getId).orElse(0L); // chưa có lượt mở: seed 0, vẫn khác thứ tự soạn
-        return build(bank, loader.load(bankId), examNow, attemptId);
+        var open = attempts.findFirstByUserIdAndBankIdAndSubmittedAtIsNullOrderByIdDesc(userId, bankId);
+        var examNow = open.map(a -> !modes.practiceAllowed(a)).orElseGet(() -> modes.examAssigned(userId, bankId));
+        // D-210: lượt làm lại theo part chỉ thấy câu của các part đã chọn
+        var set = open.filter(StudentAttempt::isPartRetry).map(loader::load).orElseGet(() -> loader.load(bankId));
+        return build(bank, set, examNow, open.orElse(null));
     }
 
     /** D-174: đề của một lượt đã nộp cho giáo viên (người gọi đã kiểm lớp và bài giao, không qua BankGate); không gợi ý, cùng thứ tự lựa chọn của lượt. */
     @Transactional(readOnly = true)
     public BankResponse forReview(StudentAttempt a, java.util.Collection<Long> answeredQuestionIds) {
         var bank = banks.findInfo(a.getBankId()).orElseThrow();
-        return build(bank, loader.loadForHistory(a, answeredQuestionIds), true, a.getId());
+        return build(bank, loader.loadForHistory(a, answeredQuestionIds), true, a);
     }
 
-    private BankResponse build(com.pps.smartenglish.exercise.dto.BankInfo bank, QuestionSet set, boolean examNow, long attemptId) {
+    private BankResponse build(com.pps.smartenglish.exercise.dto.BankInfo bank, QuestionSet set, boolean examNow, StudentAttempt attempt) {
+        long attemptId = attempt == null ? 0L : attempt.getId(); // chưa có lượt mở: seed 0, vẫn khác thứ tự soạn
         var bankId = bank.id();
         var playback = banks.findById(bankId).orElseThrow(); // findInfo vừa tìm thấy bộ này
-        var hintsByQuestion = examNow ? Map.<Long, List<HintView>>of() : hintsOf(bank.mode(), set.questions());
+        var hintsByQuestion = examNow || QuestionBank.LOCKED.equals(playback.getPlaybackMode())
+                || attempt != null && attempt.isCountOnly() // D-222: Luyện ép không gắn gợi ý vào câu, kể cả lượt đã chốt ép mà bộ vừa đổi về FREE
+                ? Map.<Long, List<HintView>>of() : hintsOf(bank.mode(), set.questions());
         var groupRows = groups.findByBankIdOrderBySortOrderAscIdAsc(bankId);
         // một lần gọi kho ảnh cho mọi HTML của đề (đề bài, lựa chọn, bài đọc)
         var html = rich.render(Stream.of(set.questions().stream().map(Question::getPromptHtml),
@@ -116,7 +119,7 @@ public class BankService {
                         g.getAudioAssetId() == null ? null : durations.getOrDefault(g.getAudioAssetId(), java.util.Optional.empty()).orElse(null),
                         g.getVideoAssetId() == null ? null : videoUrls.get(g.getVideoAssetId()), g.getVideoYoutubeId(),
                         layoutByGroup.get(g.getId()), g.getPartId(), g.getPlayLimit(), g.hasVideo())).toList(),
-                playback.getPlaybackMode(), audioPlays.limitOf(playback), banks.findSkill(bankId).orElse(null),
+                playback.getPlaybackMode(), audioPlays.limitOf(playback, attempt), banks.findSkill(bankId).orElse(null),
                 banks.findIelts(bankId).orElse(false));
     }
 

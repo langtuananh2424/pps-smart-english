@@ -17,6 +17,8 @@ import com.pps.smartenglish.exercise.dto.AttemptStarted;
 import com.pps.smartenglish.exercise.repository.QuestionBankRepository;
 import com.pps.smartenglish.exercise.repository.QuestionRepository;
 import com.pps.smartenglish.exercise.service.AttemptService;
+import com.pps.smartenglish.exercise.service.ForcedPartsService;
+import com.pps.smartenglish.exercise.listening.ListeningDtos.ForcedPartsView;
 import com.pps.smartenglish.retention.service.NotificationService;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
@@ -61,12 +63,14 @@ public class AssignmentService {
     private final AuditRecorder audit;
     private final ForcedRules forcedRules;
     private final VideoAssignmentPass videoPass;
+    private final ForcedPartsService forcedParts;
 
     AssignmentService(AssignmentRepository assignments, AssignmentTargetRepository targets, ClassAccess access, ClassService classes,
                       ClassMemberRepository members, QuestionBankRepository banks, QuestionRepository questions,
                       AiAssignmentSubmissions aiSubmissions, AttemptService attempts,
                       NotificationService notifications, CmsWrites writes, AuditRecorder audit, ForcedRules forcedRules,
-                      VideoAssignmentPass videoPass) {
+                      VideoAssignmentPass videoPass, ForcedPartsService forcedParts) {
+        this.forcedParts = forcedParts;
         this.videoPass = videoPass;
         this.forcedRules = forcedRules;
         this.assignments = assignments;
@@ -117,7 +121,7 @@ public class AssignmentService {
             throw ApiException.validation("studentIds", "Có học viên không thuộc lớp");
         }
         if (req.forcedListening() != null && question != null) {
-            throw ApiException.validation("forcedListening", "Chỉ ghi đè luật Nghe ép khi giao cả bộ câu hỏi");
+            throw ApiException.validation("forcedListening", "Chỉ ghi đè luật Luyện ép khi giao cả bộ câu hỏi");
         }
         String mode = checkedMode(req.mode(), question != null, info.mode());
         var entity = question == null ? new Assignment(classId, bankId, req.dueAt(), callerId)
@@ -125,7 +129,7 @@ public class AssignmentService {
         entity.setMode(mode);
         boolean forced = question == null && banks.findById(bankId).map(b -> QuestionBank.LOCKED.equals(b.getPlaybackMode())).orElse(false);
         if (forced) {
-            entity.forcedListening(); // D-143: chốt chế độ Nghe ép tại lúc giao
+            entity.forcedListening(); // D-143: chốt chế độ Luyện ép tại lúc giao
         }
         var a = writes.save(assignments, entity, "assignment_duplicate",
                 "Bài này đã được giao cho lớp với cùng hạn nộp");
@@ -240,6 +244,12 @@ public class AssignmentService {
     /** Bắt đầu hoặc làm tiếp bài được giao; chỉ người nhận. Trả lượt làm bài, nộp qua /api/attempts/{id}/submit như bài thường. */
     @Transactional
     public AttemptStarted start(long userId, long classId, long assignmentId) {
+        return start(userId, classId, assignmentId, null);
+    }
+
+    /** partIds (D-210): làm lại một số part của bài giao Luyện ép; null = cả bài. */
+    @Transactional
+    public AttemptStarted start(long userId, long classId, long assignmentId, java.util.List<Long> partIds) {
         require(classId, assignmentId);
         Assignment a = assignments.lockById(assignmentId).orElseThrow(AssignmentService::notFound); // cùng khóa với updateMode: không tạo lượt theo mode cũ
         if (!assignments.isRecipientAnyStatus(assignmentId, userId)) {
@@ -253,7 +263,17 @@ public class AssignmentService {
         }
         // D-177: bộ có Video, lượt nộp chưa đạt thì làm lại được trong hạn, tối đa app.assignment.video-retry-max lần làm lại
         boolean retry = videoPass.tracked(a) && videoPass.of(a, userId).map(p -> p.notPassed() && videoPass.retriesLeft(p, a, classes.now()) > 0).orElse(false);
-        return attempts.startAssigned(a.getBankId(), userId, assignmentId, a.isForcedListening(), a.getMode(), retry);
+        return attempts.startAssigned(a.getBankId(), userId, assignmentId, a.isForcedListening(), a.getMode(), retry, partIds);
+    }
+
+    /** D-222: trạng thái nộp theo part của người nhận bài giao Luyện ép. */
+    @Transactional(readOnly = true)
+    public ForcedPartsView forcedParts(long userId, long classId, long assignmentId) {
+        Assignment a = require(classId, assignmentId);
+        if (!assignments.isRecipientAnyStatus(assignmentId, userId)) {
+            throw notFound();
+        }
+        return forcedParts.forAssignment(userId, a.getBankId(), assignmentId, a.isForcedListening(), a.getMode());
     }
 
     Assignment require(long classId, long assignmentId) {

@@ -75,7 +75,7 @@ public interface AssignmentRepository extends JpaRepository<Assignment, Long> {
     /** D-155, D-162: như isBankAssigned nhưng chỉ bài giao có chế độ hiệu lực Thi (của bài, hoặc của bộ khi bài không đặt) mà học viên chưa nộp. */
     @Query("select count(a) > 0 from Assignment a where a.bankId = :bankId and a.questionId is null and a.status = 'ACTIVE' "
             + "and (a.mode = 'EXAM' or (a.mode is null and exists (select 1 from QuestionBank b where b.id = a.bankId and b.mode = 'EXAM'))) "
-            + "and not exists (select 1 from StudentAttempt s where s.assignmentId = a.id and s.userId = :userId and s.submittedAt is not null) "
+            + "and not exists (select 1 from StudentAttempt s where s.assignmentId = a.id and s.userId = :userId and s.submittedAt is not null and s.completesBank = true) "
             + "and a.classId in (select m.classId from ClassMember m where m.userId = :userId and m.status = 'ACTIVE') "
             + "and (not exists (select 1 from AssignmentTarget t where t.assignmentId = a.id) "
             + "or exists (select 1 from AssignmentTarget t where t.assignmentId = a.id and t.userId = :userId))")
@@ -113,7 +113,7 @@ public interface AssignmentRepository extends JpaRepository<Assignment, Long> {
     List<Long> recipientIds(@Param("id") Long id, @Param("classId") Long classId);
 
     /**
-     * [user_id, tên hiển thị, attempt id, nộp lúc, điểm AI, điểm tối đa, result_mode của lượt] của từng người nhận; lượt đã nộp ĐẦU TIÊN (bài thường chỉ có một; bài Nghe ép làm lại được, D-143), null nếu chưa nộp.
+     * [user_id, tên hiển thị, attempt id, nộp lúc, điểm AI, điểm tối đa, result_mode của lượt] của từng người nhận; lượt đã nộp ĐẦU TIÊN có completes_bank (bài thường chỉ có một; bài Luyện ép làm lại được, D-143; lượt theo phần chỉ tính khi đã đủ mọi phần, D-222), null nếu chưa nộp.
      * Người nhận tính như recipientIds.
      */
     @Query(nativeQuery = true, value = """
@@ -124,7 +124,7 @@ public interface AssignmentRepository extends JpaRepository<Assignment, Long> {
                 AND NOT EXISTS (SELECT 1 FROM assignment_targets t2 WHERE t2.assignment_id = :id)
             ) u LEFT JOIN user_profiles p ON p.user_id = u.user_id
             LEFT JOIN student_exercise_attempts x ON x.id = (SELECT a.id FROM student_exercise_attempts a
-                WHERE a.assignment_id = :id AND a.user_id = u.user_id AND a.submitted_at IS NOT NULL
+                WHERE a.assignment_id = :id AND a.user_id = u.user_id AND a.submitted_at IS NOT NULL AND a.completes_bank
                 ORDER BY a.submitted_at ASC, a.id ASC LIMIT 1)
             ORDER BY u.user_id
             """)
@@ -136,7 +136,7 @@ public interface AssignmentRepository extends JpaRepository<Assignment, Long> {
      */
     @Query(nativeQuery = true, value = """
             SELECT r.aid, COUNT(*), SUM(CASE WHEN
-                EXISTS (SELECT 1 FROM student_exercise_attempts x WHERE x.assignment_id = r.aid AND x.user_id = r.uid AND x.submitted_at IS NOT NULL)
+                EXISTS (SELECT 1 FROM student_exercise_attempts x WHERE x.assignment_id = r.aid AND x.user_id = r.uid AND x.submitted_at IS NOT NULL AND x.completes_bank)
                 OR EXISTS (SELECT 1 FROM writing_sessions w WHERE w.assignment_id = r.aid AND w.user_id = r.uid AND w.status = 'SUBMITTED'
                     AND NOT EXISTS (SELECT 1 FROM ai_jobs j WHERE j.id = w.grade_job_id AND j.status = 'FAILED'))
                 OR EXISTS (SELECT 1 FROM speaking_submissions s WHERE s.assignment_id = r.aid AND s.user_id = r.uid AND s.status IN ('GRADING', 'GRADED'))
@@ -165,28 +165,28 @@ public interface AssignmentRepository extends JpaRepository<Assignment, Long> {
     /** [attempt id, nộp lúc, điểm AI, điểm tối đa] lượt đã nộp ĐẦU TIÊN của một học viên cho bài này (D-143: trạng thái nộp theo lượt đầu). */
     @Query(nativeQuery = true, value = """
             SELECT a.id, a.submitted_at, a.score, a.max_score FROM student_exercise_attempts a
-            WHERE a.assignment_id = :id AND a.user_id = :userId AND a.submitted_at IS NOT NULL ORDER BY a.submitted_at ASC, a.id ASC LIMIT 1
+            WHERE a.assignment_id = :id AND a.user_id = :userId AND a.submitted_at IS NOT NULL AND a.completes_bank ORDER BY a.submitted_at ASC, a.id ASC LIMIT 1
             """)
     List<Object[]> latestSubmitted(@Param("id") Long id, @Param("userId") Long userId);
 
     /** [assignment id, user id, attempt id, nộp lúc, điểm, điểm tối đa] mọi lượt đã nộp của các bài, cũ đến mới (D-177: bài giao có Video làm lại được). */
     @Query(nativeQuery = true, value = """
             SELECT a.assignment_id, a.user_id, a.id, a.submitted_at, a.score, a.max_score FROM student_exercise_attempts a
-            WHERE a.assignment_id IN (:ids) AND a.submitted_at IS NOT NULL ORDER BY a.submitted_at ASC, a.id ASC
+            WHERE a.assignment_id IN (:ids) AND a.submitted_at IS NOT NULL AND a.completes_bank ORDER BY a.submitted_at ASC, a.id ASC
             """)
     List<Object[]> submittedAttempts(@Param("ids") Collection<Long> ids);
 
     /** Như submittedAttempts nhưng chỉ của một học viên. */
     @Query(nativeQuery = true, value = """
             SELECT a.assignment_id, a.user_id, a.id, a.submitted_at, a.score, a.max_score FROM student_exercise_attempts a
-            WHERE a.assignment_id IN (:ids) AND a.user_id = :userId AND a.submitted_at IS NOT NULL ORDER BY a.submitted_at ASC, a.id ASC
+            WHERE a.assignment_id IN (:ids) AND a.user_id = :userId AND a.submitted_at IS NOT NULL AND a.completes_bank ORDER BY a.submitted_at ASC, a.id ASC
             """)
     List<Object[]> submittedAttemptsOfUser(@Param("ids") Collection<Long> ids, @Param("userId") Long userId);
 
     /** Như submittedAttempts nhưng chỉ của người nhận còn hiệu lực (tính như recipientCounts). */
     @Query(nativeQuery = true, value = """
             SELECT a.assignment_id, a.user_id, a.id, a.submitted_at, a.score, a.max_score FROM student_exercise_attempts a
-            WHERE a.assignment_id IN (:ids) AND a.submitted_at IS NOT NULL AND (
+            WHERE a.assignment_id IN (:ids) AND a.submitted_at IS NOT NULL AND a.completes_bank AND (
                 EXISTS (SELECT 1 FROM assignment_targets t WHERE t.assignment_id = a.assignment_id AND t.user_id = a.user_id)
                 OR (NOT EXISTS (SELECT 1 FROM assignment_targets t2 WHERE t2.assignment_id = a.assignment_id)
                     AND EXISTS (SELECT 1 FROM class_members m JOIN assignments s ON s.class_id = m.class_id

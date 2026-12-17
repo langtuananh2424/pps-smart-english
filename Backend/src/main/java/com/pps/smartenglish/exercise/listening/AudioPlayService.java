@@ -84,9 +84,12 @@ public class AudioPlayService {
         return new PlayGrant(policy.mode(), used + 1, limit, limit - used - 1, audio.signedUrl(media, ttl), now.plus(ttl));
     }
 
-    /** Số lần nghe mỗi part theo bộ (luật mặc định của bộ nếu Nghe ép); null = không giới hạn. */
+    /** Số lần nghe mỗi part để hiện trước khi phát: lượt Luyện ép theo luật đã chụp (gồm số giáo viên đặt khi giao), còn lại theo bộ; null = không giới hạn. */
     @Transactional(readOnly = true)
-    public Integer limitOf(QuestionBank bank) {
+    public Integer limitOf(QuestionBank bank, StudentAttempt attempt) {
+        if (attempt != null && attempt.isCountOnly()) {
+            return rules.forAttempt(attempt).playLimit();
+        }
         return policies.of(bank.getPlaybackMode()).limit(bank, () -> rules.forBank(bank.getId()));
     }
 

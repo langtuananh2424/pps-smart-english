@@ -24,9 +24,9 @@ public class QuestionLoader {
         this.extra = extra;
     }
 
-    /** Câu còn hiệu lực của lượt: cả bộ, hoặc danh sách riêng của lượt Luyện thêm (D-152). */
+    /** Câu còn hiệu lực của lượt: cả bộ, hoặc danh sách riêng của lượt Luyện thêm (D-152) hoặc làm lại theo part (D-210). */
     public QuestionSet load(StudentAttempt a) {
-        if (!a.isExtra()) {
+        if (!a.hasOwnQuestions()) {
             return load(a.getBankId());
         }
         return withChoices(ofIds(a.getId()).stream().filter(q -> q.getArchivedAt() == null).toList());
@@ -34,7 +34,7 @@ public class QuestionLoader {
 
     /** Xem lại lượt đã nộp: như loadForHistory(bankId, ...) nhưng theo lượt. */
     public QuestionSet loadForHistory(StudentAttempt a, Collection<Long> answeredQuestionIds) {
-        if (!a.isExtra()) {
+        if (!a.hasOwnQuestions()) {
             return loadForHistory(a.getBankId(), answeredQuestionIds);
         }
         return withChoices(ofIds(a.getId()).stream().filter(q -> q.getArchivedAt() == null || answeredQuestionIds.contains(q.getId())).toList());

@@ -70,12 +70,15 @@ public class SubmissionService {
     private final AssignedBanks assigned;
     private final VideoQuizService videoQuiz;
     private final ReflexSetService reflexSets;
+    private final com.pps.smartenglish.exercise.listening.ForcedResultService forcedResults;
 
     SubmissionService(StudentAttemptRepository attempts, StudentAnswerRepository answers, AnswerGradingRepository gradings,
                       QuestionLoader loader, GraderRegistry graders, RewriteRules rewriteRules, RewriteJobInput rewriteInput,
                       ResultAssembler assembler, AiJobService aiJobs, AttemptAiScores aiScores, AddonCatalog addons, QuestionBankRepository banks, ObjectMapper mapper, Clock clock,
                       ApplicationEventPublisher events, LearningStatsProperties props, AttemptCheckService checkService,
-                      AssignedBanks assigned, VideoQuizService videoQuiz, ReflexSetService reflexSets) {
+                      AssignedBanks assigned, VideoQuizService videoQuiz, ReflexSetService reflexSets,
+                      com.pps.smartenglish.exercise.listening.ForcedResultService forcedResults) {
+        this.forcedResults = forcedResults;
         this.reflexSets = reflexSets;
         this.videoQuiz = videoQuiz;
         this.assigned = assigned;
@@ -161,6 +164,7 @@ public class SubmissionService {
         if (attempts.claimSubmission(attemptId, now, score, maxScore) == 0) {
             throw alreadySubmitted();
         }
+        boolean partial = attempt.isPartRetry() && attempts.markBankCompleted(attemptId) == 0; // D-222: đủ mọi part thì lượt này hoàn thành bài
         BigDecimal sessionScore = addSessionAnswers(attemptId, aiQuestions, given, times, rows);
         // 429/503 ném từ đây làm rollback cả lần nộp; chỉ hết lượt là không làm hỏng lần nộp
         List<Long> pending = new ArrayList<>();
@@ -184,8 +188,19 @@ public class SubmissionService {
             aiJobs.pendingIds(attemptId).stream().filter(id -> !pending.contains(id)).forEach(pending::add);
         }
         // retention nghe sau commit: mọi lần nộp tính là một ngày có học, điểm dùng để xét thưởng
-        events.publishEvent(new ExerciseScored(userId, attempt.getBankId(), attemptId, score, maxScore, true, attempt.isExtra()));
+        publishScored(attempt, score, maxScore, partial);
         return assembler.submitted(attempt, now, score, maxScore, set, rows, ruleRows, pending, quotaProducts);
+    }
+
+    /**
+     * D-222: lượt theo part chưa đủ bài chỉ tính ngày học (không XP bộ, không xét điểm cao); lượt đủ bài xét điểm cao trên tổng đúng/tổng câu
+     * theo lượt mới nhất của từng part.
+     */
+    private void publishScored(StudentAttempt attempt, BigDecimal score, int maxScore, boolean partial) {
+        var overall = attempt.isPartRetry() && !partial ? forcedResults.overall(attempt) : java.util.Optional.<int[]>empty();
+        BigDecimal rewardScore = overall.map(o -> BigDecimal.valueOf(o[0])).orElse(score);
+        int rewardMax = overall.map(o -> o[1]).orElse(attempt.rewardMax(maxScore));
+        events.publishEvent(new ExerciseScored(attempt.getUserId(), attempt.getBankId(), attempt.getId(), rewardScore, rewardMax, true, attempt.isExtra(), partial));
     }
 
     /**

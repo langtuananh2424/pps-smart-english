@@ -105,7 +105,8 @@ class ForcedListeningApiTest extends ListeningTestSupport {
         assertFalse(partFails.at("/parts/1").has("passPct"), "part không có ngưỡng riêng");
         assertFalse(partFails.has("passPct"), "theo part thì không có ngưỡng cả bài");
         assertTrue(submit(u, w, true, true, false, false).at("/forced/passed").asBoolean()); // part 1 đủ, tổng 50% < 70% vẫn đạt
-        assertFalse(submit(u, w, false, false, false, false).at("/forced/passed").asBoolean());
+        assertFalse(submit(student(0), w, false, false, false, false).at("/forced/passed").asBoolean());
+        assertTrue(submit(u, w, false, false, false, false).at("/forced/passed").asBoolean(), "D-210: đã đạt thì không mất khi lượt sau thấp hơn");
 
         // đổi sang cả bài: ngưỡng part bị bỏ
         rule(w, Map.of("passPctTotal", 50));
@@ -115,7 +116,7 @@ class ForcedListeningApiTest extends ListeningTestSupport {
         assertTrue(total.get("passed").asBoolean());
         assertEquals(50, total.get("passPct").asInt());
         assertFalse(total.at("/parts/0").has("passPct"));
-        assertFalse(submit(u, w, true, false, false, false).at("/forced/passed").asBoolean());
+        assertFalse(submit(student(0), w, true, false, false, false).at("/forced/passed").asBoolean()); // học viên mới: đạt tích lũy theo từng người
     }
 
     @Test

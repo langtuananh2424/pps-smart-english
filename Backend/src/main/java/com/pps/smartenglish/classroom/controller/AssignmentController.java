@@ -5,6 +5,7 @@ import com.pps.smartenglish.shared.security.AuthenticatedApi;
 import com.pps.smartenglish.classroom.dto.AssignmentDtos.AiSubmissionDetail;
 import com.pps.smartenglish.classroom.dto.AssignmentDtos.AssignmentView;
 import com.pps.smartenglish.classroom.dto.AssignmentDtos.CreateAssignment;
+import com.pps.smartenglish.classroom.dto.AssignmentDtos.ForcedRuleView;
 import com.pps.smartenglish.classroom.dto.AssignmentDtos.GradeRequest;
 import com.pps.smartenglish.classroom.dto.AssignmentDtos.GradeView;
 import com.pps.smartenglish.classroom.dto.AssignmentDtos.MyResult;
@@ -18,6 +19,8 @@ import com.pps.smartenglish.classroom.service.AssignmentService;
 import com.pps.smartenglish.classroom.service.AssignmentSubmissionReader;
 import com.pps.smartenglish.exercise.dto.AttemptReview;
 import com.pps.smartenglish.exercise.dto.AttemptStarted;
+import com.pps.smartenglish.exercise.dto.StartBody;
+import com.pps.smartenglish.exercise.listening.ListeningDtos.ForcedPartsView;
 import com.pps.smartenglish.shared.security.CurrentUser;
 import com.pps.smartenglish.shared.web.PathId;
 import jakarta.validation.Valid;
@@ -73,6 +76,12 @@ class AssignmentController {
         return assignable.tree(CurrentUser.id(auth), cls(classId));
     }
 
+    /** FR-EX-10: luật Luyện ép của bộ (cả bài, các phần và ngưỡng hiện có) để giáo viên đặt ngưỡng khi giao bài. */
+    @GetMapping("/api/classes/{classId}/assignable/banks/{bankId}/forced-rule")
+    ForcedRuleView forcedRule(Authentication auth, @PathVariable String classId, @PathVariable String bankId) {
+        return assignable.forcedRule(CurrentUser.id(auth), cls(classId), PathId.parse(bankId, "bank_not_found", "Không tìm thấy bộ câu hỏi"));
+    }
+
     @PostMapping(BASE)
     @ResponseStatus(HttpStatus.CREATED)
     AssignmentView create(Authentication auth, @PathVariable String classId, @Valid @RequestBody CreateAssignment req) {
@@ -109,8 +118,15 @@ class AssignmentController {
 
     @LearnerApi
     @PostMapping(BASE + "/{id}/start")
-    AttemptStarted start(Authentication auth, @PathVariable String classId, @PathVariable String id) {
-        return assignments.start(CurrentUser.id(auth), cls(classId), asg(id));
+    AttemptStarted start(Authentication auth, @PathVariable String classId, @PathVariable String id,
+                         @org.springframework.web.bind.annotation.RequestBody(required = false) String body) {
+        return assignments.start(CurrentUser.id(auth), cls(classId), asg(id), StartBody.parse(body).partIds()); // D-210: partIds tùy chọn
+    }
+
+    @LearnerApi
+    @GetMapping(BASE + "/{id}/forced-parts")
+    ForcedPartsView forcedParts(Authentication auth, @PathVariable String classId, @PathVariable String id) {
+        return assignments.forcedParts(CurrentUser.id(auth), cls(classId), asg(id));
     }
 
     @LearnerApi

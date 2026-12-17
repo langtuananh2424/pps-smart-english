@@ -65,7 +65,7 @@ public class StudentAttempt {
     @Column(name = "assignment_id", updatable = false)
     private Long assignmentId;
 
-    /** FR-EX-10: FULL hoặc COUNT_ONLY (Nghe ép), sao chép từ bộ lúc bắt đầu. rule_id: luật Nghe ép đang áp, null = mặc định cấu hình. */
+    /** FR-EX-10: FULL hoặc COUNT_ONLY (Luyện ép), sao chép từ bộ lúc bắt đầu. rule_id: luật Luyện ép đang áp, null = mặc định cấu hình. */
     @Column(updatable = false)
     private String mode;
 
@@ -78,6 +78,14 @@ public class StudentAttempt {
     /** D-152: lượt Luyện thêm, danh sách câu nằm ở attempt_questions thay vì cả bộ; bank_id là bộ neo. */
     @Column(nullable = false, updatable = false)
     private boolean extra;
+
+    /** D-210: lượt Luyện ép làm lại một số part; danh sách câu nằm ở attempt_questions như lượt Luyện thêm. */
+    @Column(name = "part_retry", nullable = false, updatable = false)
+    private boolean partRetry;
+
+    /** D-222: false với lượt theo part cho tới khi mọi câu hiệu lực của bộ đã được nộp; xem StudentAttemptRepository.markBankCompleted. */
+    @Column(name = "completes_bank", nullable = false)
+    private boolean completesBank = true;
 
     /** D-187: khóa học viên chọn khi làm đề luyện tập; null với bộ thường (khóa suy từ topic). */
     @Column(name = "course_id", updatable = false)
@@ -105,7 +113,7 @@ public class StudentAttempt {
         this.assignmentId = assignmentId;
     }
 
-    /** Lượt Nghe ép: sau khi nộp chỉ biết số câu đúng. */
+    /** Lượt Luyện ép: sau khi nộp chỉ biết số câu đúng. */
     public StudentAttempt countOnly(Long ruleId) {
         this.resultMode = COUNT_ONLY;
         this.ruleId = ruleId;
@@ -124,6 +132,12 @@ public class StudentAttempt {
         return this;
     }
 
+    public StudentAttempt asPartRetry() {
+        this.partRetry = true;
+        this.completesBank = false;
+        return this;
+    }
+
     public StudentAttempt withCourse(Long courseId) {
         this.courseId = courseId;
         return this;
@@ -131,6 +145,12 @@ public class StudentAttempt {
 
     public Long getCourseId() { return courseId; }
     public boolean isExtra() { return extra; }
+    public boolean isPartRetry() { return partRetry; }
+    public boolean isCompletesBank() { return completesBank; }
+    /** Lượt có danh sách câu riêng thay vì cả bộ. */
+    public boolean hasOwnQuestions() { return extra || partRetry; }
+    /** Lượt làm lại một phần không xét thưởng điểm cao của cả bộ: maxScore 0 thì RetentionListener bỏ qua. */
+    public int rewardMax(int max) { return partRetry ? 0 : max; }
     public boolean isCountOnly() { return COUNT_ONLY.equals(resultMode); }
     public Long getRuleId() { return ruleId; }
     public Long getAssignmentId() { return assignmentId; }

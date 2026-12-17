@@ -84,7 +84,7 @@ class AttemptLinkChecker implements AttemptLinks {
         if (a.getSubmittedAt() != null) {
             throw new ApiException(HttpStatus.CONFLICT, "attempt_already_submitted", "Lượt làm bài này đã được nộp");
         }
-        boolean inAttempt = a.isExtra() ? extra.contains(attemptId, questionId)
+        boolean inAttempt = a.hasOwnQuestions() ? extra.contains(attemptId, questionId)
                 : questions.findById(questionId).map(q -> q.getBankId().equals(a.getBankId())).orElse(false);
         if (!inAttempt) {
             throw ApiException.validation("attemptId", "Câu hỏi không thuộc bộ của lượt làm bài này");

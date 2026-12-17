@@ -9,6 +9,8 @@ import com.pps.smartenglish.exercise.dto.CheckDtos.CheckResult;
 import com.pps.smartenglish.exercise.dto.SubmitRequest;
 import com.pps.smartenglish.exercise.service.AttemptCheckService;
 import com.pps.smartenglish.exercise.service.AttemptHintService;
+import com.pps.smartenglish.exercise.service.ForcedHintService;
+import com.pps.smartenglish.exercise.listening.ListeningDtos.ForcedHints;
 import com.pps.smartenglish.exercise.service.AttemptService;
 import com.pps.smartenglish.exercise.service.AttemptTimerService;
 import com.pps.smartenglish.exercise.service.SubmissionService;
@@ -36,9 +38,11 @@ class AttemptController {
     private final AttemptTimerService timer;
     private final AttemptCheckService checks;
     private final AttemptHintService hintService;
+    private final ForcedHintService forcedHintService;
 
     AttemptController(AttemptService attempts, SubmissionService submissions, AttemptTimerService timer, AttemptCheckService checks,
-                      AttemptHintService hintService) {
+                      AttemptHintService hintService, ForcedHintService forcedHintService) {
+        this.forcedHintService = forcedHintService;
         this.checks = checks;
         this.hintService = hintService;
         this.attempts = attempts;
@@ -63,6 +67,12 @@ class AttemptController {
     }
 
     /** D-151: gợi ý Cam của lượt Luyện tập (bộ IELTS không trả gợi ý ở GET /api/banks/{id}). */
+    /** D-222: gợi ý Cam của bài Đọc Luyện ép, không gắn với câu cụ thể. */
+    @GetMapping("/api/attempts/{id}/forced-hints")
+    ForcedHints forcedHints(@PathVariable String id, Authentication auth) {
+        return forcedHintService.of(CurrentUser.id(auth), attemptId(id));
+    }
+
     @GetMapping("/api/attempts/{id}/hints")
     List<AttemptHintService.QuestionHints> hints(@PathVariable String id, Authentication auth) {
         return hintService.of(CurrentUser.id(auth), attemptId(id));
