@@ -37,7 +37,7 @@ describe('CMS khóa học', () => {
   })
 
   test('danh sách khóa học hiện trạng thái và link tạo mới', async () => {
-    mockApi({ ...base(['cms.content']), '/api/admin/cms/courses?limit=20': () => json(200, { data: [course], nextCursor: null }) })
+    mockApi({ ...base(['cms.content']), '/api/admin/cms/courses?limit=20&page=1': () => json(200, { data: [course], nextCursor: null }) })
     renderAt('/quan-tri/cms/khoa-hoc')
     expect(await screen.findByRole('link', { name: 'IELTS cơ bản' })).toHaveAttribute('href', '/quan-tri/cms/khoa-hoc/7')
     expect(screen.getByText('Nháp')).toBeInTheDocument()
@@ -49,7 +49,7 @@ describe('CMS khóa học', () => {
     const sent: unknown[] = []
     mockApi({
       ...base(['cms.content']),
-      '/api/admin/cms/courses?limit=20': () => json(200, { data: [current], nextCursor: null }),
+      '/api/admin/cms/courses?limit=20&page=1': () => json(200, { data: [current], nextCursor: null }),
       '/api/admin/cms/courses/7': (body, init) => {
         sent.push([init?.method, body])
         current = { ...current, ...(body as object) }
@@ -78,7 +78,7 @@ describe('CMS khóa học', () => {
     let n = 0
     mockApi({
       ...base(['cms.content']),
-      '/api/admin/cms/courses?limit=20': () => {
+      '/api/admin/cms/courses?limit=20&page=1': () => {
         if (n++ < 3) throw new TypeError('network')
         return json(200, { data: [course], nextCursor: null })
       },
@@ -223,7 +223,7 @@ describe('CMS khóa học', () => {
     mockApi({
       ...base(['cms.content']),
       '/api/admin/cms/courses?limit=100': () => json(200, { data: [course], nextCursor: null }),
-      '/api/admin/cms/courses?limit=20': () => json(200, { data: [course], nextCursor: null }),
+      '/api/admin/cms/courses?limit=20&page=1': () => json(200, { data: [course], nextCursor: null }),
     })
     const router = renderAt('/quan-tri/cms/ngan-hang')
     expect(await screen.findByRole('heading', { name: 'Ngân hàng câu hỏi' })).toBeInTheDocument()

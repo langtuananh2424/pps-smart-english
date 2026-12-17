@@ -89,7 +89,7 @@ describe('XSS và link nguy hiểm', () => {
   const XSS = '<img src=x onerror="window.__pwned=1">'
   test('tiêu đề/mô tả/slug chứa HTML được hiện dạng chữ, không tạo phần tử', async () => {
     const evil = { ...course, title: `T${XSS}`, description: `<script>window.__pwned=1</script>` }
-    mock(['cms.content'], { '/api/admin/cms/courses?limit=20': () => json(200, { data: [evil], nextCursor: null }) })
+    mock(['cms.content'], { '/api/admin/cms/courses?limit=20&page=1': () => json(200, { data: [evil], nextCursor: null }) })
     renderAt('/quan-tri/cms/khoa-hoc')
     expect(await screen.findByText(`T${XSS}`)).toBeInTheDocument()
     expect(screen.getByText('<script>window.__pwned=1</script>')).toBeInTheDocument()

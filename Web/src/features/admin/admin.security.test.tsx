@@ -105,13 +105,13 @@ describe('danh sách nhân sự', () => {
   const lan = { id: 7, email: 'lan@x.vn', displayName: 'Nguyễn Lan', roles: ['EDITOR', 'SUPPORT'] }
   const minh = { id: 6, email: 'minh@x.vn', displayName: 'Minh', roles: ['ADMIN'] }
 
-  test('hiện nhân sự, lọc tên (đã trim, mã hóa) + vai trò, tải thêm theo cursor', async () => {
+  test('hiện nhân sự, lọc tên (đã trim, mã hóa) + vai trò, chuyển trang bằng số trang', async () => {
     const calls = mockApi({
       ...base(['rbac.manage']),
       '/api/admin/roles': () => json(200, [{ id: 2, code: 'EDITOR', name: 'Biên tập viên', permissions: [], memberCount: 1 }]),
-      '/api/admin/users?limit=20': () => page([lan], 'c1'),
-      '/api/admin/users?limit=20&cursor=c1': () => page([minh]),
-      '/api/admin/users?q=Nguy%E1%BB%85n+%26+co&role=EDITOR&limit=20': () => page([]),
+      '/api/admin/users?limit=20&page=1': () => json(200, { data: [lan], nextCursor: null, total: 21 }),
+      '/api/admin/users?limit=20&page=2': () => json(200, { data: [minh], nextCursor: null, total: 21 }),
+      '/api/admin/users?q=Nguy%E1%BB%85n+%26+co&role=EDITOR&limit=20&page=1': () => page([]),
     })
     renderAt('/quan-tri/nhan-su')
     const user = userEvent.setup()
@@ -120,21 +120,23 @@ describe('danh sách nhân sự', () => {
     expect(link.closest('tr')).toHaveTextContent('lan@x.vn')
     expect(link.closest('tr')).toHaveTextContent('EDITOR, SUPPORT')
 
-    await user.click(screen.getByRole('button', { name: 'Tải thêm' }))
+    expect(screen.getByText('Hiện 1–20 trong 21')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Trang 2' }))
     expect(await screen.findByRole('link', { name: 'Phân quyền Minh' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Tải thêm' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Phân quyền Nguyễn Lan' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Trang sau' })).toBeDisabled()
 
     await user.selectOptions(screen.getByLabelText('Vai trò'), 'EDITOR')
     await user.type(screen.getByLabelText('Tên, tên đăng nhập hoặc email'), '  Nguyễn & co  ')
     expect(await screen.findByText('Không có nhân sự phù hợp.')).toBeInTheDocument()
-    expect(calls).toContain('/api/admin/users?q=Nguy%E1%BB%85n+%26+co&role=EDITOR&limit=20')
+    expect(calls).toContain('/api/admin/users?q=Nguy%E1%BB%85n+%26+co&role=EDITOR&limit=20&page=1') // đổi điều kiện thì về trang 1
   })
 
   test('403 từ API danh sách hiện thông báo không có quyền (không phải lỗi mạng)', async () => {
     mockApi({
       ...base(['rbac.manage']),
       '/api/admin/roles': () => json(200, []),
-      '/api/admin/users?limit=20': () => err(403, 'forbidden', 'Không có quyền'),
+      '/api/admin/users?limit=20&page=1': () => err(403, 'forbidden', 'Không có quyền'),
     })
     renderAt('/quan-tri/nhan-su')
     const alert = await screen.findByRole('alert')
@@ -149,7 +151,7 @@ describe('danh sách nhân sự', () => {
       if (url === '/api/auth/refresh') return json(200, auth)
       if (url === '/api/me/permissions') return json(200, { permissions: ['rbac.manage'] })
       if (url === '/api/admin/roles') return json(200, [])
-      if (url === '/api/admin/users?limit=20') {
+      if (url === '/api/admin/users?limit=20&page=1') {
         hits++
         if (fail) throw new TypeError('Failed to fetch')
         return page([lan])
@@ -282,7 +284,7 @@ describe('không có XSS khi hiển thị dữ liệu từ API', () => {
     mockApi({
       ...base(['rbac.manage']),
       '/api/admin/roles': () => json(200, [{ id: 3, code: 'X', name: evil, permissions: [], memberCount: 0 }]),
-      '/api/admin/users?limit=20': () => page([{ id: 9, email: script, displayName: evil, roles: [evil] }]),
+      '/api/admin/users?limit=20&page=1': () => page([{ id: 9, email: script, displayName: evil, roles: [evil] }]),
     })
     renderAt('/quan-tri/nhan-su')
     expect(await screen.findByRole('link', { name: `Phân quyền ${evil}` })).toBeInTheDocument()

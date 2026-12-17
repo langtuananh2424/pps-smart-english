@@ -1,24 +1,20 @@
-import { useState } from 'react'
 import { Link } from 'react-router'
-import { DataTable, FilterBar, PageHeader, SearchInput, Select } from '../../components/staff'
-import { useRoles, useStaff } from './api'
-import { LoadMoreButton } from './staffFields'
-import { useDebounced } from './useDebounced'
+import { DataTable, FilterBar, PageHeader, Pager, SearchInput, Select, useListParams } from '../../components/staff'
+import { PAGE_SIZE, useRoles, useStaff } from './api'
 import { Loading, RetryError } from './ui'
 
-// FR-ADM-04: danh sách nhân sự; lọc tên/tên đăng nhập/email + vai trò, tải thêm theo cursor.
+// FR-ADM-04: danh sách nhân sự; lọc tên/tên đăng nhập/email + vai trò, có số trang (D-223).
 export function StaffPage() {
-  const [q, setQ] = useState('')
-  const [role, setRole] = useState('')
+  const f = useListParams({ q: '', role: '' })
   const roles = useRoles()
-  const list = useStaff({ q: useDebounced(q.trim()), role })
-  const rows = list.data?.pages.flatMap((p) => p.data) ?? []
+  const list = useStaff(f.params, f.page)
+  const rows = list.data?.data ?? []
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="Quản lý nhân sự" subtitle="Tìm nhân sự và chỉnh quyền riêng của từng người." />
       <FilterBar>
-        <SearchInput aria-label="Tên, tên đăng nhập hoặc email" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tên, tên đăng nhập hoặc email" className="w-full md:w-[260px]" />
-        <Select aria-label="Vai trò" value={role} onChange={(e) => setRole(e.target.value)} className="w-full md:w-48">
+        <SearchInput aria-label="Tên, tên đăng nhập hoặc email" value={f.text} onChange={(e) => f.setText(e.target.value)} placeholder="Tên, tên đăng nhập hoặc email" className="w-full md:w-[260px]" />
+        <Select aria-label="Vai trò" value={f.params.role} onChange={(e) => f.set('role', e.target.value)} className="w-full md:w-48">
           <option value="">Vai trò</option>
           {roles.data?.map((r) => (
             <option key={r.id} value={r.code}>
@@ -63,7 +59,7 @@ export function StaffPage() {
           ]}
         />
       )}
-      {list.hasNextPage && <LoadMoreButton onClick={() => list.fetchNextPage()} busy={list.isFetchingNextPage} />}
+      <Pager page={f.page} size={PAGE_SIZE} total={list.data?.total} busy={list.isPlaceholderData} onPage={f.setPage} />
     </div>
   )
 }

@@ -1,5 +1,6 @@
-import { Button, ButtonLink, DataTable, PageHeader, staffIcon, Status } from '../../../components/staff'
+import { ButtonLink, DataTable, FilterBar, PageHeader, Pager, SearchInput, staffIcon, Status, useListParams } from '../../../components/staff'
 import { useState } from 'react'
+import { PAGE_SIZE } from '../api'
 import { Loading, RetryError, WriteError } from '../ui'
 import { cmsWrites, useCmsWrite, useCourses, type CourseView } from './api'
 import { CourseEditDialog } from './CourseEditDialog'
@@ -8,8 +9,9 @@ import { CMS, courseUrl, StatusPill } from './ui'
 
 // FR-ADM-01: danh sách khóa học (cả bản nháp), mỗi khóa một dòng, bấm vào mở cây nội dung.
 export function CoursesPage() {
-  const q = useCourses()
-  const courses = q.data?.pages.flatMap((p) => p.data) ?? []
+  const f = useListParams({ q: '' })
+  const q = useCourses(f.params.q, f.page)
+  const courses = q.data?.data ?? []
   const [deleting, setDeleting] = useState<CourseView | null>(null)
   const [editing, setEditing] = useState<CourseView | null>(null)
   const [saved, setSaved] = useState('')
@@ -19,13 +21,16 @@ export function CoursesPage() {
       <PageHeader
         title="Khóa học"
         status={<span role="status">{saved && <Status tone="success">Đã lưu khóa “{saved}”.</Status>}</span>}
-        subtitle={q.isSuccess ? `${courses.length}${q.hasNextPage ? '+' : ''} khóa` : 'Soạn và xuất bản nội dung học tập.'}
+        subtitle={q.isSuccess ? `${q.data.total ?? courses.length} khóa` : 'Soạn và xuất bản nội dung học tập.'}
         actions={
           <ButtonLink to={`${CMS}/khoa-hoc/moi`} variant="primary" icon={staffIcon.plus}>
             Tạo khóa học
           </ButtonLink>
         }
       />
+      <FilterBar>
+        <SearchInput aria-label="Tìm theo tên khóa học" placeholder="Tìm theo tên khóa học" value={f.text} onChange={(e) => f.setText(e.target.value)} className="w-full sm:w-[280px]" />
+      </FilterBar>
       {q.isPending && <Loading />}
       {q.isError && <RetryError error={q.error} onRetry={() => q.refetch()} />}
       {remove.isError && <WriteError error={remove.error} />}
@@ -33,7 +38,7 @@ export function CoursesPage() {
         <DeleteConfirm kind="courses" id={deleting.id} title={`khóa "${deleting.title}"`} published={deleting.status === 'PUBLISHED'} pending={remove.isPending} className="rounded-[8px] px-3 py-2"
           onConfirm={() => { remove.mutate(deleting); setDeleting(null) }} onCancel={() => setDeleting(null)} />
       )}
-      {q.isSuccess && courses.length === 0 && <p className="font-bold text-ink-secondary">Chưa có khóa học nào.</p>}
+      {q.isSuccess && courses.length === 0 && <p className="font-bold text-ink-secondary">{f.params.q ? 'Không tìm thấy khóa học nào.' : 'Chưa có khóa học nào.'}</p>}
       {courses.length > 0 && (
         <DataTable
           caption="Danh sách khóa học"
@@ -69,11 +74,7 @@ export function CoursesPage() {
           }}
         />
       )}
-      {q.hasNextPage && (
-        <Button className="self-start" disabled={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>
-          {q.isFetchingNextPage ? 'Đang tải...' : 'Tải thêm'}
-        </Button>
-      )}
+      <Pager page={f.page} size={PAGE_SIZE} total={q.data?.total} busy={q.isPlaceholderData} onPage={f.setPage} />
     </div>
   )
 }

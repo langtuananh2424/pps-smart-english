@@ -71,13 +71,6 @@ export const BackLink = ({ to, children }: { to: string; children: ReactNode }) 
 )
 export const linkBtn = 'inline-flex min-h-11 items-center text-[13px] font-bold text-brand-strong hover:underline md:min-h-9'
 
-// Nút phân trang của danh sách.
-export const More = ({ onClick, busy }: { onClick: () => void; busy: boolean }) => (
-  <Button variant="secondary" className="self-start" onClick={onClick} disabled={busy}>
-    {busy ? 'Đang tải...' : 'Xem thêm'}
-  </Button>
-)
-
 // Lỗi chung của form (lỗi theo ô nằm dưới từng ô).
 export const FormError = ({ children }: { children: ReactNode }) => (
   <p role="alert" className="text-[13px] font-bold text-danger-fg">
