@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react'
 import { ApiError } from '../../../../lib/api'
 import { Button, DataTable, FilterBar, PageHeader, Pager, SearchInput, Select, staffIcon, useListParams } from '../../../../components/staff'
-import { PAGE_SIZE } from '../../api'
 import { Loading, RetryError, WriteError } from '../../ui'
 import { uploadAudio, uploadImage, uploadVideo } from '../questions/upload'
 import { useMediaLibrary, useMediaWrite, type LibraryItem } from './api'
@@ -145,7 +144,7 @@ export function MediaLibraryPage() {
           ]}
         />
       )}
-      <Pager page={f.page} size={PAGE_SIZE} total={list.data?.total} busy={list.isPlaceholderData} onPage={f.setPage} />
+      <Pager page={f.page} total={list.data?.total} busy={list.isPlaceholderData} onPage={f.setPage} />
     </div>
   )
 }

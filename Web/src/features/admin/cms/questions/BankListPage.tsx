@@ -1,7 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { Button, PageHeader, Pager, SearchInput, staffIcon, useListParams } from '../../../../components/staff'
-import { PAGE_SIZE } from '../../api'
 import { Loading, RetryError, WriteError } from '../../ui'
 import { bankWrites, send, useCmsWrite, useCourses, useCourseTree } from './api'
 import { BankCards, QUICK_FILTERS, bankMenuItems, filterParams } from './BankCards'
@@ -133,7 +132,7 @@ export function BankListPage() {
               />
             </div>
           )}
-          <Pager page={f.page} size={PAGE_SIZE} total={search.data?.total} busy={search.isPlaceholderData} onPage={f.setPage} />
+          <Pager page={f.page} total={search.data?.total} busy={search.isPlaceholderData} onPage={f.setPage} />
         </section>
       </div>
     </div>

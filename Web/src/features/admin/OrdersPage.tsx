@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Button, DataTable, Field, FilterBar, PageHeader, Pager, SearchInput, Select, staffIcon, useListParams } from '../../components/staff'
-import { PAGE_SIZE } from './api'
 import { formatVnd, STATUS_BADGE } from '../checkout/format'
 import { ExportCsvDialog } from './ExportCsvDialog'
 import { useAdminOrders } from './ordersApi'
@@ -69,7 +68,7 @@ export function OrdersPage() {
           ]}
         />
       )}
-      <Pager page={f.page} size={PAGE_SIZE} total={list.data?.total} busy={list.isPlaceholderData} onPage={f.setPage} />
+      <Pager page={f.page} total={list.data?.total} busy={list.isPlaceholderData} onPage={f.setPage} />
       {exporting && <ExportCsvDialog onClose={() => setExporting(false)} />}
     </>
   )

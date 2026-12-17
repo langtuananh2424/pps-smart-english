@@ -1,5 +1,4 @@
 import { ButtonLink, DataTable, FilterBar, PageHeader, Pager, SearchInput, Select, Status, staffIcon, useListParams, type StatusTone } from '../../../components/staff'
-import { PAGE_SIZE } from '../api'
 import { Loading, RetryError } from '../ui'
 import { useAssignees, useTickets, type TicketRow, type TicketStatus } from './api'
 
@@ -83,7 +82,7 @@ export function TicketInboxPage() {
               { key: 'wait', header: 'Thời gian chờ', render: (t) => waited(t) },
             ]}
           />
-          <Pager page={f.page} size={PAGE_SIZE} total={list.data?.total} busy={list.isPlaceholderData} onPage={f.setPage} />
+          <Pager page={f.page} total={list.data?.total} busy={list.isPlaceholderData} onPage={f.setPage} />
         </>
       )}
     </>

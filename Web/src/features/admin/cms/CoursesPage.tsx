@@ -1,6 +1,5 @@
 import { ButtonLink, DataTable, FilterBar, PageHeader, Pager, SearchInput, staffIcon, Status, useListParams } from '../../../components/staff'
 import { useState } from 'react'
-import { PAGE_SIZE } from '../api'
 import { Loading, RetryError, WriteError } from '../ui'
 import { cmsWrites, useCmsWrite, useCourses, type CourseView } from './api'
 import { CourseEditDialog } from './CourseEditDialog'
@@ -74,7 +73,7 @@ export function CoursesPage() {
           }}
         />
       )}
-      <Pager page={f.page} size={PAGE_SIZE} total={q.data?.total} busy={q.isPlaceholderData} onPage={f.setPage} />
+      <Pager page={f.page} total={q.data?.total} busy={q.isPlaceholderData} onPage={f.setPage} />
     </div>
   )
 }

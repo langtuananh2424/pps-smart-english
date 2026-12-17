@@ -6,6 +6,7 @@ export { Field, Label, labelClass, SearchInput, Select, Textarea } from './Field
 export { FilterBar } from './FilterBar'
 export { listUrl, useListParams } from './listParams'
 export { Pager } from './Pager'
+export { usePageSize } from './pageSize'
 export { PageHeader, Breadcrumb, type Crumb } from './PageHeader'
 export { RowMenu, type RowMenuItem } from './RowMenu'
 export { Status, type StatusTone } from './Status'

@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { Breadcrumb } from './PageHeader'
 import { useListParams } from './listParams'
 import { Pager } from './Pager'
+import { setPageSize } from './pageSize'
 import { pageWindow } from './pageWindow'
 
 test('pageWindow: trang đầu, cuối, lân cận; thiếu một trang thì hiện luôn, thiếu nhiều thì dấu …', () => {
@@ -16,10 +17,15 @@ test('pageWindow: trang đầu, cuối, lân cận; thiếu một trang thì hi�
 
 test('Pager: trang vượt trang cuối thì lùi về, nhưng không lùi khi tổng còn là số cũ', () => {
   const onPage = vi.fn()
-  const { rerender } = render(<Pager page={3} size={20} total={40} busy onPage={onPage} />)
+  const { rerender } = render(<Pager page={3} total={40} busy onPage={onPage} />)
   expect(onPage).not.toHaveBeenCalled()
-  rerender(<Pager page={3} size={20} total={40} onPage={onPage} />)
+  rerender(<Pager page={3} total={40} onPage={onPage} />)
   expect(onPage).toHaveBeenCalledWith(2, true)
+})
+
+afterEach(() => {
+  setPageSize(20)
+  localStorage.clear()
 })
 
 function List() {
@@ -29,7 +35,7 @@ function List() {
       <input aria-label="q" value={f.text} onChange={(e) => f.setText(e.target.value)} />
       <button onClick={() => f.set('status', 'CLOSED')}>đóng</button>
       <button onClick={() => f.set('status', 'OPEN')}>mở</button>
-      <Pager page={f.page} size={20} total={100} onPage={f.setPage} />
+      <Pager page={f.page} total={100} onPage={f.setPage} />
     </>
   )
 }
@@ -48,6 +54,18 @@ test('trang và bộ lọc nằm trên URL; đổi điều kiện về trang 1; 
   await waitFor(() => expect(router.state.location.search).toBe('?status=CLOSED&trang=2'))
   await router.navigate('/ct')
   expect(await screen.findByRole('link', { name: 'Danh sách' })).toHaveAttribute('href', '/ds?status=CLOSED&trang=2')
+})
+
+test('đổi số dòng mỗi trang: vẫn ở trang chứa dòng đang xem và được nhớ lại', async () => {
+  const router = setup('/ds?trang=3') // dòng 41–60
+  const size = screen.getByLabelText('Số dòng mỗi trang')
+  await userEvent.selectOptions(size, '15')
+  expect(await screen.findByText('Hiện 31–45 trong 100')).toBeInTheDocument()
+  expect(localStorage.getItem('pps.staff.page-size')).toBe('15')
+  await userEvent.selectOptions(size, '100')
+  expect(await screen.findByText('Tổng 100 dòng')).toBeInTheDocument() // một trang vẫn còn ô chọn để đổi lại
+  await waitFor(() => expect(router.state.location.search).toBe(''))
+  expect(size).toBeInTheDocument()
 })
 
 test('gõ tìm rồi đổi bộ lọc ngay thì không mất bộ lọc; bấm lại menu thì ô tìm trống', async () => {

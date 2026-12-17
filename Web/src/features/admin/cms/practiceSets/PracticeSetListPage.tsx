@@ -1,6 +1,5 @@
 import { ButtonLink, DataTable, FilterBar, PageHeader, Pager, SearchInput, Select, Status, staffIcon, useListParams } from '../../../../components/staff'
 import { PRACTICE_SKILLS, skillLabel, skillTone, type PracticeSkill } from '../../../exercises/practiceSets/skills'
-import { PAGE_SIZE } from '../../api'
 import { Loading, RetryError } from '../../ui'
 import { useCourses } from '../questions/api'
 import { CMS } from '../ui'
@@ -77,7 +76,7 @@ export function PracticeSetListPage() {
           ]}
         />
       )}
-      <Pager page={f.page} size={PAGE_SIZE} total={list.data?.total} busy={list.isPlaceholderData} onPage={f.setPage} />
+      <Pager page={f.page} total={list.data?.total} busy={list.isPlaceholderData} onPage={f.setPage} />
     </div>
   )
 }

@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Button, DataTable, FilterBar, PageHeader, Pager, SearchInput, Status, staffIcon, useListParams, type StatusTone } from '../../components/staff'
-import { PAGE_SIZE } from './api'
 import { commerceWrites, linkState, useActivationLinks, useCommerceWrite, type ActivationLink, type LinkState } from './commerceApi'
 import { LinkCreateDialog } from './LinkCreateDialog'
 import { ReasonConfirmDialog } from './ReasonConfirmDialog'
@@ -113,7 +112,7 @@ export function ActivationLinksPage() {
           ]}
         />
       )}
-      <Pager page={f.page} size={PAGE_SIZE} total={list.data?.total} busy={list.isPlaceholderData} onPage={f.setPage} />
+      <Pager page={f.page} total={list.data?.total} busy={list.isPlaceholderData} onPage={f.setPage} />
       {creating && <LinkCreateDialog onClose={() => setCreating(false)} />}
       {revoking && (
         <RevokeLinkDialog

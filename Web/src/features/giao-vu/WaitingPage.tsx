@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { PAGE_SIZE } from '../admin/api'
 import { Loading, RetryError } from '../admin/ui'
 import { Button, DataTable, FilterBar, PageHeader, Pager, SearchInput, Select, useListParams } from '../../components/staff'
 import { fmtTime } from '../teaching/format'
@@ -63,7 +62,7 @@ export function WaitingPage() {
           ]}
         />
       )}
-      <Pager page={f.page} size={PAGE_SIZE} total={q.data?.total} busy={q.isPlaceholderData} onPage={f.setPage} />
+      <Pager page={f.page} total={q.data?.total} busy={q.isPlaceholderData} onPage={f.setPage} />
       {pick && <PickClassDialog userId={pick.userId} courseId={pick.courseId} studentName={pick.displayName} onClose={() => setPick(null)} />}
     </>
   )
