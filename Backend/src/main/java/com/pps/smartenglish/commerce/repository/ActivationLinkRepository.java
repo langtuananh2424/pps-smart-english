@@ -14,6 +14,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 public interface ActivationLinkRepository extends JpaRepository<ActivationLink, Long> {
 
+    /** key là mẫu LIKE chữ thường đã escape bằng '!', '' = không lọc: tìm theo tên gói hoặc ghi chú. */
+    String MATCHING = "(:key = '' or lower(p.name) like :key escape '!' or lower(l.note) like :key escape '!')";
+
     Optional<ActivationLink> findByTokenHash(String tokenHash);
 
     boolean existsByProductId(Long productId);
@@ -24,8 +27,11 @@ public interface ActivationLinkRepository extends JpaRepository<ActivationLink, 
     /** Không có token: danh sách admin chỉ thấy hash gián tiếp qua id. */
     @Query("select new com.pps.smartenglish.commerce.dto.ActivationLinkView(l.id, l.productId, p.name, l.maxUses, "
             + "l.usedCount, l.expiresAt, l.revokedAt, l.note, l.createdAt) "
-            + "from ActivationLink l, Product p where p.id = l.productId and l.id < :before order by l.id desc")
-    List<ActivationLinkView> findPage(@Param("before") Long before, Pageable page);
+            + "from ActivationLink l, Product p where p.id = l.productId and l.id < :before and " + MATCHING + " order by l.id desc")
+    List<ActivationLinkView> findPage(@Param("before") Long before, @Param("key") String key, Pageable page);
+
+    @Query("select count(l) from ActivationLink l, Product p where p.id = l.productId and " + MATCHING)
+    long countMatching(@Param("key") String key);
 
     @Query("select new com.pps.smartenglish.commerce.dto.ActivationLinkView(l.id, l.productId, p.name, l.maxUses, "
             + "l.usedCount, l.expiresAt, l.revokedAt, l.note, l.createdAt) "

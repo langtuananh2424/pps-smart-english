@@ -1,6 +1,4 @@
-import { useInfiniteQuery } from '@tanstack/react-query'
-import { api } from '../../../../lib/api'
-import type { Page } from '../../api'
+import { usePagedList } from '../../api'
 
 // FR-ADM-02: một dòng kết quả của GET /admin/cms/banks (tìm bộ trên toàn CMS).
 export interface BankSearchItem {
@@ -18,30 +16,11 @@ export interface BankSearchItem {
   updatedAt: string | null
 }
 
-export interface BankSearchParams {
-  q: string
-  courseId: string
-  topicId: string
-}
-
-const LIMIT = 20
+export type BankSearchParams = { q: string; courseId: string; topicId: string; mode: string; trial: string; status: string }
 
 // Key nằm dưới ['admin','cms'] để mọi lệnh ghi CMS (useCmsWrite) làm mới danh sách.
-export const useBankSearch = (params: BankSearchParams, enabled: boolean) =>
-  useInfiniteQuery({
-    queryKey: ['admin', 'cms', 'bank-search', params],
-    queryFn: ({ pageParam }) => {
-      const p = new URLSearchParams({ limit: String(LIMIT) })
-      if (params.q) p.set('q', params.q)
-      if (params.courseId) p.set('courseId', params.courseId)
-      if (params.topicId) p.set('topicId', params.topicId)
-      if (pageParam) p.set('cursor', pageParam)
-      return api<Page<BankSearchItem>>(`/admin/cms/banks?${p}`)
-    },
-    initialPageParam: '',
-    getNextPageParam: (last) => last.nextCursor ?? undefined,
-    enabled,
-  })
+export const useBankSearch = (params: BankSearchParams, page: number) =>
+  usePagedList<BankSearchItem>(['cms', 'bank-search'], '/admin/cms/banks', params, page)
 
 const pad = (n: number) => String(n).padStart(2, '0')
 

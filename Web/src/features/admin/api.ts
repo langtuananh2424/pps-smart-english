@@ -1,4 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { usePageSize } from '../../components/staff'
 import { api } from '../../lib/api'
 
 export interface PermissionDef {
@@ -109,12 +110,12 @@ export function useCursorList<T>(key: string, path: string, params: Record<strin
   })
 }
 
-export const PAGE_SIZE = 20
 // Danh sách có số trang; giữ trang cũ trên màn trong lúc tải trang mới để bảng không nhấp nháy.
 export function usePagedList<T>(key: string | string[], path: string, params: Record<string, string>, page: number) {
+  const size = usePageSize()
   return useQuery({
-    queryKey: ['admin', ...[key].flat(), params, page],
-    queryFn: () => api<Page<T>>(`${path}?${query({ ...params, limit: String(PAGE_SIZE), page: String(page) })}`),
+    queryKey: ['admin', ...[key].flat(), params, size, page],
+    queryFn: () => api<Page<T>>(`${path}?${query({ ...params, limit: String(size), page: String(page) })}`),
     placeholderData: keepPreviousData,
   })
 }

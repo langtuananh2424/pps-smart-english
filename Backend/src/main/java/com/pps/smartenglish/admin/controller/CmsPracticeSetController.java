@@ -37,8 +37,9 @@ class CmsPracticeSetController {
     @GetMapping
     CursorPage<CmsItem> list(@RequestParam(required = false) String q, @RequestParam(required = false) String skill,
                              @RequestParam(required = false) Long courseId, @RequestParam(required = false) String status,
-                             @RequestParam(required = false) String limit, @RequestParam(required = false) String cursor) {
-        return sets.list(q, skill, courseId, status, limit, cursor);
+                             @RequestParam(required = false) String page, @RequestParam(required = false) String limit,
+                             @RequestParam(required = false) String cursor) {
+        return sets.list(q, skill, courseId, status, page, limit, cursor);
     }
 
     @PostMapping

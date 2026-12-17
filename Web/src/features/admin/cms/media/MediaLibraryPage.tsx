@@ -1,8 +1,6 @@
 import { useRef, useState } from 'react'
 import { ApiError } from '../../../../lib/api'
-import { Button, DataTable, FilterBar, PageHeader, SearchInput, Select, staffIcon } from '../../../../components/staff'
-import { LoadMoreButton } from '../../staffFields'
-import { useDebounced } from '../../useDebounced'
+import { Button, DataTable, FilterBar, PageHeader, Pager, SearchInput, Select, staffIcon, useListParams } from '../../../../components/staff'
 import { Loading, RetryError, WriteError } from '../../ui'
 import { uploadAudio, uploadImage, uploadVideo } from '../questions/upload'
 import { useMediaLibrary, useMediaWrite, type LibraryItem } from './api'
@@ -23,15 +21,14 @@ async function uploadOne(file: File, onProgress: (pct: number) => void): Promise
 
 // bulk-import-spec mục 5: tải media lên một lần, chép mã M{id} để điền vào file nhập (cột Media, Audio, Video).
 export function MediaLibraryPage() {
-  const [kind, setKind] = useState('')
-  const [q, setQ] = useState('')
+  const f = useListParams({ kind: '', q: '' })
   const [linkForm, setLinkForm] = useState(false)
   const [preview, setPreview] = useState<LibraryItem | null>(null)
   const [notice, setNotice] = useState('')
   const [pct, setPct] = useState<number | null>(null)
   const input = useRef<HTMLInputElement>(null)
-  const list = useMediaLibrary({ kind, q: useDebounced(q.trim()) })
-  const rows = list.data?.pages.flatMap((p) => p.data) ?? []
+  const list = useMediaLibrary(f.params, f.page)
+  const rows = list.data?.data ?? []
 
   const upload = useMediaWrite(async (files: File[]) => {
     const ids: number[] = []
@@ -94,8 +91,8 @@ export function MediaLibraryPage() {
       )}
       {preview && <MediaPreview m={preview} onClose={() => setPreview(null)} />}
       <FilterBar>
-        <SearchInput aria-label="Tìm media" placeholder="Tên tệp hoặc mã M{số}" value={q} onChange={(e) => setQ(e.target.value)} className="w-full md:w-[280px]" />
-        <Select aria-label="Loại media" value={kind} onChange={(e) => setKind(e.target.value)} className="w-full md:w-44">
+        <SearchInput aria-label="Tìm media" placeholder="Tên tệp hoặc mã M{số}" value={f.text} onChange={(e) => f.setText(e.target.value)} className="w-full md:w-[280px]" />
+        <Select aria-label="Loại media" value={f.params.kind} onChange={(e) => f.set('kind', e.target.value)} className="w-full md:w-44">
           <option value="">Mọi loại</option>
           {Object.entries(KIND_LABEL).map(([k, label]) => (
             <option key={k} value={k}>
@@ -147,7 +144,7 @@ export function MediaLibraryPage() {
           ]}
         />
       )}
-      {list.hasNextPage && <LoadMoreButton onClick={() => list.fetchNextPage()} busy={list.isFetchingNextPage} />}
+      <Pager page={f.page} total={list.data?.total} busy={list.isPlaceholderData} onPage={f.setPage} />
     </div>
   )
 }

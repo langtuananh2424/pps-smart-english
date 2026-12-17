@@ -1,18 +1,16 @@
 import { useState } from 'react'
-import { Button, DataTable, Field, FilterBar, PageHeader, SearchInput, Select, staffIcon } from '../../components/staff'
+import { Button, DataTable, Field, FilterBar, PageHeader, Pager, SearchInput, Select, staffIcon, useListParams } from '../../components/staff'
 import { formatVnd, STATUS_BADGE } from '../checkout/format'
 import { ExportCsvDialog } from './ExportCsvDialog'
-import { useAdminOrders, type OrderFilters } from './ordersApi'
-import { useDebounced } from './useDebounced'
-import { fmtTime, Loading, LoadMore, OrderStatusDot, RetryError } from './ui'
+import { useAdminOrders } from './ordersApi'
+import { fmtTime, Loading, OrderStatusDot, RetryError } from './ui'
 
 // FR-ADM-03, D-38: danh sách đơn cho nhân sự (order.view); đơn mới nhất trước.
 export function OrdersPage() {
-  const [f, setF] = useState<OrderFilters>({ status: '', from: '', to: '', email: '' })
-  const set = (k: keyof OrderFilters) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }))
-  const d = useDebounced(f)
-  const list = useAdminOrders({ ...d, email: d.email.trim() })
-  const rows = list.data?.pages.flatMap((p) => p.data) ?? []
+  const f = useListParams({ q: '', status: '', from: '', to: '' })
+  const set = (k: 'status' | 'from' | 'to') => (e: { target: { value: string } }) => f.set(k, e.target.value)
+  const list = useAdminOrders(f.params, f.page)
+  const rows = list.data?.data ?? []
   const [exporting, setExporting] = useState(false)
 
   return (
@@ -25,8 +23,8 @@ export function OrdersPage() {
           </Button>
         }
       >
-        <SearchInput aria-label="Email người mua" value={f.email} onChange={set('email')} placeholder="Tìm email" className="w-full sm:w-[260px]" />
-        <Select aria-label="Trạng thái" value={f.status} onChange={set('status')} className="w-full sm:w-44">
+        <SearchInput aria-label="Tìm đơn hàng" value={f.text} onChange={(e) => f.setText(e.target.value)} placeholder="Mã đơn, email, tên" className="w-full sm:w-[230px]" />
+        <Select aria-label="Trạng thái" value={f.params.status} onChange={set('status')} className="w-full sm:w-44">
           <option value="">Trạng thái</option>
           {(['PAID', 'PENDING', 'EXPIRED', 'CANCELLED'] as const).map((s) => (
             <option key={s} value={s}>
@@ -34,8 +32,8 @@ export function OrdersPage() {
             </option>
           ))}
         </Select>
-        <Field icon={staffIcon.calendar} type="date" aria-label="Từ ngày tạo" value={f.from} onChange={set('from')} className="w-full sm:w-44" />
-        <Field icon={staffIcon.calendar} type="date" aria-label="Đến ngày tạo" value={f.to} onChange={set('to')} className="w-full sm:w-44" />
+        <Field icon={staffIcon.calendar} type="date" aria-label="Từ ngày tạo" value={f.params.from} onChange={set('from')} className="w-full sm:w-44" />
+        <Field icon={staffIcon.calendar} type="date" aria-label="Đến ngày tạo" value={f.params.to} onChange={set('to')} className="w-full sm:w-44" />
       </FilterBar>
       <p className="-mt-2 text-xs text-ink-muted">Khoảng ngày tạo đơn tính cả ngày bắt đầu và ngày kết thúc.</p>
 
@@ -70,7 +68,7 @@ export function OrdersPage() {
           ]}
         />
       )}
-      {list.hasNextPage && <LoadMore onClick={() => list.fetchNextPage()} busy={list.isFetchingNextPage} />}
+      <Pager page={f.page} total={list.data?.total} busy={list.isPlaceholderData} onPage={f.setPage} />
       {exporting && <ExportCsvDialog onClose={() => setExporting(false)} />}
     </>
   )

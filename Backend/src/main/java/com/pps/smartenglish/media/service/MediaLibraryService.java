@@ -8,19 +8,20 @@ import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.storage.ObjectStorage;
 import com.pps.smartenglish.shared.web.CursorPage;
 import com.pps.smartenglish.shared.web.Cursors;
-import java.util.ArrayList;
+import com.pps.smartenglish.shared.web.ListPage;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * PR 7d (bulk-import-spec mục 5): thư viện media dùng chung của CMS. Chỉ liệt kê bản READY, mới nhất trước, phân trang bằng con trỏ
+ * PR 7d (bulk-import-spec mục 5): thư viện media dùng chung của CMS. Chỉ liệt kê bản READY, mới nhất trước, phân trang theo số trang hoặc con trỏ
  * như các danh sách CMS khác. q tìm theo tên file gốc (không phân biệt hoa thường) hoặc theo mã M{id}/số id.
  */
 @Service
@@ -43,9 +44,9 @@ public class MediaLibraryService {
     }
 
     @Transactional(readOnly = true)
-    public CursorPage<LibraryItem> list(String kind, String q, String limit, String cursor) {
-        int size = Cursors.size(limit, DEFAULT_LIMIT, MAX_LIMIT);
-        long before = Cursors.decode(cursor);
+    public CursorPage<LibraryItem> list(String kind, String q, String page, String limit, String cursor) {
+        var at = ListPage.of(page, limit, cursor, DEFAULT_LIMIT, MAX_LIMIT);
+        long before = Cursors.decode(at.cursor());
         Specification<MediaAsset> spec = (root, query, cb) -> cb.and(cb.equal(root.get("status"), MediaAsset.READY),
                 cb.lessThan(root.get("id"), before));
         String k = blank(kind);
@@ -69,12 +70,11 @@ public class MediaLibraryService {
                 return id == null ? byName : cb.or(byName, cb.equal(root.get("id"), id));
             });
         }
-        List<MediaAsset> rows = assets.findBy(spec, f -> f.sortBy(Sort.by(Sort.Direction.DESC, "id")).limit(size + 1).all());
-        boolean more = rows.size() > size;
-        List<MediaAsset> page = more ? rows.subList(0, size) : rows;
-        List<LibraryItem> items = new ArrayList<>(page.size());
-        page.forEach(a -> items.add(item(a)));
-        return new CursorPage<>(items, more ? Cursors.encode(page.get(size - 1).getId()) : null);
+        var filter = spec;
+        // Slice: không để Spring tự đếm, tổng chỉ đếm khi có số trang
+        List<MediaAsset> rows = assets.findBy(filter,
+                f -> f.slice(PageRequest.of(at.index(), at.fetch(), Sort.by(Sort.Direction.DESC, "id")))).getContent();
+        return at.result(rows, a -> Cursors.encode(a.getId()), () -> assets.count(filter), found -> found.stream().map(this::item).toList());
     }
 
     /** Video YouTube READY của thư viện theo id (nhập hàng loạt: mã M{id} ở cột Video trỏ tới link YouTube). */

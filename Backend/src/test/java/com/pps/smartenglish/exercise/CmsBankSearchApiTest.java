@@ -120,7 +120,7 @@ class CmsBankSearchApiTest extends ApiTestBase {
         var ed = withRole("EDITOR");
         var t = tree("Khóa trang " + UUID.randomUUID());
         List<Long> ids = new ArrayList<>();
-        for (int i = 0; i < 55; i++) {
+        for (int i = 0; i < 105; i++) {
             ids.add(bank(t.topic(), "Bộ " + i, "DRAFT"));
         }
         var seen = new ArrayList<Long>();
@@ -133,15 +133,39 @@ class CmsBankSearchApiTest extends ApiTestBase {
             cursor = page.get("nextCursor").isNull() ? null : page.get("nextCursor").asText();
             pages++;
         } while (cursor != null);
-        assertEquals(3, pages);
+        assertEquals(6, pages);
         var expected = new ArrayList<>(ids);
         java.util.Collections.reverse(expected);
         assertEquals(expected, seen);
 
-        assertEquals(50, get(ed, "?courseId=" + t.course() + "&limit=500").get("data").size());
+        assertEquals(100, get(ed, "?courseId=" + t.course() + "&limit=500").get("data").size());
         assertEquals(20, get(ed, "?courseId=" + t.course()).get("data").size());
         send(MockMvcRequestBuilders.get(java.net.URI.create(URL + "?limit=0")), ed.accessToken()).andExpect(status().isBadRequest());
         send(MockMvcRequestBuilders.get(java.net.URI.create(URL + "?cursor=%25%25")), ed.accessToken()).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void pagesByNumberWithTotalAndFiltersModeAndTrial() throws Exception {
+        var ed = withRole("EDITOR");
+        var t = tree("Khóa số trang " + UUID.randomUUID());
+        var ids = new ArrayList<Long>();
+        for (int i = 0; i < 5; i++) {
+            ids.add(bank(t.topic(), "Bộ " + i, "DRAFT"));
+        }
+        jdbc.update("update question_banks set is_trial = true where id in (?, ?)", ids.get(0), ids.get(1));
+        jdbc.update("update question_banks set mode = 'EXAM', time_limit_sec = 600 where id = ?", ids.get(4));
+        String base = "?courseId=" + t.course() + "&page=";
+
+        var p2 = get(ed, base + "2&limit=2");
+        assertEquals(5, p2.get("total").asInt());
+        assertEquals(ids.get(2), p2.get("data").get(0).get("id").asLong());
+        assertEquals(1, get(ed, base + "3&limit=2").get("data").size());
+        assertEquals(4, get(ed, base + "1&mode=PRACTICE").get("total").asInt());
+        assertEquals(2, get(ed, base + "1&trial=true").get("total").asInt());
+        assertEquals(0, get(ed, base + "1&trial=true&mode=EXAM").get("total").asInt());
+        for (String bad : List.of("?mode=BOGUS", "?page=0", "?trial=abc")) {
+            send(MockMvcRequestBuilders.get(java.net.URI.create(URL + bad)), ed.accessToken()).andExpect(status().isBadRequest());
+        }
     }
 
     private void question(long bank) {

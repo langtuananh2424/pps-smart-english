@@ -73,5 +73,21 @@ export function useListParams<P extends { q: string }>(defaults: P, delay = 300)
       latest.current('q', v.trim())
     }, delay)
   }
-  return { params, page, text, setText, set, setPage }
+  // "Bỏ lọc": xóa từ khóa, mọi bộ lọc và số trang trong một lần ghi URL; next là giá trị đặt lại cùng lúc.
+  // replace = false: ghi thêm vào lịch sử để nút Back của trình duyệt lùi về được.
+  const reset = (next: Partial<P> = {}, replace = true) => {
+    clearTimeout(timer.current)
+    written.current = base.q
+    setTextState(base.q)
+    setSp(
+      (p) => {
+        const n = new URLSearchParams(p)
+        for (const k of [...Object.keys(base), PAGE]) n.delete(k)
+        for (const [k, v] of Object.entries(next)) if (v && v !== base[k as keyof P]) n.set(k, v as string)
+        return n
+      },
+      { replace },
+    )
+  }
+  return { params, page, text, setText, set, setPage, reset }
 }

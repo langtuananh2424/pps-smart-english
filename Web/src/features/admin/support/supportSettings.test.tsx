@@ -94,7 +94,7 @@ describe('cài đặt hỗ trợ (D-128)', () => {
 })
 
 describe('hộp thư: lọc người nhận (QT-SUP-01)', () => {
-  const LIST = (q = '') => `/api/admin/support/tickets?${q}limit=20`
+  const LIST = (q = '') => `/api/admin/support/tickets?${q}limit=20&page=1`
   test('lọc của tôi / chưa ai nhận, có cột người nhận và bỏ lọc', async () => {
     const calls = mockApi({
       ...base(['ticket.manage']),

@@ -51,7 +51,7 @@ public class AccountAdminService {
     /** Mọi tài khoản, id giảm dần; role lọc theo mã (STUDENT hoặc role nhân sự), status ACTIVE|LOCKED|DELETED. */
     @Transactional(readOnly = true)
     public CursorPage<AccountView> list(String q, String role, String status, String page, String limit, String cursor) {
-        var at = ListPage.of(page, limit, cursor, 20, 50);
+        var at = ListPage.of(page, limit, cursor, 20, 100);
         String st = blankToNull(status);
         if (st != null && !st.equals("ACTIVE") && !st.equals("LOCKED") && !st.equals("DELETED")) {
             throw ApiException.validation("status", "Phải là ACTIVE, LOCKED hoặc DELETED");

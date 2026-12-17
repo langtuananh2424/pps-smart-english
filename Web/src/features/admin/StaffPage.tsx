@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { DataTable, FilterBar, PageHeader, Pager, SearchInput, Select, useListParams } from '../../components/staff'
-import { PAGE_SIZE, useRoles, useStaff } from './api'
+import { useRoles, useStaff } from './api'
 import { Loading, RetryError } from './ui'
 
 // FR-ADM-04: danh sách nhân sự; lọc tên/tên đăng nhập/email + vai trò, có số trang (D-223).
@@ -59,7 +59,7 @@ export function StaffPage() {
           ]}
         />
       )}
-      <Pager page={f.page} size={PAGE_SIZE} total={list.data?.total} busy={list.isPlaceholderData} onPage={f.setPage} />
+      <Pager page={f.page} total={list.data?.total} busy={list.isPlaceholderData} onPage={f.setPage} />
     </div>
   )
 }

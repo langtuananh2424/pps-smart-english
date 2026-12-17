@@ -34,39 +34,57 @@ public class AdminOrderRepository {
     private static final String EFFECTIVE = "CASE WHEN o.status = 'PENDING' AND o.expires_at <= ? THEN 'EXPIRED' ELSE o.status END";
 
     /**
-     * Lọc rỗng (null) thì bỏ qua; emailLike đã escape bằng '!' và có sẵn %. Lấy size+1 dòng để biết còn trang sau.
-     * status lọc theo trạng thái hiệu lực: PENDING không gồm đơn quá hạn, EXPIRED gồm cả PENDING quá hạn.
+     * Bộ lọc danh sách, null = bỏ qua. status là trạng thái hiệu lực: PENDING không gồm đơn quá hạn, EXPIRED gồm cả PENDING quá hạn.
+     * emailLike chỉ khớp email/tên đăng nhập; key khớp thêm mã đơn và tên người mua. Cả hai đã escape bằng '!' và có sẵn %.
      */
-    public List<AdminOrderView> search(long beforeId, String status, Instant now, Instant start, Instant end, String emailLike, int limit) {
-        var sql = new StringBuilder("SELECT o.id, o.code, " + EFFECTIVE + """
-                , o.total_vnd, o.paid_at, o.created_at, COALESCE(u.email, u.username), p.display_name, o.provider
-                FROM orders o JOIN users u ON u.id = o.user_id LEFT JOIN user_profiles p ON p.user_id = u.id
-                WHERE o.id < ?
-                """);
+    public record Filter(String status, Instant start, Instant end, String emailLike, String key) {}
+
+    private static final String FROM = " FROM orders o JOIN users u ON u.id = o.user_id LEFT JOIN user_profiles p ON p.user_id = u.id WHERE ";
+
+    public List<AdminOrderView> search(Filter f, long beforeId, Instant now, int limit, int offset) {
         List<Object> args = new ArrayList<>(List.of(utc(now), beforeId));
-        if (status != null) {
-            sql.append(" AND " + EFFECTIVE + " = ?");
-            args.add(utc(now));
-            args.add(status);
-        }
-        if (start != null) {
-            sql.append(" AND o.created_at >= ?");
-            args.add(utc(start));
-        }
-        if (end != null) {
-            sql.append(" AND o.created_at < ?");
-            args.add(utc(end));
-        }
-        if (emailLike != null) {
-            sql.append(" AND (LOWER(u.email) LIKE ? ESCAPE '!' OR u.username LIKE ? ESCAPE '!')");
-            args.add(emailLike);
-            args.add(emailLike);
-        }
-        sql.append(" ORDER BY o.id DESC LIMIT ?");
+        String sql = "SELECT o.id, o.code, " + EFFECTIVE
+                + ", o.total_vnd, o.paid_at, o.created_at, COALESCE(u.email, u.username), p.display_name, o.provider"
+                + FROM + "o.id < ?" + where(f, now, args) + " ORDER BY o.id DESC LIMIT ? OFFSET ?";
         args.add(limit);
-        return jdbc.query(sql.toString(), (rs, n) -> new AdminOrderView(rs.getLong(1), rs.getString(2), rs.getString(3),
+        args.add(offset);
+        return jdbc.query(sql, (rs, n) -> new AdminOrderView(rs.getLong(1), rs.getString(2), rs.getString(3),
                 rs.getLong(4), instant(rs.getObject(5, OffsetDateTime.class)), instant(rs.getObject(6, OffsetDateTime.class)),
                 rs.getString(7), rs.getString(8), rs.getString(9)), args.toArray());
+    }
+
+    public long count(Filter f, Instant now) {
+        List<Object> args = new ArrayList<>();
+        Long n = jdbc.queryForObject("SELECT count(*)" + FROM + "1 = 1" + where(f, now, args), Long.class, args.toArray());
+        return n == null ? 0 : n;
+    }
+
+    /** Điều kiện dùng chung cho danh sách và đếm tổng; thêm tham số vào args theo đúng thứ tự. */
+    private static String where(Filter f, Instant now, List<Object> args) {
+        var sql = new StringBuilder();
+        if (f.status() != null) {
+            sql.append(" AND " + EFFECTIVE + " = ?");
+            args.add(utc(now));
+            args.add(f.status());
+        }
+        if (f.start() != null) {
+            sql.append(" AND o.created_at >= ?");
+            args.add(utc(f.start()));
+        }
+        if (f.end() != null) {
+            sql.append(" AND o.created_at < ?");
+            args.add(utc(f.end()));
+        }
+        if (f.emailLike() != null) {
+            sql.append(" AND (LOWER(u.email) LIKE ? ESCAPE '!' OR u.username LIKE ? ESCAPE '!')");
+            args.addAll(List.of(f.emailLike(), f.emailLike()));
+        }
+        if (f.key() != null) {
+            sql.append(" AND (LOWER(o.code) LIKE ? ESCAPE '!' OR LOWER(u.email) LIKE ? ESCAPE '!' OR u.username LIKE ? ESCAPE '!'"
+                    + " OR LOWER(p.display_name) LIKE ? ESCAPE '!')");
+            args.addAll(List.of(f.key(), f.key(), f.key(), f.key()));
+        }
+        return sql.toString();
     }
 
     /** Keyset theo order_items.id tăng dần: mỗi lần một lô nhỏ, không giữ kết nối hay con trỏ trong lúc ghi ra client. */

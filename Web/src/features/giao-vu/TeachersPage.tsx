@@ -1,4 +1,3 @@
-import { PAGE_SIZE } from '../admin/api'
 import { Loading, RetryError } from '../admin/ui'
 import { ButtonLink, DataTable, FilterBar, PageHeader, Pager, SearchInput, useListParams } from '../../components/staff'
 import { useClassList } from './api'
@@ -49,7 +48,7 @@ export function TeachersPage() {
           ]}
         />
       )}
-      <Pager page={f.page} size={PAGE_SIZE} total={q.data?.total} busy={q.isPlaceholderData} onPage={f.setPage} />
+      <Pager page={f.page} total={q.data?.total} busy={q.isPlaceholderData} onPage={f.setPage} />
     </>
   )
 }

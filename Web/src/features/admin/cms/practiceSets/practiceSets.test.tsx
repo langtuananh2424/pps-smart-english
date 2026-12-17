@@ -38,7 +38,7 @@ describe('CMS đề luyện tập', () => {
   })
 
   test('danh sách trống và có nút tạo', async () => {
-    env({ [`${C}/practice-sets?limit=20`]: () => json(200, { data: [], nextCursor: null }) })
+    env({ [`${C}/practice-sets?limit=20&page=1`]: () => json(200, { data: [], nextCursor: null }) })
     renderAt('/quan-tri/cms/luyen-tap')
     expect(await screen.findByText('Chưa có đề luyện tập nào.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Thêm đề' })).toHaveAttribute('href', NEW)
@@ -46,11 +46,11 @@ describe('CMS đề luyện tập', () => {
 
   test('danh sách hiện thẻ và lọc kỹ năng gửi lên máy chủ', async () => {
     const row = { id: 3, title: 'Câu bị động', skill: 'GRAMMAR', level: null, status: 'DRAFT', questionCount: 12, courseCount: 1, topicCount: 3, thumbnailUrl: null, isTrial: false, mode: 'PRACTICE' }
-    const calls = env({ [`${C}/practice-sets?limit=20`]: () => json(200, { data: [row], nextCursor: null }), [`${C}/practice-sets?skill=READING&limit=20`]: () => json(200, { data: [], nextCursor: null }) })
+    const calls = env({ [`${C}/practice-sets?limit=20&page=1`]: () => json(200, { data: [row], nextCursor: null }), [`${C}/practice-sets?skill=READING&limit=20&page=1`]: () => json(200, { data: [], nextCursor: null }) })
     renderAt('/quan-tri/cms/luyen-tap')
     expect(await screen.findByText('12 câu · 3 chủ đề')).toBeInTheDocument()
     await userEvent.selectOptions(screen.getByLabelText('Kỹ năng'), 'READING')
-    await waitFor(() => expect(calls).toContain(`${C}/practice-sets?skill=READING&limit=20`))
+    await waitFor(() => expect(calls).toContain(`${C}/practice-sets?skill=READING&limit=20&page=1`))
   })
 
   test('tạo đề gửi đúng body rồi chuyển sang trang sửa', async () => {

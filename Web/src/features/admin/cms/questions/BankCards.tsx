@@ -11,8 +11,12 @@ export const QUICK_FILTERS: { key: QuickFilter; label: string }[] = [
   { key: 'DRAFT', label: 'Nháp' },
 ]
 
-export const passesFilter = (b: BankSearchItem, f: QuickFilter) =>
-  f === 'ALL' || (f === 'PRACTICE' && b.mode === 'PRACTICE') || (f === 'TRIAL' && b.isTrial) || (f === 'DRAFT' && b.status === 'DRAFT')
+// Lọc nhanh chạy trên máy chủ để tổng số và số trang đúng với bộ lọc.
+export const filterParams = (f: string) => ({
+  mode: f === 'PRACTICE' ? 'PRACTICE' : '',
+  trial: f === 'TRIAL' ? 'true' : '',
+  status: f === 'DRAFT' ? 'DRAFT' : '',
+})
 
 const MODE = { PRACTICE: 'Luyện tập', EXAM: 'Thi' }
 

@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { Button, DataTable, PageHeader, Status, staffIcon, type StatusTone } from '../../components/staff'
+import { Button, DataTable, FilterBar, PageHeader, Pager, SearchInput, Status, staffIcon, useListParams, type StatusTone } from '../../components/staff'
 import { commerceWrites, linkState, useActivationLinks, useCommerceWrite, type ActivationLink, type LinkState } from './commerceApi'
 import { LinkCreateDialog } from './LinkCreateDialog'
 import { ReasonConfirmDialog } from './ReasonConfirmDialog'
-import { fmtTime, Loading, LoadMore, RetryError } from './ui'
+import { fmtTime, Loading, RetryError } from './ui'
 
 const STATE: Record<LinkState, { label: string; tone: StatusTone }> = {
   ACTIVE: { label: 'Đang dùng được', tone: 'success' },
@@ -36,8 +36,9 @@ export function RevokeLinkDialog({ link, onClose, onDone }: { link: ActivationLi
 
 // FR-COM-04: danh sách link kích hoạt, mới nhất trước (activation.manage).
 export function ActivationLinksPage() {
-  const list = useActivationLinks()
-  const rows = list.data?.pages.flatMap((p) => p.data) ?? []
+  const f = useListParams({ q: '' })
+  const list = useActivationLinks(f.params.q, f.page)
+  const rows = list.data?.data ?? []
   const [creating, setCreating] = useState(false)
   const [revoking, setRevoking] = useState<ActivationLink | null>(null)
   const [notice, setNotice] = useState('')
@@ -58,6 +59,9 @@ export function ActivationLinksPage() {
           {notice}
         </p>
       )}
+      <FilterBar>
+        <SearchInput aria-label="Tìm link kích hoạt" value={f.text} onChange={(e) => f.setText(e.target.value)} placeholder="Tên gói hoặc ghi chú" className="w-full sm:w-[320px]" />
+      </FilterBar>
       {list.isPending ? (
         <Loading text="Đang tải link kích hoạt…" />
       ) : list.isError ? (
@@ -78,12 +82,14 @@ export function ActivationLinksPage() {
                   { label: 'Thu hồi', icon: staffIcon.delete, danger: true, onSelect: () => setRevoking(l) },
                 ]
           }
-          empty={
+          empty={f.params.q ? (
+            <p className="font-semibold text-ink-secondary">Không có link nào khớp từ khóa.</p>
+          ) : (
             <div className="flex flex-col items-start gap-2 rounded-[12px] border border-line bg-surface p-4">
               <h2 className="text-[15px] font-bold text-ink">Chưa có link kích hoạt nào</h2>
               <p className="text-[13px] text-ink-secondary">Tạo link để tặng gói cho học viên mà không cần thanh toán.</p>
             </div>
-          }
+          )}
           columns={[
             {
               key: 'product',
@@ -106,7 +112,7 @@ export function ActivationLinksPage() {
           ]}
         />
       )}
-      {list.hasNextPage && <LoadMore onClick={() => list.fetchNextPage()} busy={list.isFetchingNextPage} />}
+      <Pager page={f.page} total={list.data?.total} busy={list.isPlaceholderData} onPage={f.setPage} />
       {creating && <LinkCreateDialog onClose={() => setCreating(false)} />}
       {revoking && (
         <RevokeLinkDialog

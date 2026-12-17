@@ -20,7 +20,7 @@ afterEach(() => {
 test('nhân viên: tiêu đề, tên học viên, tin nhắn có HTML hiển thị dạng chữ', async () => {
   mockApi({
     ...base(['ticket.manage']),
-    '/api/admin/support/tickets?limit=20': () => json(200, { data: [ticket({ subject: XSS, studentName: XSS })], nextCursor: null }),
+    '/api/admin/support/tickets?limit=20&page=1': () => json(200, { data: [ticket({ subject: XSS, studentName: XSS })], nextCursor: null }),
     [URL]: () => json(200, { ticket: ticket({ subject: XSS, studentName: XSS }), messages: [msg(1, false, XSS)] }),
   })
   const router = renderAt('/quan-tri/ticket')

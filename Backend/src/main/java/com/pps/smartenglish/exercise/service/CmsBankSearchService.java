@@ -7,20 +7,22 @@ import com.pps.smartenglish.exercise.repository.BankSearchRepository;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.web.CursorPage;
 import com.pps.smartenglish.shared.web.Cursors;
+import com.pps.smartenglish.shared.web.ListPage;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Function;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** FR-ADM-02: tìm bộ câu hỏi trên toàn CMS, phân trang con trỏ. Quyền cms.content do SecurityConfig. */
+/** FR-ADM-02: tìm bộ câu hỏi trên toàn CMS, phân trang theo số trang hoặc con trỏ. Quyền cms.content do SecurityConfig. */
 @Service
 public class CmsBankSearchService {
 
     static final int DEFAULT_LIMIT = 20;
-    static final int MAX_LIMIT = 50;
+    static final int MAX_LIMIT = 100;
     static final int MAX_QUERY = 100;
 
     private final BankSearchRepository repo;
@@ -30,18 +32,24 @@ public class CmsBankSearchService {
     }
 
     @Transactional(readOnly = true)
-    public CursorPage<BankSearchItem> search(String q, Long courseId, Long topicId, String status, String limit, String cursor) {
-        String st = status == null || status.isBlank() ? null : status.strip();
-        if (st != null && !QuestionBank.DRAFT.equals(st) && !QuestionBank.PUBLISHED.equals(st)) {
-            throw ApiException.validation("status", "Phải là DRAFT hoặc PUBLISHED");
+    public CursorPage<BankSearchItem> search(String q, Long courseId, Long topicId, String status, String mode, Boolean trial,
+                                             String page, String limit, String cursor) {
+        var at = ListPage.of(page, limit, cursor, DEFAULT_LIMIT, MAX_LIMIT);
+        String st = oneOf("status", status, QuestionBank.DRAFT, QuestionBank.PUBLISHED);
+        String md = oneOf("mode", mode, QuestionBank.PRACTICE, QuestionBank.EXAM);
+        String like = pattern(q);
+        var rows = repo.search(like, courseId, topicId, st, md, trial, Cursors.decode(at.cursor()), at.fetch(), at.offset()).stream()
+                .map(CmsBankSearchService::item).toList();
+        return at.result(rows, b -> Cursors.encode(b.id()), () -> repo.countSearch(like, courseId, topicId, st, md, trial), Function.identity());
+    }
+
+    /** Rỗng = không lọc (null). */
+    private static String oneOf(String field, String raw, String a, String b) {
+        String v = raw == null || raw.isBlank() ? null : raw.strip();
+        if (v != null && !a.equals(v) && !b.equals(v)) {
+            throw ApiException.validation(field, "Phải là " + a + " hoặc " + b);
         }
-        int size = Cursors.size(limit, DEFAULT_LIMIT, MAX_LIMIT);
-        long before = Cursors.decode(cursor);
-        var rows = repo.search(pattern(q), courseId, topicId, st, before, size + 1);
-        boolean more = rows.size() > size;
-        var page = more ? rows.subList(0, size) : rows;
-        List<BankSearchItem> items = page.stream().map(CmsBankSearchService::item).toList();
-        return new CursorPage<>(items, more ? Cursors.encode(items.get(size - 1).id()) : null);
+        return v;
     }
 
     @Transactional(readOnly = true)

@@ -1,7 +1,7 @@
 import { useAuth } from '../../auth/AuthContext'
 import { ButtonLink, DataTable, FilterBar, PageHeader, Pager, SearchInput, Select, Status, useListParams } from '../../components/staff'
 import { EmptyState, ErrorState, LoadingState } from '../../components/states'
-import { PAGE_SIZE, useRoles } from './api'
+import { useRoles } from './api'
 import { useAccounts, type Account } from './accountsApi'
 
 const STATUS = { ACTIVE: 'Hoạt động', LOCKED: 'Đã khóa', DELETED: 'Đã xóa' }
@@ -70,7 +70,7 @@ export function AccountsPage() {
           ]}
         />
       )}
-      <Pager page={f.page} size={PAGE_SIZE} total={list.data?.total} busy={list.isPlaceholderData} onPage={f.setPage} />
+      <Pager page={f.page} total={list.data?.total} busy={list.isPlaceholderData} onPage={f.setPage} />
     </div>
   )
 }

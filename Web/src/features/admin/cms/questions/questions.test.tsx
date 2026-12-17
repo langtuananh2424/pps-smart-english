@@ -218,9 +218,9 @@ describe('danh sách bộ câu hỏi', () => {
     mockApi({
       [`${C}/courses?limit=100`]: () => json(200, { data: [{ id: 1, title: 'IELTS' }], nextCursor: null }),
       [`${C}/courses/1`]: () => json(200, tree),
-      [`${C}/banks?limit=20`]: () => json(200, { data: [], nextCursor: null }),
-      [`${C}/banks?limit=20&courseId=1`]: () => json(200, { data: [], nextCursor: null }),
-      [`${C}/banks?limit=20&courseId=1&topicId=2`]: () => json(200, { data: [{ ...bank, courseId: 1, courseTitle: 'IELTS', topicId: 2, topicTitle: 'Topic X', updatedAt: null }], nextCursor: null }),
+      [`${C}/banks?limit=20&page=1`]: () => json(200, { data: [], nextCursor: null }),
+      [`${C}/banks?courseId=1&limit=20&page=1`]: () => json(200, { data: [], nextCursor: null }),
+      [`${C}/banks?courseId=1&topicId=2&limit=20&page=1`]: () => json(200, { data: [{ ...bank, courseId: 1, courseTitle: 'IELTS', topicId: 2, topicTitle: 'Topic X', updatedAt: null }], nextCursor: null }),
       [`${C}/topics/2/banks`]: (b) => {
         created = b as Record<string, unknown>
         return json(201, bank)

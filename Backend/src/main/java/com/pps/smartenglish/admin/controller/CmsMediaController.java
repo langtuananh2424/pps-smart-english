@@ -57,8 +57,9 @@ class CmsMediaController {
     /** PR 7d: thư viện media dùng chung, READY, mới nhất trước; kind IMAGE|AUDIO|VIDEO|YOUTUBE; q tìm tên file gốc hoặc mã M{id}. */
     @GetMapping
     CursorPage<LibraryItem> list(@RequestParam(required = false) String kind, @RequestParam(required = false) String q,
-                                 @RequestParam(required = false) String limit, @RequestParam(required = false) String cursor) {
-        return library.list(kind, q, limit, cursor);
+                                 @RequestParam(required = false) String page, @RequestParam(required = false) String limit,
+                                 @RequestParam(required = false) String cursor) {
+        return library.list(kind, q, page, limit, cursor);
     }
 
     /** FR-ADM-02: đổi tên hiển thị của media trong thư viện (1..200 ký tự); ghi nhật ký tên cũ và mới. */

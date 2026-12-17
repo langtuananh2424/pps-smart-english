@@ -28,9 +28,11 @@ class AdminOrderController {
                                     @RequestParam(required = false) String from,
                                     @RequestParam(required = false) String to,
                                     @RequestParam(required = false) String email,
+                                    @RequestParam(required = false) String q,
+                                    @RequestParam(required = false) String page,
                                     @RequestParam(required = false) String limit,
                                     @RequestParam(required = false) String cursor) {
-        return service.search(status, from, to, email, limit, cursor);
+        return service.search(status, from, to, email, q, page, limit, cursor);
     }
 
     @GetMapping("/{id}")
