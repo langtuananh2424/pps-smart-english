@@ -96,10 +96,12 @@ class ForcedAssignmentApiTest extends ListeningTestSupport {
 
         long a1 = startAssigned(f, asg, s);
         assertEquals(a1, startAssigned(f, asg, s), "lượt đang dở thì làm tiếp");
+        getJson("/api/attempts/" + a1, s).andExpect(jsonPath("$.assignment.id").value(asg)).andExpect(jsonPath("$.assignment.classId").isNumber());
         var first = submitAttempt(f, a1, s, false, true, true, true);
         assertEquals(1, first.at("/forced/attemptNo").asInt());
         assertFalse(first.at("/forced").has("hardQuestions"));
 
+        getJson("/api/attempts/" + a1, s).andExpect(jsonPath("$.assignment.id").value(asg)); // đã nộp vẫn biết thuộc bài giao nào
         long a2 = startAssigned(f, asg, s); // đã nộp một lần vẫn làm lại được
         assertNotEquals(a1, a2);
         var second = submitAttempt(f, a2, s, false, true, true, true);

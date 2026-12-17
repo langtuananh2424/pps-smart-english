@@ -16,4 +16,7 @@ public interface AssignedBanks {
 
     /** D-153: lượt của bài giao đã hủy không lưu nháp, kiểm câu hay nộp được nữa: 409 assignment_cancelled. null = lượt tự học. */
     void requireActive(Long assignmentId);
+
+    /** Lớp của bài giao, mọi trạng thái. */
+    Long classIdOf(long assignmentId);
 }

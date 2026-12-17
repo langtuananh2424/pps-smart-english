@@ -22,13 +22,16 @@ import java.util.List;
  * nếu hết lượt, passPct); không có score, results, breakdown, passed. QuestionResult.aiFailure: lý do câu Viết/Nói tính 0.
  * bands (FR-EXAM-03): chỉ ở GET lượt đã nộp đã có điểm (ẩn khi còn câu AI chưa chốt, D-147, và ở Nghe ép); null khi bộ chưa có bảng quy đổi.
  * QuestionResult.reflex (D-177): chỉ câu Video phản xạ; điểm Nói %, từng tiêu chí GV/DM/P, đạt chưa, hết lượt ghi chưa đạt.
+ * assignment (FR-ASG-02): chỉ ở GET lượt của bài giao, để làm lại từ đường dẫn trực tiếp vẫn vào đúng bài giao.
  * forced (FR-EX-10): thay results và breakdown ở lượt Nghe ép (COUNT_ONLY): chỉ số câu đúng, không có đáp án từng câu.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record AttemptResponse(Long id, Long bankId, Instant startedAt, Instant submittedAt, BigDecimal score, Integer maxScore,
                               List<QuestionResult> results, List<Long> pendingJobs, Boolean aiQuotaRequired,
                               List<ProductView> products, Breakdown breakdown, ForcedResult forced,
-                              Boolean passed, Integer passPct, AttemptBands bands) {
+                              Boolean passed, Integer passPct, AttemptBands bands, AssignmentRef assignment) {
+
+    public record AssignmentRef(Long classId, Long id) {}
 
     /** isCorrect null = chưa chấm xong (dạng AI): khi đó không có correctAnswer. */
     public record QuestionResult(Long questionId, Boolean isCorrect,

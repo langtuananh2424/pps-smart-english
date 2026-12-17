@@ -130,6 +130,7 @@ export interface AttemptResult {
   pendingJobs?: number[]
   aiQuotaRequired?: boolean
   products?: { id: number; name: string }[]
+  assignment?: { classId: number; id: number } // chỉ ở GET lượt của bài giao
   passPct?: number // D-145: ngưỡng đạt của bộ (%), mặc định 70
   passed?: boolean // vắng khi còn câu AI chấm dở, bài kiểm tra đầu vào hoặc Luyện ép
   // D-147: còn câu AI chưa chốt thì máy chủ không trả score, results, breakdown, passed (chỉ maxScore, pendingJobs)

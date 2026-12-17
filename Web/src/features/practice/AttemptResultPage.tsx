@@ -32,11 +32,11 @@ export function AttemptResultPage() {
   // Mã bộ trong đường dẫn lệch lượt: coi như không có lượt này.
   if (attempt.data.bankId !== bankId) return <ErrorCard error={new ApiError(404, 'attempt_not_found', 'Không tìm thấy lượt làm bài')} />
   // Lượt chưa nộp chưa có kết quả: về màn làm bài để làm tiếp.
-  if (!attempt.data.submittedAt) return <Navigate to={`/bai-tap/${bankId}`} state={state} replace />
+  const { assignment: asg, forced } = attempt.data
+  if (!attempt.data.submittedAt) return <Navigate to={asg ? runPath(asg, attemptId) : `/bai-tap/${bankId}`} state={state} replace />
   // D-210: làm lại theo part bắt đầu lượt ở đây rồi bỏ bộ và lượt mở đã lưu (bộ có thể đã lọc theo lượt) trước khi sang màn làm bài.
-  // Mở từ màn bài giao (state.assignment) thì làm lại trong bài giao, không thành lượt tự học.
-  const assignment = (state as { assignment?: { classId: number; id: number } } | null)?.assignment
-  const forced = attempt.data.forced
+  // Lượt Luyện ép của bài giao thì làm lại trong bài giao; bài giao thường đã nộp thì làm lại là tự học (D-143).
+  const assignment = forced ? asg : undefined
   const retry = async (partIds?: number[]) => {
     // D-224: mỗi lượt một phần, hàng đợi mang sang màn làm bài.
     const [ids, forcedQueue] = forced?.byPart && partIds ? [partIds.slice(0, 1), partIds] : [partIds, []]

@@ -1,5 +1,6 @@
 package com.pps.smartenglish.classroom.service;
 
+import com.pps.smartenglish.classroom.domain.Assignment;
 import com.pps.smartenglish.classroom.repository.AssignmentRepository;
 import com.pps.smartenglish.ai.service.AssignedAiWork;
 import com.pps.smartenglish.exercise.service.AssignedBanks;
@@ -45,6 +46,12 @@ class AssignmentAccess implements AssignedBanks, AssignedAiWork {
         if (assignmentId != null && assignments.findById(assignmentId).filter(a -> !a.isActive()).isPresent()) {
             throw new ApiException(HttpStatus.CONFLICT, "assignment_cancelled", "Bài này đã được giáo viên hủy");
         }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Long classIdOf(long assignmentId) {
+        return assignments.findById(assignmentId).map(Assignment::getClassId).orElse(null);
     }
 
     @Override
