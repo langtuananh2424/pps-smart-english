@@ -120,7 +120,7 @@ class CmsBankSearchApiTest extends ApiTestBase {
         var ed = withRole("EDITOR");
         var t = tree("Khóa trang " + UUID.randomUUID());
         List<Long> ids = new ArrayList<>();
-        for (int i = 0; i < 55; i++) {
+        for (int i = 0; i < 105; i++) {
             ids.add(bank(t.topic(), "Bộ " + i, "DRAFT"));
         }
         var seen = new ArrayList<Long>();
@@ -133,12 +133,12 @@ class CmsBankSearchApiTest extends ApiTestBase {
             cursor = page.get("nextCursor").isNull() ? null : page.get("nextCursor").asText();
             pages++;
         } while (cursor != null);
-        assertEquals(3, pages);
+        assertEquals(6, pages);
         var expected = new ArrayList<>(ids);
         java.util.Collections.reverse(expected);
         assertEquals(expected, seen);
 
-        assertEquals(50, get(ed, "?courseId=" + t.course() + "&limit=500").get("data").size());
+        assertEquals(100, get(ed, "?courseId=" + t.course() + "&limit=500").get("data").size());
         assertEquals(20, get(ed, "?courseId=" + t.course()).get("data").size());
         send(MockMvcRequestBuilders.get(java.net.URI.create(URL + "?limit=0")), ed.accessToken()).andExpect(status().isBadRequest());
         send(MockMvcRequestBuilders.get(java.net.URI.create(URL + "?cursor=%25%25")), ed.accessToken()).andExpect(status().isBadRequest());

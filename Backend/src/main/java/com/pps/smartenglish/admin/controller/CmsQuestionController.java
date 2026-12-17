@@ -60,7 +60,7 @@ class CmsQuestionController {
         this.media = media;
     }
 
-    /** Tìm bộ trên toàn CMS: q (tên, tối đa 100 ký tự), courseId, topicId, status, mode (PRACTICE, EXAM), trial; limit mặc định 20, tối đa 50. */
+    /** Tìm bộ trên toàn CMS: q (tên, tối đa 100 ký tự), courseId, topicId, status, mode (PRACTICE, EXAM), trial; limit mặc định 20, tối đa 100. */
     @GetMapping("/banks")
     CursorPage<BankSearchItem> searchBanks(@RequestParam(required = false) String q, @RequestParam(required = false) Long courseId,
                                            @RequestParam(required = false) Long topicId, @RequestParam(required = false) String status,

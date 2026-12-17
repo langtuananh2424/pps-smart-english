@@ -22,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class CmsBankSearchService {
 
     static final int DEFAULT_LIMIT = 20;
-    static final int MAX_LIMIT = 50;
+    static final int MAX_LIMIT = 100;
     static final int MAX_QUERY = 100;
 
     private final BankSearchRepository repo;
