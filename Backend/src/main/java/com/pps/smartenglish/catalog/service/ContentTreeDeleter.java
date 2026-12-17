@@ -42,6 +42,7 @@ public class ContentTreeDeleter {
             "delete from practice_set_topics where bank_id in (:banks)",
             "delete from question_banks where id in (:banks)",
             "delete from lessons where id in (:lessons)",
+            "delete from topic_sections where topic_id in (:topics)",
             "delete from unlock_overrides where topic_id in (:topics)",
             "delete from topics where id in (:topics)",
             "delete from course_levels where id in (:levels)",

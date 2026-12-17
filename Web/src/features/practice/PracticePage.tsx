@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
+import { UnitNextContext, unitQuery, useUnitNext } from '../lectures/unitNext'
 import { ApiError } from '../../lib/api'
 import { fetchBank, fetchForcedParts, fetchOpenAttempt, startAttempt } from './api'
 import { isIeltsBank } from '../ielts/parts'
@@ -18,13 +19,25 @@ const Loading = () => <p role="status" className="p-10 text-center font-bold tex
 // /bai-tap/:bankId — màn tập trung trong AppShell (ẩn thanh tab mobile và banner email): giới thiệu → làm bài → kết quả (FR-EX-01..06).
 export function PracticePage() {
   const bankId = Number(useParams().bankId)
+  // key: sang bộ kế tiếp vẫn cùng route, phải bỏ kết quả và lượt làm của bộ trước
+  return <BankScreen key={bankId} bankId={bankId} />
+}
+
+function BankScreen({ bankId }: { bankId: number }) {
   // shortcut: bài kiểm tra khóa chỉ nhận biết qua ?khoa do link ở trang khóa gắn; lượt dở mở từ nơi khác thì mất và rơi về ResultView — nâng cấp khi backend trả courseId và purpose.
-  const courseId = useSearchParams()[0].get('khoa')
-  return <PracticeSession bankId={bankId} courseId={courseId} />
+  const params = useSearchParams()[0]
+  const khoa = params.get('khoa')
+  const unit = params.get('unit')
+  // Có ?unit thì ?khoa chỉ là ngữ cảnh unit, không phải bài kiểm tra khóa.
+  return (
+    <UnitNextContext.Provider value={useUnitNext(bankId)}>
+      <PracticeSession bankId={bankId} courseId={unit == null ? khoa : null} unitSearch={khoa && unit ? unitQuery(encodeURIComponent(khoa), encodeURIComponent(unit)) : ''} />
+    </UnitNextContext.Provider>
+  )
 }
 
 /** Có thể nhúng trực tiếp trong Không gian học (LessonPage) để chuyển bài giảng ↔ bài tập không tải lại trang. */
-export function PracticeSession({ bankId, courseId = null, embedded = false, onExit }: { bankId: number; courseId?: string | null; embedded?: boolean; onExit?: () => void }) {
+export function PracticeSession({ bankId, courseId = null, embedded = false, onExit, unitSearch = '' }: { bankId: number; courseId?: string | null; embedded?: boolean; onExit?: () => void; unitSearch?: string }) {
   const { state } = useLocation()
   const bank = useQuery({ queryKey: ['bank', bankId], queryFn: () => fetchBank(bankId), retry: false, staleTime: Infinity })
   const open = useQuery({ queryKey: ['bank', bankId, 'open-attempt'], queryFn: () => fetchOpenAttempt(bankId), enabled: bank.isSuccess, retry: false, staleTime: 0, gcTime: 0 })
@@ -33,7 +46,7 @@ export function PracticeSession({ bankId, courseId = null, embedded = false, onE
   if (open.isError) return <ErrorCard error={open.error} onRetry={() => open.refetch()} />
   if (!bank.data || open.data === undefined) return <Loading />
   // D-151: bộ IELTS Reading/Listening mở khung thi riêng; bài kiểm tra khóa (?khoa) giữ đường cũ.
-  if (!courseId && isIeltsBank(bank.data)) return <Navigate to={`/ielts/${bankId}`} state={state} replace />
+  if (!courseId && isIeltsBank(bank.data)) return <Navigate to={`/ielts/${bankId}${unitSearch}`} state={state} replace />
   return <Runner bank={bank.data} reloadBank={() => bank.refetch()} openAttemptId={open.data?.id ?? null} courseId={courseId} embedded={embedded} onExit={onExit} />
 }
 

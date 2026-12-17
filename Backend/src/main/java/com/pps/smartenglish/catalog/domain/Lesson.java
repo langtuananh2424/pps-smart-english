@@ -7,12 +7,15 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.DynamicUpdate;
 
 /**
  * Cột video chỉ phục vụ CMS ghi/đọc; API công khai của catalog luôn dựng DTO riêng nên không bao giờ trả video_source/video_ref
  * (CatalogTest kiểm). Phát video đi qua lms.LessonMedia.
+ * DynamicUpdate: sửa hay xuất bản bài không đè sort_order vừa lưu ở bố cục phần học.
  */
 @Entity
+@DynamicUpdate
 @Table(name = "lessons")
 public class Lesson extends Auditable {
 
@@ -41,6 +44,10 @@ public class Lesson extends Auditable {
 
     private String status = ContentStatus.DRAFT;
 
+    /** FR-LMS-06: chỉ đổi bằng SQL khi lưu bố cục, không ghi từ entity (tránh đè lại giá trị cũ). */
+    @Column(name = "section_id", insertable = false, updatable = false)
+    private Long sectionId;
+
     protected Lesson() {}
 
     public Lesson(Long topicId, String type, String title, Integer durationSec, int sortOrder) {
@@ -60,6 +67,7 @@ public class Lesson extends Auditable {
     public Integer getDurationSec() { return durationSec; }
     public int getSortOrder() { return sortOrder; }
     public String getStatus() { return status; }
+    public Long getSectionId() { return sectionId; }
 
     public void setType(String type) { this.type = type; }
     public void setTitle(String title) { this.title = title; }
