@@ -4,7 +4,7 @@ import { setAccessToken } from '../../lib/api'
 import { apiError, auth, json, mockApi, renderAt } from '../../testUtils'
 import type { Assignment } from './types'
 
-// Tester, D-222: Luyện ép nộp từng phần trong bài giao (StartCard, AssignmentRunPage, AssignmentResult, AttemptResultPage) và hàng đợi.
+// Tester, D-224: Luyện ép nộp từng phần trong bài giao (StartCard, AssignmentRunPage, AssignmentResult, AttemptResultPage) và hàng đợi.
 const inH = (h: number) => new Date(Date.now() + h * 3600_000).toISOString()
 const asg = (extra: Partial<Assignment> = {}): Assignment => ({ id: 1, classId: 3, bankId: 41, bankTitle: 'Bộ đọc', questionId: null, questionType: null, dueAt: inH(72), status: 'OPEN', wholeClass: true, myStatus: 'NOT_SUBMITTED', ...extra })
 const IDS = [1, 2, 3]

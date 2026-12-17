@@ -9,7 +9,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** D-222: trạng thái nộp theo part của học viên trước khi bắt đầu lượt Luyện ép, để web biết part kế tiếp và đã đủ bài chưa. */
+/** D-224: trạng thái nộp theo part của học viên trước khi bắt đầu lượt Luyện ép, để web biết part kế tiếp và đã đủ bài chưa. */
 @Service
 public class ForcedPartsService {
 

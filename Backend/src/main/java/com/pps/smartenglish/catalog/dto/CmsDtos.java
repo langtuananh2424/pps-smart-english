@@ -70,6 +70,7 @@ public final class CmsDtos {
             @Min(0) Integer sortOrder,
             Boolean isFreeTrial,
             TopicSkill skill,
+            Boolean clearSkill,
             Long chapterTestBankId,
             Boolean clearChapterTest,
             @Min(0) @Max(1000) Integer chapterTestRetakes) {}

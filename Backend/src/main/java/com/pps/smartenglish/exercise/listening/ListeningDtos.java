@@ -64,14 +64,14 @@ public final class ListeningDtos {
                                boolean byPart, boolean allDone, Integer overallCorrect, Integer overallTotal) {}
 
     /**
-     * D-222: trạng thái nộp theo part trước khi bắt đầu lượt (tính trên mọi lượt đã nộp). byPart: bài nộp và chấm từng part. passed null khi
+     * D-224: trạng thái nộp theo part trước khi bắt đầu lượt (tính trên mọi lượt đã nộp). byPart: bài nộp và chấm từng part. passed null khi
      * chưa đủ part và chưa từng đạt; overallCorrect/overallTotal chỉ có khi allDone; passPct chỉ có khi luật theo cả bài.
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record ForcedPartsView(boolean byPart, boolean allDone, Boolean passed, Integer overallCorrect, Integer overallTotal, Integer passPct,
                                   List<PartResult> parts) {}
 
-    /** D-222: gợi ý soạn sẵn của Cam cho bài Đọc; không kèm mã hay số thứ tự câu. */
+    /** D-224: gợi ý soạn sẵn của Cam cho bài Đọc; không kèm mã hay số thứ tự câu. */
     public record ForcedHints(List<String> hints) {}
 
     /**

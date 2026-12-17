@@ -15,7 +15,7 @@ interface Props {
   onClose: () => void // đóng hoặc Esc: sang màn tổng kết
 }
 
-// D-222: điểm của phần vừa nộp. Không có đáp án hay đúng/sai từng câu (D-142).
+// D-224: điểm của phần vừa nộp. Không có đáp án hay đúng/sai từng câu (D-142).
 export function ForcedPartPopup({ forced: f, attemptId, queue, busy, error, onRetry, onClose }: Props) {
   const idx = f.parts.findIndex((p) => p.inAttempt)
   const cur = f.parts[idx]

@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
 
-/** D-222 (V82): lượt cũ (cả Nghe ép và đang dở) vẫn là lượt đầy đủ; bản cũ của app ghi lượt không biết hai cột mới vẫn chạy. */
+/** D-224 (V82): lượt cũ (cả Nghe ép và đang dở) vẫn là lượt đầy đủ; bản cũ của app ghi lượt không biết hai cột mới vẫn chạy. */
 class V82ForcedPartRetryMigrationTest {
 
     private final DataSource ds = TestPostgres.freshDatabase();

@@ -67,7 +67,7 @@ describe('PermissionMatrix: checkbox nhóm', () => {
       ...base(['rbac.manage']),
       '/api/admin/roles': () => json(200, [editor]),
       '/api/admin/permissions': () => json(200, catalog),
-      '/api/admin/roles/2/permissions': (b) => {
+      '/api/admin/roles/2': (b) => {
         bodies.push(b)
         return json(200, { ...editor, permissions: (b as { permissions: string[] }).permissions })
       },

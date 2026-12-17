@@ -72,7 +72,7 @@ function Runner({ bank, reloadBank, openAttemptId, courseId, embedded, onExit }:
     }
   }
 
-  // D-222: nộp từng phần thì hàng đợi các phần do hook điều khiển; bộ không nộp từng phần giữ D-210 (gửi cả mảng partIds một lượt).
+  // D-224: nộp từng phần thì hàng đợi các phần do hook điều khiển; bộ không nộp từng phần giữ D-210 (gửi cả mảng partIds một lượt).
   const fq = useForcedQueue({ enabled: bank.playbackMode === 'LOCKED', queryKey: [bank.id], fetchStatus: () => fetchForcedParts(bank.id), start })
   const hints = useForcedHints(attemptId ?? 0, attemptId != null && bank.playbackMode === 'LOCKED')
   // D-210: làm lại theo part mở luôn lượt mới (lỗi hiện ngay tại màn kết quả); làm lại cả bài về Intro.
@@ -97,7 +97,7 @@ function Runner({ bank, reloadBank, openAttemptId, courseId, embedded, onExit }:
     courseId && !result.forced ? navigate(`/bai-tap/khoa/${encodeURIComponent(courseId)}/kiem-tra/${result.id}/ket-qua`, { replace: true, state }) : setDone({ result, answers })
   } />
   if (fq.loading) return <Loading />
-  // Đã làm một phần thì vào thẳng màn tổng kết thay cho Intro (D-222).
+  // Đã làm một phần thì vào thẳng màn tổng kết thay cho Intro (D-224).
   if (hasProgress(fq.status)) return <ForcedSummary bank={bank} status={fq.status} queue={fq.queue} busy={starting} error={startError ? startError.message : null} onRetry={(ids) => void fq.retry(ids)} />
   return (
     <div className={embedded ? 'rounded-[20px] border border-line bg-page p-4' : 'flex flex-1 flex-col bg-page px-4'}>

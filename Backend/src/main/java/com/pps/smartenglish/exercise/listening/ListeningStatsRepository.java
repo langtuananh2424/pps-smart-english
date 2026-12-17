@@ -53,7 +53,7 @@ public class ListeningStatsRepository {
                 (rs, i) -> new WrongCount(rs.getLong(1), rs.getLong(2), (Long) rs.getObject(3)), args(userId, bankId, upToAttemptId, assignmentId, threshold));
     }
 
-    /** D-222: số câu còn hiệu lực của từng part (khóa null = câu không thuộc nhóm), theo id part tăng dần. */
+    /** D-224: số câu còn hiệu lực của từng part (khóa null = câu không thuộc nhóm), theo id part tăng dần. */
     java.util.Map<Long, Integer> liveParts(long bankId) {
         var out = new java.util.TreeMap<Long, Integer>(java.util.Comparator.nullsFirst(java.util.Comparator.naturalOrder()));
         jdbc.query("select coalesce(g.part_id, g.id), count(*) from questions q left join question_groups g on g.id = q.group_id "

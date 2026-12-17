@@ -10,7 +10,7 @@ interface Opts {
   start: (partIds?: number[], queue?: number[]) => Promise<boolean> // mở lượt; queue: hàng đợi để mang sang trang khác; true khi đã mở (kể cả làm tiếp lượt dở)
 }
 
-// Hàng đợi các phần của Luyện ép (D-222), dùng chung cho tự học, bài giao và khóa IELTS.
+// Hàng đợi các phần của Luyện ép (D-224), dùng chung cho tự học, bài giao và khóa IELTS.
 // Mỗi lượt chỉ gửi MỘT partId; `queue` gồm cả phần đang mở. Tải lại trang thì dựng lại từ trạng thái máy chủ.
 export function useForcedQueue({ enabled, queryKey, fetchStatus, start }: Opts) {
   const q = useQuery({ queryKey: ['forced-parts', ...queryKey], queryFn: fetchStatus, enabled, retry: false, staleTime: 0, gcTime: 0 })

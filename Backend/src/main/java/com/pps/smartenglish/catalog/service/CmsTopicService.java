@@ -76,6 +76,8 @@ public class CmsTopicService {
         }
         if (req.skill() != null) {
             topic.setSkill(req.skill());
+        } else if (Boolean.TRUE.equals(req.clearSkill())) {
+            topic.setSkill(null);
         }
         applyChapterTest(topic, req);
         if (req.isFreeTrial() != null) {

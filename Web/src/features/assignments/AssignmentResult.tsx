@@ -22,7 +22,7 @@ export function AssignmentResult({ a, r }: { a: Assignment; r: MyResult }) {
   const graded = r.teacherComment != null || (scored && r.finalScore !== r.aiScore)
   const grading = !scored && r.maxScore != null // D-147: còn câu AI chưa chốt thì ẩn điểm
   const forced = !scored && !grading && !a.questionType && !isCancelled(a)
-  // D-222: làm lại từng phần, ưu tiên các phần chưa đạt; bộ không chia phần thì mở cả bài.
+  // D-224: làm lại từng phần, ưu tiên các phần chưa đạt; bộ không chia phần thì mở cả bài.
   const fq = useForcedQueue({ enabled: forced, queryKey: [a.classId, a.id], fetchStatus: () => fetchAssignmentForcedParts(a.classId, a.id), start })
   const notPassed = r.status === 'NOT_PASSED' || r.status === 'LATE_NOT_PASSED'
   const retries = notPassed ? (r.retriesLeft ?? 0) : 0

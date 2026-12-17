@@ -1,7 +1,7 @@
 import type { Bank, ForcedResult, ForcedStatus } from '../types'
 import { ForcedResultView } from './ForcedResultView'
 
-// Mở lại bộ đã làm một phần: vào thẳng màn tổng kết dựng từ trạng thái các phần, thay cho Intro (D-222).
+// Mở lại bộ đã làm một phần: vào thẳng màn tổng kết dựng từ trạng thái các phần, thay cho Intro (D-224).
 export const hasProgress = (s: ForcedStatus | undefined): s is ForcedStatus => !!s?.byPart && s.parts.some((p) => p.done)
 
 export function ForcedSummary({ bank, status, onRetry, busy, error, queue }: { bank: Bank; status: ForcedStatus; onRetry: (ids?: number[]) => void; busy: boolean; error: string | null; queue: number[] }) {

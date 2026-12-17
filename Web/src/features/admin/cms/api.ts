@@ -5,7 +5,14 @@ import type { Page } from '../api'
 export type Status = 'DRAFT' | 'PUBLISHED'
 export type Kind = 'courses' | 'levels' | 'topics' | 'lessons'
 export type DeleteKind = Kind | 'banks'
-export const SKILLS = ['LISTENING', 'READING', 'WRITING', 'SPEAKING', 'GRAMMAR_VOCAB'] as const
+// Tên tiếng Anh trong ngoặc là nhãn học viên thấy ở bộ lọc màn Bài giảng.
+export const TOPIC_SKILL_OPTIONS = [
+  ['LISTENING', 'Nghe (Listening)'],
+  ['READING', 'Đọc (Reading)'],
+  ['WRITING', 'Viết (Writing)'],
+  ['SPEAKING', 'Nói (Speaking)'],
+  ['GRAMMAR_VOCAB', 'Ngữ pháp & Từ vựng'],
+] as const
 export const LESSON_TYPES = ['THEORY', 'VOCABULARY', 'GRAMMAR', 'SKILLS', 'REVIEW'] as const
 export const LESSON_TYPE_OPTIONS = [
   ['THEORY', 'Lý thuyết'],
@@ -14,6 +21,7 @@ export const LESSON_TYPE_OPTIONS = [
   ['SKILLS', 'Kỹ năng'],
   ['REVIEW', 'Chữa bài'],
 ] as const
+export const LESSON_TYPE_HINT = 'Phân loại riêng bài này, chỉ người soạn thấy.'
 export const lessonTypeLabel = (t: string) => LESSON_TYPE_OPTIONS.find(([k]) => k === t)?.[1] ?? t
 
 export interface CourseView {

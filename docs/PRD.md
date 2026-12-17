@@ -16,7 +16,7 @@ NỀN TẢNG BÁN KHÓA HỌC & HỆ THỐNG BÀI TẬP THÔNG MINH
 * **Cập nhật v0.6 (2026-12-15):** Đăng nhập bằng tên đăng nhập và mật khẩu, email không bắt buộc (FR-AUTH-01, D-208, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.9.
 * **Cập nhật v0.7 (2026-12-16):** Nghe ép mở rộng thành Luyện ép cho cả bài Nghe và bài Đọc, làm lại theo phần hoặc cả bài (FR-EX-10, D-210, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.10.
 * **Cập nhật v0.8 (2026-12-16):** Thêm bài học theo bước cho bài lý thuyết, không bắt buộc có video (FR-LMS-05, D-216, chủ dự án cho phép). Bản đầu, chủ dự án sẽ chỉnh sau. Đặc tả chi tiết: SRS v1.11.
-* **Cập nhật v0.9 (2026-12-16):** Luyện ép chấm từng part và hiện điểm bằng popup; bài Đọc có gợi ý của Cam thay cho danh sách câu sai nhiều (FR-EX-10, D-222, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.12.
+* **Cập nhật v0.9 (2026-12-16):** Luyện ép chấm từng part và hiện điểm bằng popup; bài Đọc có gợi ý của Cam thay cho danh sách câu sai nhiều (FR-EX-10, D-224, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.12.
 * **Cập nhật v1.0 (2026-12-17):** Màn tổng kết Luyện ép nhấn thẳng vào part để làm lại; danh sách câu sai nhiều hiện 3 câu, có nút xem toàn bộ (FR-EX-10, D-223, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.13.
 
 # **2\. TẦM NHÌN SẢN PHẨM & GIÁ TRỊ CỐT LÕI (PRODUCT VISION)**

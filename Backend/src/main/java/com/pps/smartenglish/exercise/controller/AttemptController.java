@@ -67,7 +67,7 @@ class AttemptController {
     }
 
     /** D-151: gợi ý Cam của lượt Luyện tập (bộ IELTS không trả gợi ý ở GET /api/banks/{id}). */
-    /** D-222: gợi ý Cam của bài Đọc Luyện ép, không gắn với câu cụ thể. */
+    /** D-224: gợi ý Cam của bài Đọc Luyện ép, không gắn với câu cụ thể. */
     @GetMapping("/api/attempts/{id}/forced-hints")
     ForcedHints forcedHints(@PathVariable String id, Authentication auth) {
         return forcedHintService.of(CurrentUser.id(auth), attemptId(id));

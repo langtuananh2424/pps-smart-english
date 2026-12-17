@@ -20,7 +20,7 @@ const NotFound = () => (
 
 function StartCard({ a }: { a: Assignment }) {
   const { start, busy, error } = useStart(a)
-  // D-222: bài Luyện ép nộp từng phần thì mở phần chưa làm đầu tiên.
+  // D-224: bài Luyện ép nộp từng phần thì mở phần chưa làm đầu tiên.
   const fq = useForcedQueue({ enabled: a.bankId != null && !a.questionType, queryKey: [a.classId, a.id], fetchStatus: () => fetchAssignmentForcedParts(a.classId, a.id), start })
   const resuming = !!fq.status?.byPart && fq.status.parts.some((p) => p.done)
   return (

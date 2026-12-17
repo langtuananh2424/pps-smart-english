@@ -8,7 +8,7 @@ import { auth, json, mockApi, renderAt } from '../../testUtils'
 import { ForcedResultView } from './listening/ForcedResultView'
 import type { Bank, ForcedResult } from './types'
 
-// D-222: nộp từng phần, popup điểm, hàng đợi các phần, gợi ý Cam bài Đọc.
+// D-224: nộp từng phần, popup điểm, hàng đợi các phần, gợi ý Cam bài Đọc.
 const part = (id: number, over = {}) => ({ groupId: id, title: `Part ${id}`, correct: null, total: 10, passPct: 70, passed: null, inAttempt: false, done: false, attemptNo: 0, ...over })
 const forced = (parts: unknown[], over: Partial<ForcedResult> = {}): ForcedResult => ({
   correctCount: 8, totalCount: 10, percent: 80, passPct: 70, passed: null, attemptNo: 1, hintEveryN: 3, parts: parts as ForcedResult['parts'],

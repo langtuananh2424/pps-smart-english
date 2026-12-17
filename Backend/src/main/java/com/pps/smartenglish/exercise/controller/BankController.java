@@ -47,7 +47,7 @@ class BankController {
         return faqs.list(bankId(id), CurrentUser.id(auth));
     }
 
-    /** D-222: trạng thái nộp theo part của học viên trên bộ Luyện ép. */
+    /** D-224: trạng thái nộp theo part của học viên trên bộ Luyện ép. */
     @GetMapping("/{id}/forced-parts")
     ForcedPartsView forcedParts(@PathVariable String id, Authentication auth) {
         return forcedParts.forBank(CurrentUser.id(auth), bankId(id));

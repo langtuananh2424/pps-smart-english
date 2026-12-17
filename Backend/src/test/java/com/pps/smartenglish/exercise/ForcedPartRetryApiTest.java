@@ -114,7 +114,7 @@ class ForcedPartRetryApiTest extends ListeningTestSupport {
         var w = reading();
         var u = student(0);
         rule(w, Map.of("hintEveryN", 1, "wrongThreshold", 1));
-        assertFalse(submit(u, w, false, false, false, false).at("/forced").has("hardQuestions"), "D-222: bài Đọc dùng gợi ý Cam, không có danh sách");
+        assertFalse(submit(u, w, false, false, false, false).at("/forced").has("hardQuestions"), "D-224: bài Đọc dùng gợi ý Cam, không có danh sách");
         long a = startParts(u, w, w.g1());
         assertFalse(forced(submitOnly(u, w, a, new int[] {0, 1}, false, false)).has("hardQuestions"));
     }

@@ -63,7 +63,7 @@ export function StaffTree({
             {/* hidden đặt ở div bọc: class flex của ul sẽ đè thuộc tính hidden */}
             <div id={listId} hidden={!isOpen}>
               {/* Vạch dọc bên trái để thấy rõ mục con thuộc nhóm nào. */}
-              <ul className="mb-1 ml-4 flex flex-col gap-0.5 border-l-2 border-line pl-2">
+              <ul className="mb-1 ml-2 flex flex-col gap-0.5">
                 {g.items.map((sub) => {
                   const active = subActive(sub, pathname)
                   return (

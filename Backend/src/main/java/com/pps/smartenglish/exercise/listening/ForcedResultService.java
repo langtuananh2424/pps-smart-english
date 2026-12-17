@@ -26,7 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * FR-EX-10, D-136, D-210, D-222: kết quả Luyện ép. Chỉ số câu đúng (lượt này, từng part) và đã đạt ngưỡng chưa (tích lũy qua các lượt);
+ * FR-EX-10, D-136, D-210, D-224: kết quả Luyện ép. Chỉ số câu đúng (lượt này, từng part) và đã đạt ngưỡng chưa (tích lũy qua các lượt);
  * không đáp án, không đúng/sai từng câu. Đạt hay không chỉ để thông báo, KHÔNG mở khóa gì và không chặn học tuần tự (D-136).
  * Mỗi part đếm lượt riêng: part CÓ audio đủ hintEveryN lượt thì kèm danh sách câu sai nhiều của part đó để học viên chọn xem script.
  */
@@ -78,7 +78,7 @@ public class ForcedResultService {
                 attemptNo, rule.hintEveryN(), hard, state.byPart(), state.allDone(), state.overallCorrect(), state.overallTotal());
     }
 
-    /** D-222: trạng thái nộp theo part của học viên trên bộ trước khi bắt đầu lượt, tính trên mọi lượt đã nộp. */
+    /** D-224: trạng thái nộp theo part của học viên trên bộ trước khi bắt đầu lượt, tính trên mọi lượt đã nộp. */
     @Transactional(readOnly = true)
     public ForcedPartsView partsOf(long userId, long bankId, Long assignmentId, RuleView rule, boolean examMode) {
         var all = stats.attemptsOf(userId, bankId, assignmentId, Long.MAX_VALUE);
@@ -87,7 +87,7 @@ public class ForcedResultService {
                 rule.byPart() ? null : rule.passPctTotal(), s.parts());
     }
 
-    /** Tổng đúng/tổng câu theo lượt mới nhất của từng part khi đã đủ mọi part; rỗng nếu chưa đủ. Cho thưởng điểm cao (D-222). */
+    /** Tổng đúng/tổng câu theo lượt mới nhất của từng part khi đã đủ mọi part; rỗng nếu chưa đủ. Cho thưởng điểm cao (D-224). */
     @Transactional(readOnly = true)
     public Optional<int[]> overall(StudentAttempt a) {
         var snap = ForcedPass.snapshot(stats.attemptsOf(a.getUserId(), a.getBankId(), a.getAssignmentId(), a.getId()), stats.liveParts(a.getBankId()));
@@ -120,7 +120,7 @@ public class ForcedResultService {
 
     /**
      * D-210: mỗi part đếm lượt riêng. Part CÓ audio và có mặt ở lượt này, mà số lượt đã nộp có part ấy (tới lượt này) chia hết cho N, thì các
-     * câu sai từ wrongThreshold lần của part đó vào danh sách, nhiều lần sai trước. Bài Đọc không bao giờ có danh sách (D-222). Không part
+     * câu sai từ wrongThreshold lần của part đó vào danh sách, nhiều lần sai trước. Bài Đọc không bao giờ có danh sách (D-224). Không part
      * nào đến mốc thì rỗng (Optional).
      */
     Optional<List<WrongCount>> hardQuestions(StudentAttempt a, RuleView rule) {

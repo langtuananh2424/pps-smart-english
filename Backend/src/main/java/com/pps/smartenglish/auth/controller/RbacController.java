@@ -9,6 +9,7 @@ import com.pps.smartenglish.auth.dto.RbacDtos.RoleView;
 import com.pps.smartenglish.auth.dto.RbacDtos.SetOverride;
 import com.pps.smartenglish.auth.dto.RbacDtos.SetRolePermissions;
 import com.pps.smartenglish.auth.dto.RbacDtos.StaffView;
+import com.pps.smartenglish.auth.dto.RbacDtos.UpdateRole;
 import com.pps.smartenglish.auth.dto.RbacDtos.UserAccess;
 import com.pps.smartenglish.auth.service.PermissionService;
 import com.pps.smartenglish.auth.service.RbacService;
@@ -21,6 +22,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -74,6 +76,17 @@ class RbacController {
     @PutMapping("/api/admin/roles/{id}/permissions")
     RoleView setRolePermissions(@PathVariable String id, @Valid @RequestBody SetRolePermissions req) {
         return rbac.setRolePermissions(roleId(id), req.permissions());
+    }
+
+    @PatchMapping("/api/admin/roles/{id}")
+    RoleView updateRole(@PathVariable String id, @Valid @RequestBody UpdateRole req) {
+        return rbac.updateRole(roleId(id), req.name(), req.permissions());
+    }
+
+    @DeleteMapping("/api/admin/roles/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void deleteRole(@PathVariable String id) {
+        rbac.deleteRole(roleId(id));
     }
 
     @GetMapping("/api/admin/users/{id}/access")

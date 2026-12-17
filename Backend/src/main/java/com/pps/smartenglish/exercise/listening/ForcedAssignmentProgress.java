@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * D-143: bài giao Luyện ép cho làm lại không giới hạn. Phần này tổng hợp cho giáo viên theo từng người nhận: lượt mới nhất (số câu đúng,
- * đạt hay chưa), số lần đã làm, đã có đạt chưa (tích lũy qua các lượt theo part, D-210, D-222). Không có điểm (D-142).
+ * đạt hay chưa), số lần đã làm, đã có đạt chưa (tích lũy qua các lượt theo part, D-210, D-224). Không có điểm (D-142).
  */
 @Service
 public class ForcedAssignmentProgress {
@@ -32,7 +32,7 @@ public class ForcedAssignmentProgress {
                 .collect(Collectors.groupingBy(ForcedPass.Attempt::userId, LinkedHashMap::new, Collectors.toList()));
         Map<Long, ForcedProgress> out = new HashMap<>();
         byUser.forEach((user, list) -> {
-            // D-222: số mới nhất của từng part (part chưa làm: 0 đúng trên đủ số câu); số lượt = của part làm nhiều nhất
+            // D-224: số mới nhất của từng part (part chưa làm: 0 đúng trên đủ số câu); số lượt = của part làm nhiều nhất
             var snap = ForcedPass.snapshot(list, live);
             int count = (int) list.stream().flatMap(a -> a.parts().keySet().stream()).distinct()
                     .mapToLong(part -> list.stream().filter(a -> a.parts().containsKey(part)).count()).max().orElse(0);

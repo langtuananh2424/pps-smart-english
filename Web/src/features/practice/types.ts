@@ -93,13 +93,13 @@ export interface Breakdown { correct: number; wrong: number; ungraded: number; b
 export interface ForcedResult {
   correctCount: number; totalCount: number; percent: number; passPct?: number | null; passed: boolean | null
   // inAttempt false: part không có trong lượt này, số liệu của lượt trước (D-210). groupId null: câu không thuộc nhóm.
-  // D-222: phần chưa làm có correct null, done false. byPart: nộp từng phần; overall* chỉ có khi allDone.
+  // D-224: phần chưa làm có correct null, done false. byPart: nộp từng phần; overall* chỉ có khi allDone.
   parts: { groupId: number | null; title: string | null; correct: number | null; total: number; passPct?: number | null; passed?: boolean | null; inAttempt?: boolean; done?: boolean; attemptNo?: number }[]
   attemptNo: number; hintEveryN: number; partRetry?: boolean
   byPart?: boolean; allDone?: boolean; overallCorrect?: number | null; overallTotal?: number | null
   hardQuestions?: { questionId: number; prompt: string; wrongCount: number; hasScript?: boolean }[] // hasScript vắng coi như có
 }
-// GET .../forced-parts: trạng thái các phần trước khi bắt đầu lượt (D-222).
+// GET .../forced-parts: trạng thái các phần trước khi bắt đầu lượt (D-224).
 export interface ForcedStatus {
   byPart: boolean
   allDone?: boolean

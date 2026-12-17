@@ -16,7 +16,7 @@ interface Props {
   busy?: boolean
   error?: string | null
   past?: boolean // xem lại lượt cũ: vào thẳng tổng kết, không popup
-  queue?: number[] // các phần còn chờ trong hàng đợi đang chạy (D-222)
+  queue?: number[] // các phần còn chờ trong hàng đợi đang chạy (D-224)
 }
 
 type Part = ForcedResult['parts'][number]
@@ -31,7 +31,7 @@ export function ForcedResultView({ bank, attemptId, forced: f, onRetry, busy = f
   const pickable = f.parts.filter((p) => p.groupId != null)
   const canPick = pickable.length >= 2
   const hasFailing = pickable.some(failed)
-  // D-222: nộp từng phần. Popup điểm hiện ngay sau khi nộp một phần; đóng thì xem tổng kết.
+  // D-224: nộp từng phần. Popup điểm hiện ngay sau khi nộp một phần; đóng thì xem tổng kết.
   const byPart = f.byPart === true
   const [popup, setPopup] = useState(!past && byPart && f.partRetry === true)
   const undone = pickable.filter((p) => p.done === false).map((p) => p.groupId as number)

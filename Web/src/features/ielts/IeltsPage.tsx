@@ -69,7 +69,7 @@ function Runner({ bank, reloadBank, openAttemptId }: { bank: Bank; reloadBank: (
       setStarting(false)
     }
   }
-  // D-222: nộp từng phần thì hàng đợi do hook dùng chung điều khiển.
+  // D-224: nộp từng phần thì hàng đợi do hook dùng chung điều khiển.
   const fq = useForcedQueue({ enabled: bank.playbackMode === 'LOCKED', queryKey: [bank.id], fetchStatus: () => fetchForcedParts(bank.id), start })
   const hints = useForcedHints(attemptId ?? 0, attemptId != null && bank.playbackMode === 'LOCKED')
   // D-210: Luyện ép làm lại theo part mở luôn lượt mới; làm lại cả bài về màn bắt đầu với bộ tải lại đủ câu (bản đang lưu có thể đã lọc).
@@ -96,7 +96,7 @@ function Runner({ bank, reloadBank, openAttemptId }: { bank: Bank; reloadBank: (
     </>
   )
   if (fq.loading) return <Loading />
-  // Đã làm một phần thì vào thẳng màn tổng kết thay cho Intro (D-222).
+  // Đã làm một phần thì vào thẳng màn tổng kết thay cho Intro (D-224).
   if (hasProgress(fq.status)) return <ForcedSummary bank={bank} status={fq.status} queue={fq.queue} busy={starting} error={startError?.message ?? null} onRetry={(ids) => void fq.retry(ids)} />
   // Không có lượt dở và chưa nộp: chờ bấm "Bắt đầu" để không tốn lượt thi khi mở lại trang.
   return <Intro bank={bank} starting={starting} error={fq.error} onStart={() => void fq.begin()} />

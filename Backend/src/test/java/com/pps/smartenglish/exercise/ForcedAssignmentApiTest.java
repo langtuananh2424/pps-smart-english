@@ -266,7 +266,7 @@ class ForcedAssignmentApiTest extends ListeningTestSupport {
         var row = rowOf(f, asg, s.id()).get("forced");
         assertEquals(2, row.get("attemptCount").asInt());
         assertTrue(row.get("everPassed").asBoolean());
-        assertTrue(row.get("latestPassed").asBoolean(), "D-222: số mới nhất của từng part đều đạt");
+        assertTrue(row.get("latestPassed").asBoolean(), "D-224: số mới nhất của từng part đều đạt");
 
         startParts(f, asg, member(fixture("LOCKED")), w.g1()).andExpect(status().is4xxClientError());
     }

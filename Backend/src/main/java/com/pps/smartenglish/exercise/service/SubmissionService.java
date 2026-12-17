@@ -164,7 +164,7 @@ public class SubmissionService {
         if (attempts.claimSubmission(attemptId, now, score, maxScore) == 0) {
             throw alreadySubmitted();
         }
-        boolean partial = attempt.isPartRetry() && attempts.markBankCompleted(attemptId) == 0; // D-222: đủ mọi part thì lượt này hoàn thành bài
+        boolean partial = attempt.isPartRetry() && attempts.markBankCompleted(attemptId) == 0; // D-224: đủ mọi part thì lượt này hoàn thành bài
         BigDecimal sessionScore = addSessionAnswers(attemptId, aiQuestions, given, times, rows);
         // 429/503 ném từ đây làm rollback cả lần nộp; chỉ hết lượt là không làm hỏng lần nộp
         List<Long> pending = new ArrayList<>();
@@ -193,7 +193,7 @@ public class SubmissionService {
     }
 
     /**
-     * D-222: lượt theo part chưa đủ bài chỉ tính ngày học (không XP bộ, không xét điểm cao); lượt đủ bài xét điểm cao trên tổng đúng/tổng câu
+     * D-224: lượt theo part chưa đủ bài chỉ tính ngày học (không XP bộ, không xét điểm cao); lượt đủ bài xét điểm cao trên tổng đúng/tổng câu
      * theo lượt mới nhất của từng part.
      */
     private void publishScored(StudentAttempt attempt, BigDecimal score, int maxScore, boolean partial) {

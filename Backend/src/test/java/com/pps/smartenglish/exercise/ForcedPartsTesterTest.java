@@ -28,7 +28,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-/** Tester, D-222: completes_bank ở mọi nơi đọc, partIds bất thường, phân quyền theo bản ghi và rò rỉ của Luyện ép nộp từng phần. */
+/** Tester, D-224: completes_bank ở mọi nơi đọc, partIds bất thường, phân quyền theo bản ghi và rò rỉ của Luyện ép nộp từng phần. */
 class ForcedPartsTesterTest extends ListeningTestSupport {
 
     @Autowired UnitGateRepository gates;

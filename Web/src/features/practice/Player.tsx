@@ -46,7 +46,7 @@ interface Props {
   onDone: (result: AttemptResult, answers: Answers) => void
   back?: { to: string; label: string; onClick?: () => void }
   embedded?: boolean
-  part?: { n: number; total: number; title: string } | null // Luyện ép nộp từng phần (D-222)
+  part?: { n: number; total: number; title: string } | null // Luyện ép nộp từng phần (D-224)
   forcedHints?: string[] // gợi ý Cam của bài Đọc, không gắn với câu
 }
 

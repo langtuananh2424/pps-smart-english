@@ -83,7 +83,7 @@ public class StudentAttempt {
     @Column(name = "part_retry", nullable = false, updatable = false)
     private boolean partRetry;
 
-    /** D-222: false với lượt theo part cho tới khi mọi câu hiệu lực của bộ đã được nộp; xem StudentAttemptRepository.markBankCompleted. */
+    /** D-224: false với lượt theo part cho tới khi mọi câu hiệu lực của bộ đã được nộp; xem StudentAttemptRepository.markBankCompleted. */
     @Column(name = "completes_bank", nullable = false)
     private boolean completesBank = true;
 

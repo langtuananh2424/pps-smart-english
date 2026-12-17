@@ -101,7 +101,7 @@ public class BankService {
         var bankId = bank.id();
         var playback = banks.findById(bankId).orElseThrow(); // findInfo vừa tìm thấy bộ này
         var hintsByQuestion = examNow || QuestionBank.LOCKED.equals(playback.getPlaybackMode())
-                || attempt != null && attempt.isCountOnly() // D-222: Luyện ép không gắn gợi ý vào câu, kể cả lượt đã chốt ép mà bộ vừa đổi về FREE
+                || attempt != null && attempt.isCountOnly() // D-224: Luyện ép không gắn gợi ý vào câu, kể cả lượt đã chốt ép mà bộ vừa đổi về FREE
                 ? Map.<Long, List<HintView>>of() : hintsOf(bank.mode(), set.questions());
         var groupRows = groups.findByBankIdOrderBySortOrderAscIdAsc(bankId);
         // một lần gọi kho ảnh cho mọi HTML của đề (đề bài, lựa chọn, bài đọc)

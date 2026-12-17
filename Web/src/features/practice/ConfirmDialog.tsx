@@ -7,7 +7,7 @@ interface Props {
   grading: number // câu Viết/Nói đang chấm
   busy: boolean
   error: string | null
-  byPart?: boolean // Luyện ép nộp từng phần (D-222)
+  byPart?: boolean // Luyện ép nộp từng phần (D-224)
   onGo: (index: number) => void
   onConfirm: () => void
   onCancel: () => void

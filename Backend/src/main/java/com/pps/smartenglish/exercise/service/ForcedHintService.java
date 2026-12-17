@@ -19,7 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * D-222: gợi ý soạn sẵn của Cam cho bài Đọc (part không audio). Gom gợi ý đầu tiên của các câu của lượt đang mở mà học viên đã sai từ
+ * D-224: gợi ý soạn sẵn của Cam cho bài Đọc (part không audio). Gom gợi ý đầu tiên của các câu của lượt đang mở mà học viên đã sai từ
  * wrongThreshold lần; trả chữ đã gộp trùng và sắp theo nội dung, KHÔNG kèm mã câu, số câu hay số lần sai nên không chỉ ra câu cụ thể.
  */
 @Service

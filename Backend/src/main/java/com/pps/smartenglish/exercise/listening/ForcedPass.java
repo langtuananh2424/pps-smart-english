@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Quy tắc đạt của Luyện ép (D-142, D-210, D-222): theo cả bài HOẶC theo part, không cả hai. Đạt là tích lũy qua các lượt và không mất
+ * Quy tắc đạt của Luyện ép (D-142, D-210, D-224): theo cả bài HOẶC theo part, không cả hai. Đạt là tích lũy qua các lượt và không mất
  * khi lượt sau thấp hơn. Hàm thuần để dùng cho kết quả và bảng tiến độ giáo viên. required = các part còn câu hiệu lực (khóa null =
  * câu không thuộc nhóm), danh sách lượt luôn theo id tăng dần.
  */

@@ -20,7 +20,7 @@ const Loading = () => <p role="status" className="p-10 text-center font-bold tex
 // Luyện ép (D-143): xem kết quả lượt vừa nộp; "Làm lại" mở luôn lượt mới.
 type Queue = ReturnType<typeof useForcedQueue>
 function ForcedResult({ bank, forced, fq, busy, error }: { bank: Parameters<typeof ResultView>[0]['bank']; forced: { result: AttemptResult; answers?: Answers }; fq: Queue; busy: boolean; error: string | null }) {
-  // Nộp từng phần (D-222): hàng đợi ở trang cha vì đổi lượt là đổi bộ tải và màn này dựng lại.
+  // Nộp từng phần (D-224): hàng đợi ở trang cha vì đổi lượt là đổi bộ tải và màn này dựng lại.
   const retry = (ids?: number[]) => void (fq.retry(ids))
   return <ResultView bank={bank} initial={forced.result} answers={forced.answers} onRetry={retry} busy={busy} error={error} queue={fq.queue} />
 }

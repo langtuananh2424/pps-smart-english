@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** D-210, D-222: quy tắc đạt tích lũy, hàm thuần. */
+/** D-210, D-224: quy tắc đạt tích lũy, hàm thuần. */
 class ForcedPassTest {
 
     private static final Map<Long, Integer> LIVE = Map.of(1L, 2, 2L, 2);

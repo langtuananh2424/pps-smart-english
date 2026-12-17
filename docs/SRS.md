@@ -21,7 +21,7 @@ Dựa trên Phương pháp 24 Nguyên tắc vàng khi học Tiếng Anh — Chuy
 | v1.9 | 2026-12-15 | D-208 (chủ dự án cho phép): đăng nhập bằng tên đăng nhập và mật khẩu, email không bắt buộc (FR-AUTH-01, FR-AUTH-02, FR-AUTH-04, FR-AUTH-05); giáo vụ nhập học viên theo tên đăng nhập và cấp lại mật khẩu tạm (FR-CLS-08); tìm tài khoản theo tên đăng nhập (FR-ADM-07). |
 | v1.10 | 2026-12-16 | D-210 (chủ dự án cho phép): FR-EX-10 đổi Nghe ép thành Luyện ép, dùng cho bài Nghe và bài Đọc, làm lại phần đã chọn hoặc cả bài, giữ kết quả phần đã đạt; FR-EX-08 đổi tên theo. |
 | v1.11 | 2026-12-16 | D-216 (chủ dự án cho phép): thêm FR-LMS-05 Bài học theo bước, bản đầu, chủ dự án sẽ chỉnh sau. Phần chưa chốt: BQ-23. |
-| v1.12 | 2026-12-16 | D-222 (chủ dự án cho phép): FR-EX-10 Luyện ép chấm từng part, hiện điểm bằng popup, đã nộp khi đủ mọi part; bài Đọc dùng gợi ý Cam thay danh sách câu sai nhiều; FR-EX-08 ghi rõ theo. |
+| v1.12 | 2026-12-16 | D-224 (chủ dự án cho phép): FR-EX-10 Luyện ép chấm từng part, hiện điểm bằng popup, đã nộp khi đủ mọi part; bài Đọc dùng gợi ý Cam thay danh sách câu sai nhiều; FR-EX-08 ghi rõ theo. |
 | v1.13 | 2026-12-17 | D-223 (chủ dự án cho phép): FR-EX-10 màn tổng kết Luyện ép nhấn thẳng vào part để làm lại, bỏ bước chọn nhiều part; danh sách câu sai nhiều hiện 3 câu, có nút xem toàn bộ. |
 
 # **1\. GIỚI THIỆU (INTRODUCTION)**

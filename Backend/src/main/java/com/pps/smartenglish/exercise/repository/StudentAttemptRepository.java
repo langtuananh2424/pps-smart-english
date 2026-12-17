@@ -73,7 +73,7 @@ public interface StudentAttemptRepository extends JpaRepository<StudentAttempt, 
     int recomputeScore(@Param("id") Long id);
 
     /**
-     * D-222: lượt theo part vừa nộp đủ mọi part còn câu của bộ (cùng điều kiện với ForcedPass.allDone: xét part, không xét từng câu; trong cùng phạm vi tự học hoặc bài giao, qua các lượt COUNT_ONLY đã nộp
+     * D-224: lượt theo part vừa nộp đủ mọi part còn câu của bộ (cùng điều kiện với ForcedPass.allDone: xét part, không xét từng câu; trong cùng phạm vi tự học hoặc bài giao, qua các lượt COUNT_ONLY đã nộp
      * gồm cả lượt này) thì đánh dấu là lượt hoàn thành bài. 0 dòng = chưa đủ hoặc không phải lượt theo part.
      */
     @Modifying(flushAutomatically = true, clearAutomatically = true)

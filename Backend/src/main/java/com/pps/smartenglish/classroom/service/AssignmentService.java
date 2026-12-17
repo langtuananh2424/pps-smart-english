@@ -266,7 +266,7 @@ public class AssignmentService {
         return attempts.startAssigned(a.getBankId(), userId, assignmentId, a.isForcedListening(), a.getMode(), retry, partIds);
     }
 
-    /** D-222: trạng thái nộp theo part của người nhận bài giao Luyện ép. */
+    /** D-224: trạng thái nộp theo part của người nhận bài giao Luyện ép. */
     @Transactional(readOnly = true)
     public ForcedPartsView forcedParts(long userId, long classId, long assignmentId) {
         Assignment a = require(classId, assignmentId);

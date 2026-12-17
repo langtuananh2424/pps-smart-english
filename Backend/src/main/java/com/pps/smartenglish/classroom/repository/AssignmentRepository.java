@@ -113,7 +113,7 @@ public interface AssignmentRepository extends JpaRepository<Assignment, Long> {
     List<Long> recipientIds(@Param("id") Long id, @Param("classId") Long classId);
 
     /**
-     * [user_id, tên hiển thị, attempt id, nộp lúc, điểm AI, điểm tối đa, result_mode của lượt] của từng người nhận; lượt đã nộp ĐẦU TIÊN có completes_bank (bài thường chỉ có một; bài Luyện ép làm lại được, D-143; lượt theo phần chỉ tính khi đã đủ mọi phần, D-222), null nếu chưa nộp.
+     * [user_id, tên hiển thị, attempt id, nộp lúc, điểm AI, điểm tối đa, result_mode của lượt] của từng người nhận; lượt đã nộp ĐẦU TIÊN có completes_bank (bài thường chỉ có một; bài Luyện ép làm lại được, D-143; lượt theo phần chỉ tính khi đã đủ mọi phần, D-224), null nếu chưa nộp.
      * Người nhận tính như recipientIds.
      */
     @Query(nativeQuery = true, value = """

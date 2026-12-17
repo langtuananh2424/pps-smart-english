@@ -18,7 +18,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 /**
- * D-210, D-222, FR-EX-10: nộp (và làm lại) một số part của lượt Luyện ép. Lưu lượt mới kèm danh sách câu của các part đã chọn (attempt_questions,
+ * D-210, D-224, FR-EX-10: nộp (và làm lại) một số part của lượt Luyện ép. Lưu lượt mới kèm danh sách câu của các part đã chọn (attempt_questions,
  * như lượt Luyện thêm). Gọi sau mọi kiểm tra quyền, khóa và lượt mở sẵn có của đường bắt đầu lượt.
  */
 @Component
@@ -57,7 +57,7 @@ class PartRetry {
         if (picked.size() == active.size()) {
             return attempts.save(attempt);
         }
-        // D-222: nộp theo phần cần từ 2 phần trở lên và mọi câu đều thuộc phần, nếu không thì chỉ nộp một lần
+        // D-224: nộp theo phần cần từ 2 phần trở lên và mọi câu đều thuộc phần, nếu không thì chỉ nộp một lần
         // bộ video phải đạt mọi video trong một lượt (D-159) nên cũng nộp một lần
         if (known.size() < 2 || byId.values().stream().anyMatch(QuestionGroup::hasVideo) || active.stream().anyMatch(q -> partOf(q, byId) == null)) {
             throw new ApiException(HttpStatus.CONFLICT, "part_retry_not_available", "Bài này nộp một lần, không nộp theo phần");

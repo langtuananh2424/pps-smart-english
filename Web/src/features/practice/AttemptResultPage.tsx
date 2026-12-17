@@ -38,7 +38,7 @@ export function AttemptResultPage() {
   const assignment = (state as { assignment?: { classId: number; id: number } } | null)?.assignment
   const forced = attempt.data.forced
   const retry = async (partIds?: number[]) => {
-    // D-222: mỗi lượt một phần, hàng đợi mang sang màn làm bài.
+    // D-224: mỗi lượt một phần, hàng đợi mang sang màn làm bài.
     const [ids, forcedQueue] = forced?.byPart && partIds ? [partIds.slice(0, 1), partIds] : [partIds, []]
     const go = (id?: number) => {
       qc.removeQueries({ queryKey: ['bank', bankId] })
