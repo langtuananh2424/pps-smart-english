@@ -282,6 +282,26 @@ describe('CMS khóa học', () => {
     expect(await screen.findByRole('dialog', { name: 'Soạn câu hỏi' })).toBeInTheDocument()
   })
 
+  test('sửa chủ đề: kỹ năng hiện tiếng Việt, chọn "Không chọn" thì gỡ kỹ năng đã gắn', async () => {
+    const sent: unknown[] = []
+    mockApi({
+      ...base(['cms.content']),
+      '/api/admin/cms/courses/7': () => json(200, tree),
+      '/api/admin/cms/topics/20': (body) => {
+        sent.push(body)
+        return json(200, tree.levels[0].topics[0].topic)
+      },
+    })
+    renderAt('/quan-tri/cms/khoa-hoc/7')
+    await screen.findByText('Chào hỏi')
+    await pick('Chào hỏi', 'Sửa')
+    const skill = screen.getByLabelText('Kỹ năng')
+    expect(within(skill).getAllByRole('option').map((o) => o.textContent)).toEqual(['Không chọn', 'Nghe (Listening)', 'Đọc (Reading)', 'Viết (Writing)', 'Nói (Speaking)', 'Ngữ pháp & Từ vựng'])
+    await userEvent.selectOptions(skill, 'Không chọn')
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu chủ đề' }))
+    await waitFor(() => expect(sent).toEqual([{ title: 'Chào hỏi', isFreeTrial: false, clearSkill: true }]))
+  })
+
   test('cây nội dung cho ẩn/hiện bài tập dưới từng bài giảng và lọc theo loại bài giảng', async () => {
     mockApi({
       ...base(['cms.content']),

@@ -5,7 +5,7 @@ import { Button, ButtonLink, PageHeader, SearchInput, Select, staffIcon } from '
 import type { Skill } from '../../home/types'
 import { skillLabel } from '../../lectures/status'
 import { Loading, RetryError, WriteError } from '../ui'
-import { cmsWrites, LESSON_TYPE_OPTIONS, lessonTypeLabel, SKILLS, useCmsWrite, useCourseTree, type LessonView, type LevelNode, type TopicNode } from './api'
+import { cmsWrites, LESSON_TYPE_HINT, LESSON_TYPE_OPTIONS, lessonTypeLabel, TOPIC_SKILL_OPTIONS, useCmsWrite, useCourseTree, type LessonView, type LevelNode, type TopicNode } from './api'
 import { LessonBanksCard } from './LessonBanksCard'
 import { LessonEditModal } from './LessonPages'
 import { NodeForm, type FieldDef } from './NodeForm'
@@ -15,7 +15,7 @@ import { COURSES, courseUrl, StatusPill } from './ui'
 
 export const lessonFields: FieldDef[] = [
   { name: 'title', label: 'Tên bài giảng', required: true },
-  { name: 'type', label: 'Loại bài', kind: 'select', options: LESSON_TYPE_OPTIONS, required: true },
+  { name: 'type', label: 'Loại bài', kind: 'select', options: LESSON_TYPE_OPTIONS, required: true, hint: LESSON_TYPE_HINT },
   { name: 'videoRef', label: 'Video YouTube (mã hoặc URL)' },
   { name: 'durationSec', label: 'Thời lượng (giây)', kind: 'number' },
 ]
@@ -23,9 +23,10 @@ const levelFields: FieldDef[] = [
   { name: 'code', label: 'Mã cấp độ', required: true },
   { name: 'title', label: 'Tên cấp độ', required: true },
 ]
+const SKILL_HINT = 'Học viên lọc bài theo kỹ năng này. Chủ đề gồm nhiều kỹ năng thì để “Không chọn”. Khóa IELTS: chọn Nghe, Đọc, Viết hoặc Nói thì bài tập mới mở bằng màn thi IELTS.'
 const topicFields: FieldDef[] = [
   { name: 'title', label: 'Tên chủ đề', required: true },
-  { name: 'skill', label: 'Kỹ năng', kind: 'select', options: SKILLS },
+  { name: 'skill', label: 'Kỹ năng', kind: 'select', options: TOPIC_SKILL_OPTIONS, hint: SKILL_HINT },
   { name: 'isFreeTrial', label: 'Học thử miễn phí', kind: 'check' },
 ]
 
@@ -118,7 +119,8 @@ function TopicBlock({ n, lessons, onEditLesson }: { n: TopicNode; lessons: Lesso
           initial={initial}
           submitLabel="Lưu chủ đề"
           onSubmit={async (b) => {
-            await patch.mutateAsync(b)
+            // Ô trống không nằm trong body, nên gỡ kỹ năng phải nói rõ.
+            await patch.mutateAsync(t.skill && !b.skill ? { ...b, clearSkill: true } : b)
             close()
           }}
           onCancel={close}
