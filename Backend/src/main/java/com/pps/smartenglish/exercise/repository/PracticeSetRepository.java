@@ -88,9 +88,9 @@ public interface PracticeSetRepository extends Repository<QuestionBank, Long> {
             """, nativeQuery = true)
     List<Object[]> topicsOfCourse(@Param("ids") Collection<Long> ids, @Param("courseId") long courseId);
 
-    /** [bankId, số lượt đã nộp, điểm cao nhất %] */
+    /** [bankId, số lượt đã nộp, điểm cao nhất %]; lượt làm lại theo part (D-210) có đếm lượt nhưng không vào điểm cao nhất. */
     @Query(value = """
-            select bank_id, count(*), max(case when max_score > 0 then score * 100.0 / max_score end)
+            select bank_id, count(*), max(case when max_score > 0 and not part_retry then score * 100.0 / max_score end)
             from student_exercise_attempts where user_id = :userId and bank_id in :ids and submitted_at is not null group by bank_id
             """, nativeQuery = true)
     List<Object[]> myStats(@Param("userId") long userId, @Param("ids") Collection<Long> ids);

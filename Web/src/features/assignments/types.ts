@@ -15,7 +15,7 @@ export interface Assignment {
   myRetriesLeft?: number | null // D-177: số lần làm lại còn lại khi chưa đạt
 }
 
-// FR-ASG-03: điểm AI hiện ngay, điểm giáo viên sửa thay thế khi có; null khi còn câu AI chấm dở (D-147) hoặc Nghe ép (D-142).
+// FR-ASG-03: điểm AI hiện ngay, điểm giáo viên sửa thay thế khi có; null khi còn câu AI chấm dở (D-147) hoặc Luyện ép (D-142).
 export interface MyResult {
   assignmentId: number
   status: MyStatus

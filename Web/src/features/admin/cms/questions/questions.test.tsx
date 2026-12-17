@@ -61,17 +61,17 @@ describe('nhóm dạng IELTS theo cờ khóa (D-161)', () => {
 })
 
 describe('màn soạn bộ câu hỏi', () => {
-  test('hiện cảnh báo chấm lại, không hiện luật Nghe ép khi bộ không phải LOCKED', async () => {
+  test('hiện cảnh báo chấm lại, không hiện luật Luyện ép khi bộ không phải LOCKED', async () => {
     const calls = mockApi({ [`${C}/banks/5`]: () => json(200, detail()), [`${C}/grammar-elements`]: () => json(200, []) })
     renderAt('/ngan-hang/5')
     expect(await screen.findByText('Đã có học viên làm câu này. Đổi đáp án cần chấm lại.')).toBeInTheDocument()
     expect(screen.queryByLabelText('Cần chấm lại')).not.toBeInTheDocument() // có người làm nhưng đáp án chưa đổi
     expect(screen.getByRole('link', { name: 'Nhập hàng loạt' })).toHaveAttribute('href', '/quan-tri/cms/ngan-hang/5/nhap-hang-loat')
-    expect(screen.queryByText('Luật Nghe ép')).not.toBeInTheDocument()
+    expect(screen.queryByText('Luật Luyện ép')).not.toBeInTheDocument()
     expect(calls.some((c) => c.includes('forced-listening'))).toBe(false)
   })
 
-  test('bộ LOCKED mở luật Nghe ép; lưu theo cả bài gửi passPctTotal và groupThresholds rỗng', async () => {
+  test('bộ LOCKED mở luật Luyện ép; lưu theo cả bài gửi passPctTotal và groupThresholds rỗng', async () => {
     let put: unknown
     mockApi({
       [`${C}/banks/5`]: () => json(200, detail({ playbackMode: 'LOCKED' })),
@@ -85,8 +85,21 @@ describe('màn soạn bộ câu hỏi', () => {
     const total = await screen.findByLabelText('Ngưỡng đạt cả bài (%)')
     await userEvent.clear(total)
     await userEvent.type(total, '80')
-    await userEvent.click(screen.getByRole('button', { name: 'Lưu luật Nghe ép' }))
-    await waitFor(() => expect(put).toEqual({ playLimit: 3, hintEveryN: 3, wrongThreshold: 3, passPctTotal: 80, groupThresholds: [] }))
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu luật Luyện ép' }))
+    // Bộ không có nhóm nào có audio (bài Đọc): ẩn ô số lần nghe và không gửi playLimit.
+    expect(screen.queryByLabelText('Số lần nghe tối đa')).toBeNull()
+    await waitFor(() => expect(put).toEqual({ hintEveryN: 3, wrongThreshold: 3, passPctTotal: 80, groupThresholds: [] }))
+  })
+
+  test('bộ LOCKED có nhóm audio thì hiện ô số lần nghe tối đa', async () => {
+    const group = { id: 1, bankId: 5, sortOrder: 0, title: 'Part 1', audioAssetId: 9 }
+    mockApi({
+      [`${C}/banks/5`]: () => json(200, { ...detail({ playbackMode: 'LOCKED' }), groups: [group] }),
+      [`${C}/grammar-elements`]: () => json(200, []),
+      [`${C}/banks/5/forced-listening`]: () => json(200, { ruleId: null, playLimit: 3, passPctTotal: 70, hintEveryN: 3, wrongThreshold: 3, groupThresholds: [], thresholdMode: 'TOTAL' }),
+    })
+    renderAt('/ngan-hang/5')
+    expect(await screen.findByLabelText('Số lần nghe tối đa')).toBeInTheDocument()
   })
 
   test('thêm câu: lỗi từ backend hiện ở ô, sửa xong gửi đúng body và chọn đáp án đúng', async () => {

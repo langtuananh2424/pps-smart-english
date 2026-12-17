@@ -76,6 +76,21 @@ export interface AssignableBank {
   title: string
   kind: AsgMode // chế độ của bộ
   questionCount: number
+  forced?: boolean // bộ Luyện ép (LOCKED): giáo viên đặt ngưỡng đạt khi giao
+}
+// GET /classes/{id}/assignable/banks/{bankId}/forced-rule: luật của bộ làm giá trị điền sẵn.
+export interface ForcedRule {
+  thresholdMode: 'TOTAL' | 'PART'
+  passPctTotal: number
+  // Giá trị hiệu lực của bộ và mức tối đa; hasAudio false (bài Đọc) thì không có số lần nghe.
+  playLimit: number
+  hintEveryN: number
+  wrongThreshold: number
+  maxPlayLimit: number
+  maxHintEveryN: number
+  maxWrongThreshold: number
+  hasAudio: boolean
+  parts: { groupId: number; title: string | null; questionCount: number; passPct: number | null }[]
 }
 export interface AssignableAi {
   questionId: number
@@ -120,7 +135,7 @@ export interface AsgProgressRow {
   maxScore: number | null
   finalScore: number | null
   teacherComment: string | null
-  forced?: unknown // Nghe ép (D-142): có forced thì không có điểm
+  forced?: unknown // Luyện ép (D-142): có forced thì không có điểm
 }
 export interface GradeEntry {
   id: number
@@ -136,6 +151,7 @@ export interface CreateAssignmentBody {
   dueAt: string
   studentIds: number[]
   mode?: AsgMode
+  forcedListening?: ({ passPctTotal: number } | { groupThresholds: { groupId: number; passPct: number }[] }) & { playLimit?: number; hintEveryN: number; wrongThreshold: number }
 }
 
 const KEY = 'teaching'
@@ -148,6 +164,8 @@ export const useBoard = (classId: number) =>
   useQuery({ queryKey: [KEY, 'board', classId], queryFn: () => api<ProgressBoard>(`/classes/${classId}/progress`) })
 export const useAssignable = (classId: number) =>
   useQuery({ queryKey: [KEY, 'assignable', classId], queryFn: () => api<Assignable>(`/classes/${classId}/assignable`) })
+export const useForcedRule = (classId: number, bankId: number) =>
+  useQuery({ queryKey: [KEY, 'forced-rule', classId, bankId], queryFn: () => api<ForcedRule>(`/classes/${classId}/assignable/banks/${bankId}/forced-rule`), staleTime: 0 })
 export const useUnlocks = (classId: number) =>
   useQuery({ queryKey: [KEY, 'unlocks', classId], queryFn: () => api<Unlock[]>(`/classes/${classId}/unlocks`) })
 export const useClassAssignments = (classId: number) =>

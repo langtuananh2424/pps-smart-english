@@ -185,7 +185,7 @@ public class AssignmentProgressService {
             throw new ApiException(HttpStatus.CONFLICT, "assignment_cancelled", "Bài này đã được giáo viên hủy");
         }
         if (!a.isAiQuestion() && assignments.resultModeOf(attemptId).contains("COUNT_ONLY")) { // D-142: lượt Nghe ép không có điểm để sửa
-            throw new ApiException(HttpStatus.CONFLICT, "grade_not_supported", "Bài giao Nghe ép không có điểm nên không sửa điểm được");
+            throw new ApiException(HttpStatus.CONFLICT, "grade_not_supported", "Bài giao Luyện ép không có điểm nên không sửa điểm được");
         }
         String comment = req.comment() == null || req.comment().isBlank() ? null : req.comment().strip();
         if (req.score() == null && comment == null) {

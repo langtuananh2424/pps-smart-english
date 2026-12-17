@@ -33,7 +33,7 @@ export type GroupLayout =
   | { kind: 'DIAGRAM'; title?: string; image?: LayoutImage; points: { slot: string; x: number; y: number }[] }
   | { kind: 'MAP'; title?: string; image?: LayoutImage; points: { id: string; x?: number; y?: number }[] }
 export interface BankGroup { id: number; title: string | null; instruction: string | null; passageHtml: string | null; sortOrder: number; hasAudio: boolean; audioDurationMs: number | null; hasVideo?: boolean; videoUrl?: string | null; videoYoutubeId?: string | null; layout?: GroupLayout | null; partId?: number | null; playLimit?: number | null }
-// D-135: FREE tự do · EXAM tự phát, ít lượt · LOCKED (Nghe ép) không tua, nghe lại khi audio đã hết.
+// D-135: FREE tự do · EXAM tự phát, ít lượt · LOCKED (Luyện ép) không tua, nghe lại khi audio đã hết.
 export type PlaybackMode = 'FREE' | 'EXAM' | 'LOCKED'
 export interface Bank {
   id: number
@@ -89,12 +89,25 @@ export interface QuestionResult {
 }
 export interface Metric { key: string; label: string; answered: number; correct: number; credit: number; accuracy: number | null; ungraded: number; aiGraded: number; aiAverageScore: number | null }
 export interface Breakdown { correct: number; wrong: number; ungraded: number; bySkill: Metric[]; byType: Metric[]; byGrammar: Metric[]; wrongQuestions: { questionId: number; wrongCount: number }[] }
-// D-142: kết quả Nghe ép chỉ có số câu đúng và đạt/chưa đạt. hardQuestions chỉ có ở lượt chia hết cho hintEveryN.
+// D-142: kết quả Luyện ép chỉ có số câu đúng và đạt/chưa đạt. hardQuestions chỉ có ở lượt chia hết cho hintEveryN.
 export interface ForcedResult {
-  correctCount: number; totalCount: number; percent: number; passPct?: number | null; passed: boolean
-  parts: { groupId: number; title: string | null; correct: number; total: number; passPct?: number | null; passed?: boolean | null }[]
-  attemptNo: number; hintEveryN: number
-  hardQuestions?: { questionId: number; prompt: string; wrongCount: number }[]
+  correctCount: number; totalCount: number; percent: number; passPct?: number | null; passed: boolean | null
+  // inAttempt false: part không có trong lượt này, số liệu của lượt trước (D-210). groupId null: câu không thuộc nhóm.
+  // D-224: phần chưa làm có correct null, done false. byPart: nộp từng phần; overall* chỉ có khi allDone.
+  parts: { groupId: number | null; title: string | null; correct: number | null; total: number; passPct?: number | null; passed?: boolean | null; inAttempt?: boolean; done?: boolean; attemptNo?: number }[]
+  attemptNo: number; hintEveryN: number; partRetry?: boolean
+  byPart?: boolean; allDone?: boolean; overallCorrect?: number | null; overallTotal?: number | null
+  hardQuestions?: { questionId: number; prompt: string; wrongCount: number; hasScript?: boolean }[] // hasScript vắng coi như có
+}
+// GET .../forced-parts: trạng thái các phần trước khi bắt đầu lượt (D-224).
+export interface ForcedStatus {
+  byPart: boolean
+  allDone?: boolean
+  passed?: boolean | null
+  overallCorrect?: number | null
+  overallTotal?: number | null
+  passPct?: number | null
+  parts: ForcedResult['parts']
 }
 export interface PlayGrant { playbackMode: PlaybackMode; playNo?: number; playLimit?: number; remaining?: number; url: string; expiresAt: string }
 export interface PlayState { playNo: number; completed: boolean; playLimit?: number | null; remaining?: number | null }
@@ -117,11 +130,12 @@ export interface AttemptResult {
   pendingJobs?: number[]
   aiQuotaRequired?: boolean
   products?: { id: number; name: string }[]
+  assignment?: { classId: number; id: number } // chỉ ở GET lượt của bài giao
   passPct?: number // D-145: ngưỡng đạt của bộ (%), mặc định 70
-  passed?: boolean // vắng khi còn câu AI chấm dở, bài kiểm tra đầu vào hoặc Nghe ép
+  passed?: boolean // vắng khi còn câu AI chấm dở, bài kiểm tra đầu vào hoặc Luyện ép
   // D-147: còn câu AI chưa chốt thì máy chủ không trả score, results, breakdown, passed (chỉ maxScore, pendingJobs)
-  breakdown?: Breakdown // chỉ có ở GET lượt đã nộp, không phải Nghe ép
-  forced?: ForcedResult // có thì là lượt Nghe ép: không có score/results/breakdown
+  breakdown?: Breakdown // chỉ có ở GET lượt đã nộp, không phải Luyện ép
+  forced?: ForcedResult // có thì là lượt Luyện ép: không có score/results/breakdown
 }
 
 export interface QuestionProps {

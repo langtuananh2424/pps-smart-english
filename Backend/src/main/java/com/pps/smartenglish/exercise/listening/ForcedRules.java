@@ -21,7 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Luật Nghe ép (FR-EX-10, D-136, D-138). Thứ tự ưu tiên: luật ghi đè của bài giao, luật mặc định của bộ, mặc định cấu hình.
+ * Luật Luyện ép (FR-EX-10, D-136, D-138). Thứ tự ưu tiên: luật ghi đè của bài giao, luật mặc định của bộ, mặc định cấu hình.
  * Người tạo đề đặt luật của bộ; giáo viên ghi đè khi giao bài (bản chụp đủ bốn con số và ngưỡng part tại thời điểm giao,
  * nên sửa luật của bộ sau đó không đổi bài đã giao).
  */
@@ -101,10 +101,10 @@ public class ForcedRules {
         Values values = merge(before, in);
         var rule = rules.findByScopeKey("B:" + bankId).orElse(null);
         if (rule == null) {
-            rule = writes.save(rules, ForcedRule.ofBank(bank.getId(), values), CONFLICT, "Không lưu được luật Nghe ép");
+            rule = writes.save(rules, ForcedRule.ofBank(bank.getId(), values), CONFLICT, "Không lưu được luật Luyện ép");
         } else {
             rule.apply(values);
-            rule = writes.save(rules, rule, CONFLICT, "Không lưu được luật Nghe ép");
+            rule = writes.save(rules, rule, CONFLICT, "Không lưu được luật Luyện ép");
         }
         saveThresholds(rule.getId(), bankId, wantedThresholds(before, in));
         var after = view(rule);
@@ -119,7 +119,7 @@ public class ForcedRules {
         var base = forBank(bankId);
         requireOneThresholdKind(in);
         Values values = merge(base, in);
-        var rule = writes.save(rules, ForcedRule.ofAssignment(bankId, assignmentId, values), CONFLICT, "Không lưu được luật Nghe ép");
+        var rule = writes.save(rules, ForcedRule.ofAssignment(bankId, assignmentId, values), CONFLICT, "Không lưu được luật Luyện ép");
         saveThresholds(rule.getId(), bankId, wantedThresholds(base, in));
     }
 
@@ -127,7 +127,7 @@ public class ForcedRules {
         var bank = banks.findById(bankId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "bank_not_found", "Không tìm thấy bộ câu hỏi"));
         if (!QuestionBank.LOCKED.equals(bank.getPlaybackMode())) {
-            throw new ApiException(HttpStatus.CONFLICT, "forced_listening_off", "Bộ câu hỏi chưa bật chế độ Nghe ép (playbackMode LOCKED)");
+            throw new ApiException(HttpStatus.CONFLICT, "forced_listening_off", "Bộ câu hỏi chưa bật chế độ Luyện ép (playbackMode LOCKED)");
         }
         return bank;
     }

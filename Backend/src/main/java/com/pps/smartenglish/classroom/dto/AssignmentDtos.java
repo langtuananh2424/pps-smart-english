@@ -42,7 +42,13 @@ public final class AssignmentDtos {
 
     public record AssignableTopic(Long topicId, String title, int position, List<AssignableBank> banks, List<AssignableQuestion> aiQuestions) {}
 
-    public record AssignableBank(Long bankId, String title, String kind, int questionCount) {}
+    public record AssignableBank(Long bankId, String title, String kind, int questionCount, boolean forced) {}
+
+    /** Luật Luyện ép của bộ để giáo viên dựng form ngưỡng khi giao bài; passPct null = part chưa có ngưỡng. Không có nội dung câu. */
+    public record ForcedRuleView(String thresholdMode, int passPctTotal, List<ForcedPartView> parts, int playLimit, int hintEveryN,
+                                 int wrongThreshold, int maxPlayLimit, int maxHintEveryN, int maxWrongThreshold, boolean hasAudio) {}
+
+    public record ForcedPartView(Long groupId, String title, int questionCount, Integer passPct) {}
 
     /** type: WRITING | SPEAKING. */
     public record AssignableQuestion(Long questionId, String type, String title) {}

@@ -5,7 +5,7 @@ import { auth, json, mockApi, renderAt } from '../../testUtils'
 import { createSubmission, fetchQuestion } from '../speaking/api'
 import type { Assignment, MyResult } from './types'
 
-// Tester đợt #61/#53: điểm ghép bài giao ↔ Viết/Nói, 409 khi bắt đầu, Nghe ép, phân quyền theo URL, XSS.
+// Tester đợt #61/#53: điểm ghép bài giao ↔ Viết/Nói, 409 khi bắt đầu, Luyện ép, phân quyền theo URL, XSS.
 const inH = (h: number) => new Date(Date.now() + h * 3600_000).toISOString()
 const asg = (id: number, extra: Partial<Assignment> = {}): Assignment => ({
   id, classId: 3, bankId: 40 + id, bankTitle: `Bộ ${id}`, questionId: null, questionType: null, dueAt: inH(72), status: 'OPEN', wholeClass: true, myStatus: 'NOT_SUBMITTED', ...extra,
@@ -25,7 +25,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('bắt đầu bài bộ câu hỏi: lỗi 409', () => {
   test('assignment_submitted: báo lỗi, không chuyển màn, tải lại danh sách', async () => {
-    const calls = mockApi({ ...member, ...one(asg(1)), '/api/classes/3/assignments/1/start': conflict('assignment_submitted') })
+    const calls = mockApi({ ...member, ...one(asg(1)), '/api/classes/3/assignments/1/forced-parts': () => json(200, { byPart: false, parts: [] }), '/api/classes/3/assignments/1/start': conflict('assignment_submitted') })
     const router = renderAt('/lop/3/bai-giao/1')
     await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu làm bài' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('msg assignment_submitted')
@@ -34,7 +34,7 @@ describe('bắt đầu bài bộ câu hỏi: lỗi 409', () => {
   })
 
   test('assignment_not_attemptable: báo lỗi, không chuyển màn', async () => {
-    mockApi({ ...member, ...one(asg(1)), '/api/classes/3/assignments/1/start': conflict('assignment_not_attemptable') })
+    mockApi({ ...member, ...one(asg(1)), '/api/classes/3/assignments/1/forced-parts': () => json(200, { byPart: false, parts: [] }), '/api/classes/3/assignments/1/start': conflict('assignment_not_attemptable') })
     const router = renderAt('/lop/3/bai-giao/1')
     await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu làm bài' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('msg assignment_not_attemptable')
@@ -42,7 +42,7 @@ describe('bắt đầu bài bộ câu hỏi: lỗi 409', () => {
   })
 
   test('attempt_in_progress thiếu attemptId: báo lỗi chứ không chuyển sang lam-bai/undefined', async () => {
-    mockApi({ ...member, ...one(asg(1)), '/api/classes/3/assignments/1/start': conflict('attempt_in_progress') })
+    mockApi({ ...member, ...one(asg(1)), '/api/classes/3/assignments/1/forced-parts': () => json(200, { byPart: false, parts: [] }), '/api/classes/3/assignments/1/start': conflict('attempt_in_progress') })
     const router = renderAt('/lop/3/bai-giao/1')
     await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu làm bài' }))
     expect(await screen.findByRole('alert')).toBeInTheDocument()
@@ -50,13 +50,13 @@ describe('bắt đầu bài bộ câu hỏi: lỗi 409', () => {
   })
 })
 
-describe('Nghe ép (D-143)', () => {
+describe('Luyện ép (D-143)', () => {
   test('lượt chỉ đếm câu đúng: không điểm, có Làm lại gọi /start', async () => {
     const calls = mockApi({
       ...member,
       ...one(asg(1, { myStatus: 'SUBMITTED' })),
       '/api/classes/3/assignments/1/mine': () => json(200, result({ aiScore: null, maxScore: null, finalScore: null })),
-      '/api/classes/3/assignments/1/start': () => json(200, { id: 77, bankId: 41, startedAt: inH(0), timeLimitSec: null }),
+      '/api/classes/3/assignments/1/forced-parts': () => json(200, { byPart: false, parts: [] }), '/api/classes/3/assignments/1/start': () => json(200, { id: 77, bankId: 41, startedAt: inH(0), timeLimitSec: null }),
     })
     const router = renderAt('/lop/3/bai-giao/1')
     expect(await screen.findByText('Bài này không tính điểm.')).toBeInTheDocument()

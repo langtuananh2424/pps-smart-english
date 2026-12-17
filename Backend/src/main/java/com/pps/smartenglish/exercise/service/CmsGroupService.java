@@ -266,7 +266,7 @@ public class CmsGroupService {
                 groups.lockById(g.getId());
             }
             if (g.getId() != null && g.getPartId() == null && thresholds.existsByGroupId(g.getId())) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "group_has_threshold", "Nhóm đang có ngưỡng Nghe ép, hãy gỡ ngưỡng trước khi gắn vào Phần");
+                throw new ApiException(HttpStatus.BAD_REQUEST, "group_has_threshold", "Nhóm đang có ngưỡng Luyện ép, hãy gỡ ngưỡng trước khi gắn vào Phần");
             }
             if (part.getPartId() != null || partId.equals(g.getId()) || (g.getId() != null && groups.existsByPartId(g.getId()))) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "part_nested", "Chỉ một cấp: Phần không nằm trong Phần khác");

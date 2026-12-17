@@ -99,7 +99,7 @@ describe('GroupForm mục dùng chung (D-219)', () => {
     for (const l of ['Bài đọc', 'Tệp audio', 'Link YouTube', 'Kiểu']) expect(screen.queryByLabelText(l, { selector: 'textarea, input:not([type=checkbox]), select' })).toBeNull()
     await userEvent.click(screen.getByRole('checkbox', { name: 'Audio' }))
     expect(screen.getByLabelText('Tệp audio')).toBeInTheDocument()
-    expect(screen.getByLabelText('Script của bài (chỉ dùng cho Nghe ép)')).toBeInTheDocument()
+    expect(screen.getByLabelText('Script của bài (chỉ dùng cho Luyện ép bài Nghe)')).toBeInTheDocument()
     expect(screen.queryByLabelText('Tệp video')).toBeNull()
   })
   test('bài đã có bài đọc thì tích sẵn; bỏ tích hỏi lại, đồng ý thì gửi rỗng để gỡ', async () => {

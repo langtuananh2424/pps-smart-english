@@ -82,8 +82,9 @@ class IeltsPartsTesterTest extends ListeningTestSupport {
         assertEquals(0, count("select count(*) from forced_listening_rules where bank_id = ?", w.bank()));
         put(url, admin, Map.of("groupThresholds", List.of(Map.of("groupId", w.g1(), "passPct", 75)))).andExpect(status().isOk());
         var u = student(0);
-        org.junit.jupiter.api.Assertions.assertTrue(submit(u, w, true, true, true, false).at("/forced/passed").asBoolean(), "3/4 = 75% phải đạt");
         assertFalse(submit(u, w, true, true, false, false).at("/forced/passed").asBoolean(), "2/4 (sai ở nhóm con) không đạt");
+        org.junit.jupiter.api.Assertions.assertTrue(submit(u, w, true, true, true, false).at("/forced/passed").asBoolean(), "3/4 = 75% phải đạt");
+        org.junit.jupiter.api.Assertions.assertTrue(submit(u, w, true, true, false, false).at("/forced/passed").asBoolean(), "đã đạt thì lượt sau thấp hơn không mất (D-210)");
     }
 
     @Test

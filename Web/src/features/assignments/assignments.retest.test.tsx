@@ -4,7 +4,7 @@ import { setAccessToken } from '../../lib/api'
 import { auth, json, mockApi, renderAt } from '../../testUtils'
 import type { Assignment } from './types'
 
-// Tester kiểm lại #61: màn làm bài bài giao (404 về danh sách, Nghe ép "Làm lại" mở thẳng lượt mới).
+// Tester kiểm lại #61: màn làm bài bài giao (404 về danh sách, Luyện ép "Làm lại" mở thẳng lượt mới).
 const inH = (h: number) => new Date(Date.now() + h * 3600_000).toISOString()
 const asg: Assignment = { id: 1, classId: 3, bankId: 41, bankTitle: 'Bộ nghe', questionId: null, questionType: null, dueAt: inH(72), status: 'OPEN', wholeClass: true, myStatus: 'NOT_SUBMITTED' }
 const bank = { id: 41, title: 'Bộ nghe', lessonId: null, isTrial: false, timeLimitSec: null,
@@ -27,7 +27,7 @@ describe('màn làm bài bài giao', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/bai-giao'))
   })
 
-  test('Nghe ép: nộp xong xem kết quả tại chỗ, Làm lại gọi /start một lần và mở thẳng lượt mới', async () => {
+  test('Luyện ép: nộp xong xem kết quả tại chỗ, Làm lại gọi /start một lần và mở thẳng lượt mới', async () => {
     let submitted = false
     const calls = mockApi({
       ...base,
@@ -50,5 +50,31 @@ describe('màn làm bài bài giao', () => {
     expect(await screen.findByRole('radio', { name: /Yes/ })).toBeInTheDocument()
     expect(screen.queryByText('Chưa đạt yêu cầu')).not.toBeInTheDocument()
     expect(calls.filter((c) => c === '/api/classes/3/assignments/1/start')).toHaveLength(1)
+  })
+
+  test('Luyện ép: nhấn vào phần để làm lại gửi partIds vào /start rồi mở lượt mới', async () => {
+    const parts = [
+      { groupId: 4, title: 'Part 1', correct: 0, total: 1, passPct: 70, passed: false, inAttempt: true },
+      { groupId: 5, title: 'Part 2', correct: 1, total: 1, passPct: 70, passed: true, inAttempt: false },
+    ]
+    const withParts = { ...forced, forced: { ...forced.forced, parts } }
+    let submitted = false
+    let body: unknown
+    mockApi({
+      ...base,
+      '/api/attempts/5': () => json(200, submitted ? { ...withParts, submittedAt: inH(0) } : { id: 5, bankId: 41, startedAt: inH(0) }),
+      '/api/attempts/5/progress': () => json(200, { attemptId: 5, paused: false }),
+      '/api/attempts/5/submit': () => { submitted = true; return json(200, withParts) },
+      '/api/classes/3/assignments/1/start': (b) => { body = b; return json(200, { id: 6, bankId: 41, startedAt: inH(0), timeLimitSec: null }) },
+      '/api/attempts/6': () => json(200, { id: 6, bankId: 41, startedAt: inH(0) }),
+      '/api/attempts/6/progress': () => json(200, { attemptId: 6, paused: false }),
+    })
+    const router = renderAt('/lop/3/bai-giao/1/lam-bai/5')
+    await userEvent.click(await screen.findByRole('radio', { name: /Yes/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Nộp bài' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Nộp bài' }))
+    await userEvent.click(await screen.findByRole('button', { name: /Part 1/ }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/lop/3/bai-giao/1/lam-bai/6'))
+    expect(body).toEqual({ partIds: [4] })
   })
 })
