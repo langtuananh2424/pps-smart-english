@@ -1,4 +1,4 @@
-# **TÀI LIỆU YÊU CẦU SẢN PHẨM SƠ BỘ (PRD v0.8)**
+# **TÀI LIỆU YÊU CẦU SẢN PHẨM SƠ BỘ (PRD v1.0)**
 
 NỀN TẢNG BÁN KHÓA HỌC & HỆ THỐNG BÀI TẬP THÔNG MINH  
 *Dựa trên 24 Nguyên Tắc Vàng Khi Học Tiếng Anh — Chuyên gia Nguyễn Hữu Phúc*
@@ -16,6 +16,8 @@ NỀN TẢNG BÁN KHÓA HỌC & HỆ THỐNG BÀI TẬP THÔNG MINH
 * **Cập nhật v0.6 (2026-12-15):** Đăng nhập bằng tên đăng nhập và mật khẩu, email không bắt buộc (FR-AUTH-01, D-208, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.9.
 * **Cập nhật v0.7 (2026-12-16):** Nghe ép mở rộng thành Luyện ép cho cả bài Nghe và bài Đọc, làm lại theo phần hoặc cả bài (FR-EX-10, D-210, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.10.
 * **Cập nhật v0.8 (2026-12-16):** Thêm bài học theo bước cho bài lý thuyết, không bắt buộc có video (FR-LMS-05, D-216, chủ dự án cho phép). Bản đầu, chủ dự án sẽ chỉnh sau. Đặc tả chi tiết: SRS v1.11.
+* **Cập nhật v0.9 (2026-12-16):** Luyện ép chấm từng part và hiện điểm bằng popup; bài Đọc có gợi ý của Cam thay cho danh sách câu sai nhiều (FR-EX-10, D-222, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.12.
+* **Cập nhật v1.0 (2026-12-17):** Màn tổng kết Luyện ép nhấn thẳng vào part để làm lại; danh sách câu sai nhiều hiện 3 câu, có nút xem toàn bộ (FR-EX-10, D-223, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.13.
 
 # **2\. TẦM NHÌN SẢN PHẨM & GIÁ TRỊ CỐT LÕI (PRODUCT VISION)**
 
@@ -124,10 +126,12 @@ Kế thừa các dạng bài từ core engine của pps-education và mở rộn
 * **FR-EX-10 (Luyện ép):** Phương pháp luyện tập cho bài Listening và Reading, làm đi làm lại đến khi đạt, theo kiểu thi, không phải bài kiểm tra.  
   * Người tạo đề bật Luyện ép cho bộ bài. Mọi con số do người tạo đề (hoặc giáo viên khi giao bài) cấu hình, có mặc định: số lần nghe 3 (chỉ bài Nghe), ngưỡng đạt 70% số câu đúng, N = 3, số lần sai để coi là "sai nhiều" = 3.  
   * Bài Nghe: không tua; chỉ nghe lại được sau khi audio phát hết, tính trong số lần nghe. Chế độ Thi: audio tự phát, học viên không thao tác, số lần nghe do người tạo đề đặt. Các chế độ luyện tập khác nghe và tua tự do.  
-  * Sau khi nộp, học viên chỉ biết số câu đúng trên tổng số câu (ví dụ 23/40), không biết câu nào đúng hay sai và không biết đáp án.  
-  * Ngưỡng tính theo % số câu đúng, đặt cho cả bài hoặc từng part. Đặt theo part: part đã đạt giữ kết quả, chỉ bắt buộc làm lại các part chưa đạt; mọi part đều đạt thì cả bài đạt. Đặt cho cả bài: chưa đạt thì làm lại cả bài; lượt chỉ làm lại một vài part là luyện thêm, không dùng để xét đạt. Không có ngưỡng mở unit kế và không chặn học tuần tự.  
-  * Sau khi nộp, học viên có hai lựa chọn: **Làm lại phần đã chọn** (chọn một hoặc nhiều part, kể cả part đã đạt) và **Làm lại cả bài**. Có cả khi chưa đạt lẫn khi đã đạt hết, không giới hạn số lần; kết quả đạt không bị mất dù lượt sau thấp hơn.  
-  * Đếm lượt riêng từng part (làm lại cả bài thì mỗi part cộng một lượt). Cứ sau mỗi N lượt làm của một part, hệ thống hiện danh sách các câu học viên sai nhiều trong part đó và học viên bài Nghe được chọn câu để xem script của câu đó.  
+  * **Chấm từng part:** bài có từ hai part trở lên thì học viên nộp từng part. Nộp xong part nào, popup hiện ngay số câu đúng trên tổng số câu của part đó (ví dụ 8/10) và đạt hay chưa, không cho biết câu nào đúng hay sai và không cho biết đáp án. Popup có hai lựa chọn: **Làm lại phần này** và **Phần tiếp theo**; part chưa đạt có thể để làm lại sau. Bài một part và bài thi vẫn nộp một lần.  
+  * Ngưỡng tính theo % số câu đúng, đặt cho cả bài hoặc từng part. Đặt theo part: part đã đạt giữ kết quả; mọi part có ngưỡng đều đạt thì cả bài đạt. Đặt cho cả bài: khi đã nộp đủ mọi part, tính tổng số câu đúng theo lượt mới nhất của từng part. Không có ngưỡng mở unit kế và không chặn học tuần tự.  
+  * Bài chỉ tính là đã nộp (bài giao, học tuần tự) khi mọi part đều đã nộp ít nhất một lần.  
+  * Ở màn tổng kết, học viên nhấn thẳng vào một part để làm lại part đó (kể cả part đã đạt), hoặc chọn **Làm lại cả bài**, không giới hạn số lần; kết quả đạt không bị mất dù lượt sau thấp hơn.  
+  * Bài Nghe: đếm lượt riêng từng part. Cứ sau mỗi N lượt làm của một part, hệ thống hiện danh sách các câu học viên sai nhiều trong part đó và học viên được chọn câu để xem script. Danh sách chỉ hiện 3 câu sai nhiều nhất, có nút xem toàn bộ.  
+  * Bài Đọc: không có danh sách câu sai nhiều. Khi học viên làm lại một part có câu đã sai từ số lần đã đặt (mặc định 3), Cam hiện gợi ý soạn sẵn của các câu đó trong bong bóng, không nói gợi ý thuộc câu nào.  
 
 ## **5.5. Phân hệ 5: Trợ lý AI & Chấm bài tự động (AI Engine)**
 
