@@ -144,6 +144,30 @@ class CmsBankSearchApiTest extends ApiTestBase {
         send(MockMvcRequestBuilders.get(java.net.URI.create(URL + "?cursor=%25%25")), ed.accessToken()).andExpect(status().isBadRequest());
     }
 
+    @Test
+    void pagesByNumberWithTotalAndFiltersModeAndTrial() throws Exception {
+        var ed = withRole("EDITOR");
+        var t = tree("Khóa số trang " + UUID.randomUUID());
+        var ids = new ArrayList<Long>();
+        for (int i = 0; i < 5; i++) {
+            ids.add(bank(t.topic(), "Bộ " + i, "DRAFT"));
+        }
+        jdbc.update("update question_banks set is_trial = true where id in (?, ?)", ids.get(0), ids.get(1));
+        jdbc.update("update question_banks set mode = 'EXAM', time_limit_sec = 600 where id = ?", ids.get(4));
+        String base = "?courseId=" + t.course() + "&page=";
+
+        var p2 = get(ed, base + "2&limit=2");
+        assertEquals(5, p2.get("total").asInt());
+        assertEquals(ids.get(2), p2.get("data").get(0).get("id").asLong());
+        assertEquals(1, get(ed, base + "3&limit=2").get("data").size());
+        assertEquals(4, get(ed, base + "1&mode=PRACTICE").get("total").asInt());
+        assertEquals(2, get(ed, base + "1&trial=true").get("total").asInt());
+        assertEquals(0, get(ed, base + "1&trial=true&mode=EXAM").get("total").asInt());
+        for (String bad : List.of("?mode=BOGUS", "?page=0", "?trial=abc")) {
+            send(MockMvcRequestBuilders.get(java.net.URI.create(URL + bad)), ed.accessToken()).andExpect(status().isBadRequest());
+        }
+    }
+
     private void question(long bank) {
         jdbc.update("insert into questions (bank_id, type, prompt, payload, answer_key, sort_order) values (?, 'CHOICE_ONE', 'p',"
                 + " cast('{}' as jsonb), cast('{}' as jsonb), 1)", bank);
