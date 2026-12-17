@@ -27,7 +27,7 @@ const failed = (p: Part) => p.passed === false && p.done !== false
 // D-142: Luyện ép chỉ có số câu đúng và đạt/chưa đạt, tuyệt đối không hiện đáp án đúng.
 export function ForcedResultView({ bank, attemptId, forced: f, onRetry, busy = false, error = null, queue = [], past = false }: Props) {
   const back = useBackTo()
-  // D-223: nhấn thẳng vào phần để làm lại; chỉ part có nhóm mới làm lại riêng được.
+  // D-225: nhấn thẳng vào phần để làm lại; chỉ part có nhóm mới làm lại riêng được.
   const pickable = f.parts.filter((p) => p.groupId != null)
   const canPick = pickable.length >= 2
   const hasFailing = pickable.some(failed)

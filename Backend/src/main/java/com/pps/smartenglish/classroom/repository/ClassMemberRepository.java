@@ -38,19 +38,26 @@ public interface ClassMemberRepository extends JpaRepository<ClassMember, Long> 
             """)
     List<Object[]> waitingOf(@Param("userId") long userId, @Param("now") Instant now);
 
-    /** Chờ lâu nhất trước (D-180): keyset theo (ngày mua, id). [enrollment id, user id, tên hiển thị, email, course id, tên khóa, ngày mua]: đã mua khóa có lớp, còn hạn, chưa có lớp (FR-CLS-02); bỏ tài khoản đã tự xóa. */
-    @Query(nativeQuery = true, value = """
-            SELECT e.id, e.user_id, p.display_name, COALESCE(u.email, u.username), e.course_id, c.title, e.created_at
+    /** Đã mua khóa có lớp, còn hạn, chưa có lớp (FR-CLS-02); bỏ tài khoản đã tự xóa. like rỗng = không lọc, khớp tên, email, tên đăng nhập. */
+    String WAITING = """
             FROM user_course_enrollments e
             JOIN courses c ON c.id = e.course_id AND c.delivery_mode = 'CLASS_BASED'
             JOIN users u ON u.id = e.user_id LEFT JOIN user_profiles p ON p.user_id = e.user_id
             WHERE e.status = 'ACTIVE' AND (e.expires_at IS NULL OR e.expires_at > :now) AND u.status <> 'DELETED'
-              AND (e.created_at > :afterAt OR (e.created_at = :afterAt AND e.id > :afterId))
               AND (:courseId = 0 OR e.course_id = :courseId)
+              AND (:like = '' OR LOWER(p.display_name) LIKE :like ESCAPE '!' OR LOWER(u.email) LIKE :like ESCAPE '!' OR u.username LIKE :like ESCAPE '!')
               AND NOT EXISTS (SELECT 1 FROM class_members m WHERE m.user_id = e.user_id AND m.course_id = e.course_id
                               AND m.status IN ('ACTIVE', 'COMPLETED'))
-            ORDER BY e.created_at, e.id LIMIT :max
+            """;
+
+    /** Chờ lâu nhất trước (D-180): keyset theo (ngày mua, id) hoặc OFFSET. [enrollment id, user id, tên hiển thị, email, course id, tên khóa, ngày mua]. */
+    @Query(nativeQuery = true, value = "SELECT e.id, e.user_id, p.display_name, COALESCE(u.email, u.username), e.course_id, c.title, e.created_at " + WAITING + """
+              AND (e.created_at > :afterAt OR (e.created_at = :afterAt AND e.id > :afterId))
+            ORDER BY e.created_at, e.id LIMIT :max OFFSET :skip
             """)
-    List<Object[]> waiting(@Param("courseId") long courseId, @Param("now") Instant now, @Param("afterAt") Instant afterAt,
-                           @Param("afterId") long afterId, @Param("max") int max);
+    List<Object[]> waiting(@Param("courseId") long courseId, @Param("like") String like, @Param("now") Instant now,
+                           @Param("afterAt") Instant afterAt, @Param("afterId") long afterId, @Param("max") int max, @Param("skip") int skip);
+
+    @Query(nativeQuery = true, value = "SELECT COUNT(*) " + WAITING)
+    long countWaiting(@Param("courseId") long courseId, @Param("like") String like, @Param("now") Instant now);
 }

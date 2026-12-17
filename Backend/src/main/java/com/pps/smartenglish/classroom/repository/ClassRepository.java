@@ -20,14 +20,23 @@ public interface ClassRepository extends JpaRepository<ClassRoom, Long> {
 
     boolean existsByCourseId(Long courseId);
 
-    /** courseId = 0 và status rỗng là không lọc. */
-    @Query(nativeQuery = true, value = """
-            SELECT * FROM classes c
-            WHERE c.id < :before AND (:courseId = 0 OR c.course_id = :courseId) AND (:status = '' OR c.status = :status)
-            ORDER BY c.id DESC LIMIT :max
-            """)
-    List<ClassRoom> page(@Param("courseId") long courseId, @Param("status") String status, @Param("before") long before,
-                         @Param("max") int max);
+    /** courseId = 0, status hoặc like rỗng là không lọc; like khớp tên lớp hoặc tên giáo viên chính đang phụ trách. */
+    String LIST_FILTER = """
+            (:courseId = 0 OR c.course_id = :courseId) AND (:status = '' OR c.status = :status)
+              AND (:like = '' OR LOWER(c.name) LIKE :like ESCAPE '!' OR EXISTS (
+                SELECT 1 FROM class_staff s JOIN user_profiles p ON p.user_id = s.user_id
+                WHERE s.class_id = c.id AND s.role = 'TEACHER' AND s.revoked_at IS NULL AND s.assigned_from <= :today
+                  AND (s.assigned_to IS NULL OR s.assigned_to >= :today) AND LOWER(p.display_name) LIKE :like ESCAPE '!'))
+            """;
+
+    @Query(nativeQuery = true, value = "SELECT * FROM classes c WHERE c.id < :before AND " + LIST_FILTER
+            + " ORDER BY c.id DESC LIMIT :max OFFSET :skip")
+    List<ClassRoom> page(@Param("courseId") long courseId, @Param("status") String status, @Param("like") String like,
+                         @Param("today") LocalDate today, @Param("before") long before, @Param("max") int max, @Param("skip") int skip);
+
+    @Query(nativeQuery = true, value = "SELECT COUNT(*) FROM classes c WHERE " + LIST_FILTER)
+    long countPage(@Param("courseId") long courseId, @Param("status") String status, @Param("like") String like,
+                   @Param("today") LocalDate today);
 
     /** Lớp mà người này đang là giáo viên hoặc trợ giảng (đang phụ trách vào ngày today). */
     @Query(nativeQuery = true, value = """

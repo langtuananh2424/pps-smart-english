@@ -34,7 +34,7 @@ test('chờ xếp lớp: lớp đầy không chọn được, xếp lớp gửi 
   const posts: string[] = []
   mockApi({
     ...base(),
-    '/api/admin/classes/waiting?limit=20': () => page([{ enrollmentId: 1, userId: 20, displayName: 'Bé Lan', email: 'lan@x.vn', courseId: 3, courseTitle: 'IELTS Foundation', purchasedAt: '2026-11-20T03:00:00Z' }]),
+    '/api/admin/classes/waiting?limit=20&page=1': () => page([{ enrollmentId: 1, userId: 20, displayName: 'Bé Lan', email: 'lan@x.vn', courseId: 3, courseTitle: 'IELTS Foundation', purchasedAt: '2026-11-20T03:00:00Z' }]),
     '/api/admin/classes?status=OPEN&courseId=3&limit=100': () => page([cls(), cls({ id: 6, name: 'Lớp đầy', activeMembers: 25 })]),
     '/api/admin/classes?status=CLOSED&courseId=3&limit=20': () => page([cls({ id: 9, name: 'Lớp cũ', status: 'CLOSED' })]),
     '/api/admin/classes/5/members': (b) => {
@@ -60,14 +60,14 @@ test('chờ xếp lớp: lớp đầy không chọn được, xếp lớp gửi 
 test('danh sách lớp: tab Đã đóng gửi status, Đủ sĩ số hiện nhãn', async () => {
   const calls = mockApi({
     ...base(),
-    '/api/admin/classes?status=OPEN&limit=20': () => page([cls({ activeMembers: 25 })]),
-    '/api/admin/classes?status=CLOSED&limit=20': () => page([cls({ name: 'Lớp cũ', status: 'CLOSED' })]),
+    '/api/admin/classes?status=OPEN&limit=20&page=1': () => page([cls({ activeMembers: 25 })]),
+    '/api/admin/classes?status=CLOSED&limit=20&page=1': () => page([cls({ name: 'Lớp cũ', status: 'CLOSED' })]),
   })
   renderAt('/giao-vu/lop')
   expect(await screen.findByText('Đủ sĩ số')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Đã đóng' }))
   expect(await screen.findByText('Lớp cũ')).toBeInTheDocument()
-  expect(calls).toContain('/api/admin/classes?status=CLOSED&limit=20')
+  expect(calls).toContain('/api/admin/classes?status=CLOSED&limit=20&page=1')
 })
 
 test('tạo lớp: validate phía client, lỗi field của máy chủ hiện dưới ô', async () => {

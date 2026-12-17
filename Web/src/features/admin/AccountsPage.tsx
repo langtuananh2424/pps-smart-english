@@ -1,11 +1,8 @@
-import { useState } from 'react'
 import { useAuth } from '../../auth/AuthContext'
-import { ButtonLink, DataTable, FilterBar, PageHeader, SearchInput, Select, Status } from '../../components/staff'
+import { ButtonLink, DataTable, FilterBar, PageHeader, Pager, SearchInput, Select, Status, useListParams } from '../../components/staff'
 import { EmptyState, ErrorState, LoadingState } from '../../components/states'
-import { useRoles } from './api'
+import { PAGE_SIZE, useRoles } from './api'
 import { useAccounts, type Account } from './accountsApi'
-import { LoadMoreButton } from './staffFields'
-import { useDebounced } from './useDebounced'
 
 const STATUS = { ACTIVE: 'Hoạt động', LOCKED: 'Đã khóa', DELETED: 'Đã xóa' }
 const TONE = { ACTIVE: 'success', LOCKED: 'danger', DELETED: 'neutral' } as const
@@ -13,18 +10,16 @@ const TONE = { ACTIVE: 'success', LOCKED: 'danger', DELETED: 'neutral' } as cons
 // FR-ADM-07: danh sách tài khoản học viên và nhân sự, lọc tên/tên đăng nhập/email, vai trò, trạng thái.
 export function AccountsPage() {
   const { user } = useAuth()
-  const [q, setQ] = useState('')
-  const [role, setRole] = useState('')
-  const [status, setStatus] = useState('')
+  const f = useListParams({ q: '', role: '', status: '' })
   const roles = useRoles() // 403 với người không có rbac.manage: ô lọc vai trò chỉ còn nhãn
-  const list = useAccounts({ q: useDebounced(q.trim()), role, status })
-  const rows = list.data?.pages.flatMap((p) => p.data) ?? []
+  const list = useAccounts(f.params, f.page)
+  const rows = list.data?.data ?? []
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="Quản lý tài khoản" subtitle="Khóa hoặc mở khóa tài khoản học viên và nhân sự." />
       <FilterBar>
-        <SearchInput aria-label="Tên, tên đăng nhập hoặc email" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tên, tên đăng nhập hoặc email" className="w-full md:w-[260px]" />
-        <Select aria-label="Vai trò" value={role} onChange={(e) => setRole(e.target.value)} className="w-full md:w-48">
+        <SearchInput aria-label="Tên, tên đăng nhập hoặc email" value={f.text} onChange={(e) => f.setText(e.target.value)} placeholder="Tên, tên đăng nhập hoặc email" className="w-full md:w-[260px]" />
+        <Select aria-label="Vai trò" value={f.params.role} onChange={(e) => f.set('role', e.target.value)} className="w-full md:w-48">
           <option value="">Vai trò</option>
           {roles.data?.map((r) => (
             <option key={r.id} value={r.code}>
@@ -32,7 +27,7 @@ export function AccountsPage() {
             </option>
           ))}
         </Select>
-        <Select aria-label="Trạng thái" value={status} onChange={(e) => setStatus(e.target.value)} className="w-full md:w-44">
+        <Select aria-label="Trạng thái" value={f.params.status} onChange={(e) => f.set('status', e.target.value)} className="w-full md:w-44">
           <option value="">Trạng thái</option>
           <option value="ACTIVE">{STATUS.ACTIVE}</option>
           <option value="LOCKED">{STATUS.LOCKED}</option>
@@ -75,7 +70,7 @@ export function AccountsPage() {
           ]}
         />
       )}
-      {list.hasNextPage && <LoadMoreButton onClick={() => list.fetchNextPage()} busy={list.isFetchingNextPage} />}
+      <Pager page={f.page} size={PAGE_SIZE} total={list.data?.total} busy={list.isPlaceholderData} onPage={f.setPage} />
     </div>
   )
 }

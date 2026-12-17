@@ -3,6 +3,7 @@
 //     breadcrumb={[{ label: 'Vận hành', to: '/quan-tri/don-hang' }, { label: 'Đơn #1' }]} />
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import { listUrl } from './listParams'
 
 export interface Crumb {
   label: string
@@ -17,7 +18,7 @@ export function Breadcrumb({ items }: { items: Crumb[] }) {
           <li key={`${i}-${c.label}`} className="flex items-center gap-1.5">
             {i > 0 && <span aria-hidden="true">/</span>}
             {c.to ? (
-              <Link to={c.to} className="text-brand-strong hover:underline">
+              <Link to={listUrl(c.to)} className="text-brand-strong hover:underline">
                 {c.label}
               </Link>
             ) : (

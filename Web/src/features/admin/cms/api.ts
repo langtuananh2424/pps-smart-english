@@ -1,6 +1,6 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../../lib/api'
-import type { Page } from '../api'
+import { usePagedList } from '../api'
 
 export type Status = 'DRAFT' | 'PUBLISHED'
 export type Kind = 'courses' | 'levels' | 'topics' | 'lessons'
@@ -84,13 +84,7 @@ export interface DeletePreview {
 const BASE = '/admin/cms'
 const KEY = ['admin', 'cms'] as const
 
-export const useCourses = () =>
-  useInfiniteQuery({
-    queryKey: [...KEY, 'courses'],
-    queryFn: ({ pageParam }) => api<Page<CourseView>>(`${BASE}/courses?limit=20${pageParam ? `&cursor=${encodeURIComponent(pageParam)}` : ''}`),
-    initialPageParam: '',
-    getNextPageParam: (last) => last.nextCursor ?? undefined,
-  })
+export const useCourses = (q: string, page: number) => usePagedList<CourseView>(['cms', 'courses'], `${BASE}/courses`, { q }, page)
 
 // Chỉ gọi khi mở xác nhận xóa; gcTime 0 để lần mở sau luôn đếm lại.
 export const useDeletePreview = (kind: DeleteKind, id: number) =>

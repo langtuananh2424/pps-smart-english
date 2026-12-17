@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 
 export interface PermissionDef {
@@ -49,6 +49,7 @@ export interface AuditEntry {
 export interface Page<T> {
   data: T[]
   nextCursor: string | null
+  total?: number // chỉ có khi gọi theo số trang (D-223)
 }
 
 export const ME_PERMISSIONS_KEY = ['me', 'permissions'] as const
@@ -91,7 +92,7 @@ export const useRoles = () => useQuery({ queryKey: ['admin', 'roles'], queryFn: 
 export const useUserAccess = (id: string) =>
   useQuery({ queryKey: ['admin', 'access', id], queryFn: () => api<UserAccess>(`/admin/users/${id}/access`) })
 
-const query = (params: Record<string, string>, cursor: string) => {
+const query = (params: Record<string, string>, cursor = '') => {
   const p = new URLSearchParams()
   for (const [k, v] of Object.entries(params)) if (v) p.set(k, v)
   if (cursor) p.set('cursor', cursor)
@@ -108,7 +109,17 @@ export function useCursorList<T>(key: string, path: string, params: Record<strin
   })
 }
 
-export const useStaff = (params: { q: string; role: string }) => useCursorList<StaffUser>('users', '/admin/users', params, 20)
+export const PAGE_SIZE = 20
+// Danh sách có số trang; giữ trang cũ trên màn trong lúc tải trang mới để bảng không nhấp nháy.
+export function usePagedList<T>(key: string | string[], path: string, params: Record<string, string>, page: number) {
+  return useQuery({
+    queryKey: ['admin', ...[key].flat(), params, page],
+    queryFn: () => api<Page<T>>(`${path}?${query({ ...params, limit: String(PAGE_SIZE), page: String(page) })}`),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export const useStaff = (params: { q: string; role: string }, page: number) => usePagedList<StaffUser>('users', '/admin/users', params, page)
 
 export const useStaffOptions = (enabled: boolean) => useCursorList<StaffUser>('user-options', '/admin/users', {}, 100, enabled)
 

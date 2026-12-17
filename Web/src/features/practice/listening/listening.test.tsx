@@ -190,7 +190,7 @@ describe('ForcedResultView', () => {
       render(wrap(<ForcedResultView bank={bank} attemptId={9} forced={forced({ parts, ...extra }).forced!} onRetry={onRetry} />))
       return onRetry
     }
-    test('nhấn vào phần là làm lại đúng phần đó, kể cả phần đã đạt (D-223)', async () => {
+    test('nhấn vào phần là làm lại đúng phần đó, kể cả phần đã đạt (D-225)', async () => {
       const onRetry = open(two)
       expect(screen.getByText('Nhấn vào phần để làm lại')).toBeInTheDocument()
       expect(screen.getByText('Kết quả lượt trước')).toBeInTheDocument()
@@ -204,7 +204,7 @@ describe('ForcedResultView', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Làm lại cả bài' }))
       expect(onRetry).toHaveBeenCalledWith()
     })
-    test('câu sai nhiều chỉ hiện 3 câu, mở và thu gọn được (D-223)', async () => {
+    test('câu sai nhiều chỉ hiện 3 câu, mở và thu gọn được (D-225)', async () => {
       open(two, { hardQuestions: [1, 2, 3, 4, 5].map((n) => ({ questionId: n, prompt: `Câu khó ${n}`, wrongCount: 3 })) })
       expect(screen.getAllByText(/^Câu khó/)).toHaveLength(3)
       await userEvent.click(screen.getByRole('button', { name: 'Xem tất cả (5)' }))

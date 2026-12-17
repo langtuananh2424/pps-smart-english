@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
-import { useCursorList } from './api'
+import { usePagedList } from './api'
 
 // FR-ADM-07, D-184: quyền user.lock.
 export interface Account {
@@ -13,8 +13,8 @@ export interface Account {
   createdAt: string
 }
 
-export const useAccounts = (params: { q: string; role: string; status: string }) =>
-  useCursorList<Account>('accounts', '/admin/accounts', params, 20)
+export const useAccounts = (params: { q: string; role: string; status: string }, page: number) =>
+  usePagedList<Account>('accounts', '/admin/accounts', params, page)
 
 // Khóa cần lý do (nằm trong body, backend ghi vào nhật ký); mở khóa không cần.
 export function useAccountLock(mode: 'lock' | 'unlock') {

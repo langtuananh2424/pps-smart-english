@@ -7,7 +7,7 @@ import type { ForcedResult, ScriptView } from '../types'
 type Hard = NonNullable<ForcedResult['hardQuestions']>
 const SHOWN = 3
 
-// D-223: chỉ hiện 3 câu sai nhiều nhất (máy chủ đã xếp giảm dần), còn lại mở bằng nút để khỏi phải cuộn tới nút làm lại.
+// D-225: chỉ hiện 3 câu sai nhiều nhất (máy chủ đã xếp giảm dần), còn lại mở bằng nút để khỏi phải cuộn tới nút làm lại.
 export function HardList({ attemptId, items }: { attemptId: number; items: Hard }) {
   const [all, setAll] = useState(false)
   return (
