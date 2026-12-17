@@ -16,15 +16,15 @@ const bankOf = (parts: number[]) => ({
 type Fail = () => Response | null
 
 // Máy chủ giả có trạng thái: một lượt mở, start trả lượt đang dở (bài giao 200, tự học 409) như AttemptService.
-function server({ done = [], open = null, failed = [], startFails = () => null, partsFail = () => null, myStatus = 'NOT_SUBMITTED' }: {
-  done?: number[]; open?: number | null; failed?: number[]; startFails?: Fail; partsFail?: Fail; myStatus?: Assignment['myStatus'] }) {
+function server({ done = [], open = null, failed = [], startFails = () => null, partsFail = () => null, myStatus = 'NOT_SUBMITTED', assigned = false }: {
+  done?: number[]; open?: number | null; failed?: number[]; startFails?: Fail; partsFail?: Fail; myStatus?: Assignment['myStatus']; assigned?: boolean }) {
   const s = { done: new Set(done), open, attempts: {} as Record<number, number[]>, next: 5, bodies: [] as unknown[], selfBodies: [] as unknown[] }
   if (open) { s.attempts[5] = [open]; s.next = 6 }
   let openId: number | null = open ? 5 : null
   const parts = (cur: number[] = []) => IDS.map((id) => ({ groupId: id, title: `Part ${id}`, correct: s.done.has(id) ? 1 : null, total: 1, passPct: 70, passed: s.done.has(id) ? !failed.includes(id) : false, inAttempt: cur.includes(id), done: s.done.has(id), attemptNo: s.done.has(id) ? 1 : 0 }))
   const allDone = () => IDS.every((id) => s.done.has(id))
   const status = () => partsFail() ?? json(200, { byPart: true, allDone: allDone(), passed: null, parts: parts() })
-  const result = (id: number) => ({ id, bankId: 41, submittedAt: inH(0), forced: { correctCount: 1, totalCount: 1, percent: 100, passed: null, byPart: true, partRetry: true, allDone: allDone(), attemptNo: 1, hintEveryN: 3, parts: parts(s.attempts[id]), ...(allDone() && { overallCorrect: 3, overallTotal: 3 }) } })
+  const result = (id: number) => ({ id, bankId: 41, submittedAt: inH(0), ...(assigned && { assignment: { classId: 3, id: 1 } }), forced: { correctCount: 1, totalCount: 1, percent: 100, passed: null, byPart: true, partRetry: true, allDone: allDone(), attemptNo: 1, hintEveryN: 3, parts: parts(s.attempts[id]), ...(allDone() && { overallCorrect: 3, overallTotal: 3 }) } })
   const begin = (b: unknown) => { openId = s.next++; s.attempts[openId] = (b as { partIds?: number[] }).partIds ?? IDS; return openId }
   const routes: Record<string, (b: unknown) => Response> = {
     '/api/auth/refresh': () => json(200, auth),
@@ -142,8 +142,17 @@ describe('làm lại từ màn kết quả bài giao', () => {
     expect(router.state.location.state).toEqual({ forcedQueue: [1, 2, 3] })
   })
 
+  test('mở thẳng đường dẫn kết quả của bài giao: làm lại một phần vẫn thuộc bài giao', async () => {
+    const s = server({ done: IDS, failed: [1], assigned: true })
+    const router = renderAt('/bai-tap/41/ket-qua/99')
+    await userEvent.click(await screen.findByRole('button', { name: /Part 1/ }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/lop/3/bai-giao/1/lam-bai/5'))
+    expect(s.bodies).toEqual([{ partIds: [1] }])
+    expect(s.selfBodies).toEqual([])
+  })
+
   test('Xem bài đã nộp không mở popup; làm lại cả bài vẫn thuộc bài giao, không thành lượt tự học', async () => {
-    const s = server({ done: IDS, failed: [1, 3], myStatus: 'SUBMITTED' })
+    const s = server({ done: IDS, failed: [1, 3], myStatus: 'SUBMITTED', assigned: true })
     const router = renderAt('/lop/3/bai-giao/1')
     await userEvent.click(await screen.findByRole('link', { name: 'Xem bài đã nộp' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Làm lại cả bài' }))
@@ -158,7 +167,7 @@ describe('làm lại từ màn kết quả bài giao', () => {
 })
 
 describe('tự học: hàng đợi khi có lượt dở của phần khác', () => {
-  test('mở lại lượt cũ (không có state.assignment): làm lại thành lượt tự học từng phần', async () => {
+  test('mở lại lượt cũ (không thuộc bài giao): làm lại thành lượt tự học từng phần', async () => {
     const s = server({ done: IDS, failed: [1, 3] })
     const router = renderAt('/bai-tap/41/ket-qua/99')
     await userEvent.click(await screen.findByRole('button', { name: 'Làm lại cả bài' }))

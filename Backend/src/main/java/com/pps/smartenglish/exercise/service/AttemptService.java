@@ -45,12 +45,13 @@ public class AttemptService {
     private final PracticeSetStartCheck practiceStart;
     private final ReflexSetRules reflexRules;
     private final PartRetry partRetry;
+    private final AssignedBanks assigned;
 
     AttemptService(BankGate gate, StudentAttemptRepository attempts, StudentAnswerRepository answers,
                    AnswerGradingRepository gradings, AiJobService aiJobs, QuestionLoader loader, ResultAssembler assembler,
                    ExamService exam, LearningStatsService stats, Clock clock, ForcedAttempts forced, ExamBands bands,
                    AttemptModes modes, QuestionBankRepository banks, PracticeSetStartCheck practiceStart, ReflexSetRules reflexRules,
-                   PartRetry partRetry) {
+                   PartRetry partRetry, AssignedBanks assigned) {
         this.partRetry = partRetry;
         this.reflexRules = reflexRules;
         this.practiceStart = practiceStart;
@@ -68,6 +69,7 @@ public class AttemptService {
         this.assembler = assembler;
         this.exam = exam;
         this.clock = clock;
+        this.assigned = assigned;
     }
 
     public AttemptStarted start(Long bankId, long userId) {
@@ -139,8 +141,10 @@ public class AttemptService {
     public AttemptResponse get(long userId, Long attemptId) {
         var a = attempts.findByIdAndUserId(attemptId, userId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "attempt_not_found", "Không tìm thấy lượt làm bài"));
+        var assignment = a.getAssignmentId() == null ? null
+                : new AttemptResponse.AssignmentRef(assigned.classIdOf(a.getAssignmentId()), a.getAssignmentId());
         if (a.getSubmittedAt() == null) {
-            return new AttemptResponse(a.getId(), a.getBankId(), a.getStartedAt(), null, null, null, null, null, null, null, null, null, null, null, null);
+            return new AttemptResponse(a.getId(), a.getBankId(), a.getStartedAt(), null, null, null, null, null, null, null, null, null, null, null, null, assignment);
         }
         var stored = answers.findByAttemptId(a.getId());
         var gradingRows = stored.isEmpty() ? List.<AnswerGrading>of()
@@ -151,7 +155,7 @@ public class AttemptService {
         return new AttemptResponse(base.id(), base.bankId(), base.startedAt(), base.submittedAt(), base.score(), base.maxScore(),
                 base.results(), base.pendingJobs(), base.aiQuotaRequired(), base.products(),
                 a.isCountOnly() || base.score() == null ? null : stats.breakdown(userId, attemptId), base.forced(), base.passed(), base.passPct(),
-                a.isCountOnly() || base.score() == null ? null : bands.of(a));
+                a.isCountOnly() || base.score() == null ? null : bands.of(a), assignment);
     }
 
     /** D-147: lượt đã nộp mà còn job AI chưa xong thì điểm hiện có chỉ là điểm tạm, không trả. */

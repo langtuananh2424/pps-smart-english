@@ -59,7 +59,7 @@ export function AssignmentResult({ a, r }: { a: Assignment; r: MyResult }) {
       </section>
       {(error ?? fq.error) && <p role="alert" className="text-sm font-bold text-danger">{error ?? fq.error}</p>}
       <div className="flex flex-wrap gap-3">
-        {view && <Link to={view} state={a.questionType ? undefined : { assignment: { classId: a.classId, id: a.id } }} className={pillPrimary}>Xem bài đã nộp</Link>}
+        {view && <Link to={view} className={pillPrimary}>Xem bài đã nộp</Link>}
         {retries > 0 && !isCancelled(a) && <button type="button" disabled={busy} onClick={() => void start()} className={pillPrimary}>Làm lại (còn {retries} lần)</button>}
         {forced && <button type="button" disabled={busy || fq.loading} onClick={() => void fq.redo()} className={pillNeutral}>Làm lại</button>}
         <Link to="/bai-giao" className={pillNeutral}>Về bài được giao</Link>
