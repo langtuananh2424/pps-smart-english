@@ -47,6 +47,13 @@ public interface AccessRepository extends JpaRepository<User, Long> {
     @Query(value = "select id from roles where code = 'ADMIN' for update", nativeQuery = true)
     List<Long> lockAdminRole();
 
+    /** Khóa dòng role để không ai được gán role đó trong lúc đang xóa. */
+    @Query(value = "select id from roles where id = :roleId for update", nativeQuery = true)
+    List<Long> lockRole(@Param("roleId") long roleId);
+
+    @Query(value = "select count(*) from user_roles where role_id = :roleId", nativeQuery = true)
+    long countMembers(@Param("roleId") long roleId);
+
     @Query(value = "select r.code from roles r join user_roles ur on ur.role_id = r.id where ur.user_id = :userId", nativeQuery = true)
     List<String> roleCodesOf(@Param("userId") long userId);
 

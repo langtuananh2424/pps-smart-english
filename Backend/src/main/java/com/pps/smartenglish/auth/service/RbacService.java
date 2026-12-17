@@ -122,19 +122,48 @@ public class RbacService {
 
     @Transactional
     public RoleView setRolePermissions(long roleId, List<String> permissionCodes) {
-        Role role = roles.findById(roleId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "role_not_found", "Không tìm thấy role"));
-        var codes = requirePermissions(permissionCodes);
+        return updateRole(roleId, null, permissionCodes);
+    }
+
+    /** Sửa tên và quyền trong một lần, một dòng nhật ký (D-222); trường null thì giữ nguyên. Mã role không đổi được. */
+    @Transactional
+    public RoleView updateRole(long roleId, String name, List<String> permissionCodes) {
+        Role role = requireRole(roleId);
         var before = roleView(role);
-        access.clearRolePermissions(roleId);
-        if (!codes.isEmpty()) {
-            access.addRolePermissions(roleId, codes);
+        if (name != null) {
+            role.rename(name.strip());
         }
-        requireSomeoneCanManageRbac();
-        requireActorKeepsRbac();
+        if (permissionCodes != null) {
+            var codes = requirePermissions(permissionCodes);
+            access.clearRolePermissions(roleId);
+            if (!codes.isEmpty()) {
+                access.addRolePermissions(roleId, codes);
+            }
+            requireSomeoneCanManageRbac();
+            requireActorKeepsRbac();
+        }
         var after = roleView(role);
         audit.record("UPDATE", "ROLE", roleId, snapshot(before), snapshot(after));
         return after;
+    }
+
+    /** D-222: không xóa vai trò mặc định (code gọi theo mã) hoặc vai trò còn người. */
+    @Transactional
+    public void deleteRole(long roleId) {
+        access.lockRole(roleId);
+        Role role = requireRole(roleId);
+        if (isBuiltIn(role)) {
+            throw new ApiException(HttpStatus.CONFLICT, "role_built_in", "Không xóa được vai trò mặc định của hệ thống");
+        }
+        long members = access.countMembers(roleId);
+        if (members > 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "role_in_use",
+                    "Còn " + members + " người mang vai trò này, hãy gỡ vai trò khỏi họ trước");
+        }
+        var before = roleView(role);
+        access.clearRolePermissions(roleId);
+        roles.delete(role);
+        audit.record("DELETE", "ROLE", roleId, snapshot(before), null);
     }
 
     @Transactional
@@ -218,7 +247,8 @@ public class RbacService {
 
     private RoleView roleView(Role role, Map<Long, Long> counts) {
         return new RoleView(role.getId(), role.getCode(), role.getName(),
-                access.permissionCodesOfRole(role.getId()).stream().sorted().toList(), counts.getOrDefault(role.getId(), 0L));
+                access.permissionCodesOfRole(role.getId()).stream().sorted().toList(), counts.getOrDefault(role.getId(), 0L),
+                isBuiltIn(role));
     }
 
     private OverrideView overrideView(PermissionOverride o) {
@@ -243,6 +273,15 @@ public class RbacService {
     private Permission requirePermission(String code) {
         return permissions.findByCode(code)
                 .orElseThrow(() -> ApiException.validation("permissionCode", "Không có quyền: " + code));
+    }
+
+    private Role requireRole(long roleId) {
+        return roles.findById(roleId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "role_not_found", "Không tìm thấy role"));
+    }
+
+    private static boolean isBuiltIn(Role role) {
+        return PermissionService.DISPLAY_ORDER.contains(role.getCode());
     }
 
     private void requireRole(String code) {

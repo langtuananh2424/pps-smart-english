@@ -18,6 +18,10 @@ public final class RbacDtos {
                              @NotBlank @Size(max = 100) String name,
                              @NotNull List<String> permissions) {}
 
+    /** Sửa vai trò: trường vắng mặt thì giữ nguyên. */
+    public record UpdateRole(@Size(max = 100) @Pattern(regexp = "(?s).*\\S.*", message = "Không được để trống") String name,
+                             List<@NotNull String> permissions) {}
+
     public record SetRolePermissions(@NotNull List<String> permissions) {}
 
     public record AssignRole(@NotBlank String roleCode) {}
@@ -30,7 +34,8 @@ public final class RbacDtos {
 
     public record PermissionView(String code, String module, String description) {}
 
-    public record RoleView(Long id, String code, String name, List<String> permissions, long memberCount) {}
+    /** builtIn: vai trò mặc định, không xóa được. */
+    public record RoleView(Long id, String code, String name, List<String> permissions, long memberCount, boolean builtIn) {}
 
     /** Một nhân sự trong danh sách (có ít nhất một role khác STUDENT). */
     public record StaffView(Long id, String username, String email, String displayName, List<String> roles) {}
