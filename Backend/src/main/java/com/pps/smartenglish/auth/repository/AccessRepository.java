@@ -79,6 +79,8 @@ public interface AccessRepository extends JpaRepository<User, Long> {
 
     String ACCOUNT_FILTER = """
               and (cast(:status as varchar) is null or u.status = :status)
+              and (cast(:kind as varchar) is null or :kind = case when exists (select 1 from user_roles ur join roles r on r.id = ur.role_id
+                                                              where ur.user_id = u.id and r.code <> 'STUDENT') then 'STAFF' else 'STUDENT' end)
               and (cast(:role as varchar) is null or exists (select 1 from user_roles ur join roles r on r.id = ur.role_id
                                                               where ur.user_id = u.id and r.code = :role))
               and (cast(:like as varchar) is null or lower(coalesce(u.deleted_email, u.email)) like :like escape '!'
@@ -86,11 +88,11 @@ public interface AccessRepository extends JpaRepository<User, Long> {
             """;
 
     /**
-     * [id, email, tên hiển thị, tên đăng nhập] của nhân sự (có ít nhất một role khác STUDENT), id giảm dần, id < before.
+     * [id, email, tên hiển thị, tên đăng nhập, status] của nhân sự (có ít nhất một role khác STUDENT), id giảm dần, id < before.
      * role/like null thì bỏ điều kiện; like đã escape bằng '!'.
      */
     @Query(value = """
-            select u.id, u.email, p.display_name, u.username from users u left join user_profiles p on p.user_id = u.id
+            select u.id, u.email, p.display_name, u.username, u.status from users u left join user_profiles p on p.user_id = u.id
             where u.id < :before
             """ + STAFF_FILTER + """
             order by u.id desc limit :max offset :skip
@@ -103,7 +105,7 @@ public interface AccessRepository extends JpaRepository<User, Long> {
 
     /**
      * [id, email, tên hiển thị, status, created_at, tên đăng nhập] của mọi tài khoản (FR-ADM-07), id giảm dần, id < before.
-     * role/status/like null thì bỏ điều kiện; like đã escape bằng '!'. Tài khoản đã xóa hiện và tìm theo email, tên đăng nhập gốc.
+     * kind STAFF (có role khác STUDENT) hoặc STUDENT; kind/role/status/like null thì bỏ điều kiện; like đã escape bằng '!'. Tài khoản đã xóa hiện và tìm theo email, tên đăng nhập gốc.
      */
     @Query(value = """
             select u.id, coalesce(u.deleted_email, u.email), p.display_name, u.status, u.created_at,
@@ -113,11 +115,11 @@ public interface AccessRepository extends JpaRepository<User, Long> {
             """ + ACCOUNT_FILTER + """
             order by u.id desc limit :max offset :skip
             """, nativeQuery = true)
-    List<Object[]> accountPage(@Param("before") long before, @Param("role") String role, @Param("status") String status,
+    List<Object[]> accountPage(@Param("before") long before, @Param("kind") String kind, @Param("role") String role, @Param("status") String status,
                                @Param("like") String like, @Param("max") int max, @Param("skip") int skip);
 
     @Query(value = "select count(*) from users u left join user_profiles p on p.user_id = u.id where 1 = 1 " + ACCOUNT_FILTER, nativeQuery = true)
-    long countAccounts(@Param("role") String role, @Param("status") String status, @Param("like") String like);
+    long countAccounts(@Param("kind") String kind, @Param("role") String role, @Param("status") String status, @Param("like") String like);
 
     /** [user_id, mã role] của các user cho trước, một query. */
     @Query(value = "select ur.user_id, r.code from user_roles ur join roles r on r.id = ur.role_id where ur.user_id in (:ids) order by r.id",
