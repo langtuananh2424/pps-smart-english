@@ -44,6 +44,36 @@ describe('CMS khóa học', () => {
     expect(screen.getByRole('link', { name: 'Tạo khóa học' })).toHaveAttribute('href', '/quan-tri/cms/khoa-hoc/moi')
   })
 
+  test('sửa thông tin khóa ở menu ⋯: chỉ gửi trường đã đổi, báo đã lưu và danh sách hiện tên mới', async () => {
+    let current = { ...course, description: 'Mô tả cũ' }
+    const sent: unknown[] = []
+    mockApi({
+      ...base(['cms.content']),
+      '/api/admin/cms/courses?limit=20': () => json(200, { data: [current], nextCursor: null }),
+      '/api/admin/cms/courses/7': (body, init) => {
+        sent.push([init?.method, body])
+        current = { ...current, ...(body as object) }
+        return json(200, current)
+      },
+    })
+    renderAt('/quan-tri/cms/khoa-hoc')
+    await userEvent.click(await screen.findByRole('button', { name: 'Thao tác khóa IELTS cơ bản' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Sửa thông tin' }))
+    const dialog = within(await screen.findByRole('dialog'))
+    expect(dialog.getByLabelText(/Mô tả/)).toHaveValue('Mô tả cũ')
+    expect(dialog.getByRole('button', { name: 'Lưu' })).toBeDisabled()
+    const title = dialog.getByLabelText(/Tên khóa học/)
+    await userEvent.clear(title)
+    await userEvent.click(dialog.getByRole('button', { name: 'Lưu' }))
+    expect(await dialog.findByText('Vui lòng nhập tên khóa học')).toBeInTheDocument()
+    expect(sent).toEqual([])
+    await userEvent.type(title, 'IELTS mới')
+    await userEvent.click(dialog.getByRole('button', { name: 'Lưu' }))
+    expect(await screen.findByText('Đã lưu khóa “IELTS mới”.')).toBeInTheDocument()
+    expect(sent).toEqual([['PATCH', { title: 'IELTS mới' }]])
+    expect(await screen.findByRole('link', { name: 'IELTS mới' })).toBeInTheDocument()
+  })
+
   test('lỗi mạng khi tải danh sách có nút Thử lại', async () => {
     let n = 0
     mockApi({
