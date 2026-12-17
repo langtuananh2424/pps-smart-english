@@ -44,7 +44,7 @@ export function TopicLayoutRows({ node, renderLesson }: { node: TopicNode; rende
       {layout.unsectioned.length > 0 && (
         <div>
           <div className={head}>
-            <span className="text-ink">Chưa xếp phần</span>
+            <span className="text-ink">Chưa xếp</span>
             <span className="font-semibold text-ink-muted">{layout.unsectioned.length} mục</span>
           </div>
           {layout.unsectioned.map(row)}

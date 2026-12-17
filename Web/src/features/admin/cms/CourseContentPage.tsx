@@ -120,7 +120,7 @@ function TopicBlock({ n, lessons, filtering, onEditLesson }: { n: TopicNode; les
       meta={[t.isFreeTrial ? 'Học thử' : null, `${n.lessons.length} bài`].filter(Boolean).join(' · ')}
       typeLabel={t.skill ? (skillLabel[t.skill as Skill] ?? t.skill) : undefined}
       status={t.status}
-      menu={[{ label: 'Phần học', icon: staffIcon.list, onSelect: () => setLayoutOpen(true) }]}
+      menu={[{ label: 'Sắp xếp nội dung', icon: staffIcon.list, onSelect: () => setLayoutOpen(true) }]}
       editor={(close) => (
         <NodeForm
           fields={topicFields}

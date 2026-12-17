@@ -52,7 +52,7 @@ export function addSection(d: Draft, title = '', skill: string | null = null): D
 export type Template = 'FULL' | 'BOOK' | 'SKILL'
 const FULL_SKILLS = ['VOCABULARY', 'GRAMMAR', 'LISTENING', 'READING', 'WRITING', 'SPEAKING']
 
-// Mẫu chỉ điền bản nháp: mục đang có dồn về "Chưa xếp phần", người soạn tự chuyển vào từng phần.
+// Mẫu chỉ điền bản nháp: mục đang có dồn về "Chưa xếp", người soạn tự chuyển vào từng phần.
 export function applyTemplate(d: Draft, t: Template, skill = 'LISTENING'): Draft {
   const specs: [string, string | null][] =
     t === 'FULL'
@@ -85,7 +85,7 @@ export function shiftSection(d: Draft, key: string, dir: -1 | 1): Draft {
   return { ...d, sections: swap(d.sections, d.sections.findIndex((s) => s.key === key), dir) }
 }
 
-// Nơi chứa mục: khóa phần, hoặc null = Chưa xếp phần.
+// Nơi chứa mục: khóa phần, hoặc null = Chưa xếp.
 export const locate = (d: Draft, item: LayoutItem): string | null => d.sections.find((s) => s.items.some((x) => same(x, item)))?.key ?? null
 
 export function shiftItem(d: Draft, item: LayoutItem, dir: -1 | 1): Draft {
@@ -96,7 +96,7 @@ export function shiftItem(d: Draft, item: LayoutItem, dir: -1 | 1): Draft {
     : { ...d, sections: d.sections.map((s) => (s.key === at ? { ...s, items: move(s.items) } : s)) }
 }
 
-// Chuyển mục sang cuối phần `to` (null = Chưa xếp phần).
+// Chuyển mục sang cuối phần `to` (null = Chưa xếp).
 export function moveItem(d: Draft, item: LayoutItem, to: string | null): Draft {
   if (locate(d, item) === to) return d
   const without = (items: LayoutItem[]) => items.filter((x) => !same(x, item))

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { setAccessToken } from '../../../lib/api'
 import { auth, json, mockApi, renderAt } from '../../../testUtils'
 
-// Tester (FR-LMS-06, D-226): tình huống lỗi mạng và gửi trùng ở popup Phần học.
+// Tester (FR-LMS-06, D-226): tình huống lỗi mạng và gửi trùng ở popup Sắp xếp nội dung.
 const L = { kind: 'LESSON', id: 1 }
 const tree = {
   course: { id: 7, slug: 'k', title: 'Khóa', description: null, targetType: null, status: 'DRAFT', sequential: true, lessonCompletePercent: 80, examUnlockPercent: 70, examRetakes: 2, deliveryMode: 'SELF_PACED' },
@@ -21,8 +21,8 @@ const title = () => within(screen.getByRole('dialog')).getAllByLabelText('Tên p
 async function open() {
   renderAt('/quan-tri/cms/khoa-hoc/7')
   await userEvent.click(await screen.findByRole('button', { name: 'Thao tác Chào hỏi' }))
-  await userEvent.click(screen.getByRole('menuitem', { name: 'Phần học' }))
-  await screen.findByRole('dialog', { name: 'Phần học' })
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Sắp xếp nội dung' }))
+  await screen.findByRole('dialog', { name: 'Sắp xếp nội dung' })
 }
 
 beforeEach(() => setAccessToken(null))
