@@ -71,7 +71,13 @@ export type SubtitleLang = 'en' | 'vi'
 export interface GlossaryItem { id: number; phrase: string; partOfSpeech: string | null; meaningVi: string; example: string | null; source: 'MANUAL' | 'WIKTIONARY' }
 export type GlossaryBody = Partial<Omit<GlossaryItem, 'id'>>
 export interface DictionaryHit { word: string; partOfSpeech: string | null; meaningVi: string; example: string | null }
-export interface TopicNode { topic: TopicView; lessons: LessonView[] }
+// Phần học của chủ đề (FR-LMS-06). version dùng để phát hiện người khác vừa sửa bố cục.
+export interface LayoutItem { kind: 'LESSON' | 'BANK'; id: number }
+export interface LayoutSection { id: number | null; title: string; skill: string | null; items: LayoutItem[] }
+export interface TopicLayout { version: number; sections: LayoutSection[]; unsectioned: LayoutItem[] }
+export type LayoutBody = TopicLayout
+// layout/banks tùy chọn: máy chủ cũ chưa trả thì coi như chủ đề không chia phần.
+export interface TopicNode { topic: TopicView; lessons: LessonView[]; layout?: TopicLayout; banks?: LessonBankSummary[] }
 export interface LevelNode { level: LevelView; topics: TopicNode[] }
 export interface CourseTree { course: CourseView; levels: LevelNode[] }
 
@@ -102,6 +108,7 @@ export const cmsWrites = {
   create: (parent: `${'courses' | 'levels' | 'topics'}/${number}`, child: 'levels' | 'topics' | 'lessons', b: object) =>
     send<unknown>('POST', `/${parent}/${child}`, b),
   patch: (kind: Exclude<Kind, 'courses'>, id: number, b: object) => send<unknown>('PATCH', `/${kind}/${id}`, b),
+  putLayout: (topicId: number, b: LayoutBody) => send<TopicLayout>('PUT', `/topics/${topicId}/layout`, b),
   remove: (kind: Kind, id: number) => send<void>('DELETE', `/${kind}/${id}`),
   setPublished: (kind: Kind, id: number, published: boolean) => send<unknown>('POST', `/${kind}/${id}/${published ? 'publish' : 'unpublish'}`),
   // Phụ đề gửi multipart nên không qua send() (JSON).

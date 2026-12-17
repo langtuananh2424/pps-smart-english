@@ -6,6 +6,7 @@ import { QuestionStem } from '../practice/QuestionStem'
 import { pillNeutral, pillPrimary } from '../practice/questions/ui'
 import { ErrorCard } from '../practice/StatusCard'
 import type { Bank, QuestionResult } from '../practice/types'
+import { UnitNextSlot } from '../lectures/unitNext'
 import { fetchIeltsResult } from './api'
 import { buildParts } from './parts'
 import type { AttemptBands } from './types'
@@ -77,6 +78,7 @@ export function IeltsResult({ bank, attemptId, onRetry }: { bank: Bank; attemptI
         <div className="flex flex-wrap justify-center gap-3">
           <Link to="/bai-tap" className={pillNeutral}>Chọn bài luyện</Link>
           <button type="button" onClick={onRetry} className={pillPrimary}>Làm lại</button>
+          <UnitNextSlot />
         </div>
       </div>
     </div>

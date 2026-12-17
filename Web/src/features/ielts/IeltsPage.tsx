@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Navigate, useParams } from 'react-router'
+import { Navigate, useLocation, useParams } from 'react-router'
 import { ApiError } from '../../lib/api'
 import { fetchAttempt, fetchBank, fetchForcedParts, fetchOpenAttempt } from '../practice/api'
 import { ForcedHintCam } from '../practice/listening/ForcedHintCam'
@@ -10,6 +10,7 @@ import { currentPart, useForcedQueue } from '../practice/listening/useForcedQueu
 import { Intro } from '../practice/Intro'
 import { ErrorCard } from '../practice/StatusCard'
 import type { Bank } from '../practice/types'
+import { UnitNextContext, useUnitNext } from '../lectures/unitNext'
 import { startIeltsAttempt } from './api'
 import { ExamSession } from './ExamSession'
 import { IeltsResult } from './IeltsResult'
@@ -21,13 +22,19 @@ const Loading = () => <p role="status" className="p-10 text-center font-bold tex
 // /ielts/:bankId — khung thi IELTS Reading/Listening (FR-EX-05): màn bắt đầu → làm bài → kết quả. Chế độ do bộ/bài giao quyết định (D-155). Trong AppShell, ẩn thanh tab mobile và banner email.
 export function IeltsPage() {
   const bankId = Number(useParams().bankId)
+  const { search } = useLocation()
+  const next = useUnitNext(bankId)
   const bank = useQuery({ queryKey: ['bank', bankId], queryFn: () => fetchBank(bankId), retry: false, staleTime: Infinity })
   const open = useQuery({ queryKey: ['bank', bankId, 'open-attempt'], queryFn: () => fetchOpenAttempt(bankId), enabled: bank.isSuccess, retry: false, staleTime: 0, gcTime: 0 })
   if (bank.isError) return <ErrorCard error={bank.error} onRetry={() => bank.refetch()} />
   if (open.isError) return <ErrorCard error={open.error} onRetry={() => open.refetch()} />
   if (!bank.data || open.data === undefined) return <Loading />
-  if (!isIeltsBank(bank.data)) return <Navigate to={`/bai-tap/${bankId}`} replace />
-  return <Runner bank={bank.data} reloadBank={() => bank.refetch()} openAttemptId={open.data?.id ?? null} />
+  if (!isIeltsBank(bank.data)) return <Navigate to={`/bai-tap/${bankId}${search}`} replace />
+  return (
+    <UnitNextContext.Provider value={next}>
+      <Runner bank={bank.data} reloadBank={() => bank.refetch()} openAttemptId={open.data?.id ?? null} />
+    </UnitNextContext.Provider>
+  )
 }
 
 // Luyện ép (D-142) có kết quả riêng, không có band; còn lại là kết quả IELTS.
