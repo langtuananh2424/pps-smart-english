@@ -52,7 +52,8 @@ function Watch({ lesson, progress, topic, bankId, reload }: { lesson: LessonDeta
     reload()
   }
 
-  const status: LessonStatus = progress?.completed || ended ? 'DONE' : played || (progress?.maxPositionSec ?? 0) > 0 ? 'WATCHING' : 'NEW'
+  // Máy chủ quyết định đã xem xong (FR-LMS-03): tua tới cuối chưa tính. Khách không có tiến độ nên dựa vào lúc video hết.
+  const status: LessonStatus = progress?.completed || (!user && ended) ? 'DONE' : played || (progress?.maxPositionSec ?? 0) > 0 ? 'WATCHING' : 'NEW'
   const current = topic?.lessons.find((l) => l.id === lesson.id)
   const heading = current ? `Bài ${current.order} · ${lesson.title}` : lesson.title
   const listHref = `/bai-giang/khoa/${lesson.courseId}`
@@ -152,7 +153,7 @@ function Watch({ lesson, progress, topic, bankId, reload }: { lesson: LessonDeta
                   bankId={bankId}
                   listHref={listHref}
                   onStartBank={user ? selectBank : undefined}
-                  reward={user ? <LessonXp lessonId={lesson.id} justFinished={(ended || !!progress?.completed) && !doneBefore} /> : null}
+                  reward={user ? <LessonXp lessonId={lesson.id} justFinished={!doneBefore} /> : null}
                 />
               )}
             </>
