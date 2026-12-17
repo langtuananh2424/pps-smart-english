@@ -28,7 +28,7 @@ function mock(handler: (url: string) => Response, extra: Record<string, () => Re
 }
 
 test('menu chỉ hiện Buổi dạy khi có report.teaching', async () => {
-  mockApi({ ...base(['order.view']), '/api/admin/orders?limit=20': () => json(200, { data: [], nextCursor: null }) })
+  mockApi({ ...base(['order.view']), '/api/admin/orders?limit=20&page=1': () => json(200, { data: [], nextCursor: null }) })
   renderAt('/quan-tri/don-hang')
   const menu = await screen.findByRole('navigation', { name: 'Điều hướng quản trị' })
   await screen.findByRole('button', { name: 'Vận hành' })

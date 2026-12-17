@@ -18,7 +18,7 @@ const order = (id: number, over = {}) => ({
   provider: 'fake',
   ...over,
 })
-const LIST = '/api/admin/orders?limit=20'
+const LIST = '/api/admin/orders?limit=20&page=1'
 const empty = () => json(200, { data: [], nextCursor: null })
 const detail = (over = {}) => ({
   id: 7,
@@ -60,11 +60,11 @@ describe('quyền order.view', () => {
 })
 
 describe('danh sách đơn', () => {
-  test('hiện dòng đơn, link chi tiết, tải thêm bằng cursor', async () => {
+  test('hiện dòng đơn, link chi tiết, sang trang 2', async () => {
     mockApi({
       ...base(['order.view']),
-      [LIST]: () => json(200, { data: [order(2)], nextCursor: 'c1' }),
-      [`${LIST}&cursor=c1`]: () => json(200, { data: [order(1, { status: 'PENDING', paidAt: null, provider: null })], nextCursor: null }),
+      [LIST]: () => json(200, { data: [order(2)], nextCursor: null, total: 21 }),
+      '/api/admin/orders?limit=20&page=2': () => json(200, { data: [order(1, { status: 'PENDING', paidAt: null, provider: null })], nextCursor: null, total: 21 }),
     })
     renderAt('/quan-tri/don-hang')
     const link = await screen.findByRole('link', { name: 'ORD-2' })
@@ -74,14 +74,15 @@ describe('danh sách đơn', () => {
     expect(row).toHaveTextContent('khach2@example.com')
     expect(row).toHaveTextContent('Nguyễn Văn A')
     expect(screen.getByText('Khoảng ngày tạo đơn tính cả ngày bắt đầu và ngày kết thúc.')).toBeInTheDocument()
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Tải thêm' }))
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Trang 2' }))
     const second = (await screen.findByRole('link', { name: 'ORD-1' })).closest('tr')!
     expect(second).toHaveTextContent('Chờ thanh toán')
     expect(second).toHaveTextContent('—')
-    expect(screen.queryByRole('button', { name: 'Tải thêm' })).not.toBeInTheDocument()
+    expect(screen.getByText('Hiện 21–21 trong 21')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'ORD-2' })).not.toBeInTheDocument()
   })
 
-  test('lọc trạng thái, ngày và email gửi đúng tham số', async () => {
+  test('lọc trạng thái, ngày và từ khóa gửi đúng tham số', async () => {
     const calls = mockApi({ ...base(['order.view']), [LIST]: empty })
     renderAt('/quan-tri/don-hang')
     expect(await screen.findByText('Không có đơn hàng nào khớp bộ lọc.')).toBeInTheDocument()
@@ -89,8 +90,8 @@ describe('danh sách đơn', () => {
     await user.selectOptions(screen.getByLabelText('Trạng thái'), 'PAID')
     await user.type(screen.getByLabelText('Từ ngày tạo'), '2026-11-01')
     await user.type(screen.getByLabelText('Đến ngày tạo'), '2026-11-30')
-    await user.type(screen.getByLabelText('Email người mua'), 'abc')
-    await waitFor(() => expect(calls).toContain('/api/admin/orders?status=PAID&from=2026-11-01&to=2026-11-30&email=abc&limit=20'))
+    await user.type(screen.getByLabelText('Tìm đơn hàng'), 'abc')
+    await waitFor(() => expect(calls).toContain('/api/admin/orders?q=abc&status=PAID&from=2026-11-01&to=2026-11-30&limit=20&page=1'))
   })
 
   test('lỗi mạng có Thử lại', async () => {

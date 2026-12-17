@@ -37,11 +37,11 @@ afterEach(() => {
 })
 
 describe('CMS: thư viện media (bulk-import-spec mục 5)', () => {
-  test('liệt kê tên file gốc, mã M{id}, loại và tải thêm theo cursor', async () => {
+  test('liệt kê tên file gốc, mã M{id}, loại và sang trang 2', async () => {
     const calls = mock((u) =>
-      u.searchParams.get('cursor') === 'c2'
-        ? json(200, { data: [item(1, { kind: 'AUDIO', originalName: 'nghe.mp3', durationMs: 65000, width: null, height: null })], nextCursor: null })
-        : json(200, { data: [item(3, { kind: 'YOUTUBE', youtubeId: 'dQw4w9WgXcQ', url: null, originalName: 'Bài giảng', mime: null, sizeBytes: null, width: null, height: null }), item(2)], nextCursor: 'c2' }),
+      u.searchParams.get('page') === '2'
+        ? json(200, { data: [item(1, { kind: 'AUDIO', originalName: 'nghe.mp3', durationMs: 65000, width: null, height: null })], nextCursor: null, total: 22 })
+        : json(200, { data: [item(3, { kind: 'YOUTUBE', youtubeId: 'dQw4w9WgXcQ', url: null, originalName: 'Bài giảng', mime: null, sizeBytes: null, width: null, height: null }), item(2)], nextCursor: null, total: 22 }),
     )
     open()
     const t = await table()
@@ -49,8 +49,8 @@ describe('CMS: thư viện media (bulk-import-spec mục 5)', () => {
     expect(t.getByText('M3')).toBeInTheDocument()
     expect(t.getByText('anh-2.png')).toBeInTheDocument()
     expect(t.getByText('800×600 · 2 KB')).toBeInTheDocument()
-    expect(calls[0].url).toBe('/api/admin/cms/media?limit=30')
-    await userEvent.click(screen.getByRole('button', { name: /Tải thêm/ }))
+    expect(calls[0].url).toBe('/api/admin/cms/media?limit=20&page=1')
+    await userEvent.click(screen.getByRole('button', { name: 'Trang 2' }))
     expect(await screen.findByText('nghe.mp3')).toBeInTheDocument()
     expect(screen.getByText('1:05 · 2 KB')).toBeInTheDocument()
   })
@@ -61,7 +61,7 @@ describe('CMS: thư viện media (bulk-import-spec mục 5)', () => {
     expect(await screen.findByText('Chưa có media phù hợp.')).toBeInTheDocument()
     await userEvent.selectOptions(screen.getByLabelText('Loại media'), 'AUDIO')
     await userEvent.type(screen.getByLabelText('Tìm media'), 'M12')
-    await waitFor(() => expect(calls.some((c) => c.url === '/api/admin/cms/media?kind=AUDIO&q=M12&limit=30')).toBe(true))
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/admin/cms/media?kind=AUDIO&q=M12&limit=20&page=1')).toBe(true))
   })
 
   test('chép mã M{id} vào clipboard', async () => {

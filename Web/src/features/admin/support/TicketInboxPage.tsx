@@ -1,7 +1,7 @@
-import { useState } from 'react'
-import { ButtonLink, DataTable, FilterBar, PageHeader, Select, Status, staffIcon, type StatusTone } from '../../../components/staff'
-import { Loading, LoadMore, RetryError } from '../ui'
-import { useAssignees, useTickets, type AssigneeFilter, type TicketRow, type TicketStatus } from './api'
+import { ButtonLink, DataTable, FilterBar, PageHeader, Pager, SearchInput, Select, Status, staffIcon, useListParams, type StatusTone } from '../../../components/staff'
+import { PAGE_SIZE } from '../api'
+import { Loading, RetryError } from '../ui'
+import { useAssignees, useTickets, type TicketRow, type TicketStatus } from './api'
 
 export const STATUS: Record<TicketStatus, { label: string; tone: StatusTone }> = {
   OPEN: { label: 'Mới', tone: 'warning' }, // D-128
@@ -19,12 +19,12 @@ export function waited(t: TicketRow, now = Date.now()) {
 
 // FR-SUP-02, D-128: hộp thư ticket cho nhân viên (ticket.manage), lọc theo trạng thái và người nhận.
 export function TicketInboxPage() {
-  const [status, setStatus] = useState<TicketStatus | ''>('')
-  const [assignee, setAssignee] = useState<AssigneeFilter>('')
-  const list = useTickets(status, assignee)
+  const f = useListParams({ q: '', status: '', assignee: '' })
+  const { q, status, assignee } = f.params
+  const list = useTickets(f.params, f.page)
   const people = useAssignees()
-  const filtered = status !== '' || assignee !== ''
-  const rows = list.data?.pages.flatMap((p) => p.data) ?? []
+  const filtered = q !== '' || status !== '' || assignee !== ''
+  const rows = list.data?.data ?? []
 
   return (
     <>
@@ -34,7 +34,8 @@ export function TicketInboxPage() {
         actions={<ButtonLink to="/quan-tri/ticket/cai-dat" icon={staffIcon.settings}>Cài đặt hỗ trợ</ButtonLink>}
       />
       <FilterBar>
-        <Select aria-label="Trạng thái" value={status} onChange={(e) => setStatus(e.target.value as TicketStatus | '')} className="w-full sm:w-44">
+        <SearchInput aria-label="Tìm ticket" value={f.text} onChange={(e) => f.setText(e.target.value)} placeholder="Mã, tiêu đề, tên hoặc email học viên" className="w-full sm:w-[320px]" />
+        <Select aria-label="Trạng thái" value={status} onChange={(e) => f.set('status', e.target.value)} className="w-full sm:w-44">
           <option value="">Trạng thái</option>
           {(Object.keys(STATUS) as TicketStatus[]).map((s) => (
             <option key={s} value={s}>
@@ -42,7 +43,7 @@ export function TicketInboxPage() {
             </option>
           ))}
         </Select>
-        <Select aria-label="Người nhận" value={assignee} onChange={(e) => setAssignee(e.target.value as AssigneeFilter)} className="w-full sm:w-52">
+        <Select aria-label="Người nhận" value={assignee} onChange={(e) => f.set('assignee', e.target.value)} className="w-full sm:w-52">
           <option value="">Người nhận</option>
           <option value="me">Của tôi</option>
           <option value="none">Chưa ai nhận</option>
@@ -57,7 +58,7 @@ export function TicketInboxPage() {
           ) : null}
         </Select>
         {filtered && (
-          <button type="button" onClick={() => { setStatus(''); setAssignee('') }} className="min-h-11 px-2 text-[13px] font-bold text-brand-strong underline md:min-h-9">
+          <button type="button" onClick={f.reset} className="min-h-11 px-2 text-[13px] font-bold text-brand-strong underline md:min-h-9">
             Bỏ lọc
           </button>
         )}
@@ -82,7 +83,7 @@ export function TicketInboxPage() {
               { key: 'wait', header: 'Thời gian chờ', render: (t) => waited(t) },
             ]}
           />
-          {list.hasNextPage && <LoadMore onClick={() => list.fetchNextPage()} busy={list.isFetchingNextPage} />}
+          <Pager page={f.page} size={PAGE_SIZE} total={list.data?.total} busy={list.isPlaceholderData} onPage={f.setPage} />
         </>
       )}
     </>

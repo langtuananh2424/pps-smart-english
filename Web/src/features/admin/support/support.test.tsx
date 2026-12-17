@@ -8,7 +8,7 @@ const err = (status: number, code: string, message: string) => json(status, { er
 
 const ticket = (over = {}) => ({ id: 5, subject: 'Tra cứu đơn hàng', status: 'OPEN', studentId: 3, studentEmail: 'hv@example.com', studentName: 'Lan', assignedTo: null, lastMessageAt: null, createdAt: '2026-11-20T02:00:00Z', ...over })
 const msg = (id: number, fromStaff: boolean, body: string) => ({ id, fromStaff, body, createdAt: '2026-11-20T02:00:00Z' })
-const LIST = (s = '') => `/api/admin/support/tickets?${s ? `status=${s}&` : ''}limit=20`
+const LIST = (s = '') => `/api/admin/support/tickets?${s ? `status=${s}&` : ''}limit=20&page=1`
 
 beforeEach(() => setAccessToken(null))
 afterEach(() => {
@@ -44,7 +44,7 @@ describe('hộp thư ticket', () => {
       ...base(['ticket.manage']),
       [LIST()]: () => json(200, { data: [ticket(), ticket({ id: 6, subject: 'Của Bình' })], nextCursor: null }),
       '/api/admin/support/assignees': () => json(200, [{ id: 7, name: 'Anh Bình' }]),
-      '/api/admin/support/tickets?assignee=7&limit=20': () => json(200, { data: [ticket({ id: 6, subject: 'Của Bình' })], nextCursor: null }),
+      '/api/admin/support/tickets?assignee=7&limit=20&page=1': () => json(200, { data: [ticket({ id: 6, subject: 'Của Bình' })], nextCursor: null }),
     })
     renderAt('/quan-tri/ticket')
     await screen.findByRole('link', { name: /Tra cứu đơn hàng/ })
@@ -52,7 +52,22 @@ describe('hộp thư ticket', () => {
     await screen.findByRole('option', { name: 'Anh Bình' })
     await userEvent.setup().selectOptions(select, '7')
     await waitFor(() => expect(screen.queryByRole('link', { name: /Tra cứu đơn hàng/ })).not.toBeInTheDocument())
-    expect(calls).toContain('/api/admin/support/tickets?assignee=7&limit=20')
+    expect(calls).toContain('/api/admin/support/tickets?assignee=7&limit=20&page=1')
+  })
+
+  test('tìm theo từ khóa rồi bỏ lọc xóa cả ô tìm', async () => {
+    mockApi({
+      ...base(['ticket.manage']),
+      [LIST()]: () => json(200, { data: [ticket()], nextCursor: null, total: 1 }),
+      '/api/admin/support/tickets?q=%2399&limit=20&page=1': () => json(200, { data: [], nextCursor: null, total: 0 }),
+    })
+    renderAt('/quan-tri/ticket')
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('Tìm ticket'), '#99')
+    expect(await screen.findByText('Không có ticket khớp bộ lọc.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Bỏ lọc' }))
+    expect(await screen.findByRole('link', { name: /Tra cứu đơn hàng/ })).toBeInTheDocument()
+    expect(screen.getByLabelText('Tìm ticket')).toHaveValue('')
   })
 
   test('rỗng và lỗi 403', async () => {

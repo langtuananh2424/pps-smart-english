@@ -1,22 +1,17 @@
-import { useState } from 'react'
-import { ButtonLink, DataTable, FilterBar, PageHeader, SearchInput, Select, Status, staffIcon } from '../../../../components/staff'
+import { ButtonLink, DataTable, FilterBar, PageHeader, Pager, SearchInput, Select, Status, staffIcon, useListParams } from '../../../../components/staff'
 import { PRACTICE_SKILLS, skillLabel, skillTone, type PracticeSkill } from '../../../exercises/practiceSets/skills'
-import { Loading, LoadMore, RetryError } from '../../ui'
-import { useDebounced } from '../../useDebounced'
+import { PAGE_SIZE } from '../../api'
+import { Loading, RetryError } from '../../ui'
 import { useCourses } from '../questions/api'
 import { CMS } from '../ui'
 import { usePracticeSetList } from './api'
 
 // Đề luyện tập theo kỹ năng, độc lập với bài tập của bài giảng (#113).
 export function PracticeSetListPage() {
-  const [skill, setSkill] = useState('')
-  const [courseId, setCourseId] = useState('')
-  const [status, setStatus] = useState('')
-  const [text, setText] = useState('')
-  const q = useDebounced(text.trim())
+  const f = useListParams({ q: '', skill: '', courseId: '', status: '' })
   const courses = useCourses()
-  const list = usePracticeSetList({ q, skill, courseId, status })
-  const rows = list.data?.pages.flatMap((p) => p.data) ?? []
+  const list = usePracticeSetList(f.params, f.page)
+  const rows = list.data?.data ?? []
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
@@ -29,8 +24,8 @@ export function PracticeSetListPage() {
         }
       />
       <FilterBar>
-        <SearchInput aria-label="Tìm theo tên đề" placeholder="Tìm theo tên đề" value={text} onChange={(e) => setText(e.target.value)} className="w-[260px]" />
-        <Select aria-label="Kỹ năng" className="w-40" value={skill} onChange={(e) => setSkill(e.target.value)}>
+        <SearchInput aria-label="Tìm theo tên đề" placeholder="Tìm theo tên đề" value={f.text} onChange={(e) => f.setText(e.target.value)} className="w-[260px]" />
+        <Select aria-label="Kỹ năng" className="w-40" value={f.params.skill} onChange={(e) => f.set('skill', e.target.value)}>
           <option value="">Kỹ năng</option>
           {PRACTICE_SKILLS.map(([k, l]) => (
             <option key={k} value={k}>
@@ -38,7 +33,7 @@ export function PracticeSetListPage() {
             </option>
           ))}
         </Select>
-        <Select aria-label="Khóa học" className="w-56" value={courseId} onChange={(e) => setCourseId(e.target.value)}>
+        <Select aria-label="Khóa học" className="w-56" value={f.params.courseId} onChange={(e) => f.set('courseId', e.target.value)}>
           <option value="">Khóa học</option>
           {courses.data?.data.map((c) => (
             <option key={c.id} value={c.id}>
@@ -46,7 +41,7 @@ export function PracticeSetListPage() {
             </option>
           ))}
         </Select>
-        <Select aria-label="Trạng thái" className="w-40" value={status} onChange={(e) => setStatus(e.target.value)}>
+        <Select aria-label="Trạng thái" className="w-40" value={f.params.status} onChange={(e) => f.set('status', e.target.value)}>
           <option value="">Trạng thái</option>
           <option value="DRAFT">Nháp</option>
           <option value="PUBLISHED">Xuất bản</option>
@@ -60,7 +55,7 @@ export function PracticeSetListPage() {
           rows={rows}
           rowKey={(s) => s.id}
           rowHref={(s) => `${CMS}/luyen-tap/${s.id}`}
-          empty={<p className="py-3 font-bold text-ink-secondary">Chưa có đề luyện tập nào.</p>}
+          empty={<p className="py-3 font-bold text-ink-secondary">{Object.values(f.params).some(Boolean) ? 'Không có đề nào khớp bộ lọc.' : 'Chưa có đề luyện tập nào.'}</p>}
           columns={[
             {
               key: 'title',
@@ -82,7 +77,7 @@ export function PracticeSetListPage() {
           ]}
         />
       )}
-      {list.hasNextPage && <LoadMore onClick={() => list.fetchNextPage()} busy={list.isFetchingNextPage} />}
+      <Pager page={f.page} size={PAGE_SIZE} total={list.data?.total} busy={list.isPlaceholderData} onPage={f.setPage} />
     </div>
   )
 }
