@@ -15,6 +15,8 @@ import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.persistence.CmsWrites;
 import com.pps.smartenglish.shared.web.CursorPage;
 import com.pps.smartenglish.shared.web.Cursors;
+import com.pps.smartenglish.shared.web.LikePattern;
+import com.pps.smartenglish.shared.web.ListPage;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -125,16 +127,17 @@ public class ClassService {
 
     /** courseId 0 hoặc rỗng và status rỗng là không lọc. */
     @Transactional(readOnly = true)
-    public CursorPage<ClassView> list(Long courseId, String status, String limit, String cursor) {
+    public CursorPage<ClassView> list(Long courseId, String status, String q, String page, String limit, String cursor) {
         String st = status == null ? "" : status.strip().toUpperCase();
         if (!st.isEmpty() && !List.of(ClassRoom.OPEN, ClassRoom.CLOSED).contains(st)) {
             throw ApiException.validation("status", "Chỉ nhận OPEN hoặc CLOSED");
         }
-        int size = Cursors.size(limit, DEFAULT_LIMIT, MAX_LIMIT);
-        List<ClassRoom> rows = classes.page(courseId == null ? 0 : courseId, st, Cursors.decode(cursor), size + 1);
-        boolean more = rows.size() > size;
-        List<ClassRoom> page = more ? rows.subList(0, size) : rows;
-        return new CursorPage<>(views(page), more ? Cursors.encode(page.get(size - 1).getId()) : null);
+        var at = ListPage.of(page, limit, cursor, DEFAULT_LIMIT, MAX_LIMIT);
+        long course = courseId == null ? 0 : courseId;
+        String like = LikePattern.contains(q);
+        LocalDate today = today();
+        List<ClassRoom> rows = classes.page(course, st, like, today, Cursors.decode(at.cursor()), at.fetch(), at.offset());
+        return at.result(rows, c -> Cursors.encode(c.getId()), () -> classes.countPage(course, st, like, today), this::views);
     }
 
     public ClassRoom require(long id) {

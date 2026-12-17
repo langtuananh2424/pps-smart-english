@@ -74,12 +74,38 @@ class ClassWebApiTest extends ClassTestBase {
         call(HttpMethod.GET, "/api/admin/classes/waiting?courseId=" + course + "&limit=2&cursor=" + cursor, mgr.accessToken(), null)
                 .andExpect(jsonPath("$.data", hasSize(1))).andExpect(jsonPath("$.data[0].userId").value(late.id()))
                 .andExpect(jsonPath("$.nextCursor").value(nullValue()));
+        // D-223: theo số trang và tìm theo tên
+        call(HttpMethod.GET, "/api/admin/classes/waiting?courseId=" + course + "&limit=2&page=2", mgr.accessToken(), null)
+                .andExpect(jsonPath("$.data", hasSize(1))).andExpect(jsonPath("$.data[0].userId").value(late.id())).andExpect(jsonPath("$.total").value(3));
+        name(mid, "Học_viên Giữa");
+        call(HttpMethod.GET, "/api/admin/classes/waiting?courseId=" + course + "&page=1&q=học_vi", mgr.accessToken(), null)
+                .andExpect(jsonPath("$.data", hasSize(1))).andExpect(jsonPath("$.data[0].userId").value(mid.id())).andExpect(jsonPath("$.total").value(1));
 
         call(HttpMethod.GET, "/api/me/classes/waiting", mid.accessToken(), null).andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1))).andExpect(jsonPath("$[0].courseId").value(course)).andExpect(jsonPath("$[0].courseTitle").exists())
                 .andExpect(jsonPath("$[0].purchasedAt").exists());
         call(HttpMethod.POST, "/api/admin/classes/" + cls + "/members", mgr.accessToken(), Map.of("userId", mid.id())).andExpect(status().isCreated());
         call(HttpMethod.GET, "/api/me/classes/waiting", mid.accessToken(), null).andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void classListByPageAndSearchByNameOrTeacher() throws Exception {
+        var mgr = withRole("TRAINING_MANAGER");
+        long course = course();
+        long first = newClass(course);
+        long second = newClass(course);
+        var teacher = withRole("TEACHER");
+        name(teacher, "Cô Thu Hà");
+        staffOf(first, teacher, "TEACHER");
+        String base = "/api/admin/classes?courseId=" + course;
+        call(HttpMethod.GET, base + "&limit=1&page=1", mgr.accessToken(), null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].id").value(second)).andExpect(jsonPath("$.total").value(2));
+        call(HttpMethod.GET, base + "&limit=1&page=2", mgr.accessToken(), null).andExpect(jsonPath("$.data[0].id").value(first));
+        call(HttpMethod.GET, base + "&page=1&q=thu h", mgr.accessToken(), null)
+                .andExpect(jsonPath("$.data", hasSize(1))).andExpect(jsonPath("$.data[0].id").value(first)).andExpect(jsonPath("$.total").value(1));
+        jdbc.update("update classes set name = 'Lớp 100% zq' where id = ?", second);
+        call(HttpMethod.GET, base + "&page=1&q=0% ZQ", mgr.accessToken(), null)
+                .andExpect(jsonPath("$.data", hasSize(1))).andExpect(jsonPath("$.data[0].id").value(second));
     }
 
     @Test

@@ -111,6 +111,12 @@ class CmsTest extends ApiTestBase {
                 .andExpect(jsonPath("$.description").value("Mô tả")).andExpect(jsonPath("$.status").value("DRAFT"));
         call(patch(CMS + "/courses/" + id), admin, Map.of()).andExpect(status().isOk()).andExpect(jsonPath("$.title").value("Khóa B"));
         call(patch(CMS + "/courses/" + id), admin, Map.of("title", " ")).andExpect(status().isBadRequest());
+
+        // D-223: tìm theo tên và theo số trang, có tổng
+        call(patch(CMS + "/courses/" + id), admin, Map.of("title", "Tìm " + slug)).andExpect(status().isOk());
+        call(get(CMS + "/courses?page=1&q=" + slug.toUpperCase()), admin, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.data[0].id").value(id));
+        call(get(CMS + "/courses?page=2&q=" + slug), admin, null).andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.data.length()").value(0));
         long other = course(admin);
         call(patch(CMS + "/courses/" + other), admin, Map.of("slug", slug)).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("slug_taken"));

@@ -14,7 +14,8 @@ import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.persistence.CmsWrites;
 import com.pps.smartenglish.shared.web.CursorPage;
-import com.pps.smartenglish.shared.web.Cursors;
+import com.pps.smartenglish.shared.web.LikePattern;
+import com.pps.smartenglish.shared.web.ListPage;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.nio.charset.StandardCharsets;
@@ -56,13 +57,15 @@ public class ClassMemberService {
     }
 
     @Transactional(readOnly = true)
-    public CursorPage<WaitingRow> waiting(Long courseId, String limit, String cursor) {
-        int size = Cursors.size(limit, ClassService.DEFAULT_LIMIT, ClassService.MAX_LIMIT);
-        Object[] after = decodeWaiting(cursor);
-        var rows = members.waiting(courseId == null ? 0 : courseId, classes.now(), (Instant) after[0], (Long) after[1], size + 1);
-        boolean more = rows.size() > size;
-        var page = (more ? rows.subList(0, size) : rows).stream().map(ClassMemberService::waitingRow).toList();
-        return new CursorPage<>(page, more ? encodeWaiting(page.get(size - 1)) : null);
+    public CursorPage<WaitingRow> waiting(Long courseId, String q, String page, String limit, String cursor) {
+        var at = ListPage.of(page, limit, cursor, ClassService.DEFAULT_LIMIT, ClassService.MAX_LIMIT);
+        Object[] after = decodeWaiting(at.cursor());
+        long course = courseId == null ? 0 : courseId;
+        String like = LikePattern.contains(q);
+        Instant now = classes.now();
+        var rows = members.waiting(course, like, now, (Instant) after[0], (Long) after[1], at.fetch(), at.offset());
+        return at.result(rows, r -> encodeWaiting(waitingRow(r)), () -> members.countWaiting(course, like, now),
+                kept -> kept.stream().map(ClassMemberService::waitingRow).toList());
     }
 
     /** Khóa con trỏ: (ngày mua theo micro giây, id đăng ký) vì danh sách chờ sắp theo ngày mua tăng dần. */

@@ -58,8 +58,9 @@ class RbacController {
 
     @GetMapping("/api/admin/users")
     CursorPage<StaffView> staff(@RequestParam(required = false) String q, @RequestParam(required = false) String role,
-                                @RequestParam(required = false) String limit, @RequestParam(required = false) String cursor) {
-        return rbac.staff(q, role, limit, cursor);
+                                @RequestParam(required = false) String page, @RequestParam(required = false) String limit,
+                                @RequestParam(required = false) String cursor) {
+        return rbac.staff(q, role, page, limit, cursor);
     }
 
     @GetMapping("/api/admin/roles")

@@ -69,6 +69,22 @@ public interface AccessRepository extends JpaRepository<User, Long> {
     @Query(value = "select role_id, count(*) from user_roles group by role_id", nativeQuery = true)
     List<Object[]> roleMemberCounts();
 
+    /** Điều kiện lọc dùng chung cho câu lấy trang và câu đếm tổng. */
+    String STAFF_FILTER = """
+              and exists (select 1 from user_roles ur join roles r on r.id = ur.role_id
+                          where ur.user_id = u.id and r.code <> 'STUDENT' and (cast(:role as varchar) is null or r.code = :role))
+              and (cast(:like as varchar) is null or lower(u.email) like :like escape '!' or u.username like :like escape '!'
+                   or lower(p.display_name) like :like escape '!')
+            """;
+
+    String ACCOUNT_FILTER = """
+              and (cast(:status as varchar) is null or u.status = :status)
+              and (cast(:role as varchar) is null or exists (select 1 from user_roles ur join roles r on r.id = ur.role_id
+                                                              where ur.user_id = u.id and r.code = :role))
+              and (cast(:like as varchar) is null or lower(coalesce(u.deleted_email, u.email)) like :like escape '!'
+                   or coalesce(u.deleted_username, u.username) like :like escape '!' or lower(p.display_name) like :like escape '!')
+            """;
+
     /**
      * [id, email, tên hiển thị, tên đăng nhập] của nhân sự (có ít nhất một role khác STUDENT), id giảm dần, id < before.
      * role/like null thì bỏ điều kiện; like đã escape bằng '!'.
@@ -76,14 +92,14 @@ public interface AccessRepository extends JpaRepository<User, Long> {
     @Query(value = """
             select u.id, u.email, p.display_name, u.username from users u left join user_profiles p on p.user_id = u.id
             where u.id < :before
-              and exists (select 1 from user_roles ur join roles r on r.id = ur.role_id
-                          where ur.user_id = u.id and r.code <> 'STUDENT' and (cast(:role as varchar) is null or r.code = :role))
-              and (cast(:like as varchar) is null or lower(u.email) like :like escape '!' or u.username like :like escape '!'
-                   or lower(p.display_name) like :like escape '!')
-            order by u.id desc limit :max
+            """ + STAFF_FILTER + """
+            order by u.id desc limit :max offset :skip
             """, nativeQuery = true)
     List<Object[]> staffPage(@Param("before") long before, @Param("role") String role, @Param("like") String like,
-                             @Param("max") int max);
+                             @Param("max") int max, @Param("skip") int skip);
+
+    @Query(value = "select count(*) from users u left join user_profiles p on p.user_id = u.id where 1 = 1 " + STAFF_FILTER, nativeQuery = true)
+    long countStaff(@Param("role") String role, @Param("like") String like);
 
     /**
      * [id, email, tên hiển thị, status, created_at, tên đăng nhập] của mọi tài khoản (FR-ADM-07), id giảm dần, id < before.
@@ -94,15 +110,14 @@ public interface AccessRepository extends JpaRepository<User, Long> {
                    coalesce(u.deleted_username, u.username)
             from users u left join user_profiles p on p.user_id = u.id
             where u.id < :before
-              and (cast(:status as varchar) is null or u.status = :status)
-              and (cast(:role as varchar) is null or exists (select 1 from user_roles ur join roles r on r.id = ur.role_id
-                                                              where ur.user_id = u.id and r.code = :role))
-              and (cast(:like as varchar) is null or lower(coalesce(u.deleted_email, u.email)) like :like escape '!'
-                   or coalesce(u.deleted_username, u.username) like :like escape '!' or lower(p.display_name) like :like escape '!')
-            order by u.id desc limit :max
+            """ + ACCOUNT_FILTER + """
+            order by u.id desc limit :max offset :skip
             """, nativeQuery = true)
     List<Object[]> accountPage(@Param("before") long before, @Param("role") String role, @Param("status") String status,
-                               @Param("like") String like, @Param("max") int max);
+                               @Param("like") String like, @Param("max") int max, @Param("skip") int skip);
+
+    @Query(value = "select count(*) from users u left join user_profiles p on p.user_id = u.id where 1 = 1 " + ACCOUNT_FILTER, nativeQuery = true)
+    long countAccounts(@Param("role") String role, @Param("status") String status, @Param("like") String like);
 
     /** [user_id, mã role] của các user cho trước, một query. */
     @Query(value = "select ur.user_id, r.code from user_roles ur join roles r on r.id = ur.role_id where ur.user_id in (:ids) order by r.id",

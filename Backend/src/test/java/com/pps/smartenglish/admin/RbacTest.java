@@ -1,6 +1,7 @@
 package com.pps.smartenglish.admin;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -228,6 +229,22 @@ class RbacTest extends ApiTestBase {
                 .andReturn().getResponse().getContentAsString());
         assertEquals(editor.id(), second.get("data").get(0).get("id").asLong());
         assertTrue(second.get("nextCursor").isNull());
+        assertFalse(second.has("total")); // chỉ đếm tổng khi gọi theo số trang
+
+        // D-223: theo số trang, có tổng; quá trang cuối thì rỗng nhưng vẫn báo tổng; số trang sai thì 400
+        for (String path : List.of("/api/admin/users", "/api/admin/accounts")) {
+            String role = path.endsWith("users") ? "" : "SUPPORT";
+            int total = role.isEmpty() ? 2 : 1;
+            call(get(path).param("q", tag).param("role", role).param("limit", "1").param("page", "1"), admin, null).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data[0].id").value(support.id())).andExpect(jsonPath("$.total").value(total));
+            call(get(path).param("q", tag).param("role", role).param("limit", "1").param("page", "9"), admin, null).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.length()").value(0)).andExpect(jsonPath("$.total").value(total));
+            for (String bad : List.of("0", "-1", "abc", "99999999")) {
+                call(get(path).param("page", bad), admin, null).andExpect(status().isBadRequest());
+            }
+        }
+        call(get("/api/admin/users").param("q", tag).param("limit", "1").param("page", "2"), admin, null)
+                .andExpect(jsonPath("$.data[0].id").value(editor.id()));
     }
 
     @Test

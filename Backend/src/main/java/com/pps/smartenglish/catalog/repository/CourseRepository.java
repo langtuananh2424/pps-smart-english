@@ -32,9 +32,12 @@ public interface CourseRepository extends JpaRepository<Course, Long> {
 
     boolean existsBySlugAndIdNot(String slug, Long id);
 
-    /** CMS: mọi trạng thái, mới nhất trước, phân trang con trỏ theo id. */
-    @Query("select c from Course c where c.id < :before order by c.id desc")
-    List<Course> findPage(@Param("before") Long before, Pageable page);
+    /** CMS: mọi trạng thái, mới nhất trước; theo con trỏ id hoặc số trang. like rỗng = không lọc. */
+    @Query("select c from Course c where c.id < :before and (:like = '' or lower(c.title) like :like escape '!') order by c.id desc")
+    List<Course> findPage(@Param("before") Long before, @Param("like") String like, Pageable page);
+
+    @Query("select count(c) from Course c where :like = '' or lower(c.title) like :like escape '!'")
+    long countPage(@Param("like") String like);
 
     /** Khóa học viên đang học còn hạn: nguồn của lượt AI định kỳ (D-47). Rỗng = không có quyền còn hạn (ví dụ học thử). */
     @Query("select c from Course c where c.id = :courseId and exists (select 1 from Enrollment e where e.courseId = c.id "

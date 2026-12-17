@@ -27,6 +27,8 @@ import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.persistence.CmsWrites;
 import com.pps.smartenglish.shared.web.CursorPage;
 import com.pps.smartenglish.shared.web.Cursors;
+import com.pps.smartenglish.shared.web.LikePattern;
+import com.pps.smartenglish.shared.web.ListPage;
 import java.math.BigDecimal;
 import com.pps.smartenglish.lessoncontent.LessonSubtitleService;
 import java.util.List;
@@ -79,14 +81,16 @@ public class CmsCourseService {
     }
 
     @Transactional(readOnly = true)
-    public CursorPage<CourseView> list(String limit, String cursor) {
-        int size = Cursors.size(limit, DEFAULT_LIMIT, MAX_LIMIT);
-        List<Course> rows = courses.findPage(Cursors.decode(cursor), PageRequest.of(0, size + 1));
-        boolean more = rows.size() > size;
-        List<Course> page = more ? rows.subList(0, size) : rows;
+    public CursorPage<CourseView> list(String q, String page, String limit, String cursor) {
+        var at = ListPage.of(page, limit, cursor, DEFAULT_LIMIT, MAX_LIMIT);
+        String like = LikePattern.contains(q);
+        List<Course> rows = courses.findPage(Cursors.decode(at.cursor()), like, PageRequest.of(at.index(), at.fetch()));
+        return at.result(rows, c -> Cursors.encode(c.getId()), () -> courses.countPage(like), this::listViews);
+    }
+
+    private List<CourseView> listViews(List<Course> page) {
         var thumbs = images.files(page.stream().map(Course::getThumbnailAssetId).filter(java.util.Objects::nonNull).toList());
-        return new CursorPage<>(page.stream().map(c -> view(c, thumbs)).toList(),
-                more ? Cursors.encode(page.get(size - 1).getId()) : null);
+        return page.stream().map(c -> view(c, thumbs)).toList();
     }
 
     @Transactional

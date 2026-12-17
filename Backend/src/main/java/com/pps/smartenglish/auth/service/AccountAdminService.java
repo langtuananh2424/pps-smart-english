@@ -10,6 +10,8 @@ import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.security.CurrentUser;
 import com.pps.smartenglish.shared.web.CursorPage;
 import com.pps.smartenglish.shared.web.Cursors;
+import com.pps.smartenglish.shared.web.LikePattern;
+import com.pps.smartenglish.shared.web.ListPage;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -48,27 +50,29 @@ public class AccountAdminService {
 
     /** Mọi tài khoản, id giảm dần; role lọc theo mã (STUDENT hoặc role nhân sự), status ACTIVE|LOCKED|DELETED. */
     @Transactional(readOnly = true)
-    public CursorPage<AccountView> list(String q, String role, String status, String limit, String cursor) {
-        int size = Cursors.size(limit, 20, 50);
+    public CursorPage<AccountView> list(String q, String role, String status, String page, String limit, String cursor) {
+        var at = ListPage.of(page, limit, cursor, 20, 50);
         String st = blankToNull(status);
         if (st != null && !st.equals("ACTIVE") && !st.equals("LOCKED") && !st.equals("DELETED")) {
             throw ApiException.validation("status", "Phải là ACTIVE, LOCKED hoặc DELETED");
         }
-        String key = blankToNull(q) == null ? null : "%" + q.strip().toLowerCase().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
-        var rows = access.accountPage(Cursors.decode(cursor), blankToNull(role), st, key, size + 1);
-        boolean more = rows.size() > size;
-        var page = more ? rows.subList(0, size) : rows;
+        String key = blankToNull(LikePattern.contains(q));
+        String code = blankToNull(role);
+        var rows = access.accountPage(Cursors.decode(at.cursor()), code, st, key, at.fetch(), at.offset());
+        return at.result(rows, r -> Cursors.encode(((Number) r[0]).longValue()), () -> access.countAccounts(code, st, key), this::accountViews);
+    }
+
+    private List<AccountView> accountViews(List<Object[]> page) {
         Map<Long, List<String>> rolesOf = new HashMap<>();
         if (!page.isEmpty()) {
             for (Object[] r : access.roleCodesOfUsers(page.stream().map(r -> ((Number) r[0]).longValue()).toList())) {
                 rolesOf.computeIfAbsent(((Number) r[0]).longValue(), k -> new ArrayList<>()).add((String) r[1]);
             }
         }
-        var data = page.stream().map(r -> {
+        return page.stream().map(r -> {
             long id = ((Number) r[0]).longValue();
             return new AccountView(id, (String) r[5], (String) r[1], (String) r[2], rolesOf.getOrDefault(id, List.of()), (String) r[3], toInstant(r[4]));
         }).toList();
-        return new CursorPage<>(data, more ? Cursors.encode(data.get(size - 1).id()) : null);
     }
 
     @Transactional

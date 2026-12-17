@@ -56,8 +56,9 @@ class CmsController {
     // ---- courses ----
 
     @GetMapping("/courses")
-    CursorPage<CourseView> listCourses(@RequestParam(required = false) String limit, @RequestParam(required = false) String cursor) {
-        return courses.list(limit, cursor);
+    CursorPage<CourseView> listCourses(@RequestParam(required = false) String q, @RequestParam(required = false) String page,
+                                       @RequestParam(required = false) String limit, @RequestParam(required = false) String cursor) {
+        return courses.list(q, page, limit, cursor);
     }
 
     @PostMapping("/courses")

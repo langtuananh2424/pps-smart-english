@@ -25,9 +25,9 @@ class AccountAdminController {
 
     @GetMapping("/api/admin/accounts")
     CursorPage<AccountView> list(@RequestParam(required = false) String q, @RequestParam(required = false) String role,
-                                 @RequestParam(required = false) String status, @RequestParam(required = false) String limit,
-                                 @RequestParam(required = false) String cursor) {
-        return accounts.list(q, role, status, limit, cursor);
+                                 @RequestParam(required = false) String status, @RequestParam(required = false) String page,
+                                 @RequestParam(required = false) String limit, @RequestParam(required = false) String cursor) {
+        return accounts.list(q, role, status, page, limit, cursor);
     }
 
     @PostMapping("/api/admin/users/{id}/lock")
