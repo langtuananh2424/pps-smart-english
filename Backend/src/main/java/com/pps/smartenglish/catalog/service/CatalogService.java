@@ -4,6 +4,7 @@ import com.pps.smartenglish.catalog.domain.Course;
 import com.pps.smartenglish.catalog.domain.CourseLevel;
 import com.pps.smartenglish.catalog.domain.Lesson;
 import com.pps.smartenglish.catalog.domain.Topic;
+import com.pps.smartenglish.catalog.domain.TopicSection;
 import com.pps.smartenglish.catalog.dto.CourseDetail;
 import com.pps.smartenglish.catalog.dto.CourseDetail.LessonNode;
 import com.pps.smartenglish.catalog.dto.CourseDetail.LevelNode;
@@ -13,6 +14,7 @@ import com.pps.smartenglish.catalog.repository.CourseLevelRepository;
 import com.pps.smartenglish.catalog.repository.CourseRepository;
 import com.pps.smartenglish.catalog.repository.LessonRepository;
 import com.pps.smartenglish.catalog.repository.TopicRepository;
+import com.pps.smartenglish.catalog.repository.TopicSectionRepository;
 import com.pps.smartenglish.catalog.service.CourseStatsService.Stats;
 import com.pps.smartenglish.media.dto.MediaDtos.MediaFile;
 import com.pps.smartenglish.media.service.MediaService;
@@ -35,11 +37,13 @@ public class CatalogService {
     private final CourseLevelRepository levels;
     private final TopicRepository topics;
     private final LessonRepository lessons;
+    private final TopicSectionRepository sections;
     private final CourseStatsService stats;
     private final MediaService media;
 
     CatalogService(CourseRepository courses, CourseLevelRepository levels, TopicRepository topics, LessonRepository lessons,
-                   CourseStatsService stats, MediaService media) {
+                   CourseStatsService stats, MediaService media, TopicSectionRepository sections) {
+        this.sections = sections;
         this.stats = stats;
         this.media = media;
         this.courses = courses;
@@ -67,7 +71,7 @@ public class CatalogService {
                 thumb == null ? null : thumb.url());
     }
 
-    /** Dựng cây bằng 4 truy vấn cố định (course, levels, topics, lessons), không N+1. */
+    /** Dựng cây bằng 5 truy vấn cố định (course, levels, topics, lessons, sections), không N+1. */
     @Transactional(readOnly = true)
     public CourseDetail detail(String slug) {
         var course = courses.findBySlugAndStatus(slug, PUBLISHED)
@@ -79,12 +83,19 @@ public class CatalogService {
         List<Lesson> lss = tps.isEmpty() ? List.of()
                 : lessons.findByTopicIdInAndStatusOrderBySortOrderAscIdAsc(tps.stream().map(Topic::getId).toList(), PUBLISHED);
 
+        Map<Long, List<TopicSection>> sectionsByTopic = tps.isEmpty() ? Map.of()
+                : sections.findByTopicIdInOrderBySortOrderAscIdAsc(tps.stream().map(Topic::getId).toList()).stream()
+                        .collect(Collectors.groupingBy(TopicSection::getTopicId));
+        Map<Long, List<Lesson>> rawLessonsByTopic = lss.stream().collect(Collectors.groupingBy(Lesson::getTopicId));
+
         // groupingBy giữ thứ tự gặp trong danh sách đã sắp xếp từ DB
         Map<Long, List<LessonNode>> lessonsByTopic = lss.stream().collect(Collectors.groupingBy(Lesson::getTopicId,
                 Collectors.mapping(l -> new LessonNode(l.getId(), l.getTitle(), l.getType(), l.getDurationSec()), Collectors.toList())));
         Map<Long, List<TopicNode>> topicsByLevel = tps.stream().collect(Collectors.groupingBy(Topic::getLevelId,
                 Collectors.mapping(t -> new TopicNode(t.getId(), t.getTitle(), t.isFreeTrial(), t.getSkill(),
-                        lessonsByTopic.getOrDefault(t.getId(), List.of())), Collectors.toList())));
+                        lessonsByTopic.getOrDefault(t.getId(), List.of()),
+                        SectionLayout.visible(sectionsByTopic.getOrDefault(t.getId(), List.of()),
+                                rawLessonsByTopic.getOrDefault(t.getId(), List.of()), List.of())), Collectors.toList())));
         var tree = lvls.stream()
                 .map(l -> new LevelNode(l.getId(), l.getCode(), l.getTitle(), topicsByLevel.getOrDefault(l.getId(), List.of())))
                 .toList();

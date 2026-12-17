@@ -17,6 +17,9 @@ import com.pps.smartenglish.catalog.repository.CourseRepository;
 import com.pps.smartenglish.classroom.repository.ClassRepository;
 import com.pps.smartenglish.catalog.repository.LessonRepository;
 import com.pps.smartenglish.catalog.repository.TopicRepository;
+import com.pps.smartenglish.catalog.repository.TopicSectionRepository;
+import com.pps.smartenglish.catalog.dto.SectionDtos.TopicLayout;
+import com.pps.smartenglish.catalog.domain.TopicSection;
 import com.pps.smartenglish.exercise.domain.QuestionBank;
 import com.pps.smartenglish.exercise.repository.QuestionBankRepository;
 import com.pps.smartenglish.media.config.MediaProperties;
@@ -51,6 +54,7 @@ public class CmsCourseService {
     private final CourseLevelRepository levels;
     private final TopicRepository topics;
     private final LessonRepository lessons;
+    private final TopicSectionRepository sections;
     private final QuestionBankRepository banks;
     private final CmsWrites writes;
     private final ClassRepository classRooms;
@@ -64,7 +68,8 @@ public class CmsCourseService {
     CmsCourseService(CourseRepository courses, CourseLevelRepository levels, TopicRepository topics, LessonRepository lessons,
                      QuestionBankRepository banks, CmsWrites writes, ClassRepository classRooms,
                      AuditRecorder audit, LessonSubtitleService subtitles, ObjectStorage storage, MediaProperties media,
-                     MediaService images, ContentTreeDeleter deleter) {
+                     MediaService images, ContentTreeDeleter deleter, TopicSectionRepository sections) {
+        this.sections = sections;
         this.deleter = deleter;
         this.storage = storage;
         this.media = media;
@@ -105,7 +110,7 @@ public class CmsCourseService {
         return after;
     }
 
-    /** Cây đầy đủ kể cả DRAFT, dựng bằng 5 truy vấn cố định (gồm phụ đề của các bài; ký URL xem thử là tính cục bộ). */
+    /** Cây đầy đủ kể cả DRAFT, dựng bằng 6 truy vấn cố định (gồm phụ đề của các bài; ký URL xem thử là tính cục bộ). */
     @Transactional(readOnly = true)
     public CourseTree tree(long id) {
         Course course = find(id);
@@ -116,9 +121,15 @@ public class CmsCourseService {
                 : lessons.findByTopicIdInOrderBySortOrderAscIdAsc(tps.stream().map(Topic::getId).toList());
 
         var subs = subtitles.summaries(lss.stream().map(Lesson::getId).toList());
-        Map<Long, List<LessonBankSummary>> banksByLesson = tps.isEmpty() ? Map.of()
-                : banks.findByTopicIdInAndPurposeOrderByIdAsc(tps.stream().map(Topic::getId).toList(), QuestionBank.COURSE)
-                        .stream()
+        List<QuestionBank> courseBanks = tps.isEmpty() ? List.of()
+                : banks.findByTopicIdInAndPurposeOrderByIdAsc(tps.stream().map(Topic::getId).toList(), QuestionBank.COURSE);
+        Map<Long, List<TopicSection>> sectionsByTopic = tps.isEmpty() ? Map.of()
+                : sections.findByTopicIdInOrderBySortOrderAscIdAsc(tps.stream().map(Topic::getId).toList()).stream()
+                        .collect(Collectors.groupingBy(TopicSection::getTopicId));
+        Map<Long, List<QuestionBank>> itemBanksByTopic = courseBanks.stream().filter(CmsTopicLayoutService::isItem)
+                .collect(Collectors.groupingBy(QuestionBank::getTopicId));
+        Map<Long, List<Lesson>> rawLessonsByTopic = lss.stream().collect(Collectors.groupingBy(Lesson::getTopicId));
+        Map<Long, List<LessonBankSummary>> banksByLesson = courseBanks.stream()
                         .filter(b -> b.getLessonId() != null)
                         .collect(Collectors.groupingBy(QuestionBank::getLessonId,
                                 Collectors.mapping(b -> new LessonBankSummary(b.getId(), b.getTitle(), b.getStatus(), b.getMode()),
@@ -129,10 +140,21 @@ public class CmsCourseService {
                                 CmsLessonService.videoUrl(l, storage, media),
                                 banksByLesson.getOrDefault(l.getId(), List.of())), Collectors.toList())));
         Map<Long, List<TopicNode>> topicsByLevel = tps.stream().collect(Collectors.groupingBy(Topic::getLevelId,
-                Collectors.mapping(t -> new TopicNode(CmsTopicService.view(t), lessonsByTopic.getOrDefault(t.getId(), List.of())),
+                Collectors.mapping(t -> topicNode(t, lessonsByTopic, rawLessonsByTopic, sectionsByTopic, itemBanksByTopic),
                         Collectors.toList())));
         return new CourseTree(view(course), lvls.stream()
                 .map(l -> new LevelNode(CmsLevelService.view(l), topicsByLevel.getOrDefault(l.getId(), List.of()))).toList());
+    }
+
+    private static TopicNode topicNode(Topic t, Map<Long, List<com.pps.smartenglish.catalog.dto.CmsDtos.LessonView>> lessonViews,
+                                       Map<Long, List<Lesson>> lessonsByTopic, Map<Long, List<TopicSection>> sectionsByTopic,
+                                       Map<Long, List<QuestionBank>> itemBanksByTopic) {
+        List<QuestionBank> items = itemBanksByTopic.getOrDefault(t.getId(), List.of());
+        var grouped = SectionLayout.group(sectionsByTopic.getOrDefault(t.getId(), List.of()),
+                lessonsByTopic.getOrDefault(t.getId(), List.of()), items);
+        return new TopicNode(CmsTopicService.view(t), lessonViews.getOrDefault(t.getId(), List.of()),
+                new TopicLayout(t.getLayoutVersion(), grouped.sections(), grouped.unsectioned()),
+                items.stream().map(b -> new LessonBankSummary(b.getId(), b.getTitle(), b.getStatus(), b.getMode())).toList());
     }
 
     /** Trường vắng mặt (null) giữ nguyên. */

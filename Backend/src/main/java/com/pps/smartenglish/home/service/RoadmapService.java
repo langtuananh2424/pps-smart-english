@@ -3,10 +3,13 @@ package com.pps.smartenglish.home.service;
 import com.pps.smartenglish.catalog.domain.CourseLevel;
 import com.pps.smartenglish.catalog.domain.Lesson;
 import com.pps.smartenglish.catalog.domain.Topic;
+import com.pps.smartenglish.catalog.domain.TopicSection;
 import com.pps.smartenglish.catalog.repository.CourseLevelRepository;
 import com.pps.smartenglish.catalog.repository.CourseRepository;
 import com.pps.smartenglish.catalog.repository.LessonRepository;
 import com.pps.smartenglish.catalog.repository.TopicRepository;
+import com.pps.smartenglish.catalog.repository.TopicSectionRepository;
+import com.pps.smartenglish.catalog.service.SectionLayout;
 import com.pps.smartenglish.exercise.domain.QuestionBank;
 import com.pps.smartenglish.exercise.repository.QuestionBankRepository;
 import com.pps.smartenglish.exercise.repository.QuestionRepository;
@@ -27,6 +30,7 @@ import com.pps.smartenglish.shared.error.ApiException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -53,6 +57,7 @@ public class RoadmapService {
     private final CourseLevelRepository levels;
     private final TopicRepository topics;
     private final LessonRepository lessons;
+    private final TopicSectionRepository sections;
     private final LessonProgressRepository progress;
     private final QuestionBankRepository banks;
     private final QuestionRepository questions;
@@ -62,7 +67,9 @@ public class RoadmapService {
 
     RoadmapService(CourseRepository courses, CourseLevelRepository levels, TopicRepository topics, LessonRepository lessons,
                    LessonProgressRepository progress, QuestionBankRepository banks, QuestionRepository questions,
-                   XpEventRepository xpEvents, List<LessonAccessPolicy> policies, UnitUnlockService unitUnlock) {
+                   XpEventRepository xpEvents, List<LessonAccessPolicy> policies, UnitUnlockService unitUnlock,
+                   TopicSectionRepository sections) {
+        this.sections = sections;
         this.courses = courses;
         this.levels = levels;
         this.topics = topics;
@@ -90,7 +97,10 @@ public class RoadmapService {
         Map<Long, List<Lesson>> lessonsByTopic = lss.stream().collect(Collectors.groupingBy(Lesson::getTopicId));
         Map<Long, LessonProgress> done = lss.isEmpty() ? Map.of() : progress.findByUserIdAndLessonIdIn(userId,
                 ids(lss, Lesson::getId)).stream().collect(Collectors.toMap(LessonProgress::getLessonId, Function.identity()));
-        BankIndex bankIndex = indexBanks(tps, lss);
+        Map<Long, List<TopicSection>> sectionsByTopic = tps.isEmpty() ? Map.of()
+                : sections.findByTopicIdInOrderBySortOrderAscIdAsc(ids(tps, Topic::getId)).stream()
+                        .collect(Collectors.groupingBy(TopicSection::getTopicId));
+        BankIndex bankIndex = indexBanks(tps, lss, sectionsByTopic.keySet());
         Map<Long, Long> xp = xpByTopic(userId, lss, bankIndex.topicOfBank());
         List<Predicate<PlayableLesson>> accessChecks = tps.isEmpty() ? List.of()
                 : policies.stream().map(policy -> policy.forCourse(userId, courseId)).toList();
@@ -113,7 +123,9 @@ public class RoadmapService {
                 int completed = (int) nodes.stream().filter(LessonNode::completed).count();
                 topicNodes.add(new TopicNode(t.getId(), t.getTitle(), t.isFreeTrial(), t.getSkill(), locked, completed, nodes.size(),
                         xp.getOrDefault(t.getId(), 0L), status(locked, completed, nodes), nodes,
-                        bankIndex.visibleByTopic().getOrDefault(t.getId(), List.of()), lockReason));
+                        bankIndex.visibleByTopic().getOrDefault(t.getId(), List.of()), lockReason,
+                        SectionLayout.visible(sectionsByTopic.getOrDefault(t.getId(), List.of()), topicLessons,
+                                bankIndex.entitiesByTopic().getOrDefault(t.getId(), List.of()))));
             }
             tree.add(new LevelNode(lv.getId(), lv.getCode(), lv.getTitle(), topicNodes));
         }
@@ -177,18 +189,21 @@ public class RoadmapService {
     }
 
     /** visibleByTopic: bộ luyện tập hiển thị; topicOfBank: mọi bộ của khóa (kể cả EXAM) để cộng XP đúng topic. */
-    private record BankIndex(Map<Long, List<BankNode>> visibleByTopic, Map<Long, Long> topicOfBank) {}
+    private record BankIndex(Map<Long, List<BankNode>> visibleByTopic, Map<Long, List<QuestionBank>> entitiesByTopic,
+                             Map<Long, Long> topicOfBank) {}
 
-    private BankIndex indexBanks(List<Topic> tps, List<Lesson> lss) {
+    /** sectionedTopics: topic đã chia phần xếp bộ theo sort_order chung với bài giảng (FR-LMS-06); topic khác giữ thứ tự id. */
+    private BankIndex indexBanks(List<Topic> tps, List<Lesson> lss, Set<Long> sectionedTopics) {
         if (tps.isEmpty()) {
-            return new BankIndex(Map.of(), Map.of());
+            return new BankIndex(Map.of(), Map.of(), Map.of());
         }
         List<QuestionBank> all = banks.findByTopicIdInAndStatusAndPurposeOrderByIdAsc(ids(tps, Topic::getId), PUBLISHED,
                 QuestionBank.COURSE);
         Set<Long> lessonIds = lss.stream().map(Lesson::getId).collect(Collectors.toSet());
         // bộ gắn với bài chưa PUBLISHED thì ẩn (cùng quy tắc BankInfo)
         List<QuestionBank> visible = all.stream().filter(b -> QuestionBank.PRACTICE.equals(b.getMode())
-                && (b.getLessonId() == null || lessonIds.contains(b.getLessonId()))).toList();
+                && (b.getLessonId() == null || lessonIds.contains(b.getLessonId())))
+                .sorted(Comparator.comparingInt(b -> sectionedTopics.contains(b.getTopicId()) ? b.getSortOrder() : 0)).toList();
         Map<Long, Long> counts = new HashMap<>();
         if (!visible.isEmpty()) {
             for (Object[] row : questions.countByBankIds(ids(visible, QuestionBank::getId))) {
@@ -200,7 +215,7 @@ public class RoadmapService {
             byTopic.computeIfAbsent(b.getTopicId(), k -> new ArrayList<>())
                     .add(new BankNode(b.getId(), b.getTitle(), b.getLessonId(), counts.getOrDefault(b.getId(), 0L)));
         }
-        return new BankIndex(byTopic, all.stream().collect(Collectors.toMap(QuestionBank::getId, QuestionBank::getTopicId)));
+        return new BankIndex(byTopic, visible.stream().collect(Collectors.groupingBy(QuestionBank::getTopicId)), all.stream().collect(Collectors.toMap(QuestionBank::getId, QuestionBank::getTopicId)));
     }
 
     /** D-52: XP thực nhận, LESSON theo lessonId, EXERCISE và EXERCISE_HIGH theo bankId. */

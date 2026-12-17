@@ -1,6 +1,7 @@
 package com.pps.smartenglish.home.dto;
 
 import com.pps.smartenglish.catalog.domain.TopicSkill;
+import com.pps.smartenglish.catalog.dto.SectionDtos.SectionNode;
 import com.pps.smartenglish.exercise.domain.QuestionFamily;
 import com.pps.smartenglish.exercise.domain.QuestionType;
 import java.math.BigDecimal;
@@ -24,9 +25,13 @@ public final class HomeDtos {
 
     public record LevelNode(Long id, String code, String title, List<TopicNode> topics) {}
 
-    /** status: DONE, IN_PROGRESS, NOT_STARTED hoặc LOCKED. lockReason (khi locked): PAYWALL (chưa mua) hoặc SEQUENTIAL (học tuần tự, FR-LMS-04). */
+    /**
+     * status: DONE, IN_PROGRESS, NOT_STARTED hoặc LOCKED. lockReason (khi locked): PAYWALL (chưa mua) hoặc SEQUENTIAL (học tuần tự, FR-LMS-04).
+     * sections (FR-LMS-06): chỉ tham chiếu mục đang hiện trong lessons/banks; rỗng khi topic không chia phần.
+     */
     public record TopicNode(Long id, String title, boolean isFreeTrial, TopicSkill skill, boolean locked, int completedLessons, int totalLessons,
-                            long xpEarned, String status, List<LessonNode> lessons, List<BankNode> banks, String lockReason) {}
+                            long xpEarned, String status, List<LessonNode> lessons, List<BankNode> banks, String lockReason,
+                            List<SectionNode> sections) {}
 
     /** order: thứ tự 1-based trong topic. lastWatchedAt null khi chưa có tiến độ (D-59). */
     public record LessonNode(Long id, String title, String type, Integer durationSec, int order, boolean completed,
