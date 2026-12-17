@@ -56,7 +56,7 @@ Thêm:
 
 ### 2.7. Yêu cầu mới
 
-> **FR-LMS-06 (Phần học linh hoạt):** Unit chia thành các phần theo kỹ năng: Từ vựng, Ngữ pháp, Nghe, Đọc, Viết, Nói. Người soạn chọn phần nào có, sắp thứ tự và xen kẽ video, bài học theo bước, thẻ từ, bài tập trong từng phần. Không có cấu trúc bắt buộc: khóa toàn diện dùng nhiều phần, khóa luyện đọc có thể chỉ gồm Từ vựng và Đọc.
+> **FR-LMS-06 (Phần học linh hoạt):** Unit chia thành các phần do người soạn đặt tên, theo kỹ năng (Từ vựng, Ngữ pháp, Nghe, Đọc, Viết, Nói) hoặc theo sách (Lesson 1, Lesson 2...); mọi khóa dùng chung một cấu trúc. Người soạn chọn phần nào có, sắp thứ tự và xen kẽ video, bài học theo bước, thẻ từ, bài tập trong từng phần. Không có cấu trúc bắt buộc: khóa toàn diện dùng nhiều phần, khóa luyện đọc có thể chỉ gồm Từ vựng và Đọc.
 >
 > **FR-LMS-07 (Thẻ từ):** Học viên học từ của unit bằng thẻ lật có phiên âm, âm thanh, nghĩa và ví dụ, rồi làm bài tập từ vựng.
 >
@@ -118,7 +118,7 @@ FR-LMS-04, thay định nghĩa xong unit trước:
 
 ### 3.5. FR-LMS-06, dòng mới
 
-> | **FR-LMS-06** | Phần học linh hoạt | **Tác nhân:** học viên; người soạn nội dung có quyền. Topic gồm các phần học có thứ tự. Mỗi phần có tên, một kỹ năng (Từ vựng, Ngữ pháp, Nghe, Đọc, Viết, Nói) và các mục có thứ tự chung: video, bài học theo bước (FR-LMS-05), thẻ từ (FR-LMS-07), bộ bài tập. Không loại nào bắt buộc; một kỹ năng dùng được nhiều phần. **Luồng học:** lộ trình hiện phần học rồi tới các mục đúng thứ tự người soạn đặt; xong một mục thì có nút sang mục kế tiếp, kể cả khi mục kế tiếp là bài tập. **Luồng soạn:** thêm, đổi tên, sắp thứ tự, nhân bản, xóa phần; thêm mục, sắp thứ tự, chuyển mục sang phần khác; có mẫu dựng sẵn để tạo nhanh (Toàn diện, Luyện một kỹ năng), mẫu chỉ là gợi ý, sửa được hết. **Nội dung cũ:** unit chưa chia phần hiện như trước, không mất tiến độ. **Lỗi:** phần chưa có mục nào đã xuất bản thì học viên không thấy; xóa phần còn mục thì phải chuyển mục đi trước; hai người cùng sắp thứ tự thì người lưu sau được báo tải lại. |
+> | **FR-LMS-06** | Phần học linh hoạt | **Tác nhân:** học viên; người soạn nội dung có quyền. Topic gồm các phần học có thứ tự. Mỗi phần có tên do người soạn đặt (ví dụ "Từ vựng", "Lesson 1"), kỹ năng không bắt buộc (Từ vựng, Ngữ pháp, Nghe, Đọc, Viết, Nói; để trống khi phần gồm nhiều kỹ năng) và các mục có thứ tự chung: video, bài học theo bước (FR-LMS-05), thẻ từ (FR-LMS-07), bộ bài tập. Không loại nào bắt buộc; một kỹ năng dùng được nhiều phần; một unit trộn được phần theo kỹ năng và phần theo sách. **Luồng học:** lộ trình hiện phần học rồi tới các mục đúng thứ tự người soạn đặt; xong một mục thì có nút sang mục kế tiếp, kể cả khi mục kế tiếp là bài tập. **Luồng soạn:** thêm, đổi tên, sắp thứ tự, nhân bản, xóa phần; thêm mục, sắp thứ tự, chuyển mục sang phần khác; có mẫu dựng sẵn để tạo nhanh (Toàn diện, Theo sách, Luyện một kỹ năng), mẫu chỉ là gợi ý, sửa được hết. **Nội dung cũ:** unit chưa chia phần hiện như trước, không mất tiến độ. **Lỗi:** phần chưa có mục nào đã xuất bản thì học viên không thấy; xóa phần còn mục thì phải chuyển mục đi trước; hai người cùng sắp thứ tự thì người lưu sau được báo tải lại. |
 
 ### 3.6. FR-LMS-07, dòng mới
 
@@ -187,4 +187,4 @@ Các điểm này không có trong yêu cầu ban đầu, được duyệt khi c
 - **D-05** (ví lượt theo khóa): giữ cho khóa mua riêng, khóa mở kèm dùng ví khóa chính.
 - **D-10** (phải mua khóa mới được thi): chưa rõ với khóa mở kèm, chờ BQ-25.
 - **D-187** (đề Luyện tập tách khỏi bài giảng): giữ, trừ khi BQ-24 chọn khác.
-- **D-214** (Sách = Level, Unit = Topic, Lesson = Bài giảng, ưu tiên khóa có lớp): không đổi dữ liệu; Lesson của sách có thành phần học không thì chờ BQ-24. Mức ưu tiên của D-214 giữ nguyên.
+- **D-214** (Sách = Level, Unit = Topic, Lesson = Bài giảng, ưu tiên khóa có lớp): không đổi dữ liệu; mỗi Lesson của sách là một phần học, bài giảng và Homework của Lesson là các mục trong phần đó (D-226). Mức ưu tiên của D-214 giữ nguyên.

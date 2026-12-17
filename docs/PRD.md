@@ -103,7 +103,7 @@ Giáo viên vào danh sách lớp được phân công \-\> Xem tiến độ t�
 * **FR-LMS-05 (Bài học theo bước):** Bài lý thuyết (ngữ pháp, từ vựng...) dạy bằng chuỗi bước ngắn có tương tác thay cho một trang tài liệu dài: gặp mẫu câu trong tình huống, tự tìm ra quy tắc, xem quy tắc, sửa lỗi, luyện, tự viết câu về mình, xem thẻ ghi nhớ.  
   * Người soạn ghép bài từ các loại bước có sẵn, xem trước ngay như học viên thấy.  
   * Gợi ý, báo sai và giải thích đều do Cam nói trong bong bóng.
-* **FR-LMS-06 (Phần học linh hoạt):** Unit chia thành các phần theo kỹ năng: Từ vựng, Ngữ pháp, Nghe, Đọc, Viết, Nói. Người soạn chọn phần nào có, sắp thứ tự và xen kẽ video, bài học theo bước, thẻ từ, bài tập trong từng phần. Không có cấu trúc bắt buộc: khóa toàn diện dùng nhiều phần, khóa luyện đọc có thể chỉ gồm Từ vựng và Đọc.
+* **FR-LMS-06 (Phần học linh hoạt):** Unit chia thành các phần do người soạn đặt tên, theo kỹ năng (Từ vựng, Ngữ pháp, Nghe, Đọc, Viết, Nói) hoặc theo sách (Lesson 1, Lesson 2...); mọi khóa dùng chung một cấu trúc. Người soạn chọn phần nào có, sắp thứ tự và xen kẽ video, bài học theo bước, thẻ từ, bài tập trong từng phần. Không có cấu trúc bắt buộc: khóa toàn diện dùng nhiều phần, khóa luyện đọc có thể chỉ gồm Từ vựng và Đọc.
 * **FR-LMS-07 (Thẻ từ):** Học viên học từ của unit bằng thẻ lật có phiên âm, âm thanh, nghĩa và ví dụ, rồi làm bài tập từ vựng.
 
 ## **5.4. Phân hệ 4: Hệ thống bài tập đa dạng (Exercise Engine)**
