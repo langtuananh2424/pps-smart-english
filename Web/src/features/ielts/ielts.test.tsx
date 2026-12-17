@@ -142,7 +142,7 @@ describe('khung thi IELTS', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'Bài đọc' }))
     expect(passage).not.toHaveClass('hidden')
     expect(questions).toHaveClass('hidden')
-    expect(screen.getByRole('heading', { name: 'Trắc nghiệm một đáp án' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Passage 1' })).toBeInTheDocument()
   })
 
   test('điện thoại ngang: Xem lại trước khi nộp là popup Làm tiếp / Nộp bài (Figma 283:5899)', async () => {

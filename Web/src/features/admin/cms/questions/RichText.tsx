@@ -34,7 +34,7 @@ interface Props {
 
 const tb = 'inline-flex min-h-9 min-w-9 items-center justify-center rounded-sm border px-2 text-sm font-extrabold'
 const body =
-  'px-3 py-2 font-semibold text-ink outline-none [&_table]:border [&_td]:border [&_th]:border [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5'
+  'px-3 py-2 font-semibold text-ink outline-none [&_p+p]:mt-3 [&_:is(h2,h3,h4)]:mb-2 [&_:is(h2,h3,h4)]:text-xl [&_:is(h2,h3,h4)]:font-black [&_table]:border [&_td]:border [&_th]:border [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5'
 
 export function RichText({ label, value, onChange, upload, onImage, compact: compactProp, variant }: Props) {
   const line = variant === 'line'

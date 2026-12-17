@@ -241,7 +241,7 @@ public class CmsGroupService {
             throw CmsWrites.inUse();
         }
         if (groups.existsByPartId(id)) {
-            throw new ApiException(HttpStatus.CONFLICT, "group_has_children", "Phần còn nhóm con, hãy xóa hoặc tách nhóm con trước");
+            throw new ApiException(HttpStatus.CONFLICT, "group_has_children", "Bài còn các phần bên trong, hãy xóa hoặc tách các phần đó trước");
         }
         audit.record("DELETE", AUDIT_TYPE, id, view(g), null);
         writes.delete(groups, g);

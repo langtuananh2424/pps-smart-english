@@ -200,6 +200,12 @@ describe('D-154 kiểu IELTS', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
+  test('MAP ảnh in sẵn chữ (D-218): hiện ảnh, không vẽ đè nhãn', () => {
+    render(<LayoutHead layout={{ kind: 'MAP', title: 'Town', image: { url: '/m.png', width: 10, height: 10 }, points: [{ id: 'A' }, { id: 'B' }] }} />)
+    expect(screen.getByRole('img', { name: 'Town' })).toBeInTheDocument()
+    expect(screen.queryByText('A')).toBeNull()
+  })
+
   test('MAP: bản đồ có điểm A theo %', () => {
     render(<LayoutHead layout={{ kind: 'MAP', title: 'Town', image: { url: '/m.png', width: 10, height: 10 }, points: [{ id: 'A', x: 10, y: 90 }] }} />)
     expect(screen.getByRole('img', { name: 'Town' })).toBeInTheDocument()

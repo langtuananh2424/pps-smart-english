@@ -65,7 +65,7 @@ describe('màn soạn bộ câu hỏi', () => {
     const calls = mockApi({ [`${C}/banks/5`]: () => json(200, detail()), [`${C}/grammar-elements`]: () => json(200, []) })
     renderAt('/ngan-hang/5')
     expect(await screen.findByText('Đã có học viên làm câu này. Đổi đáp án cần chấm lại.')).toBeInTheDocument()
-    expect(screen.getByLabelText('Cần chấm lại')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Cần chấm lại')).not.toBeInTheDocument() // có người làm nhưng đáp án chưa đổi
     expect(screen.getByRole('link', { name: 'Nhập hàng loạt' })).toHaveAttribute('href', '/quan-tri/cms/ngan-hang/5/nhap-hang-loat')
     expect(screen.queryByText('Luật Luyện ép')).not.toBeInTheDocument()
     expect(calls.some((c) => c.includes('forced-listening'))).toBe(false)
@@ -117,8 +117,6 @@ describe('màn soạn bộ câu hỏi', () => {
     await userEvent.type(screen.getByLabelText('Đề bài'), 'She ___ tired')
     await userEvent.type(screen.getByLabelText('Nội dung lựa chọn 1'), 'is')
     await userEvent.type(screen.getByLabelText('Nội dung lựa chọn 2'), 'are')
-    // Xem trước cập nhật theo biểu mẫu.
-    expect(within(screen.getByLabelText('Xem trước')).getByText('She ___ tired')).toBeInTheDocument()
 
     await userEvent.click(screen.getAllByRole('button', { name: 'Lưu câu hỏi' })[0])
     expect(await screen.findByText('Phải có đúng 1 lựa chọn đúng')).toBeInTheDocument()

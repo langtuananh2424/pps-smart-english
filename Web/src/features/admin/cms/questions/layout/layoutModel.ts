@@ -34,8 +34,25 @@ export function emptyLayout(kind: LayoutKind): Obj {
     case 'DIAGRAM':
       return { kind, assetId: null, image: null, points: [] }
     case 'MAP':
-      return { kind, assetId: null, image: null, points: [{ id: 'A', x: 25, y: 25 }, { id: 'B', x: 75, y: 75 }] }
+      return { kind, assetId: null, image: null, points: ['A', 'B', 'C', 'D'].map((id) => ({ id })) }
   }
+}
+
+// D-218: 'A–I', '1-8' là khoảng; còn lại tách theo dấu phẩy, chấm phẩy hoặc khoảng trắng. Bỏ mục trùng.
+export function parseLabels(s: string): string[] {
+  const r = /^\s*(?:([A-Z])\s*[-–—]\s*([A-Z])|(\d{1,2})\s*[-–—]\s*(\d{1,2}))\s*$/i.exec(s)
+  if (r?.[1]) {
+    const [a, b] = [r[1].toUpperCase().charCodeAt(0), r[2].toUpperCase().charCodeAt(0)]
+    return Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => String.fromCharCode(a + i))
+  }
+  if (r) return Array.from({ length: Math.max(0, Number(r[4]) - Number(r[3]) + 1) }, (_, i) => String(Number(r[3]) + i))
+  return [...new Set(s.split(/[\s,;]+/).filter(Boolean))]
+}
+
+// Ngược lại với parseLabels: dãy chữ cái liền nhau viết gọn 'A–I'.
+export function formatLabels(ids: string[]): string {
+  const range = ids.length > 2 ? `${ids[0]}–${ids[ids.length - 1]}` : ''
+  return range && parseLabels(range).join() === ids.join() ? range : ids.join(', ')
 }
 
 const SLOT = /\{([A-Za-z0-9_-]{1,40})\}/g

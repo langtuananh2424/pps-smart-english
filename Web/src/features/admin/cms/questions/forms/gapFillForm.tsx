@@ -99,11 +99,12 @@ function SlotEditor({ draft, patch, layout }: EditorProps) {
   const options: IdText[] = p.options ?? []
   return (
     <>
-      <Labeled label="Chỗ trống của câu" htmlFor="q-slot" hint={slots.length ? undefined : 'Chọn nhóm câu có bố cục chứa chỗ trống trước.'}>
+      <Labeled label="Chỗ trống của câu" htmlFor="q-slot" hint={slots.length ? undefined : 'Chọn bài (Ex.) có bố cục chứa chỗ trống trước.'}>
         <select id="q-slot" className={smInput} value={p.slot ?? ''} onChange={(e) => setP('slot', e.target.value)}>
           <option value="">Chọn chỗ trống</option>
           {slots.map((s) => <option key={s} value={s}>{slotName(s) === s ? s : `${slotName(s)} · ${s}`}</option>)}
         </select>
+        {p.slot && !slots.includes(p.slot) && <p role="status" className="text-sm font-bold text-reward-fg">Chỗ trống chưa có trong bố cục của bài</p>}
       </Labeled>
       {draft.variant === 'DIAGRAM' && (
         <Labeled label="Mô tả vị trí nhãn" htmlFor="q-description">
@@ -124,7 +125,7 @@ function SlotEditor({ draft, patch, layout }: EditorProps) {
         </>
       )}
       {mode === 'BANK' && (
-        <PickAnswer id="q-pick" label="Từ đúng trong hộp từ của nhóm" value={draft.answerKey.option ?? ''} choices={layoutChoices(layout, 'words')} onChange={(option) => patch({ answerKey: { option } })} />
+        <PickAnswer id="q-pick" label="Từ đúng trong hộp từ của bài" value={draft.answerKey.option ?? ''} choices={layoutChoices(layout, 'words')} onChange={(option) => patch({ answerKey: { option } })} />
       )}
     </>
   )

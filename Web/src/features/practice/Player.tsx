@@ -118,6 +118,8 @@ function Session({ bank, attemptId, onDone, back, embedded = false, part, forced
   const question = bank.questions[index]
   const groupOf = (q: typeof question) => bank.groups?.find((g) => g.id === q.groupId)
   const group = groupOf(question)
+  // D-220: phần A, B dùng bài đọc, audio, video của bài (Ex.) chứa nó.
+  const shared = (group?.partId != null && bank.groups?.find((g) => g.id === group.partId)) || group
   const isVideoQuiz = isVideoQuizQuestion(question, group)
   const paused = progress.paused
   const canPause = bank.mode === 'PRACTICE' && bank.timeLimitSec != null // D-67
@@ -187,9 +189,9 @@ function Session({ bank, attemptId, onDone, back, embedded = false, part, forced
   const last = index === bank.questions.length - 1
   const { Component } = rendererOf(question.type)
   const centerCard = checkable && !group && !question.media?.length && !aiQ && !isReflex && !isSet && !isVideoQuiz
-  const twoCol = !!group?.passageHtml // Figma 10.15: bài đọc bên trái, thẻ câu bên phải từ md
+  const twoCol = !!shared?.passageHtml // Figma 10.15: bài đọc bên trái, thẻ câu bên phải từ md
   const { soundEnabled } = useUiSettings()
-  const allowSfx = soundEnabled && bank.mode === 'PRACTICE' && !group?.hasAudio && !isReflex && !isSet && !isVideoQuiz && question.type !== 'SPEAKING'
+  const allowSfx = soundEnabled && bank.mode === 'PRACTICE' && !shared?.hasAudio && !isReflex && !isSet && !isVideoQuiz && question.type !== 'SPEAKING'
   useEffect(() => {
     setSfxAvailable(allowSfx) // công tắc âm thanh nằm ở Cài đặt nhanh của AppShell
     return () => setSfxAvailable(false)
@@ -270,16 +272,16 @@ function Session({ bank, attemptId, onDone, back, embedded = false, part, forced
         {part && <p className="mb-2 text-[13px] font-extrabold text-brand-strong">Phần {part.n}/{part.total} · {part.title}</p>}
         {error && !confirm && !(isSet && autoSubmitted && submitError) &&<p role="alert" className="mb-3 rounded-md bg-danger-bg px-4 py-2 text-sm font-bold text-danger">{error}</p>}
         <div className={twoCol || aiQ ? 'grid items-start gap-3 md:grid-cols-2' : `flex flex-col gap-3 ${centerCard ? 'md:my-auto' : ''}`}>
-          {group && twoCol && (
+          {shared && twoCol && (
             <div className="md:sticky md:top-[88px] md:max-h-[calc(100dvh-180px)] md:overflow-y-auto">
-              <GroupPassage group={group} />
+              <GroupPassage group={shared} />
             </div>
           )}
           <div className="flex flex-col gap-3">
             {group && !twoCol && !repeatsTitle(group, bank.title) && <GroupPassage group={group} />}
-            {group && !isVideoQuiz && !isReflex && <GroupVideo group={group} />}
+            {shared && !isVideoQuiz && !isReflex && <GroupVideo group={shared} />}
             {isHeadLayout(layout) && <LayoutHead layout={layout} />}
-            {group?.hasAudio && <GroupAudio key={group.id} attemptId={attemptId} group={group} mode={bank.playbackMode ?? 'FREE'} defaultLimit={bank.playLimit} disabled={paused || busy} sticky={!embedded} />}
+            {shared?.hasAudio && <GroupAudio key={shared.id} attemptId={attemptId} group={shared} mode={bank.playbackMode ?? 'FREE'} defaultLimit={bank.playLimit} disabled={paused || busy} sticky={!embedded} />}
         {isSet ? (
           <ReflexSetSession
             key="reflex-set" attemptId={attemptId} questions={bank.questions.filter((x) => isReflexSet(x.type))}
@@ -295,6 +297,7 @@ function Session({ bank, attemptId, onDone, back, embedded = false, part, forced
           <VideoQuizGroup key={group.id} attemptId={attemptId} group={group} questions={bank.questions.filter((x) => isVideoQuizQuestion(x, group))} answers={answers} onChange={(id, v) => setAnswers((a) => ({ ...a, [id]: v }))} disabled={paused || busy} />
         ) : (
         <article ref={article} aria-label={position} data-check-result={feedback && (locked || !edited[question.id]) ? (feedback.correct ? 'correct' : 'incorrect') : undefined} data-check-locked={locked || undefined} className="group/question flex flex-col gap-3 rounded-lg border-[1.5px] border-line bg-surface p-4 md:p-6">
+          {shared !== group && shared?.instruction && <p className="whitespace-pre-line text-sm font-semibold leading-5 text-ink-secondary">{shared.instruction}</p>}
           {group?.instruction && <p className="whitespace-pre-line text-sm font-semibold leading-5 text-ink-secondary">{group.instruction}</p>}
           <p className="text-[13px] font-extrabold leading-[18px] text-brand-strong">
             {book?.label ? position : `Câu ${index + 1}/${bank.questions.length}`} · {question.instruction ?? labelOf(question.type, question.variant)}

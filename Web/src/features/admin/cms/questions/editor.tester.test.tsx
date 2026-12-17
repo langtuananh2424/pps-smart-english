@@ -69,7 +69,7 @@ describe('rút gọn đề trong danh sách không chạy HTML', () => {
 })
 
 describe('câu mới trong nhóm', () => {
-  test('POST gửi groupId của nhóm đã bấm "+ Thêm câu vào nhóm"', async () => {
+  test('POST gửi groupId của bài đã bấm "+ Thêm câu"', async () => {
     const bodies: Record<string, unknown>[] = []
     await open([q(11, 0)], [grp(1), grp(2)], {
       [`${C}/banks/5/questions`]: (b) => {
@@ -77,7 +77,7 @@ describe('câu mới trong nhóm', () => {
         return json(201, q(13, 1, { groupId: 2 }))
       },
     })
-    await userEvent.click(screen.getAllByRole('button', { name: '+ Thêm câu vào nhóm' })[1])
+    await userEvent.click(screen.getByRole('button', { name: '+ Thêm câu vào Nhóm 2' }))
     await userEvent.type(screen.getByLabelText('Đề bài'), 'Câu trong nhóm')
     await userEvent.type(screen.getByLabelText('Nội dung lựa chọn 1'), 'is')
     await userEvent.type(screen.getByLabelText('Nội dung lựa chọn 2'), 'are')
@@ -89,10 +89,10 @@ describe('câu mới trong nhóm', () => {
 
   test('đang soạn câu mới nhóm 1 mà bấm nút của nhóm 2: form mở lại với nhóm 2', async () => {
     await open([q(11, 0)], [grp(1), grp(2)])
-    await userEvent.click(screen.getAllByRole('button', { name: '+ Thêm câu vào nhóm' })[0])
-    expect(screen.getByLabelText('Nhóm câu')).toHaveValue('1')
-    await userEvent.click(screen.getAllByRole('button', { name: '+ Thêm câu vào nhóm' })[1])
-    expect(screen.getByLabelText('Nhóm câu')).toHaveValue('2')
+    await userEvent.click(screen.getByRole('button', { name: '+ Thêm câu vào Nhóm 1' }))
+    expect(screen.getByLabelText('Thuộc bài (Ex.)')).toHaveValue('1')
+    await userEvent.click(screen.getByRole('button', { name: '+ Thêm câu vào Nhóm 2' }))
+    expect(screen.getByLabelText('Thuộc bài (Ex.)')).toHaveValue('2')
     expect(screen.getAllByText('Câu mới (chưa lưu)')).toHaveLength(1)
   })
 })

@@ -55,3 +55,33 @@ describe('Số câu theo sách (D-215)', () => {
     expect(await screen.findByText(/^Ex\. 2 · Câu 1 \(3\/3\)/)).toBeInTheDocument()
   })
 })
+
+// D-220: phần A, B nằm trong bài (Ex.) dùng bài đọc, hướng dẫn, audio của bài.
+describe('Phần A, B trong bài', () => {
+  const ex = (extra: Partial<BankGroup> = {}) => grp({ id: 6, title: 'Ex. 6', instruction: 'Đọc đoạn văn', passageHtml: '<p>Đoạn văn chung</p>', ...extra })
+  const parts = [grp({ id: 7, title: 'Ex. 6A', instruction: 'Đúng hay sai', partId: 6, sortOrder: 1 }), grp({ id: 8, title: 'Ex. 6B', instruction: 'Trả lời câu hỏi', partId: 6, sortOrder: 2 })]
+
+  test('làm câu ở A rồi sang B đều thấy đoạn văn và hướng dẫn của bài, kèm hướng dẫn riêng', async () => {
+    mount(bank([ex(), ...parts], [choice(1, 7), choice(2, 8)]))
+    expect(await screen.findByText('Đoạn văn chung')).toBeInTheDocument()
+    expect(screen.getByText('Đọc đoạn văn')).toBeInTheDocument()
+    expect(screen.getByText('Đúng hay sai')).toBeInTheDocument()
+    expect(screen.getByText(/^Ex\. 6A · Câu 1 \(1\/2\)/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Câu 2' }))
+    expect(await screen.findByText('Trả lời câu hỏi')).toBeInTheDocument()
+    expect(screen.getByText('Đoạn văn chung')).toBeInTheDocument()
+    expect(screen.queryByText('Đúng hay sai')).toBeNull()
+  })
+
+  test('audio đặt ở bài thì phần A có thanh nghe', async () => {
+    mount(bank([ex({ passageHtml: null, hasAudio: true, audioDurationMs: 1000 }), ...parts], [choice(1, 7)]))
+    await screen.findByText('Đúng hay sai')
+    expect(screen.getByLabelText('Audio')).toBeInTheDocument()
+  })
+
+  test('bài không có phần chung: chỉ hiện tên và hướng dẫn của phần', async () => {
+    mount(bank([ex({ passageHtml: null, instruction: null }), ...parts], [choice(1, 7)]))
+    expect(await screen.findByText('Ex. 6A')).toBeInTheDocument()
+    expect(screen.getByText('Đúng hay sai')).toBeInTheDocument()
+  })
+})

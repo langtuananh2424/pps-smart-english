@@ -132,7 +132,7 @@ describe('GAP_FILL', () => {
     await variant('SUMMARY')
     await userEvent.selectOptions(screen.getByLabelText('Chỗ trống của câu'), 's2')
     await userEvent.selectOptions(screen.getByLabelText('Học viên trả lời bằng cách'), 'BANK')
-    await userEvent.selectOptions(screen.getByLabelText('Từ đúng trong hộp từ của nhóm'), 'w2')
+    await userEvent.selectOptions(screen.getByLabelText('Từ đúng trong hộp từ của bài'), 'w2')
     expect(body()).toMatchObject({ variant: 'SUMMARY', payload: { slot: 's2', mode: 'BANK' }, answerKey: { option: 'w2' } })
   })
 

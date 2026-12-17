@@ -25,7 +25,6 @@ export const DISPLAY_SIZES = [
   ['LG', 'Lớn (75%)'],
   ['FULL', 'Toàn khung (100%)'],
 ] as const
-export const SIZE_PCT: Record<string, number> = { SM: 33, MD: 50, LG: 75, FULL: 100 }
 
 export interface CourseView {
   id: number
@@ -100,6 +99,8 @@ export interface QuestionDetail {
   promptHtml: string | null
   transcriptExcerpt: string | null
 }
+// regradeRequired đúng ngay khi câu có bài nộp; chỉ phải chấm lại khi đáp án đã đổi (answerVersion tăng).
+export const needsRegrade = (q: Pick<QuestionDetail, 'answerVersion' | 'regradeRequired'>) => q.regradeRequired && q.answerVersion > 1
 export interface GroupView {
   id: number
   bankId: number

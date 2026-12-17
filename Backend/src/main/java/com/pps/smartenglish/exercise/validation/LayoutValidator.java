@@ -67,11 +67,11 @@ public class LayoutValidator {
             case FORM -> form(in, out);
             case DIAGRAM -> {
                 out.put("assetId", assetId(in, assets));
-                out.set("points", points(in, "points", "slot", 1, lim.maxPoints()));
+                out.set("points", points(in, "points", "slot", 1, lim.maxPoints(), false));
             }
             case MAP -> {
                 out.put("assetId", assetId(in, assets));
-                out.set("points", points(in, "points", "id", 2, lim.maxOptions()));
+                out.set("points", points(in, "points", "id", 2, lim.maxOptions(), true));
             }
         }
         rich.requireReady(assets);
@@ -177,8 +177,9 @@ public class LayoutValidator {
         return out;
     }
 
-    /** Mảng {keyField, x, y}: điểm trên ảnh, x và y là % 0..100. keyField là slot (sơ đồ) hoặc id (bản đồ, duy nhất, cùng luật chặn hoa thường như idTexts). */
-    private static ArrayNode points(JsonNode in, String name, String keyField, int min, int max) {
+    /** Mảng {keyField, x, y}: điểm trên ảnh, x và y là % 0..100. keyField là slot (sơ đồ) hoặc id (bản đồ, duy nhất, cùng luật chặn hoa thường như idTexts).
+     * D-218: optionalXy (bản đồ) cho bỏ cả x lẫn y khi chữ cái đã in sẵn trên ảnh. */
+    private static ArrayNode points(JsonNode in, String name, String keyField, int min, int max, boolean optionalXy) {
         JsonNode arr = JsonRules.array(in, name, "layout", min);
         if (arr.size() > max) {
             throw JsonRules.bad("layout." + name, "Tối đa " + max + " phần tử");
@@ -192,7 +193,10 @@ public class LayoutValidator {
             if (!seen.add(key.toLowerCase(Locale.ROOT))) {
                 throw JsonRules.bad(at + "." + keyField, "Bị lặp");
             }
-            out.addObject().put(keyField, key).put("x", percent(o, "x", at)).put("y", percent(o, "y", at));
+            ObjectNode point = out.addObject().put(keyField, key);
+            if (!optionalXy || o.has("x") || o.has("y")) {
+                point.put("x", percent(o, "x", at)).put("y", percent(o, "y", at));
+            }
         }
         return out;
     }

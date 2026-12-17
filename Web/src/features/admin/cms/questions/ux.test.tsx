@@ -82,47 +82,28 @@ describe('1.2 thanh lưu dính đáy', () => {
     expect(confirmSpy).toHaveBeenCalledWith('Bỏ thay đổi?')
     expect(screen.getByLabelText('Hướng dẫn (hiện phía trên câu)')).toHaveValue('')
   })
-
-  test('xem trước dính cạnh khi cuộn', async () => {
-    await open([q(11, 0)])
-    expect(screen.getByLabelText('Xem trước').className).toContain('lg:sticky')
-  })
 })
 
-describe('1.4 xem trước như học viên', () => {
-  const layout = { kind: 'TEXT', html: '<p>The {s1} was wide.</p>' }
+test('1.4 chỗ trống không có trong bố cục thì báo ngay ở form', async () => {
   const slotQ = (slot: string) => q(11, 0, { type: 'GAP_FILL', variant: 'SUMMARY', groupId: 1, prompt: 'Đề', payload: { slot, mode: 'TYPE' }, answerKey: { accepted: ['river'] }, choices: [] })
-  test('dựng bố cục nhóm với ô của câu', async () => {
-    await open([slotQ('s1')], [grp(1, { layout })])
-    const view = await within(screen.getByLabelText('Xem trước')).findByRole('region', { name: 'Bố cục câu hỏi' })
-    expect(within(view).getByText(/The/)).toBeInTheDocument()
-    expect(view.querySelector('#pv-slot-0')).not.toBeNull()
-  })
-  test('hiện tên nhóm, hướng dẫn và bài đọc dùng chung của nhóm', async () => {
-    await open([q(11, 0, { groupId: 1 })], [grp(1, { title: 'Ex. 5', instruction: 'Choose A, B or C.', passageHtml: '<p>I go to a big school.</p>' })])
-    const pv = within(screen.getByLabelText('Xem trước'))
-    expect(pv.getByText('Ex. 5')).toBeInTheDocument()
-    expect(pv.getByText('Choose A, B or C.')).toBeInTheDocument()
-    expect(pv.getByText('I go to a big school.')).toBeInTheDocument()
-  })
-  test('chỗ trống không có trong bố cục thì báo', async () => {
-    await open([slotQ('zz')], [grp(1, { layout })])
-    expect(await within(screen.getByLabelText('Xem trước')).findByText('Chỗ trống chưa có trong bố cục của nhóm')).toBeInTheDocument()
-  })
+  await open([slotQ('zz')], [grp(1, { layout: { kind: 'TEXT', html: '<p>The {s1} was wide.</p>' } })])
+  expect(screen.getByText('Chỗ trống chưa có trong bố cục của bài')).toBeInTheDocument()
+  await userEvent.selectOptions(screen.getByLabelText('Chỗ trống của câu'), 's1')
+  expect(screen.queryByText('Chỗ trống chưa có trong bố cục của bài')).toBeNull()
 })
 
 describe('1.5 thêm câu vào nhóm', () => {
   test('nút của nhóm chọn sẵn nhóm và hiện mục "Câu mới" trong nhóm', async () => {
     await open([q(11, 0)], [grp(1), grp(2)])
-    await userEvent.click(screen.getAllByRole('button', { name: '+ Thêm câu vào nhóm' })[1])
-    expect(screen.getByLabelText('Nhóm câu')).toHaveValue('2')
+    await userEvent.click(screen.getByRole('button', { name: '+ Thêm câu vào Nhóm 2' }))
+    expect(screen.getByLabelText('Thuộc bài (Ex.)')).toHaveValue('2')
     const item = screen.getByText('Câu mới (chưa lưu)')
-    expect(item.closest('div')?.textContent).toContain('Nhóm 2')
+    expect(item.closest('[data-group]')?.textContent).toContain('Nhóm 2')
   })
   test('nút chung để câu không thuộc nhóm', async () => {
     await open([q(11, 0)], [grp(1)])
-    await userEvent.click(screen.getByRole('button', { name: '+ Thêm câu' }))
-    expect(screen.getByLabelText('Nhóm câu')).toHaveValue('')
+    await userEvent.click(screen.getByRole('button', { name: '+ Thêm câu không thuộc bài nào' }))
+    expect(screen.getByLabelText('Thuộc bài (Ex.)')).toHaveValue('')
     expect(screen.getByText('Câu mới (chưa lưu)')).toBeInTheDocument()
   })
 })
@@ -195,5 +176,71 @@ describe('2.1 từ ngữ GAP_FILL', () => {
     expect(screen.getByRole('option', { name: 'Trong khung dùng chung của nhóm (hộp từ, phiếu, bảng…)' })).toBeInTheDocument()
     expect(screen.getByLabelText('Học viên trả lời bằng cách')).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Ô 1 · s1' })).toHaveValue('s1')
+  })
+})
+
+describe('D-219 cột trái gọn', () => {
+  test('menu ⋯ của bài: Thêm phần B tạo phần nằm trong bài, điền sẵn tên', async () => {
+    await open([q(11, 0, { groupId: 2 })], [grp(1, { title: 'Ex. 6' }), grp(2, { title: 'Ex. 6A', partId: 1 })])
+    expect(screen.queryByRole('button', { name: '+ Thêm câu vào Ex. 6' })).toBeNull()
+    expect(screen.getByRole('button', { name: '+ Thêm câu vào Ex. 6A' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Thao tác Ex. 6' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Thêm phần B (Ex. 6B)' }))
+    expect(screen.getByText('Phần mới trong Ex. 6')).toBeInTheDocument()
+    expect(screen.getByLabelText(/^Tên phần/)).toHaveValue('Ex. 6B')
+    expect(screen.queryByLabelText('Nằm trong bài')).toBeNull()
+  })
+  test('mọi câu đều thuộc bài thì không hiện mục câu lẻ', async () => {
+    await open([q(11, 0, { groupId: 1 })], [grp(1)])
+    expect(screen.queryByText('Câu không thuộc bài nào', { selector: 'p' })).toBeNull()
+    expect(screen.getByRole('button', { name: '+ Thêm bài (Ex.)' })).toBeInTheDocument()
+  })
+  test('bộ chưa có bài: không còn cột xem trước, nút Xem mở mọi câu', async () => {
+    await open([q(11, 0), q(12, 1)])
+    expect(screen.queryByLabelText('Xem trước')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Xem câu không thuộc bài nào' }))
+    const d = await screen.findByRole('dialog', { name: 'Tất cả câu' })
+    expect(within(d).getAllByRole('article')).toHaveLength(2)
+  })
+})
+
+describe('không mất nội dung chưa lưu', () => {
+  const list = () => screen.getByRole('navigation', { name: 'Danh sách câu' })
+
+  test('đang sửa dở mà bấm câu khác: hỏi trước, chọn ở lại thì giữ nguyên', async () => {
+    await open([q(11, 0), q(12, 1)])
+    await userEvent.type(screen.getByLabelText(/^Hướng dẫn/), 'đang gõ')
+    confirmSpy.mockReturnValue(false)
+    await userEvent.click(within(list()).getByText('2. Đề 12'))
+    expect(confirmSpy).toHaveBeenCalledTimes(1)
+    expect(screen.getByLabelText(/^Hướng dẫn/)).toHaveValue('đang gõ')
+    await userEvent.click(screen.getByRole('button', { name: 'Quay lại' }))
+    expect(screen.getByLabelText(/^Hướng dẫn/)).toHaveValue('đang gõ')
+    confirmSpy.mockReturnValue(true)
+    await userEvent.click(within(list()).getByText('2. Đề 12'))
+    expect(screen.getByLabelText(/^Hướng dẫn/)).toHaveValue('')
+  })
+
+  test('chưa sửa gì thì chuyển câu không hỏi', async () => {
+    await open([q(11, 0), q(12, 1)])
+    await userEvent.click(within(list()).getByText('2. Đề 12'))
+    expect(confirmSpy).not.toHaveBeenCalled()
+  })
+
+  test('chuyển bài có bài đọc vào bài khác: báo sẽ mất bài đọc, không đồng ý thì không gửi', async () => {
+    const patch = vi.fn(() => json(200, grp(2)))
+    await open([q(11, 0)], [grp(1), grp(2, { passageHtml: '<p>Đoạn văn</p>' })], [], { [`${C}/groups/2`]: patch })
+    await userEvent.click(screen.getByRole('button', { name: 'Thao tác Nhóm 2' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Sửa thông tin Ex' }))
+    await userEvent.selectOptions(screen.getByLabelText('Nằm trong bài'), '1')
+    confirmSpy.mockReturnValue(false)
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu phần' }))
+    expect(confirmSpy).toHaveBeenCalledWith(expect.stringContaining('xóa Bài đọc'))
+    expect(patch).not.toHaveBeenCalled()
+  })
+
+  test('đáp án đã đổi sau khi có người làm: hiện dấu cần chấm lại', async () => {
+    await open([q(11, 0, { regradeRequired: true, answerVersion: 2 })])
+    expect(screen.getByLabelText('Cần chấm lại')).toBeInTheDocument()
   })
 })

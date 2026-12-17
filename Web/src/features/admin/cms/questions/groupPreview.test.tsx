@@ -73,6 +73,23 @@ describe('xem cả bài', () => {
     expect(screen.queryByRole('button', { name: 'Xem cả bài Nhóm trống' })).toBeNull()
   })
 
+  test('Ex. 3A và 3B mở chung một bài Ex. 3, đi trước/sau tính là một', async () => {
+    const gs = [group(1, 0, { title: 'Ex. 2' }), group(2, 1, { title: 'Ex. 3A: Cấu trúc', instruction: 'Khoanh đáp án' }), group(3, 2, { title: 'Ex. 3B: Sửa lỗi', instruction: 'Tìm lỗi sai' }), group(4, 3, { title: 'Ex. 4' })]
+    const qs = [q(11, 0, 1), q(21, 1, 2), q(22, 2, 2), q(31, 3, 3), q(41, 4, 4)]
+    renderEditor({ [`${C}/banks/5`]: () => json(200, { bank, questions: qs, groups: gs }) })
+    await userEvent.click(await screen.findByRole('button', { name: 'Xem cả bài Ex. 3B: Sửa lỗi' }))
+    const d = await screen.findByRole('dialog', { name: 'Ex. 3' })
+    const a = within(d).getByRole('region', { name: 'Ex. 3A: Cấu trúc' })
+    const b = within(d).getByRole('region', { name: 'Ex. 3B: Sửa lỗi' })
+    expect(within(a).getAllByRole('article')).toHaveLength(2)
+    expect(within(a).getByText('Khoanh đáp án')).toBeInTheDocument()
+    expect(within(b).getByRole('article', { name: 'Câu 1' })).toBeInTheDocument()
+    await userEvent.click(within(d).getByRole('button', { name: 'Ex. sau' }))
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Ex. 4' })).getByRole('button', { name: 'Ex. trước' }))
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Ex. 3' })).getByRole('button', { name: 'Ex. trước' }))
+    expect(await screen.findByRole('dialog', { name: 'Ex. 2' })).toBeInTheDocument()
+  })
+
   test('mở thấy hướng dẫn, bài đọc và đủ mọi câu, 2 cột', async () => {
     renderEditor()
     const d = await openGroup('Đọc hiểu')

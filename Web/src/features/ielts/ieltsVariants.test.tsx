@@ -45,3 +45,11 @@ describe('GroupAudio có Part', () => {
     expect(screen.getByRole('progressbar', { name: 'Tiến độ audio' })).toBeInTheDocument()
   })
 })
+
+describe('Bài đọc và chọn đáp án trong khung thi', () => {
+  it('tên chỉ là số thứ tự thì không in lại dưới nhãn', () => {
+    render(<GroupPassage group={{ title: 'Passage 1', passageHtml: '<h3>The Light</h3><p>a</p><p>b</p>' }} variant="ielts" label="Reading Passage 1" />)
+    expect(screen.queryByRole('heading', { name: 'Passage 1' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'The Light' })).toBeInTheDocument()
+  })
+})
