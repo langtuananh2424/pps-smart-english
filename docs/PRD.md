@@ -18,7 +18,7 @@ NỀN TẢNG BÁN KHÓA HỌC & HỆ THỐNG BÀI TẬP THÔNG MINH
 * **Cập nhật v0.8 (2026-12-16):** Thêm bài học theo bước cho bài lý thuyết, không bắt buộc có video (FR-LMS-05, D-216, chủ dự án cho phép). Bản đầu, chủ dự án sẽ chỉnh sau. Đặc tả chi tiết: SRS v1.11.
 * **Cập nhật v0.9 (2026-12-16):** Luyện ép chấm từng part và hiện điểm bằng popup; bài Đọc có gợi ý của Cam thay cho danh sách câu sai nhiều (FR-EX-10, D-224, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.12.
 * **Cập nhật v1.0 (2026-12-17):** Màn tổng kết Luyện ép nhấn thẳng vào part để làm lại; danh sách câu sai nhiều hiện 3 câu, có nút xem toàn bộ (FR-EX-10, D-225, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.13.
-* **Cập nhật v1.1 (2026-12-17):** Unit chia thành phần học linh hoạt, có thẻ từ; gói bán được mở kèm khóa khác; thêm danh mục khóa và gợi ý theo kỹ năng yếu (D-226..D-229, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.14.
+* **Cập nhật v1.1 (2026-12-17):** Unit chia thành phần học linh hoạt, có thẻ từ; gói bán được mở kèm khóa khác; thêm danh mục khóa và gợi ý theo kỹ năng yếu (D-226..D-230, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.14.
 
 # **2\. TẦM NHÌN SẢN PHẨM & GIÁ TRỊ CỐT LÕI (PRODUCT VISION)**
 
@@ -102,9 +102,10 @@ Giáo viên vào danh sách lớp được phân công \-\> Xem tiến độ t�
 * **FR-LMS-04 (Học tuần tự):** Admin bật/tắt theo khóa. Xong unit trước (xem bài giảng đạt % admin cài, làm xong bài tập, nộp kiểm tra chương) mới mở unit sau; giáo viên được mở sớm cho lớp hoặc từng học viên (D-119, D-122, D-124).
 * **FR-LMS-05 (Bài học theo bước):** Bài lý thuyết (ngữ pháp, từ vựng...) dạy bằng chuỗi bước ngắn có tương tác thay cho một trang tài liệu dài: gặp mẫu câu trong tình huống, tự tìm ra quy tắc, xem quy tắc, sửa lỗi, luyện, tự viết câu về mình, xem thẻ ghi nhớ.  
   * Người soạn ghép bài từ các loại bước có sẵn, xem trước ngay như học viên thấy.  
+  * Có bước đọc song ngữ Anh – Việt; tài liệu chèn được bảng, có ô để học viên tự điền.  
   * Gợi ý, báo sai và giải thích đều do Cam nói trong bong bóng.
 * **FR-LMS-06 (Phần học linh hoạt):** Unit chia thành các phần do người soạn đặt tên, theo kỹ năng (Từ vựng, Ngữ pháp, Nghe, Đọc, Viết, Nói) hoặc theo sách (Lesson 1, Lesson 2...); mọi khóa dùng chung một cấu trúc. Người soạn chọn phần nào có, sắp thứ tự và xen kẽ video, bài học theo bước, thẻ từ, bài tập trong từng phần. Không có cấu trúc bắt buộc: khóa toàn diện dùng nhiều phần, khóa luyện đọc có thể chỉ gồm Từ vựng và Đọc.
-* **FR-LMS-07 (Thẻ từ):** Học viên học từ của unit bằng thẻ lật có phiên âm, âm thanh, nghĩa và ví dụ, rồi làm bài tập từ vựng.
+* **FR-LMS-07 (Thẻ từ):** Học viên học từ của unit bằng thẻ lật có từ loại, phiên âm, âm thanh, nghĩa và ví dụ, rồi làm bài tập từ vựng.
 
 ## **5.4. Phân hệ 4: Hệ thống bài tập đa dạng (Exercise Engine)**
 

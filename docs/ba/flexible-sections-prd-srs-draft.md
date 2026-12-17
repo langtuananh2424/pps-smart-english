@@ -58,7 +58,7 @@ Thêm:
 
 > **FR-LMS-06 (Phần học linh hoạt):** Unit chia thành các phần do người soạn đặt tên, theo kỹ năng (Từ vựng, Ngữ pháp, Nghe, Đọc, Viết, Nói) hoặc theo sách (Lesson 1, Lesson 2...); mọi khóa dùng chung một cấu trúc. Người soạn chọn phần nào có, sắp thứ tự và xen kẽ video, bài học theo bước, thẻ từ, bài tập trong từng phần. Không có cấu trúc bắt buộc: khóa toàn diện dùng nhiều phần, khóa luyện đọc có thể chỉ gồm Từ vựng và Đọc.
 >
-> **FR-LMS-07 (Thẻ từ):** Học viên học từ của unit bằng thẻ lật có phiên âm, âm thanh, nghĩa và ví dụ, rồi làm bài tập từ vựng.
+> **FR-LMS-07 (Thẻ từ):** Học viên học từ của unit bằng thẻ lật có từ loại, phiên âm, âm thanh, nghĩa và ví dụ, rồi làm bài tập từ vựng.
 >
 > **FR-COM-08 (Khóa mở kèm):** Admin cài khóa mở kèm cho từng gói bán: loại mở sẵn (mua khóa cha được mở các khóa con) và loại học viên chọn (tặng kèm). Khóa mở kèm có hạn bằng khóa chính và dùng chung lượt hằng tuần của khóa chính.
 
@@ -122,7 +122,7 @@ FR-LMS-04, thay định nghĩa xong unit trước:
 
 ### 3.6. FR-LMS-07, dòng mới
 
-> | **FR-LMS-07** | Thẻ từ | Bộ thẻ từ là một mục của phần học. Mặt trước: từ, phiên âm, nút nghe; mặt sau: nghĩa, ví dụ. Học viên lật thẻ, chọn "Chưa nhớ" hoặc "Nhớ rồi"; thẻ chưa nhớ quay lại cuối lượt. Không chấm điểm, không trừ lượt. **Lỗi:** không có âm thanh thì ẩn nút nghe; thoát giữa chừng thì giữ phần đã học. Lịch ôn lặp lại ngắt quãng và sổ từ cá nhân chưa thuộc yêu cầu này. Nguồn từ, điều kiện hoàn thành: BQ-24. |
+> | **FR-LMS-07** | Thẻ từ | Bộ thẻ từ là một mục của phần học. Mặt trước: từ, từ loại, phiên âm, nút nghe; mặt sau: nghĩa, ví dụ. Thẻ phải có nghĩa mới xuất bản được. Học viên lật thẻ, chọn "Chưa nhớ" hoặc "Nhớ rồi"; thẻ chưa nhớ quay lại cuối lượt. Không chấm điểm, không trừ lượt. **Lỗi:** không có âm thanh thì ẩn nút nghe; thoát giữa chừng thì giữ phần đã học. Lịch ôn lặp lại ngắt quãng và sổ từ cá nhân chưa thuộc yêu cầu này. Nguồn từ, điều kiện hoàn thành: BQ-24. |
 
 ### 3.7. FR-AI-04
 
