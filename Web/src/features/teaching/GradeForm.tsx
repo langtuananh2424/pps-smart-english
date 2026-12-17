@@ -60,7 +60,7 @@ export function GradeForm({ classId, id, attemptId, max, speaking, readOnly, onC
         </div>
       </Card>
       {e && (e instanceof ApiError && e.code === 'grade_not_supported'
-        ? <p role="alert" className="font-bold text-danger-fg">Bài giao Nghe ép không có điểm nên không sửa điểm được.</p>
+        ? <p role="alert" className="font-bold text-danger-fg">Bài giao Luyện ép không có điểm nên không sửa điểm được.</p>
         : e instanceof ApiError && e.code === 'assignment_cancelled' ? null : <WriteError error={e} />)}
       {saved && <p role="status" className="font-bold text-success-fg">Đã lưu nhận xét.</p>}
     </form>

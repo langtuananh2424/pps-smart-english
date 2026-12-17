@@ -104,11 +104,11 @@ export function BankForm({ bank, topicId, lessons, onDone, onCancel, hideTitle }
             <input id="b-time" type="number" min={1} value={timeLimit} onChange={(e) => setTimeLimit(e.target.value)} className={smInput} />
             <Err list={errAt(errors, 'timeLimitSec')} />
           </Labeled>
-          <Labeled label="Chế độ phát audio" htmlFor="b-playback">
+          <Labeled label="Kiểu luyện" htmlFor="b-playback" hint="Luyện ép dùng cho bài Nghe và bài Đọc.">
             <select id="b-playback" value={playbackMode} disabled={placement} onChange={(e) => setPlaybackMode(e.target.value as BankView['playbackMode'])} className={smInput}>
               <option value="FREE">Tự do</option>
               <option value="EXAM">Thi (tự phát)</option>
-              <option value="LOCKED">Nghe ép (khóa)</option>
+              <option value="LOCKED">Luyện ép (khóa)</option>
             </select>
             <Err list={errAt(errors, 'playbackMode')} />
           </Labeled>
@@ -117,7 +117,7 @@ export function BankForm({ bank, topicId, lessons, onDone, onCancel, hideTitle }
             <Err list={errAt(errors, 'playLimit')} />
           </Labeled>
           {!placement && (
-            <Labeled label="Ngưỡng đạt (%)" htmlFor="b-pass" hint="Để trống thì dùng 70. Khác ngưỡng của Nghe ép.">
+            <Labeled label="Ngưỡng đạt (%)" htmlFor="b-pass" hint="Để trống thì dùng 70. Khác ngưỡng của Luyện ép.">
               <input id="b-pass" type="number" min={1} max={100} step={1} value={passPct} onChange={(e) => setPassPct(e.target.value)} className={smInput} />
               <Err list={errAt(errors, 'passPct')} />
             </Labeled>

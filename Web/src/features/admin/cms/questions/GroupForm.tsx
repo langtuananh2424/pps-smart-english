@@ -23,7 +23,7 @@ interface Props {
   onDeleted: () => void
 }
 
-// Nhóm câu: bài đọc dùng chung, audio của part và script (script chỉ dùng cho Nghe ép).
+// Nhóm câu: bài đọc dùng chung, audio của part và script (script chỉ dùng cho Luyện ép).
 export function GroupForm({ bankId, group, nextSortOrder, groups = [], ielts = false, listening = false, defaultPartId = null, onSaved, onDeleted }: Props) {
   const [partId, setPartId] = useState<number | null>(group?.partId ?? defaultPartId)
   const [playLimit, setPlayLimit] = useState(group?.playLimit != null ? String(group.playLimit) : '')
@@ -186,7 +186,7 @@ export function GroupForm({ bankId, group, nextSortOrder, groups = [], ielts = f
           )}
           <Err list={[...(videoErr ? [videoErr] : []), ...errAt(errors, 'videoAssetId'), ...errAt(errors, 'videoYoutube'), ...errAt(errors, 'videoDurationSec')]} />
         </div>
-        <RichText label="Script của part (chỉ dùng cho Nghe ép)" value={transcript} onChange={setTranscript} />
+        <RichText label="Script của part (chỉ dùng cho Luyện ép bài Nghe)" value={transcript} onChange={setTranscript} />
         <Err list={errAt(errors, 'transcriptHtml')} />
         </>)}
         <LayoutSection value={layout} onChange={setLayout} errors={errors} />
