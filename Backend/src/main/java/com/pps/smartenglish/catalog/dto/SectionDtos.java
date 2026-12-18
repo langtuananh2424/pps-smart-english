@@ -23,4 +23,7 @@ public final class SectionDtos {
     public record SaveLayout(Integer version, List<SectionInput> sections, List<ItemRef> unsectioned) {}
 
     public record SectionInput(Long id, String title, PracticeSkill skill, List<ItemRef> items) {}
+
+    /** D-232: nhân bản một phần; version là bố cục client đang xem. */
+    public record DuplicateSection(Integer version) {}
 }
