@@ -95,7 +95,8 @@ class CmsBankSearchApiTest extends ApiTestBase {
     void excludesBanksWithoutTopic() throws Exception {
         var ed = withRole("EDITOR");
         String tag = UUID.randomUUID().toString().substring(0, 8);
-        insert("question_banks", Map.of("title", "Placement " + tag, "is_trial", false, "status", "PUBLISHED", "purpose", "PLACEMENT",
+        // DRAFT: chỉ được một đề đầu vào PUBLISHED toàn hệ thống, test khác chạy trước có thể đã xuất bản một đề.
+        insert("question_banks", Map.of("title", "Placement " + tag, "is_trial", false, "status", "DRAFT", "purpose", "PLACEMENT",
                 "mode", "EXAM", "time_limit_sec", 600));
         assertEquals(0, get(ed, "?q=" + tag).get("data").size());
     }
