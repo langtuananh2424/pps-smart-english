@@ -2,6 +2,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { btnNeutral, chip } from '../../lectures/ui'
+import { fetchForcedParts } from '../../practice/api'
+import { selectForcedQueue } from '../../practice/listening/useForcedQueue'
 import { useFromHere } from '../../practice/useBackTo'
 import { startPracticeSet } from './api'
 import { SetCover } from './SetCover'
@@ -19,12 +21,17 @@ export function SetCardView({ s, courseId, slug }: { s: PracticeSetCard; courseI
     setErr('')
     setBusy(true)
     try {
+      let forcedQueue: number[] = []
       // Lượt dở: màn làm bài tự tìm lượt đang mở; lượt mới thì tạo trước rồi mới vào.
       if (!open) {
-        await startPracticeSet(s.id, courseId)
+        if (s.mode === 'PRACTICE' && (s.skill === 'LISTENING' || s.skill === 'READING')) {
+          const status = await fetchForcedParts(s.id)
+          forcedQueue = selectForcedQueue(status, status.allDone === true)
+        }
+        await startPracticeSet(s.id, courseId, forcedQueue.length ? [forcedQueue[0]] : undefined)
         void qc.invalidateQueries({ queryKey: ['me', 'practice-sets', courseId] })
       }
-      navigate(`/bai-tap/${s.id}`, { state: here })
+      navigate(`/bai-tap/${s.id}`, { state: forcedQueue.length ? { ...here, forcedQueue } : here })
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Không bắt đầu được, vui lòng thử lại.')
     } finally {

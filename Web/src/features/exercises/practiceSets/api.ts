@@ -8,4 +8,5 @@ export const usePracticeSets = (courseId: number) =>
   useQuery({ queryKey: ['me', 'practice-sets', courseId], queryFn: () => api<PracticeSetCard[]>(`/me/courses/${courseId}/practice-sets`) })
 
 // courseId bắt buộc với đề luyện tập để backend kiểm quyền theo khóa.
-export const startPracticeSet = (bankId: number, courseId: number) => postJson<Started>(`/banks/${bankId}/attempts`, { courseId })
+export const startPracticeSet = (bankId: number, courseId: number, partIds?: number[]) =>
+  postJson<Started>(`/banks/${bankId}/attempts`, partIds ? { courseId, partIds } : { courseId })

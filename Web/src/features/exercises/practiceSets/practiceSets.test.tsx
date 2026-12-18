@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { setAccessToken } from '../../../lib/api'
 import { apiError, auth, json, mockApi, renderAt } from '../../../testUtils'
@@ -122,5 +122,124 @@ describe('Luyện tập: trang một kỹ năng', () => {
     renderAt(HUB + '/abc')
     expect(await screen.findByText('Không tìm thấy kỹ năng')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: '← Về Luyện tập' })).toHaveAttribute('href', HUB)
+  })
+})
+
+const listeningUrl = HUB + '/listening'
+const partsUrl = '/api/banks/7/forced-parts'
+const attemptsUrl = '/api/banks/7/attempts'
+const openUrl = '/api/me/attempts?bankId=7&open=true&limit=1'
+const part = (id: number, done = false) => ({
+  groupId: id, title: `Part ${id}`, correct: done ? 1 : null, total: 1, passPct: 70,
+  passed: done ? true : null, inAttempt: false, done, attemptNo: done ? 1 : 0,
+})
+const listeningBank = (partId: number, playbackMode = 'LOCKED') => ({
+  id: 7, title: 'Đề 7', lessonId: null, isTrial: false, mode: 'PRACTICE', timeLimitSec: null, playbackMode,
+  questions: [{
+    id: partId, type: 'CHOICE_ONE', prompt: `Câu phần ${partId}`, payload: {}, groupId: partId,
+    choices: [{ id: partId * 10 + 1, label: 'A', content: `Đáp án phần ${partId}` }, { id: partId * 10 + 2, label: 'B', content: 'Khác' }],
+  }],
+  groups: [1, 2].map((id) => ({ id, title: `Part ${id}`, instruction: null, passageHtml: null, sortOrder: id, hasAudio: false, audioDurationMs: null })),
+})
+const started = (id: number) => ({ id, bankId: 7, startedAt: 'x', timeLimitSec: null })
+const listeningRoutes = {
+  ...base,
+  [URL]: () => json(200, [card(7, { skill: 'LISTENING' })]),
+  '/api/grammar-elements': () => json(200, []),
+  '/api/banks/7': () => json(200, listeningBank(1)),
+  [partsUrl]: () => json(200, { byPart: true, allDone: false, parts: [part(1), part(2)] }),
+  [openUrl]: () => json(200, { data: [started(91)] }),
+  '/api/attempts/91/progress': () => json(200, { attemptId: 91, paused: false }),
+  '/api/attempts/91/forced-hints': () => json(200, { hints: [] }),
+}
+
+describe('Luyện ép từ trang đề Nghe', () => {
+  test('gửi đúng khóa và một phần, nộp phần 1 rồi mở phần 2 từ popup', async () => {
+    let currentPart = 1
+    const start = vi.fn((body: unknown) => {
+      currentPart = (body as { partIds?: number[] }).partIds?.[0] ?? 1
+      return json(201, started(90 + currentPart))
+    })
+    mockApi({
+      ...listeningRoutes,
+      '/api/banks/7': () => json(200, listeningBank(currentPart)),
+      [attemptsUrl]: start,
+      '/api/attempts/91/submit': () => json(200, {
+        id: 91, bankId: 7, forced: {
+          correctCount: 1, totalCount: 1, percent: 100, passPct: 70, passed: null, attemptNo: 1, hintEveryN: 3,
+          byPart: true, partRetry: true, allDone: false, parts: [{ ...part(1, true), inAttempt: true }, part(2)],
+        },
+      }),
+      '/api/attempts/92/progress': () => json(200, { attemptId: 92, paused: false }),
+      '/api/attempts/92/forced-hints': () => json(200, { hints: [] }),
+    })
+    const router = renderAt(listeningUrl)
+    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu' }))
+    expect(await screen.findByText('Phần 1/2 · Part 1')).toBeInTheDocument()
+    expect(start.mock.calls.map(([body]) => body)).toEqual([{ courseId: 1, partIds: [1] }])
+    expect(router.state.location).toMatchObject({ pathname: '/bai-tap/7', state: { forcedQueue: [1, 2] } })
+
+    await userEvent.click(await screen.findByRole('radio', { name: /Đáp án phần 1/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Nộp phần này' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Nộp phần này' }))
+    const popup = await screen.findByRole('alertdialog')
+    expect(popup).toHaveTextContent('1/2 phần')
+    await userEvent.click(within(popup).getByRole('button', { name: 'Phần tiếp theo' }))
+    expect(await screen.findByText('Phần 2/2 · Part 2')).toBeInTheDocument()
+    expect(start.mock.calls.map(([body]) => body)).toEqual([{ courseId: 1, partIds: [1] }, { partIds: [2] }])
+  })
+
+  test('đã nộp phần 1 thì mở phần chưa làm đầu tiên', async () => {
+    const start = vi.fn((_body: unknown) => json(201, started(91)))
+    mockApi({
+      ...listeningRoutes,
+      [URL]: () => json(200, [card(7, { skill: 'LISTENING', my: { ...done, attempts: 1 } })]),
+      '/api/banks/7': () => json(200, listeningBank(2)),
+      [partsUrl]: () => json(200, { byPart: true, allDone: false, parts: [part(1, true), part(2)] }),
+      [attemptsUrl]: start,
+    })
+    const router = renderAt(listeningUrl)
+    await userEvent.click(await screen.findByRole('button', { name: 'Làm lại' }))
+    expect(await screen.findByText('Phần 2/2 · Part 2')).toBeInTheDocument()
+    expect(start.mock.calls.map(([body]) => body)).toEqual([{ courseId: 1, partIds: [2] }])
+    expect(router.state.location.state.forcedQueue).toEqual([2])
+  })
+
+  test('lỗi đọc trạng thái phần hiện trên thẻ và không tạo lượt', async () => {
+    const start = vi.fn(() => json(201, started(91)))
+    mockApi({ ...listeningRoutes, [partsUrl]: () => apiError(503, 'Không tải được các phần.'), [attemptsUrl]: start })
+    const router = renderAt(listeningUrl)
+    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không tải được các phần.')
+    expect(router.state.location.pathname).toBe(listeningUrl)
+    expect(start).not.toHaveBeenCalled()
+  })
+
+  test('làm tiếp lượt dở đi thẳng vào phần đang mở và không tạo lượt', async () => {
+    const start = vi.fn(() => json(201, started(91)))
+    mockApi({
+      ...listeningRoutes,
+      [URL]: () => json(200, [card(7, { skill: 'LISTENING', my: { ...done, openAttemptId: 91 } })]),
+      [attemptsUrl]: start,
+    })
+    renderAt(listeningUrl)
+    await userEvent.click(await screen.findByRole('button', { name: 'Làm tiếp' }))
+    expect(await screen.findByText('Phần 1/2 · Part 1')).toBeInTheDocument()
+    expect(start).not.toHaveBeenCalled()
+  })
+
+  test('đề Nghe không chấm từng phần chỉ gửi mã khóa khi bắt đầu', async () => {
+    const start = vi.fn((_body: unknown) => json(201, started(91)))
+    mockApi({
+      ...listeningRoutes,
+      '/api/banks/7': () => json(200, listeningBank(1, 'FREE')),
+      [partsUrl]: () => json(200, { byPart: false, parts: [] }),
+      [attemptsUrl]: start,
+    })
+    const router = renderAt(listeningUrl)
+    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu' }))
+    expect(await screen.findByRole('article', { name: 'Câu 1' })).toBeInTheDocument()
+    expect(start.mock.calls.map(([body]) => body)).toEqual([{ courseId: 1 }])
+    expect(router.state.location.state).not.toHaveProperty('forcedQueue')
   })
 })

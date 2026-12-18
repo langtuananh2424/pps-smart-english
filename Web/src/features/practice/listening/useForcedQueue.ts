@@ -10,6 +10,13 @@ interface Opts {
   start: (partIds?: number[], queue?: number[]) => Promise<boolean> // mở lượt; queue: hàng đợi để mang sang trang khác; true khi đã mở (kể cả làm tiếp lượt dở)
 }
 
+export function selectForcedQueue(status: ForcedStatus | undefined, redo: boolean): number[] {
+  if (!status?.byPart) return []
+  const parts = status.parts.filter((p) => p.groupId != null)
+  const selected = parts.filter((p) => redo ? p.passed === false : p.done === false)
+  return (redo && selected.length === 0 ? parts : selected).map((p) => p.groupId as number)
+}
+
 // Hàng đợi các phần của Luyện ép (D-224), dùng chung cho tự học, bài giao và khóa IELTS.
 // Mỗi lượt chỉ gửi MỘT partId; `queue` gồm cả phần đang mở. Tải lại trang thì dựng lại từ trạng thái máy chủ.
 export function useForcedQueue({ enabled, queryKey, fetchStatus, start }: Opts) {
@@ -32,19 +39,19 @@ export function useForcedQueue({ enabled, queryKey, fetchStatus, start }: Opts) 
     return ok
   }
   // Chưa biết trạng thái các phần (lỗi tải) thì hỏi lại và báo lỗi, không lặng lẽ mở một lượt cả bài.
-  const open = async (pick: (parts: ForcedStatus['parts']) => ForcedStatus['parts']) => {
+  const open = async (redo: boolean) => {
     setError(null)
     const s = status ?? (enabled ? (await q.refetch()).data : undefined)
     if (enabled && !s) {
       setError('Không tải được các phần của bài, thử lại sau.')
       return false
     }
-    return retry(s?.byPart ? pick(s.parts.filter((p) => p.groupId != null)).map((p) => p.groupId as number) : [])
+    return retry(selectForcedQueue(s, redo))
   }
   // "Bắt đầu": nộp từng phần thì xếp các phần chưa làm, không thì một lượt đầy đủ.
-  const begin = () => open((parts) => parts.filter((p) => p.done === false))
+  const begin = () => open(false)
   // "Làm lại" ngoài màn tổng kết: ưu tiên các phần chưa đạt, đạt hết thì mọi phần.
-  const redo = () => open((parts) => { const failed = parts.filter((p) => p.passed === false); return failed.length > 0 ? failed : parts })
+  const redo = () => open(true)
   return { status, loading: enabled && q.isPending, queue, error, retry, begin, redo }
 }
 
