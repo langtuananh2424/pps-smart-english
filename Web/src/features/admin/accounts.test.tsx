@@ -96,10 +96,47 @@ describe('quản lý tài khoản (FR-ADM-07)', () => {
     expect(body).toEqual({})
   })
 
-  test('thiếu quyền user.lock thì bị chặn và không gọi API', async () => {
-    const calls = mockApi(perms(['rbac.manage']))
+  test('thiếu cả hai quyền thì bị chặn và không gọi API', async () => {
+    const calls = mockApi(perms(['audit.view']))
     renderAt('/quan-tri/tai-khoan')
     expect(await screen.findByRole('heading', { name: 'Không có quyền truy cập' })).toBeInTheDocument()
     expect(calls.some((c) => c.startsWith('/api/admin/accounts'))).toBe(false)
+  })
+
+  test('chỉ có rbac.manage: chỉ xem nhân sự, có Phân quyền, không có Sửa hay Khóa', async () => {
+    const calls = mockApi({ ...perms(['rbac.manage']), '/api/admin/users?limit=20&page=1': () => json(200, { data: [{ ...row(2, 'Minh', 'ACTIVE'), roles: ['TEACHER'] }], nextCursor: null }) })
+    renderAt('/quan-tri/tai-khoan')
+    expect(await screen.findByRole('button', { name: 'Phân quyền Minh' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sửa Minh' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Khóa Minh' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Loại tài khoản' })).not.toBeInTheDocument()
+    expect(calls.some((c) => c.startsWith('/api/admin/accounts'))).toBe(false)
+  })
+
+  test('tab Nhân sự, Học viên lọc theo loại; Phân quyền chỉ có ở nhân sự; link cũ mở tab Nhân sự', async () => {
+    const teacher = { ...row(2, 'Minh', 'ACTIVE'), roles: ['TEACHER'] }
+    const calls = mockApi({
+      ...perms(['user.lock', 'rbac.manage']),
+      '/api/admin/accounts?kind=STAFF&limit=20&page=1': () => json(200, { data: [teacher], nextCursor: null }),
+      '/api/admin/accounts?kind=STUDENT&limit=20&page=1': () => json(200, { data: [row(3, 'Hoa', 'ACTIVE')], nextCursor: null }),
+    })
+    const router = renderAt('/quan-tri/nhan-su')
+    expect(await screen.findByRole('button', { name: 'Phân quyền Minh' })).toBeInTheDocument()
+    expect(router.state.location.pathname + router.state.location.search).toBe('/quan-tri/tai-khoan?kind=STAFF')
+    expect(screen.getByRole('button', { name: 'Nhân sự', pressed: true })).toBeInTheDocument()
+    for (const n of ['Sửa Minh', 'Đặt lại mật khẩu Minh']) expect(screen.getByRole('button', { name: n })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Khóa Minh' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Học viên' }))
+    expect(await screen.findByRole('button', { name: 'Sửa Hoa' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Phân quyền Hoa' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Vai trò')).not.toBeInTheDocument()
+    expect(calls).toContain('/api/admin/accounts?kind=STUDENT&limit=20&page=1')
+  })
+
+  test('chỉ có user.lock: nhân sự chỉ khóa được, không sửa, không đặt lại mật khẩu', async () => {
+    mockApi({ ...perms(['user.lock']), [LIST]: () => json(200, { data: [{ ...row(2, 'Minh', 'ACTIVE'), roles: ['TEACHER'] }], nextCursor: null }) })
+    renderAt('/quan-tri/tai-khoan')
+    expect(await screen.findByRole('link', { name: 'Khóa Minh' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Minh|Tạo nhân sự/ })).not.toBeInTheDocument()
   })
 })

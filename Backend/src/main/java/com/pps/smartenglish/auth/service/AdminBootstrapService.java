@@ -82,7 +82,7 @@ public class AdminBootstrapService {
             if (email != null && users.existsByEmail(email)) {
                 throw new IllegalStateException("ADMIN_EMAIL đã thuộc tài khoản khác: bỏ trống hoặc dùng email khác");
             }
-            accounts.createStaff(username, email, encoder.encode(password), email == null ? null : clock.instant(), name, ROLE);
+            accounts.createStaff(username, email, encoder.encode(password), email == null ? null : clock.instant(), name, java.util.List.of(ROLE), null);
             log.info("Đã tạo tài khoản admin {} từ cấu hình", username);
             return Outcome.CREATED;
         }

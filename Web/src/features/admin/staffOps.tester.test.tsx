@@ -36,12 +36,12 @@ describe('sidebar nhân sự theo quyền', () => {
     expect((await tabs(QT)).map((a) => a.textContent)).toEqual(['Báo cáo buổi dạy'])
   })
 
-  test('nhân sự chỉ có rbac.manage: Vai trò, Phân quyền nhân sự; không lộ Tài khoản, Nhật ký', async () => {
+  test('nhân sự chỉ có rbac.manage: Vai trò, Tài khoản; không lộ Nhật ký', async () => {
     mockApi({ ...base(['rbac.manage']), '/api/admin/roles': () => json(200, []) })
     renderAt('/quan-tri/vai-tro')
     const links = await tabs(QT)
-    expect(links.map((a) => a.textContent)).toEqual(['Vai trò & Quyền', 'Phân quyền nhân sự'])
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/quan-tri/vai-tro', '/quan-tri/nhan-su'])
+    expect(links.map((a) => a.textContent)).toEqual(['Vai trò & Quyền', 'Tài khoản'])
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/quan-tri/vai-tro', '/quan-tri/tai-khoan'])
   })
 
   test('trang 403 trong nhóm vẫn chỉ hiện mục có quyền', async () => {
@@ -55,8 +55,8 @@ describe('sidebar nhân sự theo quyền', () => {
 
 describe('PermissionMatrix: checkbox nhóm', () => {
   const catalog = [
-    { code: 'cms.content', module: 'CMS', description: 'Soạn nội dung khóa học' },
-    { code: 'report.view', module: 'CMS', description: 'Xem dashboard' },
+    { code: 'cms.content', module: 'cms', description: 'Soạn nội dung khóa học' },
+    { code: 'report.view', module: 'cms', description: 'Xem dashboard' },
     { code: 'order.view', module: 'Đơn hàng', description: 'Xem đơn' },
   ]
   const editor = { id: 2, code: 'EDITOR', name: 'Biên tập viên', permissions: ['cms.content'], memberCount: 3 }
@@ -72,9 +72,10 @@ describe('PermissionMatrix: checkbox nhóm', () => {
         return json(200, { ...editor, permissions: (b as { permissions: string[] }).permissions })
       },
     })
-    renderAt('/quan-tri/vai-tro/2')
+    renderAt('/quan-tri/vai-tro')
     const user = userEvent.setup()
-    const group = (await screen.findByRole('checkbox', { name: 'Nhóm CMS' })) as HTMLInputElement
+    await user.click(await screen.findByRole('button', { name: 'Sửa tên và quyền Biên tập viên' }))
+    const group = (await screen.findByRole('checkbox', { name: 'Nhóm Nội dung khóa học' })) as HTMLInputElement
     expect(group.indeterminate).toBe(true)
     expect(group).not.toBeChecked()
     expect((screen.getByRole('checkbox', { name: 'Nhóm Đơn hàng' }) as HTMLInputElement).indeterminate).toBe(false)
@@ -87,11 +88,13 @@ describe('PermissionMatrix: checkbox nhóm', () => {
     expect(group.indeterminate).toBe(false)
 
     await user.type(screen.getByLabelText('Lý do · Bắt buộc'), 'Bật cả nhóm')
-    await user.click(screen.getByRole('button', { name: 'Lưu vai trò' }))
+    await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
     await waitFor(() => expect(bodies).toHaveLength(1))
     expect([...(bodies[0] as { permissions: string[] }).permissions].sort()).toEqual(['cms.content', 'report.view'])
 
-    await user.click(screen.getByRole('checkbox', { name: 'Nhóm CMS' }))
+    await user.click(await screen.findByRole('button', { name: 'Sửa tên và quyền Biên tập viên' }))
+    await user.click(await screen.findByRole('checkbox', { name: 'Nhóm Nội dung khóa học' })) // đủ nhóm
+    await user.click(screen.getByRole('checkbox', { name: 'Nhóm Nội dung khóa học' }))
     expect(screen.getByRole('checkbox', { name: 'cms.content' })).not.toBeChecked()
     expect(screen.getByRole('checkbox', { name: 'report.view' })).not.toBeChecked()
   })

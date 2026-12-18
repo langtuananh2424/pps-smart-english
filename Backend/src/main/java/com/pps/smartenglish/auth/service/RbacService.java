@@ -94,7 +94,7 @@ public class RbacService {
         }
         return page.stream().map(r -> {
             long id = ((Number) r[0]).longValue();
-            return new StaffView(id, (String) r[3], (String) r[1], (String) r[2], rolesOf.getOrDefault(id, List.of()));
+            return new StaffView(id, (String) r[3], (String) r[1], (String) r[2], rolesOf.getOrDefault(id, List.of()), (String) r[4]);
         }).toList();
     }
 

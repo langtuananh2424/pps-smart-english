@@ -134,7 +134,7 @@ public class AuthService {
     }
 
     /** 409 kèm ô bị trùng để form báo đúng chỗ. */
-    private static ApiException taken(String field, String message) {
+    static ApiException taken(String field, String message) {
         return new ApiException(HttpStatus.CONFLICT, "conflict", message, java.util.Map.of(field, message), null);
     }
 }

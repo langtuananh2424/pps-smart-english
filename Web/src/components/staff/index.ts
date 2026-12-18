@@ -1,5 +1,5 @@
 // Bộ thành phần khu vận hành (D-194). Mỗi file có chú thích cách dùng ở đầu.
-export { Button, ButtonLink, IconButton, buttonClass, type ButtonVariant } from './Button'
+export { Button, ButtonLink, IconAction, IconButton, buttonClass, type ButtonVariant } from './Button'
 export { Card, KeyValue } from './Card'
 export { DataTable, type Column } from './DataTable'
 export { Field, Label, labelClass, SearchInput, Select, Textarea } from './Field'

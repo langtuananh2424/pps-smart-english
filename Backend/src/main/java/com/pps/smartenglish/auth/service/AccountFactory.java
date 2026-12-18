@@ -49,11 +49,14 @@ class AccountFactory {
         return user;
     }
 
-    /** Nhân sự tạo sẵn từ cấu hình (admin đầu tiên): không qua chấp thuận điều khoản của học viên. */
-    User createStaff(String username, String email, String passwordHash, Instant verifiedAt, String displayName, String roleCode) {
+    /** Nhân sự (admin đầu tiên từ cấu hình, hoặc do admin tạo; grantedBy null khi không có người gán): không qua chấp thuận điều khoản của học viên. */
+    User createStaff(String username, String email, String passwordHash, Instant verifiedAt, String displayName,
+                     java.util.List<String> roleCodes, Long grantedBy) {
         User user = users.saveAndFlush(new User(username, email, passwordHash, verifiedAt));
-        if (access.grantRole(user.getId(), roleCode, null) == 0) {
-            throw new IllegalStateException("Không có role " + roleCode);
+        for (String code : roleCodes) {
+            if (access.grantRole(user.getId(), code, grantedBy) == 0) {
+                throw new IllegalStateException("Không có role " + code);
+            }
         }
         events.publishEvent(new UserCreated(user.getId(), displayName));
         return user;

@@ -55,3 +55,42 @@ export function IconButton({ icon, className = '', ...rest }: { icon: string; 'a
     </button>
   )
 }
+
+// Nút icon trong bảng: từ md chỉ hiện icon, rê chuột hoặc Tab tới thì hiện tên. Màn cảm ứng không rê chuột được nên dưới md hiện luôn tên.
+//   <IconAction icon={staffIcon.edit} label="Sửa" aria-label="Sửa Lan" onClick={...} />   (có `to` thì là liên kết)
+export function IconAction({ icon, label, to, state, variant, onClick, ...rest }: {
+  icon: string
+  label: string
+  'aria-label': string
+  to?: string
+  state?: unknown
+  variant?: ButtonVariant
+  onClick?: () => void
+}) {
+  const className = buttonClass(variant, 'md:size-9 md:px-0')
+  const content = (
+    <>
+      <Icon src={icon} size={18} />
+      <span className="md:hidden">{label}</span>
+    </>
+  )
+  return (
+    <span className="group relative inline-flex">
+      {to ? (
+        <Link to={to} state={state} className={className} {...rest}>
+          {content}
+        </Link>
+      ) : (
+        <button type="button" onClick={onClick} className={className} {...rest}>
+          {content}
+        </button>
+      )}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 hidden -translate-x-1/2 whitespace-nowrap rounded-[6px] bg-ink px-2 py-1 text-xs font-bold text-white md:group-hover:block md:group-has-[:focus-visible]:block"
+      >
+        {label}
+      </span>
+    </span>
+  )
+}

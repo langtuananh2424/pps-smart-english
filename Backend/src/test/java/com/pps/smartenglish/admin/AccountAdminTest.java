@@ -63,6 +63,18 @@ class AccountAdminTest extends ApiTestBase {
     }
 
     @Test
+    void kindSplitsStaffAndStudents() throws Exception {
+        var admin = withRole("ADMIN");
+        var teacher = withRole("TEACHER"); // có cả vai trò học viên lẫn giáo viên: là nhân sự
+        var student = register(newEmail(), PASSWORD);
+        for (var c : List.of(List.of(teacher, "STAFF", 1), List.of(teacher, "STUDENT", 0), List.of(student, "STAFF", 0), List.of(student, "STUDENT", 1))) {
+            list(admin, "?page=1&q=" + ((Account) c.get(0)).email() + "&kind=" + c.get(1)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.length()").value(c.get(2))).andExpect(jsonPath("$.total").value(c.get(2)));
+        }
+        list(admin, "?kind=abc").andExpect(status().isBadRequest());
+    }
+
+    @Test
     void onlyUserLockPermissionHolderMayUse() throws Exception {
         var target = register(newEmail(), PASSWORD);
         for (Account a : List.of(withRole("SUPPORT"), withRole("TEACHER"), register(newEmail(), PASSWORD))) {

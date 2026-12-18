@@ -3,7 +3,6 @@ import cms from '../../assets/icons/nav-exercises.svg'
 import products from '../../assets/icons/nav-courses.svg'
 import overview from '../../assets/icons/nav-home.svg'
 import links from '../../assets/icons/play.svg'
-import staff from '../../assets/icons/nav-profile.svg'
 import teaching from '../../assets/icons/nav-teaching.svg'
 import ticket from '../../assets/icons/chat.svg'
 import students from '../../assets/icons/user.svg'
@@ -28,6 +27,8 @@ export interface StaffSubItem {
   label: string
   desc: string
   perm: string
+  /** Quyền khác cũng thấy được mục này. */
+  or?: string[]
   /** Icon 18px của mục con (D-211). */
   icon: string
   match?: (path: string) => boolean
@@ -43,7 +44,6 @@ export interface StaffGroup {
 
 export const STAFF_TABS: AdminTab[] = [
   { to: '/quan-tri/vai-tro', label: 'Vai trò', perm: 'rbac.manage' },
-  { to: '/quan-tri/nhan-su', label: 'Nhân sự', perm: 'rbac.manage' },
   { to: '/quan-tri/tai-khoan', label: 'Tài khoản', perm: 'user.lock' }, // FR-ADM-07
   { to: '/quan-tri/nhat-ky', label: 'Nhật ký', perm: 'audit.view' },
 ]
@@ -58,7 +58,7 @@ export const adminMenu: AdminItem[] = [
   { label: 'Học viên', icon: students, to: '/quan-tri/hoc-vien', any: ['student.view'] },
   { label: 'Buổi dạy', icon: teaching, to: '/quan-tri/buoi-day', any: ['report.teaching'] },
   { label: 'CMS', icon: cms, to: '/quan-tri/cms/khoa-hoc', any: ['cms.content'] },
-  { label: 'Nhân sự', icon: staff, to: '/quan-tri/nhan-su', any: STAFF_TABS.map((t) => t.perm), tabs: STAFF_TABS },
+  { label: 'Thiết lập', icon: I.settings, to: '/quan-tri/tai-khoan', any: STAFF_TABS.map((t) => t.perm), tabs: STAFF_TABS },
 ]
 
 export const hasAny = (perms: Set<string>, any: string[]) => any.some((p) => perms.has(p))
@@ -84,17 +84,15 @@ const ALL_STAFF_GROUPS: StaffGroup[] = [
   },
   {
     id: 'staff',
-    label: 'Nhân sự',
-    icon: staff,
+    label: 'Thiết lập',
+    icon: I.settings,
     match: (p) =>
       p.startsWith('/quan-tri/vai-tro') ||
-      p.startsWith('/quan-tri/nhan-su') ||
       p.startsWith('/quan-tri/tai-khoan') ||
       p.startsWith('/quan-tri/nhat-ky'),
     items: [
       { to: '/quan-tri/vai-tro', icon: I.shield, label: 'Vai trò & Quyền', desc: 'Thiết lập vai trò và quyền hạn', perm: 'rbac.manage' },
-      { to: '/quan-tri/nhan-su', icon: I.profile, label: 'Phân quyền nhân sự', desc: 'Gán vai trò cho từng nhân sự', perm: 'rbac.manage' },
-      { to: '/quan-tri/tai-khoan', icon: I.lock, label: 'Tài khoản', desc: 'Khóa hoặc mở khóa tài khoản', perm: 'user.lock' },
+      { to: '/quan-tri/tai-khoan', icon: I.lock, label: 'Tài khoản', desc: 'Học viên và nhân sự: sửa, phân quyền, đặt lại mật khẩu, khóa', perm: 'user.lock', or: ['rbac.manage'] },
       { to: '/quan-tri/nhat-ky', icon: I.list, label: 'Nhật ký thao tác', desc: 'Tra cứu lịch sử thay đổi hệ thống', perm: 'audit.view' },
     ],
   },
@@ -160,7 +158,7 @@ export const hasAdminAccess = (perms?: Set<string>) => !!perms && hasAny(perms, 
 export const staffGroups = (perms: Set<string>): StaffGroup[] =>
   ALL_STAFF_GROUPS.map((g) => ({
     ...g,
-    items: g.items.filter((it) => perms.has(it.perm)),
+    items: g.items.filter((it) => hasAny(perms, [it.perm, ...(it.or ?? [])])),
   })).filter((g) => g.items.length > 0)
 
 export const hasStaffAccess = (perms?: Set<string>) => !!perms && staffGroups(perms).length > 0

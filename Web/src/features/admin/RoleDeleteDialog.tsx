@@ -22,12 +22,12 @@ export function RoleDeleteDialog({ role, onClose, onDeleted }: { role: Role; onC
     return (
       <AdminDialog title={`Chưa xóa được “${role.name}”`} onClose={onClose}>
         <p className="text-[14px] font-semibold text-ink">
-          Còn {role.memberCount} người mang vai trò này. Mở “Phân quyền nhân sự”, gỡ vai trò khỏi từng người rồi quay lại xóa.
+          Còn {role.memberCount} người mang vai trò này. Mở danh sách những người này, bấm “Phân quyền” để gỡ vai trò rồi quay lại xóa.
         </p>
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Button onClick={onClose}>Đóng</Button>
-          <ButtonLink to="/quan-tri/nhan-su" variant="primary">
-            Mở Phân quyền nhân sự
+          <ButtonLink to={`/quan-tri/tai-khoan?role=${role.code}`} variant="primary">
+            Mở danh sách
           </ButtonLink>
         </div>
       </AdminDialog>
@@ -41,7 +41,6 @@ export function RoleDeleteDialog({ role, onClose, onDeleted }: { role: Role; onC
       danger
       busy={write.isPending}
       error={write.error}
-      // onDeleted chạy trước khi làm mới danh sách, để trang chi tiết kịp rời đi.
       onConfirm={(reason) => write.mutate({ reason, call: (r) => rbacWrites.deleteRole(role.id, r).then(onDeleted) })}
       onClose={onClose}
     />

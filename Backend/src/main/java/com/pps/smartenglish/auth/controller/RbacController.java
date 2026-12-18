@@ -3,6 +3,8 @@ package com.pps.smartenglish.auth.controller;
 import com.pps.smartenglish.shared.security.AuthenticatedApi;
 import com.pps.smartenglish.auth.dto.RbacDtos.AssignRole;
 import com.pps.smartenglish.auth.dto.RbacDtos.CreateRole;
+import com.pps.smartenglish.auth.dto.RbacDtos.CreateStaff;
+import com.pps.smartenglish.auth.dto.RbacDtos.CreatedStaff;
 import com.pps.smartenglish.auth.dto.RbacDtos.MyPermissions;
 import com.pps.smartenglish.auth.dto.RbacDtos.PermissionView;
 import com.pps.smartenglish.auth.dto.RbacDtos.RoleView;
@@ -13,12 +15,15 @@ import com.pps.smartenglish.auth.dto.RbacDtos.UpdateRole;
 import com.pps.smartenglish.auth.dto.RbacDtos.UserAccess;
 import com.pps.smartenglish.auth.service.PermissionService;
 import com.pps.smartenglish.auth.service.RbacService;
+import com.pps.smartenglish.auth.service.StaffAccountService;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.security.CurrentUser;
 import com.pps.smartenglish.shared.web.CursorPage;
 import jakarta.validation.Valid;
 import java.util.List;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -37,10 +42,12 @@ class RbacController {
 
     private final RbacService rbac;
     private final PermissionService permissionService;
+    private final StaffAccountService staffAccounts;
 
-    RbacController(RbacService rbac, PermissionService permissionService) {
+    RbacController(RbacService rbac, PermissionService permissionService, StaffAccountService staffAccounts) {
         this.rbac = rbac;
         this.permissionService = permissionService;
+        this.staffAccounts = staffAccounts;
     }
 
     @GetMapping("/api/admin/permissions")
@@ -61,6 +68,12 @@ class RbacController {
                                 @RequestParam(required = false) String page, @RequestParam(required = false) String limit,
                                 @RequestParam(required = false) String cursor) {
         return rbac.staff(q, role, page, limit, cursor);
+    }
+
+    /** no-store: phản hồi chứa mật khẩu bản rõ, không được nằm trong bộ nhớ đệm nào. */
+    @PostMapping("/api/admin/users")
+    ResponseEntity<CreatedStaff> createStaff(@Valid @RequestBody CreateStaff req) {
+        return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore()).body(staffAccounts.create(req));
     }
 
     @GetMapping("/api/admin/roles")

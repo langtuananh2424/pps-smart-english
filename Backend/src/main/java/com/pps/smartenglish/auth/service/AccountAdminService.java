@@ -48,18 +48,22 @@ public class AccountAdminService {
         this.audit = audit;
     }
 
-    /** Mọi tài khoản, id giảm dần; role lọc theo mã (STUDENT hoặc role nhân sự), status ACTIVE|LOCKED|DELETED. */
+    /** Mọi tài khoản, id giảm dần; role lọc theo mã (STUDENT hoặc role nhân sự), status ACTIVE|LOCKED|DELETED, kind STAFF|STUDENT. */
     @Transactional(readOnly = true)
-    public CursorPage<AccountView> list(String q, String role, String status, String page, String limit, String cursor) {
+    public CursorPage<AccountView> list(String q, String kind, String role, String status, String page, String limit, String cursor) {
         var at = ListPage.of(page, limit, cursor, 20, 100);
         String st = blankToNull(status);
         if (st != null && !st.equals("ACTIVE") && !st.equals("LOCKED") && !st.equals("DELETED")) {
             throw ApiException.validation("status", "Phải là ACTIVE, LOCKED hoặc DELETED");
         }
+        String group = blankToNull(kind);
+        if (group != null && !group.equals("STAFF") && !group.equals("STUDENT")) {
+            throw ApiException.validation("kind", "Phải là STAFF hoặc STUDENT");
+        }
         String key = blankToNull(LikePattern.contains(q));
         String code = blankToNull(role);
-        var rows = access.accountPage(Cursors.decode(at.cursor()), code, st, key, at.fetch(), at.offset());
-        return at.result(rows, r -> Cursors.encode(((Number) r[0]).longValue()), () -> access.countAccounts(code, st, key), this::accountViews);
+        var rows = access.accountPage(Cursors.decode(at.cursor()), group, code, st, key, at.fetch(), at.offset());
+        return at.result(rows, r -> Cursors.encode(((Number) r[0]).longValue()), () -> access.countAccounts(group, code, st, key), this::accountViews);
     }
 
     private List<AccountView> accountViews(List<Object[]> page) {
@@ -107,7 +111,7 @@ public class AccountAdminService {
     }
 
     /** Tài khoản học viên đã tự xóa không khóa hay mở khóa được (mở khóa sẽ làm nó hoạt động lại). */
-    private User requireNotDeleted(long id) {
+    User requireNotDeleted(long id) {
         User user = require(id);
         if (user.isDeleted()) {
             throw new ApiException(HttpStatus.CONFLICT, "account_deleted", "Tài khoản đã bị xóa");
@@ -115,7 +119,7 @@ public class AccountAdminService {
         return user;
     }
 
-    private AccountView view(User u) {
+    AccountView view(User u) {
         return new AccountView(u.getId(), u.isDeleted() ? u.getDeletedUsername() : u.getUsername(),
                 u.isDeleted() ? u.getDeletedEmail() : u.getEmail(), profiles.displayName(u.getId()), access.roleCodesOf(u.getId()),
                 u.getStatus().name(), u.getCreatedAt());
@@ -136,7 +140,7 @@ public class AccountAdminService {
         return (Instant) o;
     }
 
-    private static long actor() {
+    static long actor() {
         return CurrentUser.id(SecurityContextHolder.getContext().getAuthentication());
     }
 }

@@ -40,6 +40,8 @@ import navTeaching from '../../assets/icons/nav-teaching.svg'
 import navProfile from '../../assets/icons/nav-profile.svg'
 import chat from '../../assets/icons/chat.svg'
 import lock from '../../assets/icons/lock.svg'
+import unlock from '../../assets/icons/staff/unlock.svg'
+import key from '../../assets/icons/staff/key.svg'
 import user from '../../assets/icons/user.svg'
 import aiBadge from '../../assets/icons/ai-badge.svg'
 
@@ -49,5 +51,5 @@ export const staffIcon = {
   skillListening, skillSpeaking, preview, calendar, check, chevronRight,
   // Icon menu điều hướng nhân sự (D-211)
   receipt: navReceipt, link: navLink, fileCheck: navFileCheck, image: navImage, clock: navClock, users: navUsers, chart: navChart, shield: navShield, list: navList,
-  home: navHome, courses: navCourses, quiz: navExercises, teaching: navTeaching, profile: navProfile, chat, lock, user, ai: aiBadge,
+  home: navHome, courses: navCourses, quiz: navExercises, teaching: navTeaching, profile: navProfile, chat, lock, unlock, key, user, ai: aiBadge,
 } as const
