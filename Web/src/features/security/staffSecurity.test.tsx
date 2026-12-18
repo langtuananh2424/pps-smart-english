@@ -17,7 +17,8 @@ describe('bảo mật tài khoản của nhân sự (FR-AUTH-02)', () => {
     mockApi({ ...base(['class.teach']), '/api/teaching/classes': () => json(200, []) })
     const router = renderAt('/giang-day')
     await screen.findByRole('heading', { name: 'Lớp của tôi' })
-    await userEvent.click(screen.getByRole('link', { name: 'Bảo mật tài khoản' }))
+    await userEvent.click(screen.getByRole('button', { name: /Lan/ }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Bảo mật' }))
     expect(await screen.findByRole('heading', { name: 'Bảo mật tài khoản', level: 1 })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/giang-day/bao-mat')
     expect(screen.getByLabelText('Mật khẩu hiện tại')).toBeInTheDocument()
@@ -29,7 +30,7 @@ describe('bảo mật tài khoản của nhân sự (FR-AUTH-02)', () => {
     renderAt('/quan-tri/bao-mat')
     expect(await screen.findByRole('heading', { name: 'Bảo mật tài khoản', level: 1 })).toBeInTheDocument()
     const nav = screen.getByRole('navigation', { name: 'Điều hướng quản trị' })
-    expect(within(nav).queryByRole('link', { name: 'Bảo mật tài khoản' })).toBeNull() // nằm ở chân, không lẫn vào menu
+    expect(within(nav).queryByRole('link', { name: 'Bảo mật' })).toBeNull() // nằm trong menu tài khoản ở chân, không lẫn vào menu
   })
 
   test('học viên gõ thẳng URL khu nhân sự bị chặn', async () => {

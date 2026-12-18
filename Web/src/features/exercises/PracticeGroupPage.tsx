@@ -61,7 +61,7 @@ export function PracticeGroupPage() {
         title={skillLabel(skill)}
       >
 
-        <label className="flex min-h-11 items-center gap-2 rounded-sm border-2 border-line bg-surface px-3.5 lg:w-64">
+        <label className="flex min-h-11 items-center gap-2 rounded-sm border-2 border-line bg-surface focus-within:border-brand px-3.5 lg:w-64">
           <img src={searchIcon} alt="" width={18} height={18} />
           <input
             type="search"

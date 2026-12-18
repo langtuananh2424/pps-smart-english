@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Icon } from '../../components/Icon'
 import { Card, DataTable, Field, FilterBar, PageHeader, staffIcon } from '../../components/staff'
 import { formatVnd } from '../checkout/format'
 import { useDashboard, type Dashboard } from './commerceApi'
@@ -32,15 +33,24 @@ const num = (n: number) => n.toLocaleString('vi-VN')
 const usd = (n: number) => `${Number(n).toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`
 const fmtDate = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`
 
-function Kpi({ label, value, hint }: { label: string; value: string; hint?: string }) {
+// Thẻ chỉ số không bấm được: chỉ nhấc nhẹ khi rê chuột, không giả làm link.
+function Kpi({ label, value, hint, icon }: { label: string; value: string; hint?: string; icon: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-[12px] border border-line bg-surface p-4">
-      <dt className="text-xs font-semibold text-ink-secondary">{label}</dt>
-      <dd className="break-words text-[20px] font-black leading-7 text-ink md:text-[22px]">{value}</dd>
-      {hint && <dd className="text-xs text-ink-secondary">{hint}</dd>}
+    <div className="flex min-w-0 flex-col gap-1.5 rounded-[12px] border border-line bg-surface p-4 transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md">
+      <div className="flex items-center gap-2.5">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-strong">
+          <Icon src={icon} size={16} />
+        </span>
+        <dt className="min-w-0 text-[14px] font-bold text-ink-secondary">{label}</dt>
+      </div>
+      <dd className="break-words text-[26px] font-extrabold leading-tight tabular-nums text-ink md:text-[28px]">{value}</dd>
+      {hint && <dd className="text-[13px] text-ink-secondary">{hint}</dd>}
     </div>
   )
 }
+
+// Bộ chọn khoảng thời gian dạng segmented: nền subtle, mục đang chọn nổi trên nền surface.
+const SEG = 'min-h-12 rounded-[8px] px-4 text-[15px] font-bold text-ink-secondary transition-colors hover:text-ink aria-pressed:bg-surface aria-pressed:text-brand-strong aria-pressed:shadow-sm md:min-h-10'
 
 // FR-ADM-03: tổng quan người dùng mới, chuyển đổi, doanh thu theo gói, chi phí AI (report.view).
 export function DashboardPage() {
@@ -71,14 +81,14 @@ export function DashboardPage() {
         subtitle={d ? `Từ ${fmtDate(d.from)} đến ${fmtDate(d.to)}, theo giờ ${d.timezone}. Cập nhật lúc ${fmtTime(d.generatedAt)}, số liệu làm mới mỗi phút.` : 'Người dùng mới, chuyển đổi, doanh thu và chi phí AI.'}
       />
       <FilterBar>
-        <div role="group" aria-label="Khoảng thời gian" className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label="Khoảng thời gian" className="inline-flex flex-wrap gap-1 rounded-[12px] border border-line bg-subtle p-1">
           {PRESETS.map((n) => (
             <button
               key={n}
               type="button"
               aria-pressed={preset === n}
               onClick={() => pick(n)}
-              className="min-h-11 rounded-full border border-line bg-surface px-3.5 text-[13px] font-bold text-ink-secondary aria-pressed:border-brand aria-pressed:bg-brand-soft aria-pressed:text-brand-strong md:min-h-9"
+              className={SEG}
             >
               {n} ngày qua
             </button>
@@ -87,7 +97,7 @@ export function DashboardPage() {
             type="button"
             aria-pressed={preset === 'custom'}
             onClick={() => setPreset('custom')}
-            className="min-h-11 rounded-full border border-line bg-surface px-3.5 text-[13px] font-bold text-ink-secondary aria-pressed:border-brand aria-pressed:bg-brand-soft aria-pressed:text-brand-strong md:min-h-9"
+            className={SEG}
           >
             Tùy chọn
           </button>
@@ -118,21 +128,23 @@ function Report({ d }: { d: Dashboard }) {
   return (
     <>
       {empty && <p className="rounded-[8px] bg-subtle px-3 py-2 text-[13px] font-semibold text-ink-secondary">Chưa có người dùng mới, đơn đã thanh toán hay lượt chấm AI nào trong khoảng này.</p>}
-      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <Kpi label="Doanh thu" value={formatVnd(d.revenue.totalVnd)} hint="Đơn đã thanh toán, tính theo ngày thanh toán" />
-        <Kpi label="Người dùng mới" value={num(d.users.registered)} hint={`${num(d.users.verified)} người đã xác thực email`} />
+      <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Kpi icon={staffIcon.receipt} label="Doanh thu" value={formatVnd(d.revenue.totalVnd)} hint="Đơn đã thanh toán, tính theo ngày thanh toán" />
+        <Kpi icon={staffIcon.users} label="Người dùng mới" value={num(d.users.registered)} hint={`${num(d.users.verified)} người đã xác thực email`} />
         <Kpi
+          icon={staffIcon.chart}
           label="Học viên mới chuyển sang trả phí"
           value={c.paidRatePercent == null ? '—' : `${Number(c.paidRatePercent).toLocaleString('vi-VN')}%`}
           hint={c.cohortSize === 0 ? 'Chưa có học viên mới trong khoảng này' : `${num(c.paidUsers)}/${num(c.cohortSize)} học viên mới đã thanh toán`}
         />
-        <Kpi label="Nhận gói qua link kích hoạt" value={num(c.activationLinkUsers)} hint="Học viên mới chưa mua nhưng đã nhận gói miễn phí" />
+        <Kpi icon={staffIcon.link} label="Nhận gói qua link kích hoạt" value={num(c.activationLinkUsers)} hint="Học viên mới chưa mua nhưng đã nhận gói miễn phí" />
         <Kpi
+          icon={staffIcon.ai}
           label="Chi phí AI"
           value={ai.totalVnd != null ? formatVnd(ai.totalVnd) : usd(ai.totalUsd)}
           hint={ai.usdVndRate != null ? `${usd(ai.totalUsd)}, tỷ giá ${num(Number(ai.usdVndRate))} VND/USD` : 'Chưa khai báo tỷ giá nên hiện theo USD'}
         />
-        <Kpi label="Token AI đã dùng" value={num(ai.inputTokens + ai.outputTokens)} hint={`${num(ai.inputTokens)} vào, ${num(ai.outputTokens)} ra, ${num(ai.cacheReadTokens)} đọc bộ nhớ đệm`} />
+        <Kpi icon={staffIcon.list} label="Token AI đã dùng" value={num(ai.inputTokens + ai.outputTokens)} hint={`${num(ai.inputTokens)} vào, ${num(ai.outputTokens)} ra, ${num(ai.cacheReadTokens)} đọc bộ nhớ đệm`} />
       </dl>
 
       <div className="grid gap-4 xl:grid-cols-2">

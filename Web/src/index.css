@@ -33,16 +33,16 @@
     background-size: 24px 24px;
   }
 
-  /* Đường kẻ lề đỏ dọc bên trái trang vở khi dùng kiểu giấy dán (Sổ tay) */
+  /* Đường kẻ lề đỏ dọc bên trái trang vở khi dùng kiểu giấy dán (Sổ tay); khu nhân sự không có (data-shell='staff') */
   @media (min-width: 768px) {
-    :root[data-pps-card-style='sticker'][data-pps-texture='dots'] main {
+    :root[data-pps-card-style='sticker'][data-pps-texture='dots'] main:not([data-shell='staff']) {
       background-image:
         linear-gradient(to right, transparent 35px, rgba(239, 68, 68, 0.2) 35px, rgba(239, 68, 68, 0.2) 36px, transparent 36px),
         radial-gradient(var(--pps-border, #ded5c3) 1.2px, transparent 1.2px);
       background-size: 100% 100%, 22px 22px;
     }
 
-    :root[data-pps-card-style='sticker'][data-pps-texture='lined'] main {
+    :root[data-pps-card-style='sticker'][data-pps-texture='lined'] main:not([data-shell='staff']) {
       background-image:
         linear-gradient(to right, transparent 35px, rgba(239, 68, 68, 0.2) 35px, rgba(239, 68, 68, 0.2) 36px, transparent 36px),
         linear-gradient(to bottom, transparent 27px, var(--pps-border, #ded5c3) 28px);
@@ -51,7 +51,7 @@
   }
 
   /* Kiểu thẻ giấy dán có băng dính washi đa sắc ở mép trên (tham khảo Figma Sổ tay) */
-  :root[data-pps-card-style='sticker'] :is(section, article, div).shadow-edge-card:not(.rounded-full) {
+  :root[data-pps-card-style='sticker'] :is(section, article, div).shadow-edge-card:not(.rounded-full, .fixed, .absolute) {
     position: relative;
     overflow: visible;
     box-shadow:
@@ -59,7 +59,7 @@
       0 6px 14px -4px rgba(31, 36, 51, 0.1);
   }
 
-  :root[data-pps-card-style='sticker'] :is(section, article, div).shadow-edge-card:not(.rounded-full)::before {
+  :root[data-pps-card-style='sticker'] :is(section, article, div).shadow-edge-card:not(.rounded-full, .fixed, .absolute)::before {
     content: '';
     position: absolute;
     top: -7px;
@@ -75,14 +75,14 @@
     z-index: 2;
   }
 
-  :root[data-pps-card-style='sticker'] :is(section, article, div).shadow-edge-card:not(.rounded-full):nth-of-type(3n + 2)::before {
+  :root[data-pps-card-style='sticker'] :is(section, article, div).shadow-edge-card:not(.rounded-full, .fixed, .absolute):nth-of-type(3n + 2)::before {
     left: 50%;
     transform: translateX(-50%) rotate(1.8deg);
     background: rgba(167, 139, 250, 0.42);
     border-color: rgba(139, 92, 246, 0.26);
   }
 
-  :root[data-pps-card-style='sticker'] :is(section, article, div).shadow-edge-card:not(.rounded-full):nth-of-type(3n)::before {
+  :root[data-pps-card-style='sticker'] :is(section, article, div).shadow-edge-card:not(.rounded-full, .fixed, .absolute):nth-of-type(3n)::before {
     left: 82%;
     transform: translateX(-50%) rotate(-1.8deg);
     background: rgba(110, 231, 183, 0.46);
@@ -109,12 +109,8 @@
     z-index: 9999;
   }
 
-  a:focus-visible,
-  button:focus-visible,
-  input:focus-visible,
-  select:focus-visible,
-  textarea:focus-visible,
-  [tabindex]:focus-visible {
+  /* :where giữ độ ưu tiên thấp để lớp outline-none của ô nằm trong khung tắt được viền (khung tự đổi màu). */
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
     @apply outline-2 outline-offset-2 outline-brand;
   }
 
@@ -132,6 +128,37 @@
 }
 
 @layer utilities {
+  /* Mục sidebar đang mở: brand-strong của theme tối dịu chỉ đạt ~3.6:1 với chữ trắng, nên dùng chữ nền tối (~5.2:1, NFR-USAB-02). */
+  .staff-active {
+    @apply text-white;
+  }
+  :root[data-pps-theme='dark-calm'] .staff-active {
+    color: var(--pps-bg-page, #11151d);
+  }
+  /* Thanh cuộn mảnh, chỉ hiện khi rê chuột hoặc focus vào vùng cuộn; không có nút mũi tên. */
+  .staff-scroll {
+    scrollbar-width: thin;
+    scrollbar-gutter: stable;
+    scrollbar-color: transparent transparent;
+  }
+  .staff-scroll:hover,
+  .staff-scroll:focus-within {
+    scrollbar-color: theme('colors.line.input') transparent;
+  }
+  .staff-scroll::-webkit-scrollbar {
+    width: 6px;
+  }
+  .staff-scroll::-webkit-scrollbar-button {
+    display: none;
+  }
+  .staff-scroll::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 9999px;
+  }
+  .staff-scroll:hover::-webkit-scrollbar-thumb,
+  .staff-scroll:focus-within::-webkit-scrollbar-thumb {
+    background: theme('colors.line.input');
+  }
   /* Thẻ bấm được (Hub Bài tập, Chọn kỹ năng): nâng nhẹ + vệt sáng sheen khi rê chuột */
   .card-interactive {
     position: relative;
@@ -303,11 +330,10 @@
 
   button.shadow-edge-neutral:not(:disabled),
   a.shadow-edge-neutral {
-    background-image: linear-gradient(180deg, #ffffff 0%, #fff3e8 100%);
-    border-color: #f5ceb0;
+    background-image: linear-gradient(180deg, var(--pps-bg-surface, #ffffff) 0%, var(--pps-bg-subtle, #fff1e6) 100%);
+    border-color: var(--rim);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.95),
-      0 4px 0 #eed4be,
+      0 4px 0 var(--rim),
       0 6px 14px -4px rgba(232, 89, 12, 0.12);
   }
   button.shadow-edge-neutral:not(:disabled):hover,
@@ -335,7 +361,7 @@
       0 4px 10px -4px rgba(31, 36, 51, 0.2);
   }
 
-  /* 3 kiểu nút (tactile-3d | soft-glow | pill-glass) & 4 hiệu ứng (sheen | lift | bounce | none) */
+  /* 7 kiểu nút (tactile-3d | soft-glow | pill-glass | flat | outline | tint | block) & 7 hiệu ứng (sheen | lift | bounce | fill | press | glow | none) */
   :root[data-pps-btn-style='soft-glow'] button[class*='shadow-edge-']:not(:disabled):not([class*='shadow-edge-card']),
   :root[data-pps-btn-style='soft-glow'] a[class*='shadow-edge-']:not([class*='shadow-edge-card']) {
     box-shadow: 0 4px 14px -4px rgba(31, 36, 51, 0.16), 0 1px 2px rgba(31, 36, 51, 0.08);
@@ -352,15 +378,85 @@
     backdrop-filter: blur(8px);
     box-shadow: 0 6px 18px -6px rgba(31, 36, 51, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.45);
   }
-  :root[data-pps-btn-style='pill-glass'] button.shadow-edge-neutral:not(:disabled),
-  :root[data-pps-btn-style='pill-glass'] a.shadow-edge-neutral {
-    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 243, 232, 0.58) 100%);
+  /* Chỉ lúc nghỉ: khi rê chuột/bấm nút phụ đổi sang chữ trắng trên nền màu nút */
+  :root[data-pps-btn-style='pill-glass'] button.shadow-edge-neutral:not(:disabled, :hover, :active),
+  :root[data-pps-btn-style='pill-glass'] a.shadow-edge-neutral:not(:hover, :active) {
+    background-image: linear-gradient(180deg, color-mix(in srgb, var(--pps-bg-surface, #ffffff) 72%, transparent) 0%, color-mix(in srgb, var(--pps-bg-subtle, #fff1e6) 58%, transparent) 100%);
+  }
+
+  /* --tone: màu chữ/viền đọc được trên nền sáng lẫn tối; pha với màu chữ của bộ giao diện để đủ tương phản */
+  .shadow-edge-primary { --wash: var(--pps-btn-bg, #e8590c); --tone: color-mix(in srgb, var(--pps-btn-edge, #c2410c) 60%, var(--pps-ink, #1f2433)); }
+  .shadow-edge-ai { --fill: #4c1d95; --glow: #6d28d9; --tone: color-mix(in srgb, #6d28d9 60%, var(--pps-ink, #1f2433)); }
+  .shadow-edge-success { --fill: #15803d; --glow: #16a34a; --tone: color-mix(in srgb, #15803d 60%, var(--pps-ink, #1f2433)); }
+  .shadow-edge-danger { --fill: #b91c1c; --glow: #dc2626; --tone: color-mix(in srgb, #b91c1c 60%, var(--pps-ink, #1f2433)); }
+  .shadow-edge-neutral { --rim: color-mix(in srgb, var(--pps-btn-bg, #e8590c) 25%, var(--pps-bg-surface, #ffffff)); --tone: var(--pps-ink, #1f2433); }
+
+  /* Phẳng: màu đặc, không bóng */
+  :root[data-pps-btn-style='flat'] :is(button:not(:disabled), a)[class*='shadow-edge-']:not([class*='shadow-edge-card']) {
+    background-image: none;
+    box-shadow: none;
+  }
+  :root[data-pps-btn-style='flat'] :is(button:not(:disabled), a)[class*='shadow-edge-']:not([class*='shadow-edge-card']).shadow-edge-neutral {
+    background-color: var(--pps-bg-subtle, #fff1e6);
+    border-color: transparent;
+    color: var(--tone);
+  }
+
+  /* Viền nét: nền trong, rê chuột thì ngả màu */
+  :root[data-pps-btn-style='outline'] :is(button:not(:disabled), a)[class*='shadow-edge-']:not([class*='shadow-edge-card']) {
+    background-color: var(--pps-bg-surface, #ffffff);
+    background-image: none;
+    border: 2px solid var(--tone);
+    box-shadow: none;
+    color: var(--tone);
+  }
+  :root[data-pps-btn-style='outline'] :is(button:not(:disabled), a)[class*='shadow-edge-']:not([class*='shadow-edge-card']).shadow-edge-neutral {
+    border-color: var(--pps-border, #efe3d8);
+  }
+  :root[data-pps-btn-style='outline'] :is(button:not(:disabled), a)[class*='shadow-edge-']:not([class*='shadow-edge-card']):hover {
+    background-color: color-mix(in srgb, var(--tone) 12%, var(--pps-bg-surface, #ffffff));
+  }
+
+  /* Nền nhạt: nền pha loãng từ màu nút */
+  :root[data-pps-btn-style='tint'] :is(button:not(:disabled), a)[class*='shadow-edge-']:not([class*='shadow-edge-card']) {
+    background-color: color-mix(in srgb, var(--wash, var(--tone)) 16%, var(--pps-bg-surface, #ffffff));
+    background-image: none;
+    border-color: transparent;
+    box-shadow: none;
+    color: var(--tone);
+  }
+  :root[data-pps-btn-style='tint'] :is(button:not(:disabled), a)[class*='shadow-edge-']:not([class*='shadow-edge-card']).shadow-edge-neutral {
+    background-color: color-mix(in srgb, var(--tone) 6%, var(--pps-bg-surface, #ffffff));
+  }
+  :root[data-pps-btn-style='tint'] :is(button:not(:disabled), a)[class*='shadow-edge-']:not([class*='shadow-edge-card']):hover {
+    background-color: color-mix(in srgb, var(--wash, var(--tone)) 24%, var(--pps-bg-surface, #ffffff));
+  }
+
+  /* Khối đậm: viền mực và bóng cứng lệch góc, bấm thì lún */
+  :root[data-pps-btn-style='block'] :is(button:not(:disabled), a)[class*='shadow-edge-']:not([class*='shadow-edge-card']) {
+    background-image: none;
+    border: 2px solid var(--pps-ink, #1f2433);
+    box-shadow: 3px 3px 0 var(--pps-ink, #1f2433);
+  }
+  :root[data-pps-btn-style='block'] :is(button:not(:disabled), a)[class*='shadow-edge-']:not([class*='shadow-edge-card']).shadow-edge-neutral {
+    background-color: var(--pps-bg-surface, #ffffff);
+    color: var(--tone);
+  }
+  :root[data-pps-btn-style='block'] :is(button:not(:disabled), a)[class*='shadow-edge-']:not([class*='shadow-edge-card']):hover {
+    box-shadow: 4px 4px 0 var(--pps-ink, #1f2433);
+  }
+  :root[data-pps-btn-style='block'] :is(button:not(:disabled), a)[class*='shadow-edge-']:not([class*='shadow-edge-card']):active {
+    box-shadow: 1px 1px 0 var(--pps-ink, #1f2433);
   }
 
   :root[data-pps-btn-effect='lift'] button[class*='shadow-edge-']::after,
   :root[data-pps-btn-effect='lift'] a[class*='shadow-edge-']::after,
   :root[data-pps-btn-effect='bounce'] button[class*='shadow-edge-']::after,
   :root[data-pps-btn-effect='bounce'] a[class*='shadow-edge-']::after,
+  :root[data-pps-btn-effect='press'] button[class*='shadow-edge-']::after,
+  :root[data-pps-btn-effect='press'] a[class*='shadow-edge-']::after,
+  :root[data-pps-btn-effect='glow'] button[class*='shadow-edge-']::after,
+  :root[data-pps-btn-effect='glow'] a[class*='shadow-edge-']::after,
   :root[data-pps-btn-effect='none'] button[class*='shadow-edge-']::after,
   :root[data-pps-btn-effect='none'] a[class*='shadow-edge-']::after {
     display: none;
@@ -379,6 +475,50 @@
   :root[data-pps-btn-effect='none'] a[class*='shadow-edge-']:not(.shadow-edge-card):hover,
   :root[data-pps-btn-effect='none'] button[class*='shadow-edge-']:not(:disabled):not(.shadow-edge-card):active,
   :root[data-pps-btn-effect='none'] a[class*='shadow-edge-']:not(.shadow-edge-card):active {
+    transform: none;
+  }
+
+  /* Tô màu: lớp màu quét từ trái sang, nằm dưới chữ (z-index âm trong isolate) */
+  :root[data-pps-btn-effect='fill'] :is(button:not(:disabled), a)[class*='shadow-edge-']:not([class*='shadow-edge-card']) {
+    isolation: isolate;
+  }
+  :root[data-pps-btn-effect='fill'] :is(button:not(:disabled), a)[class*='shadow-edge-']:not([class*='shadow-edge-card'])::after {
+    z-index: -1;
+    background: var(--fill, var(--pps-btn-edge, #c2410c));
+    transform: translateX(-101%);
+    transition-duration: 280ms;
+  }
+  :root[data-pps-btn-effect='fill'] :is(button:not(:disabled), a)[class*='shadow-edge-']:not([class*='shadow-edge-card']):hover {
+    color: var(--pps-btn-text, #ffffff);
+    filter: none;
+    transform: none;
+  }
+  :root[data-pps-btn-effect='fill'] :is(button:not(:disabled), a)[class*='shadow-edge-']:not([class*='shadow-edge-card']):hover::after {
+    transform: none;
+  }
+
+  /* Lún xuống: rê chuột thì nút ép về phía bóng của nó */
+  :root[data-pps-btn-effect='press'] :is(button:not(:disabled), a)[class*='shadow-edge-']:not([class*='shadow-edge-card']):hover {
+    transform: translateY(2px);
+  }
+  :root[data-pps-btn-effect='press'] :is(button:not(:disabled), a)[class*='shadow-edge-']:not([class*='shadow-edge-card']):active {
+    transform: translateY(3px) scale(0.98);
+  }
+  :root[data-pps-btn-effect='press'][data-pps-btn-style='tactile-3d'] :is(button:not(:disabled), a)[class*='shadow-edge-']:not([class*='shadow-edge-card']):hover {
+    box-shadow: 0 2px 0 var(--fill, var(--pps-btn-edge, #c2410c));
+  }
+  :root[data-pps-btn-effect='press'][data-pps-btn-style='block'] :is(button:not(:disabled), a)[class*='shadow-edge-']:not([class*='shadow-edge-card']):hover {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--pps-ink, #1f2433);
+  }
+  :root[data-pps-btn-effect='press'][data-pps-btn-style='block'] :is(button:not(:disabled), a)[class*='shadow-edge-']:not([class*='shadow-edge-card']):active {
+    transform: translate(3px, 3px);
+    box-shadow: 0 0 0 var(--pps-ink, #1f2433);
+  }
+
+  /* Tỏa sáng: dùng filter để không đè bóng riêng của từng kiểu nút */
+  :root[data-pps-btn-effect='glow'] :is(button:not(:disabled), a)[class*='shadow-edge-']:not([class*='shadow-edge-card']):hover {
+    filter: drop-shadow(0 0 9px color-mix(in srgb, var(--glow, var(--pps-btn-bg, #e8590c)) 60%, transparent));
     transform: none;
   }
 
@@ -404,12 +544,13 @@
     button[class*='max-lg:text-transparent']:not(:disabled):active,
     a[class*='max-lg:text-transparent']:hover,
     a[class*='max-lg:text-transparent']:active {
-      background-image: none;
-      background-color: transparent;
-      border-color: transparent;
-      color: transparent;
-      box-shadow: none;
-      transform: none;
+      /* !important: thắng cả các kiểu nút [data-pps-btn-style] ở trên */
+      background-image: none !important;
+      background-color: transparent !important;
+      border-color: transparent !important;
+      color: transparent !important;
+      box-shadow: none !important;
+      transform: none !important;
     }
     button[class*='max-lg:text-transparent']::after,
     a[class*='max-lg:text-transparent']::after {
@@ -428,6 +569,9 @@
   [role='button'] {
     transition-duration: 0.01ms !important;
     transform: none !important;
+  }
+  :root[data-pps-btn-effect='fill'] [class*='shadow-edge-']::after {
+    transition-duration: 0.01ms !important;
   }
 }
 

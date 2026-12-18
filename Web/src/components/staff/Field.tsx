@@ -8,7 +8,7 @@ import { Icon } from '../Icon'
 import { staffIcon } from './icons'
 
 const BASE =
-  'w-full rounded-[8px] border border-line-input bg-surface text-[13px] text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand disabled:opacity-50'
+  'w-full rounded-[8px] border border-line-input bg-surface text-[14px] text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand disabled:opacity-50'
 const CONTROL = `min-h-11 md:min-h-9 ${BASE}`
 
 export function Field({ icon, className = '', ...rest }: { icon?: string } & InputHTMLAttributes<HTMLInputElement>) {
@@ -40,7 +40,7 @@ export function Textarea({ className = '', ...rest }: ComponentProps<'textarea'>
 }
 
 // labelClass: nhãn 12px dùng cho <span>/<legend>; Label thêm block + mb-1.5.
-export const labelClass = 'text-xs font-bold text-ink-secondary'
+export const labelClass = 'text-[13px] font-bold text-ink'
 
 export function Label({ className = '', ...rest }: LabelHTMLAttributes<HTMLLabelElement>) {
   return <label className={`mb-1.5 block ${labelClass} ${className}`} {...rest} />

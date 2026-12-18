@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { WriteError } from '../../ui'
 import { btnOutline, btnPrimary, inputCls, labelCls, Block } from '../staffForm'
 import {
@@ -27,6 +27,7 @@ const tab = (on: boolean) =>
 
 // Bước 1+2: chọn cách nhập rồi dán/tải lên; gửi xem trước, chưa ghi câu nào.
 export function InputStep({ bankId, text, onText, onPreview }: Props) {
+  const fileRef = useRef<HTMLInputElement>(null)
   const [mode, setMode] = useState<'PASTE' | 'EXCEL' | 'JSON'>('PASTE')
   const [file, setFile] = useState<File | null>(null)
   const [fileErr, setFileErr] = useState('')
@@ -135,10 +136,13 @@ export function InputStep({ bankId, text, onText, onPreview }: Props) {
           <p className="text-[13px] text-ink-secondary">Xuất bộ để sửa rồi nhập lại: câu chưa có khóa được gán mã Q và số câu.</p>
           {tpl.isError && <WriteError error={tpl.error} />}
           {exp.isError && <WriteError error={exp.error} />}
-          <label htmlFor="xlsx" className={labelCls}>
-            Chọn file
-          </label>
-          <input id="xlsx" type="file" accept=".xlsx" onChange={(e) => pick(e.target.files?.[0] ?? null)} className="font-semibold" />
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className={btnOutline} onClick={() => fileRef.current?.click()}>
+              Chọn file .xlsx
+            </button>
+            <input ref={fileRef} type="file" hidden aria-label="Chọn file .xlsx" accept=".xlsx" onChange={(e) => pick(e.target.files?.[0] ?? null)} />
+            <span className="font-semibold text-ink-secondary">{file ? file.name : 'Chưa chọn file'}</span>
+          </div>
           {fileErr && (
             <p role="alert" className="text-sm font-bold text-danger-fg">
               {fileErr}

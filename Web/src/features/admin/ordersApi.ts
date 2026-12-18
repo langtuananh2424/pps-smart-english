@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { api, ApiError, rawFetch, refreshSession } from '../../lib/api'
 import type { OrderStatus } from '../checkout/api'
-import { useCursorList } from './api'
+import { usePagedList } from './api'
 
 export interface AdminOrder {
   id: number
@@ -27,10 +27,10 @@ export interface AdminOrderDetail {
   items: { productName: string; productType: 'LEVEL' | 'AI_ADDON'; courseTitle: string | null; priceVnd: number }[]
   transactions: { receivedAt: string; provider: string; providerRef: string; amountVnd: number; status: string }[]
 }
-export type OrderFilters = { status: string; from: string; to: string; email: string }
+export type OrderFilters = { q: string; status: string; from: string; to: string }
 
 // FR-ADM-03, D-38: quyền order.view.
-export const useAdminOrders = (f: OrderFilters) => useCursorList<AdminOrder>('orders', '/admin/orders', f, 20)
+export const useAdminOrders = (f: OrderFilters, page: number) => usePagedList<AdminOrder>('orders', '/admin/orders', f, page)
 
 export const useAdminOrder = (id: string) =>
   useQuery({ queryKey: ['admin', 'order', id], queryFn: () => api<AdminOrderDetail>(`/admin/orders/${id}`), retry: false })

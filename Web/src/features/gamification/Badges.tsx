@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { Icon } from '../../components/Icon'
 import { BlockError, Skeleton } from '../home/BlockState'
-import { badgeIcon, progressLabel, useBadges, type Badge } from './badges'
+import { badgeIcon, progressLabel, useBadges, type Badge } from './badgeData'
 
 // Huy hiệu tròn dùng chung cho thẻ ở Hồ sơ và hộp chúc mừng. Chưa đạt: xám và mờ (HV-GAME-07).
 export function BadgeMedal({ badge, size = 'md' }: { badge: Pick<Badge, 'metric' | 'earned'>; size?: 'md' | 'lg' }) {

@@ -14,7 +14,8 @@ const NET = 'Không kết nối được máy chủ, vui lòng thử lại.'
 beforeEach(() => setAccessToken(null))
 afterEach(() => vi.unstubAllGlobals())
 
-const menuLinks = () => within(screen.getByRole('navigation', { name: 'Điều hướng quản trị' })).queryAllByRole('link')
+const menuNav = () => within(screen.getByRole('navigation', { name: 'Điều hướng quản trị' }))
+const menuGroups = () => menuNav().queryAllByRole('button').map((b) => b.textContent)
 
 // Trả lời mọi /api/admin/* rỗng để trang được phép hiển thị được.
 function mockAdmin(list: string[]) {
@@ -37,13 +38,13 @@ const PAGES: [string, string, string][] = [
   ['/quan-tri/goi-ban', 'product.manage', 'Gói bán'],
   ['/quan-tri/trong-so-ai', 'product.manage', 'Trọng số lượt AI'],
   ['/quan-tri/link-kich-hoat', 'activation.manage', 'Link kích hoạt'],
-  ['/quan-tri/cms', 'cms.content', 'CMS'],
+  ['/quan-tri/cms', 'cms.content', 'Khóa học'],
   ['/quan-tri/cms/khoa-hoc', 'cms.content', 'Khóa học'],
   ['/quan-tri/vai-tro', 'rbac.manage', 'Vai trò và quyền'],
-  ['/quan-tri/vai-tro/moi', 'rbac.manage', 'Tạo vai trò'],
-  ['/quan-tri/vai-tro/1', 'rbac.manage', 'Admin'],
-  ['/quan-tri/nhan-su', 'rbac.manage', 'Quản lý nhân sự'],
-  ['/quan-tri/nhan-su/1', 'rbac.manage', 'Quyền của nhân sự'],
+  ['/quan-tri/vai-tro/moi', 'rbac.manage', 'Vai trò và quyền'],
+  ['/quan-tri/vai-tro/1', 'rbac.manage', 'Vai trò và quyền'],
+  ['/quan-tri/nhan-su', 'rbac.manage', 'Quản lý tài khoản'],
+  ['/quan-tri/tai-khoan', 'rbac.manage', 'Quản lý tài khoản'],
   ['/quan-tri/nhat-ky', 'audit.view', 'Nhật ký thao tác'],
 ]
 const COMBOS = [[], ['audit.view'], ['rbac.manage'], ['cms.content'], ['report.view', 'product.manage'], ['activation.manage', 'audit.view']]
@@ -65,28 +66,31 @@ describe('route guard: gõ thẳng URL với từng tổ hợp quyền', () => {
 })
 
 describe('menu theo quyền', () => {
-  test('chỉ rbac.manage: menu Nhân sự trỏ tới Vai trò, tab không có Nhật ký', async () => {
+  test('chỉ rbac.manage: menu Thiết lập trỏ tới Vai trò, không có Nhật ký', async () => {
     mockAdmin(['rbac.manage'])
     const router = renderAt('/quan-tri')
     expect(await screen.findByRole('heading', { name: 'Vai trò và quyền' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/quan-tri/vai-tro')
-    expect(menuLinks().map((a) => a.textContent)).toEqual(['Nhân sự'])
-    expect(within(screen.getByRole('navigation', { name: 'Nhân sự' })).getAllByRole('link').map((a) => a.textContent)).toEqual(['Vai trò', 'Nhân sự'])
+    const links = await menuNav().findAllByRole('link')
+    expect(menuGroups()).toEqual(['Thiết lập'])
+    expect(links.map((a) => a.textContent)).toEqual(['Vai trò & Quyền', 'Tài khoản'])
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/quan-tri/vai-tro', '/quan-tri/tai-khoan'])
   })
 
-  test('chỉ cms.content: index chuyển tới CMS, không có mục Nhân sự', async () => {
+  test('chỉ cms.content: index chuyển tới CMS, không có mục Thiết lập', async () => {
     mockAdmin(['cms.content'])
     const router = renderAt('/quan-tri')
-    expect(await screen.findByRole('heading', { name: 'CMS' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/quan-tri/cms')
-    expect(menuLinks().map((a) => a.textContent)).toEqual(['CMS'])
+    expect(await screen.findByRole('heading', { name: 'Khóa học' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/quan-tri/cms/khoa-hoc')
+    await waitFor(() => expect(menuGroups()).toEqual(['CMS']))
   })
 
   test('quyền lạ không mở thêm menu nào', async () => {
     mockAdmin(['order.manage', 'RBAC.MANAGE', 'rbac.manage '])
     renderAt('/quan-tri')
     expect(await screen.findByRole('heading', { name: FORBIDDEN })).toBeInTheDocument()
-    expect(menuLinks()).toHaveLength(0)
+    expect(menuNav().queryAllByRole('link')).toHaveLength(0)
+    expect(menuGroups()).toHaveLength(0)
   })
 
   test('nhật ký với người chỉ có audit.view không gọi danh sách nhân sự', async () => {
@@ -101,36 +105,37 @@ describe('danh sách nhân sự', () => {
   const lan = { id: 7, email: 'lan@x.vn', displayName: 'Nguyễn Lan', roles: ['EDITOR', 'SUPPORT'] }
   const minh = { id: 6, email: 'minh@x.vn', displayName: 'Minh', roles: ['ADMIN'] }
 
-  test('hiện nhân sự, lọc tên (đã trim, mã hóa) + vai trò, tải thêm theo cursor', async () => {
+  test('hiện nhân sự, lọc tên (đã trim, mã hóa) + vai trò, chuyển trang bằng số trang', async () => {
     const calls = mockApi({
       ...base(['rbac.manage']),
       '/api/admin/roles': () => json(200, [{ id: 2, code: 'EDITOR', name: 'Biên tập viên', permissions: [], memberCount: 1 }]),
-      '/api/admin/users?limit=20': () => page([lan], 'c1'),
-      '/api/admin/users?limit=20&cursor=c1': () => page([minh]),
-      '/api/admin/users?q=Nguy%E1%BB%85n+%26+co&role=EDITOR&limit=20': () => page([]),
+      '/api/admin/users?limit=20&page=1': () => json(200, { data: [lan], nextCursor: null, total: 21 }),
+      '/api/admin/users?limit=20&page=2': () => json(200, { data: [minh], nextCursor: null, total: 21 }),
+      '/api/admin/users?q=Nguy%E1%BB%85n+%26+co&role=EDITOR&limit=20&page=1': () => page([]),
     })
     renderAt('/quan-tri/nhan-su')
     const user = userEvent.setup()
-    const link = await screen.findByRole('link', { name: 'Phân quyền Nguyễn Lan' })
-    expect(link).toHaveAttribute('href', '/quan-tri/nhan-su/7')
+    const link = await screen.findByRole('button', { name: 'Phân quyền Nguyễn Lan' })
     expect(link.closest('tr')).toHaveTextContent('lan@x.vn')
-    expect(link.closest('tr')).toHaveTextContent('EDITOR, SUPPORT')
+    expect(link.closest('tr')).toHaveTextContent('Biên tập viên, SUPPORT')
 
-    await user.click(screen.getByRole('button', { name: 'Tải thêm' }))
-    expect(await screen.findByRole('link', { name: 'Phân quyền Minh' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Tải thêm' })).toBeNull()
+    expect(screen.getByText('Hiện 1–20 trong 21')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Trang 2' }))
+    expect(await screen.findByRole('button', { name: 'Phân quyền Minh' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Phân quyền Nguyễn Lan' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Trang sau' })).toBeDisabled()
 
     await user.selectOptions(screen.getByLabelText('Vai trò'), 'EDITOR')
     await user.type(screen.getByLabelText('Tên, tên đăng nhập hoặc email'), '  Nguyễn & co  ')
-    expect(await screen.findByText('Không có nhân sự phù hợp.')).toBeInTheDocument()
-    expect(calls).toContain('/api/admin/users?q=Nguy%E1%BB%85n+%26+co&role=EDITOR&limit=20')
+    expect(await screen.findByText('Không có tài khoản phù hợp')).toBeInTheDocument()
+    expect(calls).toContain('/api/admin/users?q=Nguy%E1%BB%85n+%26+co&role=EDITOR&limit=20&page=1') // đổi điều kiện thì về trang 1
   })
 
   test('403 từ API danh sách hiện thông báo không có quyền (không phải lỗi mạng)', async () => {
     mockApi({
       ...base(['rbac.manage']),
       '/api/admin/roles': () => json(200, []),
-      '/api/admin/users?limit=20': () => err(403, 'forbidden', 'Không có quyền'),
+      '/api/admin/users?limit=20&page=1': () => err(403, 'forbidden', 'Không có quyền'),
     })
     renderAt('/quan-tri/nhan-su')
     const alert = await screen.findByRole('alert')
@@ -145,7 +150,7 @@ describe('danh sách nhân sự', () => {
       if (url === '/api/auth/refresh') return json(200, auth)
       if (url === '/api/me/permissions') return json(200, { permissions: ['rbac.manage'] })
       if (url === '/api/admin/roles') return json(200, [])
-      if (url === '/api/admin/users?limit=20') {
+      if (url === '/api/admin/users?limit=20&page=1') {
         hits++
         if (fail) throw new TypeError('Failed to fetch')
         return page([lan])
@@ -157,7 +162,7 @@ describe('danh sách nhân sự', () => {
     expect(hits).toBe(3) // 1 lần + 2 lần tự thử lại
     fail = false
     await userEvent.setup().click(screen.getByRole('button', { name: 'Thử lại' }))
-    expect(await screen.findByRole('link', { name: 'Phân quyền Nguyễn Lan' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Phân quyền Nguyễn Lan' })).toBeInTheDocument()
   }, 15000)
 })
 
@@ -178,6 +183,7 @@ describe('nhánh lỗi chung', () => {
     vi.stubGlobal('fetch', async (url: string) => {
       if (url === '/api/auth/refresh') return json(200, auth)
       if (url === '/api/me/permissions') return json(200, { permissions: ['rbac.manage'] })
+      if (url === '/api/admin/users?limit=20&page=1') return page([{ id: 5, username: 'hoa', email: null, displayName: 'Hoa', roles: ['EDITOR'] }])
       if (url === '/api/admin/users/5/access') return json(200, { userId: 5, roles: ['EDITOR'], overrides: [], effective: [] })
       if (url === '/api/admin/roles') return json(200, [{ id: 2, code: 'EDITOR', name: 'Biên tập viên', permissions: [], memberCount: 1 }])
       if (url === '/api/admin/permissions') return json(200, [])
@@ -187,8 +193,9 @@ describe('nhánh lỗi chung', () => {
       }
       return json(404)
     })
-    renderAt('/quan-tri/nhan-su/5')
+    renderAt('/quan-tri/nhan-su')
     const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Phân quyền Hoa' }))
     await user.type(await screen.findByLabelText('Lý do · Bắt buộc'), 'Gỡ')
     await user.click(screen.getByRole('button', { name: 'Gỡ vai trò Biên tập viên' }))
     expect(await screen.findByText(NET)).toBeInTheDocument()
@@ -203,13 +210,15 @@ describe('nhánh lỗi chung', () => {
       '/api/admin/permissions': () => json(200, []),
       '/api/admin/roles': () => err(403, 'forbidden', 'Bạn không có quyền thực hiện thao tác này'), // thông điệp thật của SecurityErrorHandlers
     })
-    renderAt('/quan-tri/vai-tro/moi')
+    renderAt('/quan-tri/vai-tro')
     const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Tạo vai trò' }))
+    const dialog = within(await screen.findByRole('dialog'))
     await user.type(await screen.findByLabelText('Mã vai trò'), 'NEW_ROLE')
     await user.type(screen.getByLabelText('Tên vai trò'), 'Mới')
     await user.type(screen.getByLabelText('Lý do · Bắt buộc'), 'Tạo')
-    await user.click(screen.getByRole('button', { name: 'Tạo vai trò' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(/không có quyền/i)
+    await user.click(dialog.getByRole('button', { name: 'Tạo vai trò' }))
+    expect(await dialog.findByRole('alert')).toHaveTextContent(/không có quyền/i)
   })
 })
 
@@ -219,6 +228,7 @@ describe('lý do qua header', () => {
     vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
       if (url === '/api/auth/refresh') return json(200, auth)
       if (url === '/api/me/permissions') return json(200, { permissions: ['rbac.manage'] })
+      if (url === '/api/admin/users?limit=20&page=1') return page([{ id: 5, username: 'hoa', email: null, displayName: 'Hoa', roles: ['EDITOR'] }])
       if (url === '/api/admin/users/5/access') return json(200, { userId: 5, roles: ['EDITOR'], overrides: [{ permission: 'cms.content', effect: 'REVOKE', expiresAt: null, grantedBy: 1 }], effective: [] })
       if (url === '/api/admin/roles') return json(200, [{ id: 2, code: 'EDITOR', name: 'Biên tập viên', permissions: [], memberCount: 1 }])
       if (url === '/api/admin/permissions') return json(200, [])
@@ -228,11 +238,12 @@ describe('lý do qua header', () => {
       }
       return json(404)
     })
-    renderAt('/quan-tri/nhan-su/5')
+    renderAt('/quan-tri/nhan-su')
     const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Phân quyền Hoa' }))
     const reason = 'Gỡ quyền 100% + a&b=c; "đặc biệt" #1'
     await user.type(await screen.findByLabelText('Lý do · Bắt buộc'), reason)
-    await user.click(screen.getByRole('button', { name: 'Gỡ ngoại lệ cms.content' }))
+    await user.click(screen.getByRole('button', { name: 'Gỡ quyền riêng cms.content' }))
     await waitFor(() => expect(headers).toHaveLength(1))
     expect(headers[0]).toMatch(/^[\x21-\x7e]+$/)
     expect(decodeURIComponent(headers[0])).toBe(reason)
@@ -278,10 +289,10 @@ describe('không có XSS khi hiển thị dữ liệu từ API', () => {
     mockApi({
       ...base(['rbac.manage']),
       '/api/admin/roles': () => json(200, [{ id: 3, code: 'X', name: evil, permissions: [], memberCount: 0 }]),
-      '/api/admin/users?limit=20': () => page([{ id: 9, email: script, displayName: evil, roles: [evil] }]),
+      '/api/admin/users?limit=20&page=1': () => page([{ id: 9, email: script, displayName: evil, roles: [evil] }]),
     })
     renderAt('/quan-tri/nhan-su')
-    expect(await screen.findByRole('link', { name: `Phân quyền ${evil}` })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: `Phân quyền ${evil}` })).toBeInTheDocument()
     expect(screen.getAllByText(evil, { exact: false }).length).toBeGreaterThan(0)
     expect(document.querySelector('main img, main script')).toBeNull()
     expect((window as unknown as { __xss?: number }).__xss).toBeUndefined()

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useCursorList } from '../../api'
+import { usePagedList } from '../../api'
 import { send } from '../questions/api'
 
 export type MediaKind = 'IMAGE' | 'AUDIO' | 'VIDEO' | 'YOUTUBE'
@@ -29,7 +29,7 @@ export interface ExternalLink {
 const KEY = 'cms-media'
 
 // bulk-import-spec mục 5: thư viện media dùng chung để lấy mã M{id} cho file nhập.
-export const useMediaLibrary = (params: { kind: string; q: string }) => useCursorList<LibraryItem>(KEY, '/admin/cms/media', params, 30)
+export const useMediaLibrary = (params: { kind: string; q: string }, page: number) => usePagedList<LibraryItem>(KEY, '/admin/cms/media', params, page)
 
 export function useMediaWrite<A, R>(fn: (a: A) => Promise<R>) {
   const qc = useQueryClient()
@@ -37,3 +37,6 @@ export function useMediaWrite<A, R>(fn: (a: A) => Promise<R>) {
 }
 
 export const addExternal = (body: ExternalLink) => send<LibraryItem>('POST', '/media/external', body)
+
+// FR-ADM-02: đổi tên hiển thị trong thư viện (1..200 ký tự); mã M{id} không đổi.
+export const renameMedia = (id: number, name: string) => send<LibraryItem>('PATCH', `/media/${id}`, { name })

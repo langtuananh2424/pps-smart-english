@@ -44,9 +44,10 @@ class AdminTicketController {
 
     @GetMapping("/tickets")
     CursorPage<StaffTicketRow> list(Authentication auth, @RequestParam(required = false) String status,
-                                    @RequestParam(required = false) String assignee, @RequestParam(required = false) String limit,
+                                    @RequestParam(required = false) String assignee, @RequestParam(required = false) String q,
+                                    @RequestParam(required = false) String page, @RequestParam(required = false) String limit,
                                     @RequestParam(required = false) String cursor) {
-        return tickets.list(CurrentUser.id(auth), status, assignee, limit, cursor);
+        return tickets.list(CurrentUser.id(auth), status, assignee, q, page, limit, cursor);
     }
 
     /** Người nhận để lọc hộp thư (chỉ những ai đã nhận ít nhất một ticket). */

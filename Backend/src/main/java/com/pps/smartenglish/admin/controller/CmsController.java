@@ -13,20 +13,26 @@ import com.pps.smartenglish.catalog.dto.CmsDtos.PatchLesson;
 import com.pps.smartenglish.catalog.dto.CmsDtos.PatchLevel;
 import com.pps.smartenglish.catalog.dto.CmsDtos.PatchTopic;
 import com.pps.smartenglish.catalog.dto.CmsDtos.TopicView;
+import com.pps.smartenglish.catalog.dto.SectionDtos.DuplicateSection;
+import com.pps.smartenglish.catalog.dto.SectionDtos.SaveLayout;
+import com.pps.smartenglish.catalog.dto.SectionDtos.TopicLayout;
 import com.pps.smartenglish.catalog.service.CmsCourseService;
 import com.pps.smartenglish.catalog.service.CmsLessonService;
 import com.pps.smartenglish.catalog.service.CmsLevelService;
+import com.pps.smartenglish.catalog.service.CmsTopicLayoutService;
 import com.pps.smartenglish.catalog.service.CmsTopicService;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.web.CursorPage;
 import com.pps.smartenglish.shared.web.PathId;
 import jakarta.validation.Valid;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -45,8 +51,11 @@ class CmsController {
     private final CmsLevelService levels;
     private final CmsTopicService topics;
     private final CmsLessonService lessons;
+    private final CmsTopicLayoutService layouts;
 
-    CmsController(CmsCourseService courses, CmsLevelService levels, CmsTopicService topics, CmsLessonService lessons) {
+    CmsController(CmsCourseService courses, CmsLevelService levels, CmsTopicService topics, CmsLessonService lessons,
+                  CmsTopicLayoutService layouts) {
+        this.layouts = layouts;
         this.courses = courses;
         this.levels = levels;
         this.topics = topics;
@@ -56,8 +65,9 @@ class CmsController {
     // ---- courses ----
 
     @GetMapping("/courses")
-    CursorPage<CourseView> listCourses(@RequestParam(required = false) String limit, @RequestParam(required = false) String cursor) {
-        return courses.list(limit, cursor);
+    CursorPage<CourseView> listCourses(@RequestParam(required = false) String q, @RequestParam(required = false) String page,
+                                       @RequestParam(required = false) String limit, @RequestParam(required = false) String cursor) {
+        return courses.list(q, page, limit, cursor);
     }
 
     @PostMapping("/courses")
@@ -118,6 +128,24 @@ class CmsController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void deleteTopic(@PathVariable String id) {
         topics.delete(id(id, "topic_not_found"));
+    }
+
+    /** FR-LMS-06: thay cả bố cục phần học của topic. */
+    @PutMapping("/topics/{id}/layout")
+    TopicLayout saveLayout(@PathVariable String id, @RequestBody SaveLayout req) {
+        return layouts.save(id(id, "topic_not_found"), req);
+    }
+
+    /** FR-LMS-06 (D-232): nhân bản một phần kèm nội dung, bản sao ở dạng nháp. */
+    @PostMapping("/topics/{id}/sections/{sectionId}/duplicate")
+    @ResponseStatus(HttpStatus.CREATED)
+    TopicLayout duplicateSection(@PathVariable String id, @PathVariable String sectionId, @RequestBody DuplicateSection req) {
+        try {
+            return layouts.duplicate(id(id, "topic_not_found"), id(sectionId, "section_not_found"), req);
+        } catch (ConcurrencyFailureException e) {
+            // snapshot REPEATABLE_READ gặp dòng topic vừa bị người khác đổi: cùng nghĩa với lệch version
+            throw CmsTopicLayoutService.changed();
+        }
     }
 
     // ---- lessons ----

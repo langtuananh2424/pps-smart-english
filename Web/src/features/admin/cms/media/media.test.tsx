@@ -37,11 +37,11 @@ afterEach(() => {
 })
 
 describe('CMS: thư viện media (bulk-import-spec mục 5)', () => {
-  test('liệt kê tên file gốc, mã M{id}, loại và tải thêm theo cursor', async () => {
+  test('liệt kê tên file gốc, mã M{id}, loại và sang trang 2', async () => {
     const calls = mock((u) =>
-      u.searchParams.get('cursor') === 'c2'
-        ? json(200, { data: [item(1, { kind: 'AUDIO', originalName: 'nghe.mp3', durationMs: 65000, width: null, height: null })], nextCursor: null })
-        : json(200, { data: [item(3, { kind: 'YOUTUBE', youtubeId: 'dQw4w9WgXcQ', url: null, originalName: 'Bài giảng', mime: null, sizeBytes: null, width: null, height: null }), item(2)], nextCursor: 'c2' }),
+      u.searchParams.get('page') === '2'
+        ? json(200, { data: [item(1, { kind: 'AUDIO', originalName: 'nghe.mp3', durationMs: 65000, width: null, height: null })], nextCursor: null, total: 22 })
+        : json(200, { data: [item(3, { kind: 'YOUTUBE', youtubeId: 'dQw4w9WgXcQ', url: null, originalName: 'Bài giảng', mime: null, sizeBytes: null, width: null, height: null }), item(2)], nextCursor: null, total: 22 }),
     )
     open()
     const t = await table()
@@ -49,8 +49,8 @@ describe('CMS: thư viện media (bulk-import-spec mục 5)', () => {
     expect(t.getByText('M3')).toBeInTheDocument()
     expect(t.getByText('anh-2.png')).toBeInTheDocument()
     expect(t.getByText('800×600 · 2 KB')).toBeInTheDocument()
-    expect(calls[0].url).toBe('/api/admin/cms/media?limit=30')
-    await userEvent.click(screen.getByRole('button', { name: /Tải thêm/ }))
+    expect(calls[0].url).toBe('/api/admin/cms/media?limit=20&page=1')
+    await userEvent.click(screen.getByRole('button', { name: 'Trang 2' }))
     expect(await screen.findByText('nghe.mp3')).toBeInTheDocument()
     expect(screen.getByText('1:05 · 2 KB')).toBeInTheDocument()
   })
@@ -61,7 +61,7 @@ describe('CMS: thư viện media (bulk-import-spec mục 5)', () => {
     expect(await screen.findByText('Chưa có media phù hợp.')).toBeInTheDocument()
     await userEvent.selectOptions(screen.getByLabelText('Loại media'), 'AUDIO')
     await userEvent.type(screen.getByLabelText('Tìm media'), 'M12')
-    await waitFor(() => expect(calls.some((c) => c.url === '/api/admin/cms/media?kind=AUDIO&q=M12&limit=30')).toBe(true))
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/admin/cms/media?kind=AUDIO&q=M12&limit=20&page=1')).toBe(true))
   })
 
   test('chép mã M{id} vào clipboard', async () => {
@@ -72,6 +72,36 @@ describe('CMS: thư viện media (bulk-import-spec mục 5)', () => {
     await user.click(await screen.findByRole('button', { name: 'Chép mã M5' }))
     expect(write).toHaveBeenCalledWith('M5')
     expect(await screen.findByText('Đã chép mã M5.')).toBeInTheDocument()
+  })
+
+  test('đổi tên tại chỗ: Enter lưu, Esc hủy, lỗi hiện ngay dưới ô', async () => {
+    let fail = false
+    const calls = mock(() => json(200, { data: [item(5), item(6, { originalName: null })], nextCursor: null }), {
+      'PATCH /api/admin/cms/media/5': (b) => (fail ? json(400, { error: { code: 'validation_failed', message: 'Tên không hợp lệ' } }) : json(200, item(5, { originalName: (b as { name: string }).name }))),
+    })
+    const user = userEvent.setup()
+    open()
+    expect(await screen.findByText('Chưa có tên')).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'Đổi tên M5' }))
+    await user.keyboard('{Escape}')
+    expect(screen.queryByLabelText('Tên M5')).not.toBeInTheDocument()
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false)
+
+    await user.click(screen.getByRole('button', { name: 'Đổi tên M5' }))
+    const box = screen.getByLabelText('Tên M5')
+    expect(box).toHaveValue('anh-5.png')
+    await user.clear(box)
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nhập tên từ 1 đến 200 ký tự.')
+    await user.type(box, '  Ảnh bìa  {Enter}')
+    await waitFor(() => expect(screen.queryByLabelText('Tên M5')).not.toBeInTheDocument())
+    expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ name: 'Ảnh bìa' })
+
+    fail = true
+    await user.click(screen.getByRole('button', { name: 'Đổi tên M5' }))
+    await user.type(screen.getByLabelText('Tên M5'), 'Mới{Enter}')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Tên không hợp lệ')
+    expect(screen.getByLabelText('Tên M5')).toBeInTheDocument()
   })
 
   test('xem trước ảnh, audio và YouTube', async () => {

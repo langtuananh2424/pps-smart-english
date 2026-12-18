@@ -81,7 +81,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/student-accounts/**").access(guard.require("student.provision")) // FR-CLS-08
                         .requestMatchers("/api/admin/ai-weights", "/api/admin/products/**", "/api/admin/products")
                         .access(guard.require("product.manage"))
-                        .requestMatchers("/api/admin/accounts", "/api/admin/users/*/lock", "/api/admin/users/*/unlock")
+                        .requestMatchers("/api/admin/accounts", "/api/admin/users/*/lock", "/api/admin/users/*/unlock",
+                                "/api/admin/users/*/account", "/api/admin/users/*/reset-password")
                         .access(guard.require("user.lock")) // FR-ADM-07: trước luật users/** của rbac.manage
                         .requestMatchers("/api/admin/roles/**", "/api/admin/permissions", "/api/admin/users/**")
                         .access(guard.require("rbac.manage"))

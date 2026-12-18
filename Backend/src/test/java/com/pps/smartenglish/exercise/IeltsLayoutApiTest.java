@@ -225,6 +225,14 @@ class IeltsLayoutApiTest extends AiTestSupport {
         match(admin, bank, g, "MAP", "Café", "b").andExpect(status().isBadRequest());
         match(admin, bank, g, "MAP", "Café", "B").andExpect(status().isCreated());
         match(admin, bank, g, "MATCH_INFO", "Café", "B").andExpect(status().isBadRequest()); // biến thể OPTIONS cần nhóm OPTIONS
+
+        // D-218: chữ cái in sẵn trên ảnh thì điểm không có tọa độ; thiếu một trong hai, hoặc sơ đồ thiếu tọa độ thì từ chối.
+        String printed = "{\"kind\":\"MAP\",\"assetId\":" + img + ",\"points\":[{\"id\":\"A\"},{\"id\":\"B\"}]}";
+        group(admin, bank, printed).andExpect(status().isCreated()).andExpect(jsonPath("$.layout.points[0].id").value("A"))
+                .andExpect(jsonPath("$.layout.points[0].x").doesNotExist());
+        match(admin, bank, groupId(admin, bank, printed), "MAP", "Café", "B").andExpect(status().isCreated());
+        group(admin, bank, printed.replace("{\"id\":\"B\"}", "{\"id\":\"B\",\"x\":5}")).andExpect(status().isBadRequest());
+        group(admin, bank, "{\"kind\":\"DIAGRAM\",\"assetId\":" + img + ",\"points\":[{\"slot\":\"q1\"}]}").andExpect(status().isBadRequest());
     }
 
     @Test

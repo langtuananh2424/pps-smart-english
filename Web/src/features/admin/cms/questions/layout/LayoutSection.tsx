@@ -32,11 +32,11 @@ export function LayoutSection({ value, onChange, errors }: Props) {
     onChange(k ? emptyLayout(k as LayoutKind) : null)
   }
   return (
-    <fieldset className="flex flex-col gap-3 rounded-sm border border-line-subtle p-3">
-      <legend className="px-1 text-sm font-extrabold text-ink">Bố cục dùng chung (IELTS, nghe điền phiếu)</legend>
-      <Labeled label="Kiểu bố cục" htmlFor="g-layout-kind">
+    <fieldset className="flex flex-col gap-3 rounded-[8px] border border-line-subtle p-3">
+      <legend className="px-1 text-sm font-extrabold text-ink">Hộp từ, phiếu, bảng, sơ đồ</legend>
+      <Labeled label="Kiểu" htmlFor="g-layout-kind">
         <select id="g-layout-kind" value={value?.kind ?? ''} onChange={(e) => change(e.target.value)} className={smInput}>
-          <option value="">Không có</option>
+          <option value="">Chọn kiểu</option>
           {LAYOUT_KINDS.map(([c, l]) => (
             <option key={c} value={c}>
               {l}

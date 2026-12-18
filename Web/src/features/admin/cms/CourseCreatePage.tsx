@@ -1,20 +1,17 @@
-import { Textarea } from '../../../components/staff'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, type UseFormRegister } from 'react-hook-form'
 import { z } from 'zod'
 import { applyApiError } from '../../../auth/formErrors'
 import { ApiError } from '../../../lib/api'
 import { Button, ButtonLink, Card, KeyValue, PageHeader } from '../../../components/staff'
 import { FieldText } from '../ui'
 import { cmsWrites, useCmsWrite, type CourseView } from './api'
-import { courseUrl, COURSES, staffLabelCls, StatusPill, writeMessage } from './ui'
+import { CourseDetailFields, courseInfoSchema, CourseTitleField, type CourseInfo } from './courseFields'
+import { courseUrl, COURSES, StatusPill, writeMessage } from './ui'
 
-const schema = z.object({
+const schema = courseInfoSchema.extend({
   slug: z.string().trim().max(120).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Chỉ gồm chữ thường, số và dấu gạch ngang'),
-  title: z.string().trim().min(1, 'Vui lòng nhập tên khóa học').max(200, 'Tên tối đa 200 ký tự'),
-  description: z.string().max(4000, 'Mô tả tối đa 4000 ký tự'),
-  targetType: z.string().trim().max(30, 'Tối đa 30 ký tự'),
 })
 type Values = z.infer<typeof schema>
 const FIELDS = ['slug', 'title', 'description', 'targetType']
@@ -26,6 +23,7 @@ export function CourseCreatePage() {
   const write = useCmsWrite(cmsWrites.createCourse)
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { slug: '', title: '', description: '', targetType: '' } })
   const { errors } = form.formState
+  const infoRegister = form.register as unknown as UseFormRegister<CourseInfo>
 
   const submit = form.handleSubmit(async (v) => {
     setFormError('')
@@ -75,20 +73,9 @@ export function CourseCreatePage() {
       />
       <Card title="Thông tin khóa học" className="max-w-[760px]">
         <div className="flex flex-col gap-3">
-          <FieldText id="title" label="Tên khóa học *" reg={form.register('title')} error={errors.title} placeholder="Nhập tên khóa học" />
+          <CourseTitleField register={infoRegister} errors={errors} />
           <FieldText id="slug" label="Slug *" reg={form.register('slug')} error={errors.slug} placeholder="ví dụ: ielts-foundation" />
-          <FieldText id="targetType" label="Mục tiêu học (không bắt buộc)" reg={form.register('targetType')} error={errors.targetType} placeholder="Nhập mục tiêu học" />
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="description" className={staffLabelCls}>
-              Mô tả (không bắt buộc)
-            </label>
-            <Textarea id="description" rows={3} placeholder="Giới thiệu ngắn về khóa học" {...form.register('description')} />
-            {errors.description && (
-              <p role="alert" className="text-xs font-bold text-danger-fg">
-                {errors.description.message}
-              </p>
-            )}
-          </div>
+          <CourseDetailFields register={infoRegister} errors={errors} />
           {formError && (
             <p role="alert" className="font-bold text-danger-fg">
               {formError}

@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { trueFalseValues, trueFalseVariants } from '../../../../exercises/questionTypes'
 import { tfLabel } from '../../../../practice/questions/TrueFalse'
 import { labelCls } from '../../staffForm'
@@ -20,6 +20,51 @@ export const ScoringSelect = ({ id, value, onChange }: { id: string; value?: str
     </select>
   </Labeled>
 )
+
+interface RowProps {
+  n: number
+  c: ChoiceDraft
+  multi: boolean
+  canDelete: boolean
+  errors: string[]
+  set: (p: Partial<ChoiceDraft>) => void
+  onDelete: () => void
+  onAsset: (assetId: string, src: string) => void
+}
+
+// Một lựa chọn một hàng; ảnh và giải thích riêng nằm sau "⋯ Thêm" (tự mở khi đã có dữ liệu).
+function ChoiceRow({ n, c, multi, canDelete, errors, set, onDelete, onAsset }: RowProps) {
+  const { text, img } = splitChoiceHtml(c.contentHtml)
+  const [more, setMore] = useState(() => !!img || !!c.explanation.trim())
+  return (
+    <div className="flex flex-col gap-2 rounded-sm border border-line-subtle p-2">
+      <div className="flex flex-wrap items-start gap-2">
+        <input aria-label={`Nhãn ${n}`} value={c.label} maxLength={10} onChange={(e) => set({ label: e.target.value })} className={`${smInput} h-10 max-w-16`} />
+        {/* Ảnh tách khỏi RichText để giữ thuộc tính alt, cỡ, vị trí (D-196) */}
+        <div className="min-w-48 flex-1">
+          <RichText variant="line" label={`Nội dung lựa chọn ${n}`} value={text} onChange={(t) => set({ contentHtml: joinChoiceHtml(t, splitChoiceHtml(c.contentHtml).img) })} />
+        </div>
+        <label className="flex min-h-11 items-center gap-2 font-extrabold text-ink md:min-h-10">
+          <input type={multi ? 'checkbox' : 'radio'} name="correct" checked={c.isCorrect} onChange={(e) => set({ isCorrect: multi ? e.target.checked : true })} />
+          Đúng
+        </label>
+        <button type="button" className={smBtn} aria-expanded={more} onClick={() => setMore((v) => !v)}>
+          ⋯ Thêm
+        </button>
+        <button type="button" className={smBtn} aria-label={`Xóa lựa chọn ${n}`} disabled={!canDelete} onClick={onDelete}>
+          Xóa
+        </button>
+      </div>
+      {more && (
+        <>
+          <ChoiceImage n={n} img={img} onChange={(next) => set({ contentHtml: joinChoiceHtml(splitChoiceHtml(c.contentHtml).text, next) })} onAsset={onAsset} />
+          <input aria-label={`Giải thích lựa chọn ${n}`} placeholder="Giải thích riêng (không bắt buộc)" value={c.explanation} onChange={(e) => set({ explanation: e.target.value })} className={smInput} />
+        </>
+      )}
+      <Err list={errors} />
+    </div>
+  )
+}
 
 // Trắc nghiệm một đáp án (radio) hoặc nhiều đáp án (checkbox); đáp án nằm ở choices.
 export function ChoiceEditor({ draft, patch, errors }: EditorProps) {
@@ -56,23 +101,17 @@ export function ChoiceEditor({ draft, patch, errors }: EditorProps) {
       )}
       <span className={labelCls}>Lựa chọn · tích vào đáp án đúng</span>
       {rows.map((c, i) => (
-        <div key={c.uid} className="flex flex-col gap-2 rounded-sm border border-line-subtle p-3">
-          <div className="flex items-center gap-2">
-            <input aria-label={`Nhãn ${i + 1}`} value={c.label} maxLength={10} onChange={(e) => set(i, { label: e.target.value })} className={`${smInput} max-w-24`} />
-            <label className="flex min-h-11 md:min-h-10 items-center gap-2 font-extrabold text-ink">
-              <input type={multi ? 'checkbox' : 'radio'} name="correct" checked={c.isCorrect} onChange={(e) => set(i, { isCorrect: multi ? e.target.checked : true })} />
-              Đúng
-            </label>
-            <button type="button" className={`${smBtn} ml-auto`} aria-label={`Xóa lựa chọn ${i + 1}`} disabled={rows.length <= 2} onClick={() => patch({ choices: rows.filter((_, j) => j !== i) })}>
-              Xóa
-            </button>
-          </div>
-          {/* Ảnh tách khỏi RichText để giữ thuộc tính alt, cỡ, vị trí (D-196) */}
-          <RichText compact label={`Nội dung lựa chọn ${i + 1}`} value={splitChoiceHtml(c.contentHtml).text} onChange={(text) => set(i, { contentHtml: joinChoiceHtml(text, splitChoiceHtml(c.contentHtml).img) })} />
-          <ChoiceImage n={i + 1} img={splitChoiceHtml(c.contentHtml).img} onChange={(img) => set(i, { contentHtml: joinChoiceHtml(splitChoiceHtml(c.contentHtml).text, img) })} onAsset={(assetId, src) => setAsset(c.uid, assetId, src)} />
-          <input aria-label={`Giải thích lựa chọn ${i + 1}`} placeholder="Giải thích riêng (không bắt buộc)" value={c.explanation} onChange={(e) => set(i, { explanation: e.target.value })} className={smInput} />
-          <Err list={Object.entries(errors).filter(([k]) => k.startsWith(`choices[${i}]`)).map(([, v]) => v)} />
-        </div>
+        <ChoiceRow
+          key={c.uid}
+          n={i + 1}
+          c={c}
+          multi={multi}
+          canDelete={rows.length > 2}
+          errors={Object.entries(errors).filter(([k]) => k.startsWith(`choices[${i}]`)).map(([, v]) => v)}
+          set={(p) => set(i, p)}
+          onDelete={() => patch({ choices: rows.filter((_, j) => j !== i) })}
+          onAsset={(assetId, src) => setAsset(c.uid, assetId, src)}
+        />
       ))}
       <button type="button" className={`${smBtn} self-start`} disabled={rows.length >= 10} onClick={() => patch({ choices: [...rows, newChoice(rows.length)] })}>
         Thêm lựa chọn

@@ -4,7 +4,7 @@ import { json, mockApi } from '../../../testUtils'
 import type { BankGroup, PlaybackMode } from '../types'
 import { GroupAudio } from './GroupAudio'
 
-// FR-EX-10, D-191: Nghe ép (LOCKED) và Thi (EXAM) không có cách tua hay đổi tốc độ, kể cả bằng bàn phím khi đang phát.
+// FR-EX-10, D-191: Luyện ép (LOCKED) và Thi (EXAM) không có cách tua hay đổi tốc độ, kể cả bằng bàn phím khi đang phát.
 const group: BankGroup = { id: 4, title: 'Part 1', instruction: null, passageHtml: null, sortOrder: 1, hasAudio: true, audioDurationMs: 60_000 }
 let audios: HTMLMediaElement[] = []
 beforeEach(() => {

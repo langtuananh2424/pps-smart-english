@@ -63,7 +63,7 @@ export function TagSelect({ options, value, onChange, placeholder, disabled, id,
   return (
     <div ref={root} className="relative">
       <div onClick={() => !disabled && (input.current?.focus(), setOpen(true))}
-        className={`${inputCls} flex flex-wrap items-center gap-1.5 py-1.5 ${disabled ? 'opacity-60' : 'cursor-text'}`}>
+        className={`${inputCls} focus-within:border-brand flex flex-wrap items-center gap-1.5 py-1.5 ${disabled ? 'opacity-60' : 'cursor-text'}`}>
         {chosen.map((o) => (
           <span key={o.value} className="inline-flex min-h-8 items-center gap-1 rounded-full bg-subtle pl-3 pr-1 text-sm font-extrabold text-ink">
             {o.label}

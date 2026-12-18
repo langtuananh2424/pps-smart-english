@@ -15,7 +15,7 @@ import { EndConfirm } from './EndConfirm'
 import { ExamHeader } from './ExamHeader'
 import { IeltsCam } from './IeltsCam'
 import { LeaveGuard } from '../practice/LeaveGuard'
-import { aiStageOf, buildParts, flatParts, navState, skillTitle, type NavState } from './parts'
+import { aiStageOf, buildParts, flatParts, navState, partLabel, skillTitle, type NavState } from './parts'
 import { PartNav } from './PartNav'
 import { GroupPassage } from '../practice/GroupPassage'
 import { labelOf } from '../exercises/format'
@@ -28,7 +28,7 @@ import { useFlags } from './useFlags'
 import { isSent, writingKey } from '../practice/ai/answer'
 import { clearStoredText } from '../writing/useStoredText'
 
-interface Props { bank: Bank; attemptId: number; onDone: (attemptId: number) => void }
+interface Props { bank: Bank; attemptId: number; onDone: (attemptId: number) => void; forcedPart?: { n: number; total: number; title: string } | null }
 
 const SYNC_MS = 60_000
 const FONTS = ['text-base', 'text-lg', 'text-xl']
@@ -47,7 +47,7 @@ function AiHost(p: Props & { progress: Progress; syncedAt: number }) {
   return <Session {...p} ai={useAiStage(p.attemptId)} />
 }
 
-function Session({ bank, attemptId, onDone, progress, syncedAt, ai }: Props & { progress: Progress; syncedAt: number; ai?: AiStageState }) {
+function Session({ bank, attemptId, onDone, forcedPart, progress, syncedAt, ai }: Props & { progress: Progress; syncedAt: number; ai?: AiStageState }) {
   const stage = ai ? aiStageOf(bank) : null
   const qc = useQueryClient()
   const mode: IeltsMode = progress.mode ?? 'PRACTICE'
@@ -122,6 +122,7 @@ function Session({ bank, attemptId, onDone, progress, syncedAt, ai }: Props & { 
   const states = useMemo(() => Object.fromEntries(ordered.map((x) => [x.id, navState(ai ? isSent(ai.refs[x.id]) : isAnswered(x.type, answers[x.id]), flags.has(x.id))])) as Record<number, NavState>, [ordered, answers, flags, ai])
   const partIdx = Math.max(0, parts.findIndex((p) => p.questions.some((x) => x.id === currentId)))
   const part = parts[partIdx]
+  const partNo = forcedPart?.n ?? partIdx + 1 // nộp từng phần: lượt chỉ chứa một phần, giữ số thật của nó
   if (!part) return <ErrorCard error={new Error('Bộ bài chưa có câu hỏi.')} />
 
   const focusQuestion = (id: number) => {
@@ -149,14 +150,14 @@ function Session({ bank, attemptId, onDone, progress, syncedAt, ai }: Props & { 
       <>
         {guard}
         <ReviewScreen skill={bank.skill} parts={parts} states={states} onBack={() => setView('exam')} onGo={go} onConfirm={() => setConfirm(true)} />
-        {confirm && <EndConfirm busy={busy} error={error} onBack={() => setConfirm(false)} note={unsentNote} onConfirm={() => void submit()} />}
+        {confirm && <EndConfirm byPart={!!forcedPart} busy={busy} error={error} onBack={() => setConfirm(false)} note={unsentNote} onConfirm={() => void submit()} />}
       </>
     )
   }
   const lock = paused || busy || !!ai?.uploading
   // Listening: không có cột bài đọc, audio là thanh ngang đầu trang, câu hỏi một cột giữa (Figma 283:3438)
   const hasLeft = !stage && bank.skill !== 'LISTENING' && !!part.group && (!!part.group.passageHtml || !!part.group.title)
-  const audio = !stage && part.group?.hasAudio ? <ListenAudio bank={bank} group={part.group} attemptId={attemptId} disabled={paused || busy} exam={mode === 'EXAM'} partNo={partIdx + 1} /> : null
+  const audio = !stage && part.group?.hasAudio ? <ListenAudio bank={bank} group={part.group} attemptId={attemptId} disabled={paused || busy} exam={mode === 'EXAM'} partNo={partNo} /> : null
   const lastCheck = !lock && retry.lastCheck && motionQuestionIds.includes(retry.lastCheck.questionId) ? retry.lastCheck : undefined
   const lastChecks = !lock ? Object.fromEntries(Object.entries(retry.lastChecks).filter(([id]) => motionQuestionIds.includes(Number(id)))) : undefined
   return (
@@ -164,6 +165,7 @@ function Session({ bank, attemptId, onDone, progress, syncedAt, ai }: Props & { 
       {guard}
       <ExamHeader title={bank.title} mode={mode} secondsLeft={secondsLeft} canPause={canPause} paused={paused} onPause={() => void toggleRun(pauseAttempt)} onFont={() => setFont((f) => (f + 1) % FONTS.length)} />
       <main className={`relative mx-auto w-full max-w-[1440px] px-4 py-4 md:px-7 land:min-h-0 land:flex-1 land:overflow-y-auto land:py-2 ${FONTS[font]}`}>
+        {forcedPart && <p className="mb-2 text-[13px] font-extrabold text-brand-strong">Phần {forcedPart.n}/{forcedPart.total} · {forcedPart.title}</p>}
         {error && !confirm && <p role="alert" className="mb-3 rounded-md bg-danger-bg px-4 py-2 text-sm font-bold text-danger">{error}</p>}
         {stage && ai ? (
           <AiStage kind={stage} bank={bank} attemptId={attemptId} currentId={currentId} ai={ai} disabled={paused || busy} onFocus={setCurrentId} onSkip={(id) => { const n = ordered[ordered.findIndex((x) => x.id === id) + 1]; if (n) go(n.id); else setView('review') }} />
@@ -171,7 +173,7 @@ function Session({ bank, attemptId, onDone, progress, syncedAt, ai }: Props & { 
         <>
         <div className="mb-3 land:hidden">
           <p className="text-xs font-extrabold uppercase tracking-wide text-brand-strong">IELTS {(bank.skill && skillTitle[bank.skill]) ?? bank.skill}</p>
-          <h2 className="text-xl font-black text-ink md:text-2xl">{labelOf(part.questions[0].type)}</h2>
+          <h2 className="text-xl font-black text-ink md:text-2xl">{part.group ? partLabel(bank.skill, partIdx + 1) : labelOf(part.questions[0].type)}</h2>
         </div>
         {audio && <div className="mb-4">{audio}</div>}
         {hasLeft && (
@@ -196,7 +198,7 @@ function Session({ bank, attemptId, onDone, progress, syncedAt, ai }: Props & { 
         <div className={hasLeft ? 'grid items-start gap-4 md:grid-cols-2 land:h-full land:grid-cols-2 land:items-stretch' : bank.skill === 'LISTENING' ? 'mx-auto max-w-[800px]' : 'mx-auto max-w-[900px]'}>
           {hasLeft && part.group && (
             <div id="ielts-panel-passage" role="tabpanel" aria-labelledby="ielts-tab-passage" className={`${tab === 'passage' ? '' : 'hidden'} md:sticky md:top-[88px] md:block md:max-h-[calc(100dvh-184px)] md:overflow-y-auto land:static land:block land:max-h-none land:min-h-0 land:overflow-y-auto`}>
-              <GroupPassage key={part.key} group={part.group} variant="ielts" label={`Reading Passage ${partIdx + 1}`} />
+              <GroupPassage key={part.key} group={part.group} variant="ielts" label={`Reading Passage ${partNo}`} />
             </div>
           )}
           <div id="ielts-panel-questions" role={hasLeft ? 'tabpanel' : undefined} aria-labelledby={hasLeft ? 'ielts-tab-questions' : undefined} className={`${tab === 'questions' || !hasLeft ? '' : 'hidden'} md:block land:block land:min-h-0 land:overflow-y-auto land:pb-14`}>
@@ -219,7 +221,7 @@ function Session({ bank, attemptId, onDone, progress, syncedAt, ai }: Props & { 
       {stage ? (
         <AiNav tabs={stage === 'WRITING' ? ordered.map((x, i) => ({ id: x.id, label: `Task ${i + 1}` })) : undefined} currentId={currentId} onGo={go} onSubmit={() => setView('review')} submitLabel={stage === 'WRITING' ? 'Nộp bài' : 'Kết thúc'} disabled={lock} />
       ) : (
-        <PartNav skill={bank.skill} parts={parts} currentId={currentId} states={states} flaggedNow={flags.has(currentId)} onGo={go} onFlag={() => toggle(currentId)} onSubmit={showReview} disabled={lock} />
+        <PartNav skill={bank.skill} parts={parts} partNo={forcedPart?.n} currentId={currentId} states={states} flaggedNow={flags.has(currentId)} onGo={go} onFlag={() => toggle(currentId)} onSubmit={showReview} disabled={lock} submitLabel={forcedPart ? 'Nộp phần này' : undefined} />
       )}
     </div>
   )

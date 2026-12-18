@@ -1,0 +1,80 @@
+package com.pps.smartenglish.catalog.service;
+
+import static com.pps.smartenglish.catalog.dto.SectionDtos.BANK;
+import static com.pps.smartenglish.catalog.dto.SectionDtos.LESSON;
+
+import com.pps.smartenglish.catalog.domain.Lesson;
+import com.pps.smartenglish.catalog.domain.TopicSection;
+import com.pps.smartenglish.catalog.dto.SectionDtos.ItemRef;
+import com.pps.smartenglish.catalog.dto.SectionDtos.SectionNode;
+import com.pps.smartenglish.exercise.domain.QuestionBank;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Ghép bài giảng và bộ bài tập vào các phần của MỘT topic (FR-LMS-06). Dùng chung cho cây CMS, lộ trình và danh mục
+ * nên ba nơi không lệch nhau. Người gọi chỉ đưa vào những mục cần hiển thị.
+ */
+public final class SectionLayout {
+
+    /** sections: kể cả phần rỗng; unsectioned: mục chưa xếp phần. */
+    public record Grouped(List<SectionNode> sections, List<ItemRef> unsectioned) {}
+
+    private record Entry(ItemRef ref, Long sectionId, int sortOrder) {}
+
+    /** Trong một nhóm: sort_order chung, cùng số thì bài giảng trước bộ bài tập, rồi id. */
+    private static final Comparator<Entry> ORDER = Comparator.comparingInt(Entry::sortOrder)
+            .thenComparing(e -> LESSON.equals(e.ref().kind()) ? 0 : 1).thenComparing(e -> e.ref().id());
+
+    private SectionLayout() {}
+
+    public static Grouped group(List<TopicSection> sections, List<Lesson> lessons, List<QuestionBank> banks) {
+        List<Entry> lessonEntries = lessons.stream()
+                .map(l -> new Entry(new ItemRef(LESSON, l.getId()), l.getSectionId(), l.getSortOrder())).toList();
+        List<Entry> bankEntries = banks.stream()
+                .map(b -> new Entry(new ItemRef(BANK, b.getId()), b.getSectionId(), b.getSortOrder())).toList();
+        Map<Long, List<Entry>> bySection = new LinkedHashMap<>();
+        sections.forEach(s -> bySection.put(s.getId(), new ArrayList<>()));
+        List<Entry> loose = new ArrayList<>();
+        for (var e : concat(lessonEntries, bankEntries)) {
+            var target = e.sectionId() == null ? null : bySection.get(e.sectionId());
+            (target == null ? loose : target).add(e);
+        }
+        List<SectionNode> nodes = sections.stream().map(s -> new SectionNode(s.getId(), s.getTitle(), s.getSkill(),
+                refs(bySection.get(s.getId()), ORDER))).toList();
+        // topic chưa chia phần: hiển thị như cũ, bài giảng theo thứ tự rồi bộ bài tập theo id
+        List<ItemRef> unsectioned = sections.isEmpty()
+                ? concat(refs(lessonEntries, ORDER), refs(bankEntries, Comparator.comparing(e -> e.ref().id())))
+                : refs(loose, ORDER);
+        return new Grouped(nodes, unsectioned);
+    }
+
+    /**
+     * Cho học viên và khách: bỏ phần không còn mục hiển thị; mục chưa xếp phần dồn vào nhóm cuối (id, title, skill null)
+     * khi topic còn ít nhất một phần hiển thị. Topic không chia phần trả danh sách rỗng.
+     */
+    public static List<SectionNode> visible(List<TopicSection> sections, List<Lesson> lessons, List<QuestionBank> banks) {
+        if (sections.isEmpty()) {
+            return List.of();
+        }
+        var grouped = group(sections, lessons, banks);
+        List<SectionNode> shown = new ArrayList<>(grouped.sections().stream().filter(s -> !s.items().isEmpty()).toList());
+        if (!shown.isEmpty() && !grouped.unsectioned().isEmpty()) {
+            shown.add(new SectionNode(null, null, null, grouped.unsectioned()));
+        }
+        return shown;
+    }
+
+    private static List<ItemRef> refs(List<Entry> entries, Comparator<Entry> order) {
+        return entries.stream().sorted(order).map(Entry::ref).toList();
+    }
+
+    private static <T> List<T> concat(List<T> a, List<T> b) {
+        List<T> all = new ArrayList<>(a);
+        all.addAll(b);
+        return all;
+    }
+}

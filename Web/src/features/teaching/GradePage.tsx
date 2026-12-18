@@ -48,7 +48,7 @@ export function GradePage() {
             <p className="text-[13px] text-ink-secondary">Điểm của Cam được lưu riêng. Điểm cuối: {score(row?.finalScore ?? null, max)}</p>
           </Card>
           {row?.forced ? (
-            <Card title="Chấm của giáo viên"><p role="status" className="text-[13px] text-ink-secondary">Bài Nghe ép không có điểm để sửa</p></Card>
+            <Card title="Chấm của giáo viên"><p role="status" className="text-[13px] text-ink-secondary">Bài Luyện ép không có điểm để sửa</p></Card>
           ) : a && <GradeForm classId={classId} id={id} attemptId={attemptId} max={max} speaking={a.questionType === 'SPEAKING'} readOnly={cancelled || a.status === 'CANCELLED'} onCancelled={() => setCancelled(true)} />}
         </div>
       </div>

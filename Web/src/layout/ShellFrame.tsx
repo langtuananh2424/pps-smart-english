@@ -58,6 +58,7 @@ export function ShellMain({
   innerGap = false,
   topBanner,
   stage = false,
+  staff = false,
 }: {
   children: ReactNode
   stage?: boolean // màn làm bài (desktop): thẻ trắng viền mỏng bọc "sân" nền trang bo góc, thanh đầu/thanh dưới nằm lọt trong sân
@@ -65,6 +66,7 @@ export function ShellMain({
   isBookmark?: boolean
   innerGap?: boolean
   topBanner?: ReactNode
+  staff?: boolean // khu nhân sự: không vẽ đường kẻ lề đỏ của kiểu Sổ tay, vẫn giữ nền chấm/kẻ dòng
 }) {
   const ui = useUiSettings()
   const densityPad =
@@ -81,13 +83,14 @@ export function ShellMain({
 
   return (
     <main
+      data-shell={staff ? 'staff' : undefined}
       className={`relative flex min-h-dvh min-w-0 flex-1 flex-col bg-surface ${pad} ${bottomFlush ? 'pb-6' : 'pb-24'} ${
         isBookmark
           ? 'w-full rounded-b-xl rounded-tl-xl border border-line shadow-edge-card md:min-h-[calc(100dvh-5rem)]'
           : 'md:min-h-[calc(100dvh-2rem)] md:rounded-xl'
       }`}
     >
-      {ui.presetId === 'notebook' && (
+      {ui.presetId === 'notebook' && !staff && (
         <span
           aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 left-5 hidden w-[1.5px] bg-[#e5a9a2]/60 md:block"

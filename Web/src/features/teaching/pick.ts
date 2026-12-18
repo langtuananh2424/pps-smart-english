@@ -4,6 +4,7 @@ export interface Picked {
   title: string
   bankId?: number
   kind?: 'PRACTICE' | 'EXAM' // chế độ của bộ
+  forced?: boolean // bộ Luyện ép
   questionId?: number
   type?: 'WRITING' | 'SPEAKING'
 }

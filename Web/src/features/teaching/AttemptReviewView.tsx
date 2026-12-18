@@ -10,7 +10,7 @@ export function AttemptReviewView({ review }: { review: AttemptReview }) {
   const elements = useGrammarElements()
   const { attempt, bank, answers } = review
   if (attempt.results == null) {
-    return <p role="status" className="font-semibold text-ink-secondary">Chưa có kết quả từng câu (bài Nghe ép hoặc còn câu đang chấm).</p>
+    return <p role="status" className="font-semibold text-ink-secondary">Chưa có kết quả từng câu (bài Luyện ép hoặc còn câu đang chấm).</p>
   }
   const mine: Answers = Object.fromEntries(answers.map((a) => [a.questionId, a.answer ?? undefined]))
   const credit = new Map(answers.map((a) => [a.questionId, a.credit]))

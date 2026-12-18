@@ -14,10 +14,12 @@ interface Props {
   lessons?: LessonView[]
   onDone: (b: BankView) => void
   onCancel: () => void
+  // Dùng trong hộp thoại đã có tiêu đề: ẩn tiêu đề thẻ để không lặp.
+  hideTitle?: boolean
 }
 
 // Thuộc tính bộ câu hỏi. timeLimitSec để trống thì không gửi (backend chưa có cách xóa giờ đã đặt).
-export function BankForm({ bank, topicId, lessons, onDone, onCancel }: Props) {
+export function BankForm({ bank, topicId, lessons, onDone, onCancel, hideTitle }: Props) {
   const [title, setTitle] = useState(bank?.title ?? '')
   const [lessonId, setLessonId] = useState(bank?.lessonId ? String(bank.lessonId) : '')
   const [isTrial, setIsTrial] = useState(bank?.isTrial ?? false)
@@ -59,7 +61,7 @@ export function BankForm({ bank, topicId, lessons, onDone, onCancel }: Props) {
         if (b) onDone(b)
       }}
     >
-      <Block title={bank ? 'Thuộc tính bộ câu hỏi' : 'Tạo bộ câu hỏi'}>
+      <Block title={hideTitle ? undefined : bank ? 'Thuộc tính bộ câu hỏi' : 'Tạo bộ câu hỏi'}>
         <div className="grid gap-3 md:grid-cols-2">
           <Labeled label="Tên bộ câu hỏi" htmlFor="b-title">
             <input id="b-title" maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} className={smInput} aria-invalid={submitted && clientErr.length > 0} />
@@ -102,11 +104,11 @@ export function BankForm({ bank, topicId, lessons, onDone, onCancel }: Props) {
             <input id="b-time" type="number" min={1} value={timeLimit} onChange={(e) => setTimeLimit(e.target.value)} className={smInput} />
             <Err list={errAt(errors, 'timeLimitSec')} />
           </Labeled>
-          <Labeled label="Chế độ phát audio" htmlFor="b-playback">
+          <Labeled label="Kiểu luyện" htmlFor="b-playback" hint="Luyện ép dùng cho bài Nghe và bài Đọc.">
             <select id="b-playback" value={playbackMode} disabled={placement} onChange={(e) => setPlaybackMode(e.target.value as BankView['playbackMode'])} className={smInput}>
               <option value="FREE">Tự do</option>
               <option value="EXAM">Thi (tự phát)</option>
-              <option value="LOCKED">Nghe ép (khóa)</option>
+              <option value="LOCKED">Luyện ép (khóa)</option>
             </select>
             <Err list={errAt(errors, 'playbackMode')} />
           </Labeled>
@@ -115,7 +117,7 @@ export function BankForm({ bank, topicId, lessons, onDone, onCancel }: Props) {
             <Err list={errAt(errors, 'playLimit')} />
           </Labeled>
           {!placement && (
-            <Labeled label="Ngưỡng đạt (%)" htmlFor="b-pass" hint="Để trống thì dùng 70. Khác ngưỡng của Nghe ép.">
+            <Labeled label="Ngưỡng đạt (%)" htmlFor="b-pass" hint="Để trống thì dùng 70. Khác ngưỡng của Luyện ép.">
               <input id="b-pass" type="number" min={1} max={100} step={1} value={passPct} onChange={(e) => setPassPct(e.target.value)} className={smInput} />
               <Err list={errAt(errors, 'passPct')} />
             </Labeled>

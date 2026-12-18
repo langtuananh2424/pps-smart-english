@@ -46,29 +46,32 @@ describe('nhóm dạng IELTS theo cờ khóa (D-161)', () => {
     await userEvent.click(await screen.findByRole('button', { name: '+ Thêm câu' }))
     return screen.getByLabelText('Dạng câu')
   }
-  test('bộ khóa IELTS có nhóm IELTS', async () => {
+  // 2.2: nhóm không có dạng nào thì ẩn (danh mục hiện chưa có dạng IELTS hay Từ vựng riêng).
+  test('nhóm rỗng bị ẩn kể cả với bộ khóa IELTS', async () => {
     const sel = await open({ ielts: true, skill: 'READING' })
-    expect(within(sel).getByRole('group', { name: 'IELTS' })).toBeInTheDocument()
+    expect(within(sel).queryByRole('group', { name: 'IELTS' })).toBeNull()
+    expect(within(sel).queryByRole('group', { name: 'Từ vựng' })).toBeNull()
+    expect(within(sel).getByRole('group', { name: 'Ngữ pháp' })).toBeInTheDocument()
   })
-  test('bộ thường ẩn nhóm IELTS', async () => {
+  test('bộ thường ẩn nhóm IELTS và nhóm rỗng', async () => {
     const sel = await open({ ielts: false })
     expect(within(sel).queryByRole('group', { name: 'IELTS' })).toBeNull()
-    expect(within(sel).getByRole('group', { name: 'Từ vựng' })).toBeInTheDocument()
+    expect(within(sel).queryByRole('group', { name: 'Từ vựng' })).toBeNull()
   })
 })
 
 describe('màn soạn bộ câu hỏi', () => {
-  test('hiện cảnh báo chấm lại, không hiện luật Nghe ép khi bộ không phải LOCKED', async () => {
+  test('hiện cảnh báo chấm lại, không hiện luật Luyện ép khi bộ không phải LOCKED', async () => {
     const calls = mockApi({ [`${C}/banks/5`]: () => json(200, detail()), [`${C}/grammar-elements`]: () => json(200, []) })
     renderAt('/ngan-hang/5')
     expect(await screen.findByText('Đã có học viên làm câu này. Đổi đáp án cần chấm lại.')).toBeInTheDocument()
-    expect(screen.getByLabelText('Cần chấm lại')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Cần chấm lại')).not.toBeInTheDocument() // có người làm nhưng đáp án chưa đổi
     expect(screen.getByRole('link', { name: 'Nhập hàng loạt' })).toHaveAttribute('href', '/quan-tri/cms/ngan-hang/5/nhap-hang-loat')
-    expect(screen.queryByText('Luật Nghe ép')).not.toBeInTheDocument()
+    expect(screen.queryByText('Luật Luyện ép')).not.toBeInTheDocument()
     expect(calls.some((c) => c.includes('forced-listening'))).toBe(false)
   })
 
-  test('bộ LOCKED mở luật Nghe ép; lưu theo cả bài gửi passPctTotal và groupThresholds rỗng', async () => {
+  test('bộ LOCKED mở luật Luyện ép; lưu theo cả bài gửi passPctTotal và groupThresholds rỗng', async () => {
     let put: unknown
     mockApi({
       [`${C}/banks/5`]: () => json(200, detail({ playbackMode: 'LOCKED' })),
@@ -82,8 +85,21 @@ describe('màn soạn bộ câu hỏi', () => {
     const total = await screen.findByLabelText('Ngưỡng đạt cả bài (%)')
     await userEvent.clear(total)
     await userEvent.type(total, '80')
-    await userEvent.click(screen.getByRole('button', { name: 'Lưu luật Nghe ép' }))
-    await waitFor(() => expect(put).toEqual({ playLimit: 3, hintEveryN: 3, wrongThreshold: 3, passPctTotal: 80, groupThresholds: [] }))
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu luật Luyện ép' }))
+    // Bộ không có nhóm nào có audio (bài Đọc): ẩn ô số lần nghe và không gửi playLimit.
+    expect(screen.queryByLabelText('Số lần nghe tối đa')).toBeNull()
+    await waitFor(() => expect(put).toEqual({ hintEveryN: 3, wrongThreshold: 3, passPctTotal: 80, groupThresholds: [] }))
+  })
+
+  test('bộ LOCKED có nhóm audio thì hiện ô số lần nghe tối đa', async () => {
+    const group = { id: 1, bankId: 5, sortOrder: 0, title: 'Part 1', audioAssetId: 9 }
+    mockApi({
+      [`${C}/banks/5`]: () => json(200, { ...detail({ playbackMode: 'LOCKED' }), groups: [group] }),
+      [`${C}/grammar-elements`]: () => json(200, []),
+      [`${C}/banks/5/forced-listening`]: () => json(200, { ruleId: null, playLimit: 3, passPctTotal: 70, hintEveryN: 3, wrongThreshold: 3, groupThresholds: [], thresholdMode: 'TOTAL' }),
+    })
+    renderAt('/ngan-hang/5')
+    expect(await screen.findByLabelText('Số lần nghe tối đa')).toBeInTheDocument()
   })
 
   test('thêm câu: lỗi từ backend hiện ở ô, sửa xong gửi đúng body và chọn đáp án đúng', async () => {
@@ -101,14 +117,12 @@ describe('màn soạn bộ câu hỏi', () => {
     await userEvent.type(screen.getByLabelText('Đề bài'), 'She ___ tired')
     await userEvent.type(screen.getByLabelText('Nội dung lựa chọn 1'), 'is')
     await userEvent.type(screen.getByLabelText('Nội dung lựa chọn 2'), 'are')
-    // Xem trước cập nhật theo biểu mẫu.
-    expect(within(screen.getByLabelText('Xem trước')).getByText('She ___ tired')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Lưu câu hỏi' }))
+    await userEvent.click(screen.getAllByRole('button', { name: 'Lưu câu hỏi' })[0])
     expect(await screen.findByText('Phải có đúng 1 lựa chọn đúng')).toBeInTheDocument()
 
     await userEvent.click(screen.getAllByRole('radio', { name: 'Đúng' })[1])
-    await userEvent.click(screen.getByRole('button', { name: 'Lưu câu hỏi' }))
+    await userEvent.click(screen.getAllByRole('button', { name: 'Lưu câu hỏi' })[0])
     await waitFor(() => expect(bodies).toHaveLength(2))
     expect(bodies[1]).toMatchObject({
       type: 'CHOICE_ONE',
@@ -141,7 +155,7 @@ describe('màn soạn bộ câu hỏi', () => {
     await userEvent.type(screen.getByLabelText('Đề bài'), 'Điền từ')
     await userEvent.type(screen.getByLabelText('Văn bản'), 'He stayed {{1} it rained')
     await userEvent.type(await screen.findByLabelText('Đáp án chấp nhận'), 'because{enter}since')
-    await userEvent.click(screen.getByRole('button', { name: 'Lưu câu hỏi' }))
+    await userEvent.click(screen.getAllByRole('button', { name: 'Lưu câu hỏi' })[0])
     await waitFor(() => expect(body.type).toBe('GAP_FILL'))
     expect(body).toMatchObject({
       payload: { text: 'He stayed {1} it rained', gaps: [{ id: '1', mode: 'TYPE' }] },
@@ -154,7 +168,7 @@ describe('màn soạn bộ câu hỏi', () => {
     const withImg = q(11, 0, { media: [{ assetId: 9, url: 'http://img/9', width: 10, height: 10, role: 'INLINE', displaySize: 'MD', altText: '' }] })
     const calls = mockApi({ [`${C}/banks/5`]: () => json(200, detail({}, [withImg])), [`${C}/grammar-elements`]: () => json(200, []) })
     renderAt('/ngan-hang/5')
-    await userEvent.click(await screen.findByRole('button', { name: 'Lưu câu hỏi' }))
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Lưu câu hỏi' }))[0])
     expect(await screen.findByText('Cần mô tả (alt) cho mọi ảnh')).toBeInTheDocument()
     expect(calls.some((c) => c.includes('/questions/11'))).toBe(false)
   })
@@ -204,23 +218,21 @@ describe('danh sách bộ câu hỏi', () => {
     mockApi({
       [`${C}/courses?limit=100`]: () => json(200, { data: [{ id: 1, title: 'IELTS' }], nextCursor: null }),
       [`${C}/courses/1`]: () => json(200, tree),
+      [`${C}/banks?limit=20&page=1`]: () => json(200, { data: [], nextCursor: null }),
+      [`${C}/banks?courseId=1&limit=20&page=1`]: () => json(200, { data: [], nextCursor: null }),
+      [`${C}/banks?courseId=1&topicId=2&limit=20&page=1`]: () => json(200, { data: [{ ...bank, courseId: 1, courseTitle: 'IELTS', topicId: 2, topicTitle: 'Topic X', updatedAt: null }], nextCursor: null }),
       [`${C}/topics/2/banks`]: (b) => {
-        if (b) {
-          created = b as Record<string, unknown>
-          return json(201, bank)
-        }
-        return json(200, [bank])
+        created = b as Record<string, unknown>
+        return json(201, bank)
       },
     })
     renderAt('/ngan-hang')
-    await screen.findByRole('option', { name: 'IELTS' })
-    await userEvent.selectOptions(screen.getByLabelText('Khóa học'), '1')
-    await screen.findByRole('option', { name: 'Level 1 › Topic X' })
-    await userEvent.selectOptions(screen.getByLabelText('Topic'), '2')
+    await userEvent.click(await screen.findByRole('button', { name: /^IELTS/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /^Topic X/ }))
     expect(await screen.findByText('Bộ A')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Bộ A' })).toHaveAttribute('href', '/quan-tri/cms/ngan-hang/5')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Thêm bộ' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Tạo bộ' }))
     expect(screen.getByLabelText('Ngưỡng đạt (%)')).toHaveValue(null)
     await userEvent.click(screen.getByRole('button', { name: 'Tạo bộ' }))
     expect(await screen.findByText('Vui lòng nhập tên bộ câu hỏi')).toBeInTheDocument()

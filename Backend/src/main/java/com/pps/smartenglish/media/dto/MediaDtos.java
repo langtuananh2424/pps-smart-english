@@ -31,4 +31,7 @@ public final class MediaDtos {
     /** url: link YouTube, hoặc link https tới ảnh/audio để máy chủ tải về một lần. durationSec: độ dài video YouTube (D-159). */
     public record ExternalRequest(@NotBlank @Size(max = 2000) String url, @Size(max = 1000) String name,
                                   @Min(1) @Max(86400) Integer durationSec) {}
+
+    /** Đổi tên hiển thị trong thư viện; máy chủ cắt khoảng trắng hai đầu rồi kiểm 1..200 ký tự (size ở đây chỉ chặn body quá lớn). */
+    public record RenameRequest(@NotBlank @Size(max = 1000) String name) {}
 }

@@ -111,6 +111,12 @@ class CmsTest extends ApiTestBase {
                 .andExpect(jsonPath("$.description").value("Mô tả")).andExpect(jsonPath("$.status").value("DRAFT"));
         call(patch(CMS + "/courses/" + id), admin, Map.of()).andExpect(status().isOk()).andExpect(jsonPath("$.title").value("Khóa B"));
         call(patch(CMS + "/courses/" + id), admin, Map.of("title", " ")).andExpect(status().isBadRequest());
+
+        // D-223: tìm theo tên và theo số trang, có tổng
+        call(patch(CMS + "/courses/" + id), admin, Map.of("title", "Tìm " + slug)).andExpect(status().isOk());
+        call(get(CMS + "/courses?page=1&q=" + slug.toUpperCase()), admin, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.data[0].id").value(id));
+        call(get(CMS + "/courses?page=2&q=" + slug), admin, null).andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.data.length()").value(0));
         long other = course(admin);
         call(patch(CMS + "/courses/" + other), admin, Map.of("slug", slug)).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("slug_taken"));
@@ -159,6 +165,8 @@ class CmsTest extends ApiTestBase {
                 .andExpect(jsonPath("$.skill").value("LISTENING"));
         call(patch(CMS + "/topics/" + tp), admin, Map.of("title", "Chủ đề 1b")).andExpect(jsonPath("$.skill").value("LISTENING"));
         call(patch(CMS + "/topics/" + tp), admin, Map.of("skill", "DANCING")).andExpect(status().isBadRequest());
+        call(patch(CMS + "/topics/" + tp), admin, Map.of("clearSkill", true)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.skill").value(org.hamcrest.Matchers.nullValue()));
         call(post(CMS + "/levels/" + lv + "/topics"), admin, Map.of("title", "Có skill", "skill", "SPEAKING", "sortOrder", 99))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.skill").value("SPEAKING"));
         call(post(CMS + "/levels/999999999/topics"), admin, Map.of("title", "x")).andExpect(status().isNotFound());

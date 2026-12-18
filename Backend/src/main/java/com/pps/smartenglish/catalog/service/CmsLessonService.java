@@ -40,10 +40,12 @@ public class CmsLessonService {
     private final MediaProperties media;
     private final LessonSubtitleService subtitles;
     private final ContentTreeDeleter deleter;
+    private final CmsTopicLayoutService layout;
 
     CmsLessonService(LessonRepository lessons, TopicRepository topics, CmsWrites writes, AuditRecorder audit,
                      VideoMediaService video, ObjectStorage storage, MediaProperties media, LessonSubtitleService subtitles,
-                     ContentTreeDeleter deleter) {
+                     ContentTreeDeleter deleter, CmsTopicLayoutService layout) {
+        this.layout = layout;
         this.deleter = deleter;
         this.video = video;
         this.storage = storage;
@@ -61,7 +63,7 @@ public class CmsLessonService {
             throw new ApiException(HttpStatus.NOT_FOUND, "topic_not_found", "Không tìm thấy topic");
         }
         var lesson = new Lesson(topicId, req.type(), req.title().strip(), req.durationSec(),
-                req.sortOrder() == null ? 0 : req.sortOrder());
+                req.sortOrder() == null ? layout.nextSortOrder(topicId) : req.sortOrder());
         applyVideo(lesson, req.videoSource(), req.videoRef(), req.videoMediaId());
         var saved = writes.save(lessons, lesson, CONFLICT, "Không lưu được bài học");
         audit.record("CREATE", "LESSON", saved.getId(), null, view(saved));

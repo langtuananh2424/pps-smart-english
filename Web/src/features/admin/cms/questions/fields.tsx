@@ -52,12 +52,25 @@ export interface IdText {
 }
 
 // Danh sách phần tử {id,text}; id tự đánh, người soạn chỉ thấy chữ. movable: có nút đổi thứ tự.
-export function IdTextList({ label, items, onChange, prefix, min = 1, movable = false }: { label: string; items: IdText[]; onChange: (v: IdText[]) => void; prefix: string; min?: number; movable?: boolean }) {
+export function IdTextList({ label, items, onChange, prefix, min = 1, movable = false, paste = false }: { label: string; items: IdText[]; onChange: (v: IdText[]) => void; prefix: string; min?: number; movable?: boolean; paste?: boolean }) {
+  const [raw, setRaw] = useState('')
   const set = (i: number, text: string) => onChange(items.map((x, j) => (j === i ? { ...x, text } : x)))
   const move = (i: number, d: number) => {
     const next = [...items]
     ;[next[i], next[i + d]] = [next[i + d], next[i]]
     onChange(next)
+  }
+  // Dán nhanh: tách theo dòng hoặc dấu phẩy, bỏ trống và trùng (kể cả trùng nhau), cấp id kế tiếp.
+  const addPasted = () => {
+    const seen = new Set(items.map((x) => x.text.trim()))
+    const next = [...items]
+    for (const t of raw.split(/[\n,]/).map((x) => x.trim())) {
+      if (!t || seen.has(t)) continue
+      seen.add(t)
+      next.push({ id: nextId(next.map((x) => x.id), prefix), text: t })
+    }
+    onChange(next)
+    setRaw('')
   }
   return (
     <fieldset className="flex flex-col gap-2">
@@ -79,6 +92,14 @@ export function IdTextList({ label, items, onChange, prefix, min = 1, movable = 
       <button type="button" className={`${smBtn} self-start`} onClick={() => onChange([...items, { id: nextId(items.map((x) => x.id), prefix), text: '' }])}>
         Thêm {label.toLowerCase()}
       </button>
+      {paste && (
+        <div className="flex flex-col gap-1.5">
+          <Textarea aria-label={`Dán nhanh ${label.toLowerCase()}`} rows={2} placeholder="Dán nhanh: mỗi dòng hoặc mỗi dấu phẩy một từ" value={raw} onChange={(e) => setRaw(e.target.value)} />
+          <button type="button" className={`${smBtn} self-start`} disabled={!raw.trim()} onClick={addPasted}>
+            Thêm
+          </button>
+        </div>
+      )}
     </fieldset>
   )
 }

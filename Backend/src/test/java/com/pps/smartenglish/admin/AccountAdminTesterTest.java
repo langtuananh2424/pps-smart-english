@@ -180,7 +180,7 @@ class AccountAdminTesterTest extends ApiTestBase {
         list(admin, "?limit=-1").andExpect(status().isBadRequest());
         list(admin, "?limit=0").andExpect(status().isBadRequest());
         list(admin, "?limit=abc").andExpect(status().isBadRequest());
-        list(admin, "?limit=51").andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(org.hamcrest.Matchers.lessThanOrEqualTo(50)));
+        list(admin, "?limit=101").andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(org.hamcrest.Matchers.lessThanOrEqualTo(100)));
         list(admin, "?cursor=" + enc("%%%")).andExpect(status().isBadRequest());
         list(admin, "?cursor=zzz").andExpect(status().isBadRequest());
         String negative = Base64.getUrlEncoder().withoutPadding().encodeToString("-5".getBytes(StandardCharsets.UTF_8));

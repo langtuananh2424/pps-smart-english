@@ -1,4 +1,4 @@
-# **TÀI LIỆU YÊU CẦU SẢN PHẨM SƠ BỘ (PRD v0.6)**
+# **TÀI LIỆU YÊU CẦU SẢN PHẨM SƠ BỘ (PRD v1.1)**
 
 NỀN TẢNG BÁN KHÓA HỌC & HỆ THỐNG BÀI TẬP THÔNG MINH  
 *Dựa trên 24 Nguyên Tắc Vàng Khi Học Tiếng Anh — Chuyên gia Nguyễn Hữu Phúc*
@@ -14,6 +14,11 @@ NỀN TẢNG BÁN KHÓA HỌC & HỆ THỐNG BÀI TẬP THÔNG MINH
 * **Cập nhật v0.4 (2026-11-19):** Số khóa và các mức thời hạn bán do công ty quyết định, admin cấu hình, không cố định 6 hoặc 12 tháng (D-127, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.4.
 * **Cập nhật v0.5 (2026-12-15):** Học viên tự xóa tài khoản dạng soft delete (FR-AUTH-05, D-207, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.8.
 * **Cập nhật v0.6 (2026-12-15):** Đăng nhập bằng tên đăng nhập và mật khẩu, email không bắt buộc (FR-AUTH-01, D-208, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.9.
+* **Cập nhật v0.7 (2026-12-16):** Nghe ép mở rộng thành Luyện ép cho cả bài Nghe và bài Đọc, làm lại theo phần hoặc cả bài (FR-EX-10, D-210, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.10.
+* **Cập nhật v0.8 (2026-12-16):** Thêm bài học theo bước cho bài lý thuyết, không bắt buộc có video (FR-LMS-05, D-216, chủ dự án cho phép). Bản đầu, chủ dự án sẽ chỉnh sau. Đặc tả chi tiết: SRS v1.11.
+* **Cập nhật v0.9 (2026-12-16):** Luyện ép chấm từng part và hiện điểm bằng popup; bài Đọc có gợi ý của Cam thay cho danh sách câu sai nhiều (FR-EX-10, D-224, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.12.
+* **Cập nhật v1.0 (2026-12-17):** Màn tổng kết Luyện ép nhấn thẳng vào part để làm lại; danh sách câu sai nhiều hiện 3 câu, có nút xem toàn bộ (FR-EX-10, D-225, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.13.
+* **Cập nhật v1.1 (2026-12-17):** Unit chia thành phần học linh hoạt, có thẻ từ; gói bán được mở kèm khóa khác; thêm danh mục khóa và gợi ý theo kỹ năng yếu (D-226..D-230, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.14.
 
 # **2\. TẦM NHÌN SẢN PHẨM & GIÁ TRỊ CỐT LÕI (PRODUCT VISION)**
 
@@ -32,7 +37,7 @@ Hệ thống là nền tảng B2C bán khóa học tiếng Anh trực tuyến, g
 * **8 Yếu tố ngữ pháp (8 Grammar Elements):** Nắm vững và áp dụng 8 cấu trúc vào bài viết IELTS để đạt điểm cao, qua bài tập nhận diện cấu trúc, sửa lỗi, xếp khối câu và viết lại câu.  
 * **Viết phát triển ý (Idea Development Writing with AI):** Giải quyết triệt để rào cản "bí ý" khi viết thông qua mô hình phỏng vấn dẫn dắt đa tầng (Scaffolding Q\&A), sau đó AI hỗ trợ sửa lỗi ngữ pháp và chấm điểm độ mạch lạc.  
 * **Kiến trúc module hóa mở rộng (Extensible Architecture):** Giai đoạn 1 (MVP) tập trung phát triển trước 3 nguyên tắc đầu tiên. Cơ sở dữ liệu và cấu trúc bài học/bài tập được thiết kế module hóa linh hoạt để sẵn sàng mở rộng tuần tự cho 21 nguyên tắc còn lại trong các giai đoạn tiếp theo mà không làm xáo trộn kiến trúc hệ thống.  
-* **Sản phẩm bán:** khóa thuộc nhiều chương trình (IELTS, TOEIC…), admin tạo qua giao diện quản trị; mọi chương trình cùng mô hình, khác thang điểm và lộ trình (D-105). Mỗi khóa thuộc một trong hai loại: tự học hoặc có lớp (D-98), bán theo các mức thời hạn do công ty quyết định, admin cấu hình cho từng khóa (D-127). Khóa bán online; một số buổi của lớp có thể học offline (D-106, D-124). Không bán combo, không hoàn tiền. Chương trình làm trước: BQ-20. Danh mục 6 khóa IELTS và giá tham khảo: `docs/ba/decisions.md` mục 2.  
+* **Sản phẩm bán:** khóa thuộc nhiều chương trình (IELTS, TOEIC…), admin tạo qua giao diện quản trị; mọi chương trình cùng mô hình, khác thang điểm và lộ trình (D-105). Mỗi khóa thuộc một trong hai loại: tự học hoặc có lớp (D-98), bán theo các mức thời hạn do công ty quyết định, admin cấu hình cho từng khóa (D-127). Khóa bán online; một số buổi của lớp có thể học offline (D-106, D-124). Không bán combo tự ghép; một gói bán khóa được mở kèm khóa khác (FR-COM-08). Không hoàn tiền. Chương trình làm trước: BQ-20. Danh mục 6 khóa IELTS và giá tham khảo: `docs/ba/decisions.md` mục 2.  
 * **Kiểm tra:** kiểm tra đầu vào miễn phí theo chương trình để xác định level; mỗi khóa có nhiều bài kiểm tra: theo chương và cuối khóa, mua khóa mới được làm (D-118).  
 * **Thứ tự làm:** web trước, app điện thoại sau (D-123). Thời điểm đưa vào sử dụng do cấp trên quyết định.
 
@@ -55,7 +60,7 @@ Khách vãng lai vào App/Web \-\> Xem danh mục khóa học \-\> Làm Q&A tư 
 
 ## **4.2. Luồng Học tập & Luyện tập Hàng ngày (Daily Learning Loop)**
 
-Vào màn hình Khóa học \-\> Chọn Level (A1, A2, B1...) \-\> Chọn Topic (Consumerism, Environment, Daily Life...) \-\> Xem Bài giảng video (Nghe giảng, xem phụ đề song ngữ, giải nghĩa từ trọng tâm) \-\> Làm bài tập Ngân hàng câu hỏi (Từ nối & 8 Yếu tố ngữ pháp, Video từ kết nối ôn từ vựng, Video phản xạ Speaking) \-\> Thực hành "Viết phát triển ý": Trả lời câu hỏi gợi mở \-\> Hoàn thiện bài viết \-\> Nhận kết quả chấm điểm & sửa lỗi chi tiết từ AI \-\> Nhận điểm kinh nghiệm (XP), duy trì chuỗi ngày học (Streak). Khóa bật học tuần tự: xong unit trước mới mở unit sau (D-119, D-122).
+Vào màn hình Khóa học \-\> Chọn Level (A1, A2, B1...) \-\> Chọn Topic (Consumerism, Environment, Daily Life...) \-\> Học lần lượt các phần của unit, ví dụ Từ vựng \-\> Ngữ pháp \-\> Nghe \-\> Đọc \-\> Viết \-\> Nói. Mỗi phần có thể gồm video, bài học theo bước, thẻ từ và bài tập; unit có thể bỏ bớt phần \-\> Thực hành "Viết phát triển ý": Trả lời câu hỏi gợi mở \-\> Hoàn thiện bài viết \-\> Nhận kết quả chấm điểm & sửa lỗi chi tiết từ AI \-\> Nhận điểm kinh nghiệm (XP), duy trì chuỗi ngày học (Streak). Khóa bật học tuần tự: xong unit trước mới mở unit sau (D-119, D-122).
 
 ## **4.3. Luồng học trong lớp (Class Learning Flow)**
 
@@ -72,7 +77,7 @@ Giáo viên vào danh sách lớp được phân công \-\> Xem tiến độ t�
 * **FR-AUTH-01 (Đăng ký / Đăng nhập):** MVP hỗ trợ đăng nhập nhanh qua Google OAuth2 hoặc tên đăng nhập kèm mật khẩu (tối thiểu 8 ký tự); email không bắt buộc, có email thì đăng nhập bằng email cũng được và dùng để lấy lại mật khẩu; tài khoản không có email nhờ giáo vụ cấp lại mật khẩu tạm (D-208). Apple ID làm trước khi lên App Store; SĐT chưa làm trong MVP. Đăng ký bắt buộc ngày sinh; dưới 18 tuổi cần phụ huynh chấp thuận điều khoản (D-114, BQ-17).  
 * **FR-AUTH-02 (Cấp độ tài khoản \- User Tier):**  
   * *Tài khoản Phổ thông (Free/Trial):* Được làm Q&A tư vấn, kiểm tra đầu vào miễn phí, học thử Topic đầu của mỗi khóa; không được cấp lượt AI.  
-  * *Tài khoản Khóa học (Paid/Premium):* Mở khóa đầy đủ toàn bộ bài giảng, bài tập, bài thi của khóa đã mua còn hạn và ví lượt AI hằng tuần của khóa.  
+  * *Tài khoản Khóa học (Paid/Premium):* Mở khóa đầy đủ toàn bộ bài giảng, bài tập, bài thi của khóa đã mua còn hạn và ví lượt AI hằng tuần của khóa. Khóa mở kèm được mở nội dung nhưng không có ví lượt riêng (FR-COM-08).
   * *Nhân sự nội bộ:* Admin, Giám đốc, Kế toán, Nhân viên hỗ trợ, Biên tập viên (Phòng Đào tạo), Giáo viên, Trợ giảng, Quản lý đào tạo; quyền theo phân quyền hybrid (FR-ADM-04).  
 * **FR-AUTH-03 (Quản lý Hồ sơ & Mục tiêu):** Lưu trữ trình độ hiện tại, mục tiêu kỳ vọng, thời gian mục tiêu, lịch sử làm bài và thống kê năng lực.
 * **FR-AUTH-05 (Tự xóa tài khoản):** Học viên tự xóa tài khoản sau khi gõ lại tên đăng nhập (hoặc email) và mật khẩu. Xóa ngay, không tự khôi phục; dữ liệu học tập và giao dịch được giữ (soft delete), tên đăng nhập và email được dùng lại để đăng ký tài khoản mới. Nhân sự không tự xóa; nhân viên chỉ xem được tài khoản đã xóa (D-207).
@@ -83,18 +88,24 @@ Giáo viên vào danh sách lớp được phân công \-\> Xem tiến độ t�
 * **FR-GOAL-02 (Hệ quy chiếu mục tiêu linh hoạt theo khóa học \- Goal Benchmark Framework):**  
   * Mục tiêu được cấu hình đa dạng và linh hoạt tùy theo từng khóa học: Luyện thi chứng chỉ (Band điểm IELTS 5.5, 6.5+; Cambridge KET, PET, FCE); Học sinh phổ thông (Theo Khối lớp 6–12, thi vào 10, ôn thi THPT Quốc gia); Tiếng Anh ứng dụng/giao tiếp (Mất gốc \-\> Tự tin phản xạ, Giao tiếp công sở, Phỏng vấn xin việc). Mục tiêu theo chương trình của khóa, không cố định band IELTS (D-105).  
   * Thiết kế Data Model: Hỗ trợ cấu trúc linh hoạt (target\_type và target\_value) gắn liền với metadata của khóa học, không bị bó cứng vào một hệ quy chiếu đơn lẻ.  
-* **FR-GOAL-03 (Điều hướng & Đề xuất khóa học):** Dựa trên level từ kiểm tra đầu vào (hoặc trình độ tự chọn) và nhu cầu từ Q&A, hệ thống đề xuất khóa học lẻ theo lộ trình; không đề xuất combo.  
+* **FR-GOAL-03 (Điều hướng & Đề xuất khóa học):** Dựa trên level từ kiểm tra đầu vào (hoặc trình độ tự chọn) và nhu cầu từ Q&A, hệ thống đề xuất khóa theo lộ trình, và đề xuất thêm khóa luyện cho kỹ năng còn yếu.  
 * **FR-TEST-01 (Kiểm tra đầu vào \- Placement Test):** Có trong MVP, miễn phí. Đề do Phòng Đào tạo soạn, làm theo giao diện mô phỏng thi, có giới hạn thời gian, không tạm dừng. Cấu trúc đề và số lần làm lại: chờ chủ dự án quyết định (BQ-06).  
 * **FR-TEST-02 (Kết quả kiểm tra đầu vào):** Trả band ước tính từng kỹ năng và level tổng, lưu vào hồ sơ để gợi ý khóa.
 
 ## **5.3. Phân hệ 3: Hệ thống bài giảng & Nội dung (Course & Video LMS)**
 
-* **FR-LMS-01 (Cấu trúc phân cấp):** Khóa học được phân tầng chặt chẽ: Level \-\> Topic \-\> Bài giảng (`Lesson`, phân loại theo mục đích: Lý thuyết, Từ vựng, Ngữ pháp, Kỹ năng, Chữa bài); unit, chương tạm hiểu là Topic (D-124). Mỗi khóa thuộc một chương trình và một loại (tự học / có lớp).  
+* **FR-LMS-01 (Cấu trúc phân cấp):** Khóa học được phân tầng chặt chẽ: Level \-\> Topic \-\> Phần học \-\> các mục: bài giảng (`Lesson`, phân loại theo mục đích: Lý thuyết, Từ vựng, Ngữ pháp, Kỹ năng, Chữa bài), thẻ từ, bài tập; unit, chương tạm hiểu là Topic (D-124). Mỗi khóa thuộc một chương trình và một loại (tự học / có lớp). Khóa được xếp theo danh mục, ví dụ Toàn diện, Theo kỹ năng, Bổ trợ.
 * **FR-LMS-02 (Trình phát Video Bài giảng):**  
   * Tích hợp trình phát video chất lượng cao (lưu trữ MinIO riêng của dự án hoặc YouTube Embed riêng tư).  
   * Hiển thị phụ đề thông minh (interactive transcript), cho phép bấm vào từ vựng/cụm từ trong phụ đề để xem giải nghĩa, phát âm mẫu và ngữ cảnh sử dụng.  
   * Theo dõi tiến độ xem video (ghi nhận hoàn thành khi xem đạt \>= 80% thời lượng).  
 * **FR-LMS-04 (Học tuần tự):** Admin bật/tắt theo khóa. Xong unit trước (xem bài giảng đạt % admin cài, làm xong bài tập, nộp kiểm tra chương) mới mở unit sau; giáo viên được mở sớm cho lớp hoặc từng học viên (D-119, D-122, D-124).
+* **FR-LMS-05 (Bài học theo bước):** Bài lý thuyết (ngữ pháp, từ vựng...) dạy bằng chuỗi bước ngắn có tương tác thay cho một trang tài liệu dài: gặp mẫu câu trong tình huống, tự tìm ra quy tắc, xem quy tắc, sửa lỗi, luyện, tự viết câu về mình, xem thẻ ghi nhớ.  
+  * Người soạn ghép bài từ các loại bước có sẵn, xem trước ngay như học viên thấy.  
+  * Có bước đọc song ngữ Anh – Việt; tài liệu chèn được bảng, có ô để học viên tự điền.  
+  * Gợi ý, báo sai và giải thích đều do Cam nói trong bong bóng.
+* **FR-LMS-06 (Phần học linh hoạt):** Unit chia thành các phần do người soạn đặt tên, theo kỹ năng (Từ vựng, Ngữ pháp, Nghe, Đọc, Viết, Nói) hoặc theo sách (Lesson 1, Lesson 2...); mọi khóa dùng chung một cấu trúc. Người soạn chọn phần nào có, sắp thứ tự và xen kẽ video, bài học theo bước, thẻ từ, bài tập trong từng phần. Không có cấu trúc bắt buộc: khóa toàn diện dùng nhiều phần, khóa luyện đọc có thể chỉ gồm Từ vựng và Đọc.
+* **FR-LMS-07 (Thẻ từ):** Học viên học từ của unit bằng thẻ lật có từ loại, phiên âm, âm thanh, nghĩa và ví dụ, rồi làm bài tập từ vựng.
 
 ## **5.4. Phân hệ 4: Hệ thống bài tập đa dạng (Exercise Engine)**
 
@@ -114,14 +125,17 @@ Kế thừa các dạng bài từ core engine của pps-education và mở rộn
 * **FR-EX-05 (Dạng bài IELTS 4 kỹ năng):** Reading, Listening, Writing, Speaking với giao diện thi trên máy; mỗi bài có chế độ Luyện tập (có Cam gợi ý) và Mô phỏng thi.  
 * **FR-EX-06 (Thời gian làm bài):** Thời gian cấu hình theo từng đề / bộ bài tập. Luyện tập được tạm dừng và làm tiếp; kiểm tra và thi không được tạm dừng.  
 * **FR-EX-07 (Luyện thêm):** Học viên chọn dạng bài để luyện ngoài lộ trình Topic.  
-* **FR-EX-08 (Kết quả cuối bài):** Hệ thống lưu toàn bộ quá trình làm bài: đáp án từng câu, đúng hay sai, số lần làm, thời gian làm. Cuối mỗi bài tập thay màn hình hoàn thành đơn giản bằng màn hình kết quả cho học viên biết mình đang ở đâu: số câu đúng, các câu sai nhiều, phần (dạng, chủ điểm ngữ pháp, kỹ năng) còn yếu. Với bài đang áp dụng Nghe ép (chỉ cho biết số câu đúng, không hiện đáp án) thì màn hình kết quả tuân theo quy tắc ẩn đáp án của chế độ đó.  
+* **FR-EX-08 (Kết quả cuối bài):** Hệ thống lưu toàn bộ quá trình làm bài: đáp án từng câu, đúng hay sai, số lần làm, thời gian làm. Cuối mỗi bài tập thay màn hình hoàn thành đơn giản bằng màn hình kết quả cho học viên biết mình đang ở đâu: số câu đúng, các câu sai nhiều, phần (dạng, chủ điểm ngữ pháp, kỹ năng) còn yếu. Với bài đang áp dụng Luyện ép (chỉ cho biết số câu đúng, không hiện đáp án) thì màn hình kết quả tuân theo quy tắc ẩn đáp án của chế độ đó.  
 * **FR-EX-09 (Hồ sơ năng lực học viên):** Tổng hợp từ dữ liệu FR-EX-08 theo từng học viên: điểm mạnh, điểm yếu theo từng kỹ năng (Listening, Reading, Writing, Speaking) và theo dạng bài hoặc chủ điểm; diễn biến theo thời gian; gợi ý cần cải thiện gì. Học viên xem hồ sơ của mình; giáo viên xem hồ sơ học viên trong lớp mình phụ trách (cùng phạm vi phân quyền như bảng tiến độ lớp, FR-CLS-05) để biết lớp yếu ở đâu và tương tác, hỗ trợ đúng chỗ.
-* **FR-EX-10 (Nghe ép):** Phương pháp luyện tập cho bài Listening, làm theo kiểu thi, không phải bài kiểm tra.  
-  * Người tạo đề bật Nghe ép cho bộ bài. Mọi con số do người tạo đề (hoặc giáo viên khi giao bài) cấu hình, có mặc định: số lần nghe 3, ngưỡng đạt 70% số câu đúng, N = 3, số lần sai để coi là "sai nhiều" = 3.  
-  * Không tua; chỉ nghe lại được sau khi audio phát hết, tính trong số lần nghe. Chế độ Thi: audio tự phát, học viên không thao tác, số lần nghe do người tạo đề đặt. Các chế độ luyện tập khác nghe và tua tự do.  
-  * Sau khi nộp, học viên chỉ biết số câu đúng, không biết đáp án.  
-  * Ngưỡng tính theo % số câu đúng, đặt cho cả bài hoặc từng part. Chưa đạt thì làm lại, không giới hạn số lần. Không có ngưỡng mở unit kế và không chặn học tuần tự.  
-  * Cứ sau mỗi N lượt làm, hệ thống hiện danh sách các câu học viên sai nhiều và học viên được chọn câu để xem script của câu đó.  
+* **FR-EX-10 (Luyện ép):** Phương pháp luyện tập cho bài Listening và Reading, làm đi làm lại đến khi đạt, theo kiểu thi, không phải bài kiểm tra.  
+  * Người tạo đề bật Luyện ép cho bộ bài. Mọi con số do người tạo đề (hoặc giáo viên khi giao bài) cấu hình, có mặc định: số lần nghe 3 (chỉ bài Nghe), ngưỡng đạt 70% số câu đúng, N = 3, số lần sai để coi là "sai nhiều" = 3.  
+  * Bài Nghe: không tua; chỉ nghe lại được sau khi audio phát hết, tính trong số lần nghe. Chế độ Thi: audio tự phát, học viên không thao tác, số lần nghe do người tạo đề đặt. Các chế độ luyện tập khác nghe và tua tự do.  
+  * **Chấm từng part:** bài có từ hai part trở lên thì học viên nộp từng part. Nộp xong part nào, popup hiện ngay số câu đúng trên tổng số câu của part đó (ví dụ 8/10) và đạt hay chưa, không cho biết câu nào đúng hay sai và không cho biết đáp án. Popup có hai lựa chọn: **Làm lại phần này** và **Phần tiếp theo**; part chưa đạt có thể để làm lại sau. Bài một part và bài thi vẫn nộp một lần.  
+  * Ngưỡng tính theo % số câu đúng, đặt cho cả bài hoặc từng part. Đặt theo part: part đã đạt giữ kết quả; mọi part có ngưỡng đều đạt thì cả bài đạt. Đặt cho cả bài: khi đã nộp đủ mọi part, tính tổng số câu đúng theo lượt mới nhất của từng part. Không có ngưỡng mở unit kế và không chặn học tuần tự.  
+  * Bài chỉ tính là đã nộp (bài giao, học tuần tự) khi mọi part đều đã nộp ít nhất một lần.  
+  * Ở màn tổng kết, học viên nhấn thẳng vào một part để làm lại part đó (kể cả part đã đạt), hoặc chọn **Làm lại cả bài**, không giới hạn số lần; kết quả đạt không bị mất dù lượt sau thấp hơn.  
+  * Bài Nghe: đếm lượt riêng từng part. Cứ sau mỗi N lượt làm của một part, hệ thống hiện danh sách các câu học viên sai nhiều trong part đó và học viên được chọn câu để xem script. Danh sách chỉ hiện 3 câu sai nhiều nhất, có nút xem toàn bộ.  
+  * Bài Đọc: không có danh sách câu sai nhiều. Khi học viên làm lại một part có câu đã sai từ số lần đã đặt (mặc định 3), Cam hiện gợi ý soạn sẵn của các câu đó trong bong bóng, không nói gợi ý thuộc câu nào.  
 
 ## **5.5. Phân hệ 5: Trợ lý AI & Chấm bài tự động (AI Engine)**
 
@@ -140,7 +154,7 @@ Kế thừa các dạng bài từ core engine của pps-education và mở rộn
   * Thu âm giọng đọc học viên, chuyển giọng nói thành văn bản (Speech-to-Text qua Whisper).  
   * Đánh giá độ phát âm chính xác, độ trôi chảy và mức độ phản xạ theo tiêu chuẩn rubric.  
 * **FR-AI-04 (Lượt AI theo tuần, theo khóa):**  
-  * Mỗi khóa đã mua còn hạn có ví lượt AI riêng, nạp lại đủ mức mỗi 00:00 thứ Hai giờ Việt Nam, lượt thừa không cộng dồn. Học viên thấy "lượt", không thấy token.  
+  * Mỗi khóa mua riêng còn hạn có ví lượt AI riêng, khóa mở kèm dùng ví của khóa chính, nạp lại đủ mức mỗi 00:00 thứ Hai giờ Việt Nam, lượt thừa không cộng dồn. Học viên thấy "lượt", không thấy token.  
   * Tác vụ AI trong khóa nào trừ ví của khóa đó; hết ví thì trừ pool lượt mua thêm (FR-COM-05); hết cả hai thì mời mua thêm.  
   * Số lượt mỗi tuần của từng khóa và trọng số từng tác vụ: chờ chủ dự án quyết định (BQ-04).  
   * Hệ thống ghi nhận lịch sử tiêu thụ token (ai\_grading\_token\_usage) để tối ưu chi phí vận hành.  
@@ -154,13 +168,14 @@ Kế thừa các dạng bài từ core engine của pps-education và mở rộn
 
 ## **5.6. Phân hệ 6: Thương mại & Quản lý gói học (E-Commerce & Commerce)**
 
-* **FR-COM-01 (Quản lý Gói bán):** Bán từng khóa học (tự học hoặc có lớp) theo các mức thời hạn do admin cấu hình cho từng khóa (D-127), hoặc gói nạp thêm lượt dùng AI (Add-on). Khóa có lớp mua trên app/web hoặc qua tư vấn viên và link kích hoạt; mua xong học được phần tự học ngay, phần lớp theo lịch lớp (D-107, D-110). Không bán combo, không hoàn tiền.  
+* **FR-COM-01 (Quản lý Gói bán):** Bán từng khóa học (tự học hoặc có lớp) theo các mức thời hạn do admin cấu hình cho từng khóa (D-127), hoặc gói nạp thêm lượt dùng AI (Add-on). Khóa có lớp mua trên app/web hoặc qua tư vấn viên và link kích hoạt; mua xong học được phần tự học ngay, phần lớp theo lịch lớp (D-107, D-110). Không bán combo tự ghép; một gói bán khóa được mở kèm khóa khác (FR-COM-08). Không hoàn tiền.  
 * **FR-COM-02 (Thanh toán trực tuyến):** Tạo đơn hàng, thanh toán và tự động kích hoạt ngay sau khi thanh toán thành công. Cổng thanh toán (VietQR / VNPay / MoMo) chưa chốt, chờ Kế toán, làm cuối; trong lúc chờ dùng cổng giả lập và link kích hoạt.  
-* **FR-COM-03 (Kích hoạt & Phân quyền nội dung):** Tự động mở khóa các Level/Topic tương ứng trong hồ sơ người dùng ngay khi giao dịch hoàn tất.  
+* **FR-COM-03 (Kích hoạt & Phân quyền nội dung):** Tự động mở khóa các Level/Topic tương ứng trong hồ sơ người dùng ngay khi giao dịch hoàn tất. Khóa mở kèm được mở cùng lúc (FR-COM-08).
 * **FR-COM-04 (Kích hoạt bằng link):** Admin tạo link kích hoạt gắn với một gói bán để phục vụ kiểm thử và khuyến mãi, không cần thanh toán. Link có số người dùng tối đa, ngày hết hạn và có thể thu hồi. Người dùng đăng nhập, đã xác thực email, được kích hoạt một lần cho mỗi link và nhận đúng thời hạn, lượt AI của gói.  
 * **FR-COM-05 (Gói lượt AI mua thêm):** Các mức 10, 20, 50, 100, 200, 500 lượt, cộng vào pool riêng của tài khoản, không reset theo tuần.  
 * **FR-COM-06 (Gia hạn khóa):** Học viên mua lại khóa đang còn hạn để gia hạn.  
-* **FR-COM-07 (Quản lý sản phẩm và giá):** Admin sửa được tên, giá, thời hạn, lượt/tuần của khóa bán và giá gói lượt; đổi giá không ảnh hưởng đơn đã tạo.
+* **FR-COM-07 (Quản lý sản phẩm và giá):** Admin sửa được tên, giá, thời hạn, lượt/tuần của khóa bán và giá gói lượt; đổi giá không ảnh hưởng đơn đã tạo. Admin cài được khóa mở kèm của từng gói.
+* **FR-COM-08 (Khóa mở kèm):** Admin cài khóa mở kèm cho từng gói bán: loại mở sẵn (mua khóa cha được mở các khóa con) và loại học viên chọn (tặng kèm). Khóa mở kèm có hạn bằng khóa chính và dùng chung lượt hằng tuần của khóa chính.
 
 ## **5.7. Phân hệ 7: Giữ chân & Gamification (Retention & Engagement)**
 
@@ -215,7 +230,7 @@ Chỉ áp dụng cho khóa có lớp. Lớp học thuộc một khóa, có ngày
 | 1 | **Chi tiết 8 yếu tố ngữ pháp:** Danh sách chính thức 8 yếu tố ngữ pháp theo tài liệu của thầy Phúc là gì? | Phòng Đào tạo | Cấu trúc bảng danh mục trong DB, taxonomy gắn tag câu hỏi và bộ lọc bài tập. |
 | 2 | **Cấu trúc Bài test đầu vào:** \[ĐÃ XÁC NHẬN 2026-11-13\] Kiểm tra đầu vào có trong MVP, miễn phí (FR-TEST-01). Cấu trúc đề, số lần làm lại: BQ-06. | Phòng Đào tạo | Thiết kế thuật toán chấm điểm và logic phân loại Level tự động. |
 | 3 | **Hệ quy chiếu mục tiêu & Phân loại đối tượng:** \[ĐÃ XÁC NHẬN\] Áp dụng hệ quy chiếu mục tiêu linh hoạt gắn với metadata từng khóa học (IELTS/Cambridge, Khối lớp 6–12/THPTQG, Tiếng Anh ứng dụng); thiết kế bảng mục tiêu linh hoạt với target\_type & target\_value. | Ban Giám đốc & Marketing | Định hình giọng văn, thiết kế UI và định hướng kho nội dung ban đầu. |
-| 4 | **Mô hình đóng gói & Giá bán chính thức:** \[ĐÃ XÁC NHẬN 2026-11-13\] Bán từng khóa theo các mức thời hạn do công ty quyết định, admin cấu hình (D-127); không combo, không thuê bao, không hoàn tiền. Giá tham khảo: `docs/ba/decisions.md` mục 2; giá từng mức thời hạn: BQ-01. | Ban Giám đốc | Thiết kế Data Model cho đơn hàng, hóa đơn, thời hạn bản quyền và chu kỳ thanh toán. |
+| 4 | **Mô hình đóng gói & Giá bán chính thức:** \[ĐÃ XÁC NHẬN 2026-11-13\] Bán từng khóa theo các mức thời hạn do công ty quyết định, admin cấu hình (D-127); không combo tự ghép, được mở kèm khóa (D-227), không thuê bao, không hoàn tiền. Giá tham khảo: `docs/ba/decisions.md` mục 2; giá từng mức thời hạn: BQ-01. | Ban Giám đốc | Thiết kế Data Model cho đơn hàng, hóa đơn, thời hạn bản quyền và chu kỳ thanh toán. |
 | 5 | **Định mức lượt dùng AI:** \[XÁC NHẬN MỘT PHẦN 2026-11-13\] Lượt cấp theo tuần, theo từng khóa; gói mua thêm 10/20/50/100/200/500 lượt. Còn chờ: số lượt/tuần từng khóa (BQ-04), giá gói mua thêm (BQ-03). | Ban Giám đốc | Thiết kế bảng user\_ai\_quota, logic trừ quota và cảnh báo khi sắp hết lượt. |
 | 6 | **Phụ huynh chấp thuận điều khoản (BQ-17):** Cách chấp thuận cho học viên dưới 18 tuổi; nội dung hai bộ điều khoản. | Pháp chế | Luồng đăng ký, lưu bằng chứng chấp thuận. |
 | 7 | **Luyện tập mới (BQ-18):** Hạn giao đặc tả phần luyện tập mới (D-116). | Phòng Đào tạo | Phạm vi khóa có lớp. |

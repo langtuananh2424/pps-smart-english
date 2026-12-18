@@ -1,11 +1,18 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../../lib/api'
-import type { Page } from '../api'
+import { usePagedList } from '../api'
 
 export type Status = 'DRAFT' | 'PUBLISHED'
 export type Kind = 'courses' | 'levels' | 'topics' | 'lessons'
 export type DeleteKind = Kind | 'banks'
-export const SKILLS = ['LISTENING', 'READING', 'WRITING', 'SPEAKING', 'GRAMMAR_VOCAB'] as const
+// Tên tiếng Anh trong ngoặc là nhãn học viên thấy ở bộ lọc màn Bài giảng.
+export const TOPIC_SKILL_OPTIONS = [
+  ['LISTENING', 'Nghe (Listening)'],
+  ['READING', 'Đọc (Reading)'],
+  ['WRITING', 'Viết (Writing)'],
+  ['SPEAKING', 'Nói (Speaking)'],
+  ['GRAMMAR_VOCAB', 'Ngữ pháp & Từ vựng'],
+] as const
 export const LESSON_TYPES = ['THEORY', 'VOCABULARY', 'GRAMMAR', 'SKILLS', 'REVIEW'] as const
 export const LESSON_TYPE_OPTIONS = [
   ['THEORY', 'Lý thuyết'],
@@ -14,6 +21,7 @@ export const LESSON_TYPE_OPTIONS = [
   ['SKILLS', 'Kỹ năng'],
   ['REVIEW', 'Chữa bài'],
 ] as const
+export const LESSON_TYPE_HINT = 'Phân loại riêng bài này, chỉ người soạn thấy.'
 export const lessonTypeLabel = (t: string) => LESSON_TYPE_OPTIONS.find(([k]) => k === t)?.[1] ?? t
 
 export interface CourseView {
@@ -63,7 +71,13 @@ export type SubtitleLang = 'en' | 'vi'
 export interface GlossaryItem { id: number; phrase: string; partOfSpeech: string | null; meaningVi: string; example: string | null; source: 'MANUAL' | 'WIKTIONARY' }
 export type GlossaryBody = Partial<Omit<GlossaryItem, 'id'>>
 export interface DictionaryHit { word: string; partOfSpeech: string | null; meaningVi: string; example: string | null }
-export interface TopicNode { topic: TopicView; lessons: LessonView[] }
+// Phần học của chủ đề (FR-LMS-06). version dùng để phát hiện người khác vừa sửa bố cục.
+export interface LayoutItem { kind: 'LESSON' | 'BANK'; id: number }
+export interface LayoutSection { id: number | null; title: string; skill: string | null; items: LayoutItem[] }
+export interface TopicLayout { version: number; sections: LayoutSection[]; unsectioned: LayoutItem[] }
+export type LayoutBody = TopicLayout
+// layout/banks tùy chọn: máy chủ cũ chưa trả thì coi như chủ đề không chia phần.
+export interface TopicNode { topic: TopicView; lessons: LessonView[]; layout?: TopicLayout; banks?: LessonBankSummary[] }
 export interface LevelNode { level: LevelView; topics: TopicNode[] }
 export interface CourseTree { course: CourseView; levels: LevelNode[] }
 
@@ -76,13 +90,7 @@ export interface DeletePreview {
 const BASE = '/admin/cms'
 const KEY = ['admin', 'cms'] as const
 
-export const useCourses = () =>
-  useInfiniteQuery({
-    queryKey: [...KEY, 'courses'],
-    queryFn: ({ pageParam }) => api<Page<CourseView>>(`${BASE}/courses?limit=20${pageParam ? `&cursor=${encodeURIComponent(pageParam)}` : ''}`),
-    initialPageParam: '',
-    getNextPageParam: (last) => last.nextCursor ?? undefined,
-  })
+export const useCourses = (q: string, page: number) => usePagedList<CourseView>(['cms', 'courses'], `${BASE}/courses`, { q }, page)
 
 // Chỉ gọi khi mở xác nhận xóa; gcTime 0 để lần mở sau luôn đếm lại.
 export const useDeletePreview = (kind: DeleteKind, id: number) =>
@@ -100,6 +108,10 @@ export const cmsWrites = {
   create: (parent: `${'courses' | 'levels' | 'topics'}/${number}`, child: 'levels' | 'topics' | 'lessons', b: object) =>
     send<unknown>('POST', `/${parent}/${child}`, b),
   patch: (kind: Exclude<Kind, 'courses'>, id: number, b: object) => send<unknown>('PATCH', `/${kind}/${id}`, b),
+  putLayout: (topicId: number, b: LayoutBody) => send<TopicLayout>('PUT', `/topics/${topicId}/layout`, b),
+  // D-232: nhân bản phần kèm nội dung; trả bố cục mới, bản sao là nháp.
+  duplicateSection: (topicId: number, sectionId: number, version: number) =>
+    send<TopicLayout>('POST', `/topics/${topicId}/sections/${sectionId}/duplicate`, { version }),
   remove: (kind: Kind, id: number) => send<void>('DELETE', `/${kind}/${id}`),
   setPublished: (kind: Kind, id: number, published: boolean) => send<unknown>('POST', `/${kind}/${id}/${published ? 'publish' : 'unpublish'}`),
   // Phụ đề gửi multipart nên không qua send() (JSON).

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { isAiType, isReflexType } from '../../../../exercises/format'
 import { labelOf } from '../../../../exercises/questionTypes'
-import { Preview } from '../Preview'
+import { QuestionBody } from '../QuestionBody'
 import type { Draft } from '../types'
 import { SpeakingEditor } from './speakingForm'
 
@@ -63,7 +63,7 @@ test('nhãn biến thể nói lấy từ nhãn kiểu cũ; kiểu khác không b
 })
 
 test('xem trước CMS câu nói có biến thể không hiện "Part" rỗng', () => {
-  render(<Preview draft={draftOf('VIDEO_SHORT', { at: 5, prompt: 'Why?' })} elements={[]} />)
+  render(<QuestionBody d={draftOf('VIDEO_SHORT', { at: 5, prompt: 'Why?' })} elements={[]} />)
   expect(screen.getByText('Why?')).toBeInTheDocument()
   expect(screen.queryByText(/^Part\s*(undefined)?$/)).toBeNull()
 })

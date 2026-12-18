@@ -28,11 +28,11 @@ function mock(handler: (url: string) => Response, extra: Record<string, () => Re
 }
 
 test('menu chỉ hiện Buổi dạy khi có report.teaching', async () => {
-  mockApi({ ...base(['order.view']), '/api/admin/orders?limit=20': () => json(200, { data: [], nextCursor: null }) })
+  mockApi({ ...base(['order.view']), '/api/admin/orders?limit=20&page=1': () => json(200, { data: [], nextCursor: null }) })
   renderAt('/quan-tri/don-hang')
   const menu = await screen.findByRole('navigation', { name: 'Điều hướng quản trị' })
-  await screen.findByRole('link', { name: 'Vận hành' })
-  expect(within(menu).queryByRole('link', { name: 'Giáo vụ' })).not.toBeInTheDocument() // Báo cáo buổi dạy nằm trong nhóm Giáo vụ
+  await screen.findByRole('button', { name: 'Vận hành' })
+  expect(within(menu).queryByRole('button', { name: 'Giáo vụ' })).not.toBeInTheDocument() // Báo cáo buổi dạy nằm trong nhóm Giáo vụ
 })
 
 test('thiếu quyền: trang bị chặn, không gọi báo cáo', async () => {
@@ -53,7 +53,7 @@ test('bảng tổng hợp, lọc gửi đúng query', async () => {
   expect(screen.getByText('Thầy Nam')).toBeInTheDocument()
   expect(screen.getAllByText(/7,5 giờ/).length).toBeGreaterThan(0)
   expect(screen.getAllByText('Trợ giảng').length).toBeGreaterThan(0)
-  expect(within(screen.getByRole('navigation', { name: 'Điều hướng quản trị' })).getByRole('link', { name: 'Giáo vụ' })).toHaveAttribute('href', '/quan-tri/buoi-day')
+  expect(within(screen.getByRole('navigation', { name: 'Điều hướng quản trị' })).getByRole('link', { name: 'Báo cáo buổi dạy' })).toHaveAttribute('href', '/quan-tri/buoi-day')
   const user = userEvent.setup()
   await screen.findByRole('option', { name: 'Lớp A1 · IELTS' })
   await user.selectOptions(screen.getByLabelText('Vai trò'), 'ASSISTANT')

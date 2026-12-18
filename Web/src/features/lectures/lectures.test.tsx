@@ -190,14 +190,14 @@ describe('màn hình', () => {
     courseId: 1, courseSlug: 'khoa-1', courseTitle: 'IELTS', topicId: 10, topicTitle: 'Writing Task 2', levelId: 1,
   }
 
-  test('xem bài: video có nodownload, đã xem xong hiện thẻ làm bài tập, gửi tiến độ khi kết thúc', async () => {
+  test('xem bài: video có nodownload, máy chủ báo hoàn thành thì hiện thẻ làm bài tập', async () => {
     const posted: unknown[] = []
     mockApi({
       ...courseApi,
       '/api/lessons/101': () => json(200, lessonBody),
       '/api/lessons/101/progress': (body) => {
         if (body) posted.push(body)
-        return json(200, { lessonId: 101, watchedSec: 0, maxPositionSec: 0, completed: false, completedAt: null })
+        return json(200, { lessonId: 101, watchedSec: 0, maxPositionSec: 0, completed: posted.length > 0, completedAt: null })
       },
     })
     renderAt('/bai-giang/101')
@@ -218,6 +218,30 @@ describe('màn hình', () => {
     expect(within(card).getByRole('button', { name: /Làm bài tập Bài 1/ })).toBeInTheDocument()
     expect(within(card).getByRole('link', { name: 'Danh sách bài' })).toHaveAttribute('href', '/bai-giang/khoa/1')
     await waitFor(() => expect(posted.length).toBeGreaterThan(0))
+  })
+
+  test('tua tới cuối nhưng máy chủ chưa tính hoàn thành: vẫn Đang xem, không hiện thẻ xem xong', async () => {
+    let posts = 0
+    let readsAfterPost = 0
+    mockApi({
+      ...courseApi,
+      '/api/lessons/101': () => json(200, lessonBody),
+      '/api/lessons/101/progress': (body) => {
+        if (body) posts++
+        else if (posts) readsAfterPost++
+        return json(200, { lessonId: 101, watchedSec: 5, maxPositionSec: 600, completed: false, completedAt: null })
+      },
+    })
+    renderAt('/bai-giang/101')
+    const video = await waitFor(() => {
+      expect(document.querySelector('video')).not.toBeNull()
+      return document.querySelector('video') as HTMLVideoElement
+    })
+    fireEvent.play(video)
+    fireEvent.ended(video)
+    await waitFor(() => expect(readsAfterPost).toBeGreaterThan(0))
+    expect(screen.queryByRole('region', { name: 'Xem xong bài' })).toBeNull()
+    expect(screen.queryByText('Đã xem xong')).toBeNull()
   })
 
   test('403 lesson_locked: hiện trạng thái khóa với link mua', async () => {
@@ -242,6 +266,8 @@ describe('màn hình', () => {
     const video = document.querySelector('video') as HTMLVideoElement
     fireEvent.play(video)
     fireEvent.pause(video)
+    fireEvent.ended(video) // khách không có tiến độ trên máy chủ: video hết là xem xong
+    expect(await screen.findByRole('region', { name: 'Xem xong bài' })).toBeInTheDocument()
     expect(calls.some((c) => c.includes('/progress'))).toBe(false)
   })
 

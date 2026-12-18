@@ -142,7 +142,7 @@ describe('khung thi IELTS', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'Bài đọc' }))
     expect(passage).not.toHaveClass('hidden')
     expect(questions).toHaveClass('hidden')
-    expect(screen.getByRole('heading', { name: 'Trắc nghiệm một đáp án' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Passage 1' })).toBeInTheDocument()
   })
 
   test('điện thoại ngang: Xem lại trước khi nộp là popup Làm tiếp / Nộp bài (Figma 283:5899)', async () => {
@@ -271,6 +271,32 @@ describe('khung thi IELTS', () => {
     const router = renderAt('/ielts/7')
     await screen.findByRole('button', { name: 'Bắt đầu' })
     expect(router.state.location.pathname).toBe('/bai-tap/7')
+  })
+
+  test('bộ Luyện ép: nộp xong hiện kết quả Luyện ép (không band), nhấn vào phần để làm lại gửi partIds', async () => {
+    const parts = [
+      { groupId: 1, title: 'Passage Một', correct: 0, total: 2, passPct: 70, passed: false, inAttempt: true },
+      { groupId: 2, title: 'Passage Hai', correct: 1, total: 1, passPct: 70, passed: true, inAttempt: true },
+    ]
+    const bodies: unknown[] = []
+    const calls = wire('PRACTICE', {
+      '/api/attempts/9': () => json(200, { id: 9, bankId: 7, submittedAt: 'x', forced: { correctCount: 1, totalCount: 3, percent: 33, passed: false, parts, attemptNo: 1, hintEveryN: 3 } }),
+      '/api/banks/7/attempts': (body) => {
+        bodies.push(body)
+        return json(201, { id: 9, bankId: 7, startedAt: 'x', timeLimitSec: 600, mode: 'PRACTICE' })
+      },
+    })
+    renderAt('/ielts/7')
+    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Nộp bài' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Xác nhận nộp' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Xác nhận' }))
+    expect(await screen.findByText('Chưa đạt yêu cầu')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Band')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: /Passage Một/ }))
+    expect(await screen.findByRole('article', { name: 'Câu 1' })).toBeInTheDocument()
+    expect(bodies).toEqual([{}, { partIds: [1] }])
+    expect(calls.filter((c) => c === '/api/banks/7').length).toBeGreaterThanOrEqual(3) // tải lại sau mỗi lượt mở
   })
 })
 

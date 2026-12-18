@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * FR-EX-10, D-136: học viên chọn một câu sai nhiều để xem script. Script chỉ ra từ đây, không nằm trong đề hay kết quả thường.
- * Điều kiện kiểm ở máy chủ: lượt Nghe ép đã nộp, đã đủ N lượt, và câu nằm trong danh sách câu sai nhiều của lượt đó.
+ * Điều kiện kiểm ở máy chủ: lượt Luyện ép đã nộp, đã đủ N lượt, và câu nằm trong danh sách câu sai nhiều của lượt đó.
  */
 @Service
 public class ScriptService {
@@ -53,7 +53,7 @@ public class ScriptService {
             throw new ApiException(HttpStatus.CONFLICT, "attempt_not_submitted", "Nộp bài xong mới xem được script");
         }
         if (!a.isCountOnly()) {
-            throw new ApiException(HttpStatus.CONFLICT, "script_not_available", "Bài này không ở chế độ Nghe ép");
+            throw new ApiException(HttpStatus.CONFLICT, "script_not_available", "Bài này không ở chế độ Luyện ép");
         }
         Question q = questions.findById(questionId).filter(x -> a.getBankId().equals(x.getBankId()) && x.getArchivedAt() == null)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "question_not_found", "Không tìm thấy câu hỏi"));

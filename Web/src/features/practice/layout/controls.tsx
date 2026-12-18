@@ -32,7 +32,8 @@ export function pickOptions(layout?: GroupLayout | null): PickOption[] {
 
 const cellCls = 'h-9 w-32 max-w-full rounded-sm border-[1.5px] border-line-input bg-input px-2.5 text-[15px] font-semibold text-ink outline-none focus:border-brand focus-halo-on disabled:opacity-60 aria-[invalid=true]:border-red-500'
 
-export function PickSelect({ label, value, options, disabled, compact, onChange }: { label: string; value?: string; options: PickOption[]; disabled?: boolean; compact?: boolean; onChange: (v: string | undefined) => void }) {
+// codes: chỉ hiện mã (i, ii, A, B), dùng khi danh sách đầy đủ đã in ở đầu nhóm.
+export function PickSelect({ label, value, options, disabled, compact, codes, onChange }: { label: string; value?: string; options: PickOption[]; disabled?: boolean; compact?: boolean; codes?: boolean; onChange: (v: string | undefined) => void }) {
   const sfx = useSfx()
   if (compact) {
     return (
@@ -54,17 +55,19 @@ export function PickSelect({ label, value, options, disabled, compact, onChange 
             type="button"
             role="radio"
             aria-checked={active}
+            aria-label={codes ? o.text : undefined}
+            title={codes ? o.text : undefined}
             disabled={disabled}
             onClick={(e) => {
               sfx('pop')
               popBounce(e.currentTarget)
               onChange(active ? undefined : o.id)
             }}
-            className={`min-h-11 rounded-[12px] border-[1.5px] px-4 py-2 text-left text-[15px] font-bold text-ink motion-safe:transition-[transform,colors] motion-safe:active:scale-95 disabled:opacity-60 ${
+            className={`min-h-11 rounded-[12px] border-[1.5px] py-2 ${codes ? 'min-w-11 px-3 text-center' : 'px-4 text-left'} text-[15px] font-bold text-ink motion-safe:transition-[transform,colors] motion-safe:active:scale-95 disabled:opacity-60 ${
               active ? `border-brand bg-subtle shadow-sm ${answerResult}` : 'border-line bg-surface hover:border-line-brand'
             }`}
           >
-            {o.text}
+            {codes ? o.id : o.text}
           </button>
         )
       })}

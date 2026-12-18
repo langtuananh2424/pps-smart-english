@@ -1,6 +1,7 @@
 package com.pps.smartenglish.exercise.service;
 
 import com.pps.smartenglish.catalog.service.CatalogReferences;
+import com.pps.smartenglish.catalog.service.CmsTopicLayoutService;
 import com.pps.smartenglish.catalog.service.ContentRoot;
 import com.pps.smartenglish.catalog.service.ContentTreeDeleter;
 import com.pps.smartenglish.exercise.domain.QuestionBank;
@@ -44,11 +45,13 @@ public class CmsBankService {
     private final PracticeSetRepository practiceSets;
     private final ContentTreeDeleter deleter;
     private final ReflexSetRules reflexRules;
+    private final CmsTopicLayoutService layout;
 
     CmsBankService(QuestionBankRepository banks, QuestionRepository questions, GrammarElementRepository grammar,
                    CatalogReferences catalog, QuestionDetails details, CmsWrites writes, AuditRecorder audit, CmsGroupService groups,
                    ListeningProperties listening, CmsExamBandService bands, PracticeSetRepository practiceSets,
-                   ContentTreeDeleter deleter, ReflexSetRules reflexRules) {
+                   ContentTreeDeleter deleter, ReflexSetRules reflexRules, CmsTopicLayoutService layout) {
+        this.layout = layout;
         this.reflexRules = reflexRules;
         this.deleter = deleter;
         this.practiceSets = practiceSets;
@@ -91,6 +94,7 @@ public class CmsBankService {
         requireLessonInTopic(req.lessonId(), topicId);
         var bank = new QuestionBank(topicId, req.lessonId(), req.title().strip(), Boolean.TRUE.equals(req.isTrial()));
         bank.setTimeLimitSec(req.timeLimitSec());
+        bank.setSortOrder(layout.nextSortOrder(topicId));
         if (req.mode() != null) {
             bank.setMode(req.mode());
         }

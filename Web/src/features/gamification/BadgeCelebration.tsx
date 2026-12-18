@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useMeStats } from '../home/api'
 import { BadgeMedal } from './Badges'
-import { BADGES_KEY, useBadges, useMarkBadgesSeen } from './badges'
+import { BADGES_KEY, useBadges, useMarkBadgesSeen } from './badgeData'
 import { CelebrationDialog, LevelUpCelebration } from './LevelUpCelebration'
 
 const MAX_SHOWN = 3

@@ -2,7 +2,7 @@ import { gapFillVariant, gapFillVariantList } from '../../../../exercises/questi
 import { IdTextList, Labeled, LinesField, smInput, type IdText } from '../fields'
 import { layoutChoices, layoutSlots } from '../layout/layoutModel'
 import type { Obj } from '../types'
-import { placeholders } from '../util'
+import { placeholders, slotName } from '../util'
 import { BlankText } from './blankForms'
 import { ScoringSelect } from './choiceForms'
 import type { EditorProps } from './props'
@@ -23,7 +23,7 @@ export const emptyGaps = () => ({ payload: { gaps: [{ id: '1', mode: 'TYPE' }] }
 const emptySlot = () => ({ payload: { slot: '', mode: 'TYPE' }, answerKey: { accepted: [] } })
 
 const ModeSelect = ({ id, value, onChange }: { id: string; value: Mode; onChange: (m: Mode) => void }) => (
-  <Labeled label="Cách trả lời" htmlFor={id}>
+  <Labeled label="Học viên trả lời bằng cách" htmlFor={id}>
     <select id={id} className={smInput} value={value} onChange={(e) => onChange(e.target.value as Mode)}>
       {MODES.map(([c, l]) => <option key={c} value={c}>{l}</option>)}
     </select>
@@ -68,10 +68,10 @@ export function GapFillEditor(props: EditorProps) {
       </Labeled>
       {draft.variant === 'DICTATION' && <p className="text-sm font-semibold text-ink-secondary">Audio gắn ở nhóm câu (bắt buộc có audio). Khi so, dấu câu bị bỏ qua.</p>}
       {!forced && (
-        <Labeled label="Chỗ trống nằm ở" htmlFor="gf-where">
+        <Labeled label="Ô trống đặt ở đâu?" htmlFor="gf-where">
           <select id="gf-where" className={smInput} value={slot ? 'SLOT' : 'GAPS'} onChange={(e) => reset(e.target.value === 'SLOT')}>
-            <option value="GAPS">Đoạn văn của câu này</option>
-            <option value="SLOT">Bố cục của nhóm câu</option>
+            <option value="GAPS">Trong đề của chính câu này</option>
+            <option value="SLOT">Trong khung dùng chung của nhóm (hộp từ, phiếu, bảng…)</option>
           </select>
         </Labeled>
       )}
@@ -99,11 +99,12 @@ function SlotEditor({ draft, patch, layout }: EditorProps) {
   const options: IdText[] = p.options ?? []
   return (
     <>
-      <Labeled label="Chỗ trống của câu" htmlFor="q-slot" hint={slots.length ? undefined : 'Chọn nhóm câu có bố cục chứa chỗ trống trước.'}>
+      <Labeled label="Chỗ trống của câu" htmlFor="q-slot" hint={slots.length ? undefined : 'Chọn bài (Ex.) có bố cục chứa chỗ trống trước.'}>
         <select id="q-slot" className={smInput} value={p.slot ?? ''} onChange={(e) => setP('slot', e.target.value)}>
           <option value="">Chọn chỗ trống</option>
-          {slots.map((s) => <option key={s} value={s}>{s}</option>)}
+          {slots.map((s) => <option key={s} value={s}>{slotName(s) === s ? s : `${slotName(s)} · ${s}`}</option>)}
         </select>
+        {p.slot && !slots.includes(p.slot) && <p role="status" className="text-sm font-bold text-reward-fg">Chỗ trống chưa có trong bố cục của bài</p>}
       </Labeled>
       {draft.variant === 'DIAGRAM' && (
         <Labeled label="Mô tả vị trí nhãn" htmlFor="q-description">
@@ -124,7 +125,7 @@ function SlotEditor({ draft, patch, layout }: EditorProps) {
         </>
       )}
       {mode === 'BANK' && (
-        <PickAnswer id="q-pick" label="Từ đúng trong hộp từ của nhóm" value={draft.answerKey.option ?? ''} choices={layoutChoices(layout, 'words')} onChange={(option) => patch({ answerKey: { option } })} />
+        <PickAnswer id="q-pick" label="Từ đúng trong hộp từ của bài" value={draft.answerKey.option ?? ''} choices={layoutChoices(layout, 'words')} onChange={(option) => patch({ answerKey: { option } })} />
       )}
     </>
   )
@@ -195,7 +196,7 @@ function GapsEditor({ draft, patch }: EditorProps) {
       ))}
       {bank && (
         <>
-          <IdTextList label="Hộp từ" prefix="w" min={2} items={bank.words} onChange={(words) => setBank({ words })} />
+          <IdTextList label="Hộp từ" prefix="w" min={2} paste items={bank.words} onChange={(words) => setBank({ words })} />
           <label className="flex min-h-11 md:min-h-10 items-center gap-2 font-extrabold text-ink">
             <input type="checkbox" checked={!!bank.reuse} onChange={(e) => setBank({ reuse: e.target.checked })} />
             Cho dùng lại một từ ở nhiều chỗ trống

@@ -9,7 +9,7 @@ export const inputCls =
 export const labelCls = labelClass
 
 // Khối biểu mẫu: Card có tiêu đề, nút riêng ở đầu khối (action), nội dung xếp dọc.
-export const Block = ({ title, action, children, className = '' }: { title: string; action?: ReactNode; children: ReactNode; className?: string }) => (
+export const Block = ({ title, action, children, className = '' }: { title?: string; action?: ReactNode; children: ReactNode; className?: string }) => (
   <Card title={title} action={action} className={className}>
     <div className="flex flex-col gap-3">{children}</div>
   </Card>

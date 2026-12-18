@@ -44,11 +44,15 @@ public class AttemptService {
     private final QuestionBankRepository banks;
     private final PracticeSetStartCheck practiceStart;
     private final ReflexSetRules reflexRules;
+    private final PartRetry partRetry;
+    private final AssignedBanks assigned;
 
     AttemptService(BankGate gate, StudentAttemptRepository attempts, StudentAnswerRepository answers,
                    AnswerGradingRepository gradings, AiJobService aiJobs, QuestionLoader loader, ResultAssembler assembler,
                    ExamService exam, LearningStatsService stats, Clock clock, ForcedAttempts forced, ExamBands bands,
-                   AttemptModes modes, QuestionBankRepository banks, PracticeSetStartCheck practiceStart, ReflexSetRules reflexRules) {
+                   AttemptModes modes, QuestionBankRepository banks, PracticeSetStartCheck practiceStart, ReflexSetRules reflexRules,
+                   PartRetry partRetry, AssignedBanks assigned) {
+        this.partRetry = partRetry;
         this.reflexRules = reflexRules;
         this.practiceStart = practiceStart;
         this.modes = modes;
@@ -65,15 +69,23 @@ public class AttemptService {
         this.assembler = assembler;
         this.exam = exam;
         this.clock = clock;
+        this.assigned = assigned;
     }
 
     public AttemptStarted start(Long bankId, long userId) {
         return start(bankId, userId, null);
     }
 
-    /** courseId: khóa học viên chọn cho đề luyện tập (D-187; vắng thì tự chọn, xem PracticeSetStartCheck), bỏ qua với bộ khác. */
-    @Transactional
     public AttemptStarted start(Long bankId, long userId, Long courseId) {
+        return start(bankId, userId, courseId, null);
+    }
+
+    /**
+     * courseId: khóa học viên chọn cho đề luyện tập (D-187; vắng thì tự chọn, xem PracticeSetStartCheck), bỏ qua với bộ khác.
+     * partIds (D-210): chỉ làm lại các part này của bài Luyện ép; null = cả bài.
+     */
+    @Transactional
+    public AttemptStarted start(Long bankId, long userId, Long courseId, List<Long> partIds) {
         exam.guardStart(userId, bankId); // trước gate để người chưa mua nhận exam_requires_enrollment thay vì bank_locked
         var bank = gate.require(bankId, userId);
         Long attemptCourse = bank.practiceSet() ? Long.valueOf(practiceStart.resolve(userId, bank, courseId)) : null;
@@ -83,7 +95,7 @@ public class AttemptService {
         requireNoOpenAttempt(userId, bankId);
         reflexRules.requireQuotaToStart(userId, bankId, attemptCourse != null ? attemptCourse : banks.findCourseId(bankId).orElse(null)); // D-198: hết lượt thì không mở lượt mới
         var mode = modes.resolve(banks.findById(bankId).orElseThrow(), null); // gate vừa tìm thấy bộ; tự học theo chế độ của bộ
-        var a = attempts.save(forced.applySelfStudy(new StudentAttempt(userId, bankId, Instant.now(clock), bank.timeLimitSec()).withMode(mode).withCourse(attemptCourse)));
+        var a = partRetry.save(forced.applySelfStudy(new StudentAttempt(userId, bankId, Instant.now(clock), bank.timeLimitSec()).withMode(mode).withCourse(attemptCourse)), partIds);
         return new AttemptStarted(a.getId(), a.getBankId(), a.getStartedAt(), a.getTimeLimitSec(), a.getMode());
     }
 
@@ -104,8 +116,9 @@ public class AttemptService {
      * (BankGate mở riêng bộ này, FR-ASG-01) và các luật thi lại của bài thi thường. Mỗi bài giao chỉ nộp một lần.
      */
     @Transactional
-    public AttemptStarted startAssigned(Long bankId, long userId, long assignmentId, boolean forcedAssignment, String assignmentMode, boolean retry) {
-        // D-143: bài giao Nghe ép (chốt lúc giao) làm lại không giới hạn; bài giao thường vẫn nộp một lần (FR-ASG-02)
+    public AttemptStarted startAssigned(Long bankId, long userId, long assignmentId, boolean forcedAssignment, String assignmentMode, boolean retry,
+                                   List<Long> partIds) {
+        // D-143: bài giao Luyện ép (chốt lúc giao) làm lại không giới hạn; bài giao thường vẫn nộp một lần (FR-ASG-02)
         if (attempts.existsByAssignmentIdAndUserIdAndSubmittedAtIsNotNull(assignmentId, userId) && !forcedAssignment && !retry) { // D-177: retry = lượt nộp trước chưa đạt, còn hạn và còn lần làm lại (người gọi đã kiểm)
             throw new ApiException(HttpStatus.CONFLICT, "assignment_submitted", "Bạn đã nộp bài được giao này");
         }
@@ -118,8 +131,8 @@ public class AttemptService {
         var bank = gate.require(bankId, userId);
         requireNoOpenAttempt(userId, bankId); // D-147: còn lượt tự học (hoặc bài giao khác) mở trên bộ này thì 409
         var mode = modes.resolve(banks.findById(bankId).orElseThrow(), assignmentMode); // D-155: bài giao có chế độ thì theo bài giao
-        var a = attempts.save(forced.applyAssigned(new StudentAttempt(userId, bankId, Instant.now(clock), bank.timeLimitSec(), assignmentId).withMode(mode),
-                assignmentId, forcedAssignment));
+        var a = partRetry.save(forced.applyAssigned(new StudentAttempt(userId, bankId, Instant.now(clock), bank.timeLimitSec(), assignmentId).withMode(mode),
+                assignmentId, forcedAssignment), partIds);
         return new AttemptStarted(a.getId(), a.getBankId(), a.getStartedAt(), a.getTimeLimitSec(), a.getMode());
     }
 
@@ -128,8 +141,10 @@ public class AttemptService {
     public AttemptResponse get(long userId, Long attemptId) {
         var a = attempts.findByIdAndUserId(attemptId, userId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "attempt_not_found", "Không tìm thấy lượt làm bài"));
+        var assignment = a.getAssignmentId() == null ? null
+                : new AttemptResponse.AssignmentRef(assigned.classIdOf(a.getAssignmentId()), a.getAssignmentId());
         if (a.getSubmittedAt() == null) {
-            return new AttemptResponse(a.getId(), a.getBankId(), a.getStartedAt(), null, null, null, null, null, null, null, null, null, null, null, null);
+            return new AttemptResponse(a.getId(), a.getBankId(), a.getStartedAt(), null, null, null, null, null, null, null, null, null, null, null, null, assignment);
         }
         var stored = answers.findByAttemptId(a.getId());
         var gradingRows = stored.isEmpty() ? List.<AnswerGrading>of()
@@ -140,7 +155,7 @@ public class AttemptService {
         return new AttemptResponse(base.id(), base.bankId(), base.startedAt(), base.submittedAt(), base.score(), base.maxScore(),
                 base.results(), base.pendingJobs(), base.aiQuotaRequired(), base.products(),
                 a.isCountOnly() || base.score() == null ? null : stats.breakdown(userId, attemptId), base.forced(), base.passed(), base.passPct(),
-                a.isCountOnly() || base.score() == null ? null : bands.of(a));
+                a.isCountOnly() || base.score() == null ? null : bands.of(a), assignment);
     }
 
     /** D-147: lượt đã nộp mà còn job AI chưa xong thì điểm hiện có chỉ là điểm tạm, không trả. */

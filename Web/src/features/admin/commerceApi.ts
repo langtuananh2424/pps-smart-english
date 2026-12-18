@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
-import { useCursorList } from './api'
+import { useCursorList, usePagedList } from './api'
 
 export type ProductType = 'LEVEL' | 'AI_ADDON'
 export type ProductStatus = 'ACTIVE' | 'INACTIVE'
@@ -103,7 +103,7 @@ export const useLevelOptions = () =>
   useQuery({ queryKey: ['admin', 'level-options'], queryFn: () => api<LevelOption[]>('/admin/products/level-options') })
 
 // FR-COM-04: activation.manage.
-export const useActivationLinks = () => useCursorList<ActivationLink>('activation-links', '/admin/activation-links', {}, 20)
+export const useActivationLinks = (q: string, page: number) => usePagedList<ActivationLink>('activation-links', '/admin/activation-links', { q }, page)
 export const useLinkProductOptions = () =>
   useQuery({ queryKey: ['admin', 'link-product-options'], queryFn: () => api<LinkProductOption[]>('/admin/activation-links/product-options') })
 export const useActivationLink = (id: string) =>

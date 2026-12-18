@@ -72,6 +72,24 @@ public interface StudentAttemptRepository extends JpaRepository<StudentAttempt, 
             + "where a.id = :id and a.submittedAt is not null")
     int recomputeScore(@Param("id") Long id);
 
+    /**
+     * D-224: lượt theo part vừa nộp đủ mọi part còn câu của bộ (cùng điều kiện với ForcedPass.allDone: xét part, không xét từng câu; trong cùng phạm vi tự học hoặc bài giao, qua các lượt COUNT_ONLY đã nộp
+     * gồm cả lượt này) thì đánh dấu là lượt hoàn thành bài. 0 dòng = chưa đủ hoặc không phải lượt theo part.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(nativeQuery = true, value = """
+            UPDATE student_exercise_attempts a SET completes_bank = true
+            WHERE a.id = :id AND a.part_retry AND NOT a.completes_bank AND a.submitted_at IS NOT NULL AND NOT EXISTS (
+              SELECT 1 FROM questions q LEFT JOIN question_groups g ON g.id = q.group_id
+              WHERE q.bank_id = a.bank_id AND q.archived_at IS NULL AND NOT EXISTS (
+                SELECT 1 FROM student_exercise_attempts t WHERE t.user_id = a.user_id AND t.bank_id = a.bank_id
+                  AND t.assignment_id IS NOT DISTINCT FROM a.assignment_id AND t.submitted_at IS NOT NULL AND t.result_mode = 'COUNT_ONLY'
+                  AND (NOT t.part_retry OR EXISTS (SELECT 1 FROM attempt_questions aq JOIN questions q2 ON q2.id = aq.question_id
+                    JOIN question_groups g2 ON g2.id = q2.group_id
+                    WHERE aq.attempt_id = t.id AND coalesce(g2.part_id, g2.id) = coalesce(g.part_id, g.id)))))
+            """)
+    int markBankCompleted(@Param("id") Long id);
+
     /** D-166: điểm giáo viên sửa thành điểm của lượt; lần sửa đầu giữ điểm máy chấm vào machine_score. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = "update student_exercise_attempts set machine_score = coalesce(machine_score, score), score = :score "
@@ -100,7 +118,7 @@ public interface StudentAttemptRepository extends JpaRepository<StudentAttempt, 
 
     /** [bankId, lần nộp gần nhất] của các bộ người dùng đã nộp. */
     @Query("select a.bankId, max(a.submittedAt) from StudentAttempt a where a.userId = :userId and a.bankId in :bankIds "
-            + "and a.submittedAt is not null group by a.bankId")
+            + "and a.submittedAt is not null and a.completesBank = true group by a.bankId")
     List<Object[]> lastSubmitted(@Param("userId") Long userId, @Param("bankIds") java.util.Collection<Long> bankIds);
 
     /** Lượt đang làm dở (chưa nộp) mới nhất của bài thi. */

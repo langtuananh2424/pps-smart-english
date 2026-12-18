@@ -69,8 +69,9 @@ class AdminClassController {
 
     @GetMapping
     CursorPage<ClassView> list(@RequestParam(required = false) Long courseId, @RequestParam(required = false) String status,
+                               @RequestParam(required = false) String q, @RequestParam(required = false) String page,
                                @RequestParam(required = false) String limit, @RequestParam(required = false) String cursor) {
-        return classes.list(courseId, status, limit, cursor);
+        return classes.list(courseId, status, q, page, limit, cursor);
     }
 
     @PostMapping
@@ -90,9 +91,10 @@ class AdminClassController {
     }
 
     @GetMapping("/waiting")
-    CursorPage<WaitingRow> waiting(@RequestParam(required = false) Long courseId, @RequestParam(required = false) String limit,
+    CursorPage<WaitingRow> waiting(@RequestParam(required = false) Long courseId, @RequestParam(required = false) String q,
+                                   @RequestParam(required = false) String page, @RequestParam(required = false) String limit,
                                    @RequestParam(required = false) String cursor) {
-        return members.waiting(courseId, limit, cursor);
+        return members.waiting(courseId, q, page, limit, cursor);
     }
 
     @PostMapping("/{id}/members")

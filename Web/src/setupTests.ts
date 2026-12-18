@@ -7,3 +7,6 @@ globalThis.Request = class extends NodeRequest {
     super(input, init && { ...init, signal: undefined })
   }
 } as typeof Request
+
+// Trạng thái nhớ trên máy (sidebar nhân sự...) không được lọt từ test này sang test khác.
+afterEach(() => localStorage.clear())

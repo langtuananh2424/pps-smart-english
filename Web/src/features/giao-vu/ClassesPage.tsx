@@ -1,22 +1,21 @@
-import { useState } from 'react'
 import { Loading, RetryError } from '../admin/ui'
-import { ButtonLink, DataTable, FilterBar, PageHeader, Select, Status, staffIcon } from '../../components/staff'
+import { ButtonLink, DataTable, FilterBar, PageHeader, Pager, SearchInput, Select, Status, staffIcon, useListParams } from '../../components/staff'
 import { CLASS_STATUS, MODE_LABEL } from '../teaching/format'
 import { useClassList, useCourses } from './api'
-import { classPath, Empty, GV, isFull, More } from './ui'
+import { classPath, Empty, GV, isFull } from './ui'
 
 const TABS = [
   ['OPEN', 'Đang mở'],
   ['CLOSED', 'Đã đóng'],
 ] as const
 
-// FR-CLS-01: lớp theo trạng thái, lọc theo khóa.
+// FR-CLS-01: lớp theo trạng thái, lọc theo khóa, tìm theo tên lớp hoặc giáo viên.
 export function ClassesPage() {
-  const [status, setStatus] = useState<string>('OPEN')
-  const [courseId, setCourseId] = useState('')
+  const f = useListParams({ q: '', status: 'OPEN', courseId: '' })
+  const { status, courseId } = f.params
   const courses = useCourses()
-  const q = useClassList({ status, courseId })
-  const rows = q.data?.pages.flatMap((p) => p.data) ?? []
+  const q = useClassList(f.params, f.page)
+  const rows = q.data?.data ?? []
   return (
     <>
       <PageHeader
@@ -40,14 +39,15 @@ export function ClassesPage() {
               key={v}
               type="button"
               aria-pressed={status === v}
-              onClick={() => setStatus(v)}
+              onClick={() => f.set('status', v)}
               className={`min-h-11 rounded-[6px] px-3 text-[13px] font-bold focus-visible:outline-2 focus-visible:outline-brand md:min-h-8 ${status === v ? 'bg-subtle text-brand-strong' : 'text-ink-secondary'}`}
             >
               {l}
             </button>
           ))}
         </div>
-        <Select aria-label="Khóa học" className="w-full sm:w-64" value={courseId} onChange={(e) => setCourseId(e.target.value)}>
+        <SearchInput aria-label="Tên lớp hoặc giáo viên" placeholder="Tên lớp hoặc giáo viên" value={f.text} onChange={(e) => f.setText(e.target.value)} className="w-full sm:w-[260px]" />
+        <Select aria-label="Khóa học" className="w-full sm:w-64" value={courseId} onChange={(e) => f.set('courseId', e.target.value)}>
           <option value="">Khóa học</option>
           {courses.data?.map((c) => (
             <option key={c.id} value={c.id}>
@@ -65,7 +65,7 @@ export function ClassesPage() {
           rowKey={(c) => c.id}
           rowHref={(c) => classPath(c.id)}
           twoLine
-          empty={<Empty text="Chưa có lớp nào." />}
+          empty={<Empty text={f.params.q ? 'Không tìm thấy lớp nào.' : 'Chưa có lớp nào.'} />}
           columns={[
             {
               key: 'name',
@@ -93,7 +93,7 @@ export function ClassesPage() {
           ]}
         />
       )}
-      {q.hasNextPage && <More onClick={() => q.fetchNextPage()} busy={q.isFetchingNextPage} />}
+      <Pager page={f.page} total={q.data?.total} busy={q.isPlaceholderData} onPage={f.setPage} />
     </>
   )
 }

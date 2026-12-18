@@ -11,6 +11,7 @@ interface Props {
   onSubmit: () => void
   disabled?: boolean
   submitDisabled?: boolean // đang tải bản ghi lên: chưa cho nộp
+  submitLabel?: string // Luyện ép nộp từng phần: "Nộp phần này"
   send?: SendAction | null // "Gửi chấm" của câu Viết/Nói chưa gửi
   check?: { onCheck: () => void; disabled: boolean; ready?: boolean } // câu tự chấm chưa khóa (D-150, D-163); ready: đã trả lời đủ để kiểm tra (mặc định = !disabled)
   embedded?: boolean
@@ -19,7 +20,7 @@ interface Props {
 
 // Thanh dưới (D-190): ô số câu bên trái, MỘT nút hành động bên phải. Câu tự chấm: chưa trả lời → "Bỏ qua" dạng chữ (câu cuối: "Nộp bài"),
 // đã trả lời → "Kiểm tra", đã kiểm tra → "Câu tiếp"/"Nộp bài". Câu Viết/Nói: Gửi chấm kèm nút trung tính. Nhúng trong bài giảng thì nằm gọn trong section làm bài.
-export function BottomBar({ count, index, answered, checked, onGo, onSubmit, disabled, submitDisabled, send, check, embedded, inShell = true }: Props) {
+export function BottomBar({ count, index, answered, checked, onGo, onSubmit, disabled, submitDisabled, submitLabel = 'Nộp bài', send, check, embedded, inShell = true }: Props) {
   const last = index === count - 1
   const ready = check ? (check.ready ?? !check.disabled) : false
   // Câu tự chấm chưa trả lời: bỏ qua bằng nút chữ, nộp ở câu cuối bằng nút trung tính; câu Viết/Nói: nút trung tính cạnh Gửi chấm
@@ -111,7 +112,7 @@ export function BottomBar({ count, index, answered, checked, onGo, onSubmit, dis
           </button>
         ) : last ? (
           <button type="button" disabled={disabled || submitDisabled} onClick={onSubmit} data-key-enter className={next}>
-            Nộp bài
+            {submitLabel}
           </button>
         ) : (
           <button type="button" disabled={disabled} onClick={() => onGo(index + 1)} data-key-enter={check ? undefined : true} className={next}>

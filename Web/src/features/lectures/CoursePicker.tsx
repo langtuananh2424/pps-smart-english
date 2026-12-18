@@ -96,7 +96,7 @@ export function CoursePicker({ title, subtitle, action }: { title: string; subti
           <h1 className="text-[30px] font-black leading-[38px] text-ink">{title}</h1>
           <p className="text-sm font-semibold leading-5 text-ink-secondary lg:text-base lg:leading-6">{subtitle}</p>
         </div>
-        <label className="hidden min-h-12 w-[300px] items-center gap-2.5 rounded-md border-2 border-line bg-surface px-4 lg:flex">
+        <label className="hidden min-h-12 w-[300px] items-center gap-2.5 rounded-md border-2 border-line bg-surface focus-within:border-brand px-4 lg:flex">
           <img src={searchIcon} alt="" width={20} height={20} />
           <input
             type="search"

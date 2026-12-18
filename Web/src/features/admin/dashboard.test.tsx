@@ -112,6 +112,36 @@ describe('Tổng quan', () => {
     expect(screen.getByText('Chưa có đơn nào được thanh toán trong khoảng này.')).toBeInTheDocument()
   })
 
+  test('bộ chọn khoảng thời gian là một nhóm có tên, mỗi nút aria-pressed, chỉ một nút đang chọn', async () => {
+    const r = urlFor(30)
+    mockApi({ ...base(['report.view']), [r.url]: () => json(200, report(r.from, r.to)) })
+    renderAt('/quan-tri/tong-quan')
+    await screen.findByText('9 người đã xác thực email')
+    const group = screen.getByRole('group', { name: 'Khoảng thời gian' })
+    const btns = within(group).getAllByRole('button')
+    expect(btns.map((b) => b.textContent)).toEqual(['7 ngày qua', '30 ngày qua', '90 ngày qua', 'Tùy chọn'])
+    expect(btns.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent)).toEqual(['30 ngày qua'])
+    expect(btns.every((b) => b.className.includes('min-h-12'))).toBe(true)
+  })
+
+  test('biểu đồ có dữ liệu thì vẽ hình, không hiện trạng thái trống', async () => {
+    const r = urlFor(30)
+    mockApi({ ...base(['report.view']), [r.url]: () => json(200, report(r.from, r.to)) })
+    renderAt('/quan-tri/tong-quan')
+    await screen.findByText('9 người đã xác thực email')
+    expect(screen.getByRole('img', { name: /Người dùng mới theo ngày, tổng 12/ })).toBeInTheDocument()
+    expect(screen.queryByText('Chưa có dữ liệu trong khoảng thời gian này')).toBeNull()
+  })
+
+  test('mọi giá trị bằng 0 thì biểu đồ hiện trạng thái trống, vẫn có bảng thay thế', async () => {
+    const r = urlFor(30)
+    mockApi({ ...base(['report.view']), [r.url]: () => json(200, report(r.from, r.to, { users: { registered: 5, verified: 1, daily: [] } })) })
+    renderAt('/quan-tri/tong-quan')
+    expect(await screen.findByText('Chưa có dữ liệu trong khoảng thời gian này')).toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: /Người dùng mới theo ngày/ })).toBeNull()
+    expect(screen.getAllByText('Xem dạng bảng')).toHaveLength(2)
+  })
+
   test('lỗi máy chủ hiện nút thử lại, vẫn giữ tiêu đề', async () => {
     const r = urlFor(30)
     mockApi({ ...base(['report.view']), [r.url]: () => json(500, { error: { code: 'X', message: 'lỗi' } }) })

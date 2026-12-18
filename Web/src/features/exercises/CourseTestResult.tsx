@@ -24,7 +24,7 @@ function Stat({ label, value, note, tone = 'bg-surface' }: { label: string; valu
   )
 }
 
-// Số câu đúng/tổng: lượt Nghe ép chỉ có forced, còn lại lấy từ breakdown.
+// Số câu đúng/tổng: lượt Luyện ép chỉ có forced, còn lại lấy từ breakdown.
 function correctOf(a: AttemptDetail) {
   if (a.forced) return `${a.forced.correctCount}/${a.forced.totalCount}`
   const b = a.breakdown

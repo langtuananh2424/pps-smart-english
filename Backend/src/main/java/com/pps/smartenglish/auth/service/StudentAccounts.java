@@ -145,9 +145,18 @@ public class StudentAccounts {
         if (u.getStatus() == User.Status.LOCKED) {
             throw ApiException.validation("username", "Tài khoản này đang bị khóa");
         }
+        return applyReset(u, password, true);
+    }
+
+    /** temporary: phải tự đặt mật khẩu mới ở lần đăng nhập sau, hết hạn sau 14 ngày; không thì là mật khẩu thường (nhân sự). */
+    Reset applyReset(User u, TempPassword password, boolean temporary) {
         Instant now = clock.instant();
-        Instant until = now.plus(TEMP_PASSWORD_TTL);
-        u.resetWithTempPassword(password.hash(), until);
+        Instant until = temporary ? now.plus(TEMP_PASSWORD_TTL) : null;
+        if (temporary) {
+            u.resetWithTempPassword(password.hash(), until);
+        } else {
+            u.setPasswordHash(password.hash());
+        }
         users.saveAndFlush(u);
         tokens.retireAllUnused(u.getId(), now);
         sessions.revokeAll(u.getId());

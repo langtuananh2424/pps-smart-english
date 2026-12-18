@@ -59,10 +59,10 @@ test('thiếu student.provision: chặn tại chỗ, không gọi API nhập h�
   expect(calls.some((c) => c.startsWith(B))).toBe(false)
 })
 
-test('có student.provision: tab Nhập học viên hiện trong khu giáo vụ và đang được chọn', async () => {
+test('có student.provision: mục Nhập học viên hiện trong khu giáo vụ và đang được chọn', async () => {
   stub({})
   renderAt('/giao-vu/nhap-hoc-vien')
-  const links = within(await screen.findByRole('navigation', { name: 'Giáo vụ' })).getAllByRole('link')
+  const links = await within(await screen.findByRole('navigation', { name: 'Điều hướng giáo vụ' })).findAllByRole('link')
   expect(links.find((a) => a.getAttribute('aria-current') === 'page')?.textContent).toBe('Nhập học viên')
 })
 

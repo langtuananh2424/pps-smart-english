@@ -18,6 +18,8 @@ import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.security.CurrentUser;
 import com.pps.smartenglish.shared.web.CursorPage;
 import com.pps.smartenglish.shared.web.Cursors;
+import com.pps.smartenglish.shared.web.LikePattern;
+import com.pps.smartenglish.shared.web.ListPage;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -73,12 +75,16 @@ public class RbacService {
 
     /** Nhân sự (có role khác STUDENT), id giảm dần; q khớp một phần email, tên đăng nhập hoặc tên, role lọc theo mã. */
     @Transactional(readOnly = true)
-    public CursorPage<StaffView> staff(String q, String role, String limit, String cursor) {
-        int size = Cursors.size(limit, 20, 100);
-        String key = q == null || q.isBlank() ? null : "%" + escapeLike(q.strip().toLowerCase()) + "%";
-        var rows = access.staffPage(Cursors.decode(cursor), role == null || role.isBlank() ? null : role.strip(), key, size + 1);
-        boolean more = rows.size() > size;
-        var page = more ? rows.subList(0, size) : rows;
+    public CursorPage<StaffView> staff(String q, String role, String page, String limit, String cursor) {
+        var at = ListPage.of(page, limit, cursor, 20, 100);
+        String like = LikePattern.contains(q);
+        String key = like.isEmpty() ? null : like;
+        String code = role == null || role.isBlank() ? null : role.strip();
+        var rows = access.staffPage(Cursors.decode(at.cursor()), code, key, at.fetch(), at.offset());
+        return at.result(rows, r -> Cursors.encode(((Number) r[0]).longValue()), () -> access.countStaff(code, key), this::staffViews);
+    }
+
+    private List<StaffView> staffViews(List<Object[]> page) {
         Map<Long, List<String>> rolesOf = new HashMap<>();
         if (!page.isEmpty()) {
             var ids = page.stream().map(r -> ((Number) r[0]).longValue()).toList();
@@ -86,15 +92,10 @@ public class RbacService {
                 rolesOf.computeIfAbsent(((Number) r[0]).longValue(), k -> new ArrayList<>()).add((String) r[1]);
             }
         }
-        var data = page.stream().map(r -> {
+        return page.stream().map(r -> {
             long id = ((Number) r[0]).longValue();
-            return new StaffView(id, (String) r[3], (String) r[1], (String) r[2], rolesOf.getOrDefault(id, List.of()));
+            return new StaffView(id, (String) r[3], (String) r[1], (String) r[2], rolesOf.getOrDefault(id, List.of()), (String) r[4]);
         }).toList();
-        return new CursorPage<>(data, more ? Cursors.encode(data.get(size - 1).id()) : null);
-    }
-
-    private static String escapeLike(String s) {
-        return s.replace("!", "!!").replace("%", "!%").replace("_", "!_");
     }
 
     private Map<Long, Long> memberCounts() {
@@ -122,19 +123,48 @@ public class RbacService {
 
     @Transactional
     public RoleView setRolePermissions(long roleId, List<String> permissionCodes) {
-        Role role = roles.findById(roleId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "role_not_found", "Không tìm thấy role"));
-        var codes = requirePermissions(permissionCodes);
+        return updateRole(roleId, null, permissionCodes);
+    }
+
+    /** Sửa tên và quyền trong một lần, một dòng nhật ký (D-222); trường null thì giữ nguyên. Mã role không đổi được. */
+    @Transactional
+    public RoleView updateRole(long roleId, String name, List<String> permissionCodes) {
+        Role role = requireRole(roleId);
         var before = roleView(role);
-        access.clearRolePermissions(roleId);
-        if (!codes.isEmpty()) {
-            access.addRolePermissions(roleId, codes);
+        if (name != null) {
+            role.rename(name.strip());
         }
-        requireSomeoneCanManageRbac();
-        requireActorKeepsRbac();
+        if (permissionCodes != null) {
+            var codes = requirePermissions(permissionCodes);
+            access.clearRolePermissions(roleId);
+            if (!codes.isEmpty()) {
+                access.addRolePermissions(roleId, codes);
+            }
+            requireSomeoneCanManageRbac();
+            requireActorKeepsRbac();
+        }
         var after = roleView(role);
         audit.record("UPDATE", "ROLE", roleId, snapshot(before), snapshot(after));
         return after;
+    }
+
+    /** D-222: không xóa vai trò mặc định (code gọi theo mã) hoặc vai trò còn người. */
+    @Transactional
+    public void deleteRole(long roleId) {
+        access.lockRole(roleId);
+        Role role = requireRole(roleId);
+        if (isBuiltIn(role)) {
+            throw new ApiException(HttpStatus.CONFLICT, "role_built_in", "Không xóa được vai trò mặc định của hệ thống");
+        }
+        long members = access.countMembers(roleId);
+        if (members > 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "role_in_use",
+                    "Còn " + members + " người mang vai trò này, hãy gỡ vai trò khỏi họ trước");
+        }
+        var before = roleView(role);
+        access.clearRolePermissions(roleId);
+        roles.delete(role);
+        audit.record("DELETE", "ROLE", roleId, snapshot(before), null);
     }
 
     @Transactional
@@ -218,7 +248,8 @@ public class RbacService {
 
     private RoleView roleView(Role role, Map<Long, Long> counts) {
         return new RoleView(role.getId(), role.getCode(), role.getName(),
-                access.permissionCodesOfRole(role.getId()).stream().sorted().toList(), counts.getOrDefault(role.getId(), 0L));
+                access.permissionCodesOfRole(role.getId()).stream().sorted().toList(), counts.getOrDefault(role.getId(), 0L),
+                isBuiltIn(role));
     }
 
     private OverrideView overrideView(PermissionOverride o) {
@@ -243,6 +274,15 @@ public class RbacService {
     private Permission requirePermission(String code) {
         return permissions.findByCode(code)
                 .orElseThrow(() -> ApiException.validation("permissionCode", "Không có quyền: " + code));
+    }
+
+    private Role requireRole(long roleId) {
+        return roles.findById(roleId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "role_not_found", "Không tìm thấy role"));
+    }
+
+    private static boolean isBuiltIn(Role role) {
+        return PermissionService.DISPLAY_ORDER.contains(role.getCode());
     }
 
     private void requireRole(String code) {

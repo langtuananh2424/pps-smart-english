@@ -324,7 +324,7 @@ Phần ngữ cảnh của nhóm giữ nguyên: tiêu đề, hướng dẫn, đo�
 | `FORM` | `rows[]: {label, slot}` hoặc `{label, value}` | Nghe điền phiếu 10.22, IELTS form | — |
 | `DIAGRAM` | ảnh, `points[]: {slot, x, y}` | IELTS diagram | — |
 | `OPTIONS` | `options[]: {id, text}`, `reuse`, `display: LIST \| GRID` | IELTS matching, 10.14, 10.15 | Thêm `display` |
-| `MAP` | ảnh, `points[]: {id, x, y}` | IELTS map | Đổi tên `options` thành `points` cho khỏi trùng với `OPTIONS` |
+| `MAP` | ảnh, `points[]: {id, x?, y?}` (bỏ cả `x`, `y` khi chữ cái đã in sẵn trên ảnh, D-218) | IELTS map | Đổi tên `options` thành `points` cho khỏi trùng với `OPTIONS` |
 
 **Ràng buộc chéo** (đã có, giữ nguyên):
 - mỗi `{slot}` có đúng một câu;

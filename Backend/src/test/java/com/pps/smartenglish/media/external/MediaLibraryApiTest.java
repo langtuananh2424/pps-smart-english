@@ -180,6 +180,13 @@ class MediaLibraryApiTest extends ApiTestBase {
         var p2 = list(admin, "q=" + tag + "&limit=2&cursor=" + cursor);
         assertEquals(List.of(a), ids(p2));
         assertTrue(p2.get("nextCursor").isNull());
+
+        // D-223: theo số trang, có tổng
+        var n2 = list(admin, "q=" + tag + "&limit=2&page=2");
+        assertEquals(List.of(a), ids(n2));
+        assertEquals(3, n2.get("total").asInt());
+        assertEquals(2, list(admin, "kind=IMAGE&q=" + tag + "&page=1").get("total").asInt());
+        call(MockMvcRequestBuilders.get(MEDIA + "?page=0"), admin, null).andExpect(status().isBadRequest());
     }
 
     @Test

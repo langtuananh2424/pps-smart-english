@@ -3,17 +3,20 @@ import { Link } from 'react-router'
 import { btnNeutral, btnPrimary } from './ui'
 
 // Hiện sau khi xem xong; nút bài tập chỉ có khi bài có bộ bài tập (banks.lessonId).
+// Unit có phần học: mục kế tiếp là bài giảng thì dùng onNextLesson thay cho bài tập.
 export function FinishedCard({
   order,
   bankId,
   listHref,
   onStartBank,
+  onNextLesson,
   reward,
 }: {
   order: number | null
   bankId: number | null
   listHref: string
   onStartBank?: (bankId: number) => void
+  onNextLesson?: () => void
   reward?: ReactNode // +XP vừa nhận, nằm dưới tiêu đề
 }) {
   const n = order != null ? ` Bài ${order}` : ''
@@ -23,7 +26,11 @@ export function FinishedCard({
         <h2 className="text-lg font-black leading-6 text-ink">Bạn đã xem xong{n || ' bài này'}</h2>
         {reward}
         <p className="text-sm font-semibold leading-5 text-ink-secondary">
-          {bankId != null ? 'Làm bài tập ngay để ghi nhớ kiến thức vừa học.' : 'Chọn bài tiếp theo trong danh sách để học tiếp.'}
+          {bankId != null
+            ? 'Làm bài tập ngay để ghi nhớ kiến thức vừa học.'
+            : onNextLesson
+              ? 'Sang bài tiếp theo để học tiếp.'
+              : 'Chọn bài tiếp theo trong danh sách để học tiếp.'}
         </p>
       </div>
       <div className="flex flex-col gap-3 lg:flex-row-reverse lg:items-center">
@@ -37,6 +44,11 @@ export function FinishedCard({
               Làm bài tập{n} →
             </Link>
           ))}
+        {bankId == null && onNextLesson && (
+          <button type="button" onClick={onNextLesson} className={`${btnPrimary} rounded-md lg:px-5`}>
+            Bài tiếp theo →
+          </button>
+        )}
         <Link to={listHref} className={`${btnNeutral} rounded-md`}>
           Danh sách bài
         </Link>

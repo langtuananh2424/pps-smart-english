@@ -13,6 +13,7 @@ export interface FieldDef {
   options?: readonly (string | readonly [string, string])[]
   required?: boolean
   half?: boolean
+  hint?: string
 }
 type Values = Record<string, string | boolean>
 
@@ -78,7 +79,7 @@ export function NodeForm({ fields, initial, submitLabel, onSubmit, onCancel }: P
                 <label htmlFor={id} className={staffLabelCls}>
                   {f.label}
                 </label>
-                <Select id={id} {...form.register(f.name)}>
+                <Select id={id} aria-describedby={f.hint ? `${id}-hint` : undefined} {...form.register(f.name)}>
                   {!f.required && <option value="">Không chọn</option>}
                   {f.options?.map((o) => {
                     const [val, text] = typeof o === 'string' ? [o, o] : o
@@ -89,6 +90,11 @@ export function NodeForm({ fields, initial, submitLabel, onSubmit, onCancel }: P
                     )
                   })}
                 </Select>
+                {f.hint && (
+                  <p id={`${id}-hint`} className="text-xs text-ink-secondary">
+                    {f.hint}
+                  </p>
+                )}
               </div>
             )
           return (

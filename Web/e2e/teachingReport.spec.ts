@@ -75,8 +75,8 @@ test('không có quyền: menu không có nhóm Giáo vụ (Báo cáo buổi d�
   await mock(page, ['order.view'])
   await page.goto('/quan-tri/don-hang')
   const nav = page.getByRole('navigation', { name: 'Điều hướng quản trị' })
-  await expect(nav.getByRole('link', { name: 'Vận hành' })).toBeVisible()
-  await expect(nav.getByRole('link', { name: 'Giáo vụ' })).toHaveCount(0)
+  await expect(nav.getByRole('button', { name: 'Vận hành' })).toBeVisible()
+  await expect(nav.getByRole('button', { name: 'Giáo vụ' })).toHaveCount(0)
   await page.goto('/quan-tri/buoi-day')
   await expect(page.getByRole('heading', { name: 'Không có quyền truy cập' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Báo cáo số buổi dạy' })).toHaveCount(0)
@@ -85,5 +85,10 @@ test('không có quyền: menu không có nhóm Giáo vụ (Báo cáo buổi d�
 test('có quyền: menu hiện nhóm Giáo vụ dẫn tới báo cáo', async ({ page }) => {
   await mock(page, ['report.teaching'])
   await page.goto('/quan-tri/buoi-day')
-  await expect(page.getByRole('navigation', { name: 'Điều hướng quản trị' }).getByRole('link', { name: 'Giáo vụ' })).toHaveAttribute('href', '/quan-tri/buoi-day')
+  const nav = page.getByRole('navigation', { name: 'Điều hướng quản trị' })
+  const group = nav.getByRole('button', { name: 'Giáo vụ' })
+  await expect(group).toBeVisible()
+  // Nhóm của trang hiện tại mở sẵn; nếu chưa mở thì mở.
+  if ((await group.getAttribute('aria-expanded')) !== 'true') await group.click()
+  await expect(nav.getByRole('link', { name: 'Báo cáo buổi dạy' })).toHaveAttribute('href', '/quan-tri/buoi-day')
 })

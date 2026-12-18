@@ -42,6 +42,12 @@ public class Topic extends Auditable {
     @Column(name = "chapter_test_retakes", nullable = false)
     private int chapterTestRetakes;
 
+    /**
+     * Chỉ tăng bằng SQL khi lưu bố cục (CmsTopicLayoutService); không ghi từ entity để lần lưu topic khác không đè lại số cũ.
+     */
+    @Column(name = "layout_version", insertable = false, updatable = false)
+    private int layoutVersion;
+
     protected Topic() {}
 
     public Topic(Long levelId, String title, int sortOrder, boolean freeTrial) {
@@ -60,6 +66,7 @@ public class Topic extends Auditable {
     public String getStatus() { return status; }
     public Long getChapterTestBankId() { return chapterTestBankId; }
     public int getChapterTestRetakes() { return chapterTestRetakes; }
+    public int getLayoutVersion() { return layoutVersion; }
 
     public void setTitle(String title) { this.title = title; }
     public void setSortOrder(int sortOrder) { this.sortOrder = sortOrder; }

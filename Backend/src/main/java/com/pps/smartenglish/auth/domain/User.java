@@ -142,6 +142,16 @@ public class User extends Auditable {
         return email;
     }
 
+    public void rename(String username) {
+        this.username = username;
+    }
+
+    /** Email mới (null = bỏ email) chưa được chủ hộp thư xác nhận nên phải xác thực lại. */
+    public void changeEmail(String email) {
+        this.email = email;
+        this.emailVerifiedAt = null;
+    }
+
     public boolean hasEmail() {
         return email != null;
     }

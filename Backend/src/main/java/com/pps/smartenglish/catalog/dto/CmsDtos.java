@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import com.pps.smartenglish.catalog.dto.SectionDtos.TopicLayout;
 import com.pps.smartenglish.lessoncontent.LessonContentDtos.SubtitleInfo;
 import java.math.BigDecimal;
 import java.util.List;
@@ -70,6 +71,7 @@ public final class CmsDtos {
             @Min(0) Integer sortOrder,
             Boolean isFreeTrial,
             TopicSkill skill,
+            Boolean clearSkill,
             Long chapterTestBankId,
             Boolean clearChapterTest,
             @Min(0) @Max(1000) Integer chapterTestRetakes) {}
@@ -118,5 +120,6 @@ public final class CmsDtos {
 
     public record LevelNode(LevelView level, List<TopicNode> topics) {}
 
-    public record TopicNode(TopicView topic, List<LessonView> lessons) {}
+    /** layout: phần học của topic (FR-LMS-06); banks: mọi bộ là mục của topic, kể cả bộ không gắn bài giảng. */
+    public record TopicNode(TopicView topic, List<LessonView> lessons, TopicLayout layout, List<LessonBankSummary> banks) {}
 }

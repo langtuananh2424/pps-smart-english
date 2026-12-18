@@ -6,10 +6,12 @@ import com.pps.smartenglish.exercise.listening.ListeningDtos.AudioFile;
 import com.pps.smartenglish.media.dto.MediaDtos.ExternalRequest;
 import com.pps.smartenglish.media.dto.MediaDtos.LibraryItem;
 import com.pps.smartenglish.media.dto.MediaDtos.MediaFile;
+import com.pps.smartenglish.media.dto.MediaDtos.RenameRequest;
 import com.pps.smartenglish.media.dto.MediaDtos.UploadPermit;
 import com.pps.smartenglish.media.dto.MediaDtos.UploadRequest;
 import com.pps.smartenglish.media.external.ExternalMediaService;
 import com.pps.smartenglish.media.service.MediaLibraryService;
+import com.pps.smartenglish.media.service.MediaRenameService;
 import com.pps.smartenglish.media.service.MediaService;
 import com.pps.smartenglish.media.service.VideoMediaService;
 import com.pps.smartenglish.media.service.VideoMediaService.VideoFile;
@@ -20,6 +22,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -39,9 +42,11 @@ class CmsMediaController {
 
     private final MediaLibraryService library;
     private final ExternalMediaService external;
+    private final MediaRenameService rename;
 
     CmsMediaController(MediaService media, AudioMediaService audio, VideoMediaService video, MediaLibraryService library,
-                       ExternalMediaService external) {
+                       ExternalMediaService external, MediaRenameService rename) {
+        this.rename = rename;
         this.media = media;
         this.audio = audio;
         this.video = video;
@@ -52,8 +57,15 @@ class CmsMediaController {
     /** PR 7d: thư viện media dùng chung, READY, mới nhất trước; kind IMAGE|AUDIO|VIDEO|YOUTUBE; q tìm tên file gốc hoặc mã M{id}. */
     @GetMapping
     CursorPage<LibraryItem> list(@RequestParam(required = false) String kind, @RequestParam(required = false) String q,
-                                 @RequestParam(required = false) String limit, @RequestParam(required = false) String cursor) {
-        return library.list(kind, q, limit, cursor);
+                                 @RequestParam(required = false) String page, @RequestParam(required = false) String limit,
+                                 @RequestParam(required = false) String cursor) {
+        return library.list(kind, q, page, limit, cursor);
+    }
+
+    /** FR-ADM-02: đổi tên hiển thị của media trong thư viện (1..200 ký tự); ghi nhật ký tên cũ và mới. */
+    @PatchMapping("/{id}")
+    LibraryItem rename(@PathVariable String id, @Valid @RequestBody RenameRequest req) {
+        return rename.rename(PathId.parse(id, "media_not_found", "Không tìm thấy media"), req.name());
     }
 
     /** PR 7d (D-204 Q1): dán link YouTube (lưu link) hoặc link https ảnh/audio (máy chủ tải về một lần), nhận mã M{id}. */

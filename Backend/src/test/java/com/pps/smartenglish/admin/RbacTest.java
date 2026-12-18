@@ -1,6 +1,7 @@
 package com.pps.smartenglish.admin;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -228,6 +229,22 @@ class RbacTest extends ApiTestBase {
                 .andReturn().getResponse().getContentAsString());
         assertEquals(editor.id(), second.get("data").get(0).get("id").asLong());
         assertTrue(second.get("nextCursor").isNull());
+        assertFalse(second.has("total")); // chỉ đếm tổng khi gọi theo số trang
+
+        // D-223: theo số trang, có tổng; quá trang cuối thì rỗng nhưng vẫn báo tổng; số trang sai thì 400
+        for (String path : List.of("/api/admin/users", "/api/admin/accounts")) {
+            String role = path.endsWith("users") ? "" : "SUPPORT";
+            int total = role.isEmpty() ? 2 : 1;
+            call(get(path).param("q", tag).param("role", role).param("limit", "1").param("page", "1"), admin, null).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data[0].id").value(support.id())).andExpect(jsonPath("$.total").value(total));
+            call(get(path).param("q", tag).param("role", role).param("limit", "1").param("page", "9"), admin, null).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.length()").value(0)).andExpect(jsonPath("$.total").value(total));
+            for (String bad : List.of("0", "-1", "abc", "99999999")) {
+                call(get(path).param("page", bad), admin, null).andExpect(status().isBadRequest());
+            }
+        }
+        call(get("/api/admin/users").param("q", tag).param("limit", "1").param("page", "2"), admin, null)
+                .andExpect(jsonPath("$.data[0].id").value(editor.id()));
     }
 
     @Test
@@ -248,6 +265,52 @@ class RbacTest extends ApiTestBase {
                 assertEquals(2, r.get("memberCount").asInt());
             }
         }
+    }
+
+    @Test
+    void updateRoleChangesNameAndPermissionsTogether() throws Exception {
+        var admin = withRole("ADMIN");
+        long id = createRole(admin, roleCode(), List.of("audit.view"));
+        var path = "/api/admin/roles/" + id;
+        call(MockMvcRequestBuilders.patch(path), admin, Map.of("name", "  Tên mới  ")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Tên mới")).andExpect(jsonPath("$.permissions[0]").value("audit.view"))
+                .andExpect(jsonPath("$.builtIn").value(false));
+        call(MockMvcRequestBuilders.patch(path), admin, Map.of("name", "Tên khác", "permissions", List.of())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Tên khác")).andExpect(jsonPath("$.permissions").isEmpty());
+        call(MockMvcRequestBuilders.patch(path), admin, Map.of("name", "   ")).andExpect(status().isBadRequest());
+        call(MockMvcRequestBuilders.patch(path), admin, Map.of("name", "x".repeat(101))).andExpect(status().isBadRequest());
+        call(MockMvcRequestBuilders.patch("/api/admin/roles/999999999"), admin, Map.of("name", "x")).andExpect(status().isNotFound());
+        call(MockMvcRequestBuilders.patch(path), register(newEmail(), PASSWORD), Map.of("name", "x")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void deleteRoleOnlyWhenCustomAndUnused() throws Exception {
+        var admin = withRole("ADMIN");
+        String code = roleCode();
+        long id = createRole(admin, code, List.of("audit.view"));
+        var path = "/api/admin/roles/" + id;
+        var user = register(newEmail(), PASSWORD);
+        call(delete(path), user, null).andExpect(status().isForbidden());
+        call(MockMvcRequestBuilders.post("/api/admin/users/" + user.id() + "/roles"), admin, Map.of("roleCode", code)).andExpect(status().isOk());
+        call(delete(path), admin, null).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("role_in_use"));
+        call(delete("/api/admin/users/" + user.id() + "/roles/" + code), admin, null).andExpect(status().isOk());
+
+        call(delete(path), admin, null).andExpect(status().isNoContent());
+        call(delete(path), admin, null).andExpect(status().isNotFound());
+        assertEquals(0, jdbc.queryForObject("select count(*) from roles where id = ?", Integer.class, id));
+        var entries = json.readTree(call(get(AUDIT).param("targetType", "ROLE").param("targetId", String.valueOf(id)), admin, null)
+                .andReturn().getResponse().getContentAsString()).get("data");
+        assertEquals("DELETE", entries.get(0).get("action").asText());
+
+        long student = jdbc.queryForObject("select id from roles where code = 'STUDENT'", Long.class);
+        call(delete("/api/admin/roles/" + student), admin, null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("role_built_in"));
+    }
+
+    private long createRole(Account admin, String code, List<String> permissions) throws Exception {
+        return json.readTree(call(MockMvcRequestBuilders.post("/api/admin/roles"), admin,
+                Map.of("code", code, "name", "Vai trò thử", "permissions", permissions)).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString()).get("id").asLong();
     }
 
     private static boolean hasRole(JsonNode roles, String code) {

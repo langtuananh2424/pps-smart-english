@@ -25,9 +25,13 @@ export interface RowMenuItem {
 
 const TABBABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
 
-const ITEM = 'flex min-h-11 w-full items-center gap-2 rounded-[8px] px-2 text-left text-[13px] focus-visible:bg-page focus-visible:outline-none hover:bg-page md:min-h-9'
+const ITEM = 'flex min-h-11 w-full items-center gap-2 rounded-[8px] px-2 text-left text-[14px] focus-visible:bg-page focus-visible:outline-none hover:bg-page md:min-h-9'
 
-export function RowMenu({ items, label = 'Thao tác' }: { items: RowMenuItem[]; label?: string }) {
+const ITEM_PROMINENT = 'flex min-h-12 w-full items-center gap-3 rounded-[8px] px-2 py-1.5 text-left text-[15px] font-bold leading-snug focus-visible:bg-subtle focus-visible:outline-none hover:bg-subtle'
+
+// prominent: chữ đậm, icon trên ô màu, nút ⋯ có viền; cho menu là nơi duy nhất chứa các thao tác chính.
+export function RowMenu({ items, label = 'Thao tác', prominent = false }: { items: RowMenuItem[]; label?: string; prominent?: boolean }) {
+  const width = prominent ? 288 : 224
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState({ top: 0, left: 0 })
   const btn = useRef<HTMLButtonElement>(null)
@@ -44,9 +48,9 @@ export function RowMenu({ items, label = 'Thao tác' }: { items: RowMenuItem[]; 
     const b = btn.current.getBoundingClientRect()
     const h = menu.current.offsetHeight
     const top = b.bottom + 4 + h > window.innerHeight ? Math.max(4, b.top - 4 - h) : b.bottom + 4
-    setPos({ top, left: Math.max(4, b.right - 224) })
+    setPos({ top, left: Math.max(4, b.right - width) })
     menu.current.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
-  }, [open])
+  }, [open, width])
 
   useEffect(() => {
     if (!open) return
@@ -107,6 +111,7 @@ export function RowMenu({ items, label = 'Thao tác' }: { items: RowMenuItem[]; 
           aria-haspopup="menu"
           aria-expanded={open}
           icon={staffIcon.dots}
+          className={prominent ? 'border border-line-brand bg-surface text-brand-strong' : undefined}
           onClick={() => setOpen((o) => !o)}
         />
       </span>
@@ -117,16 +122,23 @@ export function RowMenu({ items, label = 'Thao tác' }: { items: RowMenuItem[]; 
             role="menu"
             aria-label={label}
             onKeyDown={onKey}
-            style={{ top: pos.top, left: pos.left }}
-            className="shadow-edge-card fixed z-50 w-56 rounded-[12px] border border-line bg-surface p-1"
+            style={{ top: pos.top, left: pos.left, width }}
+            className={`fixed z-[70] rounded-[12px] border bg-surface ${prominent ? 'flex flex-col gap-1 border-line-brand p-2 shadow-2xl' : 'shadow-edge-card border-line p-1'}`}
           >
             {items.map((it, i) => {
-              const cls = `${ITEM} ${it.danger ? 'text-danger-fg' : 'text-ink'}`
+              const cls = `${prominent ? ITEM_PROMINENT : ITEM} ${it.danger ? 'text-danger-fg' : 'text-ink'}`
               const body = (
                 <>
-                  {it.icon && <Icon src={it.icon} size={16} />}
+                  {it.icon &&
+                    (prominent ? (
+                      <span className="grid size-9 shrink-0 place-items-center rounded-[8px] bg-subtle text-brand-strong">
+                        <Icon src={it.icon} size={20} />
+                      </span>
+                    ) : (
+                      <Icon src={it.icon} size={16} />
+                    ))}
                   <span className="flex-1">{it.label}</span>
-                  {it.hint && <span className="text-xs text-ink-muted">{it.hint}</span>}
+                  {it.hint && <span className="text-[13px] text-ink-muted">{it.hint}</span>}
                 </>
               )
               return (

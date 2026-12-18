@@ -366,4 +366,27 @@ class ActivationLinkTest extends ApiTestBase {
         send(get("/api/admin/activation-links?limit=0"), admin.accessToken()).andExpect(status().isBadRequest());
         send(get("/api/admin/activation-links?cursor=%21%21"), admin.accessToken()).andExpect(status().isBadRequest());
     }
+
+    @Test
+    void listByPageNumberSearchesProductNameAndNote() throws Exception {
+        var c = paidContent();
+        long p = product("LEVEL", 30, 20, "ACTIVE", c.levelId);
+        long other = product("LEVEL", 30, 20, "ACTIVE", c.levelId);
+        var admin = admin();
+        String tag = "gc" + UUID.randomUUID().toString().substring(0, 8);
+        jdbc.update("update products set name = ? where id = ?", "Gói " + tag, p);
+        for (int i = 0; i < 3; i++) {
+            newLink(admin, p, 4);
+        }
+        newLink(admin, other, 4);
+        jdbc.update("update activation_links set note = ? where product_id = ?", "Lớp " + tag.toUpperCase() + " 100%", other);
+
+        send(get("/api/admin/activation-links?limit=3&page=2&q=" + tag), admin.accessToken()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data", hasSize(1))).andExpect(jsonPath("$.total").value(4));
+        send(get("/api/admin/activation-links?page=1&q=" + tag + " 100%"), admin.accessToken())
+                .andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.data[0].productId").value(other));
+        send(get("/api/admin/activation-links?page=1&q=" + tag.substring(0, 4) + "_" + tag.substring(5)), admin.accessToken())
+                .andExpect(jsonPath("$.total").value(0));
+        send(get("/api/admin/activation-links?page=abc"), admin.accessToken()).andExpect(status().isBadRequest());
+    }
 }

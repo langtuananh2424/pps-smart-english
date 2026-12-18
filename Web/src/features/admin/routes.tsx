@@ -1,4 +1,4 @@
-import type { RouteObject } from 'react-router'
+import { Navigate, type RouteObject } from 'react-router'
 import { AccountConfirmPage } from './AccountConfirmPage'
 import { AccountsPage } from './AccountsPage'
 import { ActivationLinkDetailPage } from './ActivationLinkDetailPage'
@@ -10,7 +10,6 @@ import { DashboardPage } from './DashboardPage'
 import { OrderDetailPage } from './OrderDetailPage'
 import { OrdersPage } from './OrdersPage'
 import { ProductsPage } from './ProductsPage'
-import { CmsHome } from './cms/CmsHome'
 import { bankRoutes } from './cms/questions/routes'
 import { examRoutes } from './cms/exams/routes'
 import { importRoutes } from './cms/import/routes'
@@ -18,11 +17,7 @@ import { cmsRoutes } from './cms/routes'
 import { RequirePermission } from './guards'
 import { ADMIN_PERMS, STAFF_TABS } from './menu'
 import { StaffSecurityPage } from '../security/StaffSecurityPage'
-import { RoleCreatePage } from './RoleCreatePage'
-import { RoleDetailPage } from './RoleDetailPage'
 import { RolesPage } from './RolesPage'
-import { StaffAccessPage } from './StaffAccessPage'
-import { StaffPage } from './StaffPage'
 import { StudentProfilePage } from './StudentProfilePage'
 import { StudentsPage } from './StudentsPage'
 import { TicketDetailPage } from './support/TicketDetailPage'
@@ -67,7 +62,8 @@ export const adminRoutes: RouteObject = {
     { element: <RequirePermission any={['ticket.manage', 'support.configure']} />, children: [{ path: 'ticket/cai-dat', element: <SupportSettingsPage /> }] },
     // Báo cáo số buổi dạy (#62, D-176).
     guarded('report.teaching', [{ path: 'buoi-day', element: <TeachingReportPage /> }]),
-    guarded('cms.content', [{ path: 'cms', element: <CmsHome /> }]),
+    // Bỏ trang Tổng quan CMS: sidebar đã liệt kê mọi trang CMS; link cũ /quan-tri/cms chuyển sang Khóa học.
+    guarded('cms.content', [{ path: 'cms', element: <Navigate to="/quan-tri/cms/khoa-hoc" replace /> }]),
     // Khóa học, bài giảng, học tuần tự (#17, #63): /quan-tri/cms/khoa-hoc.
     guarded('cms.content', cmsRoutes),
     // Ngân hàng câu hỏi, nhập hàng loạt, đề thi (#18, #70, #24): path con của /quan-tri/cms.
@@ -77,13 +73,12 @@ export const adminRoutes: RouteObject = {
       children: [
         guarded('rbac.manage', [
           { path: 'vai-tro', element: <RolesPage /> },
-          { path: 'vai-tro/moi', element: <RoleCreatePage /> },
-          { path: 'vai-tro/:id', element: <RoleDetailPage /> },
-          { path: 'nhan-su', element: <StaffPage /> },
-          { path: 'nhan-su/:id', element: <StaffAccessPage /> },
+          { path: 'vai-tro/:id', element: <Navigate to="/quan-tri/vai-tro" replace /> }, // link cũ: tạo, sửa giờ là hộp thoại
+          { path: 'nhan-su', element: <Navigate to="/quan-tri/tai-khoan?kind=STAFF" replace /> }, // D-235: gộp vào màn Tài khoản
+          { path: 'nhan-su/:id', element: <Navigate to="/quan-tri/tai-khoan?kind=STAFF" replace /> },
         ]),
+        { element: <RequirePermission any={['user.lock', 'rbac.manage']} />, children: [{ path: 'tai-khoan', element: <AccountsPage /> }] },
         guarded('user.lock', [
-          { path: 'tai-khoan', element: <AccountsPage /> },
           { path: 'tai-khoan/:id/khoa', element: <AccountConfirmPage mode="lock" /> },
           { path: 'tai-khoan/:id/mo-khoa', element: <AccountConfirmPage mode="unlock" /> },
         ]),

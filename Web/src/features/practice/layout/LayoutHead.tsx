@@ -7,10 +7,11 @@ export const isHeadLayout = (l?: GroupLayout | null): l is Extract<GroupLayout, 
 
 export function LayoutHead({ layout }: { layout: Extract<GroupLayout, { kind: 'OPTIONS' | 'MAP' }> }) {
   if (layout.kind === 'MAP') {
+    // D-218: điểm không có x, y là chữ đã in sẵn trên ảnh, không vẽ đè.
     return (
       <section aria-label={layout.title ?? 'Bản đồ'} className={panel}>
         {layout.title && <h3 className={panelTitle}>{layout.title}</h3>}
-        <ImageStage image={layout.image} alt={layout.title ?? 'Bản đồ'} markers={layout.points.map((o) => ({ key: o.id, label: o.id, x: o.x, y: o.y }))} />
+        <ImageStage image={layout.image} alt={layout.title ?? 'Bản đồ'} markers={layout.points.flatMap((o) => (o.x == null || o.y == null ? [] : [{ key: o.id, label: o.id, x: o.x, y: o.y }]))} />
       </section>
     )
   }

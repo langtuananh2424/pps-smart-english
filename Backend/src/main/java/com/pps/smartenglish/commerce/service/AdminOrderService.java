@@ -8,6 +8,8 @@ import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.web.CursorPage;
 import com.pps.smartenglish.shared.web.Cursors;
+import com.pps.smartenglish.shared.web.LikePattern;
+import com.pps.smartenglish.shared.web.ListPage;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
@@ -23,6 +25,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import org.springframework.http.HttpStatus;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -56,10 +59,10 @@ public class AdminOrderService {
         this.clock = clock;
     }
 
-    /** Trạng thái là trạng thái hiệu lực (PENDING quá hạn = EXPIRED). Lọc theo ngày tạo đơn (created_at) khi có from/to; email là khớp một phần, không phân biệt hoa thường. */
+    /** Trạng thái là trạng thái hiệu lực (PENDING quá hạn = EXPIRED). Lọc theo ngày tạo đơn (created_at) khi có from/to; email và q (mã đơn, email, tên người mua) khớp một phần, không phân biệt hoa thường. */
     @Transactional(readOnly = true)
-    public CursorPage<AdminOrderView> search(String status, String from, String to, String email, String limit, String cursor) {
-        int size = Cursors.size(limit, DEFAULT_LIMIT, MAX_LIMIT);
+    public CursorPage<AdminOrderView> search(String status, String from, String to, String email, String q, String page, String limit, String cursor) {
+        var at = ListPage.of(page, limit, cursor, DEFAULT_LIMIT, MAX_LIMIT);
         String st = blankToNull(status);
         if (st != null && !STATUSES.contains(st)) {
             throw ApiException.validation("status", "Trạng thái không hợp lệ");
@@ -69,13 +72,11 @@ public class AdminOrderService {
         if (f != null && t != null && t.isBefore(f)) {
             throw ApiException.validation("to", "Ngày kết thúc phải sau hoặc bằng ngày bắt đầu");
         }
-        String mail = blankToNull(email);
-        var rows = orders.search(Cursors.decode(cursor), st, clock.instant(), f == null ? null : f.atStartOfDay(zone).toInstant(),
-                t == null ? null : t.plusDays(1).atStartOfDay(zone).toInstant(),
-                mail == null ? null : "%" + escapeLike(mail.toLowerCase()) + "%", size + 1);
-        boolean more = rows.size() > size;
-        var page = more ? rows.subList(0, size) : rows;
-        return new CursorPage<>(page, more ? Cursors.encode(page.get(size - 1).id()) : null);
+        var filter = new AdminOrderRepository.Filter(st, f == null ? null : f.atStartOfDay(zone).toInstant(),
+                t == null ? null : t.plusDays(1).atStartOfDay(zone).toInstant(), like(email), like(q));
+        Instant now = clock.instant();
+        var rows = orders.search(filter, Cursors.decode(at.cursor()), now, at.fetch(), at.offset());
+        return at.result(rows, o -> Cursors.encode(o.id()), () -> orders.count(filter, now), Function.identity());
     }
 
     @Transactional(readOnly = true)
@@ -142,7 +143,7 @@ public class AdminOrderService {
         return s == null || s.isBlank() ? null : s.strip();
     }
 
-    private static String escapeLike(String s) {
-        return s.replace("!", "!!").replace("%", "!%").replace("_", "!_");
+    private static String like(String s) {
+        return blankToNull(LikePattern.contains(s));
     }
 }

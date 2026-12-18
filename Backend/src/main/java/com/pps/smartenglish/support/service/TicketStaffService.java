@@ -5,6 +5,8 @@ import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.web.CursorPage;
 import com.pps.smartenglish.shared.web.Cursors;
+import com.pps.smartenglish.shared.web.LikePattern;
+import com.pps.smartenglish.shared.web.ListPage;
 import com.pps.smartenglish.support.dto.TicketDtos.AssigneeOption;
 import com.pps.smartenglish.support.dto.TicketDtos.MessageView;
 import com.pps.smartenglish.support.dto.TicketDtos.StaffTicketDetail;
@@ -17,6 +19,8 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.regex.Pattern;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,6 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class TicketStaffService {
 
+    private static final Pattern TICKET_ID = Pattern.compile("#?([0-9]{1,18})");
     public static final int DEFAULT_LIMIT = 20;
     public static final int MAX_LIMIT = 100;
     /** Số ticket gần nhất hiện trên hồ sơ học viên. */
@@ -50,10 +55,11 @@ public class TicketStaffService {
 
     /**
      * status rỗng/null = mọi trạng thái; assignee rỗng = mọi người, "me" = của tôi, "none" = chưa ai nhận, số = mã nhân viên;
-     * sai giá trị thì 400.
+     * sai giá trị thì 400. q tìm theo mã ticket (12 hoặc #12), tiêu đề, tên hoặc email học viên.
      */
     @Transactional(readOnly = true)
-    public CursorPage<StaffTicketRow> list(long staffId, String status, String assignee, String limit, String cursor) {
+    public CursorPage<StaffTicketRow> list(long staffId, String status, String assignee, String q, String page, String limit, String cursor) {
+        var at = ListPage.of(page, limit, cursor, DEFAULT_LIMIT, MAX_LIMIT);
         String st = status == null ? "" : status.strip().toUpperCase();
         if (!st.isEmpty() && !List.of(SupportTicket.OPEN, SupportTicket.IN_PROGRESS, SupportTicket.CLOSED).contains(st)) {
             throw ApiException.validation("status", "Chỉ nhận OPEN, IN_PROGRESS hoặc CLOSED");
@@ -64,11 +70,17 @@ public class TicketStaffService {
             case "none" -> -1L;
             default -> staffIdOf(assignee);
         };
-        int size = Cursors.size(limit, DEFAULT_LIMIT, MAX_LIMIT);
-        var rows = tickets.staffPage(st, who, Cursors.decode(cursor), size + 1).stream().map(TicketStaffService::row).toList();
-        boolean more = rows.size() > size;
-        var page = more ? rows.subList(0, size) : rows;
-        return new CursorPage<>(page, more ? Cursors.encode(page.get(size - 1).id()) : null);
+        String key = LikePattern.contains(q);
+        long ticketId = ticketIdIn(q);
+        var rows = tickets.staffPage(st, who, key, ticketId, Cursors.decode(at.cursor()), at.fetch(), at.offset()).stream()
+                .map(TicketStaffService::row).toList();
+        return at.result(rows, t -> Cursors.encode(t.id()), () -> tickets.countInbox(st, who, key, ticketId), Function.identity());
+    }
+
+    /** Mã ticket trong ô tìm, 0 nếu không phải số. */
+    private static long ticketIdIn(String q) {
+        var m = TICKET_ID.matcher(q == null ? "" : q.strip());
+        return m.matches() ? Long.parseLong(m.group(1)) : 0;
     }
 
     /** Lọc theo mã người nhận: chỉ nhận số dương, mã không ai dùng thì chỉ ra danh sách rỗng. */

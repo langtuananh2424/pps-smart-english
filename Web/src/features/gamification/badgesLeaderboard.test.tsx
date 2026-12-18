@@ -8,7 +8,7 @@ import { auth, json, mockApi } from '../../testUtils'
 import type { MeStats } from '../home/types'
 import { BadgeCelebration, Celebrations } from './BadgeCelebration'
 import { BadgesCard } from './Badges'
-import type { Badge, Badges } from './badges'
+import type { Badge, Badges } from './badgeData'
 import type { Leaderboard } from './leaderboard'
 import { LeaderboardPage } from './LeaderboardPage'
 

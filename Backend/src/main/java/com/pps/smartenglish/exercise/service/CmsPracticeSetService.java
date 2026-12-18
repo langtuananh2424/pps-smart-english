@@ -20,6 +20,8 @@ import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.persistence.CmsWrites;
 import com.pps.smartenglish.shared.web.CursorPage;
 import com.pps.smartenglish.shared.web.Cursors;
+import com.pps.smartenglish.shared.web.LikePattern;
+import com.pps.smartenglish.shared.web.ListPage;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -63,27 +65,29 @@ public class CmsPracticeSetService {
     }
 
     @Transactional(readOnly = true)
-    public CursorPage<CmsItem> list(String q, String skill, Long courseId, String status, String limit, String cursor) {
+    public CursorPage<CmsItem> list(String q, String skill, Long courseId, String status, String page, String limit, String cursor) {
+        var at = ListPage.of(page, limit, cursor, DEFAULT_LIMIT, MAX_LIMIT);
         if (status != null && !QuestionBank.DRAFT.equals(status) && !QuestionBank.PUBLISHED.equals(status)) {
             throw ApiException.validation("status", "Phải là DRAFT hoặc PUBLISHED");
         }
-        String pattern = q == null || q.isBlank() ? null : "%" + q.strip().toLowerCase().replace("%", "").replace("_", "") + "%";
-        int size = Cursors.size(limit, DEFAULT_LIMIT, MAX_LIMIT);
-        var found = sets.search(pattern, skill == null || skill.isBlank() ? null : parseSkill(skill), courseId, status, Cursors.decode(cursor), size + 1);
-        boolean more = found.size() > size;
-        var ids = more ? found.subList(0, size) : found;
+        String key = LikePattern.contains(q);
+        String skillCode = skill == null || skill.isBlank() ? null : parseSkill(skill);
+        var found = sets.search(key, skillCode, courseId, status, Cursors.decode(at.cursor()), at.fetch(), at.offset());
+        return at.result(found, Cursors::encode, () -> sets.countSearch(key, skillCode, courseId, status), this::items);
+    }
+
+    private List<CmsItem> items(List<Long> ids) {
         if (ids.isEmpty()) {
-            return new CursorPage<>(List.of(), null);
+            return List.of();
         }
         var rows = banks.findAllById(ids).stream().sorted(Comparator.comparing(QuestionBank::getId).reversed()).toList();
         var questionCounts = counts(questions.countByBankIds(ids));
         var courseCounts = counts(sets.courseCounts(ids));
         var topicCounts = counts(sets.topicCounts(ids));
         var thumbs = media.files(rows.stream().map(QuestionBank::getThumbnailAssetId).filter(Objects::nonNull).toList());
-        var items = rows.stream().map(b -> new CmsItem(b.getId(), b.getTitle(), b.getSkill(), b.getLevel(), b.getStatus(),
+        return rows.stream().map(b -> new CmsItem(b.getId(), b.getTitle(), b.getSkill(), b.getLevel(), b.getStatus(),
                 questionCounts.getOrDefault(b.getId(), 0L), courseCounts.getOrDefault(b.getId(), 0L).intValue(),
                 topicCounts.getOrDefault(b.getId(), 0L).intValue(), urlOf(thumbs, b.getThumbnailAssetId()), b.isTrial(), b.getMode())).toList();
-        return new CursorPage<>(items, more ? Cursors.encode(ids.get(size - 1)) : null);
     }
 
     @Transactional

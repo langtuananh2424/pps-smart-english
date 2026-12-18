@@ -31,7 +31,7 @@ export interface LastResult {
   bands?: ExamBands | null
 }
 
-// GET /api/attempts/{id} của lượt đã nộp (FR-EX-08); lượt Nghe ép không có score/results/breakdown.
+// GET /api/attempts/{id} của lượt đã nộp (FR-EX-08); lượt Luyện ép không có score/results/breakdown.
 export interface Metric { key: string; label: string; answered: number; correct: number; accuracy: number | null; ungraded: number }
 export interface AttemptDetail {
   id: number

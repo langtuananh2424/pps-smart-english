@@ -20,7 +20,7 @@ test('Xuất bản bộ câu hỏi chọn hai lần khi lệnh đầu còn chạ
   mockApi({
     [`${C}/courses?limit=100`]: () => json(200, { data: [{ id: 1, title: 'IELTS' }], nextCursor: null }),
     [`${C}/courses/1`]: () => json(200, tree),
-    [`${C}/topics/2/banks`]: () => json(200, [bank]),
+    [`${C}/banks?courseId=1&topicId=2&limit=20&page=1`]: () => json(200, { data: [{ ...bank, courseId: 1, courseTitle: 'IELTS', topicId: 2, topicTitle: 'Topic X', updatedAt: null }], nextCursor: null }),
     [`${C}/banks/5/publish`]: () => {
       posts.push('publish')
       return new Promise<Response>(() => {}) as unknown as Response

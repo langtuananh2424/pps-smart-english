@@ -5,14 +5,14 @@ import { Loading, RetryError, WriteError } from '../ui'
 import { GlossaryCard } from './GlossaryCard'
 import { LessonBanksCard } from './LessonBanksCard'
 import { LessonVideoCard } from './LessonVideoCard'
-import { cmsWrites, LESSON_TYPE_OPTIONS, lessonTypeLabel, useCmsWrite, useCourseTree, type CourseTree, type LessonView } from './api'
+import { cmsWrites, LESSON_TYPE_HINT, LESSON_TYPE_OPTIONS, lessonTypeLabel, useCmsWrite, useCourseTree, type CourseTree, type LessonView } from './api'
 import { NodeForm, type FieldDef } from './NodeForm'
 import { BankEditorModal, useBankModal } from './questions/BankEditorModal'
 import { COURSES, courseUrl, StatusPill } from './ui'
 
 const infoFields: FieldDef[] = [
   { name: 'title', label: 'Tiêu đề', required: true },
-  { name: 'type', label: 'Loại bài', kind: 'select', options: LESSON_TYPE_OPTIONS, required: true, half: true },
+  { name: 'type', label: 'Loại bài', kind: 'select', options: LESSON_TYPE_OPTIONS, required: true, half: true, hint: LESSON_TYPE_HINT },
   { name: 'durationSec', label: 'Thời lượng (giây)', kind: 'number', half: true },
 ]
 

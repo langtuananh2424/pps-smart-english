@@ -9,11 +9,15 @@ import { ASG_MODE_LABEL, base, classPath, localToIso } from './format'
 import type { Picked } from './pick'
 import { PickStep } from './PickStep'
 import { Recipients, toggled, type Scope } from './Recipients'
+import { countsSummary, thresholdBody, thresholdOk, thresholdSummary, type Threshold } from './threshold'
+import { ThresholdFields } from './ThresholdFields'
 import { Gate, Labeled, useNum } from './ui'
 
 type Step = 1 | 2 | 3
 // Trường lỗi của backend (details) quay về bước chứa nó.
 const STEP_OF: Record<string, Step> = { bankId: 1, questionId: 1, dueAt: 2, studentIds: 2, mode: 2 }
+// Khóa lỗi ngưỡng có thể là forcedListening.passPctTotal, groupThresholds...; đều ở bước 2.
+const stepOf = (key: string): Step | undefined => STEP_OF[key] ?? (/^forcedListening|^(passPctTotal|groupThresholds|playLimit|hintEveryN|wrongThreshold)/.test(key) ? 2 : undefined)
 
 // Màn "Chưa thể giao bài" (Figma 480:13755): 409 assignment_duplicate hoặc 400 validation.
 function Blocked({ error, onEdit }: { error: ApiError; onEdit: () => void }) {
@@ -44,26 +48,28 @@ export function AssignPage() {
   const [time, setTime] = useState('23:59')
   const [chosen, setChosen] = useState<AsgMode>('PRACTICE')
   const [blocked, setBlocked] = useState<ApiError | null>(null)
+  const [thr, setThr] = useState<Threshold | null>(null)
   const isBank = pick?.bankId != null
   // Bộ thi chỉ giao ở chế độ Thi (backend chặn Luyện tập); bộ luyện tập cho chọn.
   const examBank = pick?.kind === 'EXAM'
   const mode: AsgMode = examBank ? 'EXAM' : chosen
   const members = detail.data?.members ?? []
-  const stepOk = step === 1 ? !!pick : !!date && !!time && (scope === 'ALL' || picked.size > 0)
+  const forced = isBank && !!pick?.forced
+  const stepOk = step === 1 ? !!pick : !!date && !!time && (scope === 'ALL' || picked.size > 0) && (!forced || (!!thr && thresholdOk(thr)))
 
   const submit = () => {
     if (!pick) return
     create.mutate(
-      { bankId: pick.bankId, questionId: pick.questionId, dueAt: localToIso(`${date}T${time}`), studentIds: scope === 'ALL' ? [] : [...picked], mode: isBank ? mode : undefined },
+      { bankId: pick.bankId, questionId: pick.questionId, dueAt: localToIso(`${date}T${time}`), studentIds: scope === 'ALL' ? [] : [...picked], mode: isBank ? mode : undefined, forcedListening: forced && thr ? thresholdBody(thr) : undefined },
       {
         onSuccess: (a) => nav(classPath(classId, `/bai-giao/${a.id}`)),
-        onError: (e) => e instanceof ApiError && (e.status === 400 || e.code === 'assignment_duplicate') && setBlocked(e),
+        onError: (e) => e instanceof ApiError && (e.status === 400 || e.code === 'assignment_duplicate' || e.code === 'threshold_conflict') && setBlocked(e),
       },
     )
   }
   const edit = () => {
-    const field = blocked?.details && typeof blocked.details === 'object' ? Object.keys(blocked.details).find((k) => STEP_OF[k]) : undefined
-    setStep(field ? STEP_OF[field] : blocked?.code === 'assignment_duplicate' ? 1 : 2)
+    const field = blocked?.details && typeof blocked.details === 'object' ? Object.keys(blocked.details).find((k) => stepOf(k)) : undefined
+    setStep(field ? stepOf(field)! : blocked?.code === 'assignment_duplicate' ? 1 : 2)
     setBlocked(null)
     create.reset()
   }
@@ -80,7 +86,7 @@ export function AssignPage() {
         <Blocked error={blocked} onEdit={edit} />
       ) : (
         <>
-          {step === 1 && <Gate q={tree}>{(t) => <PickStep tree={t} pick={pick} onPick={setPick} />}</Gate>}
+          {step === 1 && <Gate q={tree}>{(t) => <PickStep tree={t} pick={pick} onPick={(p) => { if (p.key !== pick?.key) setThr(null); setPick(p) }} />}</Gate>}
           {step === 2 && (
             <Card title="Người nhận và hạn nộp">
               <div className="flex flex-col gap-4">
@@ -93,6 +99,7 @@ export function AssignPage() {
                     <Field id="due-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
                   </Labeled>
                 </div>
+                {forced && pick?.bankId != null && <ThresholdFields key={pick.bankId} classId={classId} bankId={pick.bankId} value={thr} onChange={setThr} />}
                 {isBank && (
                   <fieldset className="flex flex-col gap-1">
                     <legend className="mb-1 text-xs font-bold text-ink-secondary">Chế độ</legend>
@@ -116,6 +123,7 @@ export function AssignPage() {
                     { label: 'Người nhận', value: scope === 'ALL' ? 'Cả lớp' : `${picked.size} học viên` },
                     { label: 'Hạn nộp', value: due },
                     ...(isBank ? [{ label: 'Chế độ', value: ASG_MODE_LABEL[mode] }] : []),
+                    ...(forced && thr ? [{ label: 'Ngưỡng đạt', value: thresholdSummary(thr) }, ...countsSummary(thr)] : []),
                   ]}
                 />
                 <div className="rounded-[8px] bg-subtle p-3 text-[13px] text-ink-secondary">

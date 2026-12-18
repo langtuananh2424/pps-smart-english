@@ -86,7 +86,7 @@ describe('GAP_FILL', () => {
   test('chỗ trống BANK sinh hộp từ, đáp án là id; bỏ BANK thì xóa hộp từ', async () => {
     setup('GAP_FILL')
     await userEvent.type(screen.getByLabelText('Văn bản'), 'The {{1} sat.')
-    await userEvent.selectOptions(screen.getByLabelText('Cách trả lời'), 'BANK')
+    await userEvent.selectOptions(screen.getByLabelText('Học viên trả lời bằng cách'), 'BANK')
     await userEvent.type(screen.getByLabelText('Hộp từ 1'), 'cat')
     await userEvent.type(screen.getByLabelText('Hộp từ 2'), 'dog')
     await userEvent.selectOptions(screen.getByLabelText('Từ đúng trong hộp từ'), 'w2')
@@ -94,14 +94,14 @@ describe('GAP_FILL', () => {
       payload: { gaps: [{ id: '1', mode: 'BANK' }], bank: { words: [{ id: 'w1', text: 'cat' }, { id: 'w2', text: 'dog' }], reuse: false } },
       answerKey: { gaps: { 1: { option: 'w2' } } },
     })
-    await userEvent.selectOptions(screen.getByLabelText('Cách trả lời'), 'TYPE')
+    await userEvent.selectOptions(screen.getByLabelText('Học viên trả lời bằng cách'), 'TYPE')
     expect(body().payload).not.toHaveProperty('bank')
   })
 
   test('chỗ trống SELECT: lựa chọn riêng và đáp án là id', async () => {
     setup('GAP_FILL')
     await userEvent.type(screen.getByLabelText('Văn bản'), 'I {{1} home.')
-    await userEvent.selectOptions(screen.getByLabelText('Cách trả lời'), 'SELECT')
+    await userEvent.selectOptions(screen.getByLabelText('Học viên trả lời bằng cách'), 'SELECT')
     await userEvent.type(screen.getByLabelText('Lựa chọn 1'), 'went')
     await userEvent.type(screen.getByLabelText('Lựa chọn 2'), 'go')
     await userEvent.selectOptions(screen.getByLabelText('Đáp án đúng'), 'o1')
@@ -131,8 +131,8 @@ describe('GAP_FILL', () => {
     setup('GAP_FILL', { kind: 'TEXT', html: '<p>The {s1} was {s2}.</p>', bank: { words: [{ id: 'w1', text: 'river' }, { id: 'w2', text: 'wide' }], reuse: false } })
     await variant('SUMMARY')
     await userEvent.selectOptions(screen.getByLabelText('Chỗ trống của câu'), 's2')
-    await userEvent.selectOptions(screen.getByLabelText('Cách trả lời'), 'BANK')
-    await userEvent.selectOptions(screen.getByLabelText('Từ đúng trong hộp từ của nhóm'), 'w2')
+    await userEvent.selectOptions(screen.getByLabelText('Học viên trả lời bằng cách'), 'BANK')
+    await userEvent.selectOptions(screen.getByLabelText('Từ đúng trong hộp từ của bài'), 'w2')
     expect(body()).toMatchObject({ variant: 'SUMMARY', payload: { slot: 's2', mode: 'BANK' }, answerKey: { option: 'w2' } })
   })
 

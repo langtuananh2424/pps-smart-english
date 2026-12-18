@@ -32,8 +32,9 @@ describe('Gói bán', () => {
     expect(screen.getByText(/Cấp độ chưa có gói đang bán: Advanced \(bản nháp\)/)).toBeInTheDocument()
     expect(screen.getByText('Thêm 50 lượt').closest('tr')).toHaveTextContent('50 lượt')
     // menu Kinh doanh chỉ có mục người dùng được phép
-    const sub = screen.getByRole('navigation', { name: 'Kinh doanh' })
-    expect(within(sub).getAllByRole('link').map((a) => a.textContent)).toEqual(['Gói bán', 'Trọng số AI', 'Link kích hoạt'])
+    const sub = screen.getByRole('navigation', { name: 'Điều hướng quản trị' })
+    expect(within(sub).getAllByRole('link').map((a) => a.textContent)).toEqual(['Gói bán', 'Trọng số lượt AI', 'Link kích hoạt'])
+    expect(within(sub).getByRole('link', { name: 'Gói bán' })).toHaveAttribute('aria-current', 'page')
   })
 
   test('chưa có gói nào: trạng thái trống có nút tạo', async () => {
@@ -175,7 +176,7 @@ describe('Gói bán', () => {
 
 const future = '2099-01-01T00:00:00Z'
 const link = (id: number, over = {}) => ({ id, productId: 1, productName: 'IELTS Foundation 6 tháng', maxUses: 10, usedCount: 2, expiresAt: future, revokedAt: null, note: 'Lớp offline', createdAt: '2026-12-01T02:00:00Z', ...over })
-const LINKS = '/api/admin/activation-links?limit=20'
+const LINKS = '/api/admin/activation-links?limit=20&page=1'
 
 describe('Link kích hoạt', () => {
   test('danh sách hiện trạng thái suy ra từ hạn, lượt và thu hồi', async () => {
@@ -200,6 +201,21 @@ describe('Link kích hoạt', () => {
     mockApi({ ...base(['activation.manage']), [LINKS]: () => json(200, { data: [], nextCursor: null }) })
     renderAt('/quan-tri/link-kich-hoat')
     expect(await screen.findByText('Chưa có link kích hoạt nào')).toBeInTheDocument()
+  })
+
+  test('tìm theo tên gói hoặc ghi chú và sang trang', async () => {
+    mockApi({
+      ...base(['activation.manage']),
+      [LINKS]: () => json(200, { data: [link(30)], nextCursor: null, total: 21 }),
+      '/api/admin/activation-links?limit=20&page=2': () => json(200, { data: [link(1, { note: 'Trang hai' })], nextCursor: null, total: 21 }),
+      '/api/admin/activation-links?q=offline&limit=20&page=1': () => json(200, { data: [], nextCursor: null, total: 0 }),
+    })
+    const user = userEvent.setup()
+    renderAt('/quan-tri/link-kich-hoat')
+    await user.click(await screen.findByRole('button', { name: 'Trang 2' }))
+    expect(await screen.findByText('Trang hai')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Tìm link kích hoạt'), 'offline')
+    expect(await screen.findByText('Không có link nào khớp từ khóa.')).toBeInTheDocument() // về trang 1, không báo "chưa có link"
   })
 
   test('tạo link: chọn gói, gửi đúng dữ liệu, hiện link một lần và sao chép được', async () => {

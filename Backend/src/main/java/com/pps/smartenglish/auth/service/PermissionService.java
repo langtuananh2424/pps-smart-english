@@ -3,7 +3,9 @@ package com.pps.smartenglish.auth.service;
 import com.pps.smartenglish.auth.repository.AccessRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -55,5 +57,18 @@ public class PermissionService {
     public String primaryRole(long userId) {
         var codes = roleCodes(userId);
         return DISPLAY_ORDER.stream().filter(codes::contains).findFirst().orElse("STUDENT");
+    }
+
+    /** Role ưu tiên cao nhất kèm tên hiển thị lưu trong bảng roles (name null nếu không có dòng role, vd. STUDENT mặc định). */
+    public record PrimaryRole(String code, String name) {}
+
+    @Transactional(readOnly = true)
+    public PrimaryRole primaryRoleWithName(long userId) {
+        Map<String, String> names = new HashMap<>();
+        for (Object[] r : access.roleNamesOf(userId)) {
+            names.put((String) r[0], (String) r[1]);
+        }
+        String code = DISPLAY_ORDER.stream().filter(names::containsKey).findFirst().orElse("STUDENT");
+        return new PrimaryRole(code, names.get(code));
     }
 }

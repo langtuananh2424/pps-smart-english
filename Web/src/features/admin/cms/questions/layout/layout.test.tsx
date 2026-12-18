@@ -7,7 +7,7 @@ import { apiError, json, mockApi } from '../../../../../testUtils'
 import { GroupForm } from '../GroupForm'
 import type { GroupView } from '../types'
 import { uploadImage } from '../upload'
-import { layoutSlots, toLayoutBody } from './layoutModel'
+import { formatLabels, layoutSlots, parseLabels, toLayoutBody } from './layoutModel'
 
 vi.mock('../RichText', () => ({
   RichText: ({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) => (
@@ -38,14 +38,20 @@ function setup(group: GroupView | null, fail?: Record<string, string>) {
   )
   return sent
 }
-const save = () => userEvent.click(screen.getByRole('button', { name: 'Lưu nhóm' }))
+// Tích mục bố cục rồi mới có ô chọn kiểu.
+const pickKind = async (kind: string) => {
+  const tick = screen.getByRole('checkbox', { name: 'Hộp từ, bảng, sơ đồ' })
+  if (!(tick as HTMLInputElement).checked) await userEvent.click(tick)
+  await userEvent.selectOptions(screen.getByLabelText('Kiểu'), kind)
+}
+const save = () => userEvent.click(screen.getByRole('button', { name: 'Lưu bài' }))
 
 beforeEach(() => setAccessToken(null))
 
 describe('trình soạn layout của nhóm', () => {
   test('TABLE: thêm cột, thêm hàng, xóa hàng tạo đúng header/rows', async () => {
     const sent = setup(null)
-    await userEvent.selectOptions(screen.getByLabelText('Kiểu bố cục'), 'TABLE')
+    await pickKind('TABLE')
     await userEvent.click(screen.getByRole('button', { name: 'Thêm cột' }))
     await userEvent.type(screen.getByLabelText('Tiêu đề cột 1'), 'Day')
     await userEvent.type(screen.getByLabelText('Tiêu đề cột 2'), 'Event')
@@ -62,7 +68,7 @@ describe('trình soạn layout của nhóm', () => {
   test('DIAGRAM: tải ảnh, bấm lên ảnh đặt điểm theo %, bỏ image khi gửi', async () => {
     vi.mocked(uploadImage).mockResolvedValue({ id: 9, url: 'http://x/i.png', width: 400, height: 200 })
     const sent = setup(null)
-    await userEvent.selectOptions(screen.getByLabelText('Kiểu bố cục'), 'DIAGRAM')
+    await pickKind('DIAGRAM')
     await userEvent.upload(screen.getByLabelText('Tệp ảnh bố cục'), new File(['x'], 'i.png', { type: 'image/png' }))
     const canvas = await screen.findByTestId('points-canvas')
     canvas.getBoundingClientRect = () => ({ left: 100, top: 50, width: 200, height: 100, right: 300, bottom: 150, x: 100, y: 50, toJSON: () => ({}) })
@@ -72,18 +78,38 @@ describe('trình soạn layout của nhóm', () => {
     await waitFor(() => expect(sent.body?.layout).toEqual({ kind: 'DIAGRAM', assetId: 9, points: [{ slot: 'p1', x: 25, y: 50 }] }))
   })
 
-  test('MAP mới có sẵn hai nhãn A, B; thêm điểm lấy nhãn C', async () => {
+  test('MAP ảnh in sẵn chữ (D-218): chỉ khai A–I, gửi điểm không có tọa độ', async () => {
     const sent = setup(null)
-    await userEvent.selectOptions(screen.getByLabelText('Kiểu bố cục'), 'MAP')
+    await pickKind('MAP')
+    expect(screen.queryByRole('button', { name: 'Thêm điểm' })).toBeNull()
+    fireEvent.change(screen.getByLabelText(/Các chữ trên ảnh/), { target: { value: 'A-I' } })
+    await save()
+    await waitFor(() => expect((sent.body?.layout as { points: unknown }).points).toEqual([...'ABCDEFGHI'].map((id) => ({ id }))))
+  })
+
+  test('MAP cũ có tọa độ: giữ cách đặt điểm; đổi sang in sẵn rồi đổi lại không mất vị trí', async () => {
+    const points = [{ id: 'A', x: 1, y: 2 }, { id: 'B', x: 3, y: 4 }]
+    const sent = setup(view({ layout: { kind: 'MAP', assetId: 9, points } }))
+    await userEvent.click(screen.getByRole('radio', { name: /đã in sẵn/ }))
+    expect(screen.getByLabelText(/Các chữ trên ảnh/)).toHaveValue('A, B')
+    await userEvent.click(screen.getByRole('radio', { name: /tự đặt chữ/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Thêm điểm' }))
     expect(screen.getByLabelText('Nhãn điểm 3')).toHaveValue('C')
     await save()
-    await waitFor(() => expect((sent.body?.layout as { points: { id: string }[] }).points.map((o) => o.id)).toEqual(['A', 'B', 'C']))
+    await waitFor(() => expect((sent.body?.layout as { points: unknown }).points).toEqual([...points, { id: 'C', x: 50, y: 50 }]))
+  })
+
+  test('parseLabels, formatLabels', () => {
+    expect(parseLabels('a – d')).toEqual(['A', 'B', 'C', 'D'])
+    expect(parseLabels('1-3')).toEqual(['1', '2', '3'])
+    expect(parseLabels('A, B B; D')).toEqual(['A', 'B', 'D'])
+    expect(formatLabels(['A', 'B', 'C'])).toBe('A–C')
+    expect(formatLabels(['A', 'C', 'D'])).toBe('A, C, D')
   })
 
   test('FORM: dòng chỗ trống và dòng điền sẵn', async () => {
     const sent = setup(null)
-    await userEvent.selectOptions(screen.getByLabelText('Kiểu bố cục'), 'FORM')
+    await pickKind('FORM')
     await userEvent.type(screen.getByLabelText('Nhãn dòng 1'), 'Name')
     await userEvent.selectOptions(screen.getByLabelText('Kiểu dòng 1'), 'slot')
     await userEvent.type(screen.getByLabelText('Tên chỗ trống dòng 1'), 'q1')
@@ -100,14 +126,14 @@ describe('trình soạn layout của nhóm', () => {
     const sent = setup(view({ layout }))
     await save()
     await waitFor(() => expect(sent.body?.layout).toEqual(layout))
-    await userEvent.selectOptions(screen.getByLabelText('Kiểu bố cục'), '')
+    await pickKind('')
     await save()
     await waitFor(() => expect(sent.body?.layout).toBeNull())
   })
 
   test('hiện lỗi 400 đúng trường layout', async () => {
     setup(null, { 'layout.rows[0]': 'Dòng có chỗ trống thì không có value', 'layout.title': 'Tiêu đề quá dài' })
-    await userEvent.selectOptions(screen.getByLabelText('Kiểu bố cục'), 'FORM')
+    await pickKind('FORM')
     await save()
     expect(await screen.findByText('Dòng có chỗ trống thì không có value')).toBeInTheDocument()
     expect(screen.getByText('Tiêu đề quá dài')).toBeInTheDocument()

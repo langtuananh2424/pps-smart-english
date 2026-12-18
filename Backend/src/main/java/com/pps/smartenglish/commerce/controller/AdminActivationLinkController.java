@@ -43,9 +43,10 @@ class AdminActivationLinkController {
     }
 
     @GetMapping
-    CursorPage<ActivationLinkView> list(@RequestParam(required = false) String limit,
+    CursorPage<ActivationLinkView> list(@RequestParam(required = false) String q, @RequestParam(required = false) String page,
+                                        @RequestParam(required = false) String limit,
                                         @RequestParam(required = false) String cursor) {
-        return service.list(Cursors.size(limit, ActivationLinkAdminService.DEFAULT_LIMIT, ActivationLinkAdminService.MAX_LIMIT), cursor);
+        return service.list(q, page, limit, cursor);
     }
 
     @GetMapping("/product-options")

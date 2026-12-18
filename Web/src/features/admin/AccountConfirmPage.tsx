@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { useLocation, useNavigate, useParams } from 'react-router'
-import { Button, Card, PageHeader } from '../../components/staff'
+import { Button, Card, PageHeader, listUrl } from '../../components/staff'
 import { ApiError } from '../../lib/api'
 import { useAccountLock, type Account } from './accountsApi'
 import { TextField } from './staffFields'
@@ -27,7 +27,7 @@ export function AccountConfirmPage({ mode }: { mode: 'lock' | 'unlock' }) {
   const form = useForm<{ reason: string }>({ resolver: zodResolver(reasonSchema), defaultValues: { reason: '' } })
   const lock = mode === 'lock'
   const run = async (reason?: string) => {
-    await write.mutateAsync({ id, reason }).then(() => navigate(BACK), () => {})
+    await write.mutateAsync({ id, reason }).then(() => navigate(listUrl(BACK)), () => {})
   }
   const submit = form.handleSubmit(({ reason }) => run(reason))
   const who = account ? `${account.displayName || account.username} (${account.username})` : `Tài khoản #${id}`
@@ -39,7 +39,7 @@ export function AccountConfirmPage({ mode }: { mode: 'lock' | 'unlock' }) {
         subtitle={lock ? 'Người dùng bị khóa không đăng nhập được cho đến khi được mở khóa.' : 'Người dùng sẽ đăng nhập lại được sau khi mở khóa.'}
         actions={
           <>
-            <Button onClick={() => navigate(BACK)}>Hủy</Button>
+            <Button onClick={() => navigate(listUrl(BACK))}>Hủy</Button>
             <Button type="submit" variant={lock ? 'danger' : 'primary'} disabled={write.isPending}>
               {lock ? 'Khóa tài khoản' : 'Mở khóa'}
             </Button>

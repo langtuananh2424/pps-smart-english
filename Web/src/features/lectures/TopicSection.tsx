@@ -9,9 +9,11 @@ import lock from '../../assets/icons/lock.svg'
 import { Icon } from '../../components/Icon'
 import type { RoadmapLesson, RoadmapTopic } from '../home/types'
 import { LessonCard } from './LessonCard'
+import { SectionedBody } from './SectionedBody'
 import { noSkill, skillMeta } from './skills'
 import { lessonStatus, percentOf, topicBadge, type LessonStatus } from './status'
 import { btnNeutral, chip, chipTone } from './ui'
+import { isSectioned } from './unitItems'
 
 const dot: Record<LessonStatus, string> = { DONE: dotDone, WATCHING: dotCurrent, NEW: dotTodo }
 const COLLAPSED_MOBILE = 3
@@ -52,9 +54,10 @@ interface Props {
   onToggle: () => void
   courseSlug: string
   courseId: number
+  narrowed?: boolean // đang tìm theo tên hoặc lọc trạng thái
 }
 
-export function TopicSection({ topic, lessons, open, onToggle, courseSlug, courseId }: Props) {
+export function TopicSection({ topic, lessons, open, onToggle, courseSlug, courseId, narrowed = false }: Props) {
   const meta = topic.skill ? skillMeta[topic.skill] : noSkill
   const badge = topicBadge(topic)
   const locked = topic.locked || topic.status === 'LOCKED'
@@ -108,7 +111,13 @@ export function TopicSection({ topic, lessons, open, onToggle, courseSlug, cours
       </div>
       {!locked && open && (
         <div id={bodyId} className="mt-4">
-          {lessons.length ? <Timeline lessons={lessons} banks={banks} /> : <p className="text-sm font-semibold text-ink-secondary">Chưa có bài giảng.</p>}
+          {isSectioned(topic) ? (
+            <SectionedBody topic={topic} lessons={lessons} narrowed={narrowed} courseId={courseId} />
+          ) : lessons.length ? (
+            <Timeline lessons={lessons} banks={banks} />
+          ) : (
+            <p className="text-sm font-semibold text-ink-secondary">Chưa có bài giảng.</p>
+          )}
         </div>
       )}
     </section>

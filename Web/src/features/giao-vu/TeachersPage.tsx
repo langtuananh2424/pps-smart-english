@@ -1,15 +1,19 @@
 import { Loading, RetryError } from '../admin/ui'
-import { ButtonLink, DataTable, PageHeader } from '../../components/staff'
-import { useOpenClasses } from './api'
-import { classPath, Empty, More } from './ui'
+import { ButtonLink, DataTable, FilterBar, PageHeader, Pager, SearchInput, useListParams } from '../../components/staff'
+import { useClassList } from './api'
+import { classPath, Empty } from './ui'
 
 // Chọn lớp đang mở để phân công người dạy.
 export function TeachersPage() {
-  const q = useOpenClasses('')
-  const rows = q.data?.pages.flatMap((p) => p.data) ?? []
+  const f = useListParams({ q: '' })
+  const q = useClassList({ q: f.params.q, status: 'OPEN', courseId: '' }, f.page)
+  const rows = q.data?.data ?? []
   return (
     <>
       <PageHeader title="Giáo viên" subtitle="Chọn lớp đang mở để phân công người dạy" />
+      <FilterBar>
+        <SearchInput aria-label="Tên lớp hoặc giáo viên" placeholder="Tên lớp hoặc giáo viên" value={f.text} onChange={(e) => f.setText(e.target.value)} className="w-full sm:w-[260px]" />
+      </FilterBar>
       {q.isPending && <Loading />}
       {q.isError && <RetryError error={q.error} onRetry={() => q.refetch()} />}
       {q.data && (
@@ -18,7 +22,7 @@ export function TeachersPage() {
           rows={rows}
           rowKey={(c) => c.id}
           twoLine
-          empty={<Empty text="Chưa có lớp đang mở." />}
+          empty={<Empty text={f.params.q ? 'Không tìm thấy lớp nào.' : 'Chưa có lớp đang mở.'} />}
           columns={[
             {
               key: 'name',
@@ -44,7 +48,7 @@ export function TeachersPage() {
           ]}
         />
       )}
-      {q.hasNextPage && <More onClick={() => q.fetchNextPage()} busy={q.isFetchingNextPage} />}
+      <Pager page={f.page} total={q.data?.total} busy={q.isPlaceholderData} onPage={f.setPage} />
     </>
   )
 }

@@ -16,10 +16,13 @@ import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.persistence.SqlTimes;
 import com.pps.smartenglish.shared.web.CursorPage;
 import com.pps.smartenglish.shared.web.Cursors;
+import com.pps.smartenglish.shared.web.LikePattern;
+import com.pps.smartenglish.shared.web.ListPage;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.function.Function;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -76,11 +79,11 @@ public class ActivationLinkAdminService {
     }
 
     @Transactional(readOnly = true)
-    public CursorPage<ActivationLinkView> list(int limit, String cursor) {
-        List<ActivationLinkView> rows = links.findPage(Cursors.decode(cursor), PageRequest.of(0, limit + 1));
-        boolean more = rows.size() > limit;
-        List<ActivationLinkView> page = more ? rows.subList(0, limit) : rows;
-        return new CursorPage<>(page, more ? Cursors.encode(page.get(limit - 1).id()) : null);
+    public CursorPage<ActivationLinkView> list(String q, String page, String limit, String cursor) {
+        var at = ListPage.of(page, limit, cursor, DEFAULT_LIMIT, MAX_LIMIT);
+        String key = LikePattern.contains(q);
+        var rows = links.findPage(Cursors.decode(at.cursor()), key, PageRequest.of(at.index(), at.fetch()));
+        return at.result(rows, l -> Cursors.encode(l.id()), () -> links.countMatching(key), Function.identity());
     }
 
     @Transactional(readOnly = true)

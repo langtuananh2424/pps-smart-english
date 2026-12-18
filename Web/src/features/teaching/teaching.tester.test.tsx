@@ -116,8 +116,8 @@ describe('thang điểm giáo viên (D-166, D-168, D-170)', () => {
   })
 })
 
-describe('Nghe ép (D-142)', () => {
-  test('lượt Nghe ép: không mời nhập điểm (backend 409 grade_not_supported cho mọi lần chấm)', async () => {
+describe('Luyện ép (D-142)', () => {
+  test('lượt Luyện ép: không mời nhập điểm (backend 409 grade_not_supported cho mọi lần chấm)', async () => {
     mockApi({ ...base, '/api/classes/3/assignments': () => json(200, [asg()]), '/api/classes/3/assignments/5/progress': () => json(200, [row({ forced: { plays: 2 }, aiScore: null, finalScore: null, maxScore: null })]) })
     renderAt('/giang-day/lop/3/bai-giao/5/bai-nop/91')
     expect(await screen.findByText('Chấm của giáo viên')).toBeInTheDocument()

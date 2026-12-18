@@ -7,11 +7,11 @@ import com.pps.smartenglish.exercise.dto.CamDtos.FaqItem;
 import com.pps.smartenglish.exercise.service.AttemptService;
 import com.pps.smartenglish.exercise.service.BankFaqService;
 import com.pps.smartenglish.exercise.service.BankService;
+import com.pps.smartenglish.exercise.service.ForcedPartsService;
+import com.pps.smartenglish.exercise.listening.ListeningDtos.ForcedPartsView;
 import com.pps.smartenglish.shared.security.CurrentUser;
 import com.pps.smartenglish.shared.web.PathId;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.pps.smartenglish.shared.error.ApiException;
+import com.pps.smartenglish.exercise.dto.StartBody;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -29,13 +29,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/banks")
 class BankController {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
-
     private final BankService banks;
     private final AttemptService attempts;
     private final BankFaqService faqs;
+    private final ForcedPartsService forcedParts;
 
-    BankController(BankService banks, AttemptService attempts, BankFaqService faqs) {
+    BankController(BankService banks, AttemptService attempts, BankFaqService faqs, ForcedPartsService forcedParts) {
+        this.forcedParts = forcedParts;
         this.banks = banks;
         this.attempts = attempts;
         this.faqs = faqs;
@@ -47,6 +47,12 @@ class BankController {
         return faqs.list(bankId(id), CurrentUser.id(auth));
     }
 
+    /** D-224: trạng thái nộp theo part của học viên trên bộ Luyện ép. */
+    @GetMapping("/{id}/forced-parts")
+    ForcedPartsView forcedParts(@PathVariable String id, Authentication auth) {
+        return forcedParts.forBank(CurrentUser.id(auth), bankId(id));
+    }
+
     @GetMapping("/{id}")
     BankResponse get(@PathVariable String id, Authentication auth) {
         return banks.get(bankId(id), CurrentUser.id(auth));
@@ -55,20 +61,9 @@ class BankController {
     @PostMapping("/{id}/attempts")
     @ResponseStatus(HttpStatus.CREATED)
     AttemptStarted start(@PathVariable String id, @RequestBody(required = false) String body, Authentication auth) {
-        // D-155: body của client cũ (kể cả hỏng) bị bỏ qua; D-187: chỉ đọc courseId cho đề luyện tập
-        return attempts.start(bankId(id), CurrentUser.id(auth), courseId(body));
-    }
-
-    private static Long courseId(String body) {
-        JsonNode node;
-        try {
-            node = body == null || body.isBlank() ? null : JSON.readTree(body).get("courseId");
-        } catch (Exception e) {
-            return null;
-        }
-        if (node == null || node.isNull()) return null;
-        if (!node.canConvertToLong() || !node.isIntegralNumber()) throw ApiException.validation("courseId", "Mã khóa học không hợp lệ");
-        return node.asLong();
+        // D-155: body của client cũ (kể cả hỏng) bị bỏ qua; D-187: courseId cho đề luyện tập; D-210: partIds làm lại theo part
+        var req = StartBody.parse(body);
+        return attempts.start(bankId(id), CurrentUser.id(auth), req.courseId(), req.partIds());
     }
 
     private static Long bankId(String raw) {

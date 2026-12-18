@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, postJson } from '../../lib/api'
-import { useCursorList } from '../admin/api'
+import { useCursorList, usePagedList } from '../admin/api'
 
 // Hợp đồng đợt #59/#60 (D-180); phần cũ khớp ClassDtos của backend.
 export interface Course {
@@ -123,8 +123,8 @@ const qs = (p: Record<string, string>) => new URLSearchParams(Object.entries(p).
 export const useCourses = () => useQuery({ queryKey: ['admin', 'gv-courses'], queryFn: () => api<Course[]>(`${A}/courses`) })
 export const useCandidates = (role: 'TEACHER' | 'ASSISTANT') =>
   useQuery({ queryKey: ['admin', 'gv-staff-candidates', role], queryFn: () => api<Candidate[]>(`${A}/staff-candidates?role=${role}`) })
-export const useWaiting = (courseId: string) => useCursorList<WaitingRow>('gv-waiting', `${A}/waiting`, { courseId }, 20)
-export const useClassList = (p: { status: string; courseId: string }) => useCursorList<ClassRow>('gv-classes', A, p, 20)
+export const useWaiting = (p: { q: string; courseId: string }, page: number) => usePagedList<WaitingRow>('gv-waiting', `${A}/waiting`, p, page)
+export const useClassList = (p: { q: string; status: string; courseId: string }, page: number) => usePagedList<ClassRow>('gv-classes', A, p, page)
 // Một trang 100 lớp mở của khóa đủ cho màn chọn lớp.
 // Lớp đã đóng cùng khóa, chỉ để hiện "Lớp không thể chọn" (tối đa 20).
 export const useClosedClasses = (courseId: string) => useCursorList<ClassRow>('gv-closed', A, { status: 'CLOSED', courseId }, 20)
