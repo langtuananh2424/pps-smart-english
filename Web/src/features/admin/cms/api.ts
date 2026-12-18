@@ -109,6 +109,9 @@ export const cmsWrites = {
     send<unknown>('POST', `/${parent}/${child}`, b),
   patch: (kind: Exclude<Kind, 'courses'>, id: number, b: object) => send<unknown>('PATCH', `/${kind}/${id}`, b),
   putLayout: (topicId: number, b: LayoutBody) => send<TopicLayout>('PUT', `/topics/${topicId}/layout`, b),
+  // D-232: nhân bản phần kèm nội dung; trả bố cục mới, bản sao là nháp.
+  duplicateSection: (topicId: number, sectionId: number, version: number) =>
+    send<TopicLayout>('POST', `/topics/${topicId}/sections/${sectionId}/duplicate`, { version }),
   remove: (kind: Kind, id: number) => send<void>('DELETE', `/${kind}/${id}`),
   setPublished: (kind: Kind, id: number, published: boolean) => send<unknown>('POST', `/${kind}/${id}/${published ? 'publish' : 'unpublish'}`),
   // Phụ đề gửi multipart nên không qua send() (JSON).

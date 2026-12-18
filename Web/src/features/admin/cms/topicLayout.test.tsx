@@ -146,4 +146,106 @@ describe('popup Sắp xếp nội dung', () => {
     expect(await d.findByText('Tên phần không hợp lệ')).toBeInTheDocument()
     expect(d.queryByRole('button', { name: 'Tải lại' })).toBeNull()
   })
+
+  test('nhân bản phần: gửi POST kèm version, popup hiện bố cục mới và báo bản sao là nháp', async () => {
+    let layout: unknown = sectioned
+    const posts: unknown[] = []
+    mockApi({
+      ...base,
+      '/api/admin/cms/courses/7': () => json(200, treeOf(layout)),
+      '/api/admin/cms/topics/20/sections/50/duplicate': (body, init) => {
+        posts.push([init?.method, body])
+        layout = { version: 5, sections: [sectioned.sections[0], { id: 52, title: 'Từ vựng (bản sao)', skill: 'VOCABULARY', items: [L(3), B(8)] }, sectioned.sections[1]], unsectioned: [] }
+        return json(201, layout)
+      },
+    })
+    renderAt('/quan-tri/cms/khoa-hoc/7')
+    const d = await openDialog()
+    expect(d.queryByText('Lưu trước khi nhân bản')).toBeNull()
+    await userEvent.click(d.getByRole('button', { name: 'Nhân bản phần Từ vựng' }))
+    await waitFor(() => expect(posts).toEqual([['POST', { version: 4 }]]))
+    // popup dựng lại từ cây mới
+    await waitFor(() => expect((within(screen.getByRole('dialog')).getAllByLabelText('Tên phần')[1] as HTMLInputElement).value).toBe('Từ vựng (bản sao)'))
+    expect(await screen.findByRole('status')).toHaveTextContent('Đã nhân bản. Bản sao đang ở dạng nháp.')
+    expect(within(screen.getByRole('dialog')).getAllByLabelText('Tên phần')).toHaveLength(3)
+  })
+
+  test('có thay đổi chưa lưu: nút nhân bản bị khóa kèm ghi chú Lưu trước khi nhân bản', async () => {
+    mockApi({ ...base, '/api/admin/cms/courses/7': () => json(200, treeOf(sectioned)) })
+    renderAt('/quan-tri/cms/khoa-hoc/7')
+    const d = await openDialog()
+    expect(d.getByRole('button', { name: 'Nhân bản phần Từ vựng' })).toBeEnabled()
+    await userEvent.type(d.getAllByLabelText('Tên phần')[0], ' mới')
+    expect(d.getByRole('button', { name: 'Nhân bản phần Từ vựng mới' })).toBeDisabled()
+    expect(d.getByText('Lưu trước khi nhân bản')).toBeInTheDocument()
+  })
+
+  test('nhân bản gặp 409 layout_changed: hiện thông báo và nút Tải lại', async () => {
+    mockApi({
+      ...base,
+      '/api/admin/cms/courses/7': () => json(200, treeOf(sectioned)),
+      '/api/admin/cms/topics/20/sections/50/duplicate': () => err(409, 'layout_changed', 'Bố cục đã được người khác sửa. Hãy tải lại.'),
+    })
+    renderAt('/quan-tri/cms/khoa-hoc/7')
+    const d = await openDialog()
+    await userEvent.click(d.getByRole('button', { name: 'Nhân bản phần Từ vựng' }))
+    expect(await d.findByText('Bố cục đã được người khác sửa. Hãy tải lại.')).toBeInTheDocument()
+    expect(d.getByRole('button', { name: 'Tải lại' })).toBeInTheDocument()
+  })
+
+  test('nhân bản lỗi rồi lưu gặp 409: lỗi cũ không che nút Tải lại', async () => {
+    mockApi({
+      ...base,
+      '/api/admin/cms/courses/7': () => json(200, treeOf(sectioned)),
+      '/api/admin/cms/topics/20/sections/50/duplicate': () => err(400, 'validation_error', 'Tối đa 50 phần'),
+      '/api/admin/cms/topics/20/layout': () => err(409, 'layout_changed', 'Bố cục đã được người khác sửa. Hãy tải lại.'),
+    })
+    renderAt('/quan-tri/cms/khoa-hoc/7')
+    const d = await openDialog()
+    await userEvent.click(d.getByRole('button', { name: 'Nhân bản phần Từ vựng' }))
+    expect(await d.findByRole('alert')).toBeInTheDocument()
+    await userEvent.type(d.getAllByLabelText('Tên phần')[0], ' mới')
+    await userEvent.click(d.getByRole('button', { name: 'Lưu' }))
+    expect(await d.findByRole('button', { name: 'Tải lại' })).toBeInTheDocument()
+  })
+  test('tester: sau khi nhân bản popup dựng lại, tiêu điểm nằm trong popup', async () => {
+    let layout: unknown = sectioned
+    mockApi({
+      ...base,
+      '/api/admin/cms/courses/7': () => json(200, treeOf(layout)),
+      '/api/admin/cms/topics/20/sections/50/duplicate': () => {
+        layout = { version: 5, sections: [sectioned.sections[0], { id: 52, title: 'Từ vựng (bản sao)', skill: 'VOCABULARY', items: [] }, sectioned.sections[1]], unsectioned: [] }
+        return json(201, layout)
+      },
+    })
+    renderAt('/quan-tri/cms/khoa-hoc/7')
+    const d = await openDialog()
+    d.getByRole('button', { name: 'Nhân bản phần Từ vựng' }).focus()
+    await userEvent.keyboard('{Enter}')
+    await screen.findByRole('status')
+    const dialog = screen.getByRole('dialog', { name: 'Sắp xếp nội dung' })
+    expect(dialog.contains(document.activeElement)).toBe(true)
+    // vòng Tab dựa vào getClientRects nên jsdom không kiểm được; kiểm trên trình duyệt thật
+    // phần bản sao dùng được ngay bằng bàn phím: nhân bản tiếp chính bản sao
+    expect(within(dialog).getByRole('button', { name: 'Nhân bản phần Từ vựng (bản sao)' })).toBeEnabled()
+  })
+
+  test('tester: đang gửi nhân bản thì nút Lưu, Hủy và mọi nút nhân bản bị khóa, Esc không đóng popup', async () => {
+    let release: () => void = () => {}
+    mockApi({
+      ...base,
+      '/api/admin/cms/courses/7': () => json(200, treeOf(sectioned)),
+      '/api/admin/cms/topics/20/sections/50/duplicate': () => new Promise<Response>((r) => { release = () => r(err(409, 'layout_changed', 'Bố cục đã được người khác sửa. Hãy tải lại.')) }) as unknown as Response,
+    })
+    renderAt('/quan-tri/cms/khoa-hoc/7')
+    const d = await openDialog()
+    await userEvent.click(d.getByRole('button', { name: 'Nhân bản phần Từ vựng' }))
+    await waitFor(() => expect(d.getByRole('button', { name: 'Nhân bản phần Nháp thôi' })).toBeDisabled())
+    expect(d.getByRole('button', { name: 'Hủy' })).toBeDisabled()
+    expect(d.getByRole('button', { name: 'Lưu' })).toBeDisabled()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.getByRole('dialog', { name: 'Sắp xếp nội dung' })).toBeInTheDocument()
+    release()
+    expect(await d.findByRole('button', { name: 'Tải lại' })).toBeInTheDocument()
+  })
 })
