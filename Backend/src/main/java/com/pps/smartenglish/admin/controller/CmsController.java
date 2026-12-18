@@ -13,6 +13,7 @@ import com.pps.smartenglish.catalog.dto.CmsDtos.PatchLesson;
 import com.pps.smartenglish.catalog.dto.CmsDtos.PatchLevel;
 import com.pps.smartenglish.catalog.dto.CmsDtos.PatchTopic;
 import com.pps.smartenglish.catalog.dto.CmsDtos.TopicView;
+import com.pps.smartenglish.catalog.dto.SectionDtos.DuplicateSection;
 import com.pps.smartenglish.catalog.dto.SectionDtos.SaveLayout;
 import com.pps.smartenglish.catalog.dto.SectionDtos.TopicLayout;
 import com.pps.smartenglish.catalog.service.CmsCourseService;
@@ -24,6 +25,7 @@ import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.web.CursorPage;
 import com.pps.smartenglish.shared.web.PathId;
 import jakarta.validation.Valid;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -132,6 +134,18 @@ class CmsController {
     @PutMapping("/topics/{id}/layout")
     TopicLayout saveLayout(@PathVariable String id, @RequestBody SaveLayout req) {
         return layouts.save(id(id, "topic_not_found"), req);
+    }
+
+    /** FR-LMS-06 (D-232): nhân bản một phần kèm nội dung, bản sao ở dạng nháp. */
+    @PostMapping("/topics/{id}/sections/{sectionId}/duplicate")
+    @ResponseStatus(HttpStatus.CREATED)
+    TopicLayout duplicateSection(@PathVariable String id, @PathVariable String sectionId, @RequestBody DuplicateSection req) {
+        try {
+            return layouts.duplicate(id(id, "topic_not_found"), id(sectionId, "section_not_found"), req);
+        } catch (ConcurrencyFailureException e) {
+            // snapshot REPEATABLE_READ gặp dòng topic vừa bị người khác đổi: cùng nghĩa với lệch version
+            throw CmsTopicLayoutService.changed();
+        }
     }
 
     // ---- lessons ----

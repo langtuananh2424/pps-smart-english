@@ -45,7 +45,9 @@ function ItemRow({ item, meta, draft, setDraft }: { item: LayoutItem; meta?: Met
   )
 }
 
-function SectionCard({ s, idx, draft, setDraft, metas, error }: { s: DraftSection; idx: number; draft: Draft; setDraft: (d: Draft) => void; metas: Map<string, Meta>; error?: string }) {
+type CardProps = { s: DraftSection; idx: number; draft: Draft; setDraft: (d: Draft) => void; metas: Map<string, Meta>; error?: string; lockDuplicate: boolean; onDuplicate: () => void }
+
+function SectionCard({ s, idx, draft, setDraft, metas, error, lockDuplicate, onDuplicate }: CardProps) {
   const label = s.title.trim() || `phần ${idx + 1}`
   const hidden = s.items.length > 0 && !s.items.some((i) => metas.get(itemKey(i))?.status === 'PUBLISHED')
   return (
@@ -69,6 +71,7 @@ function SectionCard({ s, idx, draft, setDraft, metas, error }: { s: DraftSectio
         </Select>
         <IconButton aria-label={`Đưa phần ${label} lên`} icon={staffIcon.chevronUp} disabled={idx === 0} onClick={() => setDraft(shiftSection(draft, s.key, -1))} />
         <IconButton aria-label={`Đưa phần ${label} xuống`} icon={staffIcon.chevronDown} disabled={idx === draft.sections.length - 1} onClick={() => setDraft(shiftSection(draft, s.key, 1))} />
+        <IconButton aria-label={`Nhân bản phần ${label}`} icon={staffIcon.copy} disabled={lockDuplicate || s.id == null} onClick={onDuplicate} />
         <IconButton aria-label={`Xóa phần ${label}`} icon={staffIcon.delete} disabled={s.items.length > 0} onClick={() => setDraft(removeSection(draft, s.key))} />
       </div>
       {error && <p role="alert" className="text-xs font-bold text-danger-fg">{error}</p>}
@@ -105,23 +108,33 @@ function Templates({ draft, setDraft }: { draft: Draft; setDraft: (d: Draft) => 
   )
 }
 
-function Editor({ node, onClose, onReload }: { node: TopicNode; onClose: () => void; onReload: () => Promise<void> }) {
+const DUPLICATED = 'Đã nhân bản. Bản sao đang ở dạng nháp.'
+
+function Editor({ node, notice, onClose, onReload }: { node: TopicNode; notice?: string; onClose: () => void; onReload: (notice?: string) => Promise<void> }) {
   const [draft, setDraft] = useState(() => fromLayout(node.layout))
   const [reloading, setReloading] = useState(false)
   const [reloadError, setReloadError] = useState<unknown>(null)
   const version = node.layout?.version ?? 0
   const save = useCmsWrite((b: ReturnType<typeof toBody>) => cmsWrites.putLayout(node.topic.id, b))
+  const duplicate = useCmsWrite((sectionId: number) => cmsWrites.duplicateSection(node.topic.id, sectionId, version))
   const metas = metaOf(node)
   const errors = titleErrors(draft)
   const dirty = isDirty(draft, node.layout)
-  const stale = save.error instanceof ApiError && save.error.status === 409 && save.error.code === 'layout_changed'
+  const writeError = duplicate.error ?? save.error
+  const stale = writeError instanceof ApiError && writeError.status === 409 && writeError.code === 'layout_changed'
+  const busy = save.isPending || duplicate.isPending || reloading
 
-  const submit = () => save.mutate(toBody(draft, version), { onSuccess: onClose })
-  const reload = async () => {
+  const submit = () => {
+    duplicate.reset() // lỗi nhân bản cũ không được che lỗi lưu (409 cần nút Tải lại)
+    save.mutate(toBody(draft, version), { onSuccess: onClose })
+  }
+  // Sau khi nhân bản: đọc lại cây để popup hiện bố cục mới (phần chưa lưu thì không có vì nút bị khóa).
+  const copySection = (id: number) => duplicate.mutate(id, { onSuccess: () => void reload(DUPLICATED) })
+  const reload = async (note?: string) => {
     setReloading(true)
     setReloadError(null)
     try {
-      await onReload()
+      await onReload(note)
     } catch (e) {
       setReloadError(e)
     } finally {
@@ -131,11 +144,12 @@ function Editor({ node, onClose, onReload }: { node: TopicNode; onClose: () => v
   const requestClose = () => confirmDiscard(dirty) && onClose()
 
   return (
-    <AdminDialog title="Sắp xếp nội dung" subtitle={node.topic.title} onClose={requestClose} busy={save.isPending} wide>
-      <div className="flex flex-col gap-3">
+    <AdminDialog title="Sắp xếp nội dung" subtitle={node.topic.title} onClose={requestClose} busy={busy} wide>
+      <fieldset disabled={busy} className="flex min-w-0 flex-col gap-3">
         {draft.sections.length === 0 && <Templates draft={draft} setDraft={setDraft} />}
         {draft.sections.map((s, i) => (
-          <SectionCard key={s.key} s={s} idx={i} draft={draft} setDraft={setDraft} metas={metas} error={errors[s.key]} />
+          <SectionCard key={s.key} s={s} idx={i} draft={draft} setDraft={setDraft} metas={metas} error={errors[s.key]}
+            lockDuplicate={busy || dirty} onDuplicate={() => s.id != null && copySection(s.id)} />
         ))}
         <div>
           <Button variant="ghost" icon={staffIcon.plus} onClick={() => setDraft(addSection(draft))}>
@@ -154,27 +168,30 @@ function Editor({ node, onClose, onReload }: { node: TopicNode; onClose: () => v
             </ul>
           )}
         </section>
-        {save.isError &&
+        {dirty && draft.sections.some((s) => s.id != null) && <p className="text-xs text-ink-muted">Lưu trước khi nhân bản</p>}
+        {notice && !dirty && <p role="status" className="text-[13px] font-bold text-ink">{notice}</p>}
+        {writeError != null &&
           (stale ? (
             <div role="alert" className="flex flex-wrap items-center gap-3 font-bold text-danger-fg">
-              <span>{(save.error as ApiError).message}</span>
+              <span>{(writeError as ApiError).message}</span>
               <Button disabled={reloading} onClick={() => void reload()}>
                 Tải lại
               </Button>
               {reloadError != null && <WriteError error={reloadError} onRetry={() => void reload()} />}
             </div>
           ) : (
-            <WriteError error={save.error} onRetry={() => save.reset()} />
+            <WriteError error={writeError} onRetry={() => { save.reset(); duplicate.reset() }} />
           ))}
+        {!stale && reloadError != null && <WriteError error={reloadError} onRetry={() => void reload()} />}
         <div className="flex justify-end gap-2">
-          <Button onClick={requestClose} disabled={save.isPending}>
+          <Button onClick={requestClose} disabled={busy}>
             Hủy
           </Button>
-          <Button variant="primary" disabled={save.isPending || !dirty || Object.keys(errors).length > 0} onClick={submit}>
+          <Button variant="primary" disabled={busy || !dirty || Object.keys(errors).length > 0} onClick={submit}>
             {save.isPending ? 'Đang lưu…' : 'Lưu'}
           </Button>
         </div>
-      </div>
+      </fieldset>
     </AdminDialog>
   )
 }
@@ -182,11 +199,11 @@ function Editor({ node, onClose, onReload }: { node: TopicNode; onClose: () => v
 // Popup soạn phần học của một chủ đề (D-226). "Tải lại" đọc lại cây và bỏ bản nháp.
 export function TopicLayoutDialog({ courseId, node, onClose }: { courseId: string; node: TopicNode; onClose: () => void }) {
   const tree = useCourseTree(courseId)
-  const [seed, setSeed] = useState({ node, epoch: 0 })
-  const reload = async () => {
+  const [seed, setSeed] = useState<{ node: TopicNode; epoch: number; notice?: string }>({ node, epoch: 0 })
+  const reload = async (notice?: string) => {
     // throwOnError: đọc lỗi thì báo, không dựng lại popup từ cây cũ còn trong bộ nhớ
     const fresh = (await tree.refetch({ throwOnError: true })).data?.levels.flatMap((l) => l.topics).find((t) => t.topic.id === node.topic.id)
-    if (fresh) setSeed((s) => ({ node: fresh, epoch: s.epoch + 1 }))
+    if (fresh) setSeed((s) => ({ node: fresh, epoch: s.epoch + 1, notice }))
   }
-  return <Editor key={seed.epoch} node={seed.node} onClose={onClose} onReload={reload} />
+  return <Editor key={seed.epoch} node={seed.node} notice={seed.notice} onClose={onClose} onReload={reload} />
 }

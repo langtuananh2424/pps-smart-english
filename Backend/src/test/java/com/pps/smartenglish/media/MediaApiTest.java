@@ -190,14 +190,27 @@ class MediaApiTest extends ApiTestBase {
     @Test
     void staleUnconfirmedUploadsAreCleanedAndExpiredOnesCannotComplete() throws Exception {
         var admin = withRole("ADMIN");
-        var up = upload(admin, png(10, 10));
+        var expired = upload(admin, png(10, 10));
+        var fresh = upload(admin, png(10, 10));
+        String countById = "select count(*) from media_assets where id = ?";
+
         clock.set(Instant.now().plus(Duration.ofMinutes(16)));
-        call(post(CMS + "/media/" + up.id + "/complete"), admin, null).andExpect(status().isGone());
-        assertEquals(0, cleanup.tick(), "chưa qua expireAfter nên chưa dọn");
-        clock.set(Instant.now().plus(Duration.ofHours(25)));
-        assertEquals(1, cleanup.tick());
-        clock.reset();
-        assertFalse(storage.objects.containsKey(up.tmpKey));
-        assertEquals(0, count("select count(*) from media_assets where id = ?", up.id));
+        try {
+            call(post(CMS + "/media/" + expired.id + "/complete"), admin, null).andExpect(status().isGone());
+            cleanup.tick();
+            assertEquals(1, count(countById, expired.id));
+            assertTrue(storage.objects.containsKey(expired.tmpKey));
+        } finally {
+            clock.reset();
+        }
+
+        // Chỉ lùi hạn của ảnh kiểm thử vì các test dùng chung cơ sở dữ liệu.
+        jdbc.update("update media_assets set upload_expires_at = upload_expires_at - interval '25 hours' where id = ?", expired.id);
+        cleanup.tick();
+        assertFalse(storage.objects.containsKey(expired.tmpKey));
+        assertEquals(0, count(countById, expired.id));
+        assertTrue(storage.objects.containsKey(fresh.tmpKey));
+        assertEquals(1, count(countById, fresh.id));
+        call(post(CMS + "/media/" + fresh.id + "/complete"), admin, null).andExpect(status().isOk());
     }
 }

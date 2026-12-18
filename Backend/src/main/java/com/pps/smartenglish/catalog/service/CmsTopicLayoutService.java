@@ -5,6 +5,7 @@ import static com.pps.smartenglish.catalog.dto.SectionDtos.LESSON;
 
 import com.pps.smartenglish.catalog.domain.Lesson;
 import com.pps.smartenglish.catalog.domain.TopicSection;
+import com.pps.smartenglish.catalog.dto.SectionDtos.DuplicateSection;
 import com.pps.smartenglish.catalog.dto.SectionDtos.ItemRef;
 import com.pps.smartenglish.catalog.dto.SectionDtos.SaveLayout;
 import com.pps.smartenglish.catalog.dto.SectionDtos.SectionInput;
@@ -25,9 +26,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -40,6 +43,7 @@ public class CmsTopicLayoutService {
 
     static final int MAX_SECTIONS = 50;
     static final int MAX_ITEMS = 500;
+    private static final String COPY_SUFFIX = " (bản sao)";
     private static final String CHANGED = "layout_changed";
     private static final String UPDATE_LESSON =
             "update lessons set section_id = ?, sort_order = ?, updated_at = current_timestamp where id = ? and topic_id = ?";
@@ -53,9 +57,11 @@ public class CmsTopicLayoutService {
     private final QuestionBankRepository banks;
     private final JdbcTemplate jdbc;
     private final AuditRecorder audit;
+    private final SectionContentCopier copier;
 
     CmsTopicLayoutService(TopicRepository topics, TopicSectionRepository sections, LessonRepository lessons,
-                          QuestionBankRepository banks, JdbcTemplate jdbc, AuditRecorder audit) {
+                          QuestionBankRepository banks, JdbcTemplate jdbc, AuditRecorder audit, SectionContentCopier copier) {
+        this.copier = copier;
         this.topics = topics;
         this.sections = sections;
         this.lessons = lessons;
@@ -85,22 +91,14 @@ public class CmsTopicLayoutService {
 
     @Transactional
     public TopicLayout save(long topicId, SaveLayout req) {
-        int version = topics.lockLayoutVersion(topicId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "topic_not_found", "Không tìm thấy topic"));
-        if (req == null || req.version() == null) {
-            throw ApiException.validation("version", "Thiếu version");
-        }
-        if (req.version() != version) {
-            throw changed();
-        }
+        int version = lockVersion(topicId, req == null ? null : req.version());
         List<SectionInput> input = req.sections();
         List<ItemRef> unsectioned = req.unsectioned() == null ? List.of() : req.unsectioned();
         List<TopicSection> current = sections.findByTopicIdInOrderBySortOrderAscIdAsc(List.of(topicId));
         validate(input, unsectioned, current.stream().map(TopicSection::getId).collect(Collectors.toSet()));
 
         List<Lesson> topicLessons = lessons.findByTopicIdInOrderBySortOrderAscIdAsc(List.of(topicId));
-        List<QuestionBank> topicBanks = banks.findByTopicIdInAndPurposeOrderByIdAsc(List.of(topicId), QuestionBank.COURSE)
-                .stream().filter(CmsTopicLayoutService::isItem).toList();
+        List<QuestionBank> topicBanks = items(topicId);
         // tập mục trong body phải đúng bằng tập hiện có: thiếu, thừa hay mục của topic khác đều là bố cục đã đổi
         Set<ItemRef> existing = new HashSet<>();
         topicLessons.forEach(l -> existing.add(new ItemRef(LESSON, l.getId())));
@@ -114,6 +112,68 @@ public class CmsTopicLayoutService {
         var after = write(topicId, version + 1, current, input, unsectioned);
         audit.record("UPDATE", "TOPIC_LAYOUT", topicId, before, after);
         return after;
+    }
+
+    /**
+     * D-232: nhân bản phần kèm nội dung, bản sao là nháp, đứng ngay sau phần gốc. Cùng khóa dòng topic và so version như
+     * save nên bấm hai lần với cùng version thì lần hai nhận 409. Thứ tự và version ghi lại bằng write.
+     * REPEATABLE_READ: mọi câu lệnh chép đọc cùng một snapshot, người khác sửa câu hỏi giữa chừng không làm bản sao lẫn cũ và mới.
+     * Bên thua khi đua (PostgreSQL 40001) được CmsController đổi thành 409.
+     */
+    @Transactional(isolation = Isolation.REPEATABLE_READ)
+    public TopicLayout duplicate(long topicId, long sectionId, DuplicateSection req) {
+        int version = lockVersion(topicId, req == null ? null : req.version());
+        List<TopicSection> current = sections.findByTopicIdInOrderBySortOrderAscIdAsc(List.of(topicId));
+        int at = IntStream.range(0, current.size()).filter(i -> current.get(i).getId() == sectionId).findFirst()
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "section_not_found", "Không tìm thấy phần"));
+        var source = current.get(at);
+        var topicLessons = lessons.findByTopicIdInOrderBySortOrderAscIdAsc(List.of(topicId));
+        var topicBanks = items(topicId);
+        long copying = topicLessons.stream().filter(l -> Long.valueOf(sectionId).equals(l.getSectionId())).count()
+                + topicBanks.stream().filter(b -> Long.valueOf(sectionId).equals(b.getSectionId())).count();
+        if (current.size() + 1 > MAX_SECTIONS) {
+            throw ApiException.validation("sections", "Tối đa " + MAX_SECTIONS + " phần");
+        }
+        if (topicLessons.size() + topicBanks.size() + copying > MAX_ITEMS) {
+            throw ApiException.validation("items", "Tối đa " + MAX_ITEMS + " mục");
+        }
+
+        var created = sections.saveAndFlush(new TopicSection(topicId, copyTitle(source.getTitle()), source.getSkill(), at + 1));
+        var copied = copier.copy(topicId, sectionId, created.getId());
+        List<TopicSection> ordered = new ArrayList<>(current);
+        ordered.add(at + 1, created);
+        var grouped = SectionLayout.group(ordered, lessons.findByTopicIdInOrderBySortOrderAscIdAsc(List.of(topicId)), items(topicId));
+        var input = grouped.sections().stream().map(n -> new SectionInput(n.id(), n.title(), n.skill(), n.items())).toList();
+        var after = write(topicId, version + 1, ordered, input, grouped.unsectioned());
+        audit.record("DUPLICATE", "TOPIC_SECTION", created.getId(), null, Map.of("sourceSectionId", sectionId, "topicId", topicId, "copied", copied));
+        return after;
+    }
+
+    private List<QuestionBank> items(long topicId) {
+        return banks.findByTopicIdInAndPurposeOrderByIdAsc(List.of(topicId), QuestionBank.COURSE).stream()
+                .filter(CmsTopicLayoutService::isItem).toList();
+    }
+
+    /** Khóa dòng topic rồi so version: trả version hiện tại; 404 nếu không có topic, 400 nếu thiếu, 409 nếu lệch. */
+    private int lockVersion(long topicId, Integer requested) {
+        int version = topics.lockLayoutVersion(topicId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "topic_not_found", "Không tìm thấy topic"));
+        if (requested == null) {
+            throw ApiException.validation("version", "Thiếu version");
+        }
+        if (requested != version) {
+            throw changed();
+        }
+        return version;
+    }
+
+    /** Tên bản sao tối đa 200 ký tự: cắt phần gốc, không cắt giữa cặp thay thế. */
+    static String copyTitle(String title) {
+        int max = 200 - COPY_SUFFIX.length();
+        if (title.length() > max) {
+            title = title.substring(0, Character.isHighSurrogate(title.charAt(max - 1)) ? max - 1 : max);
+        }
+        return title + COPY_SUFFIX;
     }
 
     private TopicLayout write(long topicId, int newVersion, List<TopicSection> current, List<SectionInput> input,
@@ -208,7 +268,7 @@ public class CmsTopicLayoutService {
         return list == null ? List.of() : list;
     }
 
-    private static ApiException changed() {
+    public static ApiException changed() {
         return new ApiException(HttpStatus.CONFLICT, CHANGED, "Bố cục đã được người khác sửa. Hãy tải lại.");
     }
 }
