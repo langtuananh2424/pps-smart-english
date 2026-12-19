@@ -84,6 +84,7 @@ Một gói là cây Bộ → Phần → Nhóm → Câu → Lựa chọn. Dạng 
 - Sheet `Hướng dẫn`, `Phần`, `Nhóm`, mỗi kiểu chuẩn một sheet (biến thể là một cột), tên sheet là nhãn kiểu tiếng Việt, mã kiểu và phiên bản ở cột ẩn (D-193).
 - Cột chung mọi sheet câu: Khóa câu · Nhóm (khóa) · Thứ tự · Đề · Giải thích · Thẻ · Media (`mã|vai trò|cỡ|mô tả`, nhiều media ngăn bằng xuống dòng).
 - Cột riêng theo dạng giữ như bộ mẫu hiện tại (`question-editor-spec` 5.3), thêm cột cho các dạng mới. Lựa chọn có ảnh: cột "Ảnh A" (`mã|mô tả|cỡ|vị trí`) cạnh cột "Lựa chọn A".
+- Dạng Đọc to từ (D-240, thêm sau D-202): sheet riêng với cột Từ và Chuỗi âm (trống thì tra CMUdict); chi tiết ở `bulk-import-package.md` mục 8.
 - Sheet `Phần`: Khóa · Tên · Bài đọc (HTML đơn giản) · Audio (mã) · Số lần nghe · Thứ tự. Sheet `Nhóm`: Khóa · Phần · Bố cục · Đề nhóm · Audio · Video · Thứ tự.
 - File mẫu tải về có 2–3 dòng ví dụ mỗi dạng. Không đọc file mẫu cũ: hệ thống chưa đưa vào sử dụng nên bỏ hẳn mẫu cũ, bảng tên cũ và bí danh mã cũ (D-204).
 

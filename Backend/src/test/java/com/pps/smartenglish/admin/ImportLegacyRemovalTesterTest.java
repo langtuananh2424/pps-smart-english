@@ -202,7 +202,7 @@ class ImportLegacyRemovalTesterTest extends ApiTestBase {
                 .andReturn().getResponse().getContentAsByteArray();
         byte[] renamed;
         try (var wb = new XSSFWorkbook(new ByteArrayInputStream(file)); var out = new ByteArrayOutputStream()) {
-            assertEquals(14, wb.getNumberOfSheets());
+            assertEquals(15, wb.getNumberOfSheets()); // Hướng dẫn, Phần, Nhóm và 12 dạng (D-240 thêm Đọc to từ)
             for (int i = 0; i < wb.getNumberOfSheets(); i++) {
                 wb.setSheetName(i, "Trắc nghiệm thường " + i); // cả tên cũ cũng không làm đổi dạng
             }
@@ -211,7 +211,7 @@ class ImportLegacyRemovalTesterTest extends ApiTestBase {
         }
         var preview = body(previewFile(admin, bank, renamed).andExpect(status().isOk()).andExpect(jsonPath("$.warnings", hasSize(0))));
         assertEquals(0, preview.get("invalid").asInt(), preview.toString());
-        assertEquals(11, java.util.stream.StreamSupport.stream(preview.get("rows").spliterator(), false).filter(r -> "QUESTION".equals(r.path("kind").asText())).map(r -> r.get("type").asText()).distinct().count());
+        assertEquals(12, java.util.stream.StreamSupport.stream(preview.get("rows").spliterator(), false).filter(r -> "QUESTION".equals(r.path("kind").asText())).map(r -> r.get("type").asText()).distinct().count());
         // imported chỉ đếm câu; dòng Phần P1 và Nhóm G1 của file mẫu cũng hợp lệ nhưng không phải câu
         long questions = java.util.stream.StreamSupport.stream(preview.get("rows").spliterator(), false)
                 .filter(r -> "QUESTION".equals(r.path("kind").asText())).count();

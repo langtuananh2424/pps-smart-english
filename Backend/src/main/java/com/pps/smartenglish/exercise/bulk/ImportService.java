@@ -22,6 +22,7 @@ import com.pps.smartenglish.exercise.dto.ImportDtos.SkippedRow;
 import com.pps.smartenglish.exercise.repository.ImportBatchRepository;
 import com.pps.smartenglish.exercise.repository.QuestionBankRepository;
 import com.pps.smartenglish.exercise.service.CmsQuestionService;
+import com.pps.smartenglish.exercise.validation.PayloadPreparers;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
 import java.time.Clock;
@@ -56,10 +57,13 @@ public class ImportService {
     private final ImportProperties props;
     private final AuditRecorder audit;
     private final Clock clock;
+    private final PayloadPreparers preparers;
 
     ImportService(QuestionBankRepository banks, ImportBatchRepository batches, CmsQuestionService cms,
                   PackagePlanner planner, PackageWriter writer, PackageJson packageJson, DuplicateFinder duplicates,
-                  TemplateRegistry templates, ImportProperties props, AuditRecorder audit, Clock clock) {
+                  TemplateRegistry templates, ImportProperties props, AuditRecorder audit, Clock clock,
+                  PayloadPreparers preparers) {
+        this.preparers = preparers;
         this.banks = banks;
         this.batches = batches;
         this.cms = cms;
@@ -106,7 +110,7 @@ public class ImportService {
     }
 
     private PreviewResult preview(QuestionBank bank, String source, BankPackage pkg, Source mode, List<String> warnings) {
-        Plan plan = planner.plan(bank, pkg, Set.of(), mode, cms.grammarElements());
+        Plan plan = planner.plan(bank, preparers.prepareAll(pkg), Set.of(), mode, cms.grammarElements());
         List<Entry> entries = plan.entries();
         Map<Integer, List<Duplicate>> dups = duplicates.find(bank, candidates(plan, entries));
         List<PreviewRow> rows = new ArrayList<>();
@@ -149,7 +153,7 @@ public class ImportService {
         }
         BankPackage pkg = mode == Source.ROWS ? BankPackage.ofQuestions(rowItems(req.rows())) : req.pkg();
         Set<String> skip = req.skip() == null ? Set.of() : new HashSet<>(req.skip());
-        Plan plan = planner.plan(bank, pkg, skip, mode, cms.grammarElements());
+        Plan plan = planner.plan(bank, preparers.prepareAll(pkg), skip, mode, cms.grammarElements());
         List<SkippedRow> skipped = plan.entries().stream().filter(e -> !e.valid()).map(e -> new SkippedRow(e.line, e.errors, e.ref)).toList();
         if (!skipped.isEmpty() && !"SKIP_INVALID".equals(req.mode())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "import_has_errors",

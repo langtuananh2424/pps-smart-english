@@ -5,13 +5,12 @@ import { ApiError } from '../../lib/api'
 import { useSaveAttempt, useWordProgress } from './api'
 import { PRONUNCIATION } from './config'
 import { usePronunciation } from './context'
-import { EngineError, type WordResult } from './protocol'
-import { RecorderError, type Recording } from './recorder'
+import type { WordResult } from './protocol'
+import type { Recording } from './recorder'
+import { ERROR_TEXT, saveData, scoreText, toPanelError, tone, type PanelError } from './scoreUi'
 
 // FR-AI-05, D-173: luyện phát âm trong popup giải nghĩa. Ba trạng thái theo Figma "Giải nghĩa từ và luyện phát âm":
 // Giải nghĩa (nút luyện) → Đang thu → Kết quả. Âm thanh chấm ngay trên máy, chỉ gửi điểm về máy chủ (D-238).
-
-type PanelError = 'mic_denied' | 'mic_unavailable' | 'model_unavailable' | 'too_short' | 'unknown_phone' | 'failed'
 
 type State =
   | { phase: 'idle'; error: PanelError | null }
@@ -38,29 +37,6 @@ function reducer(_: State, a: Action): State {
       return { phase: 'idle', error: a.error }
   }
 }
-
-const ERROR_TEXT: Record<PanelError, string> = {
-  mic_denied: 'Bạn chưa cho phép dùng micro. Hãy bật quyền micro cho trang này rồi thử lại.',
-  mic_unavailable: 'Không mở được micro. Kiểm tra micro của thiết bị rồi thử lại.',
-  model_unavailable: 'Chưa có mô hình chấm phát âm, thử lại sau',
-  too_short: 'Chưa nghe rõ, đọc lại nhé',
-  unknown_phone: 'Từ này chưa chấm phát âm được.',
-  failed: 'Chưa chấm được, thử lại nhé.',
-}
-
-const toPanelError = (e: unknown): PanelError | null => {
-  if (e instanceof RecorderError) return e.code === 'cancelled' ? null : e.code
-  if (e instanceof EngineError) return e.code
-  return 'failed'
-}
-
-// Ngưỡng màu chỉ để hiển thị; thang điểm chưa hiệu chỉnh theo giáo viên (Q-34 hoãn), nên không gắn nhãn đúng/sai.
-const tone = (s: number) =>
-  s >= 80 ? 'border-success bg-success-bg text-success-fg' : s >= 50 ? 'border-reward-star bg-reward-bg text-reward-fg' : 'border-danger bg-danger-bg text-danger-fg'
-const scoreText = (s: number) => (s >= 80 ? 'text-success-fg' : s >= 50 ? 'text-reward-fg' : 'text-danger-fg')
-
-// Tiết kiệm dữ liệu: không tự tải mô hình (hàng trăm MB) khi chỉ mở popup xem nghĩa.
-const saveData = () => !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
 
 const saveErrorText = (e: unknown) =>
   e instanceof ApiError && e.status === 429

@@ -70,6 +70,14 @@ Nguồn đã rà:
 
 Vì sao `SPEAKING_REFLEX` vẫn tách riêng: nó chấm cả bộ một lần qua luồng khác (D-198), không chấm từng câu như `SPEAKING`.
 
+**Bổ sung 2026-12-19 (D-240): kiểu thứ 13 `PRONOUNCE_WORD`.**
+
+| # | Kiểu | Học viên làm gì | Chấm | Gộp từ |
+|---|---|---|---|---|
+| 13 | `PRONOUNCE_WORD` | Bấm micro đọc to một từ (hoặc cụm ngắn) | Máy khách chấm phát âm trên thiết bị (FR-AI-05), máy chủ quyết đúng/sai theo ngưỡng | mới |
+
+Vì sao là kiểu riêng chứ không là biến thể của `SPEAKING`: nguyên tắc 4 chỉ cho biến thể đổi nhãn, không đổi cấu trúc đáp án và luật chấm. Câu này có đáp án khác hẳn (điểm cả từ và từng âm thay cho bản ghi), chấm khác hẳn (trên máy học viên, không qua Cam, không trừ lượt) và tự chấm được như câu chọn đáp án.
+
 ---
 
 ## 4. Luật chung cho mọi kiểu tự chấm
@@ -308,6 +316,15 @@ Giữ nguyên: `{ "task": "...", "requiredWords": 150, "ieltsTask": "TASK1" | "T
 
 Giữ nguyên (D-197, D-198).
 
+### 5.13 `PRONOUNCE_WORD`: đọc to từ (D-240)
+
+- **`payload`:** `{ "word": "comfortable", "phones": "K AH M F ER T AH B AH L" }`. `word` tối đa 100 ký tự, có ít nhất một chữ cái. `phones` là chuỗi âm ARPAbet không dấu nhấn (39 âm của mô hình D-236), gửi cho học viên để máy khách chấm. Người soạn để trống thì máy chủ tra CMUdict theo `word` (như giải nghĩa từ, D-237); đổi `word` trong CMS thì chuỗi âm cũ bị bỏ để tra lại. Từ không có trong CMUdict thì người soạn phải nhập.
+- **`key`:** không có.
+- **`answer`:** `{ "score": 82, "phones": [{ "phone": "K", "score": 95, "heardAs": null }, { "phone": "AE", "score": 54, "heardAs": "EH" }] }`, điểm nguyên 0–100.
+- **Chấm:** đúng khi `score` ≥ `app.pronunciation.pass-score` (chủ dự án chọn 80) và kết quả khớp câu: đủ và đúng thứ tự âm của `phones`, `heardAs` thuộc bộ 39 âm, `score` lệch trung bình điểm từng âm không quá 1. Sau khi nộp, "đáp án đúng" là `{ "phones": "..." }`. Không chấm lại khi sửa câu: điểm cũ gắn với chuỗi âm lúc học viên đọc.
+- **Phạm vi:** chỉ ở bộ luyện tập. Bộ chế độ thi và đề đầu vào không nhận câu này, và bộ có câu này không chuyển sang chế độ thi được.
+- **Biến thể:** không có. **Họ thống kê:** Từ vựng.
+
 ---
 
 ## 6. Bố cục nhóm (`question_groups.layout`)
@@ -498,3 +515,4 @@ Ghi chú tiến độ: PR 1–5 đã bỏ 38 kiểu cũ; PR 6 bỏ 5 kiểu nói
 6. Đoạn văn có chỗ trống (10.09, 10.16): mỗi chỗ trống là 1 câu có số riêng (Cách B).
 7. Gộp các cặp mã Figma trùng: 10.07 với 10.13, 10.24 với 10.33, 10.27 với 10.35.
 8. Làm chuẩn hóa trước nhập hàng loạt (#18, D-195), theo 7 PR ở mục 9.
+9. (D-240, 2026-12-19) Thêm kiểu `PRONOUNCE_WORD` (mục 3, 5.13).

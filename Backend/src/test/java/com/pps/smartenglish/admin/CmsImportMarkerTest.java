@@ -111,7 +111,7 @@ class CmsImportMarkerTest extends ApiTestBase {
         var preview = body(previewFile(admin, bank, renamed).andExpect(status().isOk())
                 .andExpect(jsonPath("$.warnings", hasSize(0))), json);
         assertEquals(0, preview.get("invalid").asInt(), preview.toString());
-        assertEquals(11, java.util.stream.StreamSupport.stream(preview.get("rows").spliterator(), false).filter(r -> "QUESTION".equals(r.path("kind").asText())).map(r -> r.get("type").asText()).distinct().count());
+        assertEquals(12, java.util.stream.StreamSupport.stream(preview.get("rows").spliterator(), false).filter(r -> "QUESTION".equals(r.path("kind").asText())).map(r -> r.get("type").asText()).distinct().count());
     }
 
     @Test

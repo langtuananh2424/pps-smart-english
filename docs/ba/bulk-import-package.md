@@ -53,9 +53,9 @@ Nhóm con của Phần không có bài đọc, audio, script hay video riêng (n
 |---|---|
 | `key` | Bắt buộc với JSON, quy tắc như trên, duy nhất trong bộ. |
 | `group` | Khóa Nhóm hoặc Phần chứa câu. Bỏ trống: câu không nhóm. |
-| `type`, `variant` | 11 kiểu chuẩn D-202 nhập được: CHOICE_ONE, CHOICE_MANY, TRUE_FALSE, GAP_FILL, MATCH, ORDER, FIX_ERROR, REWRITE, WRITING, SPEAKING, PICK_IN_TEXT. SPEAKING_REFLEX báo "Bộ phản xạ nói soạn trong CMS". |
+| `type`, `variant` | 12 kiểu nhập được: 11 kiểu chuẩn D-202 (CHOICE_ONE, CHOICE_MANY, TRUE_FALSE, GAP_FILL, MATCH, ORDER, FIX_ERROR, REWRITE, WRITING, SPEAKING, PICK_IN_TEXT) và PRONOUNCE_WORD (D-240). SPEAKING_REFLEX báo "Bộ phản xạ nói soạn trong CMS". |
 | `prompt`, `promptHtml`, `explanation`, `instruction`, `transcriptExcerpt`, `skill` | Như CMS. |
-| `payload`, `answerKey` | Đúng cấu trúc CMS lưu cho từng kiểu (`question-type-standard.md`). |
+| `payload`, `answerKey` | Đúng cấu trúc CMS lưu cho từng kiểu (`question-type-standard.md`). PRONOUNCE_WORD: `payload.phones` để trống thì máy chủ tra CMUdict theo `payload.word`, cả gói tra một lượt; từ không có trong từ điển và không có `phones` thì báo lỗi dòng ở `payload.phones`. |
 | `choices[]` | `label`, `content` hoặc `contentHtml`, `isCorrect`, `explanation`, `image` (D-196). |
 | `choices[].image` | `media` (mã ảnh), `alt` bắt buộc, `size` SM, MD, LG (mặc định MD), `pos` center, top, bottom, left, right (mặc định center). Backend ghép thành `<img data-asset-id alt data-size data-pos>` trước nội dung lựa chọn. |
 | `tags` | Mã yếu tố ngữ pháp (`grammar_elements.code`). |
@@ -72,7 +72,7 @@ Quyền `cms.content` cho mọi đường dẫn; thiếu quyền 403, chưa đă
 |---|---|
 | Xem trước | `POST /api/admin/cms/banks/{id}/imports/preview`, multipart `file` đuôi `.json` (hoặc `.xlsx`, hoặc `text` dán nhanh). Không ghi gì vào CSDL. |
 | Xác nhận | `POST /api/admin/cms/banks/{id}/imports` thân `{ "source": "JSON" | "EXCEL", "mode": "ALL_OR_NOTHING" | "SKIP_INVALID", "pkg": {...}, "skip": ["groups[0]", "questions[3]"] }`. Server kiểm lại từ đầu, ghi trong một transaction và khóa bộ. Dán nhanh gửi `rows` thay cho `pkg`; gửi cả hai trả 400. |
-| Tải mẫu | `GET /api/admin/cms/import/templates.xlsx?type=` (bỏ `type` thì đủ 11 dạng). |
+| Tải mẫu | `GET /api/admin/cms/import/templates.xlsx?type=` (bỏ `type` thì đủ 12 dạng). |
 | Xuất bộ | `GET /api/admin/cms/banks/{id}/export.xlsx` (mục 8). |
 | Lịch sử | `GET /api/admin/cms/banks/{id}/imports` (`questionCount` = tạo + cập nhật, `updatedCount`). |
 | Hoàn tác | `POST /api/admin/cms/imports/{batchId}/undo`. |
@@ -147,14 +147,15 @@ Bước xác nhận đọc thân request qua `ConfirmBodyConverter`, cùng trầ
 
 ## 8. Excel và xuất bộ (PR 7c)
 
-**Sheet.** File gồm `Hướng dẫn`, `Phần`, `Nhóm`, rồi mỗi dạng chuẩn một sheet tên tiếng Việt (11 dạng, không có SPEAKING_REFLEX). Hệ thống nhận sheet theo mã ẩn ở cột 99 của dòng tiêu đề (`pps:type=CHOICE_ONE;v=4`, `pps:sheet=PARTS;v=4`), không theo tên sheet, nên đổi tên sheet vẫn nhập được. Sheet `Hướng dẫn` bị bỏ qua khi nhập. File mẫu cũ (`v=3`) báo "Mã dạng hoặc phiên bản trong mẫu không hợp lệ, hãy tải file mẫu mới".
+**Sheet.** File gồm `Hướng dẫn`, `Phần`, `Nhóm`, rồi mỗi dạng chuẩn một sheet tên tiếng Việt (12 dạng gồm Đọc to từ, không có SPEAKING_REFLEX). Hệ thống nhận sheet theo mã ẩn ở cột 99 của dòng tiêu đề (`pps:type=CHOICE_ONE;v=4`, `pps:sheet=PARTS;v=4`), không theo tên sheet, nên đổi tên sheet vẫn nhập được. Sheet `Hướng dẫn` bị bỏ qua khi nhập. File mẫu cũ (`v=3`) báo "Mã dạng hoặc phiên bản trong mẫu không hợp lệ, hãy tải file mẫu mới".
 
 **Cột sheet câu.** Đầu: `Khóa câu`, `Nhóm`, `Thứ tự`, `Đề`. Giữa: cột riêng của dạng (lựa chọn A..J kèm cột `Ảnh A..J`, đáp án, cặp nối, đoạn điền...). Cuối: `Biến thể`, `Giải thích`, `Thẻ` (mã yếu tố ngữ pháp), `Thẻ chủ đề`, `Kỹ năng`, `Media`, `Dữ liệu (JSON)`.
 - `Khóa câu` tùy chọn: có thì nhập lại cùng khóa là cập nhật, trống thì luôn tạo câu mới.
 - `Nhóm` là khóa của Nhóm hoặc Phần (trong file hoặc đã có trong bộ).
 - Ô ảnh lựa chọn: `mã|mô tả|cỡ|vị trí`, ví dụ `M12|Một con mèo|SM|center`. Ô `Media`: mỗi ảnh một dòng `mã|vai trò|cỡ|mô tả`, ví dụ `M58|DIAGRAM|LG|Sơ đồ`.
 - `Dữ liệu (JSON)`: `{"payload", "answerKey", "choices", "instruction", "transcriptExcerpt"}` theo gói; có thì bỏ qua các cột riêng của dạng. Dùng cho câu mà cột riêng không diễn tả được.
-- Dạng có đề mặc định (Sắp xếp, Tìm lỗi sai, Viết lại câu...) coi `Đề` là đề ghi đè; để trống thì dùng đề mặc định. Dạng Điền chỗ trống có thêm cột `Đoạn`.
+- Dạng có đề mặc định (Sắp xếp, Tìm lỗi sai, Viết lại câu, Đọc to từ...) coi `Đề` là đề ghi đè; để trống thì dùng đề mặc định. Dạng Điền chỗ trống có thêm cột `Đoạn`.
+- Sheet `Đọc to từ` (D-240): cột `Từ` bắt buộc, `Chuỗi âm` tùy chọn (ARPAbet, trống thì tra CMUdict). File xuất ghi chuỗi âm đang lưu nên nhập lại là Bỏ qua. Bộ chế độ thi và đề đầu vào không nhận dạng này.
 
 **Cột sheet Phần, Nhóm.** `Khóa` (bắt buộc), `Phần` (chỉ sheet Nhóm), `Tên`, `Đề nhóm`, `Bài đọc`, `Lời thoại`, `Audio`, `Số lần nghe`, `Video`, `YouTube`, `Thời lượng video (giây)`, `Bố cục (JSON)`, `Thứ tự`. Media dùng mã `M{số}` như mục 5.
 

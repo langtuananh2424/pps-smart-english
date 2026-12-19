@@ -9,6 +9,7 @@ import { Rewrite, rewriteAnswered } from './Rewrite'
 import { SpotFix, spotFixAnswered } from './SpotFix'
 import { TrueFalse, trueFalseAnswered } from './TrueFalse'
 import { Order, orderAnswered } from './Order'
+import { PronounceWord, pronounceAnswered } from './PronounceWord'
 import { Unsupported } from './Unsupported'
 
 interface Renderer {
@@ -29,6 +30,7 @@ const renderers: Record<string, Renderer> = {
   GAP_FILL: { Component: GapFill, answered: gapFillAnswered },
   // LINES chỉ cho kiểm tra khi đã nối đủ; BUTTONS kiểm tra được khi có câu trả lời.
   MATCH: { Component: Match, answered: matchAnswered, readyToCheck: (q, v) => (q.payload?.display === 'LINES' ? linesComplete(q, v) : matchAnswered(v)) },
+  PRONOUNCE_WORD: { Component: PronounceWord, answered: pronounceAnswered }, // D-240
 }
 
 export const rendererOf = (type: string): Renderer => renderers[type] ?? { Component: Unsupported, answered: () => false }

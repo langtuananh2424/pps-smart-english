@@ -78,7 +78,7 @@ class BankExportTest extends ImportPackageSupport {
             assertEquals("Hướng dẫn", wb.getSheetAt(0).getSheetName());
             assertNotNull(wb.getSheet("Phần"));
             assertNotNull(wb.getSheet("Nhóm"));
-            assertEquals(14, wb.getNumberOfSheets(), "Hướng dẫn, Phần, Nhóm và 11 dạng");
+            assertEquals(15, wb.getNumberOfSheets(), "Hướng dẫn, Phần, Nhóm và 12 dạng (D-240 thêm Đọc to từ)");
             assertTrue(wb.getSheet("Phần").isColumnHidden(MARKER_COL), "cột mã phải ẩn");
         }
         // câu thường ra cột riêng của dạng; câu có hướng dẫn riêng (không có cột) ra cột JSON

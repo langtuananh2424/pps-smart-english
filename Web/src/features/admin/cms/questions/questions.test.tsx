@@ -46,17 +46,21 @@ describe('nhóm dạng IELTS theo cờ khóa (D-161)', () => {
     await userEvent.click(await screen.findByRole('button', { name: '+ Thêm câu' }))
     return screen.getByLabelText('Dạng câu')
   }
-  // 2.2: nhóm không có dạng nào thì ẩn (danh mục hiện chưa có dạng IELTS hay Từ vựng riêng).
+  // 2.2: nhóm không có dạng nào thì ẩn (danh mục hiện chưa có dạng IELTS riêng). Từ vựng có Đọc to từ (D-240) ở bộ luyện tập.
   test('nhóm rỗng bị ẩn kể cả với bộ khóa IELTS', async () => {
     const sel = await open({ ielts: true, skill: 'READING' })
     expect(within(sel).queryByRole('group', { name: 'IELTS' })).toBeNull()
-    expect(within(sel).queryByRole('group', { name: 'Từ vựng' })).toBeNull()
     expect(within(sel).getByRole('group', { name: 'Ngữ pháp' })).toBeInTheDocument()
   })
-  test('bộ thường ẩn nhóm IELTS và nhóm rỗng', async () => {
+  test('bộ thường ẩn nhóm IELTS; bộ luyện tập có nhóm Từ vựng với dạng Đọc to từ', async () => {
     const sel = await open({ ielts: false })
     expect(within(sel).queryByRole('group', { name: 'IELTS' })).toBeNull()
+    expect(within(within(sel).getByRole('group', { name: 'Từ vựng' })).getByRole('option', { name: 'Đọc to từ' })).toBeInTheDocument()
+  })
+  test('D-240: bộ chế độ thi không có dạng Đọc to từ nên nhóm Từ vựng rỗng bị ẩn', async () => {
+    const sel = await open({ mode: 'EXAM' })
     expect(within(sel).queryByRole('group', { name: 'Từ vựng' })).toBeNull()
+    expect(within(sel).queryByRole('option', { name: 'Đọc to từ' })).toBeNull()
   })
 })
 
