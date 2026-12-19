@@ -365,7 +365,7 @@ class CmsImportTest extends ApiTestBase {
         call(get(CMS + "/import/templates.xlsx").param("type", "NOPE"), admin, null).andExpect(status().isBadRequest());
 
         // mọi dạng có nhãn, cột và hướng dẫn; tài liệu nhờ AI nhắc đủ dạng
-        call(get(CMS + "/import/templates"), admin, null).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(11)));
+        call(get(CMS + "/import/templates"), admin, null).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(12)));
         call(get(CMS + "/import/guide"), admin, null).andExpect(status().isOk()).andExpect(content().string(containsString("Đổi đề Word sang Excel")))
                 .andExpect(content().string(containsString("### Trắc nghiệm một đáp án"))).andExpect(content().string(containsString("### Luyện nói"))).andExpect(content().string(containsString("### Điền chỗ trống")))
                 .andExpect(content().string(containsString("### Nối cặp")));
