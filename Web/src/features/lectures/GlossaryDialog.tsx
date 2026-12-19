@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useOptionalAuth } from '../../auth/AuthContext'
 import { usePronunciation } from '../pronunciation/context'
 import { PronunciationPanel } from '../pronunciation/PronunciationPanel'
 import type { GlossaryEntry } from './api'
@@ -17,8 +18,10 @@ export function GlossaryDialog({ entry, onClose }: { entry: GlossaryEntry; onClo
   const box = useRef<HTMLDivElement>(null)
   const closeBtn = useRef<HTMLButtonElement>(null)
   const pronunciation = usePronunciation()
-  // FR-AI-05: chỉ hiện luyện phát âm khi mục có chuỗi âm và trình duyệt đủ micro, Worker, WebAssembly.
-  const canPractice = pronunciation.supported()
+  const auth = useOptionalAuth()
+  // FR-AI-05: chỉ hiện luyện phát âm khi mục có chuỗi âm, trình duyệt đủ micro, Worker, WebAssembly, và đã đăng nhập:
+  // khách xem bài học thử không gọi API /me (401 làm mất phiên, xóa cache bài) và không tải mô hình hàng trăm MB.
+  const canPractice = pronunciation.supported() && (auth === null || (!auth.loading && auth.user !== null))
 
   useEffect(() => {
     closeBtn.current?.focus()
@@ -34,15 +37,17 @@ export function GlossaryDialog({ entry, onClose }: { entry: GlossaryEntry; onClo
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key !== 'Tab') return
-    // Giữ focus trong hộp thoại.
+    // Giữ focus trong hộp thoại. Focus có thể nằm ở phần tử không phải nút (khung chấm tabIndex -1 lúc đang chấm),
+    // khi đó Tab về nút đầu, Shift+Tab về nút cuối thay vì để trình duyệt đưa focus ra sau popup.
     const items = box.current?.querySelectorAll<HTMLElement>('button')
     if (!items?.length) return
     const first = items[0]
     const last = items[items.length - 1]
-    if (e.shiftKey && document.activeElement === first) {
+    const onButton = Array.prototype.includes.call(items, document.activeElement)
+    if (e.shiftKey && (document.activeElement === first || !onButton)) {
       e.preventDefault()
       last.focus()
-    } else if (!e.shiftKey && document.activeElement === last) {
+    } else if (!e.shiftKey && (document.activeElement === last || !onButton)) {
       e.preventDefault()
       first.focus()
     }
