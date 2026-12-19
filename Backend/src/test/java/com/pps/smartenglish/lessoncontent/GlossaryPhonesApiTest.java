@@ -1,0 +1,122 @@
+package com.pps.smartenglish.lessoncontent;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.pps.smartenglish.support.ApiTestBase;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+
+/** FR-AI-05 (D-237): chuỗi âm của mục glossary tự tra CMUdict hoặc do Biên tập viên nhập, kiểm theo bộ 39 âm. */
+class GlossaryPhonesApiTest extends ApiTestBase {
+
+    private static final String PASSWORD = "Password123!";
+    private static final String CMS = "/api/admin/cms";
+
+    private long insert(String table, Map<String, Object> cols) {
+        return new SimpleJdbcInsert(jdbc).withTableName(table).usingGeneratedKeyColumns("id")
+                .usingColumns(cols.keySet().toArray(String[]::new)).executeAndReturnKey(cols).longValue();
+    }
+
+    private Account editor() throws Exception {
+        var u = register(newEmail(), PASSWORD);
+        jdbc.update("insert into user_roles (user_id, role_id) select ?, id from roles where code = 'EDITOR'", u.id());
+        return login(u.email(), PASSWORD);
+    }
+
+    private long lesson() {
+        long c = insert("courses", Map.of("slug", "ph-" + UUID.randomUUID(), "title", "Khóa", "status", "PUBLISHED"));
+        long lv = insert("course_levels", Map.of("course_id", c, "code", "A", "title", "Level A", "status", "PUBLISHED"));
+        long t = insert("topics", Map.of("level_id", lv, "title", "Topic", "is_free_trial", true, "status", "PUBLISHED"));
+        return insert("lessons", Map.of("topic_id", t, "type", "VOCABULARY", "title", "Bài", "status", "PUBLISHED"));
+    }
+
+    private ResultActions call(MockHttpServletRequestBuilder req, Account a, Object body) throws Exception {
+        return send(req.contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)), a.accessToken());
+    }
+
+    private ResultActions create(Account a, long lesson, String phrase, String phones) throws Exception {
+        var body = new HashMap<String, Object>(Map.of("phrase", phrase, "meaningVi", "nghĩa", "source", "MANUAL"));
+        if (phones != null) {
+            body.put("phones", phones);
+        }
+        return call(MockMvcRequestBuilders.post(CMS + "/lessons/" + lesson + "/glossary"), a, body);
+    }
+
+    private long id(ResultActions r) throws Exception {
+        return json.readTree(r.andReturn().getResponse().getContentAsString()).get("id").asLong();
+    }
+
+    private String stored(long id) {
+        return jdbc.queryForObject("select phones from lesson_glossary where id = ?", String.class, id);
+    }
+
+    @Test
+    void createFillsPhonesFromCmuDictOrLeavesNullWhenAWordIsMissing() throws Exception {
+        var editor = editor();
+        long ls = lesson();
+        long hello = id(create(editor, ls, "Hello", null).andExpect(status().isCreated()).andExpect(jsonPath("$.phones").value("HH AH L OW")));
+        assertEquals("HH AH L OW", stored(hello));
+        create(editor, ls, "in order to", "  ").andExpect(status().isCreated()).andExpect(jsonPath("$.phones").value("IH N AO R D ER T UW"));
+        long missing = id(create(editor, ls, "hello zzyzxq", null).andExpect(status().isCreated()).andExpect(jsonPath("$.phones").doesNotExist()));
+        assertEquals(null, stored(missing));
+    }
+
+    @Test
+    void createNormalisesEditorPhonesAndRejectsInvalidOnes() throws Exception {
+        var editor = editor();
+        long ls = lesson();
+        create(editor, ls, "zzyzxq", " hh  ah0 l ow1 ").andExpect(status().isCreated()).andExpect(jsonPath("$.phones").value("HH AH L OW"));
+        for (String bad : new String[] {"HH XX", "h-e-l-l-o", "AH3", "AH ".repeat(61)}) {
+            create(editor, ls, "bad-" + UUID.randomUUID(), bad).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.code").value("glossary_phones_invalid"));
+        }
+        create(editor, ls, "toolong", "AH ".repeat(134)).andExpect(status().isBadRequest()); // @Size 400
+        assertEquals(1, count("select count(*) from lesson_glossary where lesson_id = ?", ls));
+    }
+
+    @Test
+    void patchKeepsRecomputesOrValidatesPhones() throws Exception {
+        var editor = editor();
+        long ls = lesson();
+        long g = id(create(editor, ls, "hello", "HH EH L OW").andExpect(status().isCreated()));
+
+        // sửa trường khác hoặc chỉ đổi hoa thường: giữ chuỗi âm đã rà
+        call(patch(CMS + "/glossary/" + g), editor, Map.of("meaningVi", "xin chào")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.phones").value("HH EH L OW"));
+        call(patch(CMS + "/glossary/" + g), editor, Map.of("phrase", "Hello")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.phones").value("HH EH L OW"));
+
+        // đổi cụm từ, không gửi phones: tra lại theo cụm mới
+        call(patch(CMS + "/glossary/" + g), editor, Map.of("phrase", "world")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.phones").value("W ER L D"));
+        // nhập tay, rồi gửi chuỗi trống để tra lại
+        call(patch(CMS + "/glossary/" + g), editor, Map.of("phones", "w er1 l d z")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.phones").value("W ER L D Z"));
+        call(patch(CMS + "/glossary/" + g), editor, Map.of("phones", "")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.phones").value("W ER L D"));
+        // đổi cụm và nhập tay cùng lúc: lấy bản nhập tay
+        call(patch(CMS + "/glossary/" + g), editor, Map.of("phrase", "apple", "phones", "AE P AH L")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.phrase").value("apple")).andExpect(jsonPath("$.phones").value("AE P AH L"));
+
+        call(patch(CMS + "/glossary/" + g), editor, Map.of("phones", "AE QQ")).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("glossary_phones_invalid"));
+        assertEquals("AE P AH L", stored(g));
+
+        // cụm mới có từ không tra được: về null (web ẩn micro)
+        call(patch(CMS + "/glossary/" + g), editor, Map.of("phrase", "zzyzxq")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.phones").doesNotExist());
+        assertEquals(null, stored(g));
+        assertEquals(1, count("select count(*) from audit_logs where target_type = 'LESSON_GLOSSARY' and target_id = ? "
+                + "and after_value ->> 'phones' = 'AE P AH L'", String.valueOf(g)));
+    }
+}

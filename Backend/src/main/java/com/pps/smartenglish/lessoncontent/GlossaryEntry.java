@@ -35,6 +35,9 @@ class GlossaryEntry {
     private String example;
     private String source;
 
+    /** ARPAbet không dấu nhấn (FR-AI-05); null = không có cách phát âm. */
+    private String phones;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private Instant createdAt;
@@ -59,6 +62,7 @@ class GlossaryEntry {
     void setMeaningVi(String v) { this.meaningVi = v; }
     void setExample(String v) { this.example = v; }
     void setSource(String v) { this.source = v; }
+    void setPhones(String v) { this.phones = v; }
 
     Long getId() { return id; }
     Long getLessonId() { return lessonId; }
@@ -68,4 +72,5 @@ class GlossaryEntry {
     String getMeaningVi() { return meaningVi; }
     String getExample() { return example; }
     String getSource() { return source; }
+    String getPhones() { return phones; }
 }

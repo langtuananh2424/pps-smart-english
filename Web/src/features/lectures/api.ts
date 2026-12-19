@@ -10,7 +10,15 @@ export interface LessonVideo {
 }
 
 export interface Cue { startMs: number; endMs: number; text: string }
-export interface GlossaryEntry { phrase: string; partOfSpeech: string | null; meaningVi: string; example: string | null; source: 'MANUAL' | 'WIKTIONARY' }
+export interface GlossaryEntry {
+  id: number
+  phrase: string
+  partOfSpeech: string | null
+  meaningVi: string
+  example: string | null
+  source: 'MANUAL' | 'WIKTIONARY'
+  phones: string | null // FR-AI-05: ARPAbet viết hoa, không dấu nhấn ("K AE T"); null thì không luyện phát âm được
+}
 
 export interface LessonDetail {
   id: number

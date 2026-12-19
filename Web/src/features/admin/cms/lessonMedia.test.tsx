@@ -117,3 +117,61 @@ describe('CMS bài giảng: từ nối và giải nghĩa', () => {
     expect((calls.find((c) => c.method === 'POST')?.body as { source: string }).source).toBe('MANUAL')
   })
 })
+
+// FR-AI-05, D-237: phiên âm ARPAbet của mục giải nghĩa.
+describe('CMS bài giảng: phiên âm', () => {
+  const item = { id: 5, phrase: 'however', partOfSpeech: 'adv', meaningVi: 'tuy nhiên', example: null, source: 'MANUAL', phones: 'HH AW EH V ER' }
+
+  test('hiện phiên âm trong danh sách; mục chưa có phiên âm thì báo', async () => {
+    mock({ ...base, 'GET /api/admin/cms/lessons/30/glossary': () => json(200, [item, { ...item, id: 6, phrase: 'so', meaningVi: 'vì vậy', phones: null }]) })
+    open()
+    expect(await screen.findByText('Phiên âm: HH AW EH V ER')).toBeInTheDocument()
+    expect(screen.getByText('Chưa có phiên âm, học viên chưa luyện phát âm được từ này')).toBeInTheDocument()
+  })
+
+  test('thêm mục: phiên âm chuẩn hóa viết hoa; để trống thì không gửi', async () => {
+    const calls = mock({ ...base, 'POST /api/admin/cms/lessons/30/glossary': () => json(201, { ...item, id: 7 }) })
+    open()
+    await userEvent.click(await screen.findByRole('button', { name: 'Thêm từ vựng' }))
+    expect(screen.getByText('Để trống để tự lấy từ CMUdict. Ví dụ: K AE T')).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Từ hoặc cụm từ'), 'cat')
+    await userEvent.type(screen.getByLabelText('Nghĩa tiếng Việt'), 'con mèo')
+    await userEvent.type(screen.getByLabelText('Phiên âm (ARPAbet)'), ' k  ae t ')
+    await userEvent.click(screen.getByRole('button', { name: 'Thêm mục' }))
+    await waitFor(() => expect((calls.find((c) => c.method === 'POST')?.body as { phones?: string }).phones).toBe('K AE T'))
+  })
+
+  test('sửa mục: không đổi phiên âm thì không gửi, xóa trắng gửi "" để máy chủ tính lại', async () => {
+    const calls = mock({
+      ...base,
+      'GET /api/admin/cms/lessons/30/glossary': () => json(200, [item]),
+      'PATCH /api/admin/cms/glossary/5': () => json(200, item),
+    })
+    open()
+    await userEvent.click(await screen.findByRole('button', { name: 'Sửa however' }))
+    expect(screen.getByLabelText('Phiên âm (ARPAbet)')).toHaveValue('HH AW EH V ER')
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu mục' }))
+    await waitFor(() => expect(calls.filter((c) => c.method === 'PATCH')).toHaveLength(1))
+    expect(calls.find((c) => c.method === 'PATCH')?.body).not.toHaveProperty('phones')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Sửa however' }))
+    await userEvent.clear(screen.getByLabelText('Phiên âm (ARPAbet)'))
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu mục' }))
+    await waitFor(() => expect(calls.filter((c) => c.method === 'PATCH')).toHaveLength(2))
+    expect((calls.filter((c) => c.method === 'PATCH')[1].body as { phones?: string }).phones).toBe('')
+  })
+
+  test('phiên âm sai: hiện thông điệp 400 của máy chủ', async () => {
+    mock({
+      ...base,
+      'GET /api/admin/cms/lessons/30/glossary': () => json(200, [item]),
+      'PATCH /api/admin/cms/glossary/5': () => err(400, 'glossary_phones_invalid', 'Âm "QQ" không có trong bộ âm ARPAbet'),
+    })
+    open()
+    await userEvent.click(await screen.findByRole('button', { name: 'Sửa however' }))
+    await userEvent.clear(screen.getByLabelText('Phiên âm (ARPAbet)'))
+    await userEvent.type(screen.getByLabelText('Phiên âm (ARPAbet)'), 'HH QQ')
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu mục' }))
+    expect(await screen.findByText('Âm "QQ" không có trong bộ âm ARPAbet')).toBeInTheDocument()
+  })
+})

@@ -242,6 +242,11 @@ app:
     max-duration-sec: 14400  # thời lượng video YouTube tối đa CMS được nhập
     reports-per-minute: 60   # giới hạn báo tiến độ xem mỗi học viên
 
+  # luyện phát âm từng từ (FR-AI-05): 1 XP mỗi lượt, không theo điểm, chưa có trần mỗi ngày (chủ dự án chốt 2026-12-19, D-238)
+  pronunciation:
+    xp-per-attempt: 1
+    attempts-per-minute: 30  # giới hạn kỹ thuật chống spam lượt của một học viên
+
 logging:
   structured:
     format:
