@@ -72,8 +72,8 @@ function describeMatch(q: Question, a: Answer, layout?: GroupLayout | null): str
 function describePronounce(a: Answer): string | null {
   if (typeof a.phones === 'string') return `/${a.phones}/`
   if (typeof a.score !== 'number') return null
-  const misheard = (Array.isArray(a.phones) ? (a.phones as { phone?: unknown; heardAs?: unknown }[]) : [])
-    .filter((p) => typeof p.heardAs === 'string' && typeof p.phone === 'string')
+  const misheard = (Array.isArray(a.phones) ? (a.phones as unknown[]) : [])
+    .filter((p): p is { phone: string; heardAs: string } => !!p && typeof p === 'object' && typeof (p as { heardAs?: unknown }).heardAs === 'string' && typeof (p as { phone?: unknown }).phone === 'string')
     .map((p) => `${p.phone} thành ${p.heardAs}`)
   return `${a.score}/100${misheard.length ? ` · nghe nhầm ${misheard.join(', ')}` : ''}`
 }

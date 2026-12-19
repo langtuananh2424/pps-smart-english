@@ -35,7 +35,7 @@ export function PronounceWordEditor({ draft, patch }: EditorProps) {
         />
       </Labeled>
       <p className="text-sm font-semibold text-ink-secondary">
-        Học viên bấm micro đọc từ, máy chấm phát âm ngay trên thiết bị. Từ 80 điểm trở lên tính là đúng. Dạng này chỉ dùng trong bộ luyện tập.
+        Học viên bấm micro đọc từ, máy chấm phát âm ngay trên thiết bị. Đạt ngưỡng điểm trong cấu hình (hiện là 80) thì tính là đúng. Dạng này chỉ dùng trong bộ luyện tập.
       </p>
     </div>
   )

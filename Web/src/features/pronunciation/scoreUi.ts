@@ -26,5 +26,11 @@ export const tone = (s: number) =>
   s >= 80 ? 'border-success bg-success-bg text-success-fg' : s >= 50 ? 'border-reward-star bg-reward-bg text-reward-fg' : 'border-danger bg-danger-bg text-danger-fg'
 export const scoreText = (s: number) => (s >= 80 ? 'text-success-fg' : s >= 50 ? 'text-reward-fg' : 'text-danger-fg')
 
+// D-236: 39 âm ARPAbet của mô hình; máy chủ chỉ nhận heardAs trong bộ này (token đặc biệt của mô hình gửi null).
+export const ARPABET = new Set([
+  'AA', 'AE', 'AH', 'AO', 'AW', 'AY', 'B', 'CH', 'D', 'DH', 'EH', 'ER', 'EY', 'F', 'G', 'HH', 'IH', 'IY', 'JH', 'K',
+  'L', 'M', 'N', 'NG', 'OW', 'OY', 'P', 'R', 'S', 'SH', 'T', 'TH', 'UH', 'UW', 'V', 'W', 'Y', 'Z', 'ZH',
+])
+
 // Tiết kiệm dữ liệu: không tự tải mô hình (hàng trăm MB) khi người dùng chưa bấm micro.
 export const saveData = () => !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData

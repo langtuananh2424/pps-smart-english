@@ -4,7 +4,7 @@ import { Icon } from '../../../components/Icon'
 import { PRONUNCIATION } from '../../pronunciation/config'
 import { usePronunciation } from '../../pronunciation/context'
 import type { Recording } from '../../pronunciation/recorder'
-import { ERROR_TEXT, saveData, scoreText, toPanelError, tone, type PanelError } from '../../pronunciation/scoreUi'
+import { ARPABET, ERROR_TEXT, saveData, scoreText, toPanelError, tone, type PanelError } from '../../pronunciation/scoreUi'
 import type { Answer, QuestionProps } from '../types'
 
 // D-240 (FR-AI-05): đọc to một từ. Âm thanh chấm ngay trên máy bằng mô hình của popup giải nghĩa, không gửi lên máy chủ;
@@ -58,7 +58,7 @@ export function PronounceWord({ question, value, onChange, disabled }: QuestionP
   // Làm nóng mô hình khi câu hiện ra để lúc chấm không phải chờ; màn xem trước của CMS (disabled) và chế độ tiết kiệm dữ liệu thì không.
   useEffect(() => {
     alive.current = true
-    if (!disabled && supported && !saveData()) void warm().catch(() => undefined)
+    if (!disabled && supported && phones && !saveData()) void warm().catch(() => undefined)
     return () => {
       alive.current = false
       recording.current?.cancel() // chuyển câu khi đang thu: tắt micro
@@ -104,7 +104,7 @@ export function PronounceWord({ question, value, onChange, disabled }: QuestionP
       const r = await engine.score(audio, phones)
       if (!alive.current) return
       const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)))
-      onChange({ score: clamp(r.wordScore), phones: r.phones.map((p) => ({ phone: p.phone, score: clamp(p.score), heardAs: p.heardAs })) })
+      onChange({ score: clamp(r.wordScore), phones: r.phones.map((p) => ({ phone: p.phone, score: clamp(p.score), heardAs: p.heardAs && ARPABET.has(p.heardAs) ? p.heardAs : null })) })
       setPhase('idle')
     } catch (e) {
       fail(e)
