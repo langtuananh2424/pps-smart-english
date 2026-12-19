@@ -120,6 +120,9 @@ public class CmsBankService {
 
     @Transactional
     public BankView patch(long id, PatchBank req) {
+        if (req.mode() != null) {
+            banks.lockById(id); // D-240: tuần tự với lần thêm câu chỉ dùng ở bộ luyện tập
+        }
         QuestionBank bank = find(id);
         var before = full(bank, questions.countByBankId(id));
         if (req.title() != null) {

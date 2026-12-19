@@ -122,6 +122,9 @@ public class CmsPracticeSetService {
 
     @Transactional
     public Detail patch(long id, Patch req) {
+        if (req.mode() != null) {
+            banks.lockById(id); // D-240: tuần tự với lần thêm câu chỉ dùng ở bộ luyện tập
+        }
         var bank = find(id);
         var before = detail(bank);
         if (req.title() != null) {

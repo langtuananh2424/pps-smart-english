@@ -106,6 +106,7 @@ public class CmsQuestionService {
 
     @Transactional
     public QuestionDetail create(long bankId, CreateQuestion req) {
+        banks.lockById(bankId); // D-240: tuần tự với lần chuyển bộ sang chế độ thi, khóa trước khi đọc chế độ của bộ
         QuestionBank bank = banks.findById(bankId).filter(b -> !b.isExtra()) // D-152: bộ neo không nhận câu
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "bank_not_found", "Không tìm thấy bộ câu hỏi"));
         var question = insert(bank, prepare(bank, req, elements()), req.sortOrder() == null ? 0 : req.sortOrder(), null);
@@ -125,19 +126,21 @@ public class CmsQuestionService {
 
     /** Kiểm tra toàn bộ như khi tạo câu đơn lẻ (làm sạch HTML, validator theo dạng, thẻ) nhưng chưa ghi gì. */
     public Prepared prepare(QuestionBank bank, CreateQuestion req, Map<String, GrammarElement> elements) {
-        return prepare(bank, req, elements, null, true);
+        return prepare(bank, req, elements, null, true, true);
     }
 
     /**
      * Như prepare nhưng không đọc nhóm trong DB và không kiểm chéo layout: gói nhập có thể đặt câu vào nhóm chưa lưu nên người gọi
      * kiểm layout riêng (GroupLayoutCheck.checkMembers). previousPayload: payload cũ khi cập nhật, để ORDER giữ id khối cũ.
+     * Gói nhập đã qua PayloadPreparers.prepareAll (một lượt tra từ điển cho cả gói) nên không điền lại từng câu: từ không có trong
+     * CMUdict không bị tra lại cả file mỗi dòng (D-240).
      */
     public Prepared prepareDetached(QuestionBank bank, CreateQuestion req, Map<String, GrammarElement> elements, JsonNode previousPayload) {
-        return prepare(bank, req, elements, previousPayload, false);
+        return prepare(bank, req, elements, previousPayload, false, false);
     }
 
     private Prepared prepare(QuestionBank bank, CreateQuestion req, Map<String, GrammarElement> elements, JsonNode previousPayload,
-                             boolean groupInDb) {
+                             boolean groupInDb, boolean fillDefaults) {
         QuestionType type = parseType(req.type());
         requireSkillRules(bank, type, req.skill());
         requireIeltsBank(bank, type, req.variant());
@@ -147,7 +150,8 @@ public class CmsQuestionService {
         if (groupInDb) {
             requireGroupInBank(req.groupId(), bank.getId());
         }
-        var draft = new QuestionDraft(preparers.prepare(type, QuestionValidators.normalize(req.payload())), QuestionValidators.normalize(req.answerKey()),
+        JsonNode payload = QuestionValidators.normalize(req.payload());
+        var draft = new QuestionDraft(fillDefaults ? preparers.prepare(type, payload) : payload, QuestionValidators.normalize(req.answerKey()),
                 drafts(req.choices(), assets), req.variant(), req.topicTags());
         rich.requireReady(assets);
         validators.validate(type, draft, elements.keySet());
@@ -247,6 +251,7 @@ public class CmsQuestionService {
         Question q = find(id);
         var before = one(q);
         String skill = req.skill() != null ? req.skill() : q.getSkill();
+        banks.lockById(q.getBankId()); // D-240: như create
         var bank = banks.findById(q.getBankId()).orElseThrow();
         var newType = req.type() != null ? parseType(req.type()) : q.getType();
         requireSkillRules(bank, newType, skill);
