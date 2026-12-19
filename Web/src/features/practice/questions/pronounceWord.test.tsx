@@ -91,6 +91,20 @@ describe('câu Đọc to từ (D-240)', () => {
     expect(screen.getByRole('button', { name: 'Đọc lại' })).toBeInTheDocument()
   })
 
+  test('âm nghe được ngoài 39 âm ARPAbet (token đặc biệt) gửi heardAs null để máy chủ không từ chối cả câu', async () => {
+    const odd: WordResult = { ...result, phones: [{ phone: 'K', gop: 0, score: 90, heardAs: 'SPN' }, ...result.phones.slice(1)] }
+    const { changes } = setup({ engine: fakeEngine({ score: vi.fn(async () => odd) }) })
+    await userEvent.click(screen.getByRole('button', { name: 'Bấm để đọc' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Dừng' }))
+    await waitFor(() => expect(changes).toHaveLength(1))
+    expect((changes[0] as { phones: { heardAs: string | null }[] }).phones.map((p) => p.heardAs)).toEqual([null, 'EH', null])
+  })
+
+  test('câu thiếu chuỗi âm thì không tải mô hình', () => {
+    const { engine } = setup({ q: { ...question, payload: { word: 'cat' } } })
+    expect(engine.warmup).not.toHaveBeenCalled()
+  })
+
   test('chưa có mô hình thì báo như popup giải nghĩa, không đổi câu trả lời', async () => {
     const engine = fakeEngine({ warmup: vi.fn(async () => Promise.reject(new EngineError('model_unavailable'))), score: vi.fn(async () => Promise.reject(new EngineError('model_unavailable'))) })
     const { changes } = setup({ engine })
