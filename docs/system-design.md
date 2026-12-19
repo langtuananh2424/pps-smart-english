@@ -426,7 +426,7 @@ sequenceDiagram
 - Đáp án tham chiếu viết bằng Python (căn chỉnh CTC của torchaudio). Sinh bộ vector kiểm thử JSON (logits, đích, kết quả mong đợi) dùng chung cho TS và Dart; hai bản phải ra điểm gần như nhau trên cùng bộ vector, để không lệch giữa các nền tảng.
 - Giảm độ trễ: tải và khởi tạo mô hình ngay khi vào bài học từ mới rồi cache (Cache API / IndexedDB), chạy một lần suy luận giả để làm nóng; mô hình lượng tử hóa int8 nếu điểm vẫn khớp; chạy trong Web Worker; chỉ một lượt suy luận rồi căn chỉnh (không giải mã, không mô hình ngôn ngữ vì từ đã biết); hiện điểm tổng trước, chi tiết từng âm sau; tải trước dữ liệu từ kế tiếp. Chưa có số đo, mục tiêu độ trễ chỉ đặt sau khi đo trên điện thoại tầm trung và laptop yếu.
 - Hệ quả: không gọi AI nên không trừ lượt AI.
-- Lưu tiến độ (D-238): lưu "đã luyện từ này" và điểm cao nhất để hiển thị; XP cố định mỗi lượt, có giới hạn mỗi ngày, không tính theo điểm. Số cụ thể đặt trong cấu hình khi làm.
+- Lưu tiến độ (D-238): lưu "đã luyện từ này" và điểm cao nhất để hiển thị; XP cố định mỗi lượt, không tính theo điểm, tạm thời không có trần mỗi ngày. Mỗi lượt 1 XP, đặt trong cấu hình.
 
 **Kiểm chứng (bắt buộc trước khi phát hành):** thu lượt đọc từ của người Việt, giáo viên chấm, so điểm GOP với điểm giáo viên (xem Q-34, đang hoãn). Chưa có dữ liệu nào, nên chưa biết độ khớp.
 
@@ -730,7 +730,7 @@ Mỗi bước chạy được end-to-end trước khi sang bước sau.
 | Q-32 | (Đã trả lời: D-236, Charsiu base. Còn lại: xác nhận giấy phép trọng số, đo bản int8 trên thiết bị thật.) Dùng mô hình âm vị nào (tên, kích thước, giấy phép, bộ ký hiệu, xuất ONNX được không, int8 còn khớp không)? Chốt bằng thử nghiệm trên thiết bị thật. | Mục 5.9 | Từ điển phát âm, module `gop` |
 | Q-33 | (Đã trả lời: D-237, Anh-Mỹ, CMUdict, Phòng Đào tạo rà từ trong popup.) Giọng chuẩn Anh-Mỹ hay Anh-Anh? Nguồn từ điển phát âm (CMUdict, espeak-ng, khác), giấy phép từng nguồn, và ai rà soát chuỗi âm của từng từ? | Mục 5.9 | Dữ liệu từ vựng, CMS |
 | Q-34 | (Hoãn 2026-12-19, chưa chốt.) Dữ liệu kiểm chứng: bao nhiêu người Việt đọc, bao nhiêu từ, giáo viên nào chấm theo thang nào, ngưỡng nào là "đủ khớp" để phát hành? | Mục 5.9 | Hiệu chỉnh điểm, quyết định phát hành |
-| Q-35 | (Đã trả lời: D-238, lưu đã luyện và điểm cao nhất; XP cố định mỗi lượt, giới hạn mỗi ngày, không theo điểm.) Điểm có gửi về server để lưu tiến độ, tính XP/streak không? Nếu có, chống giả mạo điểm từ máy khách thế nào? | Mục 5.9, FR-RET-01, 02 | Bảng lưu, API |
+| Q-35 | (Đã trả lời: D-238, lưu đã luyện và điểm cao nhất; XP cố định mỗi lượt, không theo điểm, tạm thời không trần mỗi ngày.) Điểm có gửi về server để lưu tiến độ, tính XP/streak không? Nếu có, chống giả mạo điểm từ máy khách thế nào? | Mục 5.9, FR-RET-01, 02 | Bảng lưu, API |
 | Q-36 | (Đã trả lời: D-239, web trước, một luồng, không COOP/COEP.) Làm trên web trước hay mobile trước? Web: có bật header cách ly cross-origin để chạy mô hình đa luồng không, trong khi bài học nhúng YouTube? | Mục 5.9, CLAUDE.md (Mobile chưa phát triển) | Cách chạy mô hình, header nginx |
 
 ## 14. Kiểm tra thiết kế
