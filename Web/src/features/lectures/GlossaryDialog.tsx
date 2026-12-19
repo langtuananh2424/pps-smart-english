@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react'
+import { usePronunciation } from '../pronunciation/context'
+import { PronunciationPanel } from '../pronunciation/PronunciationPanel'
 import type { GlossaryEntry } from './api'
 
 const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined'
@@ -10,10 +12,13 @@ const Row = ({ label, children }: { label: string; children: string }) => (
   </div>
 )
 
-// D-173: giải nghĩa cụm từ. Mobile là sheet dưới đáy, desktop là hộp giữa màn. Esc hoặc bấm nền để đóng.
+// D-173: giải nghĩa cụm từ, kèm luyện phát âm (FR-AI-05). Mobile là sheet dưới đáy, desktop là hộp giữa màn. Esc hoặc bấm nền để đóng.
 export function GlossaryDialog({ entry, onClose }: { entry: GlossaryEntry; onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null)
   const closeBtn = useRef<HTMLButtonElement>(null)
+  const pronunciation = usePronunciation()
+  // FR-AI-05: chỉ hiện luyện phát âm khi mục có chuỗi âm và trình duyệt đủ micro, Worker, WebAssembly.
+  const canPractice = pronunciation.supported()
 
   useEffect(() => {
     closeBtn.current?.focus()
@@ -69,6 +74,7 @@ export function GlossaryDialog({ entry, onClose }: { entry: GlossaryEntry; onClo
           {entry.example && <Row label="Ví dụ">{entry.example}</Row>}
         </dl>
         {entry.source === 'WIKTIONARY' && <p className="text-xs font-semibold text-ink-muted">Nguồn: Wiktionary, CC BY-SA 4.0</p>}
+        {entry.phones && canPractice && <PronunciationPanel key={entry.id} glossaryId={entry.id} phones={entry.phones} phrase={entry.phrase} />}
         <div className="flex flex-wrap gap-2">
           {canSpeak() && (
             <button type="button" onClick={speak} className="inline-flex h-12 items-center rounded-full bg-brand-strong px-5 text-sm font-bold text-white">

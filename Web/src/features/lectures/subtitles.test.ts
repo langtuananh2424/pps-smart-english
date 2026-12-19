@@ -5,7 +5,7 @@ const cues = [
   { startMs: 3000, endMs: 4000, text: 'b' },
   { startMs: 6000, endMs: 7000, text: 'c' },
 ]
-const g = (phrase: string) => ({ phrase, partOfSpeech: null, meaningVi: 'x', example: null, source: 'MANUAL' as const })
+const g = (phrase: string) => ({ id: 1, phrase, partOfSpeech: null, meaningVi: 'x', example: null, source: 'MANUAL' as const, phones: null })
 
 describe('findCueIndex', () => {
   test('tìm cue theo thời gian, biên cuối loại trừ, khoảng trống là -1', () => {

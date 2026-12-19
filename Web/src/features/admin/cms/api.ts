@@ -68,7 +68,16 @@ export interface LessonView {
 }
 export interface SubtitleInfo { lang: SubtitleLang; cueCount: number; updatedAt: string }
 export type SubtitleLang = 'en' | 'vi'
-export interface GlossaryItem { id: number; phrase: string; partOfSpeech: string | null; meaningVi: string; example: string | null; source: 'MANUAL' | 'WIKTIONARY' }
+export interface GlossaryItem {
+  id: number
+  phrase: string
+  partOfSpeech: string | null
+  meaningVi: string
+  example: string | null
+  source: 'MANUAL' | 'WIKTIONARY'
+  // FR-AI-05, D-237: chuỗi âm ARPAbet. Tạo mới để trống thì máy chủ lấy từ CMUdict; khi sửa gửi "" để tính lại theo cụm từ.
+  phones: string | null
+}
 export type GlossaryBody = Partial<Omit<GlossaryItem, 'id'>>
 export interface DictionaryHit { word: string; partOfSpeech: string | null; meaningVi: string; example: string | null }
 // Phần học của chủ đề (FR-LMS-06). version dùng để phát hiện người khác vừa sửa bố cục.

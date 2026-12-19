@@ -5,11 +5,25 @@ import { cmsWrites, searchDictionary, useCmsWrite, useGlossary, type DictionaryH
 import { DeleteButton } from './DeleteButton'
 import { staffLabelCls } from './ui'
 
-const blank = { phrase: '', partOfSpeech: '', meaningVi: '', example: '' }
+const blank = { phrase: '', partOfSpeech: '', meaningVi: '', example: '', phones: '' }
+
+// Chuẩn hóa chuỗi âm người nhập: viết hoa, một dấu cách giữa các âm. Máy chủ vẫn kiểm từng âm (glossary_phones_invalid).
+const normalizePhones = (s: string) => s.trim().replace(/\s+/g, ' ').toUpperCase()
+
+// Tạo mới: để trống thì không gửi (máy chủ tự lấy từ CMUdict). Sửa: chỉ gửi khi đổi; xóa trắng gửi "" để máy chủ tính lại.
+function glossaryBody(v: typeof blank, source: 'MANUAL' | 'WIKTIONARY', item?: GlossaryItem): GlossaryBody {
+  const { phones, ...rest } = v
+  const next = normalizePhones(phones)
+  const body: GlossaryBody = { ...rest, source }
+  if (item ? next !== (item.phones ?? '') : next !== '') body.phones = next
+  return body
+}
 
 function GlossaryForm({ item, onSave, onCancel }: { item?: GlossaryItem; onSave: (b: GlossaryBody) => Promise<unknown>; onCancel?: () => void }) {
   const uid = useId()
-  const [v, setV] = useState(item ? { phrase: item.phrase, partOfSpeech: item.partOfSpeech ?? '', meaningVi: item.meaningVi, example: item.example ?? '' } : blank)
+  const [v, setV] = useState(
+    item ? { phrase: item.phrase, partOfSpeech: item.partOfSpeech ?? '', meaningVi: item.meaningVi, example: item.example ?? '', phones: item.phones ?? '' } : blank,
+  )
   const [source, setSource] = useState<'MANUAL' | 'WIKTIONARY'>(item?.source ?? 'MANUAL')
   const [hits, setHits] = useState<DictionaryHit[] | null>(null)
   const [error, setError] = useState<unknown>(null)
@@ -37,7 +51,7 @@ function GlossaryForm({ item, onSave, onCancel }: { item?: GlossaryItem; onSave:
     setError(null)
     setBusy(true)
     try {
-      await onSave({ ...v, source })
+      await onSave(glossaryBody(v, source, item))
       if (!item) {
         setV(blank)
         setSource('MANUAL')
@@ -48,12 +62,17 @@ function GlossaryForm({ item, onSave, onCancel }: { item?: GlossaryItem; onSave:
       setBusy(false)
     }
   }
-  const field = (k: keyof typeof blank, label: string, extra: { max: number; manual?: boolean }) => (
+  const field = (k: keyof typeof blank, label: string, extra: { max: number; manual?: boolean; hint?: string }) => (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={`${uid}-${k}`} className={staffLabelCls}>
         {label}
       </label>
-      <Field id={`${uid}-${k}`} value={v[k]} maxLength={extra.max} onChange={set(k, extra.manual)} />
+      <Field id={`${uid}-${k}`} value={v[k]} maxLength={extra.max} onChange={set(k, extra.manual)} aria-describedby={extra.hint ? `${uid}-${k}-hint` : undefined} />
+      {extra.hint && (
+        <p id={`${uid}-${k}-hint`} className="text-[13px] text-ink-secondary">
+          {extra.hint}
+        </p>
+      )}
     </div>
   )
   return (
@@ -80,6 +99,7 @@ function GlossaryForm({ item, onSave, onCancel }: { item?: GlossaryItem; onSave:
       {field('partOfSpeech', 'Từ loại', { max: 30 })}
       {field('meaningVi', 'Nghĩa tiếng Việt', { max: 500, manual: true })}
       {field('example', 'Ví dụ', { max: 500 })}
+      {field('phones', 'Phiên âm (ARPAbet)', { max: 400, hint: 'Để trống để tự lấy từ CMUdict. Ví dụ: K AE T' })}
       {error != null && <WriteError error={error} />}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="primary" disabled={busy}>
@@ -116,6 +136,9 @@ function Item({ item }: { item: GlossaryItem }) {
         </span>
         <span className="break-words font-semibold text-ink">{item.meaningVi}</span>
         {item.example && <span className="break-words text-[13px] text-ink-secondary">{item.example}</span>}
+        <span className="break-words text-[13px] text-ink-secondary">
+          {item.phones ? `Phiên âm: ${item.phones}` : 'Chưa có phiên âm, học viên chưa luyện phát âm được từ này'}
+        </span>
       </div>
       <div className="flex flex-wrap gap-2">
         <Button aria-label={`Sửa ${item.phrase}`} onClick={() => setEditing(true)}>
