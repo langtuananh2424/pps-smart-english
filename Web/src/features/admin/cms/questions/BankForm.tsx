@@ -1,3 +1,4 @@
+import { DropdownSelect } from '../../../../components/DropdownSelect'
 import { useState } from 'react'
 import { WriteError } from '../../ui'
 import { btnOutline, btnPrimary, Block } from '../staffForm'
@@ -69,7 +70,7 @@ export function BankForm({ bank, topicId, lessons, onDone, onCancel, hideTitle }
           </Labeled>
           {lessons && (
             <Labeled label="Bài giảng gắn kèm" htmlFor="b-lesson">
-              <select
+              <DropdownSelect
               id="b-lesson"
               value={lessonId}
               onChange={(e) => {
@@ -85,7 +86,7 @@ export function BankForm({ bank, topicId, lessons, onDone, onCancel, hideTitle }
                     {l.title}
                   </option>
                 ))}
-              </select>
+              </DropdownSelect>
               <Err list={errAt(errors, 'lessonId')} />
             </Labeled>
           )}
@@ -94,10 +95,10 @@ export function BankForm({ bank, topicId, lessons, onDone, onCancel, hideTitle }
             htmlFor="b-mode"
             hint={lessonId && mode === 'EXAM' ? 'Lưu ý: Bài tập gắn bài giảng nên dùng Luyện tập; chế độ Thi dùng cho đề kiểm tra.' : undefined}
           >
-            <select id="b-mode" value={mode} onChange={(e) => setMode(e.target.value as BankView['mode'])} className={smInput}>
+            <DropdownSelect id="b-mode" value={mode} onChange={(e) => setMode(e.target.value as BankView['mode'])} className={smInput}>
               <option value="PRACTICE">Luyện tập (được tạm dừng)</option>
               <option value="EXAM">Thi (không tạm dừng)</option>
-            </select>
+            </DropdownSelect>
             <Err list={errAt(errors, 'mode')} />
           </Labeled>
           <Labeled label="Giới hạn thời gian (giây)" htmlFor="b-time">
@@ -105,11 +106,11 @@ export function BankForm({ bank, topicId, lessons, onDone, onCancel, hideTitle }
             <Err list={errAt(errors, 'timeLimitSec')} />
           </Labeled>
           <Labeled label="Kiểu luyện" htmlFor="b-playback" hint="Luyện ép dùng cho bài Nghe và bài Đọc.">
-            <select id="b-playback" value={playbackMode} disabled={placement} onChange={(e) => setPlaybackMode(e.target.value as BankView['playbackMode'])} className={smInput}>
+            <DropdownSelect id="b-playback" value={playbackMode} disabled={placement} onChange={(e) => setPlaybackMode(e.target.value as BankView['playbackMode'])} className={smInput}>
               <option value="FREE">Tự do</option>
               <option value="EXAM">Thi (tự phát)</option>
               <option value="LOCKED">Luyện ép (khóa)</option>
-            </select>
+            </DropdownSelect>
             <Err list={errAt(errors, 'playbackMode')} />
           </Labeled>
           <Labeled label="Số lần nghe tối đa" htmlFor="b-play-limit">

@@ -1,3 +1,4 @@
+import { DropdownSelect } from '../../components/DropdownSelect'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -69,7 +70,7 @@ function GoalForm({ band, date, onSaved }: { band?: number; date: string; onSave
       <Item label="Khóa học"><GoalCourse /></Item>
       <div className="flex flex-col gap-1.5">
         <label htmlFor="targetBand" className={label}>Band mục tiêu</label>
-        <select
+        <DropdownSelect
           id="targetBand"
           aria-invalid={!!errors.targetBand}
           aria-describedby={errors.targetBand ? 'band-err' : undefined}
@@ -78,7 +79,7 @@ function GoalForm({ band, date, onSaved }: { band?: number; date: string; onSave
         >
           <option value="" disabled>Chọn band</option>
           {BANDS.map((b) => <option key={b} value={b}>{b}</option>)}
-        </select>
+        </DropdownSelect>
         {errors.targetBand && <FieldError id="band-err" text={errors.targetBand.message} />}
       </div>
       <div className="flex flex-col gap-1.5">

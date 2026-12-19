@@ -1,3 +1,4 @@
+import { DropdownSelect } from '../../../../../components/DropdownSelect'
 import { speakingVariant, speakingVariantList } from '../../../../exercises/questionTypes'
 import { Labeled, smInput } from '../fields'
 import { ListenRecordEditor } from './listenRecordForm'
@@ -17,10 +18,10 @@ export function SpeakingEditor(props: EditorProps) {
   return (
     <div className="flex flex-col gap-3">
       <Labeled label="Biến thể" htmlFor="sp-variant">
-        <select id="sp-variant" className={smInput} value={draft.variant ?? ''} onChange={(e) => patch({ variant: e.target.value || null, answerKey: {}, ...emptySpeaking(e.target.value || null) })}>
+        <DropdownSelect id="sp-variant" className={smInput} value={draft.variant ?? ''} onChange={(e) => patch({ variant: e.target.value || null, answerKey: {}, ...emptySpeaking(e.target.value || null) })}>
           <option value="">Nói tự do</option>
           {speakingVariantList.map((v) => <option key={v.code} value={v.code}>{v.label}</option>)}
-        </select>
+        </DropdownSelect>
       </Labeled>
       {!info ? <FreeSpeakingEditor {...props} /> : info.code === 'AFTER_AUDIO' ? <ListenRecordEditor {...props} /> : <VideoReflexEditor key={info.code} {...props} />}
     </div>

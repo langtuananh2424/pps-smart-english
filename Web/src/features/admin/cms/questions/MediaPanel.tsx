@@ -1,3 +1,4 @@
+import { DropdownSelect } from '../../../../components/DropdownSelect'
 import { useState } from 'react'
 import { labelCls } from '../staffForm'
 import { Err, smBtn, smInput } from './fields'
@@ -34,18 +35,18 @@ export function MediaPanel({ media, onChange, allowDiagram, errors }: Props) {
         <div key={m.assetId} className="flex flex-wrap items-center gap-2 rounded-sm border border-line-subtle p-2">
           <img src={m.url} alt="" className="size-14 rounded-sm object-cover" />
           <input aria-label={`Mô tả ảnh ${i + 1}`} placeholder="Mô tả ảnh (bắt buộc)" value={m.altText} onChange={(e) => set(i, { altText: e.target.value })} className={`${smInput} min-w-40 flex-1`} maxLength={300} />
-          <select aria-label={`Cỡ ảnh ${i + 1}`} value={m.displaySize} onChange={(e) => set(i, { displaySize: e.target.value })} className={`${smInput} w-auto`}>
+          <DropdownSelect aria-label={`Cỡ ảnh ${i + 1}`} value={m.displaySize} onChange={(e) => set(i, { displaySize: e.target.value })} className={`${smInput} w-auto`}>
             {DISPLAY_SIZES.map(([c, l]) => (
               <option key={c} value={c}>
                 {l}
               </option>
             ))}
-          </select>
+          </DropdownSelect>
           {allowDiagram && (
-            <select aria-label={`Vai trò ảnh ${i + 1}`} value={m.role} onChange={(e) => set(i, { role: e.target.value as MediaDraft['role'] })} className={`${smInput} w-auto`}>
+            <DropdownSelect aria-label={`Vai trò ảnh ${i + 1}`} value={m.role} onChange={(e) => set(i, { role: e.target.value as MediaDraft['role'] })} className={`${smInput} w-auto`}>
               <option value="INLINE">Trong đề</option>
               <option value="DIAGRAM">Ảnh nền sơ đồ</option>
-            </select>
+            </DropdownSelect>
           )}
           <button type="button" className={smBtn} aria-label={`Gỡ ảnh ${i + 1}`} onClick={() => onChange(media.filter((_, j) => j !== i))}>
             Gỡ

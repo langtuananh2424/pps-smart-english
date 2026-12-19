@@ -1,3 +1,4 @@
+import { DropdownSelect } from '../../../../../components/DropdownSelect'
 import { Textarea } from '../../../../../components/staff'
 import { Labeled, LinesField, smInput } from '../fields'
 import type { Obj } from '../types'
@@ -21,14 +22,14 @@ export function RewriteEditor({ draft, patch, elements }: EditorProps) {
       <Text id="sentence" label="Câu gốc" value={draft.payload.sentence ?? ''} onChange={(sentence) => set('sentence', sentence)} />
       <Text id="required-word" label="Từ nối bắt buộc" value={draft.payload.requiredWord ?? ''} onChange={(v) => set('requiredWord', v)} />
       <Labeled label="Yếu tố ngữ pháp bắt buộc" htmlFor="required-element">
-        <select id="required-element" className={smInput} value={draft.payload.requiredElement ?? ''} onChange={(e) => set('requiredElement', e.target.value)}>
+        <DropdownSelect id="required-element" className={smInput} value={draft.payload.requiredElement ?? ''} onChange={(e) => set('requiredElement', e.target.value)}>
           <option value="">Chọn yếu tố</option>
           {elements.map((e) => (
             <option key={e.code} value={e.code}>
               {e.name}
             </option>
           ))}
-        </select>
+        </DropdownSelect>
       </Labeled>
       <p className="text-sm font-semibold text-ink-secondary">Điền ít nhất một trong từ nối và yếu tố ngữ pháp.</p>
       <LinesField id="sample" label="Đáp án mẫu (không bắt buộc)" value={accepted} onChange={(v) => patch({ answerKey: v.length ? { accepted: v } : {} })} />
@@ -48,7 +49,7 @@ export function WritingEditor({ draft, patch }: EditorProps) {
       <div className="grid gap-3 sm:grid-cols-2">
         <Text id="required-words" type="number" label="Số từ yêu cầu" value={p.requiredWords ?? ''} onChange={(v) => set({ requiredWords: v === '' ? '' : Number(v) })} />
         <Labeled label="IELTS" htmlFor="ielts">
-          <select
+          <DropdownSelect
             id="ielts"
             className={smInput}
             value={p.ieltsTask ?? ''}
@@ -62,7 +63,7 @@ export function WritingEditor({ draft, patch }: EditorProps) {
             <option value="">Không</option>
             <option value="TASK1">Task 1 (trừ 2 lượt)</option>
             <option value="TASK2">Task 2 (trừ 3 lượt)</option>
-          </select>
+          </DropdownSelect>
         </Labeled>
       </div>
       <p className="text-sm font-semibold text-ink-secondary">Cam chấm và trừ lượt của học viên.</p>
@@ -81,11 +82,11 @@ export function FreeSpeakingEditor({ draft, patch }: EditorProps) {
   return (
     <div className="flex flex-col gap-3">
       <Labeled label="Part" htmlFor="part">
-        <select id="part" className={smInput} value={p.part ?? 1} onChange={(e) => (Number(e.target.value) === 2 ? set({ part: 2 }) : patch({ payload: { ...withoutKey(p, 'cueCard'), part: Number(e.target.value) } }))}>
+        <DropdownSelect id="part" className={smInput} value={p.part ?? 1} onChange={(e) => (Number(e.target.value) === 2 ? set({ part: 2 }) : patch({ payload: { ...withoutKey(p, 'cueCard'), part: Number(e.target.value) } }))}>
           <option value={1}>Part 1</option>
           <option value={2}>Part 2</option>
           <option value={3}>Part 3</option>
-        </select>
+        </DropdownSelect>
       </Labeled>
       <Labeled label="Đề nói" htmlFor="speak-prompt">
         <Textarea id="speak-prompt" rows={3} maxLength={2000} value={p.prompt ?? ''} onChange={(e) => set({ prompt: e.target.value })} />

@@ -1,3 +1,4 @@
+import { DropdownSelect } from '../../../../../components/DropdownSelect'
 import { Err, Labeled, smInput } from '../fields'
 import type { Obj } from '../types'
 import { errAt, type Details } from '../util'
@@ -35,14 +36,14 @@ export function LayoutSection({ value, onChange, errors }: Props) {
     <fieldset className="flex flex-col gap-3 rounded-[8px] border border-line-subtle p-3">
       <legend className="px-1 text-sm font-extrabold text-ink">Hộp từ, phiếu, bảng, sơ đồ</legend>
       <Labeled label="Kiểu" htmlFor="g-layout-kind">
-        <select id="g-layout-kind" value={value?.kind ?? ''} onChange={(e) => change(e.target.value)} className={smInput}>
+        <DropdownSelect id="g-layout-kind" value={value?.kind ?? ''} onChange={(e) => change(e.target.value)} className={smInput}>
           <option value="">Chọn kiểu</option>
           {LAYOUT_KINDS.map(([c, l]) => (
             <option key={c} value={c}>
               {l}
             </option>
           ))}
-        </select>
+        </DropdownSelect>
         <Err list={[...errAt(errors, 'layout.kind'), ...(errors.layout ? [errors.layout] : [])]} />
       </Labeled>
       {value && Editor && (

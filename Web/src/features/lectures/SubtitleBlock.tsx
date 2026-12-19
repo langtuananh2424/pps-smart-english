@@ -1,3 +1,4 @@
+import { DropdownSelect } from '../../components/DropdownSelect'
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import type { GlossaryEntry, LessonDetail } from './api'
 import { GlossaryDialog } from './GlossaryDialog'
@@ -55,7 +56,7 @@ export function SubtitleBlock({ subtitles, glossary, timeRef, control, playingRe
         <label htmlFor="subtitle-mode" className="text-sm font-bold text-ink-secondary">
           Phụ đề
         </label>
-        <select
+        <DropdownSelect
           id="subtitle-mode"
           value={mode}
           onChange={(e) => {
@@ -70,7 +71,7 @@ export function SubtitleBlock({ subtitles, glossary, timeRef, control, playingRe
               {m.label}
             </option>
           ))}
-        </select>
+        </DropdownSelect>
       </div>
       {mode !== 'off' && (
         <div className="flex min-h-[4.5rem] flex-col gap-1">

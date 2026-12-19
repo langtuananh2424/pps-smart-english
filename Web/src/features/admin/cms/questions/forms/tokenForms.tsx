@@ -1,3 +1,4 @@
+import { DropdownSelect } from '../../../../../components/DropdownSelect'
 import { useState } from 'react'
 import { Labeled, LinesField, smBtn, smInput } from '../fields'
 import { tokenize } from '../util'
@@ -45,26 +46,26 @@ export function IdentifyEditor({ draft, patch, elements }: EditorProps) {
       <SentenceInput tokens={tokens} onTokens={(t) => patch({ payload: { ...draft.payload, tokens: t }, answerKey: { spans: [] } })} />
       <div className="grid gap-3 sm:grid-cols-2">
         <Labeled label="Cách chọn" htmlFor="pick-select">
-          <select id="pick-select" className={smInput} value={draft.payload.select ?? 'PHRASE'} onChange={(e) => setPayload({ select: e.target.value })}>
+          <DropdownSelect id="pick-select" className={smInput} value={draft.payload.select ?? 'PHRASE'} onChange={(e) => setPayload({ select: e.target.value })}>
             <option value="PHRASE">Cụm từ</option>
             <option value="WORD">Từ</option>
-          </select>
+          </DropdownSelect>
         </Labeled>
         <Labeled label="Cách chấm" htmlFor="pick-scoring">
-          <select id="pick-scoring" className={smInput} value={draft.payload.scoring ?? 'PARTIAL'} onChange={(e) => setPayload({ scoring: e.target.value })}>
+          <DropdownSelect id="pick-scoring" className={smInput} value={draft.payload.scoring ?? 'PARTIAL'} onChange={(e) => setPayload({ scoring: e.target.value })}>
             <option value="PARTIAL">Từng phần</option>
             <option value="ALL">Cả câu</option>
-          </select>
+          </DropdownSelect>
         </Labeled>
       </div>
       <Labeled label="Yếu tố ngữ pháp cho cụm sắp chọn" htmlFor="el">
-        <select id="el" className={smInput} value={element} onChange={(e) => setElement(e.target.value)}>
+        <DropdownSelect id="el" className={smInput} value={element} onChange={(e) => setElement(e.target.value)}>
           {elements.map((e) => (
             <option key={e.code} value={e.code}>
               {e.name}
             </option>
           ))}
-        </select>
+        </DropdownSelect>
       </Labeled>
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Các từ của câu">
         {tokens.map((t, i) => (
