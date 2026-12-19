@@ -31,6 +31,8 @@ public final class CmuDict implements PronunciationLexicon {
 
     /** Ranh giới từ: mọi ký tự không phải chữ, số, nháy đơn (gồm khoảng trắng, gạch nối, dấu câu). */
     private static final Pattern NON_WORD = Pattern.compile("[^\\p{L}\\p{N}']+");
+    /** Tách cụm thành token theo khoảng trắng và gạch nối, giữ dấu chấm, nháy để tra trúng mục như "a.m.", "'em". */
+    private static final Pattern TOKEN_SEPARATOR = Pattern.compile("[\\s\\-\u2010-\u2015]+");
 
     private final Supplier<InputStream> source;
 
@@ -75,13 +77,16 @@ public final class CmuDict implements PronunciationLexicon {
 
     @Override
     public Map<String, String> phonesFor(Collection<String> phrases) {
-        Map<String, List<String>> wordsOf = new LinkedHashMap<>();
+        Map<String, List<Token>> tokensOf = new LinkedHashMap<>();
         Set<String> needed = new HashSet<>();
         for (String p : phrases) {
-            List<String> ws = words(p);
-            if (!ws.isEmpty()) {
-                wordsOf.put(p, ws);
-                needed.addAll(ws);
+            List<Token> ts = tokens(p);
+            if (!ts.isEmpty()) {
+                tokensOf.put(p, ts);
+                ts.forEach(t -> {
+                    needed.add(t.exact());
+                    needed.addAll(t.words());
+                });
             }
         }
         if (needed.isEmpty()) {
@@ -89,9 +94,30 @@ public final class CmuDict implements PronunciationLexicon {
         }
         Map<String, String> found = lookupWords(needed);
         Map<String, String> out = new HashMap<>();
-        wordsOf.forEach((phrase, ws) -> join(ws, found).ifPresent(v -> out.put(phrase, v)));
+        tokensOf.forEach((phrase, ts) -> join(ts, found).ifPresent(v -> out.put(phrase, v)));
         return out;
     }
+
+    /**
+     * Mỗi token tra nguyên dạng trước (CMUdict có "a.m.", "'em", "'cause" với cách đọc riêng), không có mới bỏ dấu câu
+     * và tra từng từ của nó (students', → students). Cả hai dạng cùng vào một lượt đọc file.
+     */
+    private static List<Token> tokens(String phrase) {
+        if (phrase == null) {
+            return List.of();
+        }
+        String s = phrase.replace('\u2019', '\'').toLowerCase(Locale.ROOT);
+        List<Token> out = new ArrayList<>();
+        for (String raw : TOKEN_SEPARATOR.split(s.strip())) {
+            List<String> ws = words(raw);
+            if (!ws.isEmpty()) {
+                out.add(new Token(raw, ws));
+            }
+        }
+        return out;
+    }
+
+    private record Token(String exact, List<String> words) {}
 
     /** Một lượt đọc file: phát âm đầu tiên của mỗi từ cần (bỏ dòng "từ(2)", bỏ chú thích sau #), đã bỏ dấu nhấn. */
     public Map<String, String> lookupWords(Set<String> needed) {
@@ -124,15 +150,22 @@ public final class CmuDict implements PronunciationLexicon {
         ArpabetPhones.normalise(s.substring(sp)).ifPresent(p -> found.put(word, p));
     }
 
-    /** Ghép âm các từ; thiếu một từ là bỏ cả cụm, vì chấm trên chuỗi âm thiếu sẽ cho điểm sai. */
-    private static Optional<String> join(List<String> words, Map<String, String> found) {
+    /** Ghép âm các token; thiếu một từ là bỏ cả cụm, vì chấm trên chuỗi âm thiếu sẽ cho điểm sai. */
+    private static Optional<String> join(List<Token> tokens, Map<String, String> found) {
         StringJoiner out = new StringJoiner(" ");
-        for (String w : words) {
-            String p = found.get(w);
-            if (p == null) {
-                return Optional.empty();
+        for (Token t : tokens) {
+            String exact = found.get(t.exact());
+            if (exact != null) {
+                out.add(exact);
+                continue;
             }
-            out.add(p);
+            for (String w : t.words()) {
+                String p = found.get(w);
+                if (p == null) {
+                    return Optional.empty();
+                }
+                out.add(p);
+            }
         }
         return ArpabetPhones.normalise(out.toString());
     }
