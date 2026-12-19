@@ -36,8 +36,8 @@ public class PayloadPreparers {
             List<JsonNode> payloads = new ArrayList<>();
             for (int i = 0; i < items.size(); i++) {
                 QuestionItem q = items.get(i);
-                JsonNode payload = QuestionValidators.normalize(q.payload());
-                if (type.name().equals(q.type()) && payload != null) {
+                JsonNode payload = q == null ? null : QuestionValidators.normalize(q.payload()); // mục null: bộ kiểm báo import_json
+                if (payload != null && type.name().equals(q.type())) {
                     at.add(i);
                     payloads.add(payload);
                 }
