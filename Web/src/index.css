@@ -575,6 +575,55 @@
   }
 }
 
+.pps-dropdown-list[data-dropdown-placement='below'] {
+  animation: pps-dropdown-reveal-below 140ms ease-out;
+}
+.pps-dropdown-list[data-dropdown-placement='above'] {
+  animation: pps-dropdown-reveal-above 140ms ease-out;
+}
+@keyframes pps-dropdown-reveal-below {
+  from { clip-path: inset(0 -16px 100% -16px); }
+  to { clip-path: inset(0 -16px -16px -16px); }
+}
+@keyframes pps-dropdown-reveal-above {
+  from { clip-path: inset(100% -16px 0 -16px); }
+  to { clip-path: inset(-16px -16px 0 -16px); }
+}
+:root[data-pps-reduce-motion='1'] .pps-dropdown-list { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .pps-dropdown-list[data-dropdown-placement] { animation: none; }
+}
+
+[data-dropdown-anchor='pill'][data-dropdown-open],
+.pps-dropdown-list[data-dropdown-joined] {
+  border-color: var(--pps-brand, #e8590c);
+}
+[data-dropdown-anchor='pill'][data-dropdown-open='below'],
+.pps-dropdown-list[data-dropdown-joined][data-dropdown-placement='above'] {
+  border-bottom-color: transparent;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+[data-dropdown-anchor='pill'][data-dropdown-open='above'],
+.pps-dropdown-list[data-dropdown-joined][data-dropdown-placement='below'] {
+  border-top-color: transparent;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.pps-dropdown-list[data-dropdown-joined][data-dropdown-placement='below'] {
+  box-shadow: 0 8px 16px -9px rgb(31 36 51 / 0.28);
+}
+.pps-dropdown-list[data-dropdown-joined][data-dropdown-placement='above'] {
+  box-shadow: 0 -8px 16px -9px rgb(31 36 51 / 0.28);
+}
+
+@media (max-width: 639px) {
+  .pps-dropdown-list[data-dropdown-joined] [role='option'] {
+    padding-inline: 0.5rem;
+    column-gap: 0.25rem;
+  }
+}
+
 /* Thanh tua audio: track xám, phần đã nghe màu cam (--pct đặt từ GroupAudio); track gốc của trình duyệt bị tối */
 .audio-range { -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; }
 .audio-range:disabled { opacity: 0.45; cursor: default; }

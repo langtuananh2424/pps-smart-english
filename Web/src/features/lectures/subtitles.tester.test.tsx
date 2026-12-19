@@ -4,7 +4,7 @@ import { createRef, type RefObject } from 'react'
 import { SubtitleBlock } from './SubtitleBlock'
 import { findCueIndex, makeSplitter } from './subtitles'
 
-const g = (phrase: string) => ({ phrase, partOfSpeech: null, meaningVi: 'nghĩa ' + phrase, example: null, source: 'MANUAL' as const })
+const g = (phrase: string) => ({ id: 1, phrase, partOfSpeech: null, meaningVi: 'nghĩa ' + phrase, example: null, source: 'MANUAL' as const, phones: null })
 const texts = (s: ReturnType<ReturnType<typeof makeSplitter>>) => s.map((x) => (x.entry ? `[${x.text}]` : x.text)).join('')
 
 describe('tester: findCueIndex', () => {
@@ -43,7 +43,7 @@ function setup(playing: boolean, en = 'We protect the environment today.') {
   const control = { current: { pause: vi.fn(), play: vi.fn() } }
   const playingRef = { current: playing }
   const subtitles = { en: [{ startMs: 0, endMs: 4000, text: en }], vi: [{ startMs: 0, endMs: 4000, text: 'VI line' }] }
-  const glossary = [{ phrase: 'environment', partOfSpeech: 'noun', meaningVi: 'Môi trường', example: null, source: 'MANUAL' as const }]
+  const glossary = [{ id: 1, phrase: 'environment', partOfSpeech: 'noun', meaningVi: 'Môi trường', example: null, source: 'MANUAL' as const, phones: null }]
   render(<SubtitleBlock subtitles={subtitles} glossary={glossary} timeRef={timeRef} control={control} playingRef={playingRef} />)
   act(() => timeRef.current(1))
   return { control }

@@ -57,6 +57,7 @@ export function BankEditorModal({ bankId, onClose }: { bankId: string; onClose: 
       if ((e.target as Element).closest?.('[role="menu"]')) return
       if (e.key === 'Tab') return trapTab(e, confirming ? dialog.current?.querySelector('[role="alertdialog"]') : dialog.current)
       if (e.key !== 'Escape') return
+      if ((e.target as Element).closest?.('select[aria-expanded="true"]')) return
       e.stopPropagation()
       if (confirming) setConfirming(false)
       else requestClose()

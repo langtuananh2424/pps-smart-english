@@ -1,3 +1,4 @@
+import { DropdownSelect } from '../../../../../components/DropdownSelect'
 import { gapFillVariant, gapFillVariantList } from '../../../../exercises/questionTypes'
 import { IdTextList, Labeled, LinesField, smInput, type IdText } from '../fields'
 import { layoutChoices, layoutSlots } from '../layout/layoutModel'
@@ -24,18 +25,18 @@ const emptySlot = () => ({ payload: { slot: '', mode: 'TYPE' }, answerKey: { acc
 
 const ModeSelect = ({ id, value, onChange }: { id: string; value: Mode; onChange: (m: Mode) => void }) => (
   <Labeled label="Học viên trả lời bằng cách" htmlFor={id}>
-    <select id={id} className={smInput} value={value} onChange={(e) => onChange(e.target.value as Mode)}>
+    <DropdownSelect id={id} className={smInput} value={value} onChange={(e) => onChange(e.target.value as Mode)}>
       {MODES.map(([c, l]) => <option key={c} value={c}>{l}</option>)}
-    </select>
+    </DropdownSelect>
   </Labeled>
 )
 
 const PickAnswer = ({ id, label, value, choices, onChange }: { id: string; label: string; value: string; choices: Partial<IdText>[]; onChange: (v: string) => void }) => (
   <Labeled label={label} htmlFor={id} hint={choices.length ? undefined : 'Cần có lựa chọn trước.'}>
-    <select id={id} className={smInput} value={value} onChange={(e) => onChange(e.target.value)}>
+    <DropdownSelect id={id} className={smInput} value={value} onChange={(e) => onChange(e.target.value)}>
       <option value="">Chọn đáp án</option>
       {choices.map((c) => <option key={c.id} value={c.id}>{c.text || c.id}</option>)}
-    </select>
+    </DropdownSelect>
   </Labeled>
 )
 
@@ -60,19 +61,19 @@ export function GapFillEditor(props: EditorProps) {
   return (
     <div className="flex flex-col gap-3">
       <Labeled label="Biến thể" htmlFor="gf-variant">
-        <select id="gf-variant" className={smInput} value={draft.variant ?? ''} onChange={(e) => setVariant(e.target.value)}>
+        <DropdownSelect id="gf-variant" className={smInput} value={draft.variant ?? ''} onChange={(e) => setVariant(e.target.value)}>
           <option value="">Thường</option>
           {/* D-161: biến thể IELTS chỉ ở bộ của khóa IELTS; câu đã có vẫn hiện để giữ giá trị. */}
           {gapFillVariantList.filter((v) => v.family !== 'IELTS' || ielts || v.code === draft.variant).map((v) => <option key={v.code} value={v.code}>{v.label}</option>)}
-        </select>
+        </DropdownSelect>
       </Labeled>
       {draft.variant === 'DICTATION' && <p className="text-sm font-semibold text-ink-secondary">Audio gắn ở nhóm câu (bắt buộc có audio). Khi so, dấu câu bị bỏ qua.</p>}
       {!forced && (
         <Labeled label="Ô trống đặt ở đâu?" htmlFor="gf-where">
-          <select id="gf-where" className={smInput} value={slot ? 'SLOT' : 'GAPS'} onChange={(e) => reset(e.target.value === 'SLOT')}>
+          <DropdownSelect id="gf-where" className={smInput} value={slot ? 'SLOT' : 'GAPS'} onChange={(e) => reset(e.target.value === 'SLOT')}>
             <option value="GAPS">Trong đề của chính câu này</option>
             <option value="SLOT">Trong khung dùng chung của nhóm (hộp từ, phiếu, bảng…)</option>
-          </select>
+          </DropdownSelect>
         </Labeled>
       )}
       {slot ? <SlotEditor {...props} /> : <GapsEditor {...props} />}
@@ -100,10 +101,10 @@ function SlotEditor({ draft, patch, layout }: EditorProps) {
   return (
     <>
       <Labeled label="Chỗ trống của câu" htmlFor="q-slot" hint={slots.length ? undefined : 'Chọn bài (Ex.) có bố cục chứa chỗ trống trước.'}>
-        <select id="q-slot" className={smInput} value={p.slot ?? ''} onChange={(e) => setP('slot', e.target.value)}>
+        <DropdownSelect id="q-slot" className={smInput} value={p.slot ?? ''} onChange={(e) => setP('slot', e.target.value)}>
           <option value="">Chọn chỗ trống</option>
           {slots.map((s) => <option key={s} value={s}>{slotName(s) === s ? s : `${slotName(s)} · ${s}`}</option>)}
-        </select>
+        </DropdownSelect>
         {p.slot && !slots.includes(p.slot) && <p role="status" className="text-sm font-bold text-reward-fg">Chỗ trống chưa có trong bố cục của bài</p>}
       </Labeled>
       {draft.variant === 'DIAGRAM' && (

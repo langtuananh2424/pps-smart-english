@@ -1,3 +1,4 @@
+import { DropdownSelect } from '../../../../../components/DropdownSelect'
 import { useRef, useState } from 'react'
 import { trueFalseValues, trueFalseVariants } from '../../../../exercises/questionTypes'
 import { tfLabel } from '../../../../practice/questions/TrueFalse'
@@ -14,10 +15,10 @@ export const newChoice = (i: number): ChoiceDraft => ({ uid: uid(), label: Strin
 
 export const ScoringSelect = ({ id, value, onChange }: { id: string; value?: string; onChange: (v: string) => void }) => (
   <Labeled label="Cách chấm" htmlFor={id}>
-    <select id={id} className={smInput} value={value ?? 'PARTIAL'} onChange={(e) => onChange(e.target.value)}>
+    <DropdownSelect id={id} className={smInput} value={value ?? 'PARTIAL'} onChange={(e) => onChange(e.target.value)}>
       <option value="PARTIAL">Chấm từng phần</option>
       <option value="ALL">Chấm cả câu (đúng hết mới có điểm)</option>
-    </select>
+    </DropdownSelect>
   </Labeled>
 )
 
@@ -131,18 +132,18 @@ export function TrueFalseEditor({ draft, patch }: EditorProps) {
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <Labeled label="Biến thể" htmlFor="tf-set">
-        <select id="tf-set" className={smInput} value={draft.variant ?? ''} onChange={(e) => setVariant(e.target.value)}>
+        <DropdownSelect id="tf-set" className={smInput} value={draft.variant ?? ''} onChange={(e) => setVariant(e.target.value)}>
           {trueFalseVariants.map((v) => <option key={v.code} value={v.code}>{v.label}</option>)}
-        </select>
+        </DropdownSelect>
       </Labeled>
       <Labeled label="Đáp án đúng" htmlFor="tf-answer">
-        <select id="tf-answer" className={smInput} value={draft.answerKey.value ?? ''} onChange={(e) => patch({ answerKey: { value: e.target.value } })}>
+        <DropdownSelect id="tf-answer" className={smInput} value={draft.answerKey.value ?? ''} onChange={(e) => patch({ answerKey: { value: e.target.value } })}>
           {options.map((o) => (
             <option key={o} value={o}>
               {tfLabel(o)}
             </option>
           ))}
-        </select>
+        </DropdownSelect>
       </Labeled>
       <div className="sm:col-span-2">
         <Labeled label="Phát biểu" htmlFor="tf-statement">

@@ -1,3 +1,4 @@
+import { DropdownSelect } from '../../../../components/DropdownSelect'
 import { useState } from 'react'
 import { Loading, RetryError, WriteError } from '../../ui'
 import { btnPrimary, Block } from '../staffForm'
@@ -43,12 +44,12 @@ function RuleForm({ bankId, rule, groups, hasAudio }: { bankId: number; rule: Ru
         {field('fl-wrong', hasAudio ? 'Số lần sai để coi là sai nhiều' : 'Gợi ý khi sai từ', wrongThreshold, setWrongThreshold, 'wrongThreshold')}
       </div>
       <Labeled label="Ngưỡng đạt" htmlFor="fl-mode">
-        <select id="fl-mode" className={smInput} value={byPart ? 'PART' : 'TOTAL'} onChange={(e) => setByPart(e.target.value === 'PART')}>
+        <DropdownSelect id="fl-mode" className={smInput} value={byPart ? 'PART' : 'TOTAL'} onChange={(e) => setByPart(e.target.value === 'PART')}>
           <option value="TOTAL">Theo cả bài</option>
           <option value="PART" disabled={!groups.length}>
             Theo từng part
           </option>
-        </select>
+        </DropdownSelect>
       </Labeled>
       {byPart ? (
         <div className="grid gap-3 sm:grid-cols-2">

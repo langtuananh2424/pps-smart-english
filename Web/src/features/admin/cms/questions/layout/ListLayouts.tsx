@@ -1,3 +1,4 @@
+import { DropdownSelect } from '../../../../../components/DropdownSelect'
 import { Err, IdTextList, LinesField, smBtn, smInput } from '../fields'
 import { RichText } from '../RichText'
 import type { Obj } from '../types'
@@ -26,10 +27,10 @@ export function OptionsLayout({ layout, set, errors }: LayoutProps) {
       <Err list={errAt(errors, 'layout.reuse')} />
       <label className="flex min-h-11 md:min-h-9 items-center gap-2 font-bold text-ink">
         Cách hiện
-        <select aria-label="Cách hiện danh sách" className={smInput} value={layout.display ?? 'LIST'} onChange={(e) => set({ display: e.target.value })}>
+        <DropdownSelect aria-label="Cách hiện danh sách" className={smInput} value={layout.display ?? 'LIST'} onChange={(e) => set({ display: e.target.value })}>
           <option value="LIST">Danh sách</option>
           <option value="GRID" disabled={(layout.options?.length ?? 0) > 5}>Bảng (tối đa 5 lựa chọn)</option>
-        </select>
+        </DropdownSelect>
       </label>
       <Err list={errAt(errors, 'layout.display')} />
     </>
@@ -108,7 +109,7 @@ export function FormLayout({ layout, set, errors }: LayoutProps) {
       {rows.map((r, i) => (
         <div key={i} className="flex flex-wrap items-center gap-2">
           <input aria-label={`Nhãn dòng ${i + 1}`} placeholder="Nhãn (ví dụ Name)" value={r.label ?? ''} onChange={(e) => put(i, { ...r, label: e.target.value })} className={`${smInput} min-w-32 flex-1`} />
-          <select
+          <DropdownSelect
             aria-label={`Kiểu dòng ${i + 1}`}
             value={mode(r)}
             className={`${smInput} w-auto`}
@@ -119,7 +120,7 @@ export function FormLayout({ layout, set, errors }: LayoutProps) {
                 {l}
               </option>
             ))}
-          </select>
+          </DropdownSelect>
           {mode(r) && (
             <input
               aria-label={mode(r) === 'slot' ? `Tên chỗ trống dòng ${i + 1}` : `Giá trị dòng ${i + 1}`}

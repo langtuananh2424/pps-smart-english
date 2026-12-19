@@ -1,3 +1,4 @@
+import { DropdownSelect } from '../../../components/DropdownSelect'
 import type { PracticeSetCard } from './types'
 
 export const topicsOf = (sets: PracticeSetCard[]) => [...new Map(sets.flatMap((s) => s.topics).map((t) => [t.id, t])).values()]
@@ -10,14 +11,14 @@ export function TopicSelect({ topics, value, onChange }: { topics: { id: number;
   return (
     <label className="flex items-center gap-2 text-sm font-extrabold text-ink">
       Chủ đề
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="min-h-11 rounded-sm border border-line-input bg-input px-3 font-semibold">
+      <DropdownSelect value={value} onChange={(e) => onChange(e.target.value)} className="min-h-11 rounded-sm border border-line-input bg-input px-3 font-semibold">
         <option value="">Tất cả</option>
         {topics.map((t) => (
           <option key={t.id} value={t.id}>
             {t.title}
           </option>
         ))}
-      </select>
+      </DropdownSelect>
     </label>
   )
 }
