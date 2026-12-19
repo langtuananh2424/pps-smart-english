@@ -401,7 +401,7 @@ sequenceDiagram
 
 ### 5.9 Chấm phát âm từng từ trên máy người dùng (FR-AI-05)
 
-**Trạng thái:** thiết kế; Q-32, Q-33, Q-35, Q-36 đã trả lời (D-236..D-239), Q-34 hoãn. Chưa code. Yêu cầu là FR-AI-05 trong PRD 5.5 và SRS phân hệ 5, thêm với sự cho phép của chủ dự án (Q-31). Điểm vào là popup giải nghĩa từ vựng của FR-LMS-02, suy từ "học từ mới" của chủ dự án vì tài liệu chưa có màn riêng cho việc học từ mới.
+**Trạng thái:** thiết kế; Q-32, Q-33, Q-35, Q-36 đã trả lời (D-236..D-239), Q-34 hoãn. Đã code bản web (PR 199): module `gop`, Web Worker, popup, lưu điểm và XP; chưa đo trên thiết bị thật, file mô hình xuất bằng `tools/pronunciation/`. Yêu cầu là FR-AI-05 trong PRD 5.5 và SRS phân hệ 5, thêm với sự cho phép của chủ dự án (Q-31). Điểm vào là popup giải nghĩa từ vựng của FR-LMS-02, suy từ "học từ mới" của chủ dự án vì tài liệu chưa có màn riêng cho việc học từ mới.
 
 **Quyết định của chủ dự án:**
 - Chạy trên máy người dùng để phản hồi nhanh nhất; **tự viết GOP**, không dùng dịch vụ ngoài (Azure Pronunciation Assessment, SpeechAce, ELSA đã xem xét và không chọn). Đổi lại phải tự hiệu chỉnh ngưỡng và có dữ liệu kiểm chứng.
@@ -474,6 +474,7 @@ sequenceDiagram
 | ai | `POST /writing/sessions`, `POST /writing/sessions/{id}/answer`, `/draft`, `/submit`, `POST /speaking/submissions`, `GET /ai/jobs/{id}`, `GET /ai/jobs/{id}/stream` (SSE), `GET /me/quota` | STUDENT |
 | commerce | `GET /products`, `POST /orders`, `GET /orders/{code}`, `POST /payments/webhook` | STUDENT / chữ ký cổng |
 | retention | `POST /me/push-subscriptions`, `GET /me/notifications` | STUDENT |
+| pronunciation | `GET /me/pronunciation/words/{glossaryId}`, `POST /me/pronunciation/attempts` (FR-AI-05, D-238) | theo quyền xem bài chứa từ |
 | admin | `/admin/**` | ADMIN |
 
 ### 6.3 Hình dạng request / response của các luồng chính
