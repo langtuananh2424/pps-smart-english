@@ -246,6 +246,7 @@ app:
   pronunciation:
     xp-per-attempt: 1
     attempts-per-minute: 30  # giới hạn kỹ thuật chống spam lượt của một học viên
+    pass-score: 80  # D-240: câu Đọc to từ tính đúng khi điểm phát âm từ mức này (0-100)
 
 logging:
   structured:

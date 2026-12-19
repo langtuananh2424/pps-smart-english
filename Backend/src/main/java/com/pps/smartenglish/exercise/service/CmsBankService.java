@@ -46,11 +46,14 @@ public class CmsBankService {
     private final ContentTreeDeleter deleter;
     private final ReflexSetRules reflexRules;
     private final CmsTopicLayoutService layout;
+    private final PracticeOnlyRule practiceOnly;
 
     CmsBankService(QuestionBankRepository banks, QuestionRepository questions, GrammarElementRepository grammar,
                    CatalogReferences catalog, QuestionDetails details, CmsWrites writes, AuditRecorder audit, CmsGroupService groups,
                    ListeningProperties listening, CmsExamBandService bands, PracticeSetRepository practiceSets,
-                   ContentTreeDeleter deleter, ReflexSetRules reflexRules, CmsTopicLayoutService layout) {
+                   ContentTreeDeleter deleter, ReflexSetRules reflexRules, CmsTopicLayoutService layout,
+                   PracticeOnlyRule practiceOnly) {
+        this.practiceOnly = practiceOnly;
         this.layout = layout;
         this.reflexRules = reflexRules;
         this.deleter = deleter;
@@ -144,6 +147,7 @@ public class CmsBankService {
             bank.setTimeLimitSec(req.timeLimitSec());
         }
         if (req.mode() != null) {
+            practiceOnly.requireModeAllowed(id, req.mode()); // D-240
             bank.setMode(req.mode());
         }
         applyPlayback(bank, req.playbackMode(), req.playLimit());

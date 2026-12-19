@@ -21,7 +21,9 @@ public enum QuestionType {
     // D-202: ghép với danh sách chung; Cách A (payload.items) hoặc Cách B (payload.item, danh sách ở bố cục nhóm), biến thể xem MatchVariant.
     MATCH("Nối cặp", null, QuestionFamily.CHOICE_FILL),
     // D-183, D-197 (FR-AI-03, #28): câu của bộ luyện phản xạ nói; máy phát câu hỏi, học viên trả lời ngay, engine chấm nền.
-    SPEAKING_REFLEX("Phản xạ nói", null, QuestionFamily.SPEAKING);
+    SPEAKING_REFLEX("Phản xạ nói", null, QuestionFamily.SPEAKING),
+    // D-240 (FR-AI-05): đọc to một từ, máy khách chấm phát âm trên thiết bị và gửi điểm; máy chủ quyết đúng/sai theo ngưỡng.
+    PRONOUNCE_WORD("Đọc to từ", null, QuestionFamily.VOCABULARY);
 
     public static final int MAX_ORDER_UNITS = 30;
 
@@ -63,9 +65,17 @@ public enum QuestionType {
         };
     }
 
-    /** Chấm lại bài cũ chỉ cho dạng có đáp án: WRITING chấm theo phiên riêng, các dạng nói chưa có. */
+    /**
+     * Chấm lại bài cũ chỉ cho dạng có đáp án: WRITING chấm theo phiên riêng, các dạng nói chưa có. PRONOUNCE_WORD: điểm đã chấm theo
+     * chuỗi âm lúc học viên đọc, đổi chuỗi âm thì bản ghi cũ không còn khớp nên không chấm lại (D-240).
+     */
     public boolean regradable() {
-        return this != WRITING && !isSpeakingLike();
+        return this != WRITING && this != PRONOUNCE_WORD && !isSpeakingLike();
+    }
+
+    /** D-240: điểm do máy khách tính nên dạng này chỉ dùng ở bộ luyện tập, không ở bộ chế độ thi hay đề đầu vào. */
+    public boolean practiceOnly() {
+        return this == PRONOUNCE_WORD;
     }
 
     /** Video phản xạ: câu nói theo mốc video của nhóm (VIDEO_SHORT có thêm bước Viết trước). */

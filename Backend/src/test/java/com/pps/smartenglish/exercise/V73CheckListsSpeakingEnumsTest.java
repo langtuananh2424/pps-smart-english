@@ -48,9 +48,10 @@ class V73CheckListsSpeakingEnumsTest {
         return Arrays.stream(values).map(Enum::name).collect(Collectors.toCollection(TreeSet::new));
     }
 
+    /** CHECK mới nhất của questions.type: V86 thêm PRONOUNCE_WORD (D-240). */
     @Test
     void typeCheckListsExactlyTheJavaQuestionTypes() throws IOException {
-        assertEquals(names(QuestionType.values()), quoted(sql("V73__question_speaking.sql"), "ck_questions_type_v12", ";"));
+        assertEquals(names(QuestionType.values()), quoted(sql("V86__question_pronounce_word.sql"), "ck_questions_type_v13", ";"));
     }
 
     @Test

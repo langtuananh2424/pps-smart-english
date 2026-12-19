@@ -51,9 +51,12 @@ public class CmsPracticeSetService {
     private final CmsWrites writes;
     private final AuditRecorder audit;
     private final CmsBankService bankService;
+    private final PracticeOnlyRule practiceOnly;
 
     CmsPracticeSetService(QuestionBankRepository banks, PracticeSetRepository sets, QuestionRepository questions,
-                          CourseRepository courses, MediaService media, CmsWrites writes, AuditRecorder audit, CmsBankService bankService) {
+                          CourseRepository courses, MediaService media, CmsWrites writes, AuditRecorder audit, CmsBankService bankService,
+                          PracticeOnlyRule practiceOnly) {
+        this.practiceOnly = practiceOnly;
         this.banks = banks;
         this.sets = sets;
         this.questions = questions;
@@ -141,6 +144,7 @@ public class CmsPracticeSetService {
             bank.setTrial(req.isTrial());
         }
         if (req.mode() != null) {
+            practiceOnly.requireModeAllowed(id, req.mode()); // D-240
             bank.setMode(req.mode());
         }
         if (cleared(req.clearTimeLimit(), req.timeLimitSec(), "timeLimitSec", "clearTimeLimit")) {
