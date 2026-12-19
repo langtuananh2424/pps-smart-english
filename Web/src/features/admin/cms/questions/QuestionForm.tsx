@@ -68,6 +68,7 @@ export function QuestionForm({ bank, question, groups, elements, questions, defa
   const remove = useCmsWrite(() => send<void>('DELETE', `/questions/${question!.id}`))
 
   const errors = detailsOf(save.error)
+  const practiceBank = bank.purpose !== 'PLACEMENT' && bank.mode !== 'EXAM'
   const changeType = (t: QuestionType) => {
     if (t === draft.type) return
     if (!window.confirm('Đổi dạng câu sẽ xóa dữ liệu riêng của dạng cũ (giữ lại đề bài). Tiếp tục?')) return
@@ -112,7 +113,8 @@ export function QuestionForm({ bank, question, groups, elements, questions, defa
             {FAMILIES
               // D-161: nhóm IELTS chỉ ở bộ của khóa IELTS.
               .filter((f) => f.code !== 'IELTS' || bank.ielts)
-              .map((f) => ({ f, types: TYPES.filter((t) => t.family === f.code) }))
+              // D-240: Đọc to từ chấm trên máy học viên nên chỉ có ở bộ luyện tập.
+              .map((f) => ({ f, types: TYPES.filter((t) => t.family === f.code && (t.code !== 'PRONOUNCE_WORD' || practiceBank || draft.type === t.code)) }))
               .filter(({ types }) => types.length > 0)
               .map(({ f, types }) => (
                 <optgroup key={f.code} label={f.label}>
