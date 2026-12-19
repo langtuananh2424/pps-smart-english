@@ -10,7 +10,7 @@ import org.springframework.data.repository.query.Param;
 
 public interface XpEventRepository extends JpaRepository<XpEvent, Long> {
 
-    /** XP đã nhận theo nguồn và tham chiếu (LESSON: lessonId; EXERCISE, EXERCISE_HIGH: bankId). */
+    /** XP đã nhận theo nguồn và tham chiếu (LESSON: lessonId; EXERCISE, EXERCISE_HIGH: bankId; PRONUNCIATION: id lượt luyện phát âm). */
     List<XpEvent> findByUserIdAndSourceInAndRefIdIn(Long userId, Collection<String> sources, Collection<Long> refIds);
 
     /** XP một lượt làm bài đã sinh ra (HV-GAME-01), theo thứ tự cộng. */
