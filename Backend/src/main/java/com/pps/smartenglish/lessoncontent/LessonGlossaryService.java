@@ -107,6 +107,11 @@ public class LessonGlossaryService {
     @Transactional
     public void delete(long id) {
         var e = find(id);
+        long practiced = glossary.countPronunciationAttempts(id);
+        if (practiced > 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "glossary_in_use",
+                    "Đã có " + practiced + " lượt học viên luyện phát âm từ này nên không xóa được");
+        }
         audit.record("DELETE", "LESSON_GLOSSARY", id, item(e), null);
         glossary.delete(e);
     }

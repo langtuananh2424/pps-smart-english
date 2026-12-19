@@ -31,6 +31,9 @@ class ContentBlockers {
         // cùng định nghĩa với sửa câu/nhập lại/hoàn tác: bắt cả chấm lại, kiểm tra câu, xem script mà các dòng trên không đếm
         rule("usedQuestions", "câu hỏi đã có học viên dùng", "select count(*) from questions q where q.bank_id in (:banks) and " + QuestionUsage.USED);
         rule("lessonProgress", "lượt học bài giảng", "select count(*) from lesson_progress where lesson_id in (:lessons)");
+        // FR-AI-05: lịch sử luyện phát âm từ trong glossary của bài (chủ dự án chốt chặn xóa 2026-12-19)
+        rule("pronunciation", "lượt luyện phát âm từ", "select count(*) from word_pronunciation_attempts a join lesson_glossary g"
+                + " on g.id = a.glossary_id where g.lesson_id in (:lessons)");
         rule("aiPeriodUsage", "kỳ đã ghi lượt chấm", "select count(*) from ai_period_usage where course_id in (:courses)");
         rule("classes", "lớp", "select count(*) from classes where course_id in (:courses)");
         rule("classMembers", "thành viên lớp", "select count(*) from class_members where course_id in (:courses)");

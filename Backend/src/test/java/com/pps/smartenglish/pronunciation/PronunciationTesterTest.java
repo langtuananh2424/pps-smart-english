@@ -114,22 +114,35 @@ class PronunciationTesterTest extends ApiTestBase {
     // ---- quyền theo bản ghi ----
 
     @Test
-    void deletedGlossaryEntryIsNotFoundAndItsProgressGoesWithIt() throws Exception {
+    void practicedGlossaryEntryCannotBeDeletedSoLearnerHistoryStays() throws Exception {
         long ls = openLesson();
         long g = glossary(ls, "hello", "HH AH L OW");
         var u = register(newEmail(), PASSWORD);
         attempt(u, g, 60).andExpect(status().isOk());
         long xpAfterAttempt = xp(u);
 
+        send(delete(CMS + "/glossary/" + g), withRole("EDITOR").accessToken()).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("glossary_in_use"));
+
+        assertEquals(1, count("select count(*) from lesson_glossary where id = ?", g));
+        assertEquals(1, count("select count(*) from word_pronunciation_attempts where glossary_id = ?", g));
+        word(u, g).andExpect(status().isOk()).andExpect(jsonPath("$.bestScore").value(60));
+        assertEquals(1, xpEvents(u));
+        assertEquals(xpAfterAttempt, xp(u));
+    }
+
+    @Test
+    void unpracticedGlossaryEntryDeletedByCmsIsNotFound() throws Exception {
+        long ls = openLesson();
+        long g = glossary(ls, "hello", "HH AH L OW");
+        var u = register(newEmail(), PASSWORD);
+        long before = xp(u);
+
         send(delete(CMS + "/glossary/" + g), withRole("EDITOR").accessToken()).andExpect(status().isNoContent());
 
         word(u, g).andExpect(status().isNotFound()).andExpect(jsonPath("$.error.code").value("glossary_not_found"));
         attempt(u, g, 90).andExpect(status().isNotFound()).andExpect(jsonPath("$.error.code").value("glossary_not_found"));
-        assertEquals(0, count("select count(*) from word_pronunciation_attempts where glossary_id = ?", g));
-        assertEquals(0, count("select count(*) from word_pronunciation_progress where glossary_id = ?", g));
-        // XP đã nhận không bị thu hồi, lượt bị từ chối không cộng thêm
-        assertEquals(1, xpEvents(u));
-        assertEquals(xpAfterAttempt, xp(u));
+        nothingWritten(u, before);
     }
 
     @Test
