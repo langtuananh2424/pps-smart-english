@@ -5,16 +5,25 @@ File mô hình không nằm trong repo và không nằm trong image web: phải 
 
 ## 1. Xuất mô hình
 
-Trên máy có mạng tới Hugging Face, Python 3.10+:
+Trên máy có mạng tới Hugging Face, Python 3.10+. Ubuntu cần gói venv đúng phiên bản Python
+(`sudo apt install python3.14-venv`, đổi số theo `python3 --version`). Cài torch bản CPU để khỏi tải gói CUDA vài GB:
 
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
-pip install "torch>=2.5" "transformers>=4.44" onnx "onnxruntime>=1.19" numpy soundfile
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install "transformers>=4.44" onnx "onnxruntime>=1.19" numpy soundfile
 python3 tools/pronunciation/export_charsiu_onnx.py --out out/pronunciation --sample mot-tu.wav
 ```
 
 `--sample` là file wav 16 kHz một kênh đọc một từ. Script in độ lệch ONNX so với PyTorch và tỉ lệ khung int8 khớp fp32.
 Kết quả: `model.onnx` (int8, dùng cho web), `model.fp32.onnx` (để so), `vocab.json`.
+
+Tokenizer `charsiu/tokenizer_en_cmu` có 44 token, mô hình chỉ có 42 lớp đầu ra: `<s>` và `</s>` (id 42, 43) mô hình không
+sinh ra. Script bỏ hai token này, kiểm không bỏ nhầm âm ARPAbet hay blank, và kiểm id còn lại liền 0..41, nên `vocab.json`
+có đúng 42 token khớp logits. Bản đã chạy (19/12/2026, transformers 5.27, Python 3.14): fp32 lệch PyTorch tối đa 5,4e-6,
+int8 khớp argmax fp32 100% số khung, `model.onnx` 122 MB.
+
+Kiểm phần lọc vocab không cần torch: `python3 -m unittest tools/pronunciation/test_export_charsiu_onnx.py`.
 
 ## 2. Đặt lên máy chủ
 

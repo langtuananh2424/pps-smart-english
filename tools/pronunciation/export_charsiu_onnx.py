@@ -3,7 +3,8 @@
 Chạy một lần trên máy có mạng tới Hugging Face, rồi chép thư mục kết quả lên máy chủ (xem README.md cạnh file này):
 
     python3 -m venv .venv && . .venv/bin/activate
-    pip install "torch>=2.5" "transformers>=4.44" onnx "onnxruntime>=1.19" numpy soundfile
+    pip install torch --index-url https://download.pytorch.org/whl/cpu
+    pip install "transformers>=4.44" onnx "onnxruntime>=1.19" numpy soundfile
     python3 tools/pronunciation/export_charsiu_onnx.py --out out/pronunciation [--sample tu.wav]
 
 Ra: model.onnx (int8, chỉ lượng tử MatMul), model.fp32.onnx, vocab.json. --sample là file wav 16 kHz một kênh
@@ -18,6 +19,40 @@ import numpy as np
 MODEL_ID = "charsiu/en_w2v2_ctc_libris_and_cv"
 TOKENIZER_ID = "charsiu/tokenizer_en_cmu"  # mô hình không kèm vocab; bộ xử lý của Charsiu lấy từ repo này
 ARPABET = set("AA AE AH AO AW AY B CH D DH EH ER EY F G HH IH IY JH K L M N NG OW OY P R S SH T TH UH UW V W Y Z ZH".split())
+BLANK_TOKENS = ("[PAD]", "<pad>")
+
+
+def fit_vocab_to_model(vocab, vocab_size):
+    """Khớp vocab của tokenizer với số lớp đầu ra (logits) của mô hình; trả (vocab đã lọc, token bị bỏ).
+
+    tokenizer_en_cmu có 44 token nhưng mô hình chỉ có 42 lớp: <s> và </s> được thêm vào tokenizer với id 42, 43,
+    mô hình không bao giờ sinh ra. Bỏ các token có id >= vocab_size, miễn token bị bỏ không phải âm ARPAbet hay
+    blank; web (vocab.ts) coi số token là số lớp tối thiểu của logits nên vocab.json phải đúng vocab_size token.
+    """
+    kept = {token: i for token, i in vocab.items() if i < vocab_size}
+    dropped = sorted((token for token, i in vocab.items() if i >= vocab_size), key=vocab.get)
+
+    needed = [t for t in dropped if t.upper() in ARPABET or t in BLANK_TOKENS]
+    if needed:
+        raise SystemExit(
+            f"Mô hình có {vocab_size} lớp nhưng các token cần dùng nằm ngoài khoảng đó: {needed}. "
+            "Tokenizer và mô hình không cùng bộ token, đừng dùng cặp này."
+        )
+
+    ids = sorted(kept.values())
+    if ids != list(range(vocab_size)):
+        raise SystemExit(
+            f"id trong vocab phải là 0..{vocab_size - 1}, mỗi id đúng một token; đang có {len(ids)} id, "
+            f"thiếu {sorted(set(range(vocab_size)) - set(ids))[:10]}. Lớp đầu ra không có token thì web không biết là âm gì."
+        )
+
+    missing = ARPABET - {t.upper() for t in kept}
+    if missing:
+        raise SystemExit(f"vocab thiếu âm: {sorted(missing)}")
+    if not any(t in kept for t in BLANK_TOKENS):
+        raise SystemExit("vocab không có token blank [PAD]/<pad>")
+
+    return dict(sorted(kept.items(), key=lambda item: item[1])), dropped
 
 
 def load_audio(path):
@@ -50,17 +85,11 @@ def main():
     from transformers import Wav2Vec2CTCTokenizer, Wav2Vec2ForCTC
 
     tokenizer = Wav2Vec2CTCTokenizer.from_pretrained(TOKENIZER_ID)
-    vocab = tokenizer.get_vocab()
-    missing = ARPABET - {t.upper() for t in vocab}
-    if missing:
-        raise SystemExit(f"vocab thiếu âm: {sorted(missing)}")
-    if "[PAD]" not in vocab and "<pad>" not in vocab:
-        raise SystemExit("vocab không có token blank [PAD]/<pad>")
-    (out / "vocab.json").write_text(json.dumps(vocab, ensure_ascii=False, indent=1) + "\n")
-
     model = Wav2Vec2ForCTC.from_pretrained(MODEL_ID).eval()
-    if model.config.vocab_size != len(vocab):
-        raise SystemExit(f"vocab_size {model.config.vocab_size} khác số token {len(vocab)}")
+    vocab, dropped = fit_vocab_to_model(tokenizer.get_vocab(), model.config.vocab_size)
+    if dropped:
+        print(f"Bỏ token mô hình không sinh ra (id >= {model.config.vocab_size}): {dropped}")
+    (out / "vocab.json").write_text(json.dumps(vocab, ensure_ascii=False, indent=1) + "\n")
 
     fp32 = out / "model.fp32.onnx"
     dummy = torch.zeros(1, 16000)
