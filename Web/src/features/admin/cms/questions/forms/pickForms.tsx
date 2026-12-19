@@ -1,3 +1,4 @@
+import { DropdownSelect } from '../../../../../components/DropdownSelect'
 import { Labeled, smInput } from '../fields'
 import { layoutChoices } from '../layout/layoutModel'
 import type { EditorProps } from './props'
@@ -22,7 +23,7 @@ export function PickEditor({ draft, patch, layout }: EditorProps) {
         <input id="q-field" className={smInput} value={draft.payload.item ?? ''} onChange={(e) => patch({ payload: { item: e.target.value } })} />
       </Labeled>
       <Labeled label="Đáp án đúng" htmlFor="q-pick" hint={choices.length ? undefined : 'Chọn nhóm câu có bố cục lựa chọn trước.'}>
-        <select id="q-pick" className={smInput} value={chosen} onChange={(e) => patch({ answerKey: { option: e.target.value } })}>
+        <DropdownSelect id="q-pick" className={smInput} value={chosen} onChange={(e) => patch({ answerKey: { option: e.target.value } })}>
           <option value="">Chọn đáp án</option>
           {choices.map((c) => (
             <option key={c.id} value={c.id}>
@@ -30,7 +31,7 @@ export function PickEditor({ draft, patch, layout }: EditorProps) {
               {c.text ? `. ${c.text}` : ''}
             </option>
           ))}
-        </select>
+        </DropdownSelect>
       </Labeled>
     </div>
   )

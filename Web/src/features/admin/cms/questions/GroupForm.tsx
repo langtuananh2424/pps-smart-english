@@ -1,3 +1,4 @@
+import { DropdownSelect } from '../../../../components/DropdownSelect'
 import { useState } from 'react'
 import { WriteError } from '../../ui'
 import { btnPrimary, Block } from '../staffForm'
@@ -150,14 +151,14 @@ export function GroupForm({ bankId, group, nextSortOrder, groups = [], ielts = f
         {/* Tạo mới thì nơi chứa đã rõ từ nút bấm; chỉ cần khi chuyển bài, phần đã có sang chỗ khác. */}
         {group && !hasChildren && parts.length > 0 && (
           <Labeled label="Nằm trong bài" htmlFor="g-part">
-            <select id="g-part" className={smInput} value={partId ?? ''} onChange={(e) => setPartId(e.target.value ? Number(e.target.value) : null)}>
+            <DropdownSelect id="g-part" className={smInput} value={partId ?? ''} onChange={(e) => setPartId(e.target.value ? Number(e.target.value) : null)}>
               <option value="">Không, đây là một bài riêng</option>
               {parts.map((p, i) => (
                 <option key={p.id} value={p.id}>
                   {p.title || `Bài ${i + 1}`}
                 </option>
               ))}
-            </select>
+            </DropdownSelect>
           </Labeled>
         )}
         <Err list={errAt(errors, 'partId')} />

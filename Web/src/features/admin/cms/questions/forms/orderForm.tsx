@@ -1,3 +1,4 @@
+import { DropdownSelect } from '../../../../../components/DropdownSelect'
 import { useEffect, useState } from 'react'
 import { IdTextList, Labeled, smBtn, smInput } from '../fields'
 import type { Obj } from '../types'
@@ -57,10 +58,10 @@ export function OrderEditor({ draft, patch }: EditorProps) {
   return (
     <div className="flex flex-col gap-3">
       <Labeled label="Kiểu xếp" htmlFor="order-join">
-        <select id="order-join" className={smInput} value={letters ? 'NONE' : 'SPACE'} onChange={(e) => patch(EMPTY[e.target.value])}>
+        <DropdownSelect id="order-join" className={smInput} value={letters ? 'NONE' : 'SPACE'} onChange={(e) => patch(EMPTY[e.target.value])}>
           <option value="SPACE">Xếp từ</option>
           <option value="NONE">Xếp chữ cái</option>
-        </select>
+        </DropdownSelect>
       </Labeled>
       {letters ? <LettersEditor draft={draft} patch={patch} /> : <WordsEditor draft={draft} patch={patch} />}
     </div>

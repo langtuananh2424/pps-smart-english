@@ -1,3 +1,4 @@
+import { DropdownSelect } from '../../../../components/DropdownSelect'
 import { useRef, useState } from 'react'
 import { Button, Textarea } from '../../../../components/staff'
 import { ApiError } from '../../../../lib/api'
@@ -107,7 +108,7 @@ export function QuestionForm({ bank, question, groups, elements, questions, defa
         }
       >
         <Labeled label="Dạng câu" htmlFor="q-type">
-          <select id="q-type" value={draft.type} onChange={(e) => changeType(e.target.value as QuestionType)} className={smInput}>
+          <DropdownSelect id="q-type" value={draft.type} onChange={(e) => changeType(e.target.value as QuestionType)} className={smInput}>
             {FAMILIES
               // D-161: nhóm IELTS chỉ ở bộ của khóa IELTS.
               .filter((f) => f.code !== 'IELTS' || bank.ielts)
@@ -122,7 +123,7 @@ export function QuestionForm({ bank, question, groups, elements, questions, defa
                   ))}
                 </optgroup>
               ))}
-          </select>
+          </DropdownSelect>
           <Err list={errAt(errors, 'type')} />
         </Labeled>
         <Labeled label="Hướng dẫn (hiện phía trên câu)" htmlFor="q-instruction">
@@ -140,25 +141,25 @@ export function QuestionForm({ bank, question, groups, elements, questions, defa
         <MediaPanel media={draft.media} onChange={(media) => patch({ media })} allowDiagram={draft.type === 'GAP_FILL' && typeof draft.payload.slot !== 'string'} errors={errAt(errors, 'media')} />
         {groups.length > 0 && (
           <Labeled label="Thuộc bài (Ex.)" htmlFor="q-group">
-            <select id="q-group" value={draft.groupId ?? ''} onChange={(e) => patch({ groupId: e.target.value ? Number(e.target.value) : null })} className={smInput}>
+            <DropdownSelect id="q-group" value={draft.groupId ?? ''} onChange={(e) => patch({ groupId: e.target.value ? Number(e.target.value) : null })} className={smInput}>
               <option value="">Không thuộc bài nào</option>
               {groups.map((g, i) => (
                 <option key={g.id} value={g.id}>
                   {g.title || `Bài ${i + 1}`}
                 </option>
               ))}
-            </select>
+            </DropdownSelect>
             <Err list={errAt(errors, 'groupId')} />
           </Labeled>
         )}
         {(placement || bank.mode === 'EXAM') && takesSkill(draft.type) && (
           <Labeled label="Kỹ năng" htmlFor="q-skill">
-            <select id="q-skill" value={draft.skill} onChange={(e) => patch({ skill: e.target.value })} className={smInput}>
+            <DropdownSelect id="q-skill" value={draft.skill} onChange={(e) => patch({ skill: e.target.value })} className={smInput}>
               <option value="">Chọn kỹ năng</option>
               {SKILLS.map((s) => (
                 <option key={s}>{s}</option>
               ))}
-            </select>
+            </DropdownSelect>
             <Err list={errAt(errors, 'skill')} />
           </Labeled>
         )}

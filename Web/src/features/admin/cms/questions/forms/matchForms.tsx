@@ -1,3 +1,4 @@
+import { DropdownSelect } from '../../../../../components/DropdownSelect'
 import { matchVariant, matchVariantList } from '../../../../exercises/questionTypes'
 import { IdTextList, Labeled, smInput, type IdText } from '../fields'
 import type { Obj } from '../types'
@@ -22,14 +23,14 @@ function PairPicker({ items, options, map, onChange, label }: PairProps) {
     <div className="flex flex-col gap-2">
       {items.map((it, i) => (
         <Labeled key={it.id} label={`${label} ${i + 1}: ${it.text || '(trống)'}`} htmlFor={`pair-${it.id}`}>
-          <select id={`pair-${it.id}`} className={smInput} value={map[it.id] ?? ''} onChange={(e) => onChange({ ...map, [it.id]: e.target.value })}>
+          <DropdownSelect id={`pair-${it.id}`} className={smInput} value={map[it.id] ?? ''} onChange={(e) => onChange({ ...map, [it.id]: e.target.value })}>
             <option value="">Chọn đáp án</option>
             {options.map((o, j) => (
               <option key={o.id} value={o.id}>
                 {j + 1}. {o.text || '(trống)'}
               </option>
             ))}
-          </select>
+          </DropdownSelect>
         </Labeled>
       ))}
     </div>
@@ -53,11 +54,11 @@ export function MatchEditor(props: EditorProps) {
   return (
     <div className="flex flex-col gap-3">
       <Labeled label="Biến thể" htmlFor="match-variant">
-        <select id="match-variant" className={smInput} value={draft.variant ?? ''} onChange={(e) => setVariant(e.target.value)}>
+        <DropdownSelect id="match-variant" className={smInput} value={draft.variant ?? ''} onChange={(e) => setVariant(e.target.value)}>
           <option value="">Thường</option>
           {/* D-161: biến thể IELTS chỉ ở bộ của khóa IELTS; câu đã có vẫn hiện để giữ giá trị. */}
           {matchVariantList.filter((v) => ielts || v.code === draft.variant).map((v) => <option key={v.code} value={v.code}>{v.label}</option>)}
-        </select>
+        </DropdownSelect>
       </Labeled>
       {single ? <PickEditor {...props} /> : <MatchTableEditor {...props} />}
     </div>
@@ -73,10 +74,10 @@ function MatchTableEditor({ draft, patch }: EditorProps) {
   return (
     <div className="flex flex-col gap-4">
       <Labeled label="Cách làm" htmlFor="match-display">
-        <select id="match-display" className={smInput} value={draft.payload.display ?? 'BUTTONS'} onChange={(e) => patch({ payload: { ...draft.payload, display: e.target.value } })}>
+        <DropdownSelect id="match-display" className={smInput} value={draft.payload.display ?? 'BUTTONS'} onChange={(e) => patch({ payload: { ...draft.payload, display: e.target.value } })}>
           <option value="BUTTONS">Chọn đáp án</option>
           <option value="LINES">Nối đường</option>
-        </select>
+        </DropdownSelect>
       </Labeled>
       <ScoringSelect id="scoring" value={draft.payload.scoring} onChange={(scoring) => patch({ payload: { ...draft.payload, scoring } })} />
       <label className="flex min-h-11 md:min-h-9 items-center gap-2 font-bold text-ink">

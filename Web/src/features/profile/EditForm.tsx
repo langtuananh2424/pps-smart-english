@@ -1,3 +1,4 @@
+import { DropdownSelect } from '../../components/DropdownSelect'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -69,12 +70,12 @@ export function EditForm({ me, onCancel, onSaved }: { me: Me; onCancel: () => vo
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="selfLevel" className={label}>Trình độ tự đánh giá</label>
-          <select id="selfLevel" className={`${box} border-line-input`} {...register('selfLevel')}>
+          <DropdownSelect id="selfLevel" className={`${box} border-line-input`} {...register('selfLevel')}>
             <option value="" disabled>Chọn trình độ</option>
             {SELF_LEVELS.map((l) => (
               <option key={l.value} value={l.value}>{l.label}</option>
             ))}
-          </select>
+          </DropdownSelect>
           {errors.selfLevel && <FieldError id="selfLevel-err" text={errors.selfLevel.message} />}
         </div>
         {serverError && (

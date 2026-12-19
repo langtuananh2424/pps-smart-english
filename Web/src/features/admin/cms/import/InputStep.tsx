@@ -1,3 +1,4 @@
+import { DropdownSelect } from '../../../../components/DropdownSelect'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { WriteError } from '../../ui'
@@ -118,13 +119,13 @@ export function InputStep({ bankId, text, onText, onPreview }: Props) {
               <label htmlFor="tpl" className={labelCls}>
                 Dạng của file mẫu
               </label>
-              <select id="tpl" value={tplType} onChange={(e) => setTplType(e.target.value)} className={inputCls}>
+              <DropdownSelect id="tpl" value={tplType} onChange={(e) => setTplType(e.target.value)} className={inputCls}>
                 {TEMPLATE_TYPES.map((t) => (
                   <option key={t.type} value={t.type}>
                     {t.label}
                   </option>
                 ))}
-              </select>
+              </DropdownSelect>
             </div>
             <button type="button" className={btnOutline} disabled={tpl.isPending} onClick={() => tpl.mutate(tplType)}>
               Tải mẫu

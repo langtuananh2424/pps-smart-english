@@ -64,10 +64,20 @@ describe('popup soạn câu hỏi', () => {
     expect(last).toHaveFocus()
   })
 
-  test('Esc chỉ đóng popup soạn câu, popup bài giảng còn', async () => {
+  test('Esc đóng dropdown trước popup soạn câu, popup bài giảng còn', async () => {
     mockApi(routes())
     const router = await openFromTree()
-    await screen.findByRole('dialog', { name: 'Soạn câu hỏi' })
+    const dialog = await screen.findByRole('dialog', { name: 'Soạn câu hỏi' })
+    await userEvent.click(await within(dialog).findByRole('button', { name: '+ Thêm câu' }))
+    const select = within(dialog).getByRole('combobox', { name: 'Dạng câu' })
+    await userEvent.click(select)
+    expect(within(dialog).getByRole('listbox', { name: 'Dạng câu' })).toBeInTheDocument()
+
+    await userEvent.keyboard('{Escape}')
+    expect(within(dialog).queryByRole('listbox')).not.toBeInTheDocument()
+    expect(select).toHaveFocus()
+    expect(router.state.location.search).toBe('?bo=55')
+
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Soạn câu hỏi' })).toBeNull())
     expect(screen.getByRole('dialog', { name: 'Chỉnh sửa bài giảng' })).toBeInTheDocument()
