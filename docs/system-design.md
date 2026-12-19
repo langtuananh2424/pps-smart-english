@@ -401,12 +401,15 @@ sequenceDiagram
 
 ### 5.9 Chấm phát âm từng từ trên máy người dùng (FR-AI-05)
 
-**Trạng thái:** thiết kế, chờ Q-32..Q-36. Chưa code. Yêu cầu là FR-AI-05 trong PRD 5.5 và SRS phân hệ 5, thêm với sự cho phép của chủ dự án (Q-31). Điểm vào là popup giải nghĩa từ vựng của FR-LMS-02, suy từ "học từ mới" của chủ dự án vì tài liệu chưa có màn riêng cho việc học từ mới.
+**Trạng thái:** thiết kế; Q-32, Q-33, Q-35, Q-36 đã trả lời (D-236..D-239), Q-34 hoãn. Chưa code. Yêu cầu là FR-AI-05 trong PRD 5.5 và SRS phân hệ 5, thêm với sự cho phép của chủ dự án (Q-31). Điểm vào là popup giải nghĩa từ vựng của FR-LMS-02, suy từ "học từ mới" của chủ dự án vì tài liệu chưa có màn riêng cho việc học từ mới.
 
 **Quyết định của chủ dự án:**
 - Chạy trên máy người dùng để phản hồi nhanh nhất; **tự viết GOP**, không dùng dịch vụ ngoài (Azure Pronunciation Assessment, SpeechAce, ELSA đã xem xét và không chọn). Đổi lại phải tự hiệu chỉnh ngưỡng và có dữ liệu kiểm chứng.
 - Chạy mô hình bằng **onnxruntime trực tiếp** (onnxruntime-web trên web, bản native trên mobile). sherpa-onnx **chỉ dùng cho VAD** nếu cần: kết quả của nó là chữ, token và mốc thời gian, không có xác suất theo khung mà GOP cần, và chưa thấy hỗ trợ wav2vec2 âm vị trong danh sách mô hình. Kết luận này từ tài liệu, chưa thử chạy.
 - Chuỗi âm vị đích của mỗi từ lấy từ **từ điển phát âm dựng sẵn một lần, rà soát trước khi dùng**, không sinh lúc chạy. Bộ ký hiệu âm phải trùng danh sách token của mô hình, nên chọn mô hình trước (Q-32, Q-33).
+- **Mô hình:** Charsiu base `charsiu/en_w2v2_ctc_libris_and_cv` (D-236): wav2vec2-base khoảng 94M tham số, 39 âm ARPAbet không dấu nhấn, dùng có sẵn, không tự huấn luyện. Mô hình của speaking engine (`wav2vec2-ipa`, large, 1,2 GB) không dùng trên máy khách. Còn phải xác nhận giấy phép trọng số trước khi dùng thương mại.
+- **Giọng và từ điển:** Anh-Mỹ, CMUdict bỏ số dấu nhấn (D-237). Phòng Đào tạo chỉ rà soát chuỗi âm của từ có trong popup giải nghĩa.
+- **Nền tảng:** web trước, onnxruntime-web một luồng trong Web Worker, không bật COOP/COEP; chỉ bật đa luồng nếu đo thấy quá chậm (D-239).
 
 **Thuật toán** (GOP dựa trên CTC, đầu vào là từ đã biết trước):
 
@@ -422,11 +425,12 @@ sequenceDiagram
 - Module `gop` là **hàm thuần, không I/O**: vào `logits, T, V, blankId, vocab, target[]`; ra `{ wordScore, phones: [{ phone, gop, heardAs }] }`. Viết bằng TypeScript cho web; bản Dart cho Flutter khi làm mobile.
 - Đáp án tham chiếu viết bằng Python (căn chỉnh CTC của torchaudio). Sinh bộ vector kiểm thử JSON (logits, đích, kết quả mong đợi) dùng chung cho TS và Dart; hai bản phải ra điểm gần như nhau trên cùng bộ vector, để không lệch giữa các nền tảng.
 - Giảm độ trễ: tải và khởi tạo mô hình ngay khi vào bài học từ mới rồi cache (Cache API / IndexedDB), chạy một lần suy luận giả để làm nóng; mô hình lượng tử hóa int8 nếu điểm vẫn khớp; chạy trong Web Worker; chỉ một lượt suy luận rồi căn chỉnh (không giải mã, không mô hình ngôn ngữ vì từ đã biết); hiện điểm tổng trước, chi tiết từng âm sau; tải trước dữ liệu từ kế tiếp. Chưa có số đo, mục tiêu độ trễ chỉ đặt sau khi đo trên điện thoại tầm trung và laptop yếu.
-- Hệ quả: không gọi AI nên không trừ lượt AI. Chờ Q-35 (có lưu điểm hay không).
+- Hệ quả: không gọi AI nên không trừ lượt AI.
+- Lưu tiến độ (D-238): lưu "đã luyện từ này" và điểm cao nhất để hiển thị; XP cố định mỗi lượt, có giới hạn mỗi ngày, không tính theo điểm. Số cụ thể đặt trong cấu hình khi làm.
 
-**Kiểm chứng (bắt buộc trước khi phát hành):** thu lượt đọc từ của người Việt, giáo viên chấm, so điểm GOP với điểm giáo viên (xem Q-34). Chưa có dữ liệu nào, nên chưa biết độ khớp.
+**Kiểm chứng (bắt buộc trước khi phát hành):** thu lượt đọc từ của người Việt, giáo viên chấm, so điểm GOP với điểm giáo viên (xem Q-34, đang hoãn). Chưa có dữ liệu nào, nên chưa biết độ khớp.
 
-**Rủi ro đã biết:** chuỗi âm sai trong từ điển làm điểm sai mà không ai hay; xuất wav2vec2 sang ONNX có thể lỗi tùy biến thể mô hình; nếu dùng onnxruntime-web đa luồng cần header cách ly cross-origin (COOP/COEP), có thể làm hỏng video YouTube nhúng (chưa thử); điểm tính trên máy khách có thể bị giả mạo nếu dùng cho XP hay streak (Q-35).
+**Rủi ro đã biết:** chuỗi âm sai trong từ điển làm điểm sai mà không ai hay; xuất wav2vec2 sang ONNX có thể lỗi tùy biến thể mô hình; nếu sau này phải bật onnxruntime-web đa luồng thì cần header cách ly cross-origin (COOP/COEP), có thể làm hỏng video YouTube nhúng (chưa thử); điểm tính trên máy khách có thể bị giả mạo, nên XP không tính theo điểm (D-238); Charsiu không công bố tỉ lệ lỗi âm vị và mới học trên giọng bản ngữ.
 
 ## 6. API
 
@@ -723,11 +727,11 @@ Mỗi bước chạy được end-to-end trước khi sang bước sau.
 | Q-29 | (Đã trả lời: xem D-171.) Video từ MinIO đi qua server và Cloudflare Tunnel, trong khi mục 1.2 ước ~450 Mbps giờ cao điểm và yêu cầu không đi qua server. Đường truyền có chịu được không, hay video chính dùng YouTube Private? Dung lượng SSD có đủ không? | Mục 1.2, Q-14 | Hạ tầng media |
 | Q-30 | (Đã trả lời: 8 yếu tố là phương pháp áp dụng cấu trúc vào bài viết IELTS, không phải luyện từ loại. Dạng bài đổi theo cấu trúc, bỏ hai dạng từ loại và Biến đổi dạng từ, thêm viết lại câu. AI chấm viết đánh giá yếu tố đã dùng và gợi ý nâng cấp câu. `REWRITE` chấm AI và trừ lượt như Q-06.) | PRD, SRS FR-EX-02 | `grammar_elements`, dạng `REWRITE`, `PICK_IN_TEXT`, `FIX_ERROR`, `ORDER` |
 | Q-31 | (Đã trả lời hết, xem D-173.) (Đã trả lời: chủ dự án cho phép sửa PRD/SRS; đã thêm FR-AI-05 chấm phát âm từng từ vào PRD 5.5 và SRS phân hệ 5, chưa commit.) Còn lại: xác nhận điểm vào là popup giải nghĩa từ vựng của FR-LMS-02, hay cần màn "học từ mới" riêng (khi có Figma)? | Mục 5.9, FR-AI-05 | Giao diện, điểm vào |
-| Q-32 | Dùng mô hình âm vị nào (tên, kích thước, giấy phép, bộ ký hiệu, xuất ONNX được không, int8 còn khớp không)? Chốt bằng thử nghiệm trên thiết bị thật. | Mục 5.9 | Từ điển phát âm, module `gop` |
-| Q-33 | Giọng chuẩn Anh-Mỹ hay Anh-Anh? Nguồn từ điển phát âm (CMUdict, espeak-ng, khác), giấy phép từng nguồn, và ai rà soát chuỗi âm của từng từ? | Mục 5.9 | Dữ liệu từ vựng, CMS |
-| Q-34 | Dữ liệu kiểm chứng: bao nhiêu người Việt đọc, bao nhiêu từ, giáo viên nào chấm theo thang nào, ngưỡng nào là "đủ khớp" để phát hành? | Mục 5.9 | Hiệu chỉnh điểm, quyết định phát hành |
-| Q-35 | Điểm có gửi về server để lưu tiến độ, tính XP/streak không? Nếu có, chống giả mạo điểm từ máy khách thế nào? | Mục 5.9, FR-RET-01, 02 | Bảng lưu, API |
-| Q-36 | Làm trên web trước hay mobile trước? Web: có bật header cách ly cross-origin để chạy mô hình đa luồng không, trong khi bài học nhúng YouTube? | Mục 5.9, CLAUDE.md (Mobile chưa phát triển) | Cách chạy mô hình, header nginx |
+| Q-32 | (Đã trả lời: D-236, Charsiu base. Còn lại: xác nhận giấy phép trọng số, đo bản int8 trên thiết bị thật.) Dùng mô hình âm vị nào (tên, kích thước, giấy phép, bộ ký hiệu, xuất ONNX được không, int8 còn khớp không)? Chốt bằng thử nghiệm trên thiết bị thật. | Mục 5.9 | Từ điển phát âm, module `gop` |
+| Q-33 | (Đã trả lời: D-237, Anh-Mỹ, CMUdict, Phòng Đào tạo rà từ trong popup.) Giọng chuẩn Anh-Mỹ hay Anh-Anh? Nguồn từ điển phát âm (CMUdict, espeak-ng, khác), giấy phép từng nguồn, và ai rà soát chuỗi âm của từng từ? | Mục 5.9 | Dữ liệu từ vựng, CMS |
+| Q-34 | (Hoãn 2026-12-19, chưa chốt.) Dữ liệu kiểm chứng: bao nhiêu người Việt đọc, bao nhiêu từ, giáo viên nào chấm theo thang nào, ngưỡng nào là "đủ khớp" để phát hành? | Mục 5.9 | Hiệu chỉnh điểm, quyết định phát hành |
+| Q-35 | (Đã trả lời: D-238, lưu đã luyện và điểm cao nhất; XP cố định mỗi lượt, giới hạn mỗi ngày, không theo điểm.) Điểm có gửi về server để lưu tiến độ, tính XP/streak không? Nếu có, chống giả mạo điểm từ máy khách thế nào? | Mục 5.9, FR-RET-01, 02 | Bảng lưu, API |
+| Q-36 | (Đã trả lời: D-239, web trước, một luồng, không COOP/COEP.) Làm trên web trước hay mobile trước? Web: có bật header cách ly cross-origin để chạy mô hình đa luồng không, trong khi bài học nhúng YouTube? | Mục 5.9, CLAUDE.md (Mobile chưa phát triển) | Cách chạy mô hình, header nginx |
 
 ## 14. Kiểm tra thiết kế
 
