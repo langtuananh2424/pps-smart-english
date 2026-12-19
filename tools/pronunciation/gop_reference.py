@@ -46,6 +46,9 @@ def owner(path, blank):
 def score(logits, blank, target):
     T, V = len(logits), len(logits[0])
     lp = [log_softmax(r) for r in logits]
+    # Không khung nào nghe ra âm (mọi khung blank mạnh nhất): coi như không nghe rõ.
+    if all(max(range(V), key=lambda v: r[v]) == blank for r in lp):
+        return None
     best, best_path = -math.inf, None
     for path in itertools.product(range(V), repeat=T):
         if collapse(path, blank) != target:
@@ -78,6 +81,8 @@ def main():
                           "expected": score(logits, 0, target)})
     # Không căn được: T nhỏ hơn số khung tối thiểu (hai âm giống nhau cần blank xen giữa).
     cases.append({"T": 2, "V": 3, "blankId": 0, "target": [1, 1], "logits": [0.0] * 6, "expected": None})
+    # Toàn blank (ồn, thở): không được điểm cao giả.
+    cases.append({"T": 4, "V": 3, "blankId": 0, "target": [1, 2], "logits": [5.0, 0.0, 0.0] * 4, "expected": None})
     OUT.write_text(json.dumps(cases, indent=1) + "\n")
     print(f"{len(cases)} ca -> {OUT}")
 

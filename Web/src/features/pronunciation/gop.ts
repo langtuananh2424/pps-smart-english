@@ -93,9 +93,23 @@ export function forcedAlign(lp: Float64Array, T: number, V: number, blankId: num
   return { phoneOfFrame, logProb }
 }
 
-/** Chấm một từ. null nếu không căn được (đoạn ghi quá ngắn so với số âm). */
+/** Có khung nào mà mô hình nghe ra một âm (không phải blank) mạnh nhất không. */
+function heardAnyPhone(lp: Float64Array, T: number, V: number, blankId: number): boolean {
+  for (let t = 0; t < T; t++) {
+    let best = 0
+    for (let v = 1; v < V; v++) if (lp[t * V + v] > lp[t * V + best]) best = v
+    if (best !== blankId) return true
+  }
+  return false
+}
+
+/**
+ * Chấm một từ. null nếu không căn được (đoạn ghi quá ngắn so với số âm) hoặc mô hình không nghe ra âm nào (ồn, thở):
+ * GOP chỉ so với âm không-blank nên khung toàn blank sẽ cho điểm cao giả.
+ */
 export function scoreWord({ logits, T, V, blankId, target }: GopInput): GopResult | null {
   const lp = logSoftmax(logits, T, V)
+  if (!heardAnyPhone(lp, T, V, blankId)) return null
   const aligned = forcedAlign(lp, T, V, blankId, target)
   if (!aligned) return null
   const N = target.length
