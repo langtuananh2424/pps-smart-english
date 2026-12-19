@@ -9,6 +9,7 @@ import { RewriteEditor, WritingEditor } from './textForms'
 import { IdentifyEditor, SpotFixEditor } from './tokenForms'
 import { SpeakingEditor } from './speakingForm'
 import { SpeakingReflexEditor } from './speakingReflexForm'
+import { PronounceWordEditor } from './pronounceWordForm'
 
 interface Shape {
   variant: string | null
@@ -43,4 +44,5 @@ export const REGISTRY: Record<QuestionType, Entry> = {
   WRITING: { Editor: WritingEditor, empty: plain({ task: '', requiredWords: 150, ieltsTask: 'TASK2' }) },
   SPEAKING: { Editor: SpeakingEditor, empty: plain({ part: 1, prompt: '' }) },
   SPEAKING_REFLEX: { Editor: SpeakingReflexEditor, empty: plain({ prompt: '' }) },
+  PRONOUNCE_WORD: { Editor: PronounceWordEditor, empty: plain({ word: '' }) },
 }
