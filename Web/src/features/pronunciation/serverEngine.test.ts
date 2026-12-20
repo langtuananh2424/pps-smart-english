@@ -24,10 +24,19 @@ function stubFetch(respond: () => Response) {
 
 afterEach(() => vi.unstubAllGlobals())
 
+// Blob của jsdom chưa có arrayBuffer(): đọc bằng FileReader.
+const readBlob = (b: Blob) =>
+  new Promise<ArrayBuffer>((resolve, reject) => {
+    const r = new FileReader()
+    r.onload = () => resolve(r.result as ArrayBuffer)
+    r.onerror = () => reject(r.error)
+    r.readAsArrayBuffer(b)
+  })
+
 describe('encodeWav', () => {
   test('header PCM 16-bit một kênh và mẫu bị kẹp trong [-1, 1]', async () => {
     const blob = encodeWav(new Float32Array([0, 1, -1, 2]), 16000)
-    const v = new DataView(await blob.arrayBuffer())
+    const v = new DataView(await readBlob(blob))
     const tag = (at: number) => String.fromCharCode(...[0, 1, 2, 3].map((i) => v.getUint8(at + i)))
     expect([tag(0), tag(8), tag(12), tag(36)]).toEqual(['RIFF', 'WAVE', 'fmt ', 'data'])
     expect(v.getUint16(20, true)).toBe(1)
