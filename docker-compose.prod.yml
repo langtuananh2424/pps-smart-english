@@ -103,6 +103,7 @@ services:
       MINIO_BUCKET: ${MINIO_BUCKET:-pps-media}
       # engine chấm nói dùng chung với pps-education; gọi theo tên container trong mạng của engine
       SPEAKING_ENGINE: ${SPEAKING_ENGINE:-http}
+      PRONUNCIATION_ENGINE: ${PRONUNCIATION_ENGINE:-http}  # D-242: chấm từng từ qua /v1/phone-gop của cùng engine
       ENGINE_URL: http://speaking-engine:8100
       ENGINE_TOKEN: ${ENGINE_TOKEN:?set ENGINE_TOKEN}
     networks:
