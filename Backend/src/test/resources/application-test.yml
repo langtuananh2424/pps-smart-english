@@ -12,6 +12,9 @@ app:
     redis-notify: false
   speaking:
     engine: fake
+  pronunciation:
+    engine:
+      mode: fake
     cleanup-enabled: false # test gọi SpeakingCleanupJob.tick() trực tiếp
   media:
     cleanup-enabled: false # test gọi MediaCleanupJob.tick() trực tiếp
