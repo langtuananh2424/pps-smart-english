@@ -52,8 +52,8 @@ class V89EspeakPhonesMigrationTest {
         return id("select answer_version from questions where id = ?", questionId);
     }
 
-    private String payload(long questionId) {
-        return jdbc.queryForObject("select payload::text from questions where id = ?", String.class, questionId);
+    private String payloadField(long questionId, String key) {
+        return jdbc.queryForObject("select payload->>? from questions where id = ?", String.class, key, questionId);
     }
 
     @Test
@@ -70,7 +70,7 @@ class V89EspeakPhonesMigrationTest {
         long none = glossary(ls, "zzyzxq four", null);
         jdbc.update("insert into lesson_glossary (lesson_id, phrase, phrase_key, meaning_vi, source, phones) "
                 + "select ?, 'teacher', 't' || g, 'nghĩa', 'MANUAL', 'T IY CH ER' from generate_series(1, 2105) g", ls);
-        long bank = id("insert into question_banks (title, status, is_trial) values ('Bộ', 'DRAFT', false) returning id");
+        long bank = id("insert into question_banks (title, status, is_trial, purpose) values ('Bộ', 'DRAFT', false, 'PRACTICE_SET') returning id");
         long qComputer = question(bank, "{\"word\":\"computer\",\"phones\":\"K AH M P Y UW T ER\",\"stressedPhones\":\"K AH0 M P Y UW1 T ER0\"}");
         long qEdited = question(bank, "{\"word\":\"cat\",\"phones\":\"K AA T\"}");
         long qIpa = question(bank, "{\"word\":\"cat\",\"phones\":\"k æ t\"}");
@@ -90,11 +90,13 @@ class V89EspeakPhonesMigrationTest {
         assertThat(jdbc.queryForObject("select stressed_phones from lesson_glossary where id = ?", String.class, stressedEdit))
                 .isEqualTo("Z AH1 Z ER1"); // hiển thị không đổi
 
-        assertThat(payload(qComputer)).contains("\"phones\":\"k ə m p j uː ɾ ɚ\"").contains("\"stressedPhones\":\"K AH0 M P Y UW1 T ER0\"");
+        assertThat(payloadField(qComputer, "phones")).isEqualTo("k ə m p j uː ɾ ɚ");
+        assertThat(payloadField(qComputer, "stressedPhones")).isEqualTo("K AH0 M P Y UW1 T ER0");
+        assertThat(payloadField(qComputer, "word")).isEqualTo("computer");
         assertThat(version(qComputer)).isEqualTo(v + 1);
-        assertThat(payload(qEdited)).contains("\"phones\":\"k ɑː t\"");
+        assertThat(payloadField(qEdited, "phones")).isEqualTo("k ɑː t");
         assertThat(version(qEdited)).isEqualTo(v + 1);
-        assertThat(payload(qIpa)).contains("\"phones\":\"k æ t\"");
+        assertThat(payloadField(qIpa, "phones")).isEqualTo("k æ t");
         assertThat(version(qIpa)).isEqualTo(v);
     }
 }
