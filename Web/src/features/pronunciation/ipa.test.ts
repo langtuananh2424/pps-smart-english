@@ -57,3 +57,23 @@ describe('ipaPerPhone', () => {
     expect(phoneIpa('XX')).toBe('XX')
   })
 })
+
+// D-242: chuỗi chấm là token IPA espeak; dòng phiên âm vẫn theo CMUdict, ô từng âm hiện token của mô hình.
+describe('phones IPA espeak', () => {
+  it('có bản CMUdict thì dòng phiên âm dựng từ đó', () => {
+    expect(toIpa('ɐ b aʊ t', 'AH0 B AW1 T')).toBe('əˈbaʊt')
+    expect(toIpa('ɡ ʊ d m ɔːɹ n ɪ ŋ', 'G UH1 D | M AO1 R N IH0 NG')).toBe('ɡʊd ˈmɔrnɪŋ')
+  })
+
+  it('không có bản CMUdict thì ghép thẳng các token; token lạ thì ẩn', () => {
+    expect(toIpa('z ɪ z ɪ k s', null)).toBe('zɪzɪks')
+    expect(toIpa('z ɪ QQ', null)).toBeNull()
+  })
+
+  it('ô từng âm hiện đúng token, kể cả khi bản CMUdict cùng số âm', () => {
+    expect(ipaPerPhone('k ɑːɹ', 'K AA1 R')).toEqual(['k', 'ɑːɹ'])
+    expect(ipaPerPhone('h ə l oʊ', 'HH AH0 L OW1')).toEqual(['h', 'ə', 'l', 'oʊ'])
+    expect(ipaPerPhone('b ʌ ʔ n̩')).toEqual(['b', 'ʌ', 'ʔ', 'n̩'])
+    expect(phoneIpa('ɾ')).toBe('ɾ')
+  })
+})

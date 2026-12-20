@@ -115,13 +115,17 @@ export class MediaRecorderRecorder implements Recorder {
 }
 
 /** Trình duyệt có đủ micro, MediaRecorder, giải mã âm thanh, Web Worker và WebAssembly thì mới hiện nút luyện. */
-export function isPracticeSupported(): boolean {
+/** Thu âm và giải mã được về 16 kHz (đủ để chấm trên máy chủ, D-242). */
+export function isRecordingSupported(): boolean {
   return (
     typeof navigator !== 'undefined' &&
     typeof navigator.mediaDevices?.getUserMedia === 'function' &&
     typeof MediaRecorder !== 'undefined' &&
-    (typeof OfflineAudioContext !== 'undefined' || typeof AudioContext !== 'undefined') &&
-    typeof Worker !== 'undefined' &&
-    typeof WebAssembly === 'object'
+    (typeof OfflineAudioContext !== 'undefined' || typeof AudioContext !== 'undefined')
   )
+}
+
+/** Như trên, thêm Web Worker và WebAssembly để chạy mô hình trên máy (D-239). */
+export function isPracticeSupported(): boolean {
+  return isRecordingSupported() && typeof Worker !== 'undefined' && typeof WebAssembly === 'object'
 }

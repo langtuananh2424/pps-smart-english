@@ -4,11 +4,12 @@ import { Icon } from '../../../components/Icon'
 import { PRONUNCIATION } from '../../pronunciation/config'
 import { ipaPerPhone, phoneIpa, toIpa } from '../../pronunciation/ipa'
 import { usePronunciation } from '../../pronunciation/context'
+import { MODEL_PHONES } from '../../pronunciation/phones'
 import type { Recording } from '../../pronunciation/recorder'
-import { ARPABET, ERROR_TEXT, saveData, scoreText, toPanelError, tone, type PanelError } from '../../pronunciation/scoreUi'
+import { ERROR_TEXT, saveData, scoreText, toPanelError, tone, type PanelError } from '../../pronunciation/scoreUi'
 import type { Answer, QuestionProps } from '../types'
 
-// D-240 (FR-AI-05): đọc to một từ. Âm thanh chấm ngay trên máy bằng mô hình của popup giải nghĩa, không gửi lên máy chủ;
+// D-240 (FR-AI-05): đọc to một từ, chấm bằng cùng engine với popup giải nghĩa (D-242: mặc định gửi đoạn đọc lên máy chủ chấm, không lưu);
 // câu trả lời là điểm cả từ và từng âm. Máy chủ quyết đúng/sai theo ngưỡng cấu hình khi kiểm tra hoặc nộp bài.
 
 interface PhoneAnswer {
@@ -40,7 +41,7 @@ export function PronounceWord({ question, value, onChange, disabled }: QuestionP
   const recording = useRef<Recording | null>(null)
   const alive = useRef(true)
   const { word, phones, stressedPhones } = (question.payload ?? {}) as { word?: string; phones?: string; stressedPhones?: string }
-  // D-241: học viên thấy IPA chuẩn (/həˈloʊ/); phones ARPAbet không dấu nhấn chỉ để chấm
+  // D-241: học viên thấy IPA chuẩn (/həˈloʊ/) dựng từ CMUdict; phones (token IPA espeak, D-242) để chấm và hiện ô từng âm
   const ipa = toIpa(phones, stressedPhones)
   const ipaOf = phones ? ipaPerPhone(phones, stressedPhones) : []
   const result = resultOf(value)
@@ -108,7 +109,7 @@ export function PronounceWord({ question, value, onChange, disabled }: QuestionP
       const r = await engine.score(audio, phones)
       if (!alive.current) return
       const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)))
-      onChange({ score: clamp(r.wordScore), phones: r.phones.map((p) => ({ phone: p.phone, score: clamp(p.score), heardAs: p.heardAs && ARPABET.has(p.heardAs) ? p.heardAs : null })) })
+      onChange({ score: clamp(r.wordScore), phones: r.phones.map((p) => ({ phone: p.phone, score: clamp(p.score), heardAs: p.heardAs && MODEL_PHONES.has(p.heardAs) ? p.heardAs : null })) })
       setPhase('idle')
     } catch (e) {
       fail(e)

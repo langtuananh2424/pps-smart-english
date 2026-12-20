@@ -11,7 +11,7 @@ import type { Recording } from './recorder'
 import { ERROR_TEXT, saveData, scoreText, toPanelError, tone, type PanelError } from './scoreUi'
 
 // FR-AI-05, D-173: luyện phát âm trong popup giải nghĩa. Ba trạng thái theo Figma "Giải nghĩa từ và luyện phát âm":
-// Giải nghĩa (nút luyện) → Đang thu → Kết quả. Âm thanh chấm ngay trên máy, chỉ gửi điểm về máy chủ (D-238).
+// Giải nghĩa (nút luyện) → Đang thu → Kết quả. Engine chấm theo cấu hình (D-242: mặc định máy chủ chấm, không lưu âm thanh), rồi lưu điểm (D-238).
 
 type State =
   | { phase: 'idle'; error: PanelError | null }
