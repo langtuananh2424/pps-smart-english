@@ -47,7 +47,7 @@ class PronounceWordLexiconReadsTesterTest extends ImportPackageSupport {
         assertTrue(row(preview, "K1").get("valid").asBoolean(), preview::toString);
         assertFalse(row(preview, "U0").get("valid").asBoolean(), preview::toString);
 
-        verify(lexicon, never()).phonesFor(anyString()); // đang lỗi: mỗi từ lạ tra lại một lần (5 lần đọc file)
-        verify(lexicon, times(1)).phonesFor(anyCollection());
+        verify(lexicon, never()).pronunciationFor(anyString()); // đang lỗi: mỗi từ lạ tra lại một lần (5 lần đọc file)
+        verify(lexicon, times(1)).pronunciationsFor(anyCollection());
     }
 }

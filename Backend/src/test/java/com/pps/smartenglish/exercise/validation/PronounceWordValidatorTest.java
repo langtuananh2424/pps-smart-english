@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pps.smartenglish.exercise.domain.QuestionType;
+import com.pps.smartenglish.lessoncontent.phones.Pronunciation;
 import com.pps.smartenglish.lessoncontent.phones.PronunciationLexicon;
 import com.pps.smartenglish.shared.error.ApiException;
 import java.util.ArrayList;
@@ -27,16 +28,19 @@ class PronounceWordValidatorTest {
 
     /** Từ điển giả đếm số lượt tra để kiểm nhập hàng loạt chỉ tra một lần. */
     private static final class FakeLexicon implements PronunciationLexicon {
-        final Map<String, String> words = Map.of("cat", "K AE T", "hello", "HH AH L OW");
+        final Map<String, Pronunciation> words = Map.of("cat", new Pronunciation("K AE T", "K AE1 T"),
+                "hello", new Pronunciation("HH AH L OW", "HH AH0 L OW1"));
         final List<Collection<String>> batches = new ArrayList<>();
         int single;
 
-        public Optional<String> phonesFor(String phrase) {
+        @Override
+        public Optional<Pronunciation> pronunciationFor(String phrase) {
             single++;
             return Optional.ofNullable(words.get(phrase));
         }
 
-        public Map<String, String> phonesFor(Collection<String> phrases) {
+        @Override
+        public Map<String, Pronunciation> pronunciationsFor(Collection<String> phrases) {
             batches.add(phrases);
             return phrases.stream().filter(words::containsKey).collect(Collectors.toMap(p -> p, words::get));
         }
@@ -88,6 +92,32 @@ class PronounceWordValidatorTest {
         var input = j("{\"word\":\"cat\"}");
         preparer.prepare(input);
         assertTrue(input.path("phones").isMissingNode(), "không sửa payload gốc");
+    }
+
+    @Test
+    void preparerFillsStressedPhonesForIpaDisplay() {
+        var preparer = new PronounceWordPayload(new FakeLexicon());
+        assertEquals("HH AH0 L OW1", preparer.prepare(j("{\"word\":\"hello\"}")).get("stressedPhones").asText());
+        // CMS lưu lại đúng chuỗi từ điển đã điền (không số) vẫn giữ dấu nhấn của từ điển
+        assertEquals("HH AH0 L OW1", preparer.prepare(j("{\"word\":\"hello\",\"phones\":\"HH AH L OW\"}")).get("stressedPhones").asText());
+        // giá trị máy khách gửi lên bị thay bằng giá trị máy chủ tính
+        assertEquals("K AE1 T", preparer.prepare(j("{\"word\":\"cat\",\"stressedPhones\":\"K AE2 T\"}")).get("stressedPhones").asText());
+        // sửa tay khác từ điển: giữ số dấu nhấn người soạn gõ, không gõ số thì không có khóa
+        var typed = preparer.prepare(j("{\"word\":\"hello\",\"phones\":\"hh eh0 l ow1\"}"));
+        assertEquals("HH EH L OW", typed.get("phones").asText());
+        assertEquals("HH EH0 L OW1", typed.get("stressedPhones").asText());
+        assertTrue(preparer.prepare(j("{\"word\":\"hello\",\"phones\":\"HH EH L OW\"}")).path("stressedPhones").isMissingNode());
+        assertTrue(preparer.prepare(j("{\"word\":\"zzqx\"}")).path("stressedPhones").isMissingNode());
+    }
+
+    @Test
+    void validatorChecksStressedPhonesMatchTheScoredPhones() {
+        assertDoesNotThrow(() -> check("{\"word\":\"hello\",\"phones\":\"HH AH L OW\",\"stressedPhones\":\"HH AH0 L OW1\"}", null));
+        assertDoesNotThrow(() -> check("{\"word\":\"ice cream\",\"phones\":\"AY S K R IY M\",\"stressedPhones\":\"AY1 S | K R IY1 M\"}", null));
+        for (String bad : List.of("\"K AE1 T\"", "\"hh ah0 l ow1\"", "\"HH AH0 | | L OW1\"", "5")) {
+            assertTrue(details(() -> check("{\"word\":\"hello\",\"phones\":\"HH AH L OW\",\"stressedPhones\":" + bad + "}", null))
+                    .contains("payload.stressedPhones"), bad);
+        }
     }
 
     @Test
