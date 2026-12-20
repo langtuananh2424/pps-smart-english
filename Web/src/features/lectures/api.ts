@@ -18,6 +18,7 @@ export interface GlossaryEntry {
   example: string | null
   source: 'MANUAL' | 'WIKTIONARY'
   phones: string | null // FR-AI-05: ARPAbet viết hoa, không dấu nhấn ("K AE T"); null thì không luyện phát âm được
+  stressedPhones?: string | null // D-241: bản có dấu nhấn ("K AE1 T") để hiện IPA; thiếu thì IPA không dấu nhấn
 }
 
 export interface LessonDetail {

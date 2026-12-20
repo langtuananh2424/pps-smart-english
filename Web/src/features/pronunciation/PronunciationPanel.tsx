@@ -5,6 +5,7 @@ import { ApiError } from '../../lib/api'
 import { useSaveAttempt, useWordProgress } from './api'
 import { PRONUNCIATION } from './config'
 import { usePronunciation } from './context'
+import { ipaPerPhone, phoneIpa } from './ipa'
 import type { WordResult } from './protocol'
 import type { Recording } from './recorder'
 import { ERROR_TEXT, saveData, scoreText, toPanelError, tone, type PanelError } from './scoreUi'
@@ -46,7 +47,8 @@ const saveErrorText = (e: unknown) =>
 const primaryBtn = 'inline-flex h-12 items-center gap-2 rounded-full bg-brand-strong px-5 text-sm font-bold text-white'
 const secondaryBtn = 'inline-flex h-12 items-center rounded-full border border-line-brand bg-surface px-5 text-sm font-bold text-brand-strong'
 
-export function PronunciationPanel({ glossaryId, phones, phrase }: { glossaryId: number; phones: string; phrase: string }) {
+export function PronunciationPanel({ glossaryId, phones, stressedPhones, phrase }: { glossaryId: number; phones: string; stressedPhones?: string | null; phrase: string }) {
+  const ipaOf = ipaPerPhone(phones, stressedPhones) // D-241: ô điểm từng âm hiện ký hiệu IPA
   const deps = usePronunciation()
   const [engine] = useState(deps.engine)
   const [state, dispatch] = useReducer(reducer, { phase: 'idle', error: null })
@@ -217,9 +219,9 @@ export function PronunciationPanel({ glossaryId, phones, phrase }: { glossaryId:
           <ul aria-label="Điểm từng âm" className="flex flex-wrap gap-2">
             {state.result.phones.map((p, i) => (
               <li key={i} className={`flex min-w-12 flex-col items-center rounded-sm border-[1.5px] px-2.5 py-1 ${tone(p.score)}`}>
-                <span className="font-black">{p.phone}</span>
+                <span className="font-black">{ipaOf[i] ?? phoneIpa(p.phone)}</span>
                 <span className="text-xs font-bold tabular-nums">{p.score}</span>
-                {p.heardAs && <span className="text-xs font-semibold">nghe như {p.heardAs}</span>}
+                {p.heardAs && <span className="text-xs font-semibold">nghe như {phoneIpa(p.heardAs)}</span>}
               </li>
             ))}
           </ul>

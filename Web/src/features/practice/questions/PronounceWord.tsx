@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import mic from '../../../assets/icons/mic.svg'
 import { Icon } from '../../../components/Icon'
 import { PRONUNCIATION } from '../../pronunciation/config'
+import { ipaPerPhone, phoneIpa, toIpa } from '../../pronunciation/ipa'
 import { usePronunciation } from '../../pronunciation/context'
 import type { Recording } from '../../pronunciation/recorder'
 import { ARPABET, ERROR_TEXT, saveData, scoreText, toPanelError, tone, type PanelError } from '../../pronunciation/scoreUi'
@@ -38,7 +39,10 @@ export function PronounceWord({ question, value, onChange, disabled }: QuestionP
   const modelReady = useRef<'loading' | 'ready' | 'failed'>('loading')
   const recording = useRef<Recording | null>(null)
   const alive = useRef(true)
-  const { word, phones } = (question.payload ?? {}) as { word?: string; phones?: string }
+  const { word, phones, stressedPhones } = (question.payload ?? {}) as { word?: string; phones?: string; stressedPhones?: string }
+  // D-241: học viên thấy IPA chuẩn (/həˈloʊ/); phones ARPAbet không dấu nhấn chỉ để chấm
+  const ipa = toIpa(phones, stressedPhones)
+  const ipaOf = phones ? ipaPerPhone(phones, stressedPhones) : []
   const result = resultOf(value)
 
   const warm = () => {
@@ -117,7 +121,7 @@ export function PronounceWord({ question, value, onChange, disabled }: QuestionP
         <p lang="en" className="break-words text-3xl font-black text-ink">
           {word}
         </p>
-        {phones && <p className="text-sm font-bold tracking-wide text-ink-secondary">/{phones}/</p>}
+        {ipa && <p className="text-sm font-bold text-ink-secondary">/{ipa}/</p>}
       </div>
 
       {!supported ? (
@@ -177,9 +181,9 @@ export function PronounceWord({ question, value, onChange, disabled }: QuestionP
           <ul aria-label="Điểm từng âm" className="flex flex-wrap gap-2">
             {result.phones.map((p, i) => (
               <li key={i} className={`flex min-w-12 flex-col items-center rounded-sm border-[1.5px] px-2.5 py-1 ${tone(p.score)}`}>
-                <span className="font-black">{p.phone}</span>
+                <span className="font-black">{ipaOf[i] ?? phoneIpa(p.phone)}</span>
                 <span className="text-xs font-bold tabular-nums">{p.score}</span>
-                {p.heardAs && <span className="text-xs font-semibold">nghe như {p.heardAs}</span>}
+                {p.heardAs && <span className="text-xs font-semibold">nghe như {phoneIpa(p.heardAs)}</span>}
               </li>
             ))}
           </ul>

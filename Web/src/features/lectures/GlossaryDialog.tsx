@@ -3,6 +3,7 @@ import { useOptionalAuth } from '../../auth/AuthContext'
 import { usePronunciation } from '../pronunciation/context'
 import { PronunciationPanel } from '../pronunciation/PronunciationPanel'
 import type { GlossaryEntry } from './api'
+import { toIpa } from '../pronunciation/ipa'
 
 const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined'
 
@@ -52,6 +53,8 @@ export function GlossaryDialog({ entry, onClose }: { entry: GlossaryEntry; onClo
       first.focus()
     }
   }
+  const ipa = toIpa(entry.phones, entry.stressedPhones) // D-241: phiên âm IPA chuẩn, phần chấm vẫn dùng phones
+
   const speak = () => {
     const u = new SpeechSynthesisUtterance(entry.phrase)
     u.lang = 'en-US'
@@ -70,16 +73,19 @@ export function GlossaryDialog({ entry, onClose }: { entry: GlossaryEntry; onClo
         onKeyDown={onKeyDown}
         className="flex max-h-[85vh] w-full flex-col gap-3 overflow-y-auto rounded-t-lg bg-surface p-5 shadow-edge-card md:max-w-md md:rounded-lg"
       >
-        <h2 id="glossary-title" className="break-words text-xl font-black text-ink">
-          {entry.phrase}
-        </h2>
+        <div className="flex flex-col gap-0.5">
+          <h2 id="glossary-title" className="break-words text-xl font-black text-ink">
+            {entry.phrase}
+          </h2>
+          {ipa && <p className="break-words text-sm font-bold text-ink-secondary">/{ipa}/</p>}
+        </div>
         <dl className="flex flex-col">
           {entry.partOfSpeech && <Row label="Từ loại">{entry.partOfSpeech}</Row>}
           <Row label="Nghĩa">{entry.meaningVi}</Row>
           {entry.example && <Row label="Ví dụ">{entry.example}</Row>}
         </dl>
         {entry.source === 'WIKTIONARY' && <p className="text-xs font-semibold text-ink-muted">Nguồn: Wiktionary, CC BY-SA 4.0</p>}
-        {entry.phones && canPractice && <PronunciationPanel key={entry.id} glossaryId={entry.id} phones={entry.phones} phrase={entry.phrase} />}
+        {entry.phones && canPractice && <PronunciationPanel key={entry.id} glossaryId={entry.id} phones={entry.phones} stressedPhones={entry.stressedPhones} phrase={entry.phrase} />}
         <div className="flex flex-wrap gap-2">
           {canSpeak() && (
             <button type="button" onClick={speak} className="inline-flex h-12 items-center rounded-full bg-brand-strong px-5 text-sm font-bold text-white">
