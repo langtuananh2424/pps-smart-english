@@ -63,7 +63,7 @@ class V87V88StressedPhonesMigrationTest {
         long none = glossary(ls, "zzyzxq two", null);
         jdbc.update("insert into lesson_glossary (lesson_id, phrase, phrase_key, meaning_vi, source, phones) "
                 + "select ?, 'teacher', 't' || g, 'nghĩa', 'MANUAL', 'T IY CH ER' from generate_series(1, 2105) g", ls);
-        long bank = id("insert into question_banks (title, status, is_trial) values ('Bộ', 'DRAFT', false) returning id");
+        long bank = id("insert into question_banks (title, status, is_trial, purpose) values ('Bộ', 'DRAFT', false, 'PRACTICE_SET') returning id");
         long qComputer = question(bank, "{\"word\":\"computer\",\"phones\":\"K AH M P Y UW T ER\"}");
         long qEdited = question(bank, "{\"word\":\"cat\",\"phones\":\"K AA T\"}");
         long version = id("select answer_version from questions where id = ?", qComputer);
