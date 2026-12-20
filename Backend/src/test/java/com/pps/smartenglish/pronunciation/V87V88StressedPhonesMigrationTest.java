@@ -48,8 +48,8 @@ class V87V88StressedPhonesMigrationTest {
         return jdbc.queryForObject("select stressed_phones from lesson_glossary where id = ?", String.class, glossaryId);
     }
 
-    private String payload(long questionId) {
-        return jdbc.queryForObject("select payload::text from questions where id = ?", String.class, questionId);
+    private String payloadField(long questionId, String key) {
+        return jdbc.queryForObject("select payload->>? from questions where id = ?", String.class, key, questionId);
     }
 
     @Test
@@ -83,8 +83,11 @@ class V87V88StressedPhonesMigrationTest {
                 Integer.class)).isEqualTo(2105);
         assertThat(jdbc.queryForObject("select phones from lesson_glossary where id = ?", String.class, hello)).isEqualTo("HH AH L OW");
 
-        assertThat(payload(qComputer)).contains("\"stressedPhones\":\"K AH0 M P Y UW1 T ER0\"").contains("\"phones\":\"K AH M P Y UW T ER\"");
-        assertThat(payload(qEdited)).doesNotContain("stressedPhones");
+        assertThat(payloadField(qComputer, "stressedPhones")).isEqualTo("K AH0 M P Y UW1 T ER0");
+        assertThat(payloadField(qComputer, "phones")).isEqualTo("K AH M P Y UW T ER");
+        assertThat(payloadField(qComputer, "word")).isEqualTo("computer");
+        assertThat(payloadField(qEdited, "stressedPhones")).isNull();
+        assertThat(payloadField(qEdited, "phones")).isEqualTo("K AA T");
         assertThat(id("select answer_version from questions where id = ?", qComputer)).isEqualTo(version);
     }
 }
