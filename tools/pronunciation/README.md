@@ -1,6 +1,24 @@
 # Mô hình chấm phát âm từng từ (FR-AI-05)
 
-Web chấm phát âm trên máy học viên bằng mô hình âm vị Charsiu base (D-236) chạy trong Web Worker (D-239).
+**Từ D-242 (2026-12-20):** chấm trên máy chủ bằng `facebook/wav2vec2-lv-60-espeak-cv-ft` của speaking engine (cổng `/v1/phone-gop`),
+web không tải mô hình. Các mục 1–2 dưới đây chỉ dùng khi build web với `VITE_PRONUNCIATION_RUNTIME=browser` (đường chạy trên trình duyệt,
+D-239); script xuất hiện tại là cho Charsiu, chưa có bản cho lv-60.
+
+## 0. Từ điển âm IPA espeak (D-242)
+
+Chuỗi âm chấm điểm là token espeak-ng en-us không dấu nhấn, đúng bộ token của lv-60. Từ điển `Backend/src/main/resources/pronunciation/espeak-en-us.tsv`
+sinh từ danh sách từ của CMUdict, dùng đúng phiên bản speaking engine (espeak-ng 1.51 của Ubuntu 24.04, phonemizer 3.4.0):
+
+```bash
+sudo apt-get install espeak-ng
+python3 -m venv .venv && .venv/bin/pip install phonemizer==3.4.0
+.venv/bin/python tools/pronunciation/build_espeak_lexicon.py
+```
+
+Dòng cuối in bộ token; khác bộ trong `IpaPhones.PHONES` (backend) và `MODEL_PHONES` (web) thì cập nhật cả hai (test `EspeakLexiconTest` báo lệch).
+espeak-ng và phonemizer theo GPL-3.0, chỉ dùng để sinh file dữ liệu này.
+
+Web cũ chấm trên máy học viên bằng mô hình âm vị Charsiu base (D-236) chạy trong Web Worker (D-239).
 File mô hình không nằm trong repo và không nằm trong image web: phải xuất một lần rồi đặt lên máy chủ.
 
 ## 1. Xuất mô hình
