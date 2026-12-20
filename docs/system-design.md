@@ -408,6 +408,7 @@ sequenceDiagram
 - Chạy mô hình bằng **onnxruntime trực tiếp** (onnxruntime-web trên web, bản native trên mobile). sherpa-onnx **chỉ dùng cho VAD** nếu cần: kết quả của nó là chữ, token và mốc thời gian, không có xác suất theo khung mà GOP cần, và chưa thấy hỗ trợ wav2vec2 âm vị trong danh sách mô hình. Kết luận này từ tài liệu, chưa thử chạy.
 - Chuỗi âm vị đích của mỗi từ lấy từ **từ điển phát âm dựng sẵn một lần, rà soát trước khi dùng**, không sinh lúc chạy. Bộ ký hiệu âm phải trùng danh sách token của mô hình, nên chọn mô hình trước (Q-32, Q-33).
 - **Mô hình:** Charsiu base `charsiu/en_w2v2_ctc_libris_and_cv` (D-236): wav2vec2-base khoảng 94M tham số, 39 âm ARPAbet không dấu nhấn, dùng có sẵn, không tự huấn luyện. Mô hình của speaking engine (`wav2vec2-ipa`, large, 1,2 GB) không dùng trên máy khách. Còn phải xác nhận giấy phép trọng số trước khi dùng thương mại.
+- **Hiển thị phiên âm (D-241):** học viên thấy IPA chuẩn có dấu nhấn (/həˈloʊ/), dựng trên máy khách từ bản ARPAbet còn số dấu nhấn CMUdict mà máy chủ lưu kèm (`stressed_phones`); chuỗi chấm không đổi.
 - **Giọng và từ điển:** Anh-Mỹ, CMUdict bỏ số dấu nhấn (D-237). Phòng Đào tạo chỉ rà soát chuỗi âm của từ có trong popup giải nghĩa.
 - **Nền tảng:** web trước, onnxruntime-web một luồng trong Web Worker, không bật COOP/COEP; chỉ bật đa luồng nếu đo thấy quá chậm (D-239).
 
