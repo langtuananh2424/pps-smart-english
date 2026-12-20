@@ -17,7 +17,7 @@ public final class LessonContentDtos {
     public record SubtitleInfo(@JsonIgnore Long lessonId, String lang, int cueCount, Instant updatedAt) {}
 
     /**
-     * phones: chuỗi âm ARPAbet không dấu nhấn (FR-AI-05, D-237); null = chưa có, web ẩn micro. stressedPhones: bản còn dấu nhấn để
+     * phones: chuỗi âm IPA espeak để chấm (FR-AI-05, D-242); null = chưa có, web ẩn micro. stressedPhones: bản còn dấu nhấn để
      * hiển thị IPA (D-241); null = không biết dấu nhấn.
      */
     public record GlossaryItem(Long id, String phrase, String partOfSpeech, String meaningVi, String example, String source,
@@ -41,7 +41,7 @@ public final class LessonContentDtos {
             @NotBlank @Pattern(regexp = SOURCE, message = "MANUAL hoặc WIKTIONARY") String source,
             @Size(max = 400) String phones) {}
 
-    /** phones: null = giữ (đổi phrase thì tự tra lại); chuỗi trống = tự tra lại từ CMUdict; có giá trị = Biên tập viên nhập. */
+    /** phones: null = giữ (đổi phrase thì tự tra lại); chuỗi trống = tự tra lại từ điển; có giá trị = Biên tập viên nhập. */
     public record PatchGlossary(
             @Size(max = 100) @Pattern(regexp = NOT_BLANK, message = "Không được để trống") String phrase,
             @Size(max = 30) String partOfSpeech,

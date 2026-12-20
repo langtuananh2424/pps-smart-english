@@ -228,8 +228,8 @@ class LessonContentApiTest extends ApiTestBase {
                 .andExpect(jsonPath("$.subtitles.vi", hasSize(0)))
                 .andExpect(jsonPath("$.glossary", hasSize(1))).andExpect(jsonPath("$.glossary[0].phrase").value("secret-term"))
                 .andExpect(jsonPath("$.glossary[0].source").value("MANUAL"))
-                // FR-AI-05: id để lưu lượt luyện phát âm, phones tự tra từ CMUdict (gạch nối tách từ)
-                .andExpect(jsonPath("$.glossary[0].id").isNumber()).andExpect(jsonPath("$.glossary[0].phones").value("S IY K R AH T T ER M"));
+                // FR-AI-05: id để lưu lượt luyện phát âm, phones tự tra từ điển espeak (gạch nối tách từ, D-242)
+                .andExpect(jsonPath("$.glossary[0].id").isNumber()).andExpect(jsonPath("$.glossary[0].phones").value("s iː k ɹ ᵻ t t ɜː m"));
         mvc.perform(get("/api/lessons/" + locked)).andExpect(status().isForbidden())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(
                         org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("secret-term"))));

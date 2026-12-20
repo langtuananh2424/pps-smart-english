@@ -133,7 +133,7 @@ public class CmsQuestionService {
      * Như prepare nhưng không đọc nhóm trong DB và không kiểm chéo layout: gói nhập có thể đặt câu vào nhóm chưa lưu nên người gọi
      * kiểm layout riêng (GroupLayoutCheck.checkMembers). previousPayload: payload cũ khi cập nhật, để ORDER giữ id khối cũ.
      * Gói nhập đã qua PayloadPreparers.prepareAll (một lượt tra từ điển cho cả gói) nên không điền lại từng câu: từ không có trong
-     * CMUdict không bị tra lại cả file mỗi dòng (D-240).
+     * từ điển phát âm không bị tra lại cả file mỗi dòng (D-240).
      */
     public Prepared prepareDetached(QuestionBank bank, CreateQuestion req, Map<String, GrammarElement> elements, JsonNode previousPayload) {
         return prepare(bank, req, elements, previousPayload, false, false);

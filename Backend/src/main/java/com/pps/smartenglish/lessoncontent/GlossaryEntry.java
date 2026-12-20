@@ -35,7 +35,7 @@ class GlossaryEntry {
     private String example;
     private String source;
 
-    /** ARPAbet không dấu nhấn (FR-AI-05); null = không có cách phát âm. */
+    /** Token IPA espeak cách nhau dấu cách (FR-AI-05, D-242); null = không có cách phát âm. */
     private String phones;
 
     /** D-241: phones còn số dấu nhấn, tách từ bằng " | ", để web dựng IPA; null = không biết dấu nhấn. */

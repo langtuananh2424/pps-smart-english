@@ -17,7 +17,7 @@ class PronounceWordImportTest extends ImportPackageSupport {
         var admin = admin();
         long bank = bank(admin);
         var known = m("key", "W1", "type", "PRONOUNCE_WORD", "prompt", "Đọc to từ sau.", "payload", m("word", "comfortable"));
-        var manual = m("key", "W2", "type", "PRONOUNCE_WORD", "prompt", "Đọc to từ sau.", "payload", m("word", "schedule", "phones", "S K EH1 JH UH0 L"));
+        var manual = m("key", "W2", "type", "PRONOUNCE_WORD", "prompt", "Đọc to từ sau.", "payload", m("word", "schedule", "phones", "s k ɛ dʒ ʊ l"));
         var unknown = m("key", "W3", "type", "PRONOUNCE_WORD", "prompt", "Đọc to từ sau.", "payload", m("word", "zzqxw"));
 
         JsonNode preview = body(previewJson(admin, bank, pkg(List.of(), List.of(), List.of(known, manual, unknown))).andExpect(status().isOk()));
@@ -28,8 +28,8 @@ class PronounceWordImportTest extends ImportPackageSupport {
 
         var ok = pkg(List.of(), List.of(), List.of(known, manual));
         confirmJson(admin, bank, ok).andExpect(status().isCreated());
-        assertEquals("K AH M F ER T AH B AH L", jdbc.queryForObject("select payload->>'phones' from questions where id = ?", String.class, questionId(bank, "W1")));
-        assertEquals("S K EH JH UH L", jdbc.queryForObject("select payload->>'phones' from questions where id = ?", String.class, questionId(bank, "W2")));
+        assertEquals("k ʌ m f t ə b əl", jdbc.queryForObject("select payload->>'phones' from questions where id = ?", String.class, questionId(bank, "W1")));
+        assertEquals("s k ɛ dʒ ʊ l", jdbc.queryForObject("select payload->>'phones' from questions where id = ?", String.class, questionId(bank, "W2")));
 
         JsonNode again = body(previewJson(admin, bank, ok).andExpect(status().isOk()));
         assertEquals(0, again.get("created").asInt(), again::toString);

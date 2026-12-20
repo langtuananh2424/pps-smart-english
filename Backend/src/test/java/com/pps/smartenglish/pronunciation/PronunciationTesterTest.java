@@ -116,7 +116,7 @@ class PronunciationTesterTest extends ApiTestBase {
     @Test
     void practicedGlossaryEntryCannotBeDeletedSoLearnerHistoryStays() throws Exception {
         long ls = openLesson();
-        long g = glossary(ls, "hello", "HH AH L OW");
+        long g = glossary(ls, "hello", "h ə l oʊ");
         var u = register(newEmail(), PASSWORD);
         attempt(u, g, 60).andExpect(status().isOk());
         long xpAfterAttempt = xp(u);
@@ -134,7 +134,7 @@ class PronunciationTesterTest extends ApiTestBase {
     @Test
     void unpracticedGlossaryEntryDeletedByCmsIsNotFound() throws Exception {
         long ls = openLesson();
-        long g = glossary(ls, "hello", "HH AH L OW");
+        long g = glossary(ls, "hello", "h ə l oʊ");
         var u = register(newEmail(), PASSWORD);
         long before = xp(u);
 
@@ -148,7 +148,7 @@ class PronunciationTesterTest extends ApiTestBase {
     @Test
     void expiredEnrollmentNoLongerOpensThePaidLesson() throws Exception {
         long c = course("PUBLISHED");
-        long g = glossary(lesson(topic(level(c, "PUBLISHED"), false, "PUBLISHED"), "PUBLISHED"), "hello", "HH AH L OW");
+        long g = glossary(lesson(topic(level(c, "PUBLISHED"), false, "PUBLISHED"), "PUBLISHED"), "hello", "h ə l oʊ");
         var u = register(newEmail(), PASSWORD);
         jdbc.update("insert into user_course_enrollments (user_id, course_id, status, starts_at, expires_at) "
                 + "values (?, ?, 'ACTIVE', TIMESTAMP '2020-01-01 00:00:00', TIMESTAMP '2021-01-01 00:00:00')", u.id(), c);
@@ -163,9 +163,9 @@ class PronunciationTesterTest extends ApiTestBase {
     void unpublishedParentHidesTheLessonLikeTheLessonPlayer() throws Exception {
         var u = register(newEmail(), PASSWORD);
         long before = xp(u);
-        long draftCourse = glossary(lesson(topic(level(course("DRAFT"), "PUBLISHED"), true, "PUBLISHED"), "PUBLISHED"), "hello", "HH AH L OW");
-        long draftLevel = glossary(lesson(topic(level(course("PUBLISHED"), "DRAFT"), true, "PUBLISHED"), "PUBLISHED"), "hello", "HH AH L OW");
-        long draftTopic = glossary(lesson(topic(level(course("PUBLISHED"), "PUBLISHED"), true, "DRAFT"), "PUBLISHED"), "hello", "HH AH L OW");
+        long draftCourse = glossary(lesson(topic(level(course("DRAFT"), "PUBLISHED"), true, "PUBLISHED"), "PUBLISHED"), "hello", "h ə l oʊ");
+        long draftLevel = glossary(lesson(topic(level(course("PUBLISHED"), "DRAFT"), true, "PUBLISHED"), "PUBLISHED"), "hello", "h ə l oʊ");
+        long draftTopic = glossary(lesson(topic(level(course("PUBLISHED"), "PUBLISHED"), true, "DRAFT"), "PUBLISHED"), "hello", "h ə l oʊ");
         for (long g : new long[] {draftCourse, draftLevel, draftTopic}) {
             word(u, g).andExpect(status().isNotFound()).andExpect(jsonPath("$.error.code").value("lesson_not_found"));
             attempt(u, g, 70).andExpect(status().isNotFound()).andExpect(jsonPath("$.error.code").value("lesson_not_found"));
@@ -176,7 +176,7 @@ class PronunciationTesterTest extends ApiTestBase {
     /** BFLA: khu Học viên (D-186), người không có learn.access không đọc/ghi được kể cả bài học thử. */
     @Test
     void accountWithoutLearnAccessIsRejected() throws Exception {
-        long g = glossary(openLesson(), "hello", "HH AH L OW");
+        long g = glossary(openLesson(), "hello", "h ə l oʊ");
         var teacher = withRole("TEACHER");
         word(teacher, g).andExpect(status().isForbidden()).andExpect(jsonPath("$.error.code").value("forbidden"));
         attempt(teacher, g, 70).andExpect(status().isForbidden()).andExpect(jsonPath("$.error.code").value("forbidden"));
@@ -188,7 +188,7 @@ class PronunciationTesterTest extends ApiTestBase {
 
     @Test
     void oddBodiesAndPathsAreRejectedWithoutWrites() throws Exception {
-        long g = glossary(openLesson(), "hello", "HH AH L OW");
+        long g = glossary(openLesson(), "hello", "h ə l oʊ");
         var u = register(newEmail(), PASSWORD);
         long before = xp(u);
 
@@ -223,7 +223,7 @@ class PronunciationTesterTest extends ApiTestBase {
     /** API3 mass assignment: trường thừa (userId, xp, bestScore, attempts) bị bỏ qua, lượt ghi cho chính người gọi. */
     @Test
     void extraFieldsInTheBodyAreIgnored() throws Exception {
-        long g = glossary(openLesson(), "hello", "HH AH L OW");
+        long g = glossary(openLesson(), "hello", "h ə l oʊ");
         var victim = register(newEmail(), PASSWORD);
         var u = register(newEmail(), PASSWORD);
         long before = xp(u);
@@ -240,7 +240,7 @@ class PronunciationTesterTest extends ApiTestBase {
     @Test
     void eachXpEventPointsAtItsOwnAttemptAndErrorsGrantNothing() throws Exception {
         long ls = openLesson();
-        long g = glossary(ls, "hello", "HH AH L OW");
+        long g = glossary(ls, "hello", "h ə l oʊ");
         long noPhones = glossary(ls, "zzyzxq", null);
         var u = register(newEmail(), PASSWORD);
         long before = xp(u);
@@ -262,7 +262,7 @@ class PronunciationTesterTest extends ApiTestBase {
     /** Giới hạn theo từng học viên: người này bị 429 không chặn người khác; lượt 429 không ghi gì, không cộng XP. */
     @Test
     void rateLimitIsPerLearnerAndRejectedAttemptsGrantNoXp() throws Exception {
-        long g = glossary(openLesson(), "hello", "HH AH L OW");
+        long g = glossary(openLesson(), "hello", "h ə l oʊ");
         var spammer = register(newEmail(), PASSWORD);
         var other = register(newEmail(), PASSWORD);
         for (int i = 0; i < props.attemptsPerMinute(); i++) {
@@ -284,7 +284,7 @@ class PronunciationTesterTest extends ApiTestBase {
     @Test
     void learnerLessonGlossaryExposesOnlyTheDesignedFields() throws Exception {
         long ls = openLesson();
-        glossary(ls, "hello", "HH AH L OW");
+        glossary(ls, "hello", "h ə l oʊ");
         var u = register(newEmail(), PASSWORD);
         var body = json.readTree(send(get("/api/lessons/" + ls), u.accessToken()).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString());
@@ -294,7 +294,7 @@ class PronunciationTesterTest extends ApiTestBase {
         Set<String> allowed = Set.of("id", "phrase", "partOfSpeech", "meaningVi", "example", "source", "phones");
         assertTrue(allowed.containsAll(fields), "trường thừa: " + fields);
         assertTrue(fields.containsAll(Set.of("id", "phrase", "phones")), "thiếu trường: " + fields);
-        assertEquals("HH AH L OW", item.get("phones").asText());
+        assertEquals("h ə l oʊ", item.get("phones").asText());
     }
 
     // ---- nhân bản phần (SectionContentCopier) ----
@@ -304,7 +304,7 @@ class PronunciationTesterTest extends ApiTestBase {
         var admin = withRole("ADMIN");
         long t = topic(level(course("PUBLISHED"), "PUBLISHED"), true, "PUBLISHED");
         long ls = lesson(t, "PUBLISHED");
-        glossary(ls, "hello", "HH EH L OW"); // chuỗi Phòng Đào tạo đã sửa tay, khác CMUdict
+        glossary(ls, "hello", "h ɛ l oʊ"); // chuỗi Phòng Đào tạo đã sửa tay, khác từ điển
         glossary(ls, "zzyzxq", null);
         var section = new HashMap<String, Object>();
         section.put("title", "Nguồn");
@@ -319,7 +319,7 @@ class PronunciationTesterTest extends ApiTestBase {
                 .andExpect(status().isCreated());
 
         long copy = jdbc.queryForObject("select id from lessons where topic_id = ? and id <> ?", Long.class, t, ls);
-        assertEquals("HH EH L OW", jdbc.queryForObject("select phones from lesson_glossary where lesson_id = ? and phrase = 'hello'",
+        assertEquals("h ɛ l oʊ", jdbc.queryForObject("select phones from lesson_glossary where lesson_id = ? and phrase = 'hello'",
                 String.class, copy));
         assertEquals(1, count("select count(*) from lesson_glossary where lesson_id = ? and phrase = 'zzyzxq' and phones is null", copy));
     }

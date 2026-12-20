@@ -3,7 +3,7 @@ package com.pps.smartenglish.exercise.validation;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.pps.smartenglish.exercise.domain.QuestionType;
-import com.pps.smartenglish.lessoncontent.phones.ArpabetPhones;
+import com.pps.smartenglish.lessoncontent.phones.IpaPhones;
 import com.pps.smartenglish.lessoncontent.phones.Pronunciation;
 import com.pps.smartenglish.lessoncontent.phones.PronunciationLexicon;
 import com.pps.smartenglish.lessoncontent.phones.StressedPhones;
@@ -15,9 +15,9 @@ import java.util.function.Function;
 import org.springframework.stereotype.Component;
 
 /**
- * Đọc to từ (D-240), như chuỗi âm của giải nghĩa từ (D-237): phones trống thì tra CMUdict theo word; có giá trị thì chuẩn hóa
- * (viết hoa, bỏ số dấu nhấn). Tra không ra hoặc chuỗi sai thì để validator báo lỗi. stressedPhones (D-241) luôn do máy chủ tính lại:
- * bản từ điển nếu khớp phones, không thì dấu nhấn người soạn gõ, không có thì bỏ khóa.
+ * Đọc to từ (D-240), như chuỗi âm của giải nghĩa từ: phones trống thì tra từ điển espeak theo word (D-242); có giá trị thì chuẩn
+ * hóa (NFC, gộp khoảng trắng). Tra không ra hoặc chuỗi sai thì để validator báo lỗi. stressedPhones (D-241) luôn do máy chủ tính lại
+ * theo CMUdict của word, không có thì bỏ khóa.
  */
 @Component
 class PronounceWordPayload implements PayloadPreparer {
@@ -40,7 +40,7 @@ class PronounceWordPayload implements PayloadPreparer {
         return fill(payload, word -> lexicon.pronunciationFor(word).orElse(null));
     }
 
-    /** Một lượt đọc từ điển cho mọi từ cần tra (CmuDict đọc lại cả file mỗi lần tra). */
+    /** Một lượt đọc từ điển cho mọi từ cần tra (từ điển đọc lại cả file mỗi lần tra). */
     @Override
     public List<JsonNode> prepareAll(List<JsonNode> payloads) {
         Set<String> words = new HashSet<>();
@@ -72,10 +72,10 @@ class PronounceWordPayload implements PayloadPreparer {
                 out.put("phones", dict.phones());
             }
         } else if (typed != null) {
-            ArpabetPhones.normalise(typed).ifPresent(p -> out.put("phones", p));
+            IpaPhones.normalise(typed).ifPresent(p -> out.put("phones", p));
         }
         JsonNode filled = out.get("phones");
-        String stressed = filled != null && filled.isTextual() ? StressedPhones.resolve(filled.asText(), dict, typed) : null;
+        String stressed = filled != null && filled.isTextual() ? StressedPhones.forDisplay(dict) : null;
         if (stressed != null) {
             out.put(STRESSED, stressed);
         }

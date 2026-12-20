@@ -303,7 +303,7 @@ final class LanguageTemplates {
     }
 
     /**
-     * Đọc to từ (PRONOUNCE_WORD, D-240): cột Từ bắt buộc; Chuỗi âm để trống thì máy chủ tra CMUdict (như giải nghĩa từ, D-237).
+     * Đọc to từ (PRONOUNCE_WORD, D-240): cột Từ bắt buộc; Chuỗi âm để trống thì máy chủ tra từ điển espeak (như giải nghĩa từ, D-242).
      * File xuất luôn ghi chuỗi âm đang lưu để nhập lại không đổi câu.
      */
     @Component
@@ -316,11 +316,11 @@ final class LanguageTemplates {
         PronounceWord() {
             super(QuestionType.PRONOUNCE_WORD, List.of(WORD, PHONES),
                     List.of(WORD + ": từ hoặc cụm ngắn học viên đọc to, tối đa 100 ký tự",
-                            PHONES + ": tùy chọn, âm ARPAbet giọng Mỹ cách nhau dấu cách (ví dụ K AE T); trống thì lấy từ CMUdict",
+                            PHONES + ": tùy chọn, âm IPA espeak giọng Mỹ cách nhau dấu cách (ví dụ k æ t); trống thì lấy từ từ điển",
                             DEFAULT_PROMPT_NOTE),
                     List.of(sample(WORD, "comfortable"),
                             sample(WORD, "vegetable"),
-                            sample(WORD, "schedule", PHONES, "S K EH JH UH L")));
+                            sample(WORD, "schedule", PHONES, "s k ɛ dʒ ʊ l")));
         }
 
         @Override

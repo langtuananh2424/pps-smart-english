@@ -3,14 +3,14 @@ package com.pps.smartenglish.exercise.grading;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.pps.smartenglish.exercise.domain.QuestionType;
-import com.pps.smartenglish.lessoncontent.phones.ArpabetPhones;
+import com.pps.smartenglish.lessoncontent.phones.IpaPhones;
 import com.pps.smartenglish.pronunciation.config.PronunciationProperties;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
 /**
- * Đọc to từ (D-240): máy khách chấm phát âm bằng mô hình trên thiết bị (FR-AI-05) rồi gửi
- * {score, phones:[{phone, score, heardAs}]}. Máy chủ không có âm thanh nên không chấm lại được; nó tự quyết đúng/sai theo ngưỡng
+ * Đọc to từ (D-240): máy khách gửi kết quả chấm phát âm {score, phones:[{phone, score, heardAs}]} mà nó nhận từ API chấm của máy chủ
+ * (D-242) hoặc từ mô hình trên thiết bị (D-239). Bài nộp không kèm âm thanh nên không chấm lại được; máy chủ tự quyết đúng/sai theo ngưỡng
  * cấu hình (app.pronunciation.pass-score) và chỉ nhận kết quả khớp đúng chuỗi âm của câu, điểm cả từ khớp điểm từng âm.
  * Kiểm tra này chặn sửa tay đơn giản, không chặn được người cố ý dựng request: chấp nhận vì dạng này chỉ có ở bộ luyện tập.
  */
@@ -54,7 +54,7 @@ class PronounceWordGrader implements QuestionGrader {
         return phones == null ? List.of() : List.of(phones.split(" "));
     }
 
-    /** Âm gửi lên phải đúng thứ tự và số lượng âm của câu; heardAs (nếu có) phải là âm của bộ 39 âm. */
+    /** Âm gửi lên phải đúng thứ tự và số lượng âm của câu; heardAs (nếu có) phải là âm của bộ token IPA (D-242). */
     private static boolean consistent(List<String> target, JsonNode phones, int score) {
         if (target.isEmpty() || !phones.isArray() || phones.size() != target.size()) {
             return false;
@@ -64,7 +64,7 @@ class PronounceWordGrader implements QuestionGrader {
             JsonNode p = phones.get(i);
             Integer s = percent(p.path("score"));
             JsonNode heard = p.path("heardAs");
-            boolean heardOk = heard.isMissingNode() || heard.isNull() || (heard.isTextual() && ArpabetPhones.PHONES.contains(heard.asText()));
+            boolean heardOk = heard.isMissingNode() || heard.isNull() || (heard.isTextual() && IpaPhones.PHONES.contains(heard.asText()));
             if (s == null || !target.get(i).equals(JsonValues.text(p.path("phone"))) || !heardOk) {
                 return false;
             }

@@ -63,7 +63,15 @@ public final class StressedPhones {
     }
 
     /**
-     * Chuỗi có dấu nhấn đi kèm phones đã chốt. Ưu tiên bản của từ điển nếu nó khớp phones (giữ được ranh giới từ, kể cả khi
+     * D-242: chuỗi hiển thị đi kèm chuỗi âm espeak. Hai chuỗi khác bộ âm nên không so khớp được; hiển thị luôn theo CMUdict của cụm
+     * từ (null nếu cụm không có trong CMUdict), kể cả khi người soạn sửa tay chuỗi chấm điểm.
+     */
+    public static String forDisplay(Pronunciation fromDictionary) {
+        return fromDictionary == null ? null : normalise(fromDictionary.stressedPhones()).orElse(null);
+    }
+
+    /**
+     * Luật D-241 (chuỗi chấm còn là ARPAbet), chỉ còn cho migration V88. Chuỗi có dấu nhấn đi kèm phones đã chốt. Ưu tiên bản của từ điển nếu nó khớp phones (giữ được ranh giới từ, kể cả khi
      * Biên tập viên lưu lại đúng chuỗi từ điển đã điền); không thì lấy dấu nhấn người soạn gõ (HH AH0 L OW1); không có dấu nhấn
      * nào thì null, web dựng IPA không dấu nhấn từ phones.
      */

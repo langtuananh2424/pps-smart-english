@@ -84,7 +84,7 @@ class PronunciationApiTest extends ApiTestBase {
 
     @Test
     void attemptsKeepBestScoreCountAndGrantOneXpEachWithoutCap() throws Exception {
-        long g = glossary(openLesson(), "hello", "HH AH L OW");
+        long g = glossary(openLesson(), "hello", "h ə l oʊ");
         var u = register(newEmail(), PASSWORD);
         long xpBefore = xp(u);
         word(u, g).andExpect(status().isOk()).andExpect(jsonPath("$.glossaryId").value(g)).andExpect(jsonPath("$.practiced").value(false))
@@ -110,7 +110,7 @@ class PronunciationApiTest extends ApiTestBase {
 
     @Test
     void anotherUsersProgressIsNotVisible() throws Exception {
-        long g = glossary(openLesson(), "hello", "HH AH L OW");
+        long g = glossary(openLesson(), "hello", "h ə l oʊ");
         var a = register(newEmail(), PASSWORD);
         var b = register(newEmail(), PASSWORD);
         attempt(a, g, 88).andExpect(status().isOk());
@@ -122,7 +122,7 @@ class PronunciationApiTest extends ApiTestBase {
     @Test
     void lessonTheLearnerCannotViewIsRejectedWithTheLessonPlayerRules() throws Exception {
         long paidCourse = course(false);
-        long paid = glossary(lesson(topic(paidCourse, false, 0), "PUBLISHED"), "hello", "HH AH L OW");
+        long paid = glossary(lesson(topic(paidCourse, false, 0), "PUBLISHED"), "hello", "h ə l oʊ");
         var u = register(newEmail(), PASSWORD);
         word(u, paid).andExpect(status().isForbidden()).andExpect(jsonPath("$.error.code").value("lesson_locked"));
         attempt(u, paid, 80).andExpect(status().isForbidden()).andExpect(jsonPath("$.error.code").value("lesson_locked"));
@@ -136,13 +136,13 @@ class PronunciationApiTest extends ApiTestBase {
         long seq = course(true);
         long topicA = topic(seq, false, 0);
         lesson(topicA, "PUBLISHED");
-        long locked = glossary(lesson(topic(seq, false, 1), "PUBLISHED"), "world", "W ER L D");
+        long locked = glossary(lesson(topic(seq, false, 1), "PUBLISHED"), "world", "w ɜː l d");
         enroll(u, seq);
         attempt(u, locked, 50).andExpect(status().isForbidden()).andExpect(jsonPath("$.error.code").value("unit_locked"));
         word(u, locked).andExpect(status().isForbidden());
 
         // bài chưa phát hành: như trình phát bài, 404
-        long draft = glossary(lesson(topic(course(false), true, 0), "DRAFT"), "hello", "HH AH L OW");
+        long draft = glossary(lesson(topic(course(false), true, 0), "DRAFT"), "hello", "h ə l oʊ");
         attempt(u, draft, 50).andExpect(status().isNotFound()).andExpect(jsonPath("$.error.code").value("lesson_not_found"));
         assertEquals(1, count("select count(*) from word_pronunciation_attempts where user_id = ?", u.id()));
     }
@@ -150,7 +150,7 @@ class PronunciationApiTest extends ApiTestBase {
     @Test
     void validationMissingEntriesAndWordsWithoutPhones() throws Exception {
         long ls = openLesson();
-        long g = glossary(ls, "hello", "HH AH L OW");
+        long g = glossary(ls, "hello", "h ə l oʊ");
         long noPhones = glossary(ls, "zzyzxq", null);
         var u = register(newEmail(), PASSWORD);
 
@@ -174,7 +174,7 @@ class PronunciationApiTest extends ApiTestBase {
 
     @Test
     void attemptsBeyondThePerMinuteLimitAreRejected() throws Exception {
-        long g = glossary(openLesson(), "hello", "HH AH L OW");
+        long g = glossary(openLesson(), "hello", "h ə l oʊ");
         var u = register(newEmail(), PASSWORD);
         for (int i = 0; i < props.attemptsPerMinute(); i++) {
             attempt(u, g, i % 101).andExpect(status().isOk());
@@ -186,7 +186,7 @@ class PronunciationApiTest extends ApiTestBase {
     /** P0-C: lượt đồng thời không mất lượt đếm, điểm cao nhất hay XP (upsert nguyên tử). */
     @Test
     void concurrentAttemptsAreAllCounted() throws Exception {
-        long g = glossary(openLesson(), "hello", "HH AH L OW");
+        long g = glossary(openLesson(), "hello", "h ə l oʊ");
         var u = register(newEmail(), PASSWORD);
         long xpBefore = xp(u);
         int n = 8;
