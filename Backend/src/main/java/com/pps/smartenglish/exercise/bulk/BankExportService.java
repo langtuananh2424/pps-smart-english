@@ -24,6 +24,7 @@ import com.pps.smartenglish.exercise.repository.QuestionRepository;
 import com.pps.smartenglish.exercise.repository.QuestionTagRepository;
 import com.pps.smartenglish.exercise.service.CmsQuestionService;
 import com.pps.smartenglish.exercise.service.QuestionMediaService;
+import com.pps.smartenglish.exercise.validation.PayloadPreparers;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
 import java.util.ArrayList;
@@ -64,10 +65,12 @@ public class BankExportService {
     private final PackagePlanner planner;
     private final ImportProperties props;
     private final AuditRecorder audit;
+    private final PayloadPreparers preparers;
 
     BankExportService(QuestionBankRepository banks, ImportService imports, QuestionRepository questions, QuestionGroupRepository groups,
                       QuestionChoiceRepository choices, QuestionTagRepository tags, QuestionMediaService questionMedia, CmsQuestionService cms,
-                      TemplateRegistry templates, TemplateWorkbook workbook, PackagePlanner planner, ImportProperties props, AuditRecorder audit) {
+                      TemplateRegistry templates, TemplateWorkbook workbook, PackagePlanner planner, ImportProperties props, AuditRecorder audit,
+                      PayloadPreparers preparers) {
         this.banks = banks;
         this.imports = imports;
         this.questions = questions;
@@ -81,6 +84,7 @@ public class BankExportService {
         this.planner = planner;
         this.props = props;
         this.audit = audit;
+        this.preparers = preparers;
     }
 
     /** Một dòng câu sắp ghi ra file. */
@@ -232,7 +236,9 @@ public class BankExportService {
                 items.add(ExcelRows.question(new SourceRow(TemplateRegistry.sheetName(r.template), i + 2, r.template, r.cells, null,
                         SheetMarker.Section.QUESTION)));
             }
-            Plan plan = planner.plan(bank, new BankPackage(BankPackage.FORMAT, List.of(), List.of(), items), Set.of(), Source.EXCEL, elements);
+            // điền mặc định như lúc nhập thật (ImportService): trường máy chủ tự tính như stressedPhones (D-241) không có cột Excel
+            BankPackage pkg = preparers.prepareAll(new BankPackage(BankPackage.FORMAT, List.of(), List.of(), items));
+            Plan plan = planner.plan(bank, pkg, Set.of(), Source.EXCEL, elements);
             for (int i = 0; i < chunk.size(); i++) {
                 Entry e = plan.questions.get(i).entry;
                 if (!e.valid() || e.action != Action.SKIP) {

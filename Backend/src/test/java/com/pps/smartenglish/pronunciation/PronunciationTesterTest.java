@@ -291,7 +291,8 @@ class PronunciationTesterTest extends ApiTestBase {
         var item = body.get("glossary").get(0);
         Set<String> fields = new HashSet<>();
         item.fieldNames().forEachRemaining(fields::add);
-        Set<String> allowed = Set.of("id", "phrase", "partOfSpeech", "meaningVi", "example", "source", "phones");
+        Set<String> allowed = Set.of("id", "phrase", "partOfSpeech", "meaningVi", "example", "source", "phones",
+                "stressedPhones"); // D-241: bản có dấu nhấn để web dựng IPA
         assertTrue(allowed.containsAll(fields), "trường thừa: " + fields);
         assertTrue(fields.containsAll(Set.of("id", "phrase", "phones")), "thiếu trường: " + fields);
         assertEquals("h ə l oʊ", item.get("phones").asText());
