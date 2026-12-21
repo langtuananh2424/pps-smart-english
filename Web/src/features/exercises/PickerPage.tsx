@@ -1,3 +1,4 @@
+import { DropdownSelect } from '../../components/DropdownSelect'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import hubAssigned from '../../assets/exercises/hub-assigned.webp'
@@ -103,20 +104,24 @@ export function ExercisePickerPage() {
   ]
 
   const courseControl = selectable.length > 1 ? (
-    <label className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 text-sm font-extrabold text-ink focus-within:border-brand">
+    <label
+      data-dropdown-anchor="pill"
+      className="inline-flex max-w-[58vw] cursor-pointer items-center gap-2 rounded-[10px] border border-line bg-surface px-3 text-sm font-extrabold text-ink focus-within:border-brand"
+      onMouseDown={(e) => { if (e.button === 0) e.preventDefault() }}
+    >
       <span className="hidden text-ink-muted sm:inline">Khóa:</span>
-      <select
+      <DropdownSelect
         aria-label="Chọn khóa học"
         value={current.courseId}
         onChange={(e) => setPickedId(Number(e.target.value))}
-        className="bg-transparent font-extrabold text-brand-strong outline-none"
+        className="min-w-0 cursor-pointer truncate bg-transparent py-1.5 font-extrabold text-brand-strong outline-none"
       >
         {selectable.map((c) => (
           <option key={c.courseId} value={c.courseId}>
             {c.title}
           </option>
         ))}
-      </select>
+      </DropdownSelect>
     </label>
   ) : (
     <span className="inline-flex items-center rounded-full border border-line bg-brand-soft px-3 py-1.5 text-xs font-extrabold text-brand-strong lg:text-sm">

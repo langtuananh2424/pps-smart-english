@@ -225,4 +225,26 @@ class CmsDeleteBranchTest extends ApiTestBase {
                 .andExpect(jsonPath("$.error.code").value("bank_not_found"));
         call(get(CMS + "/widgets/1/delete-preview"), admin, null).andExpect(status().isNotFound());
     }
+
+    /** FR-AI-05: lượt luyện phát âm từ trong glossary của bài là lịch sử học viên, chặn xóa bài và nhánh chứa nó. */
+    @Test
+    void pronunciationPracticeOnAGlossaryWordBlocksDeletingTheLesson() throws Exception {
+        var admin = admin();
+        var t = tree(admin);
+        long student = register(newEmail(), "Password123!").id();
+        long g = new SimpleJdbcInsert(jdbc).withTableName("lesson_glossary").usingGeneratedKeyColumns("id")
+                .usingColumns("lesson_id", "phrase", "phrase_key", "meaning_vi", "source", "phones")
+                .executeAndReturnKey(Map.of("lesson_id", t.lesson, "phrase", "hello", "phrase_key", "hello", "meaning_vi", "xin chào",
+                        "source", "MANUAL", "phones", "h ə l oʊ")).longValue();
+        jdbc.update("insert into word_pronunciation_attempts (user_id, glossary_id, score) values (?, ?, 70)", student, g);
+
+        call(get(CMS + "/lessons/" + t.lesson + "/delete-preview"), admin, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.blockers", hasSize(1))).andExpect(jsonPath("$.blockers[0]").value("1 lượt luyện phát âm từ"));
+        call(delete(CMS + "/lessons/" + t.lesson), admin, null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("has_dependents"))
+                .andExpect(jsonPath("$.error.details.pronunciation").value("1 lượt luyện phát âm từ"));
+        call(delete(CMS + "/courses/" + t.course), admin, null).andExpect(status().isConflict());
+        assertEquals(1, count("select count(*) from lessons where id = ?", t.lesson));
+        assertEquals(1, count("select count(*) from word_pronunciation_attempts where glossary_id = ?", g));
+    }
 }

@@ -1,5 +1,6 @@
 import { pickOptions } from './layout/controls'
 import type { Answer, GroupLayout, Id, Question } from './types'
+import { phoneIpa, toIpa } from '../pronunciation/ipa'
 
 const same = (a: Id, b: Id) => String(a) === String(b)
 
@@ -15,6 +16,8 @@ export function describeNewType(q: Question, a: Answer, layout?: GroupLayout | n
       return describeMatch(q, a, layout)
     case 'GAP_FILL':
       return describeGapFill(q, a, layout)
+    case 'PRONOUNCE_WORD':
+      return describePronounce(a)
     default:
       return undefined
   }
@@ -64,4 +67,15 @@ function describeMatch(q: Question, a: Answer, layout?: GroupLayout | null): str
       .map(([i, o]) => `${items.find((x) => String(x.id) === i)?.text ?? i} → ${opt(o)}`)
       .join('; ') || null
   )
+}
+
+// D-240: đáp án đúng là chuỗi âm chuẩn {phones, stressedPhones}, hiện bằng IPA (D-241); bài làm là điểm cả từ kèm các âm máy nghe
+// thành âm khác.
+function describePronounce(a: Answer): string | null {
+  if (typeof a.phones === 'string') return `/${toIpa(a.phones, typeof a.stressedPhones === 'string' ? a.stressedPhones : null) ?? a.phones}/`
+  if (typeof a.score !== 'number') return null
+  const misheard = (Array.isArray(a.phones) ? (a.phones as unknown[]) : [])
+    .filter((p): p is { phone: string; heardAs: string } => !!p && typeof p === 'object' && typeof (p as { heardAs?: unknown }).heardAs === 'string' && typeof (p as { phone?: unknown }).phone === 'string')
+    .map((p) => `${phoneIpa(p.phone)} thành ${phoneIpa(p.heardAs)}`)
+  return `${a.score}/100${misheard.length ? ` · nghe nhầm ${misheard.join(', ')}` : ''}`
 }

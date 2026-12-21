@@ -5,7 +5,7 @@ import catalog from './questionTypes.generated.json'
 export const QUESTION_TYPE_CODES = [
   'REWRITE', 'PICK_IN_TEXT', 'FIX_ERROR', 'ORDER',
   'CHOICE_ONE', 'CHOICE_MANY', 'TRUE_FALSE', 'GAP_FILL', 'MATCH',
-  'WRITING', 'SPEAKING', 'SPEAKING_REFLEX',
+  'WRITING', 'SPEAKING', 'SPEAKING_REFLEX', 'PRONOUNCE_WORD',
 ] as const
 export type QuestionType = (typeof QUESTION_TYPE_CODES)[number]
 export type Family = 'GRAMMAR' | 'CHOICE_FILL' | 'VOCABULARY' | 'LISTENING' | 'WRITING' | 'SPEAKING' | 'IELTS'

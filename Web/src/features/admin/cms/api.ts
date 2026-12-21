@@ -68,8 +68,18 @@ export interface LessonView {
 }
 export interface SubtitleInfo { lang: SubtitleLang; cueCount: number; updatedAt: string }
 export type SubtitleLang = 'en' | 'vi'
-export interface GlossaryItem { id: number; phrase: string; partOfSpeech: string | null; meaningVi: string; example: string | null; source: 'MANUAL' | 'WIKTIONARY' }
-export type GlossaryBody = Partial<Omit<GlossaryItem, 'id'>>
+export interface GlossaryItem {
+  id: number
+  phrase: string
+  partOfSpeech: string | null
+  meaningVi: string
+  example: string | null
+  source: 'MANUAL' | 'WIKTIONARY'
+  // FR-AI-05, D-242: chuỗi âm IPA espeak ("h ə l oʊ"). Tạo mới để trống thì máy chủ lấy từ từ điển; khi sửa gửi "" để tính lại theo cụm từ.
+  phones: string | null
+  stressedPhones: string | null // D-241: chỉ đọc; bản có dấu nhấn để dựng IPA, máy chủ tự tính
+}
+export type GlossaryBody = Partial<Omit<GlossaryItem, 'id' | 'stressedPhones'>>
 export interface DictionaryHit { word: string; partOfSpeech: string | null; meaningVi: string; example: string | null }
 // Phần học của chủ đề (FR-LMS-06). version dùng để phát hiện người khác vừa sửa bố cục.
 export interface LayoutItem { kind: 'LESSON' | 'BANK'; id: number }

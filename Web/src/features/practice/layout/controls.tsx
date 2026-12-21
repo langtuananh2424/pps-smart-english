@@ -1,3 +1,4 @@
+import { DropdownSelect } from '../../../components/DropdownSelect'
 import { useId } from 'react'
 import { popBounce } from '../motionFx'
 import { QuestionFeedbackMotion, type QuestionFeedbackEvent } from '../QuestionFeedback'
@@ -37,12 +38,12 @@ export function PickSelect({ label, value, options, disabled, compact, codes, on
   const sfx = useSfx()
   if (compact) {
     return (
-      <select aria-label={label} value={value ?? ''} disabled={disabled} onChange={(e) => { sfx('pop'); onChange(e.target.value || undefined) }} className={`${cellCls} ${value ? answerResult : ''}`}>
+      <DropdownSelect aria-label={label} value={value ?? ''} disabled={disabled} onChange={(e) => { sfx('pop'); onChange(e.target.value || undefined) }} className={`${cellCls} ${value ? answerResult : ''}`}>
         <option value="">Chọn…</option>
         {options.map((o) => (
           <option key={o.id} value={o.id}>{o.text}</option>
         ))}
-      </select>
+      </DropdownSelect>
     )
   }
   return (

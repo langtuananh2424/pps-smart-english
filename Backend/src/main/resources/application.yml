@@ -242,6 +242,21 @@ app:
     max-duration-sec: 14400  # thời lượng video YouTube tối đa CMS được nhập
     reports-per-minute: 60   # giới hạn báo tiến độ xem mỗi học viên
 
+  # luyện phát âm từng từ (FR-AI-05): 1 XP mỗi lượt, không theo điểm, chưa có trần mỗi ngày (chủ dự án chốt 2026-12-19, D-238)
+  pronunciation:
+    xp-per-attempt: 1
+    attempts-per-minute: 30  # giới hạn kỹ thuật chống spam lượt của một học viên
+    pass-score: 80  # D-240: câu Đọc to từ tính đúng khi điểm phát âm từ mức này (0-100)
+    # D-242: chấm từng từ trên máy chủ qua cổng /v1/phone-gop của speaking engine (cùng engine, cùng token với Speaking)
+    engine:
+      mode: ${PRONUNCIATION_ENGINE:http}
+      url: ${ENGINE_URL:}
+      token: ${ENGINE_TOKEN:}
+      connect-timeout: 3s
+      read-timeout: 20s  # học viên đứng chờ; engine thường xong dưới 1-2 giây cho một từ (chưa đo)
+      max-concurrent: ${PRONUNCIATION_MAX_CONCURRENT:4}
+      max-audio-bytes: 262144
+
 logging:
   structured:
     format:

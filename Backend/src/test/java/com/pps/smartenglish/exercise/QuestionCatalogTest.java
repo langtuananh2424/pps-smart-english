@@ -10,6 +10,7 @@ import com.pps.smartenglish.exercise.domain.QuestionCatalog;
 import com.pps.smartenglish.exercise.domain.QuestionType;
 import com.pps.smartenglish.exercise.grading.GraderRegistry;
 import com.pps.smartenglish.exercise.grading.QuestionGrader;
+import com.pps.smartenglish.pronunciation.config.PronunciationProperties;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -38,6 +39,8 @@ class QuestionCatalogTest {
             scan.addIncludeFilter(new AssignableTypeFilter(GraderRegistry.class));
             scan.addIncludeFilter(new AssignableTypeFilter(TemplateRegistry.class));
             scan.scan("com.pps.smartenglish.exercise.grading", "com.pps.smartenglish.exercise.bulk");
+            // PronounceWordGrader đọc ngưỡng đạt từ cấu hình phát âm (D-240); giá trị không ảnh hưởng danh mục.
+            ctx.registerBean(PronunciationProperties.class, () -> new PronunciationProperties(1, 30, 80));
             ctx.refresh();
             var graders = ctx.getBean(GraderRegistry.class);
             var templates = ctx.getBean(TemplateRegistry.class);

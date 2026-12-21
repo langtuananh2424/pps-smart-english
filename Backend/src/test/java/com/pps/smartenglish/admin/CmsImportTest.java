@@ -358,14 +358,14 @@ class CmsImportTest extends ApiTestBase {
                 .andExpect(content().contentTypeCompatibleWith(XLSX)).andReturn().getResponse().getContentAsByteArray();
         var preview = body(previewFile(admin, bank, file).andExpect(status().isOk()));
         assertEquals(0, preview.get("invalid").asInt(), preview.toString());
-        assertEquals(11, java.util.stream.StreamSupport.stream(preview.get("rows").spliterator(), false).filter(r -> "QUESTION".equals(r.path("kind").asText())).map(r -> r.get("type").asText()).distinct().count(), "đủ 11 dạng");
+        assertEquals(12, java.util.stream.StreamSupport.stream(preview.get("rows").spliterator(), false).filter(r -> "QUESTION".equals(r.path("kind").asText())).map(r -> r.get("type").asText()).distinct().count(), "đủ 12 dạng (gồm Đọc to từ, D-240)");
 
         // một dạng
         call(get(CMS + "/import/templates.xlsx").param("type", "WRITING"), admin, null).andExpect(status().isOk());
         call(get(CMS + "/import/templates.xlsx").param("type", "NOPE"), admin, null).andExpect(status().isBadRequest());
 
         // mọi dạng có nhãn, cột và hướng dẫn; tài liệu nhờ AI nhắc đủ dạng
-        call(get(CMS + "/import/templates"), admin, null).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(11)));
+        call(get(CMS + "/import/templates"), admin, null).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(12)));
         call(get(CMS + "/import/guide"), admin, null).andExpect(status().isOk()).andExpect(content().string(containsString("Đổi đề Word sang Excel")))
                 .andExpect(content().string(containsString("### Trắc nghiệm một đáp án"))).andExpect(content().string(containsString("### Luyện nói"))).andExpect(content().string(containsString("### Điền chỗ trống")))
                 .andExpect(content().string(containsString("### Nối cặp")));

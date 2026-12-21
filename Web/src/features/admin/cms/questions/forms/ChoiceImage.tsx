@@ -1,3 +1,4 @@
+import { DropdownSelect } from '../../../../../components/DropdownSelect'
 import { useRef, useState } from 'react'
 import { Err, Labeled, smBtn, smInput } from '../fields'
 import { uploadImage } from '../upload'
@@ -52,14 +53,14 @@ export function ChoiceImage({ n, img, onChange, onAsset }: Props) {
                 <Err list={img.alt.trim() ? [] : ['Ảnh cần mô tả']} />
               </div>
               <Labeled label="Cỡ" htmlFor={`size-${n}`}>
-                <select id={`size-${n}`} aria-label={`Cỡ ảnh lựa chọn ${n}`} className={smInput} value={img.size} onChange={(e) => set({ size: e.target.value })}>
+                <DropdownSelect id={`size-${n}`} aria-label={`Cỡ ảnh lựa chọn ${n}`} className={smInput} value={img.size} onChange={(e) => set({ size: e.target.value })}>
                   {SIZES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-                </select>
+                </DropdownSelect>
               </Labeled>
               <Labeled label="Căn" htmlFor={`pos-${n}`}>
-                <select id={`pos-${n}`} aria-label={`Căn ảnh lựa chọn ${n}`} className={smInput} value={img.pos} onChange={(e) => set({ pos: e.target.value })}>
+                <DropdownSelect id={`pos-${n}`} aria-label={`Căn ảnh lựa chọn ${n}`} className={smInput} value={img.pos} onChange={(e) => set({ pos: e.target.value })}>
                   {POSITIONS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-                </select>
+                </DropdownSelect>
               </Labeled>
             </div>
           </div>

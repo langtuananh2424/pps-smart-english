@@ -29,6 +29,7 @@ import com.pps.smartenglish.exercise.repository.StudentAnswerRepository;
 import com.pps.smartenglish.exercise.validation.QuestionDraft;
 import com.pps.smartenglish.exercise.validation.QuestionDraft.ChoiceDraft;
 import com.pps.smartenglish.exercise.validation.OrderIds;
+import com.pps.smartenglish.exercise.validation.PayloadPreparers;
 import com.pps.smartenglish.exercise.validation.QuestionValidators;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
@@ -73,13 +74,17 @@ public class CmsQuestionService {
     private final ExamBandRuleRepository bandRules;
     private final ReflexSetRules reflexRules;
     private final MediaProperties media;
+    private final PayloadPreparers preparers;
+    private final PracticeOnlyRule practiceOnly;
 
     CmsQuestionService(QuestionRepository questions, QuestionBankRepository banks, QuestionChoiceRepository choices,
                        QuestionTagRepository tags, GrammarElementRepository grammar, StudentAnswerRepository answers,
                        QuestionValidators validators, QuestionDetails details, CmsWrites writes, AuditRecorder audit,
                        GraderRegistry graders, QuestionGroupRepository groups, RichText rich,
                        GroupLayoutCheck layoutCheck, ExamBandRuleRepository bandRules, ReflexSetRules reflexRules,
-                       MediaProperties media) {
+                       MediaProperties media, PayloadPreparers preparers, PracticeOnlyRule practiceOnly) {
+        this.preparers = preparers;
+        this.practiceOnly = practiceOnly;
         this.reflexRules = reflexRules;
         this.media = media;
         this.bandRules = bandRules;
@@ -101,6 +106,7 @@ public class CmsQuestionService {
 
     @Transactional
     public QuestionDetail create(long bankId, CreateQuestion req) {
+        banks.lockById(bankId); // D-240: tuần tự với lần chuyển bộ sang chế độ thi, khóa trước khi đọc chế độ của bộ
         QuestionBank bank = banks.findById(bankId).filter(b -> !b.isExtra()) // D-152: bộ neo không nhận câu
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "bank_not_found", "Không tìm thấy bộ câu hỏi"));
         var question = insert(bank, prepare(bank, req, elements()), req.sortOrder() == null ? 0 : req.sortOrder(), null);
@@ -120,28 +126,32 @@ public class CmsQuestionService {
 
     /** Kiểm tra toàn bộ như khi tạo câu đơn lẻ (làm sạch HTML, validator theo dạng, thẻ) nhưng chưa ghi gì. */
     public Prepared prepare(QuestionBank bank, CreateQuestion req, Map<String, GrammarElement> elements) {
-        return prepare(bank, req, elements, null, true);
+        return prepare(bank, req, elements, null, true, true);
     }
 
     /**
      * Như prepare nhưng không đọc nhóm trong DB và không kiểm chéo layout: gói nhập có thể đặt câu vào nhóm chưa lưu nên người gọi
      * kiểm layout riêng (GroupLayoutCheck.checkMembers). previousPayload: payload cũ khi cập nhật, để ORDER giữ id khối cũ.
+     * Gói nhập đã qua PayloadPreparers.prepareAll (một lượt tra từ điển cho cả gói) nên không điền lại từng câu: từ không có trong
+     * từ điển phát âm không bị tra lại cả file mỗi dòng (D-240).
      */
     public Prepared prepareDetached(QuestionBank bank, CreateQuestion req, Map<String, GrammarElement> elements, JsonNode previousPayload) {
-        return prepare(bank, req, elements, previousPayload, false);
+        return prepare(bank, req, elements, previousPayload, false, false);
     }
 
     private Prepared prepare(QuestionBank bank, CreateQuestion req, Map<String, GrammarElement> elements, JsonNode previousPayload,
-                             boolean groupInDb) {
+                             boolean groupInDb, boolean fillDefaults) {
         QuestionType type = parseType(req.type());
         requireSkillRules(bank, type, req.skill());
         requireIeltsBank(bank, type, req.variant());
+        practiceOnly.requireAllowed(bank, type);
         Set<Long> assets = new LinkedHashSet<>();
         Text prompt = text("promptHtml", "prompt", req.prompt(), req.promptHtml(), QUESTION_TEXT_MAX, assets);
         if (groupInDb) {
             requireGroupInBank(req.groupId(), bank.getId());
         }
-        var draft = new QuestionDraft(QuestionValidators.normalize(req.payload()), QuestionValidators.normalize(req.answerKey()),
+        JsonNode payload = QuestionValidators.normalize(req.payload());
+        var draft = new QuestionDraft(fillDefaults ? preparers.prepare(type, payload) : payload, QuestionValidators.normalize(req.answerKey()),
                 drafts(req.choices(), assets), req.variant(), req.topicTags());
         rich.requireReady(assets);
         validators.validate(type, draft, elements.keySet());
@@ -241,11 +251,13 @@ public class CmsQuestionService {
         Question q = find(id);
         var before = one(q);
         String skill = req.skill() != null ? req.skill() : q.getSkill();
+        banks.lockById(q.getBankId()); // D-240: như create
         var bank = banks.findById(q.getBankId()).orElseThrow();
         var newType = req.type() != null ? parseType(req.type()) : q.getType();
         requireSkillRules(bank, newType, skill);
         if (newType != q.getType()) {
             requireIeltsBank(bank, newType, null); // câu biến thể IELTS đã có trong bộ thường được giữ nguyên
+            practiceOnly.requireAllowed(bank, newType);
         }
         q.setSkill(skill);
         Set<Long> assets = new LinkedHashSet<>();
@@ -259,7 +271,8 @@ public class CmsQuestionService {
         if (touchesContent) {
             String variant = req.variant() == null ? (newType == q.getType() ? q.getVariant() : null) : variantOf(req.variant());
             // Scramble trước khi so sánh: gửi lại đúng payload cũ giữ id cũ nên không tính là đổi (không tăng phiên bản đáp án).
-            JsonNode payload = OrderIds.scramble(newType, QuestionValidators.normalize(req.payload() != null ? req.payload() : q.getPayload()), q.getPayload());
+            JsonNode given = req.payload() != null ? preparers.prepare(newType, QuestionValidators.normalize(req.payload())) : q.getPayload();
+            JsonNode payload = OrderIds.scramble(newType, QuestionValidators.normalize(given), q.getPayload());
             JsonNode key = QuestionValidators.normalize(req.answerKey() != null ? req.answerKey() : q.getAnswerKey());
             List<ChoiceDraft> newChoices = req.choices() != null ? drafts(req.choices(), assets) : draftsOf(oldChoices);
 

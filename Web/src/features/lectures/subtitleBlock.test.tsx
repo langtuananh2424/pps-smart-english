@@ -8,7 +8,7 @@ const subtitles = {
   en: [{ startMs: 1000, endMs: 4000, text: 'We protect the environment today.' }, { startMs: 5000, endMs: 6000, text: 'Next line' }],
   vi: [{ startMs: 1000, endMs: 4000, text: 'Chúng ta bảo vệ môi trường.' }],
 }
-const glossary = [{ phrase: 'environment', partOfSpeech: 'noun', meaningVi: 'Môi trường', example: 'Protect it.', source: 'WIKTIONARY' as const }]
+const glossary = [{ id: 1, phrase: 'environment', partOfSpeech: 'noun', meaningVi: 'Môi trường', example: 'Protect it.', source: 'WIKTIONARY' as const, phones: null }]
 
 function setup(playing: boolean) {
   const timeRef = createRef<(s: number) => void>() as RefObject<(s: number) => void>

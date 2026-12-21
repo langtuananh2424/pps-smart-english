@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 
 /**
- * Các dạng chỉ nhập bằng Excel (question-editor-spec 5.3): chọn trong câu, sửa lỗi, viết lại câu, viết, nói.
+ * Các dạng chỉ nhập bằng Excel (question-editor-spec 5.3): chọn trong câu, sửa lỗi, viết lại câu, viết, nói, đọc to từ.
  * Vị trí từ (Cụm, Vị trí từ sai) đếm từ 1 theo từ tách bởi khoảng trắng; dấu câu dính từ liền trước thì tính chung một từ.
  */
 final class LanguageTemplates {
@@ -298,6 +298,46 @@ final class LanguageTemplates {
             if (q.payload().has("maxSeconds")) {
                 m.put(SECONDS, String.valueOf(q.payload().path("maxSeconds").asInt()));
             }
+            return Optional.of(m);
+        }
+    }
+
+    /**
+     * Đọc to từ (PRONOUNCE_WORD, D-240): cột Từ bắt buộc; Chuỗi âm để trống thì máy chủ tra từ điển espeak (như giải nghĩa từ, D-242).
+     * File xuất luôn ghi chuỗi âm đang lưu để nhập lại không đổi câu.
+     */
+    @Component
+    static class PronounceWord extends BaseTemplate {
+
+        private static final String WORD = "Từ";
+        private static final String PHONES = "Chuỗi âm";
+        private static final String DEFAULT = "Đọc to từ sau.";
+
+        PronounceWord() {
+            super(QuestionType.PRONOUNCE_WORD, List.of(WORD, PHONES),
+                    List.of(WORD + ": từ hoặc cụm ngắn học viên đọc to, tối đa 100 ký tự",
+                            PHONES + ": tùy chọn, âm IPA espeak giọng Mỹ cách nhau dấu cách (ví dụ k æ t); trống thì lấy từ từ điển",
+                            DEFAULT_PROMPT_NOTE),
+                    List.of(sample(WORD, "comfortable"),
+                            sample(WORD, "vegetable"),
+                            sample(WORD, "schedule", PHONES, "s k ɛ dʒ ʊ l")));
+        }
+
+        @Override
+        Content content(RowCells row) {
+            ObjectNode payload = obj().put("word", row.need(WORD));
+            String phones = row.get(PHONES);
+            if (phones != null) {
+                payload.put("phones", phones);
+            }
+            return Content.of(prompt(row, DEFAULT), payload, null);
+        }
+
+        @Override
+        Optional<Map<String, String>> cells(ExportQuestion q) {
+            Map<String, String> m = base(q);
+            m.put(WORD, q.payload().path("word").asText());
+            m.put(PHONES, q.payload().path("phones").asText());
             return Optional.of(m);
         }
     }

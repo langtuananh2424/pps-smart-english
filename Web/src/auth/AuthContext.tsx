@@ -89,3 +89,8 @@ export function useAuth() {
   if (!ctx) throw new Error('useAuth phải nằm trong AuthProvider')
   return ctx
 }
+
+/** Như useAuth nhưng trả null khi nằm ngoài AuthProvider, cho component dùng được cả ở nơi không cần đăng nhập. */
+export function useOptionalAuth() {
+  return useContext(AuthContext)
+}

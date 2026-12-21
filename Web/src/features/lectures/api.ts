@@ -10,7 +10,16 @@ export interface LessonVideo {
 }
 
 export interface Cue { startMs: number; endMs: number; text: string }
-export interface GlossaryEntry { phrase: string; partOfSpeech: string | null; meaningVi: string; example: string | null; source: 'MANUAL' | 'WIKTIONARY' }
+export interface GlossaryEntry {
+  id: number
+  phrase: string
+  partOfSpeech: string | null
+  meaningVi: string
+  example: string | null
+  source: 'MANUAL' | 'WIKTIONARY'
+  phones: string | null // FR-AI-05, D-242: token IPA espeak cách nhau dấu cách ("k æ t"); null thì không luyện phát âm được
+  stressedPhones?: string | null // D-241: bản có dấu nhấn ("K AE1 T") để hiện IPA; thiếu thì IPA không dấu nhấn
+}
 
 export interface LessonDetail {
   id: number

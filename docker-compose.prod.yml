@@ -103,6 +103,7 @@ services:
       MINIO_BUCKET: ${MINIO_BUCKET:-pps-media}
       # engine chấm nói dùng chung với pps-education; gọi theo tên container trong mạng của engine
       SPEAKING_ENGINE: ${SPEAKING_ENGINE:-http}
+      PRONUNCIATION_ENGINE: ${PRONUNCIATION_ENGINE:-http}  # D-242: chấm từng từ qua /v1/phone-gop của cùng engine
       ENGINE_URL: http://speaking-engine:8100
       ENGINE_TOKEN: ${ENGINE_TOKEN:?set ENGINE_TOKEN}
     networks:
@@ -128,6 +129,9 @@ services:
     logging: *logging
     ports:
       - "127.0.0.1:${WEB_PORT:?set WEB_PORT}:80" # chỉ cloudflared cùng máy được vào (nginx máy chủ giữ cổng 80), tránh giả mạo CF-Connecting-IP
+    volumes:
+      # FR-AI-05: model.onnx + vocab.json chấm phát âm, xuất bằng tools/pronunciation/export_charsiu_onnx.py (không nằm trong image)
+      - ${PRONUNCIATION_MODEL_DIR:-./models/pronunciation}:/usr/share/nginx/html/models/pronunciation:ro
     depends_on:
       backend:
         condition: service_healthy

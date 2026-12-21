@@ -3,6 +3,7 @@
 //   <Field icon={staffIcon.calendar} type="date" aria-label="Từ ngày" />
 //   <Label htmlFor="x">Tên</Label>   <Textarea id="x" rows={3} />
 //   <Select aria-label="Trạng thái"><option value="">Trạng thái</option>...</Select>
+import { DropdownSelect } from '../DropdownSelect'
 import type { ComponentProps, InputHTMLAttributes, LabelHTMLAttributes, SelectHTMLAttributes } from 'react'
 import { Icon } from '../Icon'
 import { staffIcon } from './icons'
@@ -27,9 +28,9 @@ export const SearchInput = (props: Omit<InputHTMLAttributes<HTMLInputElement>, '
 export function Select({ className = '', children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <div className={`relative ${className}`}>
-      <select className={`${CONTROL} appearance-none pl-3 pr-9`} {...rest}>
+      <DropdownSelect className={`${CONTROL} appearance-none pl-3 pr-9`} {...rest}>
         {children}
-      </select>
+      </DropdownSelect>
       <Icon src={staffIcon.chevronDown} size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted" />
     </div>
   )

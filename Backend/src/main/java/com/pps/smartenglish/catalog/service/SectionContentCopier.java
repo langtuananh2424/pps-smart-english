@@ -55,7 +55,7 @@ public class SectionContentCopier {
         t.add(table("lesson_subtitles", "lesson_subtitles s" + mapJoin("m", "L", "s.lesson_id", false), Set.of("id"),
                 Map.of("lesson_id", "m.new_id", "updated_at", NOW), "lang", "content", "cue_count"));
         t.add(table("lesson_glossary", "lesson_glossary s" + mapJoin("m", "L", "s.lesson_id", false), Set.of("id"),
-                Map.of("lesson_id", "m.new_id", "created_at", NOW), "phrase", "phrase_key", "part_of_speech", "meaning_vi", "example", "source"));
+                Map.of("lesson_id", "m.new_id", "created_at", NOW), "phrase", "phrase_key", "part_of_speech", "meaning_vi", "example", "source", "phones", "stressed_phones"));
         // lesson_id: bài giảng nằm trong phần thì trỏ bài mới, ngoài phần thì null để bản sao không chen vào bài giảng gốc
         t.add(table("question_banks", "question_banks s" + mapJoin("m", "B", "s.id", false) + mapJoin("ml", "L", "s.lesson_id", true), Set.of(),
                 Map.of("id", "m.new_id", "lesson_id", "ml.new_id", "status", "'DRAFT'", "section_id", String.valueOf(dst),
