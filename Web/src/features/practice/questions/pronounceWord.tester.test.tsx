@@ -11,14 +11,14 @@ import { PronounceWord } from './PronounceWord'
 
 // Tester D-240: nhánh lỗi và vòng đời của câu Đọc to từ ngoài pronounceWord.test.tsx.
 
-const question: Question = { id: 9, type: 'PRONOUNCE_WORD', prompt: 'Đọc to từ sau.', payload: { word: 'cat', phones: 'K AE T' } }
+const question: Question = { id: 9, type: 'PRONOUNCE_WORD', prompt: 'Đọc to từ sau.', payload: { word: 'cat', phones: 'k æ t' } }
 const result: WordResult = {
   wordScore: 90,
   deviation: 0,
   phones: [
-    { phone: 'K', gop: 0, score: 90, heardAs: null },
-    { phone: 'AE', gop: 0, score: 90, heardAs: null },
-    { phone: 'T', gop: 0, score: 90, heardAs: null },
+    { phone: 'k', gop: 0, score: 90, heardAs: null },
+    { phone: 'æ', gop: 0, score: 90, heardAs: null },
+    { phone: 't', gop: 0, score: 90, heardAs: null },
   ],
 }
 
@@ -90,7 +90,7 @@ describe('câu Đọc to từ: nhánh lỗi và vòng đời (tester D-240)', ()
 
   test('ghi quá ngắn thì báo đọc lại, giữ câu trả lời cũ', async () => {
     const engine = engineOf({ score: vi.fn(async () => Promise.reject(new EngineError('too_short'))) })
-    const old = { score: 85, phones: [{ phone: 'K', score: 85, heardAs: null }] }
+    const old = { score: 85, phones: [{ phone: 'k', score: 85, heardAs: null }] }
     const { changes } = setup({ engine, value: old })
     expect(screen.getByLabelText('Điểm phát âm 85 trên 100')).toBeInTheDocument()
     await readOnce()
@@ -107,13 +107,14 @@ describe('câu Đọc to từ: nhánh lỗi và vòng đời (tester D-240)', ()
     expect(screen.getByText('cat')).toBeInTheDocument()
   })
 
-  test('chế độ tiết kiệm dữ liệu không tự tải mô hình, bấm đọc vẫn chấm được', async () => {
+  // D-242: mặc định chấm trên máy chủ, không có mô hình nào để tải, nên chế độ tiết kiệm dữ liệu không chặn bước chuẩn bị
+  test('chế độ tiết kiệm dữ liệu vẫn chấm được', async () => {
     Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true })
     const { engine, changes } = setup()
-    expect(engine.warmup).not.toHaveBeenCalled()
+    expect(engine.warmup).toHaveBeenCalled()
     await readOnce()
     await waitFor(() => expect(changes).toHaveLength(1))
-    expect(engine.score).toHaveBeenCalledWith(expect.any(Float32Array), 'K AE T')
+    expect(engine.score).toHaveBeenCalledWith(expect.any(Float32Array), 'k æ t')
   })
 
   test('chuyển câu khi đang thu thì tắt micro và không ghi câu trả lời', async () => {
@@ -130,9 +131,9 @@ describe('câu Đọc to từ: nhánh lỗi và vòng đời (tester D-240)', ()
       wordScore: 100.4,
       deviation: 0,
       phones: [
-        { phone: 'K', gop: 0, score: 100.6, heardAs: null },
-        { phone: 'AE', gop: 0, score: -3, heardAs: 'EH' },
-        { phone: 'T', gop: 0, score: 49.5, heardAs: null },
+        { phone: 'k', gop: 0, score: 100.6, heardAs: null },
+        { phone: 'æ', gop: 0, score: -3, heardAs: 'ɛ' },
+        { phone: 't', gop: 0, score: 49.5, heardAs: null },
       ],
     }
     const { changes } = setup({ engine: engineOf({ score: vi.fn(async () => odd) }) })
@@ -141,9 +142,9 @@ describe('câu Đọc to từ: nhánh lỗi và vòng đời (tester D-240)', ()
     expect(changes[0]).toEqual({
       score: 100,
       phones: [
-        { phone: 'K', score: 100, heardAs: null },
-        { phone: 'AE', score: 0, heardAs: 'EH' },
-        { phone: 'T', score: 50, heardAs: null },
+        { phone: 'k', score: 100, heardAs: null },
+        { phone: 'æ', score: 0, heardAs: 'ɛ' },
+        { phone: 't', score: 50, heardAs: null },
       ],
     })
   })
@@ -152,7 +153,7 @@ describe('câu Đọc to từ: nhánh lỗi và vòng đời (tester D-240)', ()
     expect(describeAnswer(question, { score: 'x' })).toBeNull()
     expect(describeAnswer(question, { score: 90, phones: { K: 1 } })).toBe('90/100')
     // phần tử null trong phones không làm màn kết quả lỗi
-    expect(describeAnswer(question, { score: 70, phones: [null, { phone: 'T', heardAs: 5 }] })).toBe('70/100')
+    expect(describeAnswer(question, { score: 70, phones: [null, { phone: 't', heardAs: 5 }] })).toBe('70/100')
     expect(describeAnswer(question, null)).toBeNull()
   })
 })

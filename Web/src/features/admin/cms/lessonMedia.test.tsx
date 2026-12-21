@@ -118,27 +118,29 @@ describe('CMS bài giảng: từ nối và giải nghĩa', () => {
   })
 })
 
-// FR-AI-05, D-237: phiên âm ARPAbet của mục giải nghĩa.
+// FR-AI-05, D-242: chuỗi âm chấm điểm (token IPA espeak) của mục giải nghĩa; D-241: kèm IPA học viên thấy.
 describe('CMS bài giảng: phiên âm', () => {
-  const item = { id: 5, phrase: 'however', partOfSpeech: 'adv', meaningVi: 'tuy nhiên', example: null, source: 'MANUAL', phones: 'HH AW EH V ER' }
+  const item = { id: 5, phrase: 'however', partOfSpeech: 'adv', meaningVi: 'tuy nhiên', example: null, source: 'MANUAL', phones: 'h aʊ ɛ v ɚ', stressedPhones: 'HH AW2 EH1 V ER0' }
 
   test('hiện phiên âm trong danh sách; mục chưa có phiên âm thì báo', async () => {
     mock({ ...base, 'GET /api/admin/cms/lessons/30/glossary': () => json(200, [item, { ...item, id: 6, phrase: 'so', meaningVi: 'vì vậy', phones: null }]) })
     open()
-    expect(await screen.findByText('Phiên âm: HH AW EH V ER')).toBeInTheDocument()
+    expect(await screen.findByText('Phiên âm: /ˌhaʊˈɛvɚ/ · Âm chấm điểm: h aʊ ɛ v ɚ')).toBeInTheDocument()
     expect(screen.getByText('Chưa có phiên âm, học viên chưa luyện phát âm được từ này')).toBeInTheDocument()
   })
 
-  test('thêm mục: phiên âm chuẩn hóa viết hoa; để trống thì không gửi', async () => {
+  test('thêm mục: chuỗi âm gộp khoảng trắng, giữ chữ thường IPA; để trống thì không gửi', async () => {
     const calls = mock({ ...base, 'POST /api/admin/cms/lessons/30/glossary': () => json(201, { ...item, id: 7 }) })
     open()
     await userEvent.click(await screen.findByRole('button', { name: 'Thêm từ vựng' }))
-    expect(screen.getByText('Để trống để tự lấy từ CMUdict. Ví dụ: K AE T')).toBeInTheDocument()
+    expect(screen.getByText(/Để trống để tự lấy từ từ điển\. .*Ví dụ: k æ t, h ə l oʊ\./)).toBeInTheDocument()
+    expect(screen.getByText('Để trống: máy chủ tự lấy chuỗi âm từ từ điển khi lưu')).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Từ hoặc cụm từ'), 'cat')
     await userEvent.type(screen.getByLabelText('Nghĩa tiếng Việt'), 'con mèo')
-    await userEvent.type(screen.getByLabelText('Phiên âm (ARPAbet)'), ' k  ae t ')
+    await userEvent.type(screen.getByLabelText('Chuỗi âm chấm điểm (IPA)'), ' k  æ t ')
+    expect(screen.getByText('Âm chấm điểm: k · æ · t')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Thêm mục' }))
-    await waitFor(() => expect((calls.find((c) => c.method === 'POST')?.body as { phones?: string }).phones).toBe('K AE T'))
+    await waitFor(() => expect((calls.find((c) => c.method === 'POST')?.body as { phones?: string }).phones).toBe('k æ t'))
   })
 
   test('sửa mục: không đổi phiên âm thì không gửi, xóa trắng gửi "" để máy chủ tính lại', async () => {
@@ -149,13 +151,14 @@ describe('CMS bài giảng: phiên âm', () => {
     })
     open()
     await userEvent.click(await screen.findByRole('button', { name: 'Sửa however' }))
-    expect(screen.getByLabelText('Phiên âm (ARPAbet)')).toHaveValue('HH AW EH V ER')
+    expect(screen.getByLabelText('Chuỗi âm chấm điểm (IPA)')).toHaveValue('h aʊ ɛ v ɚ')
+    expect(screen.getByText('IPA học viên thấy: /ˌhaʊˈɛvɚ/')).toBeInTheDocument() // D-241: chưa sửa thì dùng bản có dấu nhấn đã lưu
     await userEvent.click(screen.getByRole('button', { name: 'Lưu mục' }))
     await waitFor(() => expect(calls.filter((c) => c.method === 'PATCH')).toHaveLength(1))
     expect(calls.find((c) => c.method === 'PATCH')?.body).not.toHaveProperty('phones')
 
     await userEvent.click(await screen.findByRole('button', { name: 'Sửa however' }))
-    await userEvent.clear(screen.getByLabelText('Phiên âm (ARPAbet)'))
+    await userEvent.clear(screen.getByLabelText('Chuỗi âm chấm điểm (IPA)'))
     await userEvent.click(screen.getByRole('button', { name: 'Lưu mục' }))
     await waitFor(() => expect(calls.filter((c) => c.method === 'PATCH')).toHaveLength(2))
     expect((calls.filter((c) => c.method === 'PATCH')[1].body as { phones?: string }).phones).toBe('')
@@ -165,13 +168,14 @@ describe('CMS bài giảng: phiên âm', () => {
     mock({
       ...base,
       'GET /api/admin/cms/lessons/30/glossary': () => json(200, [item]),
-      'PATCH /api/admin/cms/glossary/5': () => err(400, 'glossary_phones_invalid', 'Âm "QQ" không có trong bộ âm ARPAbet'),
+      'PATCH /api/admin/cms/glossary/5': () => err(400, 'glossary_phones_invalid', 'Chuỗi âm không hợp lệ'),
     })
     open()
     await userEvent.click(await screen.findByRole('button', { name: 'Sửa however' }))
-    await userEvent.clear(screen.getByLabelText('Phiên âm (ARPAbet)'))
-    await userEvent.type(screen.getByLabelText('Phiên âm (ARPAbet)'), 'HH QQ')
+    await userEvent.clear(screen.getByLabelText('Chuỗi âm chấm điểm (IPA)'))
+    await userEvent.type(screen.getByLabelText('Chuỗi âm chấm điểm (IPA)'), 'h QQ')
+    expect(screen.getByText('Âm không có trong bộ âm của mô hình: QQ')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Lưu mục' }))
-    expect(await screen.findByText('Âm "QQ" không có trong bộ âm ARPAbet')).toBeInTheDocument()
+    expect(await screen.findByText('Chuỗi âm không hợp lệ')).toBeInTheDocument()
   })
 })

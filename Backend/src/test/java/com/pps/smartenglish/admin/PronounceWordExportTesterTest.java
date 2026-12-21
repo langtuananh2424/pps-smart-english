@@ -55,7 +55,7 @@ class PronounceWordExportTesterTest extends ImportPackageSupport {
     void exportReimportIsAllSkippedAndEditingTheWordUpdatesOnlyThatRow() throws Exception {
         var admin = admin();
         long bank = bank(admin);
-        confirmJson(admin, bank, pkgOf(word("W1", m("word", "comfortable")), word("W2", m("word", "schedule", "phones", "S K EH1 JH UH0 L"))))
+        confirmJson(admin, bank, pkgOf(word("W1", m("word", "comfortable")), word("W2", m("word", "schedule", "phones", "s k ɛ dʒ ʊ l"))))
                 .andExpect(status().isCreated());
 
         byte[] file = export(admin, bank);
@@ -63,8 +63,8 @@ class PronounceWordExportTesterTest extends ImportPackageSupport {
             assertNotNull(wb.getSheet(SHEET), "sheet riêng cho dạng Đọc to từ");
         }
         assertEquals("comfortable", cell(file, "W1", "Từ"));
-        assertEquals("K AH M F ER T AH B AH L", cell(file, "W1", "Chuỗi âm"));
-        assertEquals("S K EH JH UH L", cell(file, "W2", "Chuỗi âm"), "xuất chuỗi đã chuẩn hóa đang lưu");
+        assertEquals("k ʌ m f t ə b əl", cell(file, "W1", "Chuỗi âm"));
+        assertEquals("s k ɛ dʒ ʊ l", cell(file, "W2", "Chuỗi âm"), "xuất chuỗi đã chuẩn hóa đang lưu");
 
         JsonNode again = previewXlsx(admin, bank, file);
         assertEquals(0, again.get("invalid").asInt(), again::toString);
@@ -77,15 +77,15 @@ class PronounceWordExportTesterTest extends ImportPackageSupport {
         assertEquals(0, blanked.get("invalid").asInt(), blanked::toString);
         assertEquals("SKIP", row(blanked, "W1").get("action").asText(), blanked::toString);
 
-        // đổi từ và xóa chuỗi âm: chỉ W1 cập nhật, chuỗi âm mới lấy từ CMUdict
+        // đổi từ và xóa chuỗi âm: chỉ W1 cập nhật, chuỗi âm mới lấy từ từ điển
         byte[] edited = editCell(editCell(file, "W1", "Từ", "dog"), "W1", "Chuỗi âm", "");
         JsonNode changed = previewXlsx(admin, bank, edited);
         assertEquals(0, changed.get("invalid").asInt(), changed::toString);
         assertEquals("UPDATE", row(changed, "W1").get("action").asText(), changed::toString);
         assertEquals("SKIP", row(changed, "W2").get("action").asText(), changed::toString);
         confirmExcel(admin, bank, changed).andExpect(status().isCreated());
-        assertEquals("D AO G", phones(bank, "W1"));
-        assertEquals("S K EH JH UH L", phones(bank, "W2"));
+        assertEquals("d ɑː ɡ", phones(bank, "W1"));
+        assertEquals("s k ɛ dʒ ʊ l", phones(bank, "W2"));
 
         // từ lạ không có chuỗi âm trong Excel: lỗi đúng dòng, không phải lỗi cả file
         JsonNode unknown = previewXlsx(admin, bank, editCell(editCell(file, "W2", "Từ", "zzqxw"), "W2", "Chuỗi âm", ""));
@@ -118,10 +118,10 @@ class PronounceWordExportTesterTest extends ImportPackageSupport {
         var pkg = pkgOf(
                 m("key", "B1", "type", "PRONOUNCE_WORD", "prompt", "p", "payload", "cat"),
                 word("B2", m("word", 5)),
-                word("B3", m("word", "cat", "phones", List.of("K", "AE", "T"))),
-                word("B4", m("word", "a".repeat(101), "phones", "K AE T")),
-                word("B5", m("word", "long", "phones", String.join(" ", java.util.Collections.nCopies(61, "AH")))),
-                word("B6", m("word", "cat", "phones", "K AE T", "extra", 1)),
+                word("B3", m("word", "cat", "phones", List.of("k", "æ", "t"))),
+                word("B4", m("word", "a".repeat(101), "phones", "k æ t")),
+                word("B5", m("word", "long", "phones", String.join(" ", java.util.Collections.nCopies(61, "ə")))),
+                word("B6", m("word", "cat", "phones", "k æ t", "extra", 1)),
                 m("key", "B7", "type", "PRONOUNCE_WORD", "prompt", "p", "payload", m("word", "cat"), "answerKey", m("score", 80)),
                 m("key", "B8", "type", "PRONOUNCE_WORD", "prompt", "p"),
                 word("OK", m("word", "Cat ")));
@@ -131,7 +131,7 @@ class PronounceWordExportTesterTest extends ImportPackageSupport {
         }
         assertTrue(row(preview, "OK").get("valid").asBoolean(), preview::toString);
         confirmJson(admin, bank, pkg, "SKIP_INVALID", null).andExpect(status().isCreated());
-        assertEquals("K AE T", phones(bank, "OK"));
+        assertEquals("k æ t", phones(bank, "OK"));
         assertEquals("Cat", jdbc.queryForObject("select payload->>'word' from questions where id = ?", String.class, questionId(bank, "OK")));
     }
 

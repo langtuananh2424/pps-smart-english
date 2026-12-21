@@ -34,7 +34,7 @@ class PronounceWordApiTest extends AiTestSupport {
     }
 
     private static Map<String, Object> answer(long q, int score, int... phones) {
-        String[] names = {"K", "AE", "T"};
+        String[] names = {"k", "æ", "t"};
         var list = new java.util.ArrayList<Map<String, Object>>();
         for (int i = 0; i < phones.length; i++) {
             list.add(Map.of("phone", names[i], "score", phones[i]));
@@ -53,13 +53,13 @@ class PronounceWordApiTest extends AiTestSupport {
         long pass = word(admin, bank, "cat");
         long low = word(admin, bank, "cat");
         long forged = word(admin, bank, "cat");
-        assertEquals("K AE T", jdbc.queryForObject("select payload->>'phones' from questions where id = ?", String.class, pass));
+        assertEquals("k æ t", jdbc.queryForObject("select payload->>'phones' from questions where id = ?", String.class, pass));
 
         var u = student(0);
         getJson("/api/banks/" + bank, u).andExpect(status().isOk())
                 .andExpect(jsonPath("$.questions[0].type").value("PRONOUNCE_WORD"))
                 .andExpect(jsonPath("$.questions[0].payload.word").value("cat"))
-                .andExpect(jsonPath("$.questions[0].payload.phones").value("K AE T")); // máy khách cần chuỗi âm để chấm
+                .andExpect(jsonPath("$.questions[0].payload.phones").value("k æ t")); // máy khách cần chuỗi âm để chấm
         long attempt = idOf(postJson("/api/banks/" + bank + "/attempts", u, Map.of()).andExpect(status().isCreated()), "id");
         postJson("/api/attempts/" + attempt + "/submit", u, Map.of("answers", List.of(
                 answer(pass, 85, 90, 80, 85),
@@ -73,7 +73,7 @@ class PronounceWordApiTest extends AiTestSupport {
         getJson("/api/attempts/" + attempt, u).andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].isCorrect").value(true))
                 .andExpect(jsonPath("$.results[1].isCorrect").value(false))
-                .andExpect(jsonPath("$.results[1].correctAnswer.phones").value("K AE T"));
+                .andExpect(jsonPath("$.results[1].correctAnswer.phones").value("k æ t"));
     }
 
     @Test
@@ -99,8 +99,8 @@ class PronounceWordApiTest extends AiTestSupport {
         postJson(CMS + "/banks/" + bank + "/questions", admin, Map.of("type", "PRONOUNCE_WORD", "prompt", "p", "payload", Map.of("word", "zzqxw")))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.details['payload.phones']").exists());
         long q = body(postJson(CMS + "/banks/" + bank + "/questions", admin, Map.of("type", "PRONOUNCE_WORD", "prompt", "p",
-                "payload", Map.of("word", "schedule", "phones", "sh eh1 jh uw l"))).andExpect(status().isCreated())).get("id").asLong();
-        assertEquals("SH EH JH UW L", jdbc.queryForObject("select payload->>'phones' from questions where id = ?", String.class, q));
+                "payload", Map.of("word", "schedule", "phones", " ʃ ɛ dʒ  uː l"))).andExpect(status().isCreated())).get("id").asLong();
+        assertEquals("ʃ ɛ dʒ uː l", jdbc.queryForObject("select payload->>'phones' from questions where id = ?", String.class, q));
         postJson(CMS + "/banks/" + bank + "/questions", admin, Map.of("type", "PRONOUNCE_WORD", "prompt", "p",
                 "payload", Map.of("word", "cat"), "answerKey", Map.of("score", 80))).andExpect(status().isBadRequest());
     }

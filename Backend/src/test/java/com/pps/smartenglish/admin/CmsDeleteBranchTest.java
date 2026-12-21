@@ -235,7 +235,7 @@ class CmsDeleteBranchTest extends ApiTestBase {
         long g = new SimpleJdbcInsert(jdbc).withTableName("lesson_glossary").usingGeneratedKeyColumns("id")
                 .usingColumns("lesson_id", "phrase", "phrase_key", "meaning_vi", "source", "phones")
                 .executeAndReturnKey(Map.of("lesson_id", t.lesson, "phrase", "hello", "phrase_key", "hello", "meaning_vi", "xin chào",
-                        "source", "MANUAL", "phones", "HH AH L OW")).longValue();
+                        "source", "MANUAL", "phones", "h ə l oʊ")).longValue();
         jdbc.update("insert into word_pronunciation_attempts (user_id, glossary_id, score) values (?, ?, 70)", student, g);
 
         call(get(CMS + "/lessons/" + t.lesson + "/delete-preview"), admin, null).andExpect(status().isOk())

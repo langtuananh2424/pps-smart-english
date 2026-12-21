@@ -16,7 +16,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-/** FR-AI-05 (D-237): chuỗi âm của mục glossary tự tra CMUdict hoặc do Biên tập viên nhập, kiểm theo bộ 39 âm. */
+/** FR-AI-05 (D-242): chuỗi âm của mục glossary tự tra từ điển espeak hoặc do Biên tập viên nhập, kiểm theo bộ token IPA. */
 class GlossaryPhonesApiTest extends ApiTestBase {
 
     private static final String PASSWORD = "Password123!";
@@ -61,12 +61,12 @@ class GlossaryPhonesApiTest extends ApiTestBase {
     }
 
     @Test
-    void createFillsPhonesFromCmuDictOrLeavesNullWhenAWordIsMissing() throws Exception {
+    void createFillsPhonesFromEspeakOrLeavesNullWhenAWordIsMissing() throws Exception {
         var editor = editor();
         long ls = lesson();
-        long hello = id(create(editor, ls, "Hello", null).andExpect(status().isCreated()).andExpect(jsonPath("$.phones").value("HH AH L OW")));
-        assertEquals("HH AH L OW", stored(hello));
-        create(editor, ls, "in order to", "  ").andExpect(status().isCreated()).andExpect(jsonPath("$.phones").value("IH N AO R D ER T UW"));
+        long hello = id(create(editor, ls, "Hello", null).andExpect(status().isCreated()).andExpect(jsonPath("$.phones").value("h ə l oʊ")));
+        assertEquals("h ə l oʊ", stored(hello));
+        create(editor, ls, "in order to", "  ").andExpect(status().isCreated()).andExpect(jsonPath("$.phones").value("ɪ n ɔːɹ d ɚ t uː"));
         long missing = id(create(editor, ls, "hello zzyzxq", null).andExpect(status().isCreated()).andExpect(jsonPath("$.phones").doesNotExist()));
         assertEquals(null, stored(missing));
     }
@@ -75,48 +75,80 @@ class GlossaryPhonesApiTest extends ApiTestBase {
     void createNormalisesEditorPhonesAndRejectsInvalidOnes() throws Exception {
         var editor = editor();
         long ls = lesson();
-        create(editor, ls, "zzyzxq", " hh  ah0 l ow1 ").andExpect(status().isCreated()).andExpect(jsonPath("$.phones").value("HH AH L OW"));
-        for (String bad : new String[] {"HH XX", "h-e-l-l-o", "AH3", "AH ".repeat(61)}) {
+        create(editor, ls, "zzyzxq", " h  ə l oʊ ").andExpect(status().isCreated()).andExpect(jsonPath("$.phones").value("h ə l oʊ"));
+        // "g" Latin gõ từ bàn phím thành "ɡ" IPA của mô hình
+        create(editor, ls, "zzyzxg", "g ʊ d").andExpect(status().isCreated()).andExpect(jsonPath("$.phones").value("ɡ ʊ d"));
+        for (String bad : new String[] {"HH AH L OW", "h-e-l-l-o", "həloʊ", "ə ".repeat(61)}) {
             create(editor, ls, "bad-" + UUID.randomUUID(), bad).andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.error.code").value("glossary_phones_invalid"));
         }
-        create(editor, ls, "toolong", "AH ".repeat(134)).andExpect(status().isBadRequest()); // @Size 400
-        assertEquals(1, count("select count(*) from lesson_glossary where lesson_id = ?", ls));
+        create(editor, ls, "toolong", "ə ".repeat(201)).andExpect(status().isBadRequest()); // @Size 400
+        assertEquals(2, count("select count(*) from lesson_glossary where lesson_id = ?", ls));
     }
 
     @Test
     void patchKeepsRecomputesOrValidatesPhones() throws Exception {
         var editor = editor();
         long ls = lesson();
-        long g = id(create(editor, ls, "hello", "HH EH L OW").andExpect(status().isCreated()));
+        long g = id(create(editor, ls, "hello", "h ɛ l oʊ").andExpect(status().isCreated()));
 
         // sửa trường khác hoặc chỉ đổi hoa thường: giữ chuỗi âm đã rà
         call(patch(CMS + "/glossary/" + g), editor, Map.of("meaningVi", "xin chào")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.phones").value("HH EH L OW"));
+                .andExpect(jsonPath("$.phones").value("h ɛ l oʊ"));
         call(patch(CMS + "/glossary/" + g), editor, Map.of("phrase", "Hello")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.phones").value("HH EH L OW"));
+                .andExpect(jsonPath("$.phones").value("h ɛ l oʊ"));
 
         // đổi cụm từ, không gửi phones: tra lại theo cụm mới
         call(patch(CMS + "/glossary/" + g), editor, Map.of("phrase", "world")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.phones").value("W ER L D"));
+                .andExpect(jsonPath("$.phones").value("w ɜː l d"));
         // nhập tay, rồi gửi chuỗi trống để tra lại
-        call(patch(CMS + "/glossary/" + g), editor, Map.of("phones", "w er1 l d z")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.phones").value("W ER L D Z"));
+        call(patch(CMS + "/glossary/" + g), editor, Map.of("phones", "w  ɜː l d z")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.phones").value("w ɜː l d z"));
         call(patch(CMS + "/glossary/" + g), editor, Map.of("phones", "")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.phones").value("W ER L D"));
+                .andExpect(jsonPath("$.phones").value("w ɜː l d"));
         // đổi cụm và nhập tay cùng lúc: lấy bản nhập tay
-        call(patch(CMS + "/glossary/" + g), editor, Map.of("phrase", "apple", "phones", "AE P AH L")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.phrase").value("apple")).andExpect(jsonPath("$.phones").value("AE P AH L"));
+        call(patch(CMS + "/glossary/" + g), editor, Map.of("phrase", "apple", "phones", "æ p ə l")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.phrase").value("apple")).andExpect(jsonPath("$.phones").value("æ p ə l"));
 
-        call(patch(CMS + "/glossary/" + g), editor, Map.of("phones", "AE QQ")).andExpect(status().isBadRequest())
+        call(patch(CMS + "/glossary/" + g), editor, Map.of("phones", "æ QQ")).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("glossary_phones_invalid"));
-        assertEquals("AE P AH L", stored(g));
+        assertEquals("æ p ə l", stored(g));
 
         // cụm mới có từ không tra được: về null (web ẩn micro)
         call(patch(CMS + "/glossary/" + g), editor, Map.of("phrase", "zzyzxq")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.phones").doesNotExist());
         assertEquals(null, stored(g));
         assertEquals(1, count("select count(*) from audit_logs where target_type = 'LESSON_GLOSSARY' and target_id = ? "
-                + "and after_value ->> 'phones' = 'AE P AH L'", String.valueOf(g)));
+                + "and after_value ->> 'phones' = 'æ p ə l'", String.valueOf(g)));
+    }
+
+    private String storedStressed(long id) {
+        return jdbc.queryForObject("select stressed_phones from lesson_glossary where id = ?", String.class, id);
+    }
+
+    /** D-241, D-242: chuỗi có dấu nhấn để web dựng IPA luôn theo CMUdict của cụm từ, độc lập với chuỗi chấm (espeak). */
+    @Test
+    void stressedPhonesFollowCmuDictOfThePhrase() throws Exception {
+        var editor = editor();
+        long ls = lesson();
+        long hello = id(create(editor, ls, "Hello", null).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.phones").value("h ə l oʊ")).andExpect(jsonPath("$.stressedPhones").value("HH AH0 L OW1")));
+        assertEquals("HH AH0 L OW1", storedStressed(hello));
+        create(editor, ls, "good morning", null).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.phones").value("ɡ ʊ d m ɔːɹ n ɪ ŋ"))
+                .andExpect(jsonPath("$.stressedPhones").value("G UH1 D | M AO1 R N IH0 NG"));
+
+        // sửa tay chuỗi chấm: hiển thị vẫn theo CMUdict của cụm
+        call(patch(CMS + "/glossary/" + hello), editor, Map.of("phones", "h ɛ l oʊ")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.phones").value("h ɛ l oʊ")).andExpect(jsonPath("$.stressedPhones").value("HH AH0 L OW1"));
+        // đổi cụm từ: tra lại cả hai; cụm không tra được thì cả hai null
+        call(patch(CMS + "/glossary/" + hello), editor, Map.of("phrase", "teacher")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.phones").value("t iː tʃ ɚ")).andExpect(jsonPath("$.stressedPhones").value("T IY1 CH ER0"));
+        call(patch(CMS + "/glossary/" + hello), editor, Map.of("phrase", "zzyzxq")).andExpect(status().isOk());
+        assertEquals(null, storedStressed(hello));
+        assertEquals(null, stored(hello));
+        // cụm ngoài từ điển nhưng người soạn gõ chuỗi chấm: chấm được, không có dấu nhấn để hiển thị
+        call(patch(CMS + "/glossary/" + hello), editor, Map.of("phones", "z ɪ z")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.phones").value("z ɪ z")).andExpect(jsonPath("$.stressedPhones").doesNotExist());
     }
 }

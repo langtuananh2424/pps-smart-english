@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 /**
- * Tester D-240, tài nguyên khi nhập hàng loạt: CmuDict đọc lại cả file (~3,5 MB, ~135 nghìn dòng) mỗi lần tra, nên cả gói chỉ được tra
+ * Tester D-240, tài nguyên khi nhập hàng loạt: từ điển phát âm đọc lại cả file (~3 MB mỗi file, D-242 đọc cả espeak và CMUdict) mỗi lần tra, nên cả gói chỉ được tra
  * từ điển một lượt (PayloadPreparers.prepareAll). Từ không có trong từ điển không được tra lại từng dòng ở bước kiểm câu
  * (CmsQuestionService.prepare gọi lại PayloadPreparers.prepare): 500 từ lạ là 500 lần đọc file cho mỗi lần xem trước và mỗi lần xác nhận.
  */
@@ -47,7 +47,7 @@ class PronounceWordLexiconReadsTesterTest extends ImportPackageSupport {
         assertTrue(row(preview, "K1").get("valid").asBoolean(), preview::toString);
         assertFalse(row(preview, "U0").get("valid").asBoolean(), preview::toString);
 
-        verify(lexicon, never()).phonesFor(anyString()); // đang lỗi: mỗi từ lạ tra lại một lần (5 lần đọc file)
-        verify(lexicon, times(1)).phonesFor(anyCollection());
+        verify(lexicon, never()).pronunciationFor(anyString()); // đang lỗi: mỗi từ lạ tra lại một lần (5 lần đọc file)
+        verify(lexicon, times(1)).pronunciationsFor(anyCollection());
     }
 }

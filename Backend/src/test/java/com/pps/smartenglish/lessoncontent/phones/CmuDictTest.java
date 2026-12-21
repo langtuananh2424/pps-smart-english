@@ -55,6 +55,15 @@ class CmuDictTest {
     }
 
     @Test
+    void stressedFormKeepsCmuStressAndSeparatesWords() {
+        assertEquals(Optional.of(new Pronunciation("HH AH L OW", "HH AH0 L OW1")), dict.pronunciationFor("Hello!"));
+        assertEquals(Optional.of(new Pronunciation("IH N AO R D ER T UW", "IH0 N | AO1 R D ER0 | T UW1")), dict.pronunciationFor("in order to"));
+        assertEquals("W EH1 L | N OW1 N", dict.pronunciationFor("well-known").orElseThrow().stressedPhones());
+        assertEquals("K AH0 Z", dict.pronunciationFor("'cause").orElseThrow().stressedPhones()); // mục nguyên dạng là một từ
+        assertEquals(Optional.empty(), dict.pronunciationFor("hello zzyzx"));
+    }
+
+    @Test
     void commentIsIgnored() {
         assertEquals(Optional.of("AO L B AO R G"), dict.phonesFor("Aalborg"));
     }

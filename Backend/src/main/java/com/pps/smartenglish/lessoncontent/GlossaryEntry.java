@@ -35,8 +35,12 @@ class GlossaryEntry {
     private String example;
     private String source;
 
-    /** ARPAbet không dấu nhấn (FR-AI-05); null = không có cách phát âm. */
+    /** Token IPA espeak cách nhau dấu cách (FR-AI-05, D-242); null = không có cách phát âm. */
     private String phones;
+
+    /** D-241: phones còn số dấu nhấn, tách từ bằng " | ", để web dựng IPA; null = không biết dấu nhấn. */
+    @Column(name = "stressed_phones")
+    private String stressedPhones;
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
@@ -63,6 +67,7 @@ class GlossaryEntry {
     void setExample(String v) { this.example = v; }
     void setSource(String v) { this.source = v; }
     void setPhones(String v) { this.phones = v; }
+    void setStressedPhones(String v) { this.stressedPhones = v; }
 
     Long getId() { return id; }
     Long getLessonId() { return lessonId; }
@@ -73,4 +78,5 @@ class GlossaryEntry {
     String getExample() { return example; }
     String getSource() { return source; }
     String getPhones() { return phones; }
+    String getStressedPhones() { return stressedPhones; }
 }

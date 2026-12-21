@@ -68,6 +68,35 @@ beforeEach(() => setAccessToken(null))
 afterEach(() => vi.unstubAllGlobals())
 
 describe('luyện phát âm trong popup giải nghĩa (FR-AI-05)', () => {
+  test('D-241: popup hiện phiên âm IPA có dấu nhấn dưới cụm từ, ô từng âm theo IPA', async () => {
+    mockApi({
+      '/api/me/pronunciation/words/7': progress({ glossaryId: 7 }),
+      '/api/me/pronunciation/attempts': () => json(200, { glossaryId: 7, bestScore: 70, attempts: 1, xp: 1 }),
+    })
+    const hello: GlossaryEntry = { ...cat, id: 7, phrase: 'hello', phones: 'HH AH L OW', stressedPhones: 'HH AH0 L OW1' }
+    const helloResult: WordResult = {
+      wordScore: 70,
+      deviation: 0.1,
+      phones: ['HH', 'AH', 'L', 'OW'].map((phone) => ({ phone, gop: -0.1, score: 70, heardAs: phone === 'AH' ? 'AA' : null })),
+    }
+    const mic = fakeRecorder()
+    setup({ entry: hello, recorder: mic.recorder, engine: fakeEngine({ score: vi.fn(async () => helloResult) }) })
+    expect(screen.getByRole('dialog')).toHaveTextContent('/həˈloʊ/')
+    expect(screen.queryByText(/HH AH L OW/)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Luyện phát âm' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Dừng' }))
+    const chips = within(await screen.findByRole('list', { name: 'Điểm từng âm' })).getAllByRole('listitem')
+    expect(chips.map((c) => c.textContent)).toEqual(['h70', 'ə70nghe như ɑ', 'l70', 'oʊ70'])
+  })
+
+  test('D-241: mục cũ chưa có dấu nhấn vẫn hiện IPA, không có ˈ', () => {
+    mockApi({})
+    setup({ entry: { ...cat, phones: null } })
+    expect(screen.getByRole('dialog')).not.toHaveTextContent('/')
+    setup({ entry: { ...cat, id: 8, phrase: 'about', phones: 'AH B AW T' } })
+    expect(screen.getAllByRole('dialog')[1]).toHaveTextContent('/əbaʊt/')
+  })
+
   test('mục không có phiên âm thì không có nút luyện, không tải mô hình', () => {
     mockApi({})
     const { engine } = setup({ entry: { ...cat, phones: null } })
@@ -108,7 +137,7 @@ describe('luyện phát âm trong popup giải nghĩa (FR-AI-05)', () => {
     expect(await screen.findByLabelText('Điểm phát âm 82 trên 100')).toBeInTheDocument()
     expect(engine.score).toHaveBeenCalledWith(expect.any(Float32Array), 'K AE T')
     const chips = within(screen.getByRole('list', { name: 'Điểm từng âm' })).getAllByRole('listitem')
-    expect(chips.map((c) => c.textContent)).toEqual(['K95', 'AE41nghe như EH', 'T98'])
+    expect(chips.map((c) => c.textContent)).toEqual(['k95', 'æ41nghe như ɛ', 't98'])
     expect(chips[1].className).toContain('bg-danger-bg')
     expect(chips[0].className).toContain('bg-success-bg')
     expect(await screen.findByText('+1 XP')).toBeInTheDocument()

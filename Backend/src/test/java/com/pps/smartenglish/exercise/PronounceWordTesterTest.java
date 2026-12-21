@@ -25,7 +25,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 class PronounceWordTesterTest extends AiTestSupport {
 
     private static final String CMS = "/api/admin/cms";
-    private static final String CAT = "K AE T";
+    private static final String CAT = "k æ t";
 
     private Account admin() throws Exception {
         var u = register(newEmail(), PASSWORD);
@@ -50,10 +50,10 @@ class PronounceWordTesterTest extends AiTestSupport {
         return body(createWord(admin, bank, Map.of("word", word)).andExpect(status().isCreated())).get("id").asLong();
     }
 
-    /** Câu trả lời hợp lệ về hình thức cho từ "cat": điểm cả từ và điểm từng âm K AE T. */
+    /** Câu trả lời hợp lệ về hình thức cho từ "cat": điểm cả từ và điểm từng âm k æ t. */
     private static Map<String, Object> catAnswer(int score, int k, int ae, int t) {
         return Map.of("score", score, "phones", List.of(
-                Map.of("phone", "K", "score", k), Map.of("phone", "AE", "score", ae), Map.of("phone", "T", "score", t)));
+                Map.of("phone", "k", "score", k), Map.of("phone", "æ", "score", ae), Map.of("phone", "t", "score", t)));
     }
 
     private static Map<String, Object> phone(String phone, Object score, Object heardAs) {
@@ -90,20 +90,20 @@ class PronounceWordTesterTest extends AiTestSupport {
         var admin = admin();
         long bank = bank(true);
         List<Object> answers = new ArrayList<>();
-        answers.add(Map.of("score", "85", "phones", List.of(phone("K", 85, null), phone("AE", 85, null), phone("T", 85, null)))); // điểm là chuỗi
-        answers.add(Map.of("score", 85.0, "phones", List.of(phone("K", 85, null), phone("AE", 85, null), phone("T", 85, null)))); // số thực
-        answers.add(Map.of("score", 101, "phones", List.of(phone("K", 101, null), phone("AE", 101, null), phone("T", 101, null)))); // ngoài 0..100
-        answers.add(Map.of("score", 90, "phones", Map.of("K", 90))); // phones không phải mảng
-        answers.add(Map.of("score", 90, "phones", List.of(phone("T", 90, null), phone("AE", 90, null), phone("K", 90, null)))); // sai thứ tự
-        answers.add(Map.of("score", 90, "phones", List.of(phone("K", 90, null), phone("AE", 90, "XX"), phone("T", 90, null)))); // heardAs lạ
-        answers.add(Map.of("score", 90, "phones", List.of(phone("K", 90, null), phone("AE", 90, 7), phone("T", 90, null)))); // heardAs là số
-        answers.add(Map.of("score", 90, "phones", List.of(phone("K", 90, null), phone("AE", 90, null)))); // thiếu âm
-        answers.add(Map.of("score", 90, "phones", List.of(phone("K", 90, null), phone("AE", 90, null), phone("T", 90, null), phone("S", 90, null)))); // thừa âm
+        answers.add(Map.of("score", "85", "phones", List.of(phone("k", 85, null), phone("æ", 85, null), phone("t", 85, null)))); // điểm là chuỗi
+        answers.add(Map.of("score", 85.0, "phones", List.of(phone("k", 85, null), phone("æ", 85, null), phone("t", 85, null)))); // số thực
+        answers.add(Map.of("score", 101, "phones", List.of(phone("k", 101, null), phone("æ", 101, null), phone("t", 101, null)))); // ngoài 0..100
+        answers.add(Map.of("score", 90, "phones", Map.of("k", 90))); // phones không phải mảng
+        answers.add(Map.of("score", 90, "phones", List.of(phone("t", 90, null), phone("æ", 90, null), phone("k", 90, null)))); // sai thứ tự
+        answers.add(Map.of("score", 90, "phones", List.of(phone("k", 90, null), phone("æ", 90, "XX"), phone("t", 90, null)))); // heardAs lạ
+        answers.add(Map.of("score", 90, "phones", List.of(phone("k", 90, null), phone("æ", 90, 7), phone("t", 90, null)))); // heardAs là số
+        answers.add(Map.of("score", 90, "phones", List.of(phone("k", 90, null), phone("æ", 90, null)))); // thiếu âm
+        answers.add(Map.of("score", 90, "phones", List.of(phone("k", 90, null), phone("æ", 90, null), phone("t", 90, null), phone("s", 90, null)))); // thừa âm
         answers.add("90"); // không phải object
         answers.add(List.of(90)); // mảng
         answers.add(Map.of("score", 90)); // thiếu phones
-        answers.add(Map.of("score", 90, "phones", List.of(Map.of("phone", "K"), phone("AE", 90, null), phone("T", 90, null)))); // âm thiếu điểm
-        answers.add(Map.of("score", 90, "phones", List.of(phone("k", 90, null), phone("ae", 90, null), phone("t", 90, null)))); // tên âm viết thường
+        answers.add(Map.of("score", 90, "phones", List.of(Map.of("phone", "k"), phone("æ", 90, null), phone("t", 90, null)))); // âm thiếu điểm
+        answers.add(Map.of("score", 90, "phones", List.of(phone("K", 90, null), phone("AE", 90, null), phone("T", 90, null)))); // tên âm ARPAbet cũ (D-242)
         answers.add(catAnswer(90, 100, 100, 100)); // điểm cả từ lệch trung bình (100) quá 1
         List<Long> ids = new ArrayList<>();
         for (int i = 0; i < answers.size(); i++) {
@@ -118,7 +118,7 @@ class PronounceWordTesterTest extends AiTestSupport {
         for (int i = 0; i < answers.size(); i++) {
             sent.add(entry(ids.get(i), answers.get(i)));
         }
-        sent.add(entry(ok, Map.of("score", 90, "phones", List.of(phone("K", 89, null), phone("AE", 90, "EH"), phone("T", 91, null)))));
+        sent.add(entry(ok, Map.of("score", 90, "phones", List.of(phone("k", 89, null), phone("æ", 90, "ɛ"), phone("t", 91, null)))));
         sent.add(entry(empty, null));
         postJson("/api/attempts/" + attempt + "/submit", u, Map.of("answers", sent)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.maxScore").value(answers.size() + 2));
@@ -126,7 +126,7 @@ class PronounceWordTesterTest extends AiTestSupport {
         for (int i = 0; i < answers.size(); i++) {
             assertEquals(0, BigDecimal.ZERO.compareTo(credit(attempt, ids.get(i))), "trường hợp " + i + ": " + answers.get(i));
         }
-        assertEquals(0, BigDecimal.ONE.compareTo(credit(attempt, ok)), "heardAs thuộc 39 âm, điểm khớp trung bình: đúng");
+        assertEquals(0, BigDecimal.ONE.compareTo(credit(attempt, ok)), "heardAs thuộc bộ âm IPA, điểm khớp trung bình: đúng");
     }
 
     @Test
@@ -253,9 +253,9 @@ class PronounceWordTesterTest extends AiTestSupport {
         postJson("/api/attempts/" + attempt + "/submit", u, Map.of("answers", List.of(entry(q, catAnswer(90, 90, 90, 90)))))
                 .andExpect(status().isOk());
 
-        // web bỏ phones khi đổi từ: máy chủ tra lại CMUdict
+        // web bỏ phones khi đổi từ: máy chủ tra lại từ điển
         JsonNode edited = body(patch(CMS + "/questions/" + q, admin, Map.of("payload", Map.of("word", "dog"))).andExpect(status().isOk()));
-        assertEquals("D AO G", edited.at("/payload/phones").asText(), edited::toString);
+        assertEquals("d ɑː ɡ", edited.at("/payload/phones").asText(), edited::toString);
         assertEquals(2, edited.get("answerVersion").asInt(), "đổi chuỗi âm là đổi cách chấm");
         assertEquals(false, edited.get("regradeRequired").asBoolean(), "dạng này không chấm lại");
         postJson("/api/admin/questions/" + q + "/regrade", admin, Map.of("answerVersion", 2)).andExpect(status().isBadRequest())
@@ -263,11 +263,11 @@ class PronounceWordTesterTest extends AiTestSupport {
         assertEquals(0, BigDecimal.ONE.compareTo(credit(attempt, q)), "bài cũ giữ nguyên điểm");
 
         // gửi lại đúng payload đang lưu: không tăng phiên bản
-        JsonNode same = body(patch(CMS + "/questions/" + q, admin, Map.of("payload", Map.of("word", "dog", "phones", "D AO G")))
+        JsonNode same = body(patch(CMS + "/questions/" + q, admin, Map.of("payload", Map.of("word", "dog", "phones", "d ɑː ɡ")))
                 .andExpect(status().isOk()));
         assertEquals(2, same.get("answerVersion").asInt());
 
-        // từ mới không có trong CMUdict và không có phones: 400, câu giữ nguyên
+        // từ mới không có trong từ điển và không có phones: 400, câu giữ nguyên
         patch(CMS + "/questions/" + q, admin, Map.of("payload", Map.of("word", "zzqxw"))).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.details['payload.phones']").exists());
         assertEquals("dog", jdbc.queryForObject("select payload->>'word' from questions where id = ?", String.class, q));
@@ -280,9 +280,9 @@ class PronounceWordTesterTest extends AiTestSupport {
         createWord(admin, bank, Map.of("word", "a".repeat(100), "phones", CAT)).andExpect(status().isCreated());
         createWord(admin, bank, Map.of("word", "a".repeat(101), "phones", CAT)).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.details['payload.word']").exists());
-        String sixty = String.join(" ", java.util.Collections.nCopies(60, "AH"));
+        String sixty = String.join(" ", java.util.Collections.nCopies(60, "ə"));
         createWord(admin, bank, Map.of("word", "long", "phones", sixty)).andExpect(status().isCreated());
-        createWord(admin, bank, Map.of("word", "long", "phones", sixty + " AH")).andExpect(status().isBadRequest())
+        createWord(admin, bank, Map.of("word", "long", "phones", sixty + " ə")).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.details['payload.phones']").exists());
         createWord(admin, bank, Map.of("word", "cat", "phones", CAT, "audio", "x")).andExpect(status().isBadRequest()); // trường lạ
         createWord(admin, bank, Map.of("word", 5)).andExpect(status().isBadRequest());

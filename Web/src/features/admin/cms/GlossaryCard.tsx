@@ -2,15 +2,17 @@ import { useId, useState } from 'react'
 import { Button, Card, Field, Status, staffIcon } from '../../../components/staff'
 import { Loading, RetryError, WriteError } from '../ui'
 import { cmsWrites, searchDictionary, useCmsWrite, useGlossary, type DictionaryHit, type GlossaryBody, type GlossaryItem } from './api'
+import { toIpa } from '../../pronunciation/ipa'
 import { DeleteButton } from './DeleteButton'
+import { IpaPreview } from './IpaPreview'
 import { staffLabelCls } from './ui'
 
 const blank = { phrase: '', partOfSpeech: '', meaningVi: '', example: '', phones: '' }
 
-// Chuẩn hóa chuỗi âm người nhập: viết hoa, một dấu cách giữa các âm. Máy chủ vẫn kiểm từng âm (glossary_phones_invalid).
-const normalizePhones = (s: string) => s.trim().replace(/\s+/g, ' ').toUpperCase()
+// Chuẩn hóa chuỗi âm người nhập: một dấu cách giữa các âm, không đổi hoa thường (token IPA, D-242). Máy chủ vẫn kiểm từng âm.
+const normalizePhones = (s: string) => s.normalize('NFC').trim().replace(/\s+/g, ' ')
 
-// Tạo mới: để trống thì không gửi (máy chủ tự lấy từ CMUdict). Sửa: chỉ gửi khi đổi; xóa trắng gửi "" để máy chủ tính lại.
+// Tạo mới: để trống thì không gửi (máy chủ tự lấy từ từ điển, D-242). Sửa: chỉ gửi khi đổi; xóa trắng gửi "" để máy chủ tính lại.
 function glossaryBody(v: typeof blank, source: 'MANUAL' | 'WIKTIONARY', item?: GlossaryItem): GlossaryBody {
   const { phones, ...rest } = v
   const next = normalizePhones(phones)
@@ -99,7 +101,8 @@ function GlossaryForm({ item, onSave, onCancel }: { item?: GlossaryItem; onSave:
       {field('partOfSpeech', 'Từ loại', { max: 30 })}
       {field('meaningVi', 'Nghĩa tiếng Việt', { max: 500, manual: true })}
       {field('example', 'Ví dụ', { max: 500 })}
-      {field('phones', 'Phiên âm (ARPAbet)', { max: 400, hint: 'Để trống để tự lấy từ CMUdict. Ví dụ: K AE T' })}
+      {field('phones', 'Chuỗi âm chấm điểm (IPA)', { max: 400, hint: 'Để trống để tự lấy từ từ điển. Âm IPA giọng Mỹ theo espeak, cách nhau dấu cách. Ví dụ: k æ t, h ə l oʊ.' })}
+      <IpaPreview typed={v.phones} saved={item} />
       {error != null && <WriteError error={error} />}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="primary" disabled={busy}>
@@ -137,7 +140,7 @@ function Item({ item }: { item: GlossaryItem }) {
         <span className="break-words font-semibold text-ink">{item.meaningVi}</span>
         {item.example && <span className="break-words text-[13px] text-ink-secondary">{item.example}</span>}
         <span className="break-words text-[13px] text-ink-secondary">
-          {item.phones ? `Phiên âm: ${item.phones}` : 'Chưa có phiên âm, học viên chưa luyện phát âm được từ này'}
+          {item.phones ? `Phiên âm: /${toIpa(item.phones, item.stressedPhones) ?? item.phones}/ · Âm chấm điểm: ${item.phones}` : 'Chưa có phiên âm, học viên chưa luyện phát âm được từ này'}
         </span>
       </div>
       <div className="flex flex-wrap gap-2">

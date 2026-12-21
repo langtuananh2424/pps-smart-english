@@ -399,16 +399,21 @@ sequenceDiagram
   - Chi phí AI: USD và token theo loại job, quy đổi VND bằng tỷ giá cố định `REPORT_USD_VND_RATE`; chưa khai báo thì các trường VND là null. Chưa có chi phí chấm nói.
   - Module `admin` khai báo port (`UserReportSource`, `SalesReportSource`, `AiCostReportSource`), module sở hữu dữ liệu cài đặt. Ngoại lệ có chủ đích: truy vấn chuyển đổi của `commerce` JOIN bảng `users`, chỉ đọc.
 
-### 5.9 Chấm phát âm từng từ trên máy người dùng (FR-AI-05)
+### 5.9 Chấm phát âm từng từ (FR-AI-05)
 
-**Trạng thái:** thiết kế; Q-32, Q-33, Q-35, Q-36 đã trả lời (D-236..D-239), Q-34 hoãn. Đã code bản web (PR 199): module `gop`, Web Worker, popup, lưu điểm và XP; chưa đo trên thiết bị thật, file mô hình xuất bằng `tools/pronunciation/`. Yêu cầu là FR-AI-05 trong PRD 5.5 và SRS phân hệ 5, thêm với sự cho phép của chủ dự án (Q-31). Điểm vào là popup giải nghĩa từ vựng của FR-LMS-02, suy từ "học từ mới" của chủ dự án vì tài liệu chưa có màn riêng cho việc học từ mới.
+**D-242 (2026-12-20) thay một phần mục này:** mô hình đổi sang `facebook/wav2vec2-lv-60-espeak-cv-ft` và chạy trên máy chủ qua `/v1/phone-gop` của speaking engine
+(backend `POST /api/me/pronunciation/score`); bộ âm là token IPA espeak-ng en-us, từ điển dựng sẵn bằng espeak-ng 1.51 + phonemizer 3.4.0. Đường chạy trên trình duyệt
+bên dưới giữ lại để bật bằng `VITE_PRONUNCIATION_RUNTIME=browser`. Thuật toán GOP không đổi; engine có bản Python kiểm bằng cùng bộ vector.
+
+**Trạng thái:** thiết kế; Q-32, Q-33, Q-35, Q-36 đã trả lời (D-236..D-239, sửa bởi D-242), Q-34 hoãn. Đã code bản web (PR 199): module `gop`, Web Worker, popup, lưu điểm và XP; chưa đo trên thiết bị thật, file mô hình xuất bằng `tools/pronunciation/`. Yêu cầu là FR-AI-05 trong PRD 5.5 và SRS phân hệ 5, thêm với sự cho phép của chủ dự án (Q-31). Điểm vào là popup giải nghĩa từ vựng của FR-LMS-02, suy từ "học từ mới" của chủ dự án vì tài liệu chưa có màn riêng cho việc học từ mới.
 
 **Quyết định của chủ dự án:**
 - Chạy trên máy người dùng để phản hồi nhanh nhất; **tự viết GOP**, không dùng dịch vụ ngoài (Azure Pronunciation Assessment, SpeechAce, ELSA đã xem xét và không chọn). Đổi lại phải tự hiệu chỉnh ngưỡng và có dữ liệu kiểm chứng.
 - Chạy mô hình bằng **onnxruntime trực tiếp** (onnxruntime-web trên web, bản native trên mobile). sherpa-onnx **chỉ dùng cho VAD** nếu cần: kết quả của nó là chữ, token và mốc thời gian, không có xác suất theo khung mà GOP cần, và chưa thấy hỗ trợ wav2vec2 âm vị trong danh sách mô hình. Kết luận này từ tài liệu, chưa thử chạy.
 - Chuỗi âm vị đích của mỗi từ lấy từ **từ điển phát âm dựng sẵn một lần, rà soát trước khi dùng**, không sinh lúc chạy. Bộ ký hiệu âm phải trùng danh sách token của mô hình, nên chọn mô hình trước (Q-32, Q-33).
-- **Mô hình:** Charsiu base `charsiu/en_w2v2_ctc_libris_and_cv` (D-236): wav2vec2-base khoảng 94M tham số, 39 âm ARPAbet không dấu nhấn, dùng có sẵn, không tự huấn luyện. Mô hình của speaking engine (`wav2vec2-ipa`, large, 1,2 GB) không dùng trên máy khách. Còn phải xác nhận giấy phép trọng số trước khi dùng thương mại.
-- **Giọng và từ điển:** Anh-Mỹ, CMUdict bỏ số dấu nhấn (D-237). Phòng Đào tạo chỉ rà soát chuỗi âm của từ có trong popup giải nghĩa.
+- **Mô hình:** (D-242: nay là lv-60 espeak trên máy chủ.) Charsiu base `charsiu/en_w2v2_ctc_libris_and_cv` (D-236): wav2vec2-base khoảng 94M tham số, 39 âm ARPAbet không dấu nhấn, dùng có sẵn, không tự huấn luyện. Mô hình của speaking engine (`wav2vec2-ipa`, large, 1,2 GB) không dùng trên máy khách. Còn phải xác nhận giấy phép trọng số trước khi dùng thương mại.
+- **Hiển thị phiên âm (D-241):** học viên thấy IPA chuẩn có dấu nhấn (/həˈloʊ/), dựng trên máy khách từ bản ARPAbet còn số dấu nhấn CMUdict mà máy chủ lưu kèm (`stressed_phones`); chuỗi chấm không đổi.
+- **Giọng và từ điển:** Anh-Mỹ, CMUdict bỏ số dấu nhấn (D-237). D-242: chuỗi chấm theo espeak-ng en-us, CMUdict chỉ còn để hiển thị. Phòng Đào tạo chỉ rà soát chuỗi âm của từ có trong popup giải nghĩa.
 - **Nền tảng:** web trước, onnxruntime-web một luồng trong Web Worker, không bật COOP/COEP; chỉ bật đa luồng nếu đo thấy quá chậm (D-239).
 
 **Thuật toán** (GOP dựa trên CTC, đầu vào là từ đã biết trước):

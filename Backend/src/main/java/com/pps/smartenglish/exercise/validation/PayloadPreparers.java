@@ -26,7 +26,7 @@ public class PayloadPreparers {
     }
 
     /**
-     * Điền sẵn cho cả gói nhập trước khi kiểm từng câu, mỗi dạng một lượt (D-240: 500 câu Đọc to từ đọc CMUdict một lần). Câu có dạng lạ
+     * Điền sẵn cho cả gói nhập trước khi kiểm từng câu, mỗi dạng một lượt (D-240: 500 câu Đọc to từ đọc từ điển phát âm một lần). Câu có dạng lạ
      * hoặc payload rỗng giữ nguyên để bộ kiểm báo lỗi đúng dòng.
      */
     public BankPackage prepareAll(BankPackage pkg) {

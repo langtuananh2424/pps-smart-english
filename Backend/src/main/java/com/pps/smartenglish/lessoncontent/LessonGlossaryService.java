@@ -6,8 +6,10 @@ import com.pps.smartenglish.lessoncontent.LessonContentDtos.GlossaryItem;
 import com.pps.smartenglish.lessoncontent.LessonContentDtos.GlossaryTerm;
 import com.pps.smartenglish.lessoncontent.LessonContentDtos.PatchGlossary;
 import com.pps.smartenglish.lessoncontent.LessonContentDtos.PronunciationTarget;
-import com.pps.smartenglish.lessoncontent.phones.ArpabetPhones;
+import com.pps.smartenglish.lessoncontent.phones.IpaPhones;
+import com.pps.smartenglish.lessoncontent.phones.Pronunciation;
 import com.pps.smartenglish.lessoncontent.phones.PronunciationLexicon;
+import com.pps.smartenglish.lessoncontent.phones.StressedPhones;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.persistence.CmsWrites;
@@ -62,7 +64,7 @@ public class LessonGlossaryService {
         e.setMeaningVi(req.meaningVi().strip());
         e.setExample(blankToNull(req.example()));
         e.setSource(req.source());
-        e.setPhones(phones(phrase, req.phones()));
+        setPronunciation(e, req.phones());
         var after = item(writes.save(glossary, e, DUPLICATE, "Cụm từ đã có trong bài"));
         audit.record("CREATE", "LESSON_GLOSSARY", after.id(), null, after);
         return after;
@@ -78,14 +80,12 @@ public class LessonGlossaryService {
             if (glossary.existsByLessonIdAndPhraseKeyAndIdNot(e.getLessonId(), GlossaryEntry.key(phrase), id)) {
                 throw duplicate();
             }
-            // chỉ đổi hoa thường thì CMUdict cho cùng kết quả: giữ chuỗi âm Phòng Đào tạo đã rà
+            // chỉ đổi hoa thường thì từ điển cho cùng kết quả: giữ chuỗi âm Phòng Đào tạo đã rà
             phraseChanged = !GlossaryEntry.key(phrase).equals(e.getPhraseKey());
             e.setPhrase(phrase);
         }
-        if (req.phones() != null) {
-            e.setPhones(phones(e.getPhrase(), req.phones()));
-        } else if (phraseChanged) {
-            e.setPhones(lexicon.phonesFor(e.getPhrase()).orElse(null));
+        if (req.phones() != null || phraseChanged) {
+            setPronunciation(e, req.phones());
         }
         if (req.partOfSpeech() != null) {
             e.setPartOfSpeech(blankToNull(req.partOfSpeech()));
@@ -121,7 +121,7 @@ public class LessonGlossaryService {
     public List<GlossaryTerm> terms(long lessonId) {
         return glossary.findByLessonIdOrderByIdAsc(lessonId).stream()
                 .map(e -> new GlossaryTerm(e.getId(), e.getPhrase(), e.getPartOfSpeech(), e.getMeaningVi(), e.getExample(), e.getSource(),
-                        e.getPhones()))
+                        e.getPhones(), e.getStressedPhones()))
                 .toList();
     }
 
@@ -132,14 +132,21 @@ public class LessonGlossaryService {
         return new PronunciationTarget(e.getId(), e.getLessonId(), e.getPhones());
     }
 
-    /** Trống thì tra CMUdict (có thể ra null); có giá trị thì chuẩn hóa, sai bộ âm thì 400 để không lưu chuỗi chấm sai. */
-    private String phones(String phrase, String given) {
-        if (given == null || given.isBlank()) {
-            return lexicon.phonesFor(phrase).orElse(null);
+    /**
+     * given trống (hoặc null khi đổi cụm từ) thì tra từ điển espeak (D-242, có thể ra null); có giá trị thì chuẩn hóa, sai bộ âm thì
+     * 400 để không lưu chuỗi chấm sai. Chuỗi có dấu nhấn để hiển thị (D-241) luôn theo CMUdict của cụm từ.
+     */
+    private void setPronunciation(GlossaryEntry e, String given) {
+        boolean typed = given != null && !given.isBlank();
+        String phones = !typed ? null : IpaPhones.normalise(given).orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST,
+                "glossary_phones_invalid", "Chuỗi âm không hợp lệ: chỉ dùng âm IPA của espeak (ví dụ h ə l oʊ), cách nhau dấu cách,"
+                        + " tối đa " + IpaPhones.MAX_PHONES + " âm"));
+        Pronunciation dict = lexicon.pronunciationFor(e.getPhrase()).orElse(null);
+        if (!typed) {
+            phones = dict == null ? null : dict.phones();
         }
-        return ArpabetPhones.normalise(given).orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "glossary_phones_invalid",
-                "Chuỗi âm không hợp lệ: chỉ dùng " + ArpabetPhones.PHONES.size() + " âm ARPAbet (ví dụ HH AH L OW), cách nhau dấu cách, tối đa "
-                        + ArpabetPhones.MAX_PHONES + " âm"));
+        e.setPhones(phones);
+        e.setStressedPhones(phones == null ? null : StressedPhones.forDisplay(dict));
     }
 
     private GlossaryEntry find(long id) {
@@ -163,6 +170,6 @@ public class LessonGlossaryService {
 
     private static GlossaryItem item(GlossaryEntry e) {
         return new GlossaryItem(e.getId(), e.getPhrase(), e.getPartOfSpeech(), e.getMeaningVi(), e.getExample(), e.getSource(),
-                e.getPhones());
+                e.getPhones(), e.getStressedPhones());
     }
 }
