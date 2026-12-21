@@ -141,9 +141,20 @@ const A = '/admin/classes'
 const qs = (p: Record<string, string>) => new URLSearchParams(Object.entries(p).filter(([, v]) => v)).toString()
 
 export const useCourses = () => useQuery({ queryKey: ['admin', 'gv-courses'], queryFn: () => api<Course[]>(`${A}/courses`) })
-export const useCandidates = (role: 'TEACHER' | 'ASSISTANT') =>
-  useQuery({ queryKey: ['admin', 'gv-staff-candidates', role], queryFn: () => api<Candidate[]>(`${A}/staff-candidates?role=${role}`) })
+export const useCandidates = (role: 'TEACHER' | 'ASSISTANT', enabled = true) =>
+  useQuery({ queryKey: ['admin', 'gv-staff-candidates', role], queryFn: () => api<Candidate[]>(`${A}/staff-candidates?role=${role}`), enabled })
 export const useWaiting = (p: { q: string; courseId: string }, page: number) => usePagedList<WaitingRow>('gv-waiting', `${A}/waiting`, p, page)
+export interface TeacherRow {
+  userId: number
+  displayName: string
+  username: string
+  roles: ('TEACHER' | 'ASSISTANT')[]
+  classes: { classId: number; name: string; role: 'TEACHER' | 'ASSISTANT' }[]
+  sessionsThisWeek: number
+  weeklySlots: WeeklySlot[]
+}
+// FR-CLS-09 (D-245): người dạy đang hoạt động, ít buổi tuần này nhất trước.
+export const useTeacherRoster = (p: { q: string; role: string }, page: number) => usePagedList<TeacherRow>('gv-teachers', `${A}/teachers`, p, page)
 export const useClassList = (p: { q: string; status: string; courseId: string }, page: number) => usePagedList<ClassRow>('gv-classes', A, p, page)
 // Một trang 100 lớp mở của khóa đủ cho màn chọn lớp.
 // Lớp đã đóng cùng khóa, chỉ để hiện "Lớp không thể chọn" (tối đa 20).

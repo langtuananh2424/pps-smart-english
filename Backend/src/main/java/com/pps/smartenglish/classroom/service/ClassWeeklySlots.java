@@ -4,11 +4,13 @@ import com.pps.smartenglish.classroom.domain.ClassRoom;
 import com.pps.smartenglish.classroom.domain.ClassSession;
 import com.pps.smartenglish.classroom.dto.ClassDtos.WeeklySlot;
 import com.pps.smartenglish.classroom.repository.ClassSessionRepository;
+import com.pps.smartenglish.classroom.repository.TeacherRosterRepository;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -29,10 +31,12 @@ class ClassWeeklySlots {
             .thenComparing(WeeklySlot::start).thenComparing(WeeklySlot::end);
 
     private final ClassSessionRepository sessions;
+    private final TeacherRosterRepository roster;
     private final Clock clock;
 
-    ClassWeeklySlots(ClassSessionRepository sessions, Clock clock) {
+    ClassWeeklySlots(ClassSessionRepository sessions, TeacherRosterRepository roster, Clock clock) {
         this.sessions = sessions;
+        this.roster = roster;
         this.clock = clock;
     }
 
@@ -52,6 +56,20 @@ class ClassWeeklySlots {
             }
             add(acc, s.getClassId(), s);
         }
+        acc.forEach((id, set) -> out.put(id, List.copyOf(set)));
+        return out;
+    }
+
+    /** D-245: cùng cách suy khung giờ nhưng theo người dạy (mọi buổi SCHEDULED của họ, nhóm lẫn kèm 1-1). */
+    Map<Long, List<WeeklySlot>> ofTeachers(Collection<Long> userIds) {
+        Map<Long, TreeSet<WeeklySlot>> acc = new HashMap<>();
+        if (!userIds.isEmpty()) {
+            Instant now = clock.instant();
+            for (ClassSession s : roster.upcomingOf(userIds, now, now.plus(WINDOW))) {
+                add(acc, s.getTaughtBy(), s);
+            }
+        }
+        Map<Long, List<WeeklySlot>> out = new HashMap<>();
         acc.forEach((id, set) -> out.put(id, List.copyOf(set)));
         return out;
     }

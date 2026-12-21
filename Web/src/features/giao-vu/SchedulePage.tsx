@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { Loading, RetryError } from '../admin/ui'
 import { Button, IconButton, PageHeader, Select, Status, staffIcon } from '../../components/staff'
 import { MODE_LABEL, fmtTime } from '../teaching/format'
-import { useCourses, useOpenClasses, useSchedule, type ScheduleItem } from './api'
+import { useCandidates, useCourses, useOpenClasses, useSchedule, type ScheduleItem } from './api'
 import { teacherConflicts, teachersOf } from './scheduleConflicts'
 import { classPath, Empty } from './ui'
 
@@ -55,6 +55,11 @@ export function SchedulePage() {
   // Trùng giờ tính trên cả tuần đã tải, trước khi lọc giáo viên, để lọc không làm mất dấu trùng.
   const conflicts = teacherConflicts(q.data ?? [])
   const teachers = teachersOf(q.data ?? [])
+  // Mở từ danh sách Giáo viên khi người đó chưa có buổi trong tuần: lấy tên từ danh sách nhân sự để ô lọc không về trống.
+  const missing = !!teacherId && !teachers.some((t) => String(t.id) === teacherId)
+  const staffTeachers = useCandidates('TEACHER', missing)
+  const staffAssistants = useCandidates('ASSISTANT', missing)
+  const currentTeacher = missing ? [...(staffTeachers.data ?? []), ...(staffAssistants.data ?? [])].find((c) => String(c.userId) === teacherId)?.displayName : undefined
   const shown = (q.data ?? []).filter((s) => !teacherId || String(s.taughtBy) === teacherId)
   const days = new Map<string, ScheduleItem[]>()
   for (const s of shown) {
@@ -85,6 +90,7 @@ export function SchedulePage() {
           </Select>
           <Select aria-label="Giáo viên" className="w-full sm:w-44" value={teacherId} onChange={(e) => set('gv', e.target.value)}>
             <option value="">Giáo viên</option>
+            {currentTeacher && <option value={teacherId}>{currentTeacher}</option>}
             {teachers.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.name}
