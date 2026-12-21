@@ -88,7 +88,8 @@ Migration mới là SQL PostgreSQL đặt ở `db/migration`. `db/migration-pg` 
      Lần deploy đầu chưa có container `db` thì bỏ qua. `pg_dump` lỗi thì dừng deploy. Bản này không thay sao lưu hằng đêm ở mục dưới.
   3. `docker compose up -d --wait` (chờ mọi service healthy, tối đa 300 giây, `HEALTH_TIMEOUT`), rồi kiểm `/actuator/health` của backend trả `UP`
      và web trả trang chủ. Không đạt thì in `docker compose ps`, 200 dòng log backend và job báo đỏ.
-  4. Ghi tag vào `deploy-history.log` trong thư mục môi trường, xóa tag image cũ của môi trường đó (giữ 3 bản gần nhất, `IMAGE_KEEP`).
+  4. Ghi `TAG=<tag vừa deploy>` vào `.env` (giữ nguyên các dòng khác; deploy lỗi thì `.env` vẫn giữ tag tốt gần nhất),
+     ghi tag vào `deploy-history.log` trong thư mục môi trường, xóa tag image cũ của môi trường đó (giữ 3 bản gần nhất, `IMAGE_KEEP`).
   Tự kiểm: `ops/deploy/test.sh` (cần Docker); CI chạy ở `.github/workflows/deploy-ci.yml`.
 
 Quay lại bản trước (rollback):
@@ -102,15 +103,35 @@ Quay lại bản trước (rollback):
    docker compose stop backend web
    docker compose exec -T db pg_restore -U pps -d pps --clean --if-exists --no-owner < backups/pre-....dump
    ```
-   Sau rollback, lệnh `docker compose` chạy tay trên máy chủ cần `TAG=<tag đang chạy>` ở đầu, nếu không compose sẽ lấy `TAG` trong `.env`.
+
+Bật lại staging bằng tay (ví dụ sau khi khởi động lại máy chủ mà container chưa lên):
+
+```bash
+cd /opt/pps-smart-english/staging   # production: /opt/pps-smart-english/production
+sudo docker compose up -d
+```
+
+`TAG` trong `.env` là tag deploy healthy gần nhất (job deploy tự ghi), image tag đó còn trên máy nên compose không kéo từ GHCR,
+không cần `docker login`. Nếu `.env` còn `TAG=staging-latest` (máy chủ chưa deploy lần nào kể từ khi có bước ghi `.env`),
+sửa một lần bằng tag cuối trong `deploy-history.log`:
+
+```bash
+cd /opt/pps-smart-english/staging
+tag="$(tail -n 1 deploy-history.log | awk '{print $2}')"
+sudo sed -i "s/^TAG=.*/TAG=$tag/" .env
+```
+
+Image của tag đó đã bị xóa khỏi máy (`docker images | grep <tag>` không ra) thì compose sẽ kéo từ GHCR: chạy lại workflow với `rollback_tag`
+như ở trên, hoặc đăng nhập GHCR bằng user chạy lệnh.
 
 Chuẩn bị máy chủ (dùng chung với pps-education, không có IP tĩnh nên phải dùng self-hosted runner):
 
 1. Đăng ký self-hosted runner cho repo này với label `pps-smart-english`.
 2. Tạo `/opt/pps-smart-english/staging/.env` và `/opt/pps-smart-english/production/.env` theo `.env.example`
-   (staging: `APP_ENV=staging`, `WEB_PORT=8091`, `TAG=staging-latest`; production: `APP_ENV=production`, `WEB_PORT=8090`, `TAG=prod-latest`).
-   Job deploy ghi đè `TAG`, giá trị trong `.env` chỉ dùng khi chạy compose bằng tay. User chạy runner phải ghi được vào thư mục môi trường
-   (job tạo `docker-compose.yml`, `backups/`, `deploy-history.log` ở đó).
+   (staging: `APP_ENV=staging`, `WEB_PORT=8091`; production: `APP_ENV=production`, `WEB_PORT=8090`).
+   Không cần đặt `TAG`: mỗi lần deploy healthy job tự ghi `TAG=<env>-<sha>` vào `.env` để `docker compose` chạy tay dùng đúng bản đó.
+   User chạy runner phải ghi được vào thư mục môi trường (job tạo `docker-compose.yml`, `backups/`, `deploy-history.log` và thay `.env` ở đó;
+   `.env` giữ quyền cũ nhưng chủ sở hữu thành user chạy runner).
 3. Trỏ hostname của cloudflared vào `127.0.0.1:WEB_PORT` của từng môi trường, và một hostname riêng cho MinIO vào `127.0.0.1:MINIO_PORT`
    (đặt hostname này vào `MINIO_PUBLIC_URL`; trình duyệt tải video và upload ghi âm thẳng lên đó).
 4. Backend vào mạng Docker của `speaking-engine` (mặc định `speaking-engine-net`, đổi bằng `ENGINE_NETWORK`) và gọi `http://speaking-engine:8100`.
