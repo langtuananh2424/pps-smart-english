@@ -13,6 +13,15 @@ export interface CourseSummary {
   levelCount: number
   lessonCount: number
   thumbnailUrl?: string | null
+  // D-228: danh mục để lọc; null khi khóa chưa gán. D-247: kỹ năng khóa tập trung luyện, rỗng = toàn diện.
+  category?: CourseCategoryRef | null
+  skills?: string[]
+}
+
+export interface CourseCategoryRef {
+  id: number
+  name: string
+  sortOrder: number
 }
 
 export interface CourseDetail extends CourseSummary {
@@ -46,12 +55,27 @@ export interface CourseCardData {
   priceFromVnd: number | null
 }
 
+// D-229: LOW_BAND = kiểm tra đầu vào đo được band thấp; WANTS_TO_IMPROVE = học viên chọn ở Q&A.
+export interface SkillNeed {
+  skill: string
+  reason: 'LOW_BAND' | 'WANTS_TO_IMPROVE'
+  band: number
+}
+
+// comprehensive: chưa có khóa luyện riêng kỹ năng nên gợi khóa toàn diện ở band của kỹ năng.
+export interface SkillCourse {
+  course: CourseCardData
+  comprehensive: boolean
+  needs: SkillNeed[]
+}
+
 export interface Suggestions {
   basis: 'PLACEMENT' | 'SELF_LEVEL' | 'NONE'
   currentBand: number | null
   targetBand: number | null
   primary: CourseCardData | null
   path: CourseCardData[]
+  skillCourses?: SkillCourse[] // máy chủ cũ chưa trả thì coi như rỗng
 }
 
 export interface Progress {

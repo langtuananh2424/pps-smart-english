@@ -7,7 +7,8 @@ import { applyApiError } from '../../../auth/formErrors'
 import { ApiError } from '../../../lib/api'
 import { Button, ButtonLink, buttonClass, Card, labelClass, PageHeader, Select } from '../../../components/staff'
 import { FieldText, Loading, RetryError } from '../ui'
-import { cmsWrites, useCmsWrite, useCourseTree, type CourseView } from './api'
+import { cmsWrites, useCmsWrite, useCourseCategories, useCourseTree, type CourseView } from './api'
+import { CategorySelect, SkillChecks } from './courseClassify'
 import { uploadImage } from './questions/upload'
 import { COURSES, courseUrl, StatusPill, writeMessage } from './ui'
 
@@ -173,6 +174,60 @@ function SettingsForm({ course }: { course: CourseView }) {
   )
 }
 
+const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x))
+
+// D-228, D-247: danh mục và kỹ năng; lưu riêng để không lẫn với form cấu hình học.
+function ClassifySection({ course }: { course: CourseView }) {
+  const categories = useCourseCategories()
+  const [category, setCategory] = useState(course.categoryId == null ? '' : String(course.categoryId))
+  const [skills, setSkills] = useState<string[]>(course.skills ?? [])
+  const [msg, setMsg] = useState('')
+  const [saved, setSaved] = useState(false)
+  const write = useCmsWrite((b: object) => cmsWrites.patchCourse(course.id, b))
+  const categoryChanged = category !== '' && category !== String(course.categoryId ?? '')
+  const skillsChanged = !sameSet(skills, course.skills ?? [])
+  const save = async () => {
+    setMsg('')
+    setSaved(false)
+    try {
+      await write.mutateAsync({ ...(categoryChanged ? { categoryId: Number(category) } : {}), ...(skillsChanged ? { skills } : {}) })
+      setSaved(true)
+    } catch (e) {
+      setMsg(writeMessage(e))
+    }
+  }
+  return (
+    <Card title="Danh mục và kỹ năng">
+      <div className="flex flex-col gap-3">
+        {categories.isError && <RetryError error={categories.error} onRetry={() => categories.refetch()} />}
+        {categories.data && (
+          <CategorySelect
+            categories={course.categoryId == null && category === '' ? [{ id: 0, name: 'Chưa có danh mục', sortOrder: -1, courseCount: 0 }, ...categories.data] : categories.data}
+            value={category || '0'}
+            onChange={(v) => setCategory(v === '0' ? '' : v)}
+          />
+        )}
+        <SkillChecks value={skills} onChange={setSkills} />
+        {msg && (
+          <p role="alert" className="font-bold text-danger-fg">
+            {msg}
+          </p>
+        )}
+        {saved && (
+          <p role="status" className="font-bold text-success-fg">
+            Đã lưu danh mục và kỹ năng.
+          </p>
+        )}
+        <div>
+          <Button variant="primary" disabled={write.isPending || (!categoryChanged && !skillsChanged)} onClick={() => void save()}>
+            Lưu danh mục và kỹ năng
+          </Button>
+        </div>
+      </div>
+    </Card>
+  )
+}
+
 function ThumbnailSection({ course }: { course: CourseView }) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -239,6 +294,7 @@ export function CourseSettingsPage() {
         subtitle={course.title}
       />
       <ThumbnailSection course={course} />
+      <ClassifySection course={course} />
       <SettingsForm course={course} />
     </div>
   )
