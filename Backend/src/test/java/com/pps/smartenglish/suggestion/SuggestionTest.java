@@ -40,6 +40,15 @@ class SuggestionTest extends ApiTestBase {
                 .usingColumns(cols.keySet().toArray(String[]::new)).executeAndReturnKey(cols).longValue();
     }
 
+    private String skillCourse(String name, String from, String to, String... skills) {
+        String slug = course(name, from, to);
+        long id = jdbc.queryForObject("select id from courses where slug = ?", Long.class, slug);
+        for (String skill : skills) {
+            jdbc.update("insert into course_skills (course_id, skill) values (?, ?)", id, skill);
+        }
+        return slug;
+    }
+
     private String course(String name, String from, String to) {
         String slug = name + "-" + UUID.randomUUID();
         long c = insert("courses", Map.of("slug", slug, "title", name, "status", "PUBLISHED", "target_type", "IELTS"));
@@ -239,5 +248,104 @@ class SuggestionTest extends ApiTestBase {
         }
         guest(qa("CO_BAN", 6.0), ip).andExpect(status().isTooManyRequests());
         guest(qa("CO_BAN", 6.0), newIp()).andExpect(status().isOk());
+    }
+
+    // ---- D-229: gợi ý theo kỹ năng yếu ----
+
+    private void placement(long userId, String band, String skillResults) {
+        jdbc.update("insert into placement_attempts (bank_id, user_id, started_at, time_limit_sec, deadline_at, submitted_at,"
+                + " overall_band, skill_results) values (?, ?, ?, 1800, ?, ?, ?, ?::json)", bankId, userId,
+                OffsetDateTime.now().minusHours(2), OffsetDateTime.now().minusHours(1), OffsetDateTime.now().minusHours(1),
+                new BigDecimal(band), skillResults);
+    }
+
+    private static String skills(String listening, String reading, String grammar) {
+        return "{\"LISTENING\":{\"band\":" + listening + "},\"READING\":{\"band\":" + reading + "},\"GRAMMAR\":{\"band\":"
+                + grammar + "}}";
+    }
+
+    @Test
+    void weakPlacementSkillGetsSkillCourseAndQaSkillOutsideThePlacementToo() throws Exception {
+        String listening = skillCourse("Luyện Nghe", "4.0", "5.0", "LISTENING");
+        String writing = skillCourse("Luyện Viết", "5.0", "6.0", "WRITING"); // dải chứa 5.5 nhưng không được làm khóa chính
+        var u = user();
+        putQa(u, qa("CO_BAN", 6.0)).andExpect(status().isOk()); // chọn Nghe, Viết
+        placement(u.id(), "5.5", skills("4.0", "5.5", "5.0")); // Nghe thấp hơn 1.5; Ngữ pháp chỉ thấp 0.5
+        mine(u).andExpect(jsonPath("$.primary.slug").value(foundation))
+                .andExpect(jsonPath("$.path", hasSize(0)))
+                .andExpect(jsonPath("$.skillCourses", hasSize(2)))
+                .andExpect(jsonPath("$.skillCourses[0].course.slug").value(listening))
+                .andExpect(jsonPath("$.skillCourses[0].comprehensive").value(false))
+                .andExpect(jsonPath("$.skillCourses[0].needs[0].skill").value("LISTENING"))
+                .andExpect(jsonPath("$.skillCourses[0].needs[0].reason").value("LOW_BAND"))
+                .andExpect(jsonPath("$.skillCourses[0].needs[0].band").value(4.0))
+                .andExpect(jsonPath("$.skillCourses[0].course.trialLessonCount").value(2))
+                .andExpect(jsonPath("$.skillCourses[1].course.slug").value(writing))
+                .andExpect(jsonPath("$.skillCourses[1].needs[0].reason").value("WANTS_TO_IMPROVE"))
+                .andExpect(jsonPath("$.skillCourses[1].needs[0].band").value(5.5));
+    }
+
+    @Test
+    void weakSkillWithoutSkillCourseFallsBackToComprehensiveCourseOfThatBand() throws Exception {
+        var u = user();
+        var answers = qa("CO_BAN", 6.0);
+        answers.put("skills", List.of());
+        putQa(u, answers).andExpect(status().isOk());
+        placement(u.id(), "5.0", skills("5.0", "3.5", "4.0")); // Đọc 3.5 và Ngữ pháp 4.0 đều yếu (<= 4.0)
+        mine(u).andExpect(jsonPath("$.primary.slug").value(pre))
+                .andExpect(jsonPath("$.skillCourses", hasSize(2)))
+                .andExpect(jsonPath("$.skillCourses[0].course.slug").value(ae1)) // thấp nhất trước
+                .andExpect(jsonPath("$.skillCourses[0].comprehensive").value(true))
+                .andExpect(jsonPath("$.skillCourses[0].needs[0].skill").value("READING"))
+                .andExpect(jsonPath("$.skillCourses[1].course.slug").value(ae2))
+                .andExpect(jsonPath("$.skillCourses[1].needs[0].skill").value("GRAMMAR"));
+    }
+
+    @Test
+    void oneCourseCoveringTwoWeakSkillsIsListedOnceAndCoursesOnThePathAreSkipped() throws Exception {
+        String both = skillCourse("Nghe Đọc", "3.0", "4.5", "LISTENING", "READING");
+        var u = user();
+        var answers = qa("CO_BAN", 6.0);
+        answers.put("skills", List.of());
+        putQa(u, answers).andExpect(status().isOk());
+        placement(u.id(), "5.0", skills("3.5", "4.0", "4.5")); // Ngữ pháp 4.5 > 5.0 - 1.0 nên không yếu
+        mine(u).andExpect(jsonPath("$.skillCourses", hasSize(1)))
+                .andExpect(jsonPath("$.skillCourses[0].course.slug").value(both))
+                .andExpect(jsonPath("$.skillCourses[0].needs", hasSize(2)))
+                .andExpect(jsonPath("$.skillCourses[0].needs[0].skill").value("LISTENING"))
+                .andExpect(jsonPath("$.skillCourses[0].needs[1].skill").value("READING"));
+
+        // band 8.0 vượt mọi dải: khóa chính là khóa cao nhất; Nghe 7.0 yếu nhưng khóa toàn diện cho 7.0 cũng chính là
+        // khóa đó, nên không gợi lại
+        var v = user();
+        putQa(v, answers).andExpect(status().isOk());
+        placement(v.id(), "8.0", skills("7.0", "8.0", "8.0"));
+        mine(v).andExpect(jsonPath("$.primary.slug").value(superIelts)).andExpect(jsonPath("$.skillCourses", hasSize(0)));
+    }
+
+    @Test
+    void qaSkillWithoutSkillCourseAddsNothingAndGuestGetsSkillCourses() throws Exception {
+        var u = user();
+        putQa(u, qa("CO_BAN", 6.0)).andExpect(status().isOk()); // Nghe, Viết; chưa có khóa kỹ năng nào
+        mine(u).andExpect(jsonPath("$.basis").value("SELF_LEVEL")).andExpect(jsonPath("$.skillCourses", hasSize(0)));
+
+        String speaking = skillCourse("Luyện Nói", "2.5", "3.5", "SPEAKING");
+        var body = qa("CO_BAN", 6.0);
+        body.put("skills", List.of("SPEAKING"));
+        guest(body, newIp()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.primary.slug").value(ae1))
+                .andExpect(jsonPath("$.skillCourses", hasSize(1)))
+                .andExpect(jsonPath("$.skillCourses[0].course.slug").value(speaking))
+                .andExpect(jsonPath("$.skillCourses[0].needs[0].reason").value("WANTS_TO_IMPROVE"))
+                .andExpect(jsonPath("$.skillCourses[0].needs[0].band").value(3.0));
+    }
+
+    @Test
+    void skillCourseIsNeverThePrimaryEvenWhenItsRangeFits() throws Exception {
+        jdbc.update("update courses set band_from = null, band_to = null");
+        skillCourse("Chỉ kỹ năng", "0.0", "9.0", "READING");
+        var u = user();
+        putQa(u, qa("CO_BAN", 6.0)).andExpect(status().isOk());
+        mine(u).andExpect(jsonPath("$.primary").doesNotExist()).andExpect(jsonPath("$.path", hasSize(0)));
     }
 }
