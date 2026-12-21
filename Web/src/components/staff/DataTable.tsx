@@ -29,6 +29,7 @@ interface Props<T> {
   caption?: string
   empty?: ReactNode
   rowHref?: (row: T) => string
+  rowHint?: (row: T) => string // tooltip khi rê chuột lên dòng mở được (rowHref/onRowOpen)
   onRowOpen?: (row: T) => void
   rowMenu?: (row: T) => RowMenuItem[] | null
   rowMenuLabel?: (row: T) => string
@@ -37,7 +38,7 @@ interface Props<T> {
   selectedKey?: string | number | null
 }
 
-export function DataTable<T>({ columns, rows, rowKey, caption, empty, rowHref, onRowOpen, rowMenu, rowMenuLabel, twoLine, bare, selectedKey }: Props<T>) {
+export function DataTable<T>({ columns, rows, rowKey, caption, empty, rowHref, rowHint, onRowOpen, rowMenu, rowMenuLabel, twoLine, bare, selectedKey }: Props<T>) {
   if (rows.length === 0 && empty) return <>{empty}</>
   // Mobile-first: `max-*` không sinh được vì tailwind.config có màn hình raw `land`.
   const cell = `flex items-center justify-between gap-3 px-3 py-1.5 text-[14px] font-medium text-ink md:table-cell md:py-0 ${twoLine ? 'md:h-12' : 'md:h-11'}`
@@ -81,11 +82,11 @@ export function DataTable<T>({ columns, rows, rowKey, caption, empty, rowHref, o
                     className={`${cell} ${c.numeric ? 'font-bold' : ''} ${c.center ? 'md:text-center' : c.numeric ? 'md:text-right' : ''} ${i === 0 ? 'whitespace-nowrap pt-2.5' : 'before:text-[13px] before:font-semibold before:text-ink-muted before:content-[attr(data-label)] md:before:content-none'} md:pt-0`}
                   >
                     {i === 0 && rowHref ? (
-                      <Link to={rowHref(row)} className={opener}>
+                      <Link to={rowHref(row)} title={rowHint?.(row)} className={opener}>
                         {c.render(row)}
                       </Link>
                     ) : i === 0 && onRowOpen ? (
-                      <button type="button" onClick={() => onRowOpen(row)} className={`${opener} text-left`}>
+                      <button type="button" onClick={() => onRowOpen(row)} title={rowHint?.(row)} className={`${opener} text-left`}>
                         {c.render(row)}
                       </button>
                     ) : (
