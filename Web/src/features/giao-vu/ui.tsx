@@ -3,12 +3,21 @@ import type { FieldError, UseFormRegisterReturn } from 'react-hook-form'
 import { Link } from 'react-router'
 import { Button, Field as KitField, Select, labelClass } from '../../components/staff'
 import { ApiError } from '../../lib/api'
-import type { ClassRow } from './api'
+import type { ClassRow, WeeklySlot } from './api'
 
 export const GV = '/giao-vu'
 export const classPath = (id: number, sub = '') => `${GV}/lop/${id}${sub}`
 export const isFull = (c: Pick<ClassRow, 'activeMembers' | 'capacity'>) => c.activeMembers >= c.capacity
 export const fmtDate = (v: string | null | undefined) => (v ? new Date(v).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—')
+const DAY = (d: number) => (d === 7 ? 'CN' : `T${d + 1}`)
+// Lịch tuần gọn: một khung giờ "T5, T7 · 19:00–20:30"; nhiều khung giờ khác nhau "T3 18:00–19:30 · T6 19:00–20:30".
+export function fmtSlots(slots: WeeklySlot[] | undefined): string {
+  if (!slots?.length) return 'Chưa có lịch'
+  const groups = new Map<string, number[]>()
+  for (const s of slots) groups.set(`${s.start}–${s.end}`, [...(groups.get(`${s.start}–${s.end}`) ?? []), s.dayOfWeek])
+  const parts = [...groups].map(([time, days]) => [days.map(DAY).join(', '), time])
+  return parts.length === 1 ? parts[0].join(' · ') : parts.map((p) => p.join(' ')).join(' · ')
+}
 export const MEMBER_STATUS: Record<string, string> = { ACTIVE: 'Đang học', TRANSFERRED: 'Đã chuyển lớp', WITHDRAWN: 'Đã rút', COMPLETED: 'Đã học xong' }
 
 interface FieldProps {

@@ -4,6 +4,7 @@ import com.pps.smartenglish.catalog.domain.Course;
 import com.pps.smartenglish.catalog.repository.CourseRepository;
 import com.pps.smartenglish.classroom.domain.ClassMember;
 import com.pps.smartenglish.classroom.domain.ClassRoom;
+import com.pps.smartenglish.classroom.dto.ClassDtos;
 import com.pps.smartenglish.classroom.dto.ClassDtos.ClassView;
 import com.pps.smartenglish.classroom.dto.ClassDtos.CreateClass;
 import com.pps.smartenglish.classroom.dto.ClassDtos.PatchClass;
@@ -46,9 +47,11 @@ public class ClassService {
     private final CmsWrites writes;
     private final AuditRecorder audit;
     private final Clock clock;
+    private final ClassWeeklySlots weeklySlots;
 
     ClassService(ClassRepository classes, CourseRepository courses, ClassMemberRepository members, CmsWrites writes,
-                 AuditRecorder audit, Clock clock) {
+                 AuditRecorder audit, Clock clock, ClassWeeklySlots weeklySlots) {
+        this.weeklySlots = weeklySlots;
         this.classes = classes;
         this.courses = courses;
         this.members = members;
@@ -137,7 +140,13 @@ public class ClassService {
         String like = LikePattern.contains(q);
         LocalDate today = today();
         List<ClassRoom> rows = classes.page(course, st, like, today, Cursors.decode(at.cursor()), at.fetch(), at.offset());
-        return at.result(rows, c -> Cursors.encode(c.getId()), () -> classes.countPage(course, st, like, today), this::views);
+        return at.result(rows, c -> Cursors.encode(c.getId()), () -> classes.countPage(course, st, like, today), this::viewsWithSlots);
+    }
+
+    /** D-244: như views, thêm lịch tuần từ một truy vấn buổi nhóm cho cả trang. */
+    private List<ClassView> viewsWithSlots(List<ClassRoom> rooms) {
+        Map<Long, List<ClassDtos.WeeklySlot>> slots = weeklySlots.of(rooms);
+        return views(rooms).stream().map(v -> v.withSlots(slots.getOrDefault(v.id(), List.of()))).toList();
     }
 
     public ClassRoom require(long id) {
@@ -164,7 +173,7 @@ public class ClassService {
         classes.courseTitles(courseIds).forEach(r -> titles.put(((Number) r[0]).longValue(), (String) r[1]));
         return rooms.stream().map(c -> new ClassView(c.getId(), c.getCourseId(), titles.get(c.getCourseId()), c.getName(),
                 c.getStartsOn(), c.getEndsOn(), c.getMode(), c.getCapacity(), c.getStatus(),
-                counts.getOrDefault(c.getId(), 0L), teachers.get(c.getId()), null, 0)).toList();
+                counts.getOrDefault(c.getId(), 0L), teachers.get(c.getId()), null, 0, List.of())).toList();
     }
 
     /** Khóa dòng lớp; các service xếp, chuyển, phân công dùng chung. */

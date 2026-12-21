@@ -35,12 +35,22 @@ public final class ClassDtos {
 
     public record ClassView(Long id, Long courseId, String courseTitle, String name, LocalDate startsOn, LocalDate endsOn,
                             String mode, int capacity, String status, long activeMembers, Person teacher,
-                            Integer avgLessonPercent, int laggingCount) {
+                            Integer avgLessonPercent, int laggingCount, List<WeeklySlot> weeklySlots) {
         /** D-176: chỉ danh sách lớp của giáo viên điền; chỗ khác để null và 0. */
         public ClassView withProgress(Integer avg, int lagging) {
-            return new ClassView(id, courseId, courseTitle, name, startsOn, endsOn, mode, capacity, status, activeMembers, teacher, avg, lagging);
+            return new ClassView(id, courseId, courseTitle, name, startsOn, endsOn, mode, capacity, status, activeMembers, teacher, avg, lagging,
+                    weeklySlots);
+        }
+
+        /** D-244: chỉ danh sách lớp của giáo vụ điền; chỗ khác là mảng rỗng. */
+        public ClassView withSlots(List<WeeklySlot> slots) {
+            return new ClassView(id, courseId, courseTitle, name, startsOn, endsOn, mode, capacity, status, activeMembers, teacher,
+                    avgLessonPercent, laggingCount, slots);
         }
     }
+
+    /** Một khung giờ lặp hằng tuần theo giờ Việt Nam: dayOfWeek ISO 1 (thứ hai) đến 7 (chủ nhật), start/end dạng HH:mm. */
+    public record WeeklySlot(int dayOfWeek, String start, String end) {}
 
     public record StaffView(Long id, Long userId, String displayName, String role, LocalDate assignedFrom, LocalDate assignedTo,
                             boolean active) {}
@@ -52,12 +62,19 @@ public final class ClassDtos {
 
     public record AssignMember(@NotNull(message = "Học viên là bắt buộc") Long userId) {}
 
+    /** D-243: tối đa 50 học viên một lần. */
+    public record BulkAssign(
+            @NotNull(message = "Danh sách học viên là bắt buộc") @Size(min = 1, max = 50, message = "Chọn từ 1 đến 50 học viên")
+            List<@NotNull(message = "Học viên không hợp lệ") Long> userIds) {}
+
+    public record BulkAssigned(long classId, int assigned, List<MemberView> members) {}
+
     public record TransferMember(@NotNull(message = "Lớp đích là bắt buộc") Long toClassId) {}
 
     public record AssignStaff(@NotNull(message = "Người phụ trách là bắt buộc") Long userId, LocalDate from, LocalDate to) {}
 
     public record WaitingRow(Long enrollmentId, Long userId, String displayName, String email, Long courseId, String courseTitle,
-                             Instant purchasedAt) {}
+                             Instant purchasedAt, String completedClassName) {}
 
     /** joinedByName: người xếp/chuyển vào; leftByName: người chuyển đi/rút (null nếu còn học, đóng lớp hoặc bản ghi cũ). */
     public record HistoryRow(Long classId, String className, String status, Instant joinedAt, Instant leftAt, String joinedByName,

@@ -282,12 +282,38 @@ test('cài đặt nhắc: tải giá trị, đổi giờ sang phút gửi đúng
   await userEvent.type(v, '3')
   await userEvent.click(screen.getByRole('button', { name: 'Lưu cài đặt' }))
   expect(await screen.findByText('Đã lưu cài đặt.')).toBeInTheDocument()
-  expect(puts).toEqual(['{"reminderMinutes":180,"assignmentReminderHours":24}'])
+  expect(puts).toEqual(['{"reminderMinutes":180,"assignmentReminderHours":24,"allowReassignCompleted":false}'])
   await userEvent.selectOptions(screen.getByLabelText('Đơn vị'), 'm')
   await userEvent.clear(v)
   await userEvent.type(v, '45')
   await userEvent.click(screen.getByRole('button', { name: 'Lưu cài đặt' }))
-  await waitFor(() => expect(puts[1]).toBe('{"reminderMinutes":45,"assignmentReminderHours":24}'))
+  await waitFor(() => expect(puts[1]).toBe('{"reminderMinutes":45,"assignmentReminderHours":24,"allowReassignCompleted":false}'))
+})
+
+test('cài đặt xếp lại học viên đã học xong: bật rồi lưu gửi đúng cờ', async () => {
+  const puts: string[] = []
+  mockApi(settingsApi(puts))
+  renderAt('/giao-vu/cai-dat')
+  const box = await screen.findByLabelText('Cho xếp lại học viên đã học xong')
+  expect(box).not.toBeChecked()
+  expect(screen.getByText(/hiện lại ở Chờ xếp lớp và được xếp vào lớp mới/)).toBeInTheDocument()
+  await userEvent.click(box)
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu cài đặt' }))
+  await waitFor(() => expect(puts).toEqual(['{"reminderMinutes":120,"assignmentReminderHours":24,"allowReassignCompleted":true}']))
+})
+
+test('chờ xếp lớp: hiện nhãn lớp đã học xong khi có', async () => {
+  mockApi({
+    ...base(),
+    '/api/admin/classes/waiting?limit=20&page=1': () =>
+      page([
+        { enrollmentId: 1, userId: 20, displayName: 'Bé Lan', email: 'lan@x.vn', courseId: 3, courseTitle: 'IELTS Foundation', purchasedAt: '2026-11-20T03:00:00Z', completedClassName: 'Lớp A1' },
+        { enrollmentId: 2, userId: 21, displayName: 'Bé Mai', email: 'mai@x.vn', courseId: 3, courseTitle: 'IELTS Foundation', purchasedAt: '2026-11-21T03:00:00Z', completedClassName: null },
+      ]),
+  })
+  renderAt('/giao-vu')
+  expect(await screen.findByText('Đã học xong lớp Lớp A1')).toBeInTheDocument()
+  expect(screen.getAllByText(/Đã học xong lớp/)).toHaveLength(1)
 })
 
 test('cài đặt nhắc: chặn ngoài giới hạn, không gọi PUT', async () => {

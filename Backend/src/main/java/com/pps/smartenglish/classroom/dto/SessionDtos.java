@@ -81,9 +81,10 @@ public final class SessionDtos {
     public record ChangeView(Long userId, String oldStatus, String newStatus, String oldNote, String newNote, Long changedBy,
                              String changedByName, Instant changedAt) {}
 
-    public record SettingsView(int reminderMinutes, int assignmentReminderHours) {}
+    public record SettingsView(int reminderMinutes, int assignmentReminderHours, boolean allowReassignCompleted) {}
 
     public record UpdateSettings(
             @NotNull(message = "Số phút là bắt buộc") @Min(value = 5, message = "Tối thiểu 5 phút") @Max(value = 10080, message = "Tối đa 7 ngày") Integer reminderMinutes,
-            @Min(value = 1, message = "Tối thiểu 1 giờ") @Max(value = 720, message = "Tối đa 30 ngày") Integer assignmentReminderHours) {}
+            @Min(value = 1, message = "Tối thiểu 1 giờ") @Max(value = 720, message = "Tối đa 30 ngày") Integer assignmentReminderHours,
+            Boolean allowReassignCompleted) {}
 }

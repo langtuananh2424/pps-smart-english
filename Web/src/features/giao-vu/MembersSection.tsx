@@ -45,7 +45,7 @@ export function MembersSection({ info, members, onHistory }: { info: ClassRow; m
           },
         ]}
       />
-      {move && <PickClassDialog userId={move.userId} courseId={info.courseId} studentName={move.displayName} fromClass={info} onClose={() => setMove(null)} />}
+      {move && <PickClassDialog students={[{ userId: move.userId, name: move.displayName }]} courseId={info.courseId} fromClass={info} onClose={() => setMove(null)} />}
       {out && (
         <Confirm
           title="Rút học viên khỏi lớp?"
