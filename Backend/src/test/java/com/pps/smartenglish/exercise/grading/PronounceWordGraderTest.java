@@ -90,6 +90,9 @@ class PronounceWordGraderTest {
     @Test
     void correctAnswerShowsTheTargetPhones() {
         assertEquals("K AE T", grader.correctAnswer(cat).get("phones").asText());
+        assertTrue(grader.correctAnswer(cat).path("stressedPhones").isMissingNode());
+        var stressed = new GradingInput(null, Set.of(), j("{\"word\":\"cat\",\"phones\":\"K AE T\",\"stressedPhones\":\"K AE1 T\"}"));
+        assertEquals("K AE1 T", grader.correctAnswer(stressed).get("stressedPhones").asText());
         assertNull(grader.correctAnswer(new GradingInput(null, Set.of(), null)));
     }
 }

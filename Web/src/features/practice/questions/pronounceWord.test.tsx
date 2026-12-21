@@ -72,7 +72,7 @@ describe('câu Đọc to từ (D-240)', () => {
   test('đọc, chấm trên máy và gửi điểm cả từ cùng từng âm làm câu trả lời', async () => {
     const { engine, changes } = setup()
     expect(screen.getByText('cat')).toBeInTheDocument()
-    expect(screen.getByText('/K AE T/')).toBeInTheDocument()
+    expect(screen.getByText('/kæt/')).toBeInTheDocument() // D-241: IPA, không phải ARPAbet
     expect(engine.warmup).toHaveBeenCalled()
     await userEvent.click(screen.getByRole('button', { name: 'Bấm để đọc' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Dừng' }))
@@ -87,7 +87,7 @@ describe('câu Đọc to từ (D-240)', () => {
       ],
     })
     expect(screen.getByLabelText('Điểm phát âm 82 trên 100')).toBeInTheDocument()
-    expect(screen.getByText('nghe như EH')).toBeInTheDocument()
+    expect(screen.getByText('nghe như ɛ')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Đọc lại' })).toBeInTheDocument()
   })
 
@@ -125,6 +125,14 @@ describe('câu Đọc to từ (D-240)', () => {
     expect(screen.getByRole('button', { name: 'Bấm để đọc' })).toBeDisabled()
   })
 
+  test('D-241: hiện phiên âm IPA chuẩn có dấu nhấn, vẫn chấm theo chuỗi ARPAbet', async () => {
+    const { engine } = setup({ q: { ...question, payload: { word: 'computer', phones: 'K AH M P Y UW T ER', stressedPhones: 'K AH0 M P Y UW1 T ER0' } } })
+    expect(screen.getByText('/kəmˈpjutɚ/')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Bấm để đọc' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Dừng' }))
+    await waitFor(() => expect(engine.score).toHaveBeenCalledWith(expect.any(Float32Array), 'K AH M P Y UW T ER'))
+  })
+
   test('trình duyệt không thu âm được thì không có nút đọc', () => {
     const { engine } = setup({ supported: false })
     expect(screen.queryByRole('button', { name: 'Bấm để đọc' })).not.toBeInTheDocument()
@@ -134,9 +142,10 @@ describe('câu Đọc to từ (D-240)', () => {
 
   test('màn kết quả: bài làm là điểm và âm nghe nhầm, đáp án đúng là chuỗi âm chuẩn', () => {
     expect(describeAnswer(question, { score: 82, phones: [{ phone: 'AE', score: 54, heardAs: 'EH' }, { phone: 'T', score: 98, heardAs: null }] })).toBe(
-      '82/100 · nghe nhầm AE thành EH',
+      '82/100 · nghe nhầm æ thành ɛ',
     )
     expect(describeAnswer(question, { score: 90, phones: [] })).toBe('90/100')
-    expect(describeAnswer(question, { phones: 'K AE T' })).toBe('/K AE T/')
+    expect(describeAnswer(question, { phones: 'K AE T' })).toBe('/kæt/')
+    expect(describeAnswer(question, { phones: 'HH AH L OW', stressedPhones: 'HH AH0 L OW1' })).toBe('/həˈloʊ/')
   })
 })

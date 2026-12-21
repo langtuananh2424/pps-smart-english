@@ -2,7 +2,9 @@ import { useId, useState } from 'react'
 import { Button, Card, Field, Status, staffIcon } from '../../../components/staff'
 import { Loading, RetryError, WriteError } from '../ui'
 import { cmsWrites, searchDictionary, useCmsWrite, useGlossary, type DictionaryHit, type GlossaryBody, type GlossaryItem } from './api'
+import { toIpa } from '../../pronunciation/ipa'
 import { DeleteButton } from './DeleteButton'
+import { IpaPreview } from './IpaPreview'
 import { staffLabelCls } from './ui'
 
 const blank = { phrase: '', partOfSpeech: '', meaningVi: '', example: '', phones: '' }
@@ -99,7 +101,8 @@ function GlossaryForm({ item, onSave, onCancel }: { item?: GlossaryItem; onSave:
       {field('partOfSpeech', 'Từ loại', { max: 30 })}
       {field('meaningVi', 'Nghĩa tiếng Việt', { max: 500, manual: true })}
       {field('example', 'Ví dụ', { max: 500 })}
-      {field('phones', 'Phiên âm (ARPAbet)', { max: 400, hint: 'Để trống để tự lấy từ CMUdict. Ví dụ: K AE T' })}
+      {field('phones', 'Chuỗi âm chấm điểm (ARPAbet)', { max: 400, hint: 'Để trống để tự lấy từ CMUdict. Ví dụ: K AE T. Gõ thêm số dấu nhấn như CMUdict (HH AH0 L OW1) thì IPA có dấu nhấn.' })}
+      <IpaPreview typed={v.phones} saved={item} />
       {error != null && <WriteError error={error} />}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="primary" disabled={busy}>
@@ -137,7 +140,7 @@ function Item({ item }: { item: GlossaryItem }) {
         <span className="break-words font-semibold text-ink">{item.meaningVi}</span>
         {item.example && <span className="break-words text-[13px] text-ink-secondary">{item.example}</span>}
         <span className="break-words text-[13px] text-ink-secondary">
-          {item.phones ? `Phiên âm: ${item.phones}` : 'Chưa có phiên âm, học viên chưa luyện phát âm được từ này'}
+          {item.phones ? `Phiên âm: /${toIpa(item.phones, item.stressedPhones) ?? item.phones}/ · ARPAbet: ${item.phones}` : 'Chưa có phiên âm, học viên chưa luyện phát âm được từ này'}
         </span>
       </div>
       <div className="flex flex-wrap gap-2">

@@ -37,11 +37,16 @@ class PronounceWordGrader implements QuestionGrader {
         return score != null && score >= props.passScore() && consistent(target(input), answer.path("phones"), score);
     }
 
-    /** Sau khi nộp hiện chuỗi âm chuẩn của từ (không có đáp án cố định). */
+    /** Sau khi nộp hiện chuỗi âm chuẩn của từ (không có đáp án cố định), kèm bản có dấu nhấn để web hiện IPA (D-241). */
     @Override
     public JsonNode correctAnswer(GradingInput input) {
         String phones = input.payload() == null ? null : JsonValues.text(input.payload().path("phones"));
-        return phones == null ? null : JsonNodeFactory.instance.objectNode().put("phones", phones);
+        if (phones == null) {
+            return null;
+        }
+        var out = JsonNodeFactory.instance.objectNode().put("phones", phones);
+        String stressed = JsonValues.text(input.payload().path("stressedPhones"));
+        return stressed == null ? out : out.put("stressedPhones", stressed);
     }
 
     private static List<String> target(GradingInput input) {

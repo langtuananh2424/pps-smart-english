@@ -119,4 +119,35 @@ class GlossaryPhonesApiTest extends ApiTestBase {
         assertEquals(1, count("select count(*) from audit_logs where target_type = 'LESSON_GLOSSARY' and target_id = ? "
                 + "and after_value ->> 'phones' = 'AE P AH L'", String.valueOf(g)));
     }
+
+    private String storedStressed(long id) {
+        return jdbc.queryForObject("select stressed_phones from lesson_glossary where id = ?", String.class, id);
+    }
+
+    /** D-241: chuỗi có dấu nhấn để web dựng IPA đi theo phones; phones (phần chấm) không đổi. */
+    @Test
+    void stressedPhonesFollowDictionaryOrEditorDigits() throws Exception {
+        var editor = editor();
+        long ls = lesson();
+        long hello = id(create(editor, ls, "Hello", null).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.phones").value("HH AH L OW")).andExpect(jsonPath("$.stressedPhones").value("HH AH0 L OW1")));
+        assertEquals("HH AH0 L OW1", storedStressed(hello));
+        create(editor, ls, "good morning", null).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.stressedPhones").value("G UH1 D | M AO1 R N IH0 NG"));
+
+        // gõ tay khác từ điển: có số thì giữ số người soạn gõ, không có số thì không biết dấu nhấn
+        call(patch(CMS + "/glossary/" + hello), editor, Map.of("phones", "hh eh0 l ow1")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.phones").value("HH EH L OW")).andExpect(jsonPath("$.stressedPhones").value("HH EH0 L OW1"));
+        call(patch(CMS + "/glossary/" + hello), editor, Map.of("phones", "HH EH L OW")).andExpect(status().isOk());
+        assertEquals(null, storedStressed(hello));
+        // lưu lại đúng chuỗi từ điển (form CMS gửi lại phones đang có) thì dấu nhấn từ điển quay về
+        call(patch(CMS + "/glossary/" + hello), editor, Map.of("phones", "HH AH L OW")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.stressedPhones").value("HH AH0 L OW1"));
+        // đổi cụm từ: tra lại cả hai; cụm không tra được thì cả hai null
+        call(patch(CMS + "/glossary/" + hello), editor, Map.of("phrase", "teacher")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.stressedPhones").value("T IY1 CH ER0"));
+        call(patch(CMS + "/glossary/" + hello), editor, Map.of("phrase", "zzyzxq")).andExpect(status().isOk());
+        assertEquals(null, storedStressed(hello));
+        assertEquals(null, stored(hello));
+    }
 }

@@ -77,8 +77,9 @@ export interface GlossaryItem {
   source: 'MANUAL' | 'WIKTIONARY'
   // FR-AI-05, D-237: chuỗi âm ARPAbet. Tạo mới để trống thì máy chủ lấy từ CMUdict; khi sửa gửi "" để tính lại theo cụm từ.
   phones: string | null
+  stressedPhones: string | null // D-241: chỉ đọc; bản có dấu nhấn để dựng IPA, máy chủ tự tính
 }
-export type GlossaryBody = Partial<Omit<GlossaryItem, 'id'>>
+export type GlossaryBody = Partial<Omit<GlossaryItem, 'id' | 'stressedPhones'>>
 export interface DictionaryHit { word: string; partOfSpeech: string | null; meaningVi: string; example: string | null }
 // Phần học của chủ đề (FR-LMS-06). version dùng để phát hiện người khác vừa sửa bố cục.
 export interface LayoutItem { kind: 'LESSON' | 'BANK'; id: number }

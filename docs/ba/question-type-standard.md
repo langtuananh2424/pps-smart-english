@@ -318,7 +318,7 @@ Giữ nguyên (D-197, D-198).
 
 ### 5.13 `PRONOUNCE_WORD`: đọc to từ (D-240)
 
-- **`payload`:** `{ "word": "comfortable", "phones": "K AH M F ER T AH B AH L" }`. `word` tối đa 100 ký tự, có ít nhất một chữ cái. `phones` là chuỗi âm ARPAbet không dấu nhấn (39 âm của mô hình D-236), gửi cho học viên để máy khách chấm. Người soạn để trống thì máy chủ tra CMUdict theo `word` (như giải nghĩa từ, D-237); đổi `word` trong CMS thì chuỗi âm cũ bị bỏ để tra lại. Từ không có trong CMUdict thì người soạn phải nhập.
+- **`payload`:** `{ "word": "comfortable", "phones": "K AH M F ER T AH B AH L" }`. `word` tối đa 100 ký tự, có ít nhất một chữ cái. `phones` là chuỗi âm ARPAbet không dấu nhấn (39 âm của mô hình D-236), gửi cho học viên để máy khách chấm. Người soạn để trống thì máy chủ tra CMUdict theo `word` (như giải nghĩa từ, D-237); đổi `word` trong CMS thì chuỗi âm cũ bị bỏ để tra lại. Từ không có trong CMUdict thì người soạn phải nhập. `stressedPhones` (D-241): bản còn số dấu nhấn CMUdict, từ cách nhau " | ", máy chủ tự điền để web hiện IPA (/ˈkʌmfɚtəbəl/); không có thì IPA không dấu nhấn.
 - **`key`:** không có.
 - **`answer`:** `{ "score": 82, "phones": [{ "phone": "K", "score": 95, "heardAs": null }, { "phone": "AE", "score": 54, "heardAs": "EH" }] }`, điểm nguyên 0–100.
 - **Chấm:** đúng khi `score` ≥ `app.pronunciation.pass-score` (chủ dự án chọn 80) và kết quả khớp câu: đủ và đúng thứ tự âm của `phones`, `heardAs` thuộc bộ 39 âm, `score` lệch trung bình điểm từng âm không quá 1. Sau khi nộp, "đáp án đúng" là `{ "phones": "..." }`. Không chấm lại khi sửa câu: điểm cũ gắn với chuỗi âm lúc học viên đọc.

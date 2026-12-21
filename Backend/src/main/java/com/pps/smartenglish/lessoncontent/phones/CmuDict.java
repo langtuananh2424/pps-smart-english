@@ -16,12 +16,12 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.StringJoiner;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 /**
- * FR-AI-05 (D-237): tra chuỗi âm của cụm từ trong CMUdict (giọng Anh-Mỹ, BSD), bỏ số dấu nhấn cho khớp mô hình (D-236).
+ * FR-AI-05 (D-237): tra chuỗi âm của cụm từ trong CMUdict (giọng Anh-Mỹ, BSD), bỏ số dấu nhấn cho khớp mô hình (D-236); bản còn
+ * dấu nhấn đi kèm để hiển thị phiên âm IPA (D-241).
  * Không giữ từ điển trong heap (server ít RAM; CMS ghi glossary hiếm): mỗi lần tra đọc lại file theo luồng và chỉ giữ các
  * từ cần. Lớp thuần, không phụ thuộc Spring, để migration V85 dùng chung cách tách từ và đọc file với CMS.
  */
@@ -68,15 +68,7 @@ public final class CmuDict implements PronunciationLexicon {
     }
 
     @Override
-    public Optional<String> phonesFor(String phrase) {
-        if (phrase == null) {
-            return Optional.empty();
-        }
-        return Optional.ofNullable(phonesFor(List.of(phrase)).get(phrase));
-    }
-
-    @Override
-    public Map<String, String> phonesFor(Collection<String> phrases) {
+    public Map<String, Pronunciation> pronunciationsFor(Collection<String> phrases) {
         Map<String, List<Token>> tokensOf = new LinkedHashMap<>();
         Set<String> needed = new HashSet<>();
         for (String p : phrases) {
@@ -93,7 +85,7 @@ public final class CmuDict implements PronunciationLexicon {
             return Map.of();
         }
         Map<String, String> found = lookupWords(needed);
-        Map<String, String> out = new HashMap<>();
+        Map<String, Pronunciation> out = new HashMap<>();
         tokensOf.forEach((phrase, ts) -> join(ts, found).ifPresent(v -> out.put(phrase, v)));
         return out;
     }
@@ -119,7 +111,7 @@ public final class CmuDict implements PronunciationLexicon {
 
     private record Token(String exact, List<String> words) {}
 
-    /** Một lượt đọc file: phát âm đầu tiên của mỗi từ cần (bỏ dòng "từ(2)", bỏ chú thích sau #), đã bỏ dấu nhấn. */
+    /** Một lượt đọc file: phát âm đầu tiên của mỗi từ cần (bỏ dòng "từ(2)", bỏ chú thích sau #), còn nguyên số dấu nhấn (D-241). */
     public Map<String, String> lookupWords(Set<String> needed) {
         Map<String, String> found = new HashMap<>();
         try (var reader = new BufferedReader(new InputStreamReader(source.get(), StandardCharsets.UTF_8))) {
@@ -147,16 +139,16 @@ public final class CmuDict implements PronunciationLexicon {
         if (word.indexOf('(') >= 0 || !needed.contains(word) || found.containsKey(word)) {
             return;
         }
-        ArpabetPhones.normalise(s.substring(sp)).ifPresent(p -> found.put(word, p));
+        StressedPhones.normalise(s.substring(sp)).ifPresent(p -> found.put(word, p));
     }
 
-    /** Ghép âm các token; thiếu một từ là bỏ cả cụm, vì chấm trên chuỗi âm thiếu sẽ cho điểm sai. */
-    private static Optional<String> join(List<Token> tokens, Map<String, String> found) {
-        StringJoiner out = new StringJoiner(" ");
+    /** Ghép âm các token, mỗi từ một nhóm; thiếu một từ là bỏ cả cụm, vì chấm trên chuỗi âm thiếu sẽ cho điểm sai. */
+    private static Optional<Pronunciation> join(List<Token> tokens, Map<String, String> found) {
+        List<String> words = new ArrayList<>();
         for (Token t : tokens) {
             String exact = found.get(t.exact());
             if (exact != null) {
-                out.add(exact);
+                words.add(exact);
                 continue;
             }
             for (String w : t.words()) {
@@ -164,10 +156,11 @@ public final class CmuDict implements PronunciationLexicon {
                 if (p == null) {
                     return Optional.empty();
                 }
-                out.add(p);
+                words.add(p);
             }
         }
-        return ArpabetPhones.normalise(out.toString());
+        return StressedPhones.join(words)
+                .flatMap(stressed -> StressedPhones.toPhones(stressed).map(phones -> new Pronunciation(phones, stressed)));
     }
 
     private static int firstWhitespace(String s) {
