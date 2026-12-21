@@ -39,7 +39,7 @@ export function CourseCreatePage() {
           description: v.description || undefined,
           targetType: v.targetType || undefined,
           categoryId: categoryId ? Number(categoryId) : undefined,
-          skills,
+          ...(skills.length > 0 ? { skills } : {}),
         }),
       )
     } catch (e) {

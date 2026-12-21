@@ -199,7 +199,6 @@ function ClassifySection({ course }: { course: CourseView }) {
   return (
     <Card title="Danh mục và kỹ năng">
       <div className="flex flex-col gap-3">
-        {categories.isError && <RetryError error={categories.error} onRetry={() => categories.refetch()} />}
         {categories.data && (
           <CategorySelect
             categories={course.categoryId == null && category === '' ? [{ id: 0, name: 'Chưa có danh mục', sortOrder: -1, courseCount: 0 }, ...categories.data] : categories.data}

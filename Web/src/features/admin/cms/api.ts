@@ -113,7 +113,14 @@ export const useDeletePreview = (kind: DeleteKind, id: number) =>
   useQuery({ queryKey: [...KEY, 'delete-preview', kind, id], queryFn: () => api<DeletePreview>(`${BASE}/${kind}/${id}/delete-preview`), gcTime: 0, retry: false })
 
 export const useCourseCategories = () =>
-  useQuery({ queryKey: [...KEY, 'course-categories'], queryFn: () => api<CourseCategory[]>(`${BASE}/course-categories`) })
+  useQuery({
+    queryKey: [...KEY, 'course-categories'],
+    // Máy chủ cũ chưa có API này thì coi như chưa có danh mục, không làm vỡ trang khóa học.
+    queryFn: async () => {
+      const r = await api<CourseCategory[]>(`${BASE}/course-categories`)
+      return Array.isArray(r) ? r : []
+    },
+  })
 
 export const useCourseTree = (id: string) =>
   useQuery({ queryKey: [...KEY, 'tree', id], queryFn: () => api<CourseTree>(`${BASE}/courses/${id}`) })

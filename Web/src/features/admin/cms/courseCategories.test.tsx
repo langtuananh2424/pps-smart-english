@@ -85,7 +85,7 @@ test('trang cấu hình khóa lưu danh mục và kỹ năng đã đổi', async
   const save = await screen.findByRole('button', { name: 'Lưu danh mục và kỹ năng' })
   expect(save).toBeDisabled()
   expect(screen.getByRole('checkbox', { name: 'Nghe' })).toBeChecked()
-  await userEvent.selectOptions(screen.getByLabelText('Danh mục khóa'), '2')
+  await userEvent.selectOptions(await screen.findByLabelText('Danh mục khóa'), '2')
   await userEvent.click(screen.getByRole('checkbox', { name: 'Đọc' }))
   await userEvent.click(save)
   await waitFor(() => expect(patches).toEqual([{ categoryId: 2, skills: ['LISTENING', 'READING'] }]))
