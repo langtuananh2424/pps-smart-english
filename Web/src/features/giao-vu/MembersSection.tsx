@@ -4,10 +4,10 @@ import { Card, DataTable } from '../../components/staff'
 import { Confirm } from '../teaching/ui'
 import { useWithdraw, type ClassRow, type MemberRow } from './api'
 import { PickClassDialog } from './PickClassDialog'
-import { classPath, Empty } from './ui'
+import { Empty } from './ui'
 
 // Học viên đang học của lớp: chuyển lớp, rút, xem lịch sử xếp/chuyển (menu ⋯ mỗi dòng).
-export function MembersSection({ info, members }: { info: ClassRow; members: MemberRow[] }) {
+export function MembersSection({ info, members, onHistory }: { info: ClassRow; members: MemberRow[]; onHistory: (userId: number) => void }) {
   const [move, setMove] = useState<MemberRow | null>(null)
   const [out, setOut] = useState<MemberRow | null>(null)
   const withdraw = useWithdraw(info.id)
@@ -24,7 +24,7 @@ export function MembersSection({ info, members }: { info: ClassRow; members: Mem
         empty={<div className="px-4"><Empty text="Lớp chưa có học viên." /></div>}
         rowMenuLabel={(m) => `Thao tác ${m.displayName}`}
         rowMenu={(m) => [
-          { label: 'Lịch sử', to: classPath(info.id, `/hoc-vien/${m.userId}/lich-su`) },
+          { label: 'Lịch sử', onSelect: () => onHistory(m.userId) },
           ...(open
             ? [
                 { label: 'Chuyển lớp', onSelect: () => setMove(m) },

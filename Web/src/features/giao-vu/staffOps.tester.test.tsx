@@ -26,7 +26,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 test('phân công lớp mở: chỉ dòng trợ giảng có menu Thu hồi, giáo viên chính không có', async () => {
   mockApi({ ...base(), '/api/classes/5': () => json(200, detail()) })
-  renderAt('/giao-vu/lop/5/phan-cong')
+  renderAt('/giao-vu/lop/5?mo=phan-cong')
   const table = await screen.findByRole('table', { name: 'Đang phụ trách' })
   expect(within(table).queryByRole('button', { name: 'Thao tác Cô Hoa' })).not.toBeInTheDocument()
   await userEvent.click(within(table).getByRole('button', { name: 'Thao tác Thầy Nam' }))
@@ -35,7 +35,7 @@ test('phân công lớp mở: chỉ dòng trợ giảng có menu Thu hồi, giá
 
 test('phân công lớp đã đóng: không có menu Thu hồi, không có form đổi người', async () => {
   mockApi({ ...base(), '/api/classes/5': () => json(200, detail({ status: 'CLOSED' })) })
-  renderAt('/giao-vu/lop/5/phan-cong')
+  renderAt('/giao-vu/lop/5?mo=phan-cong')
   const table = await screen.findByRole('table', { name: 'Đang phụ trách' })
   expect(within(table).queryByRole('button', { name: /^Thao tác/ })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Lưu phân công' })).not.toBeInTheDocument()
@@ -48,12 +48,13 @@ test('chi tiết lớp đã đóng: menu học viên chỉ còn Lịch sử, kh�
   await userEvent.click(await screen.findByRole('button', { name: 'Thao tác Bé Lan' }))
   const items = screen.getAllByRole('menuitem')
   expect(items.map((m) => m.textContent)).toEqual(['Lịch sử'])
-  expect(items[0]).toHaveAttribute('href', '/giao-vu/lop/5/hoc-vien/20/lich-su')
+  await userEvent.click(items[0])
+  expect(await screen.findByRole('dialog', { name: 'Lịch sử xếp lớp' })).toBeInTheDocument()
 })
 
 test('thiếu class.manage: vào trang phân công bị chặn, không lộ menu thao tác', async () => {
   const calls = mockApi({ ...base(['class.teach']), '/api/classes/5': () => json(200, detail()) })
-  renderAt('/giao-vu/lop/5/phan-cong')
+  renderAt('/giao-vu/lop/5?mo=phan-cong')
   expect(await screen.findByRole('heading', { name: 'Không có quyền truy cập' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /^Thao tác/ })).not.toBeInTheDocument()
   expect(calls.some((c) => c.startsWith('/api/admin/classes/5'))).toBe(false)

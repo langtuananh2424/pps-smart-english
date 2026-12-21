@@ -1,19 +1,19 @@
 import { useState } from 'react'
 import { WriteError } from '../admin/ui'
-import { Card, DataTable, PageHeader } from '../../components/staff'
-import { Confirm, Gate, useNum } from '../teaching/ui'
-import { useAddAssistant, useDetail, useRevokeStaff, useSetTeacher, type StaffBody, type StaffRow } from './api'
+import { Card, DataTable } from '../../components/staff'
+import { Confirm } from '../teaching/ui'
+import { useAddAssistant, useRevokeStaff, useSetTeacher, type StaffBody, type StaffRow } from './api'
 import { StaffForm } from './StaffForm'
-import { classPath, Empty, fmtDate, GV } from './ui'
+import { Empty, fmtDate } from './ui'
 
-// FR-CLS-02, Figma gv-staff, gv-staff-change: đổi giáo viên chính, thêm và thu hồi trợ giảng.
-export function StaffPage() {
-  const id = useNum('id')
-  const q = useDetail(id)
-  return <Gate q={q}>{(d) => <Editor classId={id} name={d.info.name} open={d.info.status === 'OPEN'} staff={d.staff.filter((s) => s.active)} />}</Gate>
+interface Props {
+  classId: number
+  open: boolean
+  staff: StaffRow[] // người đang phụ trách; làm mới theo trang chi tiết sau mỗi lệnh ghi
 }
 
-function Editor({ classId, name, open, staff }: { classId: number; name: string; open: boolean; staff: StaffRow[] }) {
+// FR-CLS-02, Figma gv-staff, gv-staff-change: đổi giáo viên chính, thêm và thu hồi trợ giảng (nội dung hộp thoại Phân công).
+export function StaffPanel({ classId, open, staff }: Props) {
   const setTeacher = useSetTeacher(classId)
   const addAssistant = useAddAssistant(classId)
   const revoke = useRevokeStaff(classId)
@@ -21,12 +21,7 @@ function Editor({ classId, name, open, staff }: { classId: number; name: string;
   const [drop, setDrop] = useState<StaffRow | null>(null)
   const teacher = staff.find((s) => s.role === 'TEACHER')
   return (
-    <>
-      <PageHeader
-        breadcrumb={[{ label: 'Lớp học', to: `${GV}/lop` }, { label: name, to: classPath(classId) }, { label: 'Phân công' }]}
-        title="Phân công"
-        subtitle={`${name} · một giáo viên chính và ít nhất một trợ giảng`}
-      />
+    <div className="flex flex-col gap-4">
       <Card title="Đang phụ trách" flush>
         <DataTable
           bare
@@ -45,7 +40,7 @@ function Editor({ classId, name, open, staff }: { classId: number; name: string;
         />
       </Card>
       {open ? (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-4">
           <StaffForm role="TEACHER" submitLabel="Lưu phân công" error={setTeacher.error} onSubmit={(body, n) => setAsk({ body, name: n })} />
           <StaffForm role="ASSISTANT" submitLabel="Thêm trợ giảng" error={addAssistant.error} onSubmit={(body) => addAssistant.mutate(body)} />
         </div>
@@ -76,6 +71,6 @@ function Editor({ classId, name, open, staff }: { classId: number; name: string;
           onYes={() => revoke.mutate(drop.id, { onSuccess: () => setDrop(null) })}
         />
       )}
-    </>
+    </div>
   )
 }

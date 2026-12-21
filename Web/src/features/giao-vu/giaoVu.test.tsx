@@ -122,9 +122,10 @@ test('chi tiết lớp: chỉ học viên đang học, rút có xác nhận, đ�
 test('lịch sử học viên hiện người thực hiện', async () => {
   mockApi({
     ...base(),
+    '/api/classes/5': () => json(200, detail()),
     '/api/admin/classes/students/20/history': () => json(200, [{ classId: 5, className: 'Lớp A1', status: 'ACTIVE', joinedAt: '2026-11-21T03:00:00Z', leftAt: null, joinedByName: 'Giáo vụ Mai', leftByName: null }]),
   })
-  renderAt('/giao-vu/lop/5/hoc-vien/20/lich-su')
+  renderAt('/giao-vu/lop/5?mo=lich-su&hv=20')
   expect(await screen.findByText(/Người xếp vào: Giáo vụ Mai/)).toBeInTheDocument()
   expect(screen.getByText(/Người chuyển đi\/rút: —/)).toBeInTheDocument()
 })
@@ -142,8 +143,8 @@ test('phân công: đổi giáo viên chính cần xác nhận kèm cảnh báo,
     },
     '/api/admin/classes/5/staff/2': () => json(409, { error: { code: 'teacher_required', message: 'Lớp cần ít nhất một trợ giảng' } }),
   })
-  renderAt('/giao-vu/lop/5/phan-cong')
-  await screen.findByText('Cô Hoa')
+  renderAt('/giao-vu/lop/5?mo=phan-cong')
+  await screen.findByRole('table', { name: 'Đang phụ trách' })
   await screen.findByRole('option', { name: /Thầy Minh/ })
   await userEvent.click(screen.getAllByRole('button', { name: 'Lưu phân công' })[0])
   expect(await screen.findByText('Vui lòng chọn người phụ trách')).toBeInTheDocument()
@@ -171,7 +172,7 @@ test('kèm 1-1: trùng giờ hiện buổi trùng', async () => {
     '/api/admin/classes/5/tutoring': () =>
       json(409, { error: { code: 'session_overlap', message: 'Trùng giờ với buổi khác', details: { conflictSessionId: 9, className: 'Lớp B2', startsAt: '2026-12-02T02:00:00Z', endsAt: '2026-12-02T03:00:00Z' } } }),
   })
-  renderAt('/giao-vu/lop/5/kem')
+  renderAt('/giao-vu/lop/5?mo=kem')
   await screen.findByRole('option', { name: 'Bé Lan' })
   await userEvent.selectOptions(screen.getByLabelText('Học viên'), '20')
   await userEvent.selectOptions(screen.getByLabelText('Trợ giảng'), '8')
