@@ -12,6 +12,7 @@ import com.pps.smartenglish.catalog.dto.CmsDtos.LessonBankSummary;
 import com.pps.smartenglish.catalog.dto.CmsDtos.LevelNode;
 import com.pps.smartenglish.catalog.dto.CmsDtos.PatchCourse;
 import com.pps.smartenglish.catalog.dto.CmsDtos.TopicNode;
+import com.pps.smartenglish.catalog.repository.CourseCategoryRepository;
 import com.pps.smartenglish.catalog.repository.CourseLevelRepository;
 import com.pps.smartenglish.catalog.repository.CourseRepository;
 import com.pps.smartenglish.classroom.repository.ClassRepository;
@@ -34,6 +35,7 @@ import com.pps.smartenglish.shared.web.LikePattern;
 import com.pps.smartenglish.shared.web.ListPage;
 import java.math.BigDecimal;
 import com.pps.smartenglish.lessoncontent.LessonSubtitleService;
+import com.pps.smartenglish.catalog.domain.CourseCategory;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -64,11 +66,16 @@ public class CmsCourseService {
     private final MediaProperties media;
     private final MediaService images;
     private final ContentTreeDeleter deleter;
+    private final CmsCategoryService categoryRules;
+    private final CourseCategoryRepository categories;
 
     CmsCourseService(CourseRepository courses, CourseLevelRepository levels, TopicRepository topics, LessonRepository lessons,
                      QuestionBankRepository banks, CmsWrites writes, ClassRepository classRooms,
                      AuditRecorder audit, LessonSubtitleService subtitles, ObjectStorage storage, MediaProperties media,
-                     MediaService images, ContentTreeDeleter deleter, TopicSectionRepository sections) {
+                     MediaService images, ContentTreeDeleter deleter, TopicSectionRepository sections,
+                     CmsCategoryService categoryRules, CourseCategoryRepository categories) {
+        this.categoryRules = categoryRules;
+        this.categories = categories;
         this.sections = sections;
         this.deleter = deleter;
         this.storage = storage;
@@ -95,7 +102,8 @@ public class CmsCourseService {
 
     private List<CourseView> listViews(List<Course> page) {
         var thumbs = images.files(page.stream().map(Course::getThumbnailAssetId).filter(java.util.Objects::nonNull).toList());
-        return page.stream().map(c -> view(c, thumbs)).toList();
+        var names = categoryNames();
+        return page.stream().map(c -> view(c, thumbs, names)).toList();
     }
 
     @Transactional
@@ -103,8 +111,12 @@ public class CmsCourseService {
         if (courses.existsBySlug(req.slug())) {
             throw taken();
         }
-        var course = writes.save(courses, new Course(req.slug(), req.title().strip(), req.description(), req.targetType()),
-                SLUG_TAKEN, "Slug đã được dùng");
+        var draft = new Course(req.slug(), req.title().strip(), req.description(), req.targetType());
+        draft.setCategoryId(categoryRules.resolveForCourse(req.categoryId()));
+        if (req.skills() != null) {
+            draft.setSkills(req.skills());
+        }
+        var course = writes.save(courses, draft, SLUG_TAKEN, "Slug đã được dùng");
         var after = view(course);
         audit.record("CREATE", "COURSE", course.getId(), null, after);
         return after;
@@ -223,6 +235,12 @@ public class CmsCourseService {
             images.requireImages(List.of(req.thumbnailAssetId()));
             course.setThumbnailAssetId(req.thumbnailAssetId());
         }
+        if (req.categoryId() != null) {
+            course.setCategoryId(categoryRules.require(req.categoryId()));
+        }
+        if (req.skills() != null) {
+            course.setSkills(req.skills());
+        }
         applyBand(course, req);
         var after = view(writes.save(courses, course, SLUG_TAKEN, "Slug đã được dùng"));
         audit.record("UPDATE", "COURSE", id, before, after);
@@ -298,14 +316,22 @@ public class CmsCourseService {
     private CourseView view(Course c) {
         var thumbs = c.getThumbnailAssetId() == null ? Map.<Long, com.pps.smartenglish.media.dto.MediaDtos.MediaFile>of()
                 : images.files(List.of(c.getThumbnailAssetId()));
-        return view(c, thumbs);
+        return view(c, thumbs, categoryNames());
     }
 
-    private static CourseView view(Course c, Map<Long, com.pps.smartenglish.media.dto.MediaDtos.MediaFile> thumbs) {
+    /** Danh mục ít (tối đa CmsCategoryService.MAX_CATEGORIES) nên đọc hết một lần. */
+    private Map<Long, String> categoryNames() {
+        return categories.findAll().stream().collect(Collectors.toMap(CourseCategory::getId, CourseCategory::getName));
+    }
+
+    private static CourseView view(Course c, Map<Long, com.pps.smartenglish.media.dto.MediaDtos.MediaFile> thumbs,
+                                   Map<Long, String> categoryNames) {
         var thumb = c.getThumbnailAssetId() == null ? null : thumbs.get(c.getThumbnailAssetId());
         return new CourseView(c.getId(), c.getSlug(), c.getTitle(), c.getDescription(), c.getTargetType(), c.getStatus(),
                 c.getAiPeriod(), c.getAiPeriodQuota(), c.getExamBankId(), c.getExamUnlockPercent(), c.getExamRetakes(),
                 c.getBandFrom(), c.getBandTo(), c.isSequential(), c.getLessonCompletePercent(),
-                c.getDeliveryMode(), c.isIelts(), c.getThumbnailAssetId(), thumb == null ? null : thumb.url());
+                c.getDeliveryMode(), c.isIelts(), c.getThumbnailAssetId(), thumb == null ? null : thumb.url(),
+                c.getCategoryId(), c.getCategoryId() == null ? null : categoryNames.get(c.getCategoryId()),
+                List.copyOf(c.getSkills()));
     }
 }

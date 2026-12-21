@@ -1,6 +1,7 @@
 package com.pps.smartenglish.catalog.dto;
 
 import com.pps.smartenglish.catalog.domain.TopicSkill;
+import com.pps.smartenglish.exercise.domain.PracticeSkill;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -30,8 +31,11 @@ public final class CmsDtos {
             @NotBlank @Size(max = 120) @Pattern(regexp = SLUG, message = "Chỉ gồm chữ thường, số và dấu gạch ngang") String slug,
             @NotBlank @Size(max = 200) String title,
             @Size(max = 4000) String description,
-            @Size(max = 30) String targetType) {}
+            @Size(max = 30) String targetType,
+            Long categoryId,
+            @Size(max = 6) List<@jakarta.validation.constraints.NotNull PracticeSkill> skills) {}
 
+    /** skills: null giữ nguyên, rỗng = khóa toàn diện (D-247). */
     public record PatchCourse(
             @Size(max = 120) @Pattern(regexp = SLUG, message = "Chỉ gồm chữ thường, số và dấu gạch ngang") String slug,
             @Size(max = 200) @Pattern(regexp = NOT_BLANK, message = "Không được để trống") String title,
@@ -51,7 +55,9 @@ public final class CmsDtos {
             @Min(1) @Max(100) Integer lessonCompletePercent,
             @Pattern(regexp = "SELF_PACED|CLASS_BASED", message = "Chỉ nhận SELF_PACED hoặc CLASS_BASED") String deliveryMode,
             Long thumbnailAssetId,
-            Boolean clearThumbnail) {}
+            Boolean clearThumbnail,
+            Long categoryId,
+            @Size(max = 6) List<@jakarta.validation.constraints.NotNull PracticeSkill> skills) {}
 
     public record CreateLevel(
             @NotBlank @Size(max = 20) String code,
@@ -101,7 +107,8 @@ public final class CmsDtos {
                              String aiPeriod, int aiPeriodQuota, Long examBankId, int examUnlockPercent, int examRetakes,
                              BigDecimal bandFrom, BigDecimal bandTo, boolean sequential,
                              int lessonCompletePercent, String deliveryMode, boolean ielts,
-                             Long thumbnailAssetId, String thumbnailUrl) {}
+                             Long thumbnailAssetId, String thumbnailUrl, Long categoryId, String categoryName,
+                             List<PracticeSkill> skills) {}
 
     public record LevelView(Long id, Long courseId, String code, String title, int sortOrder, String status) {}
 
