@@ -12,6 +12,16 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
 
     Optional<Enrollment> findByUserIdAndCourseId(Long userId, Long courseId);
 
+    /** Trong userIds, những người có đăng ký khóa ở bất kỳ trạng thái nào (chỉ người liên quan khóa mới được lộ tên). */
+    @Query("select e.userId from Enrollment e where e.courseId = :courseId and e.userId in :userIds")
+    java.util.List<Long> enrolledUserIds(@Param("courseId") Long courseId, @Param("userIds") java.util.Collection<Long> userIds);
+
+    /** Trong userIds, những người còn quyền học khóa tại now (cùng luật với Enrollment.isActiveAt). */
+    @Query("select e.userId from Enrollment e where e.courseId = :courseId and e.userId in :userIds and e.status = 'ACTIVE' "
+            + "and (e.expiresAt is null or e.expiresAt > :now)")
+    java.util.List<Long> activeUserIds(@Param("courseId") Long courseId, @Param("userIds") java.util.Collection<Long> userIds,
+                                       @Param("now") java.time.Instant now);
+
     /** Level thuộc khóa nào thì quyền theo khóa đó (D-25). */
     @Query("select count(e) > 0 from Enrollment e, CourseLevel cl where cl.id = :levelId and e.courseId = cl.courseId "
             + "and e.userId = :userId and e.status = 'ACTIVE' and (e.expiresAt is null or e.expiresAt > :now)")

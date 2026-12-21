@@ -5,7 +5,9 @@ import { CLASS_STATUS, MODE_LABEL } from '../teaching/format'
 import { Confirm, Gate, useNum } from '../teaching/ui'
 import { useCloseClass, useDetail } from './api'
 import { MembersSection } from './MembersSection'
-import { classPath, fmtDate, GV } from './ui'
+import { ClassDialogs } from './ClassDialogs'
+import { fmtDate, GV } from './ui'
+import { useDialogParam } from './useDialogParam'
 
 // FR-CLS-01..04: thông tin lớp, người dạy, học viên đang học; đóng lớp có xác nhận.
 export function ClassDetailPage() {
@@ -13,6 +15,8 @@ export function ClassDetailPage() {
   const q = useDetail(id)
   const close = useCloseClass(id)
   const [asking, setAsking] = useState(false)
+  const [notice, setNotice] = useState('')
+  const dlg = useDialogParam()
   return (
     <Gate q={q}>
       {({ info, staff, members }) => (
@@ -27,8 +31,8 @@ export function ClassDetailPage() {
                 <ButtonLink to={`${GV}/lich?classId=${id}`}>Lịch lớp</ButtonLink>
                 {info.status === 'OPEN' && (
                   <>
-                    <ButtonLink to={classPath(id, '/kem')}>Kèm 1-1</ButtonLink>
-                    <ButtonLink to={classPath(id, '/sua')}>Sửa</ButtonLink>
+                    <Button onClick={() => dlg.open('kem')}>Kèm 1-1</Button>
+                    <Button onClick={() => dlg.open('sua')}>Sửa</Button>
                     <Button variant="danger" onClick={() => setAsking(true)}>
                       Đóng lớp
                     </Button>
@@ -37,6 +41,11 @@ export function ClassDetailPage() {
               </>
             }
           />
+          {notice && (
+            <p role="status" className="rounded-[8px] bg-subtle px-3 py-2 text-[13px] font-bold text-brand-strong">
+              {notice}
+            </p>
+          )}
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
             <div className="flex min-w-0 flex-1 flex-col gap-4">
               <Card title="Thông tin lớp">
@@ -50,16 +59,16 @@ export function ClassDetailPage() {
                   ]}
                 />
               </Card>
-              <MembersSection info={info} members={members ?? []} />
+              <MembersSection info={info} members={members ?? []} onHistory={(userId) => dlg.open('lich-su', userId)} />
             </div>
             <div className="flex flex-col gap-4 lg:w-[360px] lg:shrink-0">
               <Card
                 title="Người dạy"
                 action={
                   info.status === 'OPEN' && (
-                    <ButtonLink to={classPath(id, '/phan-cong')} variant="ghost">
+                    <Button variant="ghost" onClick={() => dlg.open('phan-cong')}>
                       Phân công
-                    </ButtonLink>
+                    </Button>
                   )
                 }
               >
@@ -77,6 +86,7 @@ export function ClassDetailPage() {
               </Card>
             </div>
           </div>
+          {dlg.name && <ClassDialogs name={dlg.name} userId={dlg.userId} d={{ info, staff, members }} onClose={dlg.close} onNotice={setNotice} />}
           {asking && (
             <Confirm
               title="Đóng lớp?"

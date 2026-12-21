@@ -8,6 +8,7 @@ import com.pps.smartenglish.classroom.dto.ClassDtos.MyWaiting;
 import com.pps.smartenglish.classroom.dto.ClassDtos.WaitingRow;
 import com.pps.smartenglish.classroom.repository.ClassMemberRepository;
 import com.pps.smartenglish.classroom.repository.ClassRepository;
+import com.pps.smartenglish.classroom.repository.ClassSettingsRepository;
 import com.pps.smartenglish.commerce.repository.EnrollmentRepository;
 import com.pps.smartenglish.retention.service.NotificationService;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
@@ -40,16 +41,20 @@ public class ClassMemberService {
     private final ClassService classes;
     private final ClassRepository classRepo;
     private final ClassMemberRepository members;
+    private final PlacementEligibility eligibility;
+    private final ClassSettingsRepository settings;
     private final EnrollmentRepository enrollments;
     private final NotificationService notifications;
     private final CmsWrites writes;
     private final AuditRecorder audit;
 
-    ClassMemberService(ClassService classes, ClassRepository classRepo, ClassMemberRepository members,
+    ClassMemberService(ClassService classes, ClassRepository classRepo, ClassMemberRepository members, PlacementEligibility eligibility, ClassSettingsRepository settings,
                        EnrollmentRepository enrollments, NotificationService notifications, CmsWrites writes, AuditRecorder audit) {
         this.classes = classes;
         this.classRepo = classRepo;
         this.members = members;
+        this.eligibility = eligibility;
+        this.settings = settings;
         this.enrollments = enrollments;
         this.notifications = notifications;
         this.writes = writes;
@@ -63,8 +68,9 @@ public class ClassMemberService {
         long course = courseId == null ? 0 : courseId;
         String like = LikePattern.contains(q);
         Instant now = classes.now();
-        var rows = members.waiting(course, like, now, (Instant) after[0], (Long) after[1], at.fetch(), at.offset());
-        return at.result(rows, r -> encodeWaiting(waitingRow(r)), () -> members.countWaiting(course, like, now),
+        int block = settings.findById(1).orElseThrow().isAllowReassignCompleted() ? 0 : 1;
+        var rows = members.waiting(course, like, now, block, (Instant) after[0], (Long) after[1], at.fetch(), at.offset());
+        return at.result(rows, r -> encodeWaiting(waitingRow(r)), () -> members.countWaiting(course, like, now, block),
                 kept -> kept.stream().map(ClassMemberService::waitingRow).toList());
     }
 
@@ -97,8 +103,7 @@ public class ClassMemberService {
     public MemberView assign(long callerId, long classId, long userId) {
         ClassRoom room = classes.lock(classId);
         ClassService.requireOpen(room);
-        requireStudent(userId);
-        requireEligible(userId, room.getCourseId());
+        requirePlaceable(room, userId);
         requireRoom(room);
         var member = writes.save(members, new ClassMember(classId, room.getCourseId(), userId, classes.now(), callerId),
                 "already_in_class", "Học viên đã có lớp đang học trong khóa này");
@@ -170,10 +175,18 @@ public class ClassMemberService {
         return p == null ? null : p[0];
     }
 
-    private void requireStudent(long userId) {
-        if (people(List.of(userId)).isEmpty()) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "student_not_found", "Không tìm thấy học viên");
+    /** Xếp lẻ dùng chung luật với xếp hàng loạt (PlacementEligibility); giữ mã lỗi cũ của xếp lẻ. */
+    private void requirePlaceable(ClassRoom room, long userId) {
+        var reason = eligibility.check(room, List.of(userId), classes.now()).rejected().get(userId);
+        if (reason == null) {
+            return;
         }
+        throw switch (reason) {
+            case NOT_STUDENT -> new ApiException(HttpStatus.NOT_FOUND, "student_not_found", "Không tìm thấy học viên");
+            case NOT_ELIGIBLE -> new ApiException(HttpStatus.CONFLICT, "not_enrolled", "Học viên chưa mua khóa này hoặc khóa đã hết hạn");
+            case ALREADY_IN_CLASS -> new ApiException(HttpStatus.CONFLICT, "already_in_class", "Học viên đã có lớp đang học trong khóa này");
+            case NOT_WAITING -> new ApiException(HttpStatus.CONFLICT, "not_waiting", reason.message);
+        };
     }
 
     /** Đã mua khóa của lớp và còn hạn; không thì 409 not_enrolled. */
@@ -212,7 +225,7 @@ public class ClassMemberService {
 
     private static WaitingRow waitingRow(Object[] r) {
         return new WaitingRow(((Number) r[0]).longValue(), ((Number) r[1]).longValue(), (String) r[2], (String) r[3],
-                ((Number) r[4]).longValue(), (String) r[5], instant(r[6]));
+                ((Number) r[4]).longValue(), (String) r[5], instant(r[6]), (String) r[7]);
     }
 
     /** H2 trả Timestamp hoặc OffsetDateTime tùy cột, PostgreSQL trả Timestamp/OffsetDateTime: chấp nhận cả ba. */

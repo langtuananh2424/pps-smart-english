@@ -120,7 +120,7 @@ const ALL_STAFF_GROUPS: StaffGroup[] = [
       { to: '/giao-vu/lop', icon: I.users, label: 'Lớp học', desc: 'Quản lý lớp, sĩ số và thành viên', perm: 'class.manage' },
       { to: '/giao-vu/nhap-hoc-vien', icon: I.upload, label: 'Nhập học viên', desc: 'Tạo tài khoản, cấp khóa, xếp lớp từ Excel', perm: 'student.provision' },
       { to: '/giao-vu/lich', icon: I.calendar, label: 'Lịch học', desc: 'Theo dõi buổi học và lịch kèm 1-1', perm: 'class.manage' },
-      { to: '/giao-vu/giao-vien', icon: I.teaching, label: 'Giáo viên', desc: 'Danh sách và phân công giảng dạy', perm: 'class.manage' },
+      { to: '/giao-vu/giao-vien', icon: I.teaching, label: 'Giáo viên', desc: 'Người dạy và lịch dạy', perm: 'class.manage' },
       { to: '/quan-tri/buoi-day', icon: I.chart, label: 'Báo cáo buổi dạy', desc: 'Thống kê số buổi đã điểm danh', perm: 'report.teaching' },
       { to: '/giao-vu/cai-dat', icon: I.settings, label: 'Cài đặt giáo vụ', desc: 'Ngưỡng cảnh báo tụt nhịp và lớp', perm: 'class.manage' },
     ],

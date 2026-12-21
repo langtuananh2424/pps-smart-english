@@ -122,9 +122,10 @@ test('chi tiết lớp: chỉ học viên đang học, rút có xác nhận, đ�
 test('lịch sử học viên hiện người thực hiện', async () => {
   mockApi({
     ...base(),
+    '/api/classes/5': () => json(200, detail()),
     '/api/admin/classes/students/20/history': () => json(200, [{ classId: 5, className: 'Lớp A1', status: 'ACTIVE', joinedAt: '2026-11-21T03:00:00Z', leftAt: null, joinedByName: 'Giáo vụ Mai', leftByName: null }]),
   })
-  renderAt('/giao-vu/lop/5/hoc-vien/20/lich-su')
+  renderAt('/giao-vu/lop/5?mo=lich-su&hv=20')
   expect(await screen.findByText(/Người xếp vào: Giáo vụ Mai/)).toBeInTheDocument()
   expect(screen.getByText(/Người chuyển đi\/rút: —/)).toBeInTheDocument()
 })
@@ -142,8 +143,8 @@ test('phân công: đổi giáo viên chính cần xác nhận kèm cảnh báo,
     },
     '/api/admin/classes/5/staff/2': () => json(409, { error: { code: 'teacher_required', message: 'Lớp cần ít nhất một trợ giảng' } }),
   })
-  renderAt('/giao-vu/lop/5/phan-cong')
-  await screen.findByText('Cô Hoa')
+  renderAt('/giao-vu/lop/5?mo=phan-cong')
+  await screen.findByRole('table', { name: 'Đang phụ trách' })
   await screen.findByRole('option', { name: /Thầy Minh/ })
   await userEvent.click(screen.getAllByRole('button', { name: 'Lưu phân công' })[0])
   expect(await screen.findByText('Vui lòng chọn người phụ trách')).toBeInTheDocument()
@@ -171,7 +172,7 @@ test('kèm 1-1: trùng giờ hiện buổi trùng', async () => {
     '/api/admin/classes/5/tutoring': () =>
       json(409, { error: { code: 'session_overlap', message: 'Trùng giờ với buổi khác', details: { conflictSessionId: 9, className: 'Lớp B2', startsAt: '2026-12-02T02:00:00Z', endsAt: '2026-12-02T03:00:00Z' } } }),
   })
-  renderAt('/giao-vu/lop/5/kem')
+  renderAt('/giao-vu/lop/5?mo=kem')
   await screen.findByRole('option', { name: 'Bé Lan' })
   await userEvent.selectOptions(screen.getByLabelText('Học viên'), '20')
   await userEvent.selectOptions(screen.getByLabelText('Trợ giảng'), '8')
@@ -281,12 +282,38 @@ test('cài đặt nhắc: tải giá trị, đổi giờ sang phút gửi đúng
   await userEvent.type(v, '3')
   await userEvent.click(screen.getByRole('button', { name: 'Lưu cài đặt' }))
   expect(await screen.findByText('Đã lưu cài đặt.')).toBeInTheDocument()
-  expect(puts).toEqual(['{"reminderMinutes":180,"assignmentReminderHours":24}'])
+  expect(puts).toEqual(['{"reminderMinutes":180,"assignmentReminderHours":24,"allowReassignCompleted":false}'])
   await userEvent.selectOptions(screen.getByLabelText('Đơn vị'), 'm')
   await userEvent.clear(v)
   await userEvent.type(v, '45')
   await userEvent.click(screen.getByRole('button', { name: 'Lưu cài đặt' }))
-  await waitFor(() => expect(puts[1]).toBe('{"reminderMinutes":45,"assignmentReminderHours":24}'))
+  await waitFor(() => expect(puts[1]).toBe('{"reminderMinutes":45,"assignmentReminderHours":24,"allowReassignCompleted":false}'))
+})
+
+test('cài đặt xếp lại học viên đã học xong: bật rồi lưu gửi đúng cờ', async () => {
+  const puts: string[] = []
+  mockApi(settingsApi(puts))
+  renderAt('/giao-vu/cai-dat')
+  const box = await screen.findByLabelText('Cho xếp lại học viên đã học xong')
+  expect(box).not.toBeChecked()
+  expect(screen.getByText(/hiện lại ở Chờ xếp lớp và được xếp vào lớp mới/)).toBeInTheDocument()
+  await userEvent.click(box)
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu cài đặt' }))
+  await waitFor(() => expect(puts).toEqual(['{"reminderMinutes":120,"assignmentReminderHours":24,"allowReassignCompleted":true}']))
+})
+
+test('chờ xếp lớp: hiện nhãn lớp đã học xong khi có', async () => {
+  mockApi({
+    ...base(),
+    '/api/admin/classes/waiting?limit=20&page=1': () =>
+      page([
+        { enrollmentId: 1, userId: 20, displayName: 'Bé Lan', email: 'lan@x.vn', courseId: 3, courseTitle: 'IELTS Foundation', purchasedAt: '2026-11-20T03:00:00Z', completedClassName: 'Lớp A1' },
+        { enrollmentId: 2, userId: 21, displayName: 'Bé Mai', email: 'mai@x.vn', courseId: 3, courseTitle: 'IELTS Foundation', purchasedAt: '2026-11-21T03:00:00Z', completedClassName: null },
+      ]),
+  })
+  renderAt('/giao-vu')
+  expect(await screen.findByText('Đã học xong lớp Lớp A1')).toBeInTheDocument()
+  expect(screen.getAllByText(/Đã học xong lớp/)).toHaveLength(1)
 })
 
 test('cài đặt nhắc: chặn ngoài giới hạn, không gọi PUT', async () => {

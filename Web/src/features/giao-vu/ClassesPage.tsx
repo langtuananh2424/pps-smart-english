@@ -64,6 +64,7 @@ export function ClassesPage() {
           rows={rows}
           rowKey={(c) => c.id}
           rowHref={(c) => classPath(c.id)}
+          rowHint={() => 'Xem chi tiết lớp'}
           twoLine
           empty={<Empty text={f.params.q ? 'Không tìm thấy lớp nào.' : 'Chưa có lớp nào.'} />}
           columns={[

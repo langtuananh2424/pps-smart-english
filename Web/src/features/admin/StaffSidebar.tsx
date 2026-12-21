@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { Link } from 'react-router'
 import logo from '../../assets/logo-pps.png'
 import type { SwapTarget } from '../../layout/ShellFrame'
@@ -5,6 +6,7 @@ import type { StaffGroup } from './menu'
 import { StaffAccountActions } from './StaffAccount'
 import { StaffRail } from './StaffRail'
 import { StaffTree } from './StaffTree'
+import { useNavScrollMemory } from './useNavScroll'
 
 // Sidebar máy tính (≥768px): mở rộng ~240px dạng cây cha - con, hoặc thu gọn 74px dạng thanh icon + menu nổi.
 export function StaffSidebar({
@@ -34,6 +36,8 @@ export function StaffSidebar({
   security: string
   homeDest: string
 }) {
+  const nav = useRef<HTMLElement>(null)
+  useNavScrollMemory(nav, pathname, groups.reduce((n, g) => n + g.items.length, 0), !collapsed) // đếm mục: mảng groups đổi tham chiếu mỗi lần vẽ
   const width = collapsed ? 'md:w-[74px] md:px-2' : 'md:w-64 md:px-3'
   const skin = floating
     ? 'md:my-1 md:rounded-[24px] md:border md:border-line md:bg-surface/95 md:shadow-lg md:backdrop-blur-md'
@@ -59,7 +63,7 @@ export function StaffSidebar({
       </div>
 
       {/* Nav chỉ chứa các nhóm được cấp quyền; thu gọn thì không cuộn để menu nổi không bị cắt. */}
-      <nav aria-label={ariaLabel} className={collapsed ? 'flex-1' : 'staff-scroll min-h-0 flex-1 overflow-y-auto'}>
+      <nav ref={nav} aria-label={ariaLabel} className={collapsed ? 'flex-1' : 'staff-scroll min-h-0 flex-1 overflow-y-auto'}>
         {collapsed ? (
           <StaffRail groups={groups} pathname={pathname} popLeft={popLeft} />
         ) : (

@@ -10,19 +10,31 @@ export interface Crumb {
   to?: string
 }
 
+const Chevron = ({ dir }: { dir: 'left' | 'right' }) => (
+  <svg aria-hidden="true" viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+    <path d={dir === 'left' ? 'M10 3.5 5.5 8l4.5 4.5' : 'M6 3.5 10.5 8 6 12.5'} />
+  </svg>
+)
+
+// Chữ đậm, không khung để nổi trên nền chấm; mục đầu có mũi tên quay lại để thấy ngay là link.
 export function Breadcrumb({ items }: { items: Crumb[] }) {
   return (
-    <nav aria-label="Đường dẫn" className="text-[14px] text-ink-secondary">
+    <nav aria-label="Đường dẫn" className="max-w-full text-[16px] font-extrabold">
       <ol className="flex flex-wrap items-center gap-1.5">
         {items.map((c, i) => (
-          <li key={`${i}-${c.label}`} className="flex items-center gap-1.5">
-            {i > 0 && <span aria-hidden="true">/</span>}
+          <li key={`${i}-${c.label}`} className="flex min-w-0 items-center gap-1.5">
+            {i > 0 && (
+              <span className="text-brand-strong/60">
+                <Chevron dir="right" />
+              </span>
+            )}
             {c.to ? (
-              <Link to={listUrl(c.to)} className="text-brand-strong hover:underline">
+              <Link to={listUrl(c.to)} className="inline-flex items-center gap-1 rounded-full font-extrabold text-brand-strong hover:underline focus-visible:outline-2 focus-visible:outline-brand">
+                {i === 0 && <Chevron dir="left" />}
                 {c.label}
               </Link>
             ) : (
-              <span aria-current="page" className="text-ink">
+              <span aria-current="page" className="truncate font-extrabold text-ink">
                 {c.label}
               </span>
             )}
@@ -35,7 +47,7 @@ export function Breadcrumb({ items }: { items: Crumb[] }) {
 
 export function PageHeader({ title, status, subtitle, actions, breadcrumb }: { title: ReactNode; status?: ReactNode; subtitle?: ReactNode; actions?: ReactNode; breadcrumb?: Crumb[] }) {
   return (
-    <header className="flex flex-col gap-1.5">
+    <header className="flex flex-col gap-2.5">
       {breadcrumb && <Breadcrumb items={breadcrumb} />}
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">

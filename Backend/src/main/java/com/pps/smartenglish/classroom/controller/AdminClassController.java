@@ -2,6 +2,8 @@ package com.pps.smartenglish.classroom.controller;
 
 import com.pps.smartenglish.classroom.dto.ClassDtos.AssignMember;
 import com.pps.smartenglish.classroom.dto.ClassDtos.AssignStaff;
+import com.pps.smartenglish.classroom.dto.ClassDtos.BulkAssign;
+import com.pps.smartenglish.classroom.dto.ClassDtos.BulkAssigned;
 import com.pps.smartenglish.classroom.dto.ClassDtos.ClassView;
 import com.pps.smartenglish.classroom.dto.ClassDtos.CourseOption;
 import com.pps.smartenglish.classroom.dto.ClassDtos.CreateClass;
@@ -12,6 +14,7 @@ import com.pps.smartenglish.classroom.dto.ClassDtos.StaffCandidate;
 import com.pps.smartenglish.classroom.dto.ClassDtos.StaffView;
 import com.pps.smartenglish.classroom.dto.ClassDtos.TransferMember;
 import com.pps.smartenglish.classroom.dto.ClassDtos.WaitingRow;
+import com.pps.smartenglish.classroom.service.ClassBulkService;
 import com.pps.smartenglish.classroom.service.ClassLookupService;
 import com.pps.smartenglish.classroom.service.ClassMemberService;
 import com.pps.smartenglish.classroom.service.ClassService;
@@ -49,8 +52,11 @@ class AdminClassController {
     private final ClassMemberService members;
     private final ClassStaffService staff;
     private final ClassLookupService lookup;
+    private final ClassBulkService bulk;
 
-    AdminClassController(ClassService classes, ClassMemberService members, ClassStaffService staff, ClassLookupService lookup) {
+    AdminClassController(ClassService classes, ClassMemberService members, ClassStaffService staff, ClassLookupService lookup,
+                         ClassBulkService bulk) {
+        this.bulk = bulk;
         this.classes = classes;
         this.members = members;
         this.staff = staff;
@@ -101,6 +107,13 @@ class AdminClassController {
     @ResponseStatus(HttpStatus.CREATED)
     MemberView assign(Authentication auth, @PathVariable String id, @Valid @RequestBody AssignMember req) {
         return members.assign(CurrentUser.id(auth), PathId.parse(id, CLASS_NF, CLASS_NF_MSG), req.userId());
+    }
+
+    /** D-243: xếp nhiều học viên cùng khóa, toàn bộ hoặc không; lỗi thì 409 bulk_rejected. */
+    @PostMapping("/{id}/members/bulk")
+    @ResponseStatus(HttpStatus.CREATED)
+    BulkAssigned assignBulk(Authentication auth, @PathVariable String id, @Valid @RequestBody BulkAssign req) {
+        return bulk.assign(CurrentUser.id(auth), PathId.parse(id, CLASS_NF, CLASS_NF_MSG), req.userIds());
     }
 
     @PostMapping("/{id}/members/{userId}/transfer")
