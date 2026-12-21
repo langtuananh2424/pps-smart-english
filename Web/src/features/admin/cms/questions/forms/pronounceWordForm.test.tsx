@@ -14,33 +14,33 @@ test('D-240: dạng mới có biểu mẫu và dữ liệu rỗng không có đ�
   expect(REGISTRY.PRONOUNCE_WORD.empty()).toEqual({ variant: null, payload: { word: '' }, answerKey: {}, choices: [] })
 })
 
-test('đổi từ thì bỏ chuỗi âm cũ để máy chủ tra lại CMUdict', async () => {
-  const patch = show({ word: 'ca', phones: 'K AE', stressedPhones: 'K AE1' })
+test('đổi từ thì bỏ chuỗi âm cũ để máy chủ tra lại từ điển', async () => {
+  const patch = show({ word: 'ca', phones: 'k æ', stressedPhones: 'K AE1' })
   await userEvent.type(screen.getByLabelText('Từ cần đọc'), 't')
   expect(patch).toHaveBeenLastCalledWith({ payload: { word: 'cat' } })
 })
 
-test('nhập chuỗi âm thì viết hoa; xóa trắng thì bỏ khỏi payload', async () => {
-  const patch = show({ word: 'cat', phones: 'K AE ' })
+test('D-242: nhập chuỗi âm IPA giữ nguyên chữ; xóa trắng thì bỏ khỏi payload', async () => {
+  const patch = show({ word: 'cat', phones: 'k æ ' })
   await userEvent.type(screen.getByLabelText(/Chuỗi âm chấm điểm/), 't')
-  expect(patch).toHaveBeenLastCalledWith({ payload: { word: 'cat', phones: 'K AE T' } })
+  expect(patch).toHaveBeenLastCalledWith({ payload: { word: 'cat', phones: 'k æ t' } })
   await userEvent.clear(screen.getByLabelText(/Chuỗi âm chấm điểm/))
   expect(patch).toHaveBeenLastCalledWith({ payload: { word: 'cat' } })
 })
 
-test('D-241: cạnh ô ARPAbet xem trước IPA; sửa chuỗi âm thì bỏ bản có dấu nhấn cũ', async () => {
-  const patch = show({ word: 'hello', phones: 'HH AH L OW', stressedPhones: 'HH AH0 L OW1' })
+test('D-241: chuỗi đã lưu thì xem trước IPA học viên thấy; sửa chuỗi âm thì bỏ bản có dấu nhấn cũ', async () => {
+  const patch = show({ word: 'hello', phones: 'h ə l oʊ', stressedPhones: 'HH AH0 L OW1' })
   expect(screen.getByText('IPA học viên thấy: /həˈloʊ/')).toBeInTheDocument()
   await userEvent.type(screen.getByLabelText(/Chuỗi âm chấm điểm/), ' ')
-  expect(patch).toHaveBeenLastCalledWith({ payload: { word: 'hello', phones: 'HH AH L OW ' } })
+  expect(patch).toHaveBeenLastCalledWith({ payload: { word: 'hello', phones: 'h ə l oʊ ' } })
 })
 
-test('D-241: gõ số dấu nhấn thì IPA có ˈ', () => {
-  show({ word: 'about', phones: 'AH0 B AW1 T' })
-  expect(screen.getByText('IPA học viên thấy: /əˈbaʊt/')).toBeInTheDocument()
+test('D-242: gõ mới thì liệt kê âm chấm điểm', () => {
+  show({ word: 'about', phones: 'ɐ b aʊ t' })
+  expect(screen.getByText('Âm chấm điểm: ɐ · b · aʊ · t')).toBeInTheDocument()
 })
 
-test('D-241: chuỗi âm sai thì không dựng IPA', () => {
-  show({ word: 'cat', phones: 'K QQ T' })
-  expect(screen.getByText('Chuỗi âm chưa hợp lệ nên chưa dựng được IPA')).toBeInTheDocument()
+test('D-242: âm ngoài bộ âm của mô hình thì báo âm đó', () => {
+  show({ word: 'cat', phones: 'K QQ t' })
+  expect(screen.getByText('Âm không có trong bộ âm của mô hình: K, QQ')).toBeInTheDocument()
 })

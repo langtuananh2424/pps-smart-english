@@ -19,7 +19,7 @@ class PronounceWordGraderTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();
     private final PronounceWordGrader grader = new PronounceWordGrader(new PronunciationProperties(1, 30, 80));
-    private final GradingInput cat = new GradingInput(null, Set.of(), j("{\"word\":\"cat\",\"phones\":\"K AE T\"}"));
+    private final GradingInput cat = new GradingInput(null, Set.of(), j("{\"word\":\"cat\",\"phones\":\"k æ t\"}"));
 
     private static JsonNode j(String s) {
         try {
@@ -30,7 +30,7 @@ class PronounceWordGraderTest {
     }
 
     private static JsonNode answer(int score, int... phoneScores) {
-        String[] names = {"K", "AE", "T"};
+        String[] names = {"k", "æ", "t"};
         var phones = JSON.createArrayNode();
         for (int i = 0; i < phoneScores.length; i++) {
             phones.addObject().put("phone", names[i % 3]).put("score", phoneScores[i]).putNull("heardAs");
@@ -61,9 +61,9 @@ class PronounceWordGraderTest {
     void rejectsResultsThatDoNotMatchTheQuestionPhones() {
         assertFalse(grader.isCorrect(cat, answer(90, 90, 90)), "thiếu âm");
         assertFalse(grader.isCorrect(cat, answer(90, 90, 90, 90, 90)), "thừa âm");
-        var wrongOrder = j("{\"score\":90,\"phones\":[{\"phone\":\"AE\",\"score\":90},{\"phone\":\"K\",\"score\":90},{\"phone\":\"T\",\"score\":90}]}");
+        var wrongOrder = j("{\"score\":90,\"phones\":[{\"phone\":\"æ\",\"score\":90},{\"phone\":\"k\",\"score\":90},{\"phone\":\"t\",\"score\":90}]}");
         assertFalse(grader.isCorrect(cat, wrongOrder));
-        var otherWord = new GradingInput(null, Set.of(), j("{\"word\":\"dog\",\"phones\":\"D AO G\"}"));
+        var otherWord = new GradingInput(null, Set.of(), j("{\"word\":\"dog\",\"phones\":\"d ɑː ɡ\"}"));
         assertFalse(grader.isCorrect(otherWord, answer(90, 90, 90, 90)));
     }
 
@@ -76,22 +76,22 @@ class PronounceWordGraderTest {
     @Test
     void malformedAnswersAreWrongNotErrors() {
         for (String bad : List.of("{}", "{\"score\":\"90\"}", "{\"score\":90.5,\"phones\":[]}", "{\"score\":101}", "{\"score\":-1}",
-                "{\"score\":90,\"phones\":\"K AE T\"}",
-                "{\"score\":90,\"phones\":[{\"phone\":\"K\",\"score\":90},{\"phone\":\"AE\",\"score\":90},{\"phone\":\"T\",\"score\":190}]}",
-                "{\"score\":90,\"phones\":[{\"phone\":\"K\",\"score\":90,\"heardAs\":\"XX\"},{\"phone\":\"AE\",\"score\":90},{\"phone\":\"T\",\"score\":90}]}")) {
+                "{\"score\":90,\"phones\":\"k æ t\"}",
+                "{\"score\":90,\"phones\":[{\"phone\":\"k\",\"score\":90},{\"phone\":\"æ\",\"score\":90},{\"phone\":\"t\",\"score\":190}]}",
+                "{\"score\":90,\"phones\":[{\"phone\":\"k\",\"score\":90,\"heardAs\":\"G\"},{\"phone\":\"æ\",\"score\":90},{\"phone\":\"t\",\"score\":90}]}")) {
             assertFalse(grader.isCorrect(cat, j(bad)), bad);
         }
         assertFalse(grader.isCorrect(cat, MissingNode.getInstance()));
         assertFalse(grader.isCorrect(new GradingInput(null, Set.of(), null), answer(90, 90, 90, 90)), "câu thiếu chuỗi âm");
-        var heard = j("{\"score\":90,\"phones\":[{\"phone\":\"K\",\"score\":90,\"heardAs\":\"G\"},{\"phone\":\"AE\",\"score\":90},{\"phone\":\"T\",\"score\":90}]}");
+        var heard = j("{\"score\":90,\"phones\":[{\"phone\":\"k\",\"score\":90,\"heardAs\":\"ɡ\"},{\"phone\":\"æ\",\"score\":90},{\"phone\":\"t\",\"score\":90}]}");
         assertTrue(grader.isCorrect(cat, heard));
     }
 
     @Test
     void correctAnswerShowsTheTargetPhones() {
-        assertEquals("K AE T", grader.correctAnswer(cat).get("phones").asText());
+        assertEquals("k æ t", grader.correctAnswer(cat).get("phones").asText());
         assertTrue(grader.correctAnswer(cat).path("stressedPhones").isMissingNode());
-        var stressed = new GradingInput(null, Set.of(), j("{\"word\":\"cat\",\"phones\":\"K AE T\",\"stressedPhones\":\"K AE1 T\"}"));
+        var stressed = new GradingInput(null, Set.of(), j("{\"word\":\"cat\",\"phones\":\"k æ t\",\"stressedPhones\":\"K AE1 T\"}"));
         assertEquals("K AE1 T", grader.correctAnswer(stressed).get("stressedPhones").asText());
         assertNull(grader.correctAnswer(new GradingInput(null, Set.of(), null)));
     }

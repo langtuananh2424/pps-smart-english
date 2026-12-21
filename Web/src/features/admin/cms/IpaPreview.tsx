@@ -1,17 +1,19 @@
 import { toIpa } from '../../pronunciation/ipa'
+import { MODEL_PHONES, phoneTokens } from '../../pronunciation/phones'
 
-// D-241: xem trước phiên âm IPA học viên sẽ thấy, cạnh ô chuỗi âm ARPAbet. Ô vẫn là chuỗi đã lưu thì dùng bản có dấu nhấn máy chủ
-// đã tính; gõ mới thì dựng từ chữ gõ (có số dấu nhấn như HH AH0 L OW1 thì có ˈ ˌ).
-const norm = (s: string) => s.trim().replace(/\s+/g, ' ').toUpperCase()
-
+// D-241, D-242: xem trước cạnh ô chuỗi âm chấm điểm (token IPA espeak, ví dụ h ə l oʊ). Ô vẫn là chuỗi đã lưu thì hiện IPA học viên
+// thấy (dựng từ bản CMUdict máy chủ lưu); gõ mới thì kiểm từng âm theo bộ âm của mô hình để người soạn thấy lỗi trước khi lưu.
 export function IpaPreview({ id, typed, saved }: { id?: string; typed: string; saved?: { phones: string | null; stressedPhones?: string | null } }) {
-  const t = norm(typed)
-  const text = !t
-    ? 'IPA: tự dựng từ CMUdict khi lưu'
-    : (() => {
-        const ipa = saved?.phones && t === saved.phones ? toIpa(saved.phones, saved.stressedPhones) : toIpa(t)
-        return ipa ? `IPA học viên thấy: /${ipa}/` : 'Chuỗi âm chưa hợp lệ nên chưa dựng được IPA'
-      })()
+  const t = phoneTokens(typed).map((p) => p.replace(/g/g, 'ɡ')) // máy chủ cũng đổi g gõ từ bàn phím thành ɡ
+  const bad = t.filter((p) => !MODEL_PHONES.has(p))
+  const ipa = saved?.phones && t.join(' ') === saved.phones.normalize('NFC') ? toIpa(saved.phones, saved.stressedPhones) : null
+  const text = !t.length
+    ? 'Để trống: máy chủ tự lấy chuỗi âm từ từ điển khi lưu'
+    : bad.length
+      ? `Âm không có trong bộ âm của mô hình: ${bad.join(', ')}`
+      : ipa
+        ? `IPA học viên thấy: /${ipa}/`
+        : `Âm chấm điểm: ${t.join(' · ')}`
   return (
     <p id={id} aria-live="polite" className="text-[13px] font-semibold text-ink">
       {text}

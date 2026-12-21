@@ -34,10 +34,10 @@ describe('vocab', () => {
     }
   })
 
-  test('id → tên viết hoa; token đặc biệt không phải âm', () => {
+  test('id → tên như trong vocab; token đặc biệt không phải âm', () => {
     const v = parseVocab(raw)
     expect(v.nameOf(4)).toBe('AE')
-    expect(v.nameOf(6)).toBe('S')
+    expect(v.nameOf(6)).toBe('s')
     expect(v.isPhone(4)).toBe(true)
     expect(v.isPhone(0)).toBe(false)
     expect(v.isPhone(1)).toBe(false)
@@ -50,5 +50,17 @@ describe('vocab', () => {
     expect(() => parseVocab(['K'])).toThrow(InvalidVocabError)
     expect(() => parseVocab({ K: 'x' })).toThrow(InvalidVocabError)
     expect(() => parseVocab({ K: 1, AE: 2 })).toThrow(InvalidVocabError) // thiếu blank
+  })
+
+  // D-242: vocab của lv-60 espeak có token IPA nhiều ký tự và có cả chữ hoa lẫn thường của tiếng khác
+  test('token IPA khớp đúng từng ký tự, đưa về NFC', () => {
+    const v = parseVocab({ '<pad>': 0, h: 1, ə: 2, l: 3, oʊ: 4, 'n̩': 5, 'ɑːɹ': 6, ɑː: 7, ɹ: 8, H: 9 })
+    expect(v.idsOf('h ə l oʊ')).toEqual([1, 2, 3, 4])
+    expect(v.idsOf('ɑːɹ')).toEqual([6])
+    expect(v.idsOf('ɑː ɹ')).toEqual([7, 8])
+    expect(v.idsOf('n\u0329')).toEqual([5])
+    expect(v.idsOf('H')).toEqual([9]) // có đúng chữ hoa thì không lấy nhầm chữ thường
+    expect(v.nameOf(2)).toBe('ə')
+    expect(() => v.idsOf('ʌ')).toThrow(UnknownPhoneError)
   })
 })

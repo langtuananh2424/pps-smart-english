@@ -10,14 +10,14 @@ import type { Answer, Question } from '../types'
 import { PronounceWord, pronounceAnswered } from './PronounceWord'
 import { isAnswerable, rendererOf } from './registry'
 
-const question: Question = { id: 9, type: 'PRONOUNCE_WORD', prompt: 'Đọc to từ sau.', payload: { word: 'cat', phones: 'K AE T' } }
+const question: Question = { id: 9, type: 'PRONOUNCE_WORD', prompt: 'Đọc to từ sau.', payload: { word: 'cat', phones: 'k æ t' } }
 const result: WordResult = {
   wordScore: 82.4,
   deviation: 0.1,
   phones: [
-    { phone: 'K', gop: -0.05, score: 95, heardAs: null },
-    { phone: 'AE', gop: -0.9, score: 54, heardAs: 'EH' },
-    { phone: 'T', gop: -0.02, score: 98, heardAs: null },
+    { phone: 'k', gop: -0.05, score: 95, heardAs: null },
+    { phone: 'æ', gop: -0.9, score: 54, heardAs: 'ɛ' },
+    { phone: 't', gop: -0.02, score: 98, heardAs: null },
   ],
 }
 
@@ -77,13 +77,13 @@ describe('câu Đọc to từ (D-240)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Bấm để đọc' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Dừng' }))
     await waitFor(() => expect(changes).toHaveLength(1))
-    expect(engine.score).toHaveBeenCalledWith(expect.any(Float32Array), 'K AE T')
+    expect(engine.score).toHaveBeenCalledWith(expect.any(Float32Array), 'k æ t')
     expect(changes[0]).toEqual({
       score: 82,
       phones: [
-        { phone: 'K', score: 95, heardAs: null },
-        { phone: 'AE', score: 54, heardAs: 'EH' },
-        { phone: 'T', score: 98, heardAs: null },
+        { phone: 'k', score: 95, heardAs: null },
+        { phone: 'æ', score: 54, heardAs: 'ɛ' },
+        { phone: 't', score: 98, heardAs: null },
       ],
     })
     expect(screen.getByLabelText('Điểm phát âm 82 trên 100')).toBeInTheDocument()
@@ -91,13 +91,13 @@ describe('câu Đọc to từ (D-240)', () => {
     expect(screen.getByRole('button', { name: 'Đọc lại' })).toBeInTheDocument()
   })
 
-  test('âm nghe được ngoài 39 âm ARPAbet (token đặc biệt) gửi heardAs null để máy chủ không từ chối cả câu', async () => {
-    const odd: WordResult = { ...result, phones: [{ phone: 'K', gop: 0, score: 90, heardAs: 'SPN' }, ...result.phones.slice(1)] }
+  test('âm nghe được ngoài bộ âm của mô hình (token đặc biệt) gửi heardAs null để máy chủ không từ chối cả câu', async () => {
+    const odd: WordResult = { ...result, phones: [{ phone: 'k', gop: 0, score: 90, heardAs: 'SPN' }, ...result.phones.slice(1)] }
     const { changes } = setup({ engine: fakeEngine({ score: vi.fn(async () => odd) }) })
     await userEvent.click(screen.getByRole('button', { name: 'Bấm để đọc' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Dừng' }))
     await waitFor(() => expect(changes).toHaveLength(1))
-    expect((changes[0] as { phones: { heardAs: string | null }[] }).phones.map((p) => p.heardAs)).toEqual([null, 'EH', null])
+    expect((changes[0] as { phones: { heardAs: string | null }[] }).phones.map((p) => p.heardAs)).toEqual([null, 'ɛ', null])
   })
 
   test('câu thiếu chuỗi âm thì không tải mô hình', () => {
@@ -125,12 +125,12 @@ describe('câu Đọc to từ (D-240)', () => {
     expect(screen.getByRole('button', { name: 'Bấm để đọc' })).toBeDisabled()
   })
 
-  test('D-241: hiện phiên âm IPA chuẩn có dấu nhấn, vẫn chấm theo chuỗi ARPAbet', async () => {
-    const { engine } = setup({ q: { ...question, payload: { word: 'computer', phones: 'K AH M P Y UW T ER', stressedPhones: 'K AH0 M P Y UW1 T ER0' } } })
+  test('D-241: hiện phiên âm IPA chuẩn có dấu nhấn, vẫn chấm theo chuỗi âm của mô hình (D-242)', async () => {
+    const { engine } = setup({ q: { ...question, payload: { word: 'computer', phones: 'k ə m p j uː ɾ ɚ', stressedPhones: 'K AH0 M P Y UW1 T ER0' } } })
     expect(screen.getByText('/kəmˈpjutɚ/')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Bấm để đọc' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Dừng' }))
-    await waitFor(() => expect(engine.score).toHaveBeenCalledWith(expect.any(Float32Array), 'K AH M P Y UW T ER'))
+    await waitFor(() => expect(engine.score).toHaveBeenCalledWith(expect.any(Float32Array), 'k ə m p j uː ɾ ɚ'))
   })
 
   test('trình duyệt không thu âm được thì không có nút đọc', () => {
@@ -141,11 +141,11 @@ describe('câu Đọc to từ (D-240)', () => {
   })
 
   test('màn kết quả: bài làm là điểm và âm nghe nhầm, đáp án đúng là chuỗi âm chuẩn', () => {
-    expect(describeAnswer(question, { score: 82, phones: [{ phone: 'AE', score: 54, heardAs: 'EH' }, { phone: 'T', score: 98, heardAs: null }] })).toBe(
+    expect(describeAnswer(question, { score: 82, phones: [{ phone: 'æ', score: 54, heardAs: 'ɛ' }, { phone: 't', score: 98, heardAs: null }] })).toBe(
       '82/100 · nghe nhầm æ thành ɛ',
     )
     expect(describeAnswer(question, { score: 90, phones: [] })).toBe('90/100')
-    expect(describeAnswer(question, { phones: 'K AE T' })).toBe('/kæt/')
+    expect(describeAnswer(question, { phones: 'k æ t' })).toBe('/kæt/')
     expect(describeAnswer(question, { phones: 'HH AH L OW', stressedPhones: 'HH AH0 L OW1' })).toBe('/həˈloʊ/')
   })
 })

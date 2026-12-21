@@ -4,4 +4,5 @@
 interface ImportMetaEnv {
   readonly VITE_PRONUNCIATION_MODEL_URL?: string
   readonly VITE_PRONUNCIATION_VOCAB_URL?: string
+  readonly VITE_PRONUNCIATION_RUNTIME?: 'server' | 'browser'
 }

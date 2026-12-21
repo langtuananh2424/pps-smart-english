@@ -1,10 +1,11 @@
 import { EngineError, type EngineErrorCode, type WordResult, type WorkerRequest, type WorkerResponse } from './protocol'
 
-// FR-AI-05: giao diện chấm phát âm mà màn hình dùng. Màn hình chỉ biết interface này nên test thay được bằng bản giả.
+// FR-AI-05: giao diện chấm phát âm mà màn hình dùng. Hai bản: Web Worker chạy mô hình trên máy (D-239) và gửi lên máy chủ
+// (serverEngine.ts, D-242, mặc định). Màn hình chỉ biết interface này nên test thay được bằng bản giả.
 export interface PronunciationEngine {
   /** Tải và làm nóng mô hình; gọi lại sau khi lỗi thì thử tải lại. */
   warmup(): Promise<void>
-  /** Chấm âm thanh 16 kHz một kênh theo chuỗi âm ARPAbet ("K AE T"). Ném EngineError. */
+  /** Chấm âm thanh 16 kHz một kênh theo chuỗi âm của từ ("k æ t", D-242). Ném EngineError. */
   score(audio: Float32Array, phones: string): Promise<WordResult>
 }
 

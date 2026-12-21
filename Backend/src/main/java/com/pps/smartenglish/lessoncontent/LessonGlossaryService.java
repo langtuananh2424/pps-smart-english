@@ -6,7 +6,7 @@ import com.pps.smartenglish.lessoncontent.LessonContentDtos.GlossaryItem;
 import com.pps.smartenglish.lessoncontent.LessonContentDtos.GlossaryTerm;
 import com.pps.smartenglish.lessoncontent.LessonContentDtos.PatchGlossary;
 import com.pps.smartenglish.lessoncontent.LessonContentDtos.PronunciationTarget;
-import com.pps.smartenglish.lessoncontent.phones.ArpabetPhones;
+import com.pps.smartenglish.lessoncontent.phones.IpaPhones;
 import com.pps.smartenglish.lessoncontent.phones.Pronunciation;
 import com.pps.smartenglish.lessoncontent.phones.PronunciationLexicon;
 import com.pps.smartenglish.lessoncontent.phones.StressedPhones;
@@ -80,7 +80,7 @@ public class LessonGlossaryService {
             if (glossary.existsByLessonIdAndPhraseKeyAndIdNot(e.getLessonId(), GlossaryEntry.key(phrase), id)) {
                 throw duplicate();
             }
-            // chỉ đổi hoa thường thì CMUdict cho cùng kết quả: giữ chuỗi âm Phòng Đào tạo đã rà
+            // chỉ đổi hoa thường thì từ điển cho cùng kết quả: giữ chuỗi âm Phòng Đào tạo đã rà
             phraseChanged = !GlossaryEntry.key(phrase).equals(e.getPhraseKey());
             e.setPhrase(phrase);
         }
@@ -133,20 +133,20 @@ public class LessonGlossaryService {
     }
 
     /**
-     * given trống (hoặc null khi đổi cụm từ) thì tra CMUdict (có thể ra null); có giá trị thì chuẩn hóa, sai bộ âm thì 400 để không
-     * lưu chuỗi chấm sai. Chuỗi có dấu nhấn (D-241) đi theo: bản từ điển nếu khớp, không thì dấu nhấn người soạn gõ.
+     * given trống (hoặc null khi đổi cụm từ) thì tra từ điển espeak (D-242, có thể ra null); có giá trị thì chuẩn hóa, sai bộ âm thì
+     * 400 để không lưu chuỗi chấm sai. Chuỗi có dấu nhấn để hiển thị (D-241) luôn theo CMUdict của cụm từ.
      */
     private void setPronunciation(GlossaryEntry e, String given) {
         boolean typed = given != null && !given.isBlank();
-        String phones = !typed ? null : ArpabetPhones.normalise(given).orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST,
-                "glossary_phones_invalid", "Chuỗi âm không hợp lệ: chỉ dùng " + ArpabetPhones.PHONES.size()
-                        + " âm ARPAbet (ví dụ HH AH L OW), cách nhau dấu cách, tối đa " + ArpabetPhones.MAX_PHONES + " âm"));
+        String phones = !typed ? null : IpaPhones.normalise(given).orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST,
+                "glossary_phones_invalid", "Chuỗi âm không hợp lệ: chỉ dùng âm IPA của espeak (ví dụ h ə l oʊ), cách nhau dấu cách,"
+                        + " tối đa " + IpaPhones.MAX_PHONES + " âm"));
         Pronunciation dict = lexicon.pronunciationFor(e.getPhrase()).orElse(null);
         if (!typed) {
             phones = dict == null ? null : dict.phones();
         }
         e.setPhones(phones);
-        e.setStressedPhones(StressedPhones.resolve(phones, dict, given));
+        e.setStressedPhones(phones == null ? null : StressedPhones.forDisplay(dict));
     }
 
     private GlossaryEntry find(long id) {

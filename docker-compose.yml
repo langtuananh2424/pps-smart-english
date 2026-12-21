@@ -86,6 +86,7 @@ services:
       MINIO_BUCKET: ${MINIO_BUCKET:-pps-media}
       # engine chấm nói qua SSH tunnel trên máy dev; trong container phải gọi host.docker.internal (docs/speaking-engine-local.md)
       SPEAKING_ENGINE: ${SPEAKING_ENGINE:-http}
+      PRONUNCIATION_ENGINE: ${PRONUNCIATION_ENGINE:-http}  # D-242: chấm từng từ qua /v1/phone-gop của cùng engine
       ENGINE_URL: ${COMPOSE_ENGINE_URL:-http://host.docker.internal:8100}
       ENGINE_TOKEN: ${ENGINE_TOKEN:-}
     extra_hosts:

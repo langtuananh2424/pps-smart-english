@@ -1,6 +1,8 @@
-// D-241: phiên âm IPA giọng Mỹ để học viên đọc (/həˈloʊ/). Phần chấm vẫn dùng ARPAbet không dấu nhấn (D-236, D-237); đây chỉ là
-// cách hiển thị. Nguồn là chuỗi có số dấu nhấn CMUdict, các từ cách nhau " | " ("HH AH0 L OW1 | W ER1 L D"); không có thì dùng
-// phones không dấu nhấn và bỏ dấu ˈ ˌ.
+import { isModelPhones, phoneTokens } from './phones'
+
+// D-241: phiên âm IPA giọng Mỹ để học viên đọc (/həˈloʊ/). Nguồn là chuỗi có số dấu nhấn CMUdict, các từ cách nhau " | "
+// ("HH AH0 L OW1 | W ER1 L D"). D-242: phần chấm dùng token IPA espeak ("h ə l oʊ"); từ không có trong CMUdict thì hiện thẳng các
+// token đó (không có dấu nhấn). Chuỗi ARPAbet cũ (bài nộp trước D-242) vẫn đọc được.
 
 const CONSONANTS: Record<string, string> = {
   B: 'b', CH: 'tʃ', D: 'd', DH: 'ð', F: 'f', G: 'ɡ', HH: 'h', JH: 'dʒ', K: 'k', L: 'l', M: 'm', N: 'n', NG: 'ŋ', P: 'p',
@@ -86,7 +88,8 @@ export function toIpa(phones: string | null | undefined, stressedPhones?: string
   const source = stressedPhones?.trim() || phones?.trim()
   if (!source) return null
   const ws = words(source)
-  return ws ? ws.map(wordToIpa).join(' ') : null
+  if (ws) return ws.map(wordToIpa).join(' ')
+  return phones && isModelPhones(phones) ? phoneTokens(phones).join('') : null
 }
 
 /**
@@ -94,13 +97,15 @@ export function toIpa(phones: string | null | undefined, stressedPhones?: string
  * không thì như toIpa không dấu nhấn.
  */
 export function ipaPerPhone(phones: string, stressedPhones?: string | null): string[] {
-  const plain = phones.trim().split(/\s+/).filter(Boolean)
+  const plain = phoneTokens(phones)
+  const arpabet = words(phones)
+  if (!arpabet) return plain.map(phoneIpa) // D-242: token IPA của mô hình, hiện nguyên
   const fromStressed = stressedPhones ? words(stressedPhones) : null
-  const ws = fromStressed && fromStressed.flat().length === plain.length ? fromStressed : words(phones)
-  return ws ? ws.flatMap(symbols) : plain.map(phoneIpa)
+  const ws = fromStressed && fromStressed.flat().length === plain.length ? fromStressed : arpabet
+  return ws.flatMap(symbols)
 }
 
-/** IPA của một âm đứng riêng (âm máy nghe được, không biết dấu nhấn): AH → ʌ, ER → ɝ. Âm lạ giữ nguyên. */
+/** IPA của một âm đứng riêng (âm máy nghe được, không biết dấu nhấn): AH → ʌ, ER → ɝ. Token IPA (D-242) và âm lạ giữ nguyên. */
 export function phoneIpa(phone: string): string {
   const p = parse(phone)
   if (!p) return phone

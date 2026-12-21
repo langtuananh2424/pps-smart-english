@@ -10,7 +10,7 @@ export class EngineError extends Error {
 }
 
 export interface ScoredPhone {
-  /** Tên âm ARPAbet, ví dụ "AE". */
+  /** Token âm của mô hình, ví dụ "æ" (D-242; trước đó là ARPAbet "AE"). */
   phone: string
   gop: number
   /** 0–100. */

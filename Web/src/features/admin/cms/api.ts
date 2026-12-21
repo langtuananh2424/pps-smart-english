@@ -75,7 +75,7 @@ export interface GlossaryItem {
   meaningVi: string
   example: string | null
   source: 'MANUAL' | 'WIKTIONARY'
-  // FR-AI-05, D-237: chuỗi âm ARPAbet. Tạo mới để trống thì máy chủ lấy từ CMUdict; khi sửa gửi "" để tính lại theo cụm từ.
+  // FR-AI-05, D-242: chuỗi âm IPA espeak ("h ə l oʊ"). Tạo mới để trống thì máy chủ lấy từ từ điển; khi sửa gửi "" để tính lại theo cụm từ.
   phones: string | null
   stressedPhones: string | null // D-241: chỉ đọc; bản có dấu nhấn để dựng IPA, máy chủ tự tính
 }
