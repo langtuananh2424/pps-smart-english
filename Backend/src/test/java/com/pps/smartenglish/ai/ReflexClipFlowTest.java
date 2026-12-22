@@ -163,6 +163,17 @@ class ReflexClipFlowTest extends VideoReflexTestSupport {
     }
 
     @Test
+    void learnerDoesNotSeeTheSampleAnswer() throws Exception {
+        var u = student(10);
+        var c = clip();
+        long attempt = startAttempt(u, c.bank());
+        String bank = getJson("/api/banks/" + c.bank() + "?attemptId=" + attempt, u).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(bank.contains("Why do you like it?"));
+        assertFalse(bank.contains("Because it is fun."));
+        assertFalse(bank.contains("sampleAnswer"));
+    }
+
+    @Test
     void otherLearnerCannotReadTheProgress() throws Exception {
         var u = student(10);
         var other = student(10);

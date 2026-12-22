@@ -182,6 +182,9 @@ public class BankService {
         if (q.getType() == QuestionType.ORDER) {
             return shuffled(q, attemptId, "units"); // xáo mọi câu ORDER: câu soạn tay lưu khối theo thứ tự đúng
         }
+        if (q.getType() == QuestionType.REFLEX_CLIP && q.getPayload() != null && q.getPayload().isObject()) {
+            return ((ObjectNode) q.getPayload()).deepCopy().without("sampleAnswer"); // D-247: câu trả lời mẫu chỉ để Cam chấm, học viên không thấy
+        }
         if (q.getType() != QuestionType.PICK_IN_TEXT) {
             return q.getPayload();
         }
