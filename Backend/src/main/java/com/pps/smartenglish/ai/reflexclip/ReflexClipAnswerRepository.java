@@ -6,7 +6,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-/** D-247: câu trả lời viết (bước 1) và câu đã tập nói (bước 2, bảng reflex_clip_rehearsals) của Clip phản xạ. */
+/** D-248: câu trả lời viết (bước 1) và câu đã tập nói (bước 2, bảng reflex_clip_rehearsals) của Clip phản xạ. */
 public interface ReflexClipAnswerRepository extends JpaRepository<ReflexClipAnswer, Long> {
 
     List<ReflexClipAnswer> findByAttemptIdOrderByRoundAscIdAsc(Long attemptId);

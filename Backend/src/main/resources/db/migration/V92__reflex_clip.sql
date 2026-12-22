@@ -1,4 +1,4 @@
--- D-247 (FR-EX-04, FR-AI-03, FR-AI-04): Clip phản xạ ba bước. Chỉ nới CHECK, thêm bảng và dòng mới nên bản chạy cũ vẫn tương thích
+-- D-248 (FR-EX-04, FR-AI-03, FR-AI-04): Clip phản xạ ba bước. Chỉ nới CHECK, thêm bảng và dòng mới nên bản chạy cũ vẫn tương thích
 -- (code cũ không ghi các giá trị mới). Bỏ và thêm CHECK trong một câu lệnh để không có lúc bảng thiếu ràng buộc.
 ALTER TABLE questions
     DROP CONSTRAINT ck_questions_type_v13,

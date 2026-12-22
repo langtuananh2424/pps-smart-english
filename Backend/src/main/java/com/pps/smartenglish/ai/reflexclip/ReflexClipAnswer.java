@@ -7,7 +7,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/** D-247: câu trả lời viết của bước 1, một dòng mỗi câu mỗi vòng. Kết quả chấm null khi job của vòng còn chạy. */
+/** D-248: câu trả lời viết của bước 1, một dòng mỗi câu mỗi vòng. Kết quả chấm null khi job của vòng còn chạy. */
 @Entity
 @Table(name = "reflex_clip_answers")
 public class ReflexClipAnswer {

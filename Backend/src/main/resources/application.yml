@@ -79,6 +79,8 @@ app:
       CO_BAN: 3.0
       TRUNG_CAP: 4.0
       KHA: 5.0
+    # kỹ năng có band <= band tổng - mức này là kỹ năng yếu, gợi ý thêm khóa luyện kỹ năng (D-229, D-247)
+    weak-skill-gap: ${SUGGESTION_WEAK_SKILL_GAP:1.0}
     # số lần gọi gợi ý công khai tối đa mỗi IP mỗi giờ
     guest-ip-limit: 30
   cam:
@@ -213,7 +215,7 @@ app:
     defer-max: 15m
     meaning-max-tokens: 1500
 
-  # Clip phản xạ ba bước (D-247): mặc định theo docs/ba/reflex-clip-spec.md, mọi con số chỉnh được
+  # Clip phản xạ ba bước (D-248): mặc định theo docs/ba/reflex-clip-spec.md, mọi con số chỉnh được
   reflex-clip:
     max-questions: 20
     max-rounds: 3

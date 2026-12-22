@@ -22,7 +22,7 @@ interface Props {
 
 type Phase = 'play' | 'ready' | 'upload' | 'saved'
 
-// D-247 bước 3: phát clip, đến mốc thì video dừng, học viên tự bấm ghi âm và trả lời (không nghe lại, không bỏ qua câu).
+// D-248 bước 3: phát clip, đến mốc thì video dừng, học viên tự bấm ghi âm và trả lời (không nghe lại, không bỏ qua câu).
 // Bản ghi tải lên và chấm nền; video chạy tiếp ngay đến mốc sau. Câu cuối xong thì nộp bài.
 export function ClipPerform({ attemptId, group, questions, refs, disabled, onSpoken, onFinished, track }: Props) {
   const root = useRef<HTMLDivElement>(null)

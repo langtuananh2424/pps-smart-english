@@ -1,6 +1,6 @@
 import { api } from '../../../lib/api'
 
-// D-247: khớp ReflexClipService.View của backend. Bước do máy chủ quyết; kết quả bước viết hiện ngay trong lượt (không có điểm số).
+// D-248: khớp ReflexClipService.View của backend. Bước do máy chủ quyết; kết quả bước viết hiện ngay trong lượt (không có điểm số).
 export type ClipStage = 'WRITE' | 'REHEARSE' | 'PERFORM'
 export interface ClipQuestionView {
   questionId: number

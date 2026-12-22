@@ -22,9 +22,14 @@ export function CoursesPage() {
         status={<span role="status">{saved && <Status tone="success">Đã lưu khóa “{saved}”.</Status>}</span>}
         subtitle={q.isSuccess ? `${q.data.total ?? courses.length} khóa` : 'Soạn và xuất bản nội dung học tập.'}
         actions={
-          <ButtonLink to={`${CMS}/khoa-hoc/moi`} variant="primary" icon={staffIcon.plus}>
-            Tạo khóa học
-          </ButtonLink>
+          <>
+            <ButtonLink to={`${CMS}/danh-muc-khoa`} icon={staffIcon.list}>
+              Danh mục khóa
+            </ButtonLink>
+            <ButtonLink to={`${CMS}/khoa-hoc/moi`} variant="primary" icon={staffIcon.plus}>
+              Tạo khóa học
+            </ButtonLink>
+          </>
         }
       />
       <FilterBar>
@@ -59,6 +64,7 @@ export function CoursesPage() {
           columns={[
             { key: 'title', header: 'Khóa học', render: (c) => c.title },
             { key: 'desc', header: 'Mô tả', render: (c) => <span className="text-ink-secondary">{c.description || c.slug}</span> },
+            { key: 'category', header: 'Danh mục', width: 'w-40', render: (c) => c.categoryName ?? '—' },
             { key: 'status', header: 'Trạng thái', width: 'w-32', render: (c) => <StatusPill status={c.status} /> },
           ]}
         />

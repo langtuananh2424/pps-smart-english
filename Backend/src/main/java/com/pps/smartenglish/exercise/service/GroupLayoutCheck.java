@@ -71,7 +71,7 @@ public class GroupLayoutCheck {
     }
 
     /**
-     * D-247: mốc dừng của Clip phản xạ (giây, có phần lẻ) không trùng mốc câu khác của nhóm và nhỏ hơn thời lượng video nếu biết.
+     * D-248: mốc dừng của Clip phản xạ (giây, có phần lẻ) không trùng mốc câu khác của nhóm và nhỏ hơn thời lượng video nếu biết.
      * Thứ tự câu theo mốc nên không ràng buộc với thứ tự soạn.
      */
     private void requireClipMark(QuestionGroup g, double at, Long selfId) {

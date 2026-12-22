@@ -11,7 +11,7 @@ const Stat = ({ label, value }: { label: string; value: string }) => (
   <div className="flex flex-col"><dt className="text-xs font-extrabold text-ink-secondary">{label}</dt><dd className="text-lg font-black text-ink">{value}</dd></div>
 )
 
-// Kết quả Clip phản xạ (D-247, spec mục 6): GV, DM, phát âm trung bình; từng câu có câu đã viết, bản ghi, lời bạn nói, đúng ý, phản xạ.
+// Kết quả Clip phản xạ (D-248, spec mục 6): GV, DM, phát âm trung bình; từng câu có câu đã viết, bản ghi, lời bạn nói, đúng ý, phản xạ.
 export function ReflexClipResult({ attemptId, outcomes, ready }: { attemptId: number; outcomes: Map<number, AiOutcome>; ready: boolean }) {
   const view = useQuery({ queryKey: clipKey(attemptId), queryFn: () => fetchClip(attemptId), retry: false })
   const qs = view.data?.questions ?? []

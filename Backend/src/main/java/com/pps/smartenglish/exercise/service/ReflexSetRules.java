@@ -41,7 +41,7 @@ class ReflexSetRules {
         }
     }
 
-    /** D-247: bộ có câu Clip phản xạ thì mọi câu là Clip phản xạ, cùng một nhóm (một clip), từ 1 đến maxQuestions câu. Bộ khác bỏ qua. */
+    /** D-248: bộ có câu Clip phản xạ thì mọi câu là Clip phản xạ, cùng một nhóm (một clip), từ 1 đến maxQuestions câu. Bộ khác bỏ qua. */
     private void requireClipPublishable(long bankId) {
         long n = questions.countByBankIdAndType(bankId, QuestionType.REFLEX_CLIP.name());
         if (n == 0) {

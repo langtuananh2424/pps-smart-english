@@ -114,7 +114,7 @@ export interface GroupView {
   videoAssetId: number | null
   videoYoutubeId: string | null
   videoDurationSec?: number | null // D-159: thời lượng video YouTube do CMS nhập
-  videoUrl?: string | null // D-247: link ký có hạn của video tải lên, để đặt mốc Clip phản xạ trong form câu
+  videoUrl?: string | null // D-248: link ký có hạn của video tải lên, để đặt mốc Clip phản xạ trong form câu
   // D-154: bố cục dùng chung của dạng IELTS/Nghe; kind xem layout/layoutModel.ts.
   layout?: Obj | null
   // D-182: nhóm con trỏ lên Phần (một cấp); playLimit riêng của Phần, null = theo bộ.

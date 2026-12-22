@@ -43,6 +43,6 @@ public final class QuestionGroupDtos {
                             Long audioAssetId, Integer audioDurationMs, String transcriptHtml,
                             Long videoAssetId, String videoYoutubeId, Integer videoDurationSec, JsonNode layout,
                             Long partId, Integer playLimit,
-                            /** D-247: link ký có hạn để xem video tải lên ngay trong CMS (đặt mốc Clip phản xạ); null nếu không có. */
+                            /** D-248: link ký có hạn để xem video tải lên ngay trong CMS (đặt mốc Clip phản xạ); null nếu không có. */
                             String videoUrl) {}
 }

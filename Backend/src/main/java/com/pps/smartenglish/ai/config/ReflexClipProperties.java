@@ -4,7 +4,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
- * Cấu hình app.reflex-clip.* (D-247, docs/ba/reflex-clip-spec.md): Clip phản xạ ba bước. Mọi con số chỉnh bằng cấu hình, không sửa code.
+ * Cấu hình app.reflex-clip.* (D-248, docs/ba/reflex-clip-spec.md): Clip phản xạ ba bước. Mọi con số chỉnh bằng cấu hình, không sửa code.
  * maxRounds: số vòng viết tối đa; passPct: điểm clip (%) để tính Đạt; minSeconds..maxSeconds, defaultSeconds: giới hạn nói bước 3;
  * maxAnswerChars: độ dài câu trả lời viết; maxRecordings: số bản ghi mỗi câu mỗi lượt (kể cả gửi lại sau lỗi mạng);
  * rehearseVoicedRatio, rehearseSecondsPerWord: bước tập nói đạt khi thời gian có tiếng ≥ tỉ lệ × (số từ × giây mỗi từ), đo trên máy học viên.

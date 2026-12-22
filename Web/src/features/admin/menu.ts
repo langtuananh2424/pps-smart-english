@@ -103,6 +103,7 @@ const ALL_STAFF_GROUPS: StaffGroup[] = [
     match: (p) => p.startsWith('/quan-tri/cms'),
     items: [
       { to: '/quan-tri/cms/khoa-hoc', icon: I.courses, label: 'Khóa học', desc: 'Soạn khóa, cấp độ, chủ đề và bài giảng', perm: 'cms.content' },
+      { to: '/quan-tri/cms/danh-muc-khoa', icon: I.list, label: 'Danh mục khóa', desc: 'Nhóm khóa để học viên lọc: Toàn diện, Theo kỹ năng, Bổ trợ', perm: 'cms.content' },
       { to: '/quan-tri/cms/ngan-hang', icon: I.exercises, label: 'Ngân hàng câu hỏi', desc: 'Quản lý câu hỏi và nhập hàng loạt', perm: 'cms.content' },
       { to: '/quan-tri/cms/de-thi', icon: I.fileCheck, label: 'Đề thi & Quy đổi', desc: 'Đề đầu vào, đề khóa và thang Band', perm: 'cms.content' },
       { to: '/quan-tri/cms/luyen-tap', icon: I.quiz, label: 'Luyện tập', desc: 'Đề luyện tập theo kỹ năng, biên soạn riêng', perm: 'cms.content' },

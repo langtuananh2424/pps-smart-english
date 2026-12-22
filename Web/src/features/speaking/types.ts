@@ -19,7 +19,7 @@ export interface Fluency { wordsPerMinute: number; longPauses: number; pausesPer
 export interface WrongWord { word: string; score: number; issues: string[]; expectedIpa?: string | null; heardIpa?: string | null }
 export interface Suggestion { original: string; improved: string; reason: string }
 // D-183: kết quả phản xạ của một câu trong bộ; meaning/meaningNote có sau khi chấm cả bộ.
-export interface ReflexResult { ms: number | null; speed: 'FAST' | 'NORMAL' | 'SLOW' | null; meaning?: 'RIGHT' | 'PARTIAL' | 'WRONG' | null; meaningNote?: string | null; gv?: number; dm?: number } // gv, dm: Clip phản xạ (D-247)
+export interface ReflexResult { ms: number | null; speed: 'FAST' | 'NORMAL' | 'SLOW' | null; meaning?: 'RIGHT' | 'PARTIAL' | 'WRONG' | null; meaningNote?: string | null; gv?: number; dm?: number } // gv, dm: Clip phản xạ (D-248)
 export interface SpeakingResult {
   status: 'GRADED' | 'UNCLEAR'
   reason?: UnclearReason

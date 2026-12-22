@@ -11,7 +11,7 @@ import java.util.List;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-/** D-247: cấp câu Clip phản xạ của bộ trong lượt cho module ai; quyền vào lượt do nơi gọi kiểm (AttemptLinks). */
+/** D-248: cấp câu Clip phản xạ của bộ trong lượt cho module ai; quyền vào lượt do nơi gọi kiểm (AttemptLinks). */
 @Component
 class ReflexClipQuestionProvider implements ReflexClipQuestionSource {
 

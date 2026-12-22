@@ -16,7 +16,7 @@ import java.util.Set;
 import org.springframework.stereotype.Component;
 
 /**
- * D-247: chấm một vòng viết của Clip phản xạ, mọi câu của vòng trong một lần gọi Cam. Đạt = đúng ý (RIGHT) và không có lỗi nặng.
+ * D-248: chấm một vòng viết của Clip phản xạ, mọi câu của vòng trong một lần gọi Cam. Đạt = đúng ý (RIGHT) và không có lỗi nặng.
  * Bản sửa chỉ giữ ở vòng cuối cho câu chưa đạt (spec mục 3.1 bước 6). Thiếu id hoặc sai mức thì thử lại thay vì ghi kết quả lệch.
  */
 @Component

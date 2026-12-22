@@ -185,7 +185,7 @@ function Session({ bank, attemptId, onDone, back, embedded = false, part, forced
   const zeroAi = pending.filter((i) => isAiType(bank.questions[i].type)).length
   const grading = Object.values(ai.refs).filter((s) => s.status === 'GRADING').length
   const isReflex = isReflexType(question.type, question.variant) // D-158: cả nhóm Video phản xạ là một màn toàn màn hình
-  const isClip = isReflexClip(question.type) // D-247: cả Clip phản xạ là một màn ba bước
+  const isClip = isReflexClip(question.type) // D-248: cả Clip phản xạ là một màn ba bước
   const isSet = isReflexSet(question.type) || isClip // D-183: cả bộ phản xạ nói là một màn
   const aiQ = isAiType(question.type) && !isReflex && !isSet
   const last = index === bank.questions.length - 1

@@ -19,7 +19,7 @@ NỀN TẢNG BÁN KHÓA HỌC & HỆ THỐNG BÀI TẬP THÔNG MINH
 * **Cập nhật v0.9 (2026-12-16):** Luyện ép chấm từng part và hiện điểm bằng popup; bài Đọc có gợi ý của Cam thay cho danh sách câu sai nhiều (FR-EX-10, D-224, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.12.
 * **Cập nhật v1.0 (2026-12-17):** Màn tổng kết Luyện ép nhấn thẳng vào part để làm lại; danh sách câu sai nhiều hiện 3 câu, có nút xem toàn bộ (FR-EX-10, D-225, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.13.
 * **Cập nhật v1.1 (2026-12-17):** Unit chia thành phần học linh hoạt, có thẻ từ; gói bán được mở kèm khóa khác; thêm danh mục khóa và gợi ý theo kỹ năng yếu (D-226..D-230, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.14.
-* **Cập nhật v1.2 (2026-12-22):** Thêm dạng Clip phản xạ ba bước: viết trả lời dạng chat, tập nói theo kịch bản, nói theo clip (FR-EX-04, D-247, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.19.
+* **Cập nhật v1.2 (2026-12-22):** Thêm dạng Clip phản xạ ba bước: viết trả lời dạng chat, tập nói theo kịch bản, nói theo clip (FR-EX-04, D-248, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.19.
 
 # **2\. TẦM NHÌN SẢN PHẨM & GIÁ TRỊ CỐT LÕI (PRODUCT VISION)**
 
@@ -122,7 +122,7 @@ Kế thừa các dạng bài từ core engine của pps-education và mở rộn
   * *Xếp khối tạo câu (Sentence Building):* Sắp xếp các cụm từ thành câu đúng cấu trúc.  
   * *Viết lại câu (Sentence Rewriting):* Viết lại câu cho trước bằng cấu trúc được yêu cầu.  
 * **FR-EX-03 (Cơ chế chấm điểm tức thì):** Chấm tự động cho các bài tập dạng cấu trúc, hiển thị lời giải thích chi tiết vì sao đáp án đó đúng/sai.  
-* **FR-EX-04 (Dạng bài Luyện tập PPS):** 39 dạng bài theo thiết kế Figma, phần lớn kế thừa `pps-education` (trắc nghiệm, điền từ, sắp xếp, đọc hiểu, nghe, viết, nói, **Video phản xạ** kỹ năng Speaking theo mốc thời gian và **Video từ kết nối** luyện từ vựng...). Thêm dạng **Clip phản xạ** (D-247): học viên viết trả lời các câu hỏi của clip dạng chat có Cam chấm, tập nói theo câu trả lời đã viết, rồi xem clip và trả lời bằng giọng nói ở từng mốc.  
+* **FR-EX-04 (Dạng bài Luyện tập PPS):** 39 dạng bài theo thiết kế Figma, phần lớn kế thừa `pps-education` (trắc nghiệm, điền từ, sắp xếp, đọc hiểu, nghe, viết, nói, **Video phản xạ** kỹ năng Speaking theo mốc thời gian và **Video từ kết nối** luyện từ vựng...). Thêm dạng **Clip phản xạ** (D-248): học viên viết trả lời các câu hỏi của clip dạng chat có Cam chấm, tập nói theo câu trả lời đã viết, rồi xem clip và trả lời bằng giọng nói ở từng mốc.  
 * **FR-EX-05 (Dạng bài IELTS 4 kỹ năng):** Reading, Listening, Writing, Speaking với giao diện thi trên máy; mỗi bài có chế độ Luyện tập (có Cam gợi ý) và Mô phỏng thi.  
 * **FR-EX-06 (Thời gian làm bài):** Thời gian cấu hình theo từng đề / bộ bài tập. Luyện tập được tạm dừng và làm tiếp; kiểm tra và thi không được tạm dừng.  
 * **FR-EX-07 (Luyện thêm):** Học viên chọn dạng bài để luyện ngoài lộ trình Topic.  

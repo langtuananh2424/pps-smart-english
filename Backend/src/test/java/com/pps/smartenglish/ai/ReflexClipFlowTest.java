@@ -13,7 +13,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * D-247 (docs/ba/reflex-clip-spec.md): Clip phản xạ ba bước. Bước viết chấm cả vòng một lần và trừ 1 lượt mỗi vòng, hỏi lại câu chưa đạt,
+ * D-248 (docs/ba/reflex-clip-spec.md): Clip phản xạ ba bước. Bước viết chấm cả vòng một lần và trừ 1 lượt mỗi vòng, hỏi lại câu chưa đạt,
  * vòng cuối có bản sửa; bước tập nói chỉ đánh dấu; bước nói chỉ mở sau hai bước trước, chấm engine từng câu và Cam cả clip một lần khi nộp.
  * (Cần Docker: Testcontainers.)
  */

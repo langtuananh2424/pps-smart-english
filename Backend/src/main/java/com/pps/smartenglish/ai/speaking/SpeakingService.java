@@ -103,7 +103,7 @@ public class SpeakingService {
         if (attemptId != null) {
             reflex.requireSpeakable(attemptId, q); // D-158: Video phản xạ: bước Viết xong và còn lần ghi (không áp cho câu Nói thường)
             if (q.isReflexClip()) {
-                clips.requirePerform(attemptId); // D-247: chỉ nói theo clip khi đã xong bước viết và tập nói
+                clips.requirePerform(attemptId); // D-248: chỉ nói theo clip khi đã xong bước viết và tập nói
             }
         }
         if (assignmentId == null) {

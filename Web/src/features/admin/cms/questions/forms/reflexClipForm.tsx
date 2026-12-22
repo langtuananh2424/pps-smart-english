@@ -18,7 +18,7 @@ export const fmtMark = (sec: number) => {
   return `${m}:${s < 10 ? '0' : ''}${s.toFixed(1)}`
 }
 
-// D-247: một câu của Clip phản xạ là một mốc dừng trong video của bài, đặt ngay trước câu hỏi kế tiếp (khoảng lặng có sẵn trong video
+// D-248: một câu của Clip phản xạ là một mốc dừng trong video của bài, đặt ngay trước câu hỏi kế tiếp (khoảng lặng có sẵn trong video
 // không chính xác nên người soạn chỉnh). Câu trả lời mẫu và gợi ý là tùy chọn.
 export function ReflexClipEditor({ draft, patch, group }: EditorProps) {
   const p = draft.payload

@@ -1,4 +1,5 @@
 import type { RouteObject } from 'react-router'
+import { CourseCategoriesPage } from './CourseCategoriesPage'
 import { CourseContentPage } from './CourseContentPage'
 import { CourseCreatePage } from './CourseCreatePage'
 import { CourseSettingsPage } from './CourseSettingsPage'
@@ -12,6 +13,7 @@ import { QaEditorPage } from './qa/QaEditorPage'
 export const cmsRoutes: RouteObject[] = [
   { path: 'cms/khoa-hoc', element: <CoursesPage /> },
   { path: 'cms/khoa-hoc/moi', element: <CourseCreatePage /> },
+  { path: 'cms/danh-muc-khoa', element: <CourseCategoriesPage /> },
   { path: 'cms/khoa-hoc/:courseId', element: <CourseContentPage /> },
   { path: 'cms/khoa-hoc/:courseId/cau-hinh', element: <CourseSettingsPage /> },
   { path: 'cms/khoa-hoc/:courseId/bai-giang/:lessonId/da-xuat-ban', element: <PublishedLessonPage /> },

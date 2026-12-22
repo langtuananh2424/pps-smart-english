@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/** D-247: payload câu Clip phản xạ. */
+/** D-248: payload câu Clip phản xạ. */
 class ReflexClipValidatorTest {
 
     private final ReflexClipValidator v = new ReflexClipValidator(new ReflexClipProperties(20, 3, 70, 10, 60, 30, 500, 3, 0.5, 0.4, 2500, 2500));

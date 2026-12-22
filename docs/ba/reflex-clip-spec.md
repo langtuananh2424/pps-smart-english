@@ -1,6 +1,6 @@
-# Đặc tả: Clip phản xạ ba bước (D-247)
+# Đặc tả: Clip phản xạ ba bước (D-248)
 
-Nháp 2026-12-21, chốt 2026-12-22 (D-247). Nguồn: đề xuất của Ban Giám đốc qua chủ dự án (bám video mẫu YouTube `le0ZQNqhCdE` chủ dự án gửi), chủ dự án chốt "tách thành luồng và dạng câu hỏi mới, vẫn giữ dạng phản xạ cũ". Liên quan: FR-AI-03, FR-AI-04, FR-EX-04, D-147, D-156, D-158, D-177, D-183, D-197, D-198, D-202. Câu trả lời của chủ dự án: mục 9 (BQ-26, đã trả lời). Cách pps-education làm Video phản xạ: mục 10. Lệch PRD/SRS thì PRD/SRS đúng.
+Nháp 2026-12-21, chốt 2026-12-22 (D-248). Nguồn: đề xuất của Ban Giám đốc qua chủ dự án (bám video mẫu YouTube `le0ZQNqhCdE` chủ dự án gửi), chủ dự án chốt "tách thành luồng và dạng câu hỏi mới, vẫn giữ dạng phản xạ cũ". Liên quan: FR-AI-03, FR-AI-04, FR-EX-04, D-147, D-156, D-158, D-177, D-183, D-197, D-198, D-202. Câu trả lời của chủ dự án: mục 9 (BQ-26, đã trả lời). Cách pps-education làm Video phản xạ: mục 10. Lệch PRD/SRS thì PRD/SRS đúng.
 
 Ghi chú: phiên soạn đặc tả không mở được video mẫu (mạng chặn YouTube). Theo chủ dự án, video mẫu đã chừa sẵn khoảng lặng để trả lời sau mỗi câu hỏi nhưng khoảng lặng không chính xác, nên mốc dừng do người soạn đặt và chỉnh (mục 2).
 
@@ -122,7 +122,7 @@ D-147 ẩn điểm Viết/Nói khi lượt chưa xong. Bước 1 cần hiện Đ
 - **Ngoài phạm vi đợt đầu**: nhập hàng loạt (Excel/JSON), mobile, giám sát (Q-23), giáo viên tự chấm thay Cam.
 - **Dùng lại**: phát video và dừng ở mốc (`ReflexVideo`, `LockedYouTube`), ghi âm và tải lên (`useAudioAnswer`), đo phản xạ (`speakingReflex`), engine và hoãn job (`ReflexSetSpeakingStrategy`, `ReflexSetGradeHandler`), rubric GV/DM/P (`ReflexScoring`), khung chat (Cam).
 
-## 9. Đã chốt (BQ-26 → D-247, 2026-12-22)
+## 9. Đã chốt (BQ-26 → D-248, 2026-12-22)
 
 Chủ dự án: câu 1 như dưới, "còn lại thì theo đề xuất".
 

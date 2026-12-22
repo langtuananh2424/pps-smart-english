@@ -34,7 +34,7 @@ public interface SpeakingQuestionSource {
 
         /** reflexType của câu thuộc bộ luyện phản xạ nói (D-183): chấm engine, không trừ lượt từng câu, không đi nhánh Video phản xạ. */
         public static final String REFLEX_SET = "SPEAKING_REFLEX";
-        /** reflexType của câu Clip phản xạ (D-247): bước nói chấm như bộ phản xạ nói (engine từng câu, Cam cả clip một lần khi nộp lượt). */
+        /** reflexType của câu Clip phản xạ (D-248): bước nói chấm như bộ phản xạ nói (engine từng câu, Cam cả clip một lần khi nộp lượt). */
         public static final String REFLEX_CLIP = "REFLEX_CLIP";
 
         /** Câu chấm theo bộ: engine từng câu không trừ lượt, Cam chấm cả bộ khi nộp lượt (bộ phản xạ nói và Clip phản xạ). */

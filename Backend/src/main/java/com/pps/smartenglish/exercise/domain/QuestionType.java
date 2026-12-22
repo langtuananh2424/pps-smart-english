@@ -24,7 +24,7 @@ public enum QuestionType {
     SPEAKING_REFLEX("Phản xạ nói", null, QuestionFamily.SPEAKING),
     // D-240 (FR-AI-05): đọc to một từ, máy khách chấm phát âm trên thiết bị và gửi điểm; máy chủ quyết đúng/sai theo ngưỡng.
     PRONOUNCE_WORD("Đọc to từ", null, QuestionFamily.VOCABULARY),
-    // D-247: câu của Clip phản xạ ba bước (viết dạng chat, tập nói, nói theo clip); mốc dừng ở video của nhóm, chấm cả clip.
+    // D-248: câu của Clip phản xạ ba bước (viết dạng chat, tập nói, nói theo clip); mốc dừng ở video của nhóm, chấm cả clip.
     REFLEX_CLIP("Clip phản xạ", null, QuestionFamily.SPEAKING);
 
     public static final int MAX_ORDER_UNITS = 30;
@@ -75,7 +75,7 @@ public enum QuestionType {
         return this != WRITING && this != PRONOUNCE_WORD && !isSpeakingLike();
     }
 
-    /** D-240: điểm do máy khách tính; D-247: Clip phản xạ là bài luyện ba bước. Chỉ dùng ở bộ luyện tập, không ở bộ chế độ thi hay đề đầu vào. */
+    /** D-240: điểm do máy khách tính; D-248: Clip phản xạ là bài luyện ba bước. Chỉ dùng ở bộ luyện tập, không ở bộ chế độ thi hay đề đầu vào. */
     public boolean practiceOnly() {
         return this == PRONOUNCE_WORD || this == REFLEX_CLIP;
     }
@@ -85,7 +85,7 @@ public enum QuestionType {
         return this == SPEAKING && SpeakingVariant.isVideo(variant);
     }
 
-    /** Câu chấm bằng bản ghi Nói gắn lượt (D-145): Nói (mọi biến thể), phản xạ nói, Clip phản xạ (D-247). */
+    /** Câu chấm bằng bản ghi Nói gắn lượt (D-145): Nói (mọi biến thể), phản xạ nói, Clip phản xạ (D-248). */
     public boolean isSpeakingLike() {
         return this == SPEAKING || this == SPEAKING_REFLEX || this == REFLEX_CLIP;
     }
@@ -113,7 +113,7 @@ public enum QuestionType {
         return (this == SPEAKING && SpeakingVariant.isAfterAudio(variant)) || (this == GAP_FILL && GapFillVariant.isDictation(variant));
     }
 
-    /** Video phản xạ và Clip phản xạ (D-247) bắt buộc thuộc nhóm có video. */
+    /** Video phản xạ và Clip phản xạ (D-248) bắt buộc thuộc nhóm có video. */
     public boolean needsGroupVideo(String variant) {
         return isVideoReflex(variant) || this == REFLEX_CLIP;
     }

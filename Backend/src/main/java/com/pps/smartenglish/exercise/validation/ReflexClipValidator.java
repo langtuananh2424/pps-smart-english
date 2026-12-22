@@ -7,7 +7,7 @@ import java.util.Set;
 import org.springframework.stereotype.Component;
 
 /**
- * Câu của Clip phản xạ (D-247): payload {prompt (≤ 300 ký tự), at (giây video dừng, ≥ 0, lẻ tới 0,1 giây), sampleAnswer? (≤ 500),
+ * Câu của Clip phản xạ (D-248): payload {prompt (≤ 300 ký tự), at (giây video dừng, ≥ 0, lẻ tới 0,1 giây), sampleAnswer? (≤ 500),
  * hint? (≤ 300), maxSeconds? (theo cấu hình)}; không có answerKey. Nhóm có video và mốc không trùng do GroupLayoutCheck kiểm.
  */
 @Component

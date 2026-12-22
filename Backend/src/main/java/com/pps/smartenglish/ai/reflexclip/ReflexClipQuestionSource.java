@@ -2,7 +2,7 @@ package com.pps.smartenglish.ai.reflexclip;
 
 import java.util.List;
 
-/** D-247: ai cần câu Clip phản xạ của lượt nhưng không phụ thuộc ngược vào exercise; exercise cài đặt. */
+/** D-248: ai cần câu Clip phản xạ của lượt nhưng không phụ thuộc ngược vào exercise; exercise cài đặt. */
 public interface ReflexClipQuestionSource {
 
     /** maxSeconds đã áp mặc định theo cấu hình; sampleAnswer, hint có thể null. */

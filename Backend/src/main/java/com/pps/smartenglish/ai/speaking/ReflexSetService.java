@@ -37,7 +37,7 @@ public class ReflexSetService {
         return enqueueOnSubmit(userId, attemptId, courseId, assigned, AiJobKind.REFLEX_SET_GRADE, AiTask.REFLEX_SET);
     }
 
-    /** D-247: bước nói của Clip phản xạ chấm cả clip cùng cách, job và trọng số riêng (REFLEX_CLIP_SPEAK). */
+    /** D-248: bước nói của Clip phản xạ chấm cả clip cùng cách, job và trọng số riêng (REFLEX_CLIP_SPEAK). */
     @Transactional(propagation = Propagation.MANDATORY)
     public Optional<Long> enqueueClipOnSubmit(long userId, long attemptId, Long courseId, boolean assigned) {
         return enqueueOnSubmit(userId, attemptId, courseId, assigned, AiJobKind.REFLEX_CLIP_SPEAK_GRADE, AiTask.REFLEX_CLIP_SPEAK);

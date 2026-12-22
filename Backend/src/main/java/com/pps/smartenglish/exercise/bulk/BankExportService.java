@@ -110,7 +110,7 @@ public class BankExportService {
         QuestionBank bank = imports.importableBank(bankId);
         List<QuestionGroup> allGroups = groups.findByBankIdOrderBySortOrderAscIdAsc(bankId);
         List<Question> active = questions.findActiveByBankId(bankId);
-        // Bộ phản xạ nói và Clip phản xạ (D-247) chỉ soạn trong CMS nên không xuất ra Excel
+        // Bộ phản xạ nói và Clip phản xạ (D-248) chỉ soạn trong CMS nên không xuất ra Excel
         int skippedReflex = (int) active.stream().filter(q -> CMS_ONLY.contains(q.getType())).count();
         List<Question> exported = active.stream().filter(q -> !CMS_ONLY.contains(q.getType())).toList();
         int assigned = assignKeys(bankId, allGroups, exported);

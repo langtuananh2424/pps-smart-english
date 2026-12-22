@@ -26,7 +26,7 @@ const STEPS: { stage: ClipStage; label: string }[] = [
   { stage: 'PERFORM', label: '3 · Nói theo clip' },
 ]
 
-// Clip phản xạ (D-247, docs/ba/reflex-clip-spec.md): cả clip là một màn ba bước, máy chủ quyết bước nào đang mở.
+// Clip phản xạ (D-248, docs/ba/reflex-clip-spec.md): cả clip là một màn ba bước, máy chủ quyết bước nào đang mở.
 export function ReflexClipSession({ attemptId, group, refs, disabled, onSpoken, track, onFinished, submitError }: Props) {
   const view = useQuery({ queryKey: clipKey(attemptId), queryFn: () => fetchClip(attemptId), retry: false, refetchInterval: (q) => (q.state.data?.pending ? 2500 : false) })
   const listen = useRef<ReflexApi | null>(null)

@@ -24,7 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * D-247 (docs/ba/reflex-clip-spec.md): tiến độ ba bước của Clip phản xạ trong một lượt. Máy chủ quyết bước nào đã mở, suy ra từ dữ liệu:
+ * D-248 (docs/ba/reflex-clip-spec.md): tiến độ ba bước của Clip phản xạ trong một lượt. Máy chủ quyết bước nào đã mở, suy ra từ dữ liệu:
  * WRITE còn câu chưa đạt và còn vòng (hoặc vòng đang chấm); REHEARSE còn câu chưa tập nói; PERFORM nói theo clip. Kết quả bước viết
  * (đạt/chưa đạt, nhận xét, bản sửa ở vòng cuối) hiện ngay trong lượt: ngoại lệ có chủ đích của D-147 như D-177, không có điểm số.
  */

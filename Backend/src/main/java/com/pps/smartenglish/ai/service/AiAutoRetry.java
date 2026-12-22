@@ -29,6 +29,6 @@ public class AiAutoRetry {
 
     /** D-198: câu của bộ phản xạ không chấm lại (im lặng là "không chấm", không phải lỗi); lỗi engine tính 0 cho câu đó. */
     public static boolean isReflexSet(com.fasterxml.jackson.databind.JsonNode input) {
-        return input != null && SpeakingQuestion.isBatchGraded(input.path("reflexType").asText()); // D-247: Clip phản xạ cũng vậy
+        return input != null && SpeakingQuestion.isBatchGraded(input.path("reflexType").asText()); // D-248: Clip phản xạ cũng vậy
     }
 }

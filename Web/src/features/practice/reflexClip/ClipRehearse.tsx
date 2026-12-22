@@ -9,7 +9,7 @@ import { clipKey, markRehearsed, scriptOf, wordCount, type ClipView } from './ap
 
 const TICK_MS = 150 // khớp nhịp đo mức âm của useRecorder
 
-// D-247 bước 2: đọc to kịch bản (câu đã viết, câu chưa đạt thì bản sửa của Cam) để tập trước. Không tải bản ghi lên, không chấm:
+// D-248 bước 2: đọc to kịch bản (câu đã viết, câu chưa đạt thì bản sửa của Cam) để tập trước. Không tải bản ghi lên, không chấm:
 // máy chỉ đo thời gian có tiếng, đủ tỉ lệ so với thời gian đọc ước tính thì tính là đã tập câu đó.
 export function ClipRehearse({ attemptId, view, disabled }: { attemptId: number; view: ClipView; disabled?: boolean }) {
   const qc = useQueryClient()

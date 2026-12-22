@@ -28,7 +28,7 @@ class ReflexSetSpeakingStrategy implements SpeakingGradingStrategy {
 
     @Override
     public boolean supports(JsonNode input) {
-        return SpeakingQuestion.isBatchGraded(input.path("reflexType").asText()); // D-247: câu bước nói của Clip phản xạ chấm như nhau
+        return SpeakingQuestion.isBatchGraded(input.path("reflexType").asText()); // D-248: câu bước nói của Clip phản xạ chấm như nhau
     }
 
     @Override

@@ -26,7 +26,7 @@ import java.util.Set;
 import org.springframework.stereotype.Component;
 
 /**
- * D-247 (spec mục 5.3): job chấm cả bước nói của Clip phản xạ, tạo lúc nộp lượt. Như job chấm bộ phản xạ nói (D-198): chờ mọi job engine
+ * D-248 (spec mục 5.3): job chấm cả bước nói của Clip phản xạ, tạo lúc nộp lượt. Như job chấm bộ phản xạ nói (D-198): chờ mọi job engine
  * của lượt, rồi gửi Cam một lần danh sách (câu hỏi, câu mẫu, câu đã viết ở bước 1, bản chép lời); Cam trả đúng ý, GV, DM từng câu,
  * điểm câu = trung bình GV, DM và phát âm của engine. input.meaning=false (hết lượt lúc nộp): không gọi Cam.
  */

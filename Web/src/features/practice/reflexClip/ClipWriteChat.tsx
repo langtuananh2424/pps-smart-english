@@ -22,7 +22,7 @@ const Bubble = ({ from, children }: { from: 'cam' | 'me'; children: ReactNode })
     <div className="max-w-[85%] self-end rounded-2xl rounded-br-sm bg-brand px-3.5 py-2.5 text-base font-semibold text-white">{children}</div>
   )
 
-// D-247 bước 1: Cam hỏi lần lượt các câu còn mở của vòng bằng chữ, học viên gõ trả lời; trả lời xong câu cuối thì nộp cả vòng,
+// D-248 bước 1: Cam hỏi lần lượt các câu còn mở của vòng bằng chữ, học viên gõ trả lời; trả lời xong câu cuối thì nộp cả vòng,
 // Cam chấm một lần và tổng hợp từng câu Đạt/Chưa đạt. Còn câu chưa đạt và còn vòng thì hỏi lại chỉ các câu đó.
 export function ClipWriteChat({ attemptId, view, disabled, onListen }: Props) {
   const qc = useQueryClient()

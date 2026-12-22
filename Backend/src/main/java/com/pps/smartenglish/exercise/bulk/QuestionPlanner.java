@@ -120,7 +120,7 @@ class QuestionPlanner {
             e.error("type", "Bộ phản xạ nói soạn trong CMS");
         }
         if ("REFLEX_CLIP".equals(item.type())) {
-            e.error("type", "Clip phản xạ soạn trong CMS"); // D-247: đợt đầu chưa nhập hàng loạt
+            e.error("type", "Clip phản xạ soạn trong CMS"); // D-248: đợt đầu chưa nhập hàng loạt
         }
         if (!e.errors.isEmpty() && e.errors.stream().anyMatch(x -> !"key".equals(x.field()))) {
             return; // lỗi ở bước dựng (mã media, ảnh): chưa đủ dữ liệu để kiểm tiếp

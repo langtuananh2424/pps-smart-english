@@ -25,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 public class ReflexSetResults {
 
-    /** level: RIGHT, PARTIAL, WRONG. gv, dm (0..100): chỉ Clip phản xạ có (D-247); có thì điểm câu tính theo GV, DM, phát âm. */
+    /** level: RIGHT, PARTIAL, WRONG. gv, dm (0..100): chỉ Clip phản xạ có (D-248); có thì điểm câu tính theo GV, DM, phát âm. */
     public record Meaning(String level, String note, Integer gv, Integer dm) {
 
         public Meaning(String level, String note) {
@@ -117,7 +117,7 @@ public class ReflexSetResults {
         }
     }
 
-    /** D-247 (spec mục 5.3): điểm câu Clip phản xạ = trung bình GV, DM của Cam và phát âm của engine, thang 0..1. */
+    /** D-248 (spec mục 5.3): điểm câu Clip phản xạ = trung bình GV, DM của Cam và phát âm của engine, thang 0..1. */
     private static BigDecimal clipCredit(JsonNode result, Meaning m) {
         double sum = result.path("pronunciationScore").asDouble(0) + m.gv() / 100.0 + m.dm() / 100.0;
         return BigDecimal.valueOf(Math.max(0, Math.min(1, sum / 3))).setScale(4, RoundingMode.HALF_UP);

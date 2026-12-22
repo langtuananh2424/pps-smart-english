@@ -1,13 +1,24 @@
 package com.pps.smartenglish.catalog.domain;
 
 import com.pps.smartenglish.shared.domain.Auditable;
+import com.pps.smartenglish.exercise.domain.PracticeSkill;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.util.Collection;
+import java.util.EnumSet;
+import java.util.Set;
+import java.util.TreeSet;
+import org.hibernate.annotations.BatchSize;
 
 @Entity
 @Table(name = "courses")
@@ -72,6 +83,18 @@ public class Course extends Auditable {
     @Column(name = "thumbnail_asset_id")
     private Long thumbnailAssetId;
 
+    /** D-228: danh mục khóa; null chỉ ở dữ liệu chèn thẳng vào DB, CMS luôn gán. */
+    @Column(name = "category_id")
+    private Long categoryId;
+
+    /** D-229, D-247: kỹ năng khóa tập trung luyện; rỗng = khóa toàn diện (tham gia gợi ý theo band tổng). */
+    @ElementCollection
+    @CollectionTable(name = "course_skills", joinColumns = @JoinColumn(name = "course_id"))
+    @Column(name = "skill")
+    @Enumerated(EnumType.STRING)
+    @BatchSize(size = 100)
+    private Set<PracticeSkill> skills = new TreeSet<>();
+
     protected Course() {}
 
     public Course(String slug, String title, String description, String targetType) {
@@ -122,4 +145,18 @@ public class Course extends Auditable {
     public void setAiPeriodQuota(int aiPeriodQuota) { this.aiPeriodQuota = aiPeriodQuota; }
     public Long getThumbnailAssetId() { return thumbnailAssetId; }
     public void setThumbnailAssetId(Long thumbnailAssetId) { this.thumbnailAssetId = thumbnailAssetId; }
+    public Long getCategoryId() { return categoryId; }
+    public void setCategoryId(Long categoryId) { this.categoryId = categoryId; }
+
+    /** Bản sao, theo thứ tự khai báo của enum. */
+    public Set<PracticeSkill> getSkills() {
+        return skills.isEmpty() ? EnumSet.noneOf(PracticeSkill.class) : EnumSet.copyOf(skills);
+    }
+
+    public void setSkills(Collection<PracticeSkill> next) {
+        skills.clear();
+        skills.addAll(next);
+    }
+
+    public boolean isComprehensive() { return skills.isEmpty(); }
 }

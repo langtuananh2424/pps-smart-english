@@ -9,7 +9,7 @@ export interface MarkPlayerApi {
 
 const LEAD = 3
 
-// D-247: video của nhóm trong form câu Clip phản xạ, có thanh điều khiển để người soạn tìm chỗ dừng (video tải lên dùng link ký có hạn).
+// D-248: video của nhóm trong form câu Clip phản xạ, có thanh điều khiển để người soạn tìm chỗ dừng (video tải lên dùng link ký có hạn).
 export function ClipMarkPlayer({ group, apiRef }: { group: GroupView; apiRef: Ref<MarkPlayerApi> }) {
   const video = useRef<HTMLVideoElement>(null)
   const host = useRef<HTMLDivElement>(null)

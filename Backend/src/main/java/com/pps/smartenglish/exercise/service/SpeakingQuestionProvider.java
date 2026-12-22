@@ -56,7 +56,7 @@ class SpeakingQuestionProvider implements SpeakingQuestionSource {
         boolean video = q.getType().isVideoReflex(q.getVariant());
         boolean writeFirst = SpeakingVariant.VIDEO_SHORT.name().equals(q.getVariant());
         boolean quickSet = q.getType() == QuestionType.SPEAKING_REFLEX; // D-183: bộ phản xạ nói, không có nhánh Viết, mỗi câu tối đa quick.maxRecordings bản ghi
-        boolean clipQ = q.getType() == QuestionType.REFLEX_CLIP; // D-247: bước nói của Clip phản xạ, chấm như bộ phản xạ nói
+        boolean clipQ = q.getType() == QuestionType.REFLEX_CLIP; // D-248: bước nói của Clip phản xạ, chấm như bộ phản xạ nói
         int part = q.getType() == QuestionType.SPEAKING && q.getVariant() == null ? p.path("part").asInt() : 1; // AFTER_AUDIO, Video phản xạ không có part: chấm như câu ngắn part 1
         int fallback = clipQ ? clip.defaultSeconds() : quickSet ? quick.defaultSeconds()
                 : video ? (writeFirst ? reflex.shortSeconds() : reflex.otherSeconds())

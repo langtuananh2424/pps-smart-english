@@ -177,7 +177,7 @@ public class SubmissionService {
             reflexSets.enqueueOnSubmit(userId, attemptId, banks.findCourseId(attempt.getBankId()).orElse(attempt.getCourseId()),
                     attempt.getAssignmentId() != null).ifPresent(pending::add);
         }
-        if (aiQuestions.stream().anyMatch(q -> q.getType() == QuestionType.REFLEX_CLIP)) { // D-247: bước nói của Clip phản xạ, Cam chấm cả clip một lần
+        if (aiQuestions.stream().anyMatch(q -> q.getType() == QuestionType.REFLEX_CLIP)) { // D-248: bước nói của Clip phản xạ, Cam chấm cả clip một lần
             reflexSets.enqueueClipOnSubmit(userId, attemptId, banks.findCourseId(attempt.getBankId()).orElse(attempt.getCourseId()),
                     attempt.getAssignmentId() != null).ifPresent(pending::add);
         }

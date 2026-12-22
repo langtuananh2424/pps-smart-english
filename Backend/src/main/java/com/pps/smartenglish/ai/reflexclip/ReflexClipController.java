@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-/** D-247: tiến độ ba bước của Clip phản xạ trong lượt (chỉ chủ lượt): xem, nộp một vòng viết, đánh dấu đã tập nói một câu. */
+/** D-248: tiến độ ba bước của Clip phản xạ trong lượt (chỉ chủ lượt): xem, nộp một vòng viết, đánh dấu đã tập nói một câu. */
 @LearnerApi
 @RestController
 class ReflexClipController {
