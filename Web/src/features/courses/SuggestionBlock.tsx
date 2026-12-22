@@ -7,6 +7,7 @@ import { BlockError, Skeleton } from '../home/BlockState'
 import { GOAL_LABEL } from '../qa/content'
 import type { QaAnswers } from '../qa/schema'
 import { bandRange, formatBand } from './format'
+import { SkillSuggestions } from './SkillSuggestions'
 import type { Suggestions } from './types'
 import type { Trial } from './useTrial'
 
@@ -39,7 +40,7 @@ interface Props {
   enrolled?: Map<string, unknown>
 }
 
-// Khối "Gợi ý dành riêng cho bạn" (D-54, D-56). Ẩn thẻ "Phù hợp nhất" nếu học viên đã đăng ký khóa đó.
+// Khối "Gợi ý dành riêng cho bạn" (D-54, D-56), kèm khóa luyện thêm cho kỹ năng yếu (D-229). Ẩn thẻ "Phù hợp nhất" nếu học viên đã đăng ký khóa đó.
 export function SuggestionBlock({ answers, suggestions: s, error, onRetry, trial, enrolled }: Props) {
   const primary = s?.primary
   const alreadyEnrolled = !!primary && !!enrolled?.has(primary.slug)
@@ -140,6 +141,7 @@ export function SuggestionBlock({ answers, suggestions: s, error, onRetry, trial
         </div>
         )}
       </div>
+      {!error && s && <SkillSuggestions items={s.skillCourses ?? []} />}
     </section>
   )
 }

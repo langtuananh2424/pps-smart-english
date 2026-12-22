@@ -10,6 +10,7 @@ import { useCatalog, useGuestSuggestions, useMySuggestions } from './api'
 import { CourseGrid } from './CourseGrid'
 import { fold } from './format'
 import { QaInvite, SuggestionBlock } from './SuggestionBlock'
+import type { CourseCategoryRef, CourseSummary } from './types'
 import { useTrial } from './useTrial'
 
 type Filter = 'all' | 'learning' | 'trial'
@@ -45,24 +46,40 @@ export function CoursesPage() {
   const mine = useMyCourses(!!user)
   const qa = useQaSuggestion(!!user)
   const [filter, setFilter] = useState<Filter>('all')
+  const [category, setCategory] = useState<number | null>(null) // D-228: null = mọi danh mục
   const [query, setQuery] = useState('')
   const [searchOpen, setSearchOpen] = useState(false) // mobile: ô tìm kiếm mở bằng nút kính lúp
 
   const enrolled = useMemo(() => new Map((mine.data ?? []).map((c) => [c.slug, c])), [mine.data])
   const primarySlug = qa.suggestions?.primary?.slug
   const suggested = useMemo(
-    () => new Set([primarySlug, ...(qa.suggestions?.path ?? []).map((p) => p.slug)].filter((s): s is string => !!s)),
+    () =>
+      new Set(
+        [primarySlug, ...(qa.suggestions?.path ?? []).map((p) => p.slug), ...(qa.suggestions?.skillCourses ?? []).map((k) => k.course.slug)].filter(
+          (s): s is string => !!s,
+        ),
+      ),
     [primarySlug, qa.suggestions],
   )
+  // Danh mục có khóa đang bán, theo thứ tự admin đặt; ít hơn 2 thì không cần lọc.
+  const categories = useMemo(() => {
+    const byId = new Map<number, CourseCategoryRef>()
+    for (const c of catalog.data ?? []) if (c.category) byId.set(c.category.id, c.category)
+    return [...byId.values()].sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id)
+  }, [catalog.data])
+  const activeCategory = categories.some((c) => c.id === category) ? category : null
 
   const courses = useMemo(() => {
     const q = fold(query.trim())
     const ok = (slug: string, trialCount: number) =>
       filter === 'all' || (filter === 'learning' ? enrolled.get(slug)?.status === 'ACTIVE' : !enrolled.has(slug) && trialCount > 0)
-    const list = (catalog.data ?? []).filter((c) => ok(c.slug, c.trialLessonCount) && (!q || fold(`${c.title} ${c.description}`).includes(q)))
+    const inCategory = (c: CourseSummary) => activeCategory == null || c.category?.id === activeCategory
+    const list = (catalog.data ?? []).filter(
+      (c) => ok(c.slug, c.trialLessonCount) && inCategory(c) && (!q || fold(`${c.title} ${c.description}`).includes(q)),
+    )
     // Khóa gợi ý chính lên đầu (thẻ lớn thứ nhất).
     return [...list.filter((c) => c.slug === primarySlug), ...list.filter((c) => c.slug !== primarySlug)]
-  }, [catalog.data, enrolled, filter, query, primarySlug])
+  }, [catalog.data, enrolled, filter, query, primarySlug, activeCategory])
 
   const chips = user ? FILTERS : FILTERS.filter((f) => f.id !== 'learning')
 
@@ -127,6 +144,24 @@ export function CoursesPage() {
         ))}
       </div>
 
+      {categories.length > 1 && (
+        <div role="group" aria-label="Lọc theo danh mục" className="-mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
+          {[{ id: null, name: 'Mọi danh mục' }, ...categories].map((c) => (
+            <button
+              key={c.id ?? 'all'}
+              type="button"
+              aria-pressed={activeCategory === c.id}
+              onClick={() => setCategory(c.id)}
+              className={`min-h-11 shrink-0 rounded-full border-2 px-4 py-2 text-sm font-extrabold lg:px-3.5 lg:font-semibold ${
+                activeCategory === c.id ? 'border-brand bg-page text-brand-strong' : 'border-line bg-surface text-ink-secondary'
+              }`}
+            >
+              {c.name}
+            </button>
+          ))}
+        </div>
+      )}
+
       {catalog.isPending ? (
         <div className="grid gap-5 lg:grid-cols-[1.35fr_1fr]">
           <Skeleton className="h-72" />
@@ -142,6 +177,7 @@ export function CoursesPage() {
             type="button"
             onClick={() => {
               setFilter('all')
+              setCategory(null)
               setQuery('')
             }}
             className="mt-3 min-h-11 font-extrabold text-brand-strong underline"
