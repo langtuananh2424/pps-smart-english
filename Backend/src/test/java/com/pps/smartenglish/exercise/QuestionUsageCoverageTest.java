@@ -33,6 +33,6 @@ class QuestionUsageCoverageTest extends ApiTestBase {
             }
         }
         assertEquals(Set.of("student_answers", "writing_sessions", "speaking_submissions", "assignments", "regrade_runs",
-                "attempt_question_checks", "attempt_questions", "script_views"), usage);
+                "attempt_question_checks", "attempt_questions", "script_views", "reflex_clip_answers", "reflex_clip_rehearsals"), usage);
     }
 }
