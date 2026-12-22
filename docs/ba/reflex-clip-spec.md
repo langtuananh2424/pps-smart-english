@@ -17,18 +17,18 @@ Hai dạng cũ giữ nguyên, không đổi dữ liệu, API hay màn làm bài.
 ## 2. Mô hình dữ liệu
 
 - **Kiểu câu mới `REFLEX_CLIP`** (họ SPEAKING, nhãn đề xuất "Clip phản xạ"). Kiểu riêng chứ không là biến thể `SPEAKING` vì luồng làm bài và cách chấm khác (nguyên tắc 4 của `question-type-standard.md`), giống lý do tách `SPEAKING_REFLEX`.
-- **Một clip = một nhóm câu** (`question_groups`) có video (tải lên hoặc YouTube, D-156). Mọi câu trong nhóm là `REFLEX_CLIP`, sắp theo `at` tăng dần, 1–20 câu (chỉnh được).
+- **Một clip = một nhóm câu** (`question_groups`) có video (tải lên hoặc YouTube, D-156). Đợt đầu một bộ là một clip: mọi câu của bộ là `REFLEX_CLIP`, cùng một nhóm, 1–20 câu (chỉnh được), sắp theo `at` tăng dần; mốc không trùng nhau (kiểm khi lưu câu và khi xuất bản).
 - **`payload` mỗi câu:**
   - `prompt`: chữ câu hỏi như trong video, bắt buộc, ≤ 300 ký tự. Bước 1 hỏi bằng chữ này.
   - `at`: giây video dừng để học viên trả lời, bắt buộc, tăng dần, nhỏ hơn thời lượng video nếu biết. Mốc đặt **ngay trước câu hỏi kế tiếp** (sau khoảng lặng có sẵn trong video), vì khoảng lặng của video không chính xác. Người soạn (Phòng Đào tạo, giáo viên theo D-231) chỉnh mốc trong CMS (mục 8).
   - `sampleAnswer`: câu trả lời mẫu, tùy chọn, ≤ 500 ký tự. Có thì Cam dùng làm tham chiếu khi chấm và gợi ý sửa; không có thì chấm theo câu hỏi.
   - `hint`: gợi ý ý trả lời cho học viên ở bước 1, tùy chọn, ≤ 300 ký tự.
   - `maxSeconds`: giới hạn nói ở bước 3, 10–60, mặc định 30.
-- **Cài đặt nhóm** (mặc định ở cấu hình `app.reflex-clip.*`, người soạn chỉnh theo nhóm): số vòng viết tối đa (mặc định 3), ngưỡng đạt của clip ở bước 3 (mặc định 70%).
-- **Bảng mới `reflex_clip_progress`** (một dòng mỗi lượt × nhóm): bước hiện tại (`WRITE`, `REHEARSE`, `PERFORM`, `DONE`), vòng viết hiện tại, thời điểm qua từng bước. Máy chủ quyết bước nào đã mở, như `ReflexProgress` của Video phản xạ.
+- **Cài đặt**: đợt đầu ở cấu hình `app.reflex-clip.*` (chưa chỉnh theo từng nhóm): số vòng viết tối đa (mặc định 3), ngưỡng đạt của clip ở bước 3 (mặc định 70%), giới hạn nói, ngưỡng tập nói.
+- **Bước hiện tại** (`WRITE`, `REHEARSE`, `PERFORM`) máy chủ suy ra từ câu trả lời viết và câu đã tập nói, không lưu riêng; máy chủ quyết bước nào đã mở, như `ReflexProgress` của Video phản xạ.
 - **Câu trả lời viết**: bảng mới `reflex_clip_answers` (lượt, câu, vòng, chữ, kết quả chấm của câu ở vòng đó). Không dùng `writing_sessions` vì mỗi vòng chấm nhiều câu một lần, không phải một bài viết.
 - **Bản ghi bước 3**: `speaking_submissions` gắn `attempt_id` như Nói hiện có, thêm `reflex_ms` (đã có từ D-198).
-- **Bản tập nói bước 2**: không tải lên máy chủ (mục 4.2); máy chủ chỉ nhận "đã tập xong câu X".
+- **Bản tập nói bước 2**: không tải lên máy chủ (mục 4.2); máy chủ chỉ nhận "đã tập xong câu X" (bảng `reflex_clip_rehearsals`).
 
 ## 3. Luồng học viên
 
