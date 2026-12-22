@@ -16,6 +16,8 @@ const LABELS: Record<string, { name: string; hint: string }> = {
   SPEAKING_PART: { name: 'Speaking', hint: 'Mỗi phần nói được chấm' },
   REWRITE_SET: { name: 'Viết lại câu', hint: 'Mỗi bộ, trừ một lần khi nộp' },
   REFLEX_SET: { name: 'Phản xạ nói', hint: 'Mỗi bộ, trừ một lần khi nộp' },
+  REFLEX_CLIP_WRITE: { name: 'Clip phản xạ · bước viết', hint: 'Mỗi vòng viết được chấm' },
+  REFLEX_CLIP_SPEAK: { name: 'Clip phản xạ · bước nói', hint: 'Mỗi clip, trừ một lần khi nộp' },
 }
 const ORDER = Object.keys(LABELS)
 const sortCodes = (codes: string[]) => [...codes].sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99) || a.localeCompare(b))

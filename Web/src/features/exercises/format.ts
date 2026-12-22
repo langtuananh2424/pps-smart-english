@@ -14,7 +14,9 @@ export { labelOf, familyOf, familyLabel, type Family } from './questionTypes'
 export const isReflexType = (type: string, variant?: string | null) => type === 'SPEAKING' && !!variant?.startsWith('VIDEO_')
 // D-183: bộ Luyện phản xạ nói, cả bộ là một màn riêng, chấm khi nộp bài.
 export const isReflexSet = (type: string) => type === 'SPEAKING_REFLEX'
-export const isAiType = (type: string) => type === 'WRITING' || type === 'SPEAKING' || isReflexSet(type)
+// D-247: Clip phản xạ ba bước (viết dạng chat, tập nói, nói theo clip), cả clip là một màn riêng, chấm khi nộp bài.
+export const isReflexClip = (type: string) => type === 'REFLEX_CLIP'
+export const isAiType = (type: string) => type === 'WRITING' || type === 'SPEAKING' || isReflexSet(type) || isReflexClip(type)
 
 export const percent = (n: number | null | undefined) => (n == null ? '—' : `${Math.round(n)}%`)
 

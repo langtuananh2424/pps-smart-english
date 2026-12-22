@@ -2,9 +2,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ApiError } from '../../lib/api'
 import { pillPrimary } from './questions/ui'
-import { isAiType, isReflexSet, isReflexType, labelOf } from '../exercises/format'
+import { isAiType, isReflexClip, isReflexSet, isReflexType, labelOf } from '../exercises/format'
 import { ReflexSession } from './reflex/ReflexSession'
 import { ReflexSetSession } from './speakingReflex/ReflexSetSession'
+import { ReflexClipSession } from './reflexClip/ReflexClipSession'
 import { AiAnswer } from './ai/AiAnswer'
 import { isSent, writingKey, type SendAction } from './ai/answer'
 import { useAiRefs } from './ai/useAiRefs'
@@ -184,7 +185,8 @@ function Session({ bank, attemptId, onDone, back, embedded = false, part, forced
   const zeroAi = pending.filter((i) => isAiType(bank.questions[i].type)).length
   const grading = Object.values(ai.refs).filter((s) => s.status === 'GRADING').length
   const isReflex = isReflexType(question.type, question.variant) // D-158: cả nhóm Video phản xạ là một màn toàn màn hình
-  const isSet = isReflexSet(question.type) // D-183: cả bộ phản xạ nói là một màn
+  const isClip = isReflexClip(question.type) // D-247: cả Clip phản xạ là một màn ba bước
+  const isSet = isReflexSet(question.type) || isClip // D-183: cả bộ phản xạ nói là một màn
   const aiQ = isAiType(question.type) && !isReflex && !isSet
   const last = index === bank.questions.length - 1
   const { Component } = rendererOf(question.type)
@@ -279,10 +281,16 @@ function Session({ bank, attemptId, onDone, back, embedded = false, part, forced
           )}
           <div className="flex flex-col gap-3">
             {group && !twoCol && !repeatsTitle(group, bank.title) && <GroupPassage group={group} />}
-            {shared && !isVideoQuiz && !isReflex && <GroupVideo group={shared} />}
+            {shared && !isVideoQuiz && !isReflex && !isClip && <GroupVideo group={shared} />}
             {isHeadLayout(layout) && <LayoutHead layout={layout} />}
             {shared?.hasAudio && <GroupAudio key={shared.id} attemptId={attemptId} group={shared} mode={bank.playbackMode ?? 'FREE'} defaultLimit={bank.playLimit} disabled={paused || busy} sticky={!embedded} />}
-        {isSet ? (
+        {isClip ? (
+          <ReflexClipSession
+            key="reflex-clip" attemptId={attemptId} group={group ?? null} refs={ai.refs} disabled={paused || busy}
+            onSpoken={(id, sub) => ai.set(id, sub, 'SPEAKING', 'GRADING')} track={track}
+            onFinished={() => { setAutoSubmitted(true); void submit() }} submitError={autoSubmitted ? submitError : null} // nói xong câu cuối thì tự nộp; submit chặn nộp hai lần
+          />
+        ) : isSet ? (
           <ReflexSetSession
             key="reflex-set" attemptId={attemptId} questions={bank.questions.filter((x) => isReflexSet(x.type))}
             refs={ai.refs} onSpoken={(id, sub) => ai.set(id, sub, 'SPEAKING', 'GRADING')} track={track}

@@ -20,7 +20,7 @@ export interface PreviewCtx {
 
 const noop = () => {}
 // Dạng mà renderer học viên cần lượt làm: dùng khung chỉ đọc riêng.
-const FORM_ONLY = new Set(['WRITING', 'SPEAKING', 'SPEAKING_REFLEX', 'REWRITE'])
+const FORM_ONLY = new Set(['WRITING', 'SPEAKING', 'SPEAKING_REFLEX', 'REFLEX_CLIP', 'REWRITE'])
 const editBtn = 'min-h-11 self-start rounded-[8px] border border-line bg-surface px-3 text-[14px] font-bold text-brand-strong hover:bg-page md:min-h-9'
 
 // Nhóm không có chỗ cho lượt làm nên video chỉ nhúng được khi là YouTube.
