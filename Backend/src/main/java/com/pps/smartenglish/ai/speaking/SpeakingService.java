@@ -6,6 +6,7 @@ import com.pps.smartenglish.ai.service.AssignedAiWork;
 import com.pps.smartenglish.ai.service.AttemptLinks;
 import com.pps.smartenglish.ai.service.AttemptResultGate;
 import com.pps.smartenglish.ai.service.ReflexProgress;
+import com.pps.smartenglish.ai.reflexclip.ReflexClipService;
 import com.pps.smartenglish.ai.service.AiQuotaService;
 import com.pps.smartenglish.ai.speaking.SpeakingDtos.CompleteResponse;
 import com.pps.smartenglish.ai.speaking.SpeakingDtos.QuestionView;
@@ -57,10 +58,12 @@ public class SpeakingService {
     private final ReflexProgress reflex;
     private final SpeakingProperties props;
     private final Clock clock;
+    private final ReflexClipService clips;
 
     SpeakingService(SpeakingSubmissionRepository submissions, SpeakingQuestionSource questions, SpeakingEnqueuer enqueuer,
                     ObjectStorage storage, AiQuotaService quota, AssignedAiWork assigned, AttemptLinks attemptLinks, AiGuard guard, AttemptResultGate gate, ReflexProgress reflex, SpeakingProperties props,
-                    Clock clock) {
+                    Clock clock, ReflexClipService clips) {
+        this.clips = clips;
         this.gate = gate;
         this.reflex = reflex;
         this.submissions = submissions;
@@ -99,6 +102,9 @@ public class SpeakingService {
         }
         if (attemptId != null) {
             reflex.requireSpeakable(attemptId, q); // D-158: Video phản xạ: bước Viết xong và còn lần ghi (không áp cho câu Nói thường)
+            if (q.isReflexClip()) {
+                clips.requirePerform(attemptId); // D-248: chỉ nói theo clip khi đã xong bước viết và tập nói
+            }
         }
         if (assignmentId == null) {
             guard.rateLimit(userId);

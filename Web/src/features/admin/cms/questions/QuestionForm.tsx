@@ -168,7 +168,7 @@ export function QuestionForm({ bank, question, groups, elements, questions, defa
       </Block>
 
       <Block title="Đáp án">
-        <Editor draft={draft} patch={patch} errors={errors} elements={elements} layout={layout} ielts={bank.ielts} />
+        <Editor draft={draft} patch={patch} errors={errors} elements={elements} layout={layout} ielts={bank.ielts} group={group ?? null} />
         <Err list={errAt(errors, 'payload', 'answerKey', 'variant')} />
       </Block>
 

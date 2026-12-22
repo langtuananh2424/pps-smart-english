@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.pps.smartenglish.ai.config.ReflexClipProperties;
 import com.pps.smartenglish.ai.config.SpeakingReflexProperties;
 import com.pps.smartenglish.ai.domain.AiTask;
 import com.pps.smartenglish.ai.service.AiQuotaService;
@@ -22,7 +23,8 @@ class ReflexSetRulesTest {
     private final QuestionRepository questions = mock(QuestionRepository.class);
     private final AiQuotaService quota = mock(AiQuotaService.class);
     private final ReflexSetRules rules = new ReflexSetRules(questions, quota,
-            new SpeakingReflexProperties(5, 10, 15, 30, 30, 3, 2000, 4000, 1.0, Duration.ofSeconds(3), Duration.ofMinutes(15), 1500));
+            new SpeakingReflexProperties(5, 10, 15, 30, 30, 3, 2000, 4000, 1.0, Duration.ofSeconds(3), Duration.ofMinutes(15), 1500),
+            new ReflexClipProperties(3, 3, 70, 10, 60, 30, 500, 3, 0.5, 0.4, 2500, 2500));
 
     private void bank(long reflex, long total) {
         when(questions.countByBankIdAndType(1L, QuestionType.SPEAKING_REFLEX.name())).thenReturn(reflex);
@@ -70,5 +72,33 @@ class ReflexSetRulesTest {
         bank(5, 5);
         rules.requireQuotaToStart(9, 1, 2L);
         verify(quota).requireAvailable(9, 2L, AiTask.REFLEX_SET);
+    }
+
+    private void clip(long clipCount, long total, Long... groupIds) {
+        when(questions.countByBankIdAndType(1L, QuestionType.REFLEX_CLIP.name())).thenReturn(clipCount);
+        when(questions.countByBankId(1L)).thenReturn(total);
+        var rows = new java.util.ArrayList<com.pps.smartenglish.exercise.domain.Question>();
+        for (Long g : groupIds) {
+            var q = mock(com.pps.smartenglish.exercise.domain.Question.class);
+            when(q.getGroupId()).thenReturn(g);
+            rows.add(q);
+        }
+        when(questions.findActiveByBankId(1L)).thenReturn(rows);
+    }
+
+    @Test
+    void clipBankAcceptsOneGroupWithinLimit() {
+        clip(3, 3, 7L, 7L, 7L);
+        assertDoesNotThrow(() -> rules.requirePublishable(1));
+    }
+
+    @Test
+    void clipBankRejectsMixedTypesTooManyQuestionsAndSeveralGroups() {
+        clip(2, 3, 7L, 7L, 7L);
+        assertThrows(ApiException.class, () -> rules.requirePublishable(1));
+        clip(4, 4, 7L, 7L, 7L, 7L);
+        assertThrows(ApiException.class, () -> rules.requirePublishable(1));
+        clip(2, 2, 7L, 8L);
+        assertThrows(ApiException.class, () -> rules.requirePublishable(1));
     }
 }

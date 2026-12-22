@@ -10,10 +10,11 @@ import { useGrammarElements } from './elements'
 import { describeAnswer } from './describe'
 import { IdentifyDetail, OrderDetail } from './ResultDetails'
 import { isAnswerable } from './questions/registry'
-import { isAiType, isReflexSet, isReflexType } from '../exercises/format'
+import { isAiType, isReflexClip, isReflexSet, isReflexType } from '../exercises/format'
 import { ChoiceNotes } from './ChoiceNotes'
 import { AiReview } from './AiReview'
 import { ReflexSetResult } from './speakingReflex/ReflexSetResult'
+import { ReflexClipResult } from './reflexClip/ReflexClipResult'
 import { PendingCard } from './PendingCard'
 import { VideoResult } from './video/VideoResult'
 import { hasVideoQuiz } from './video/quizQuestions'
@@ -189,7 +190,9 @@ export function ResultView({ bank, initial, answers, onRetry, onExit, embedded =
         {split ? (
           <div className="grid items-start gap-[18px] md:grid-cols-[344px_minmax(0,1fr)] md:gap-5">
             {summary}
-            {bank.questions.some((x) => isReflexSet(x.type))
+            {bank.questions.some((x) => isReflexClip(x.type))
+              ? <ReflexClipResult attemptId={r.id} outcomes={ai.outcomes} ready={ai.ready} />
+              : bank.questions.some((x) => isReflexSet(x.type))
               ? <ReflexSetResult bank={bank} outcomes={ai.outcomes} ready={ai.ready} />
               : <ResultList bank={bank} results={r.results ?? []} outcomes={ai.outcomes} ready={ai.ready} onReview={setReview} />}
           </div>

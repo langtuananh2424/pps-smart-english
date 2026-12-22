@@ -65,6 +65,26 @@ public class GroupLayoutCheck {
             marks.add(new Mark(payload.path("at").asInt(), sortOrder == null ? Integer.MAX_VALUE : sortOrder, true));
             requireIncreasing(g, marks);
         }
+        if (type == QuestionType.REFLEX_CLIP) {
+            requireClipMark(g, payload.path("at").asDouble(), selfId);
+        }
+    }
+
+    /**
+     * D-248: mốc dừng của Clip phản xạ (giây, có phần lẻ) không trùng mốc câu khác của nhóm và nhỏ hơn thời lượng video nếu biết.
+     * Thứ tự câu theo mốc nên không ràng buộc với thứ tự soạn.
+     */
+    private void requireClipMark(QuestionGroup g, double at, Long selfId) {
+        Integer duration = g.getVideoAssetId() != null ? videos.durationSec(g.getVideoAssetId()).orElse(null) : g.getVideoDurationSec();
+        if (duration != null && at >= duration) {
+            throw ApiException.validation("payload.at", "Mốc dừng phải nhỏ hơn thời lượng video (" + duration + " giây)");
+        }
+        for (Question q : questions.findByGroupIdAndArchivedAtIsNull(g.getId())) {
+            if (q.getType() == QuestionType.REFLEX_CLIP && !q.getId().equals(selfId) && q.getPayload() != null
+                    && Math.abs(q.getPayload().path("at").asDouble() - at) < 0.05) {
+                throw ApiException.validation("payload.at", "Mốc dừng trùng với một câu khác của clip");
+            }
+        }
     }
 
     /** Một câu thành viên của nhóm khi kiểm trước khi ghi; tag để người gọi biết lỗi thuộc câu nào. */

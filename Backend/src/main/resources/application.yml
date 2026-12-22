@@ -215,6 +215,21 @@ app:
     defer-max: 15m
     meaning-max-tokens: 1500
 
+  # Clip phản xạ ba bước (D-248): mặc định theo docs/ba/reflex-clip-spec.md, mọi con số chỉnh được
+  reflex-clip:
+    max-questions: 20
+    max-rounds: 3
+    pass-pct: 70
+    min-seconds: 10
+    max-seconds: 60
+    default-seconds: 30
+    max-answer-chars: 500
+    max-recordings: 3
+    rehearse-voiced-ratio: 0.5
+    rehearse-seconds-per-word: 0.4
+    write-max-tokens: 2500
+    speak-max-tokens: 2500
+
   regrade:
     # chấm lại bài cũ khi Admin sửa đáp án; false để tắt worker (test gọi RegradeRunner.tick() trực tiếp)
     enabled: ${REGRADE_ENABLED:true}

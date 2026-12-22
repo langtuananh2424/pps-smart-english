@@ -15,7 +15,9 @@ public final class QuestionUsage {
                 or exists (select 1 from regrade_runs r where r.question_id = q.id)
                 or exists (select 1 from attempt_question_checks c where c.question_id = q.id)
                 or exists (select 1 from attempt_questions aq where aq.question_id = q.id)
-                or exists (select 1 from script_views v where v.question_id = q.id))
+                or exists (select 1 from script_views v where v.question_id = q.id)
+                or exists (select 1 from reflex_clip_answers ra where ra.question_id = q.id)
+                or exists (select 1 from reflex_clip_rehearsals rr where rr.question_id = q.id))
             """;
 
     private QuestionUsage() {}

@@ -177,6 +177,10 @@ public class SubmissionService {
             reflexSets.enqueueOnSubmit(userId, attemptId, banks.findCourseId(attempt.getBankId()).orElse(attempt.getCourseId()),
                     attempt.getAssignmentId() != null).ifPresent(pending::add);
         }
+        if (aiQuestions.stream().anyMatch(q -> q.getType() == QuestionType.REFLEX_CLIP)) { // D-248: bước nói của Clip phản xạ, Cam chấm cả clip một lần
+            reflexSets.enqueueClipOnSubmit(userId, attemptId, banks.findCourseId(attempt.getBankId()).orElse(attempt.getCourseId()),
+                    attempt.getAssignmentId() != null).ifPresent(pending::add);
+        }
         answers.saveAll(rows);
         if (sessionScore.signum() > 0) {
             score = score.add(sessionScore).setScale(2, RoundingMode.HALF_UP);

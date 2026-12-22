@@ -48,7 +48,7 @@ public class AiCostEstimator {
         } else if ("SPEAKING".equals(kind)) {
             var q = speaking.find(questionId, userId, inAssignment, attemptId);
             perSet = q.isReflexSet();
-            task = perSet ? AiTask.REFLEX_SET : AiTask.SPEAKING_PART;
+            task = q.isReflexClip() ? AiTask.REFLEX_CLIP_SPEAK : perSet ? AiTask.REFLEX_SET : AiTask.SPEAKING_PART;
             courseId = q.courseId();
         } else {
             throw ApiException.validation("kind", "Chỉ nhận WRITING hoặc SPEAKING");
