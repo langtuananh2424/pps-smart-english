@@ -25,8 +25,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 public class ReflexSetResults {
 
-    /** level: RIGHT, PARTIAL, WRONG. */
-    public record Meaning(String level, String note) {}
+    /** level: RIGHT, PARTIAL, WRONG. gv, dm (0..100): chỉ Clip phản xạ có (D-247); có thì điểm câu tính theo GV, DM, phát âm. */
+    public record Meaning(String level, String note, Integer gv, Integer dm) {
+
+        public Meaning(String level, String note) {
+            this(level, note, null, null);
+        }
+    }
 
     private final SpeakingSubmissionRepository submissions;
     private final AttemptCreditSink sink;
@@ -89,10 +94,14 @@ public class ReflexSetResults {
             if (m != null) {
                 reflex.put("meaning", m.level());
                 reflex.put("meaningNote", m.note());
+                if (m.gv() != null && m.dm() != null) {
+                    reflex.put("gv", m.gv());
+                    reflex.put("dm", m.dm());
+                }
             } else if (missingNote != null) {
                 reflex.put("meaningNote", missingNote);
             }
-            BigDecimal credit = credit(result, m == null ? null : m.level());
+            BigDecimal credit = m != null && m.gv() != null && m.dm() != null ? clipCredit(result, m) : credit(result, m == null ? null : m.level());
             result.put("overall", credit.doubleValue() * props.bandMax()); // credit = overall / bandMax: mọi nơi đọc overall giữ nguyên
             if (submissions.updateResult(s.getId(), result, now) == 1) {
                 sink.applyCredit(attemptId, s.getQuestionId(), credit);
@@ -106,6 +115,12 @@ public class ReflexSetResults {
         if (job.isCharged()) {
             quota.refund(job);
         }
+    }
+
+    /** D-247 (spec mục 5.3): điểm câu Clip phản xạ = trung bình GV, DM của Cam và phát âm của engine, thang 0..1. */
+    private static BigDecimal clipCredit(JsonNode result, Meaning m) {
+        double sum = result.path("pronunciationScore").asDouble(0) + m.gv() / 100.0 + m.dm() / 100.0;
+        return BigDecimal.valueOf(Math.max(0, Math.min(1, sum / 3))).setScale(4, RoundingMode.HALF_UP);
     }
 
     /** Trung bình các chỉ số có mặt: phát âm (mean 0..1), trôi chảy (band / bandMax), đúng ý (1, 0.5, 0). */

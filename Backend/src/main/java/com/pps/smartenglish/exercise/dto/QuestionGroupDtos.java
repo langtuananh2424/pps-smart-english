@@ -42,5 +42,7 @@ public final class QuestionGroupDtos {
     public record GroupView(Long id, Long bankId, int sortOrder, String title, String instruction, String passageHtml,
                             Long audioAssetId, Integer audioDurationMs, String transcriptHtml,
                             Long videoAssetId, String videoYoutubeId, Integer videoDurationSec, JsonNode layout,
-                            Long partId, Integer playLimit) {}
+                            Long partId, Integer playLimit,
+                            /** D-247: link ký có hạn để xem video tải lên ngay trong CMS (đặt mốc Clip phản xạ); null nếu không có. */
+                            String videoUrl) {}
 }

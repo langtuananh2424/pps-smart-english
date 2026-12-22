@@ -32,7 +32,7 @@ public interface AiJobRepository extends JpaRepository<AiJob, Long> {
     long countSpeakingInFlight(@Param("attemptId") Long attemptId);
 
     /** Job chấm bộ của lượt đã kết thúc (DONE/FAILED): kết quả engine đến sau đó phải tự chốt điểm câu (không còn ai chờ). RUNNING chưa tính: job bộ còn gom câu. */
-    @Query("select count(j) from AiJob j where j.attemptId = :attemptId and j.kind = 'REFLEX_SET_GRADE' and j.status in ('DONE', 'FAILED')")
+    @Query("select count(j) from AiJob j where j.attemptId = :attemptId and j.kind in ('REFLEX_SET_GRADE', 'REFLEX_CLIP_SPEAK_GRADE') and j.status in ('DONE', 'FAILED')")
     long countReflexSetEnded(@Param("attemptId") Long attemptId);
 
     /** Hoãn job chưa làm được việc (chờ job khác): về PENDING, trả lại lượt thử đã tính ở markRunning để chờ không làm cạn số lần thử. */

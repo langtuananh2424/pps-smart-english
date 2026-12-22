@@ -60,7 +60,7 @@ class ReflexSetGradeHandler implements AiJobHandler {
     @Override
     public Completion execute(AiJob job) throws AiCallException {
         long attemptId = job.getAttemptId();
-        boolean waited = waitedTooLong(job);
+        boolean waited = waitedTooLong(job, clock, props.deferMax());
         if (!waited && jobs.countSpeakingInFlight(attemptId) > 0) {
             throw new AiJobDeferred("Còn bản ghi của lượt đang chấm", props.deferDelay());
         }
@@ -103,12 +103,12 @@ class ReflexSetGradeHandler implements AiJobHandler {
      * Quá deferMax kể từ lúc xếp job. Tính theo cả created_at (Hibernate, giờ hệ thống) lẫn mốc queuedAt do code ghi bằng Clock,
      * để Clock giả chạy đúng dù lệch với giờ hệ thống.
      */
-    private boolean waitedTooLong(AiJob job) {
+    static boolean waitedTooLong(AiJob job, Clock clock, java.time.Duration deferMax) {
         Instant now = Instant.now(clock);
-        if (job.getCreatedAt() != null && now.isAfter(job.getCreatedAt().plus(props.deferMax()))) {
+        if (job.getCreatedAt() != null && now.isAfter(job.getCreatedAt().plus(deferMax))) {
             return true;
         }
         String queued = job.getInput().path("queuedAt").asText(null);
-        return queued != null && now.isAfter(Instant.parse(queued).plus(props.deferMax()));
+        return queued != null && now.isAfter(Instant.parse(queued).plus(deferMax));
     }
 }

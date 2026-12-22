@@ -49,6 +49,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class BankExportService {
 
+    private static final Set<QuestionType> CMS_ONLY = java.util.EnumSet.of(QuestionType.SPEAKING_REFLEX, QuestionType.REFLEX_CLIP);
+
     /** Kết quả cho controller và audit. */
     public record Export(byte[] data, String filename, int questions, int keysAssigned, int jsonRows, int unverified, int skippedReflex) {}
 
@@ -108,8 +110,9 @@ public class BankExportService {
         QuestionBank bank = imports.importableBank(bankId);
         List<QuestionGroup> allGroups = groups.findByBankIdOrderBySortOrderAscIdAsc(bankId);
         List<Question> active = questions.findActiveByBankId(bankId);
-        int skippedReflex = (int) active.stream().filter(q -> q.getType() == QuestionType.SPEAKING_REFLEX).count();
-        List<Question> exported = active.stream().filter(q -> q.getType() != QuestionType.SPEAKING_REFLEX).toList();
+        // Bộ phản xạ nói và Clip phản xạ (D-247) chỉ soạn trong CMS nên không xuất ra Excel
+        int skippedReflex = (int) active.stream().filter(q -> CMS_ONLY.contains(q.getType())).count();
+        List<Question> exported = active.stream().filter(q -> !CMS_ONLY.contains(q.getType())).toList();
         int assigned = assignKeys(bankId, allGroups, exported);
 
         Map<Long, QuestionGroup> groupById = allGroups.stream().collect(Collectors.toMap(QuestionGroup::getId, Function.identity()));
@@ -150,7 +153,7 @@ public class BankExportService {
                     + " Phần/Nhóm: chỉ giữ phần cần sửa (xóa các dòng còn lại) rồi nhập, hoặc chia thành nhiều file.");
         }
         if (skippedReflex > 0) {
-            notes.add("Không xuất " + skippedReflex + " câu phản xạ nói: dạng này soạn trong CMS.");
+            notes.add("Không xuất " + skippedReflex + " câu phản xạ nói hoặc Clip phản xạ: các dạng này soạn trong CMS.");
         }
         if (unverified + unverifiedGroups > 0) {
             notes.add("Có " + (unverified + unverifiedGroups) + " dòng nhập lại sẽ không ra \"Bỏ qua\" (dữ liệu cũ không còn khớp luật hiện tại); "

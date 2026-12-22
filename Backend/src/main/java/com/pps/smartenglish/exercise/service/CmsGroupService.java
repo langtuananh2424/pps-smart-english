@@ -355,11 +355,13 @@ public class CmsGroupService {
         Map<String, String> html = rich.render(rows.stream().flatMap(g -> java.util.stream.Stream.of(g.getPassageHtml(), g.getTranscriptHtml())).toList());
         var layouts = layoutRenderer.render(rows);
         var durations = audio.durations(rows.stream().map(QuestionGroup::getAudioAssetId).filter(java.util.Objects::nonNull).toList());
+        var videoUrls = video.signedUrls(rows.stream().map(QuestionGroup::getVideoAssetId).filter(java.util.Objects::nonNull).toList());
         return rows.stream().map(g -> new GroupView(g.getId(), g.getBankId(), g.getSortOrder(), g.getTitle(), g.getInstruction(),
                 g.getPassageHtml() == null ? null : html.get(g.getPassageHtml()), g.getAudioAssetId(),
                 g.getAudioAssetId() == null ? null : durations.getOrDefault(g.getAudioAssetId(), java.util.Optional.empty()).orElse(null),
                 g.getTranscriptHtml() == null ? null : html.get(g.getTranscriptHtml()), g.getVideoAssetId(), g.getVideoYoutubeId(),
-                g.getVideoDurationSec(), layouts.get(g.getId()), g.getPartId(), g.getPlayLimit())).toList();
+                g.getVideoDurationSec(), layouts.get(g.getId()), g.getPartId(), g.getPlayLimit(),
+                g.getVideoAssetId() == null ? null : videoUrls.get(g.getVideoAssetId()))).toList();
     }
 
     private QuestionGroup find(long id) {
