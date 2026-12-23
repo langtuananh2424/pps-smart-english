@@ -27,13 +27,18 @@ public final class PlacementDtos {
     public record Preview(long questionCount, int timeLimitSec, Map<String, Long> questionsBySkill) {}
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record QuestionOut(Long id, String skill, String type, String prompt, String promptHtml, JsonNode payload,
-                              List<ChoiceView> choices, List<QuestionMediaView> media, String variant) {}
+    public record QuestionOut(Long id, String skill, String type, String instruction, String prompt, String promptHtml, JsonNode payload,
+                              List<ChoiceView> choices, List<QuestionMediaView> media, String variant, Long groupId) {}
+
+    /** Bài đọc hoặc phần nghe dùng chung; audioUrl là link ký ngắn hạn. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record GroupOut(Long id, String title, String instruction, String passageHtml, int sortOrder, boolean hasAudio,
+                           Integer audioDurationMs, String audioUrl, Long partId) {}
 
     /** guestToken chỉ có ở lần tạo lượt của khách và không lấy lại được (server chỉ lưu hash). */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Started(Long attemptId, String guestToken, String title, Instant startedAt, Instant deadlineAt, int timeLimitSec,
-                          long remainingSec, JsonNode draftAnswers, List<QuestionOut> questions) {}
+                          long remainingSec, JsonNode draftAnswers, List<QuestionOut> questions, List<GroupOut> groups) {}
 
     public record Progress(long remainingSec) {}
 

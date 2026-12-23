@@ -49,6 +49,7 @@ public class PlacementStartService {
     private final QuestionLoader loader;
     private final QuestionMediaService media;
     private final RichText rich;
+    private final PlacementGroups groups;
     private final PlacementSubmitService submits;
     private final RateLimiter limiter;
     private final Clock clock;
@@ -58,7 +59,7 @@ public class PlacementStartService {
 
     PlacementStartService(PlacementAttemptRepository attempts, QuestionBankRepository banks, QuestionRepository questions,
                           PlacementConfigRepository config,
-                          QuestionLoader loader, QuestionMediaService media, RichText rich, PlacementSubmitService submits, RateLimiter limiter, Clock clock,
+                          QuestionLoader loader, QuestionMediaService media, RichText rich, PlacementGroups groups, PlacementSubmitService submits, RateLimiter limiter, Clock clock,
                           @Value("${app.placement.guest-ip-limit:5}") int ipLimit,
                           @Value("${app.placement.preview-ip-limit:60}") int previewIpLimit,
                           @Value("${app.placement.guest-global-limit:500}") int globalLimit) {
@@ -69,6 +70,7 @@ public class PlacementStartService {
         this.loader = loader;
         this.media = media;
         this.rich = rich;
+        this.groups = groups;
         this.submits = submits;
         this.limiter = limiter;
         this.clock = clock;
@@ -148,9 +150,10 @@ public class PlacementStartService {
         List<QuestionView> views = BankService.questionViews(set, Map.of(), mediaByQuestion, html, a.getId());
         List<QuestionOut> out = IntStream.range(0, qs.size()).mapToObj(i -> {
             var v = views.get(i);
-            return new QuestionOut(v.id(), qs.get(i).getSkill(), v.type(), v.prompt(), v.promptHtml(), v.payload(), v.choices(), v.media(), v.variant());
+            return new QuestionOut(v.id(), qs.get(i).getSkill(), v.type(), v.instruction(), v.prompt(), v.promptHtml(), v.payload(), v.choices(), v.media(), v.variant(), v.groupId());
         }).toList();
+        long remaining = PlacementSubmitService.remainingSec(a, now);
         return new Started(a.getId(), guestToken, bank.getTitle(), a.getStartedAt(), a.getDeadlineAt(), a.getTimeLimitSec(),
-                PlacementSubmitService.remainingSec(a, now), a.getDraftAnswers(), out);
+                remaining, a.getDraftAnswers(), out, groups.of(a.getBankId(), remaining));
     }
 }

@@ -39,15 +39,17 @@ public class CmsPlacementService {
     private final QuestionRepository questions;
     private final PlacementConfigRepository config;
     private final PlacementBandRuleRepository rules;
+    private final PlacementGroups groups;
     private final CmsWrites writes;
     private final AuditRecorder audit;
 
     CmsPlacementService(QuestionBankRepository banks, QuestionRepository questions, PlacementConfigRepository config,
-                        PlacementBandRuleRepository rules, CmsWrites writes, AuditRecorder audit) {
+                        PlacementBandRuleRepository rules, PlacementGroups groups, CmsWrites writes, AuditRecorder audit) {
         this.banks = banks;
         this.questions = questions;
         this.config = config;
         this.rules = rules;
+        this.groups = groups;
         this.writes = writes;
         this.audit = audit;
     }
@@ -68,6 +70,7 @@ public class CmsPlacementService {
                 throw ApiException.invalid("bandRules", "placement_band_rules_missing", skill);
             }
         }
+        groups.requirePlayable(id);
         for (QuestionBank other : banks.findByPurposeAndStatusOrderByIdDesc(QuestionBank.PLACEMENT, QuestionBank.PUBLISHED)) {
             if (!other.getId().equals(id)) {
                 var before = CmsBankService.view(other, questions.countByBankId(other.getId()));
