@@ -1,5 +1,6 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../../../lib/api'
+import type { PlacementKind } from '../questions/types'
 
 export interface Bank {
   id: number
@@ -11,6 +12,7 @@ export interface Bank {
   timeLimitSec: number | null
   mode: string
   purpose: string
+  placementKind: PlacementKind | null
 }
 export interface BankQuestion {
   id: number
@@ -61,7 +63,7 @@ export const usePlacementBanks = () => useQuery({ queryKey: [KEY, 'placement'], 
 export const useBankDetail = (id: string) => useQuery({ queryKey: [KEY, 'bank', id], queryFn: () => call<BankDetail>('GET', `/banks/${id}`) })
 export const usePlacementConfig = () =>
   useQuery({ queryKey: [KEY, 'config'], queryFn: () => call<{ maxRetakes: number | null }>('GET', '/placement/config') })
-export const useBandRules = () => useQuery({ queryKey: [KEY, 'rules'], queryFn: () => call<BandRule[]>('GET', '/placement/band-rules') })
+export const useBandRules = (enabled = true) => useQuery({ queryKey: [KEY, 'rules'], queryFn: () => call<BandRule[]>('GET', '/placement/band-rules'), enabled })
 export const useBankBandRules = (id: number) =>
   useQuery({ queryKey: [KEY, 'bank-rules', id], queryFn: () => call<BandRule[]>('GET', `/banks/${id}/band-rules`) })
 // Một trang tối đa 100 khóa; shortcut: chưa phân trang tiếp, khi vượt 100 khóa thì thêm tìm kiếm.
@@ -83,7 +85,7 @@ export function useTopicBanks(topicIds: number[]) {
 }
 
 export const examApi = {
-  createPlacement: (b: { title: string; timeLimitSec: number }) => call<Bank>('POST', '/placement/banks', b),
+  createPlacement: (b: { title: string; timeLimitSec: number; kind: PlacementKind }) => call<Bank>('POST', '/placement/banks', b),
   patchBank: (id: number, b: { title?: string; timeLimitSec?: number }) => call<Bank>('PATCH', `/banks/${id}`, b),
   setPublished: (bank: Bank, published: boolean) =>
     call<Bank>('POST', `${isPlacement(bank) ? '/placement' : ''}/banks/${bank.id}/${published ? 'publish' : 'unpublish'}`),

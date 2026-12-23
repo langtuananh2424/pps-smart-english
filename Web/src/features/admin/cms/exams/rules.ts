@@ -26,11 +26,11 @@ export function validateRules(rows: RuleRow[]): { rules: BandRule[]; errors: str
   return { rules, errors }
 }
 
-// Điều kiện xuất bản kiểm phía client (BE không có API xem trước): ≥1 câu; đề đầu vào cần bảng quy đổi cho mỗi kỹ năng có trong đề.
-export function publishBlockers(count: number, placement: boolean, questions: BankQuestion[], rules: BandRule[]): string[] {
+// Kiểm phía client vì chưa có API xem trước điều kiện xuất bản.
+export function publishBlockers(count: number, needsBand: boolean, questions: BankQuestion[], rules: BandRule[]): string[] {
   const out: string[] = []
   if (count < 1) out.push('Cần ít nhất 1 câu hỏi trước khi xuất bản.')
-  if (placement) {
+  if (needsBand) {
     const have = new Set(rules.map((r) => r.skill))
     for (const s of new Set(questions.map((q) => q.skill))) if (!have.has(s)) out.push(`Thiếu bảng quy đổi band cho kỹ năng ${s}.`)
   }
