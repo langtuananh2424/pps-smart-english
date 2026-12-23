@@ -28,6 +28,6 @@ class PracticeSetController {
     @GetMapping("/courses/{courseId}/practice-sets")
     List<LearnerItem> list(@PathVariable String courseId, @RequestParam(required = false) String skill,
                            @RequestParam(required = false) Long topicId, Authentication auth) {
-        return sets.list(CurrentUser.id(auth), PathId.parse(courseId, "course_not_found", "Không tìm thấy khóa học"), skill, topicId);
+        return sets.list(CurrentUser.id(auth), PathId.parse(courseId, "course_not_found"), skill, topicId);
     }
 }

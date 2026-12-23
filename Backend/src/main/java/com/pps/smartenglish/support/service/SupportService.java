@@ -57,7 +57,7 @@ public class SupportService {
     public List<StudentRow> search(String q) {
         String term = q == null ? "" : q.strip();
         if (term.length() < 3) {
-            throw ApiException.validation("q", "Nhập ít nhất 3 ký tự");
+            throw ApiException.invalid("q", "search_too_short");
         }
         String like = "%" + term.toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
         var found = students.search(like, term, MAX_RESULTS);
@@ -92,7 +92,7 @@ public class SupportService {
     public void unlock(long id, String reason) {
         User user = requireLiveStudent(id);
         if (!user.unlock()) {
-            throw new ApiException(HttpStatus.CONFLICT, "not_locked", "Tài khoản không bị khóa");
+            throw ApiException.of(HttpStatus.CONFLICT, "not_locked");
         }
         audit.record("UNLOCK_ACCOUNT", "USER", id, Map.of("status", "LOCKED"), Map.of("status", "ACTIVE"), reason);
     }
@@ -109,10 +109,10 @@ public class SupportService {
     public void resendVerification(long id) {
         User user = requireLiveStudent(id);
         if (!user.hasEmail()) {
-            throw new ApiException(HttpStatus.CONFLICT, "no_email", "Tài khoản chưa có email");
+            throw ApiException.of(HttpStatus.CONFLICT, "no_email");
         }
         if (user.getEmailVerifiedAt() != null) {
-            throw new ApiException(HttpStatus.CONFLICT, "already_verified", "Email đã được xác thực");
+            throw ApiException.of(HttpStatus.CONFLICT, "already_verified");
         }
         recovery.resendVerification(id);
         audit.record("RESEND_VERIFICATION", "USER", id, null, null);
@@ -127,7 +127,7 @@ public class SupportService {
     private User requireLiveStudent(long id) {
         User user = requireStudent(id);
         if (user.isDeleted()) {
-            throw new ApiException(HttpStatus.CONFLICT, "account_deleted", "Tài khoản đã bị xóa");
+            throw ApiException.of(HttpStatus.CONFLICT, "account_deleted");
         }
         return user;
     }
@@ -159,6 +159,6 @@ public class SupportService {
     }
 
     private static ApiException notFound() {
-        return new ApiException(HttpStatus.NOT_FOUND, "student_not_found", "Không tìm thấy học viên");
+        return ApiException.of(HttpStatus.NOT_FOUND, "student_not_found");
     }
 }

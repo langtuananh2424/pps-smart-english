@@ -39,16 +39,16 @@ public class ManualActivationService {
     @Transactional
     public long activate(String orderCode, String reason) {
         ShopOrder order = orders.findByCode(orderCode)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "order_not_found", "Không tìm thấy đơn hàng"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "order_not_found"));
         String before = order.getStatus();
         if (ShopOrder.CANCELLED.equals(before)) {
-            throw new ApiException(HttpStatus.CONFLICT, "order_cancelled", "Đơn đã hủy, không kích hoạt được");
+            throw ApiException.of(HttpStatus.CONFLICT, "order_cancelled");
         }
         Instant now = Instant.now(clock);
         long orderId = order.getId();
         long userId = order.getUserId();
         if (orders.markPaid(orderId, now) == 0) {
-            throw new ApiException(HttpStatus.CONFLICT, "order_already_paid", "Đơn đã được thanh toán và kích hoạt");
+            throw ApiException.of(HttpStatus.CONFLICT, "order_already_paid");
         }
         int aiQuota = activation.activate(orderId, userId, now);
         events.publishEvent(new OrderPaid(orderId, userId, aiQuota));

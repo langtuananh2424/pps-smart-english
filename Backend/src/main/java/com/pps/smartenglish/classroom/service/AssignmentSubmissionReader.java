@@ -50,6 +50,6 @@ public class AssignmentSubmissionReader {
     }
 
     private static ApiException notFound() {
-        return new ApiException(HttpStatus.NOT_FOUND, "submission_not_found", "Không tìm thấy bài nộp của bài này");
+        return ApiException.of(HttpStatus.NOT_FOUND, "assignment_submission_not_found");
     }
 }

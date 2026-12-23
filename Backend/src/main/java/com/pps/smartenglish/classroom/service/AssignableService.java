@@ -41,9 +41,9 @@ public class AssignableService {
     public ForcedRuleView forcedRule(long callerId, long classId, long bankId) {
         long courseId = access.requireStaff(callerId, classId).getCourseId();
         Object[] row = repo.banks(courseId).stream().filter(r -> ((Number) r[0]).longValue() == bankId).findFirst()
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "bank_not_found", "Không tìm thấy bộ câu hỏi"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "bank_not_found"));
         if (!Boolean.TRUE.equals(row[5])) {
-            throw new ApiException(HttpStatus.CONFLICT, "forced_listening_off", "Bộ câu hỏi chưa bật chế độ Luyện ép");
+            throw ApiException.of(HttpStatus.CONFLICT, "forced_listening_off");
         }
         var rule = forcedRules.forBank(bankId);
         var parts = repo.forcedParts(bankId).stream().map(r -> {

@@ -36,7 +36,7 @@ public class StudentPasswordResetService {
     public PasswordReset reset(String rawUsername) {
         String username = Usernames.normalize(rawUsername);
         if (username == null || username.isEmpty()) {
-            throw ApiException.validation("username", "Nhập tên đăng nhập của học viên");
+            throw ApiException.invalid("username", "student_username_required");
         }
         TempPassword pw = accounts.newTempPasswords(1).get(0); // BCrypt chậm: băm ngoài transaction
         Reset r = tx.execute(s -> {

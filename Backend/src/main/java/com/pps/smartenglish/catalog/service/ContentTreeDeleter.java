@@ -4,7 +4,9 @@ import com.pps.smartenglish.catalog.dto.DeletePreview;
 import com.pps.smartenglish.catalog.dto.DeletePreview.Counts;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
+import com.pps.smartenglish.shared.error.ErrorMessages;
 import com.pps.smartenglish.shared.persistence.CmsWrites;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -52,8 +54,10 @@ public class ContentTreeDeleter {
     private final NamedParameterJdbcTemplate jdbc;
     private final ContentBlockers blockers;
     private final AuditRecorder audit;
+    private final ErrorMessages messages;
 
-    ContentTreeDeleter(NamedParameterJdbcTemplate jdbc, ContentBlockers blockers, AuditRecorder audit) {
+    ContentTreeDeleter(NamedParameterJdbcTemplate jdbc, ContentBlockers blockers, AuditRecorder audit, ErrorMessages messages) {
+        this.messages = messages;
         this.jdbc = jdbc;
         this.blockers = blockers;
         this.audit = audit;
@@ -63,7 +67,7 @@ public class ContentTreeDeleter {
     public DeletePreview preview(ContentRoot root, long id) {
         requireExists(root, id);
         var branch = collect(root, id);
-        return new DeletePreview(counts(branch), List.copyOf(blockers.find(branch).values()));
+        return new DeletePreview(counts(branch), blockers.find(branch).values().stream().map(messages::text).toList());
     }
 
     /** before: view của mục gốc, ghi vào nhật ký cùng số lượng đã xóa theo loại. 409 has_dependents nếu bị chặn. */
@@ -72,8 +76,9 @@ public class ContentTreeDeleter {
         var branch = collect(root, id);
         var found = blockers.find(branch);
         if (!found.isEmpty()) {
-            throw new ApiException(HttpStatus.CONFLICT, "has_dependents",
-                    "Không xóa được: đã có " + String.join(", ", found.values()) + ". Hãy ngừng xuất bản thay vì xóa.", found, null);
+            var details = new LinkedHashMap<String, String>();
+            found.forEach((key, blocker) -> details.put(key, messages.text(blocker)));
+            throw ApiException.of(HttpStatus.CONFLICT, "has_dependents", found.values()).details(details);
         }
         var counts = counts(branch);
         var params = branch.params();
@@ -89,7 +94,7 @@ public class ContentTreeDeleter {
     private void requireExists(ContentRoot root, long id) {
         Long n = jdbc.queryForObject("select count(*) from " + root.table + " where id = :id", Map.of("id", id), Long.class);
         if (n == null || n == 0) {
-            throw new ApiException(HttpStatus.NOT_FOUND, root.notFoundCode, root.notFoundMessage);
+            throw ApiException.of(HttpStatus.NOT_FOUND, root.notFoundCode);
         }
     }
 

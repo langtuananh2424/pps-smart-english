@@ -27,10 +27,10 @@ public class OrderExpiryJob {
         try {
             int n = orders.expirePending(Instant.now(clock));
             if (n > 0) {
-                log.info("Đã chuyển {} đơn quá hạn sang EXPIRED", n);
+                log.info("Moved {} overdue orders to EXPIRED", n);
             }
         } catch (RuntimeException e) {
-            log.warn("Job hết hạn đơn lỗi: {}", e.getMessage());
+            log.warn("Order expiry job failed: {}", e.getMessage());
         }
     }
 }

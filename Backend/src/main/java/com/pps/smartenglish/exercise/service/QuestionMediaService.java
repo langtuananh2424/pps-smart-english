@@ -41,7 +41,7 @@ public class QuestionMediaService {
     @Transactional
     public List<QuestionMediaView> replace(long questionId, List<MediaInput> items) {
         if (!questions.existsById(questionId)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "question_not_found", "Không tìm thấy câu hỏi");
+            throw ApiException.of(HttpStatus.NOT_FOUND, "question_not_found");
         }
         var ids = check(items);
         var before = forQuestions(List.of(questionId)).getOrDefault(questionId, List.of());
@@ -54,11 +54,11 @@ public class QuestionMediaService {
     /** Kiểm danh sách ảnh (số lượng, trùng, READY); trả các id. Dùng chung với nhập hàng loạt. */
     public List<Long> check(List<MediaInput> items) {
         if (items.size() > props.maxPerQuestion()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "too_many_images", "Mỗi câu tối đa " + props.maxPerQuestion() + " ảnh");
+            throw ApiException.of(HttpStatus.BAD_REQUEST, "too_many_images", props.maxPerQuestion());
         }
         var ids = items.stream().map(MediaInput::assetId).toList();
         if (new HashSet<>(ids).size() != ids.size()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "duplicate_image", "Một ảnh chỉ gắn một lần vào mỗi câu");
+            throw ApiException.of(HttpStatus.BAD_REQUEST, "duplicate_image");
         }
         media.requireImages(ids);
         return ids;

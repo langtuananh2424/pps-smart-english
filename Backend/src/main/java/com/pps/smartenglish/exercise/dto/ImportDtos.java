@@ -12,7 +12,7 @@ public final class ImportDtos {
 
     private ImportDtos() {}
 
-    public record RowError(String field, String message) {}
+    public record RowError(String field, String message, String code) {}
 
     /** scope: FILE (trùng dòng trước trong cùng lần nhập), BANK (cùng bộ), TOPIC (bộ khác cùng topic). */
     public record Duplicate(String scope, Long questionId, Long bankId, String bankTitle, Integer line) {}
@@ -25,20 +25,20 @@ public final class ImportDtos {
                              List<Duplicate> duplicates, CreateQuestion question, String kind, String key, String action, String ref) {}
 
     /** pkg có với nguồn JSON và Excel: giao diện gửi lại nguyên gói ở bước xác nhận, server kiểm lại từ đầu. */
-    public record PreviewResult(String source, int total, int valid, int invalid, List<PreviewRow> rows, List<String> warnings,
+    public record PreviewResult(String source, int total, int valid, int invalid, List<PreviewRow> rows, List<String> warnings, List<String> warningCodes,
                                 int created, int updated, int skipped, BankPackage pkg) {}
 
-    public record ConfirmRow(int line, @NotNull CreateQuestion question) {}
+    public record ConfirmRow(int line, @NotNull(message = "{required}") CreateQuestion question) {}
 
     /**
      * mode: ALL_OR_NOTHING (mặc định, có dòng sai thì không ghi gì) hoặc SKIP_INVALID. Gửi đúng một trong hai: rows (Dán nhanh, Excel kiểu cũ)
      * hoặc pkg (JSON, Excel); skip là danh sách ref của mục người dùng bỏ qua (chỉ dùng với pkg).
      */
-    public record ConfirmImport(@NotNull @Pattern(regexp = "PASTE|EXCEL|JSON", message = "Chỉ nhận PASTE, EXCEL hoặc JSON") String source,
-                                @Pattern(regexp = "ALL_OR_NOTHING|SKIP_INVALID", message = "Chỉ nhận ALL_OR_NOTHING hoặc SKIP_INVALID")
+    public record ConfirmImport(@NotNull(message = "{required}") @Pattern(regexp = "PASTE|EXCEL|JSON", message = "{import_source_invalid}") String source,
+                                @Pattern(regexp = "ALL_OR_NOTHING|SKIP_INVALID", message = "{import_mode_invalid}")
                                 String mode,
-                                @Size(min = 1, max = 5000) List<ConfirmRow> rows, BankPackage pkg,
-                                @Size(max = 5000) List<@Size(max = 100) String> skip) {}
+                                @Size(min = 1, max = 5000, message = "{question_size_range}") List<ConfirmRow> rows, BankPackage pkg,
+                                @Size(max = 5000, message = "{items_max}") List<@Size(max = 100, message = "{text_max}") String> skip) {}
 
     /** ref: vị trí trong gói ("questions[3]"); Dán nhanh chỉ có line. */
     public record SkippedRow(int line, List<RowError> errors, String ref) {}

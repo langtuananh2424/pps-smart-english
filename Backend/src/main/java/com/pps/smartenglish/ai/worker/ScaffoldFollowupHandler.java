@@ -41,7 +41,7 @@ class ScaffoldFollowupHandler implements AiJobHandler {
         boolean done = result.data().done() && in.path("asked").asInt() >= MIN_FOLLOWUPS;
         String question = result.data().question();
         if (!done && (question == null || question.isBlank())) {
-            throw new AiCallException(true, "Mô hình không đưa ra câu hỏi tiếp theo", result.usage(), null);
+            throw new AiCallException(true, "Model returned no follow-up question", result.usage(), null);
         }
         long sessionId = in.path("sessionId").asLong();
         return new Completion(new ScaffoldFollowup(done ? null : question, done), result.usage(),

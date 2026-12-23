@@ -48,7 +48,7 @@ public class ExtraOverviewService {
 
     static Course requireCourse(CourseRepository courses, long courseId) {
         return courses.findById(courseId).filter(c -> "PUBLISHED".equals(c.getStatus()))
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "course_not_found", "Không tìm thấy khóa học"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "course_not_found"));
     }
 
     @Transactional(readOnly = true)

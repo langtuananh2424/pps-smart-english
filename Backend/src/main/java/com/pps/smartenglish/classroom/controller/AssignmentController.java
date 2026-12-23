@@ -43,9 +43,7 @@ class AssignmentController {
 
     private static final String BASE = "/api/classes/{classId}/assignments";
     private static final String CLASS_NF = "class_not_found";
-    private static final String CLASS_NF_MSG = "Không tìm thấy lớp";
     private static final String ASG_NF = "assignment_not_found";
-    private static final String ASG_NF_MSG = "Không tìm thấy bài được giao";
 
     private final AssignmentService assignments;
     private final AssignmentProgressService progress;
@@ -63,11 +61,11 @@ class AssignmentController {
     }
 
     private static long cls(String raw) {
-        return PathId.parse(raw, CLASS_NF, CLASS_NF_MSG);
+        return PathId.parse(raw, CLASS_NF);
     }
 
     private static long asg(String raw) {
-        return PathId.parse(raw, ASG_NF, ASG_NF_MSG);
+        return PathId.parse(raw, ASG_NF);
     }
 
     /** FR-ASG-01: bộ và câu Viết/Nói giao được, theo unit của khóa của lớp. */
@@ -79,7 +77,7 @@ class AssignmentController {
     /** FR-EX-10: luật Luyện ép của bộ (cả bài, các phần và ngưỡng hiện có) để giáo viên đặt ngưỡng khi giao bài. */
     @GetMapping("/api/classes/{classId}/assignable/banks/{bankId}/forced-rule")
     ForcedRuleView forcedRule(Authentication auth, @PathVariable String classId, @PathVariable String bankId) {
-        return assignable.forcedRule(CurrentUser.id(auth), cls(classId), PathId.parse(bankId, "bank_not_found", "Không tìm thấy bộ câu hỏi"));
+        return assignable.forcedRule(CurrentUser.id(auth), cls(classId), PathId.parse(bankId, "bank_not_found"));
     }
 
     @PostMapping(BASE)
@@ -144,14 +142,14 @@ class AssignmentController {
     @GetMapping(BASE + "/{id}/submissions/{submissionId}")
     AiSubmissionDetail submission(Authentication auth, @PathVariable String classId, @PathVariable String id, @PathVariable String submissionId) {
         return submissions.read(CurrentUser.id(auth), cls(classId), asg(id),
-                PathId.parse(submissionId, "submission_not_found", "Không tìm thấy bài nộp của bài này"));
+                PathId.parse(submissionId, "assignment_submission_not_found"));
     }
 
     /** D-174: giáo viên xem từng câu của lượt nộp bài giao bộ câu, chỉ đọc. */
     @GetMapping(BASE + "/{id}/attempts/{attemptId}/result")
     AttemptReview attemptResult(Authentication auth, @PathVariable String classId, @PathVariable String id, @PathVariable String attemptId) {
         return results.read(CurrentUser.id(auth), cls(classId), asg(id),
-                PathId.parse(attemptId, "attempt_not_found", "Không tìm thấy lượt làm bài"));
+                PathId.parse(attemptId, "attempt_not_found"));
     }
 
     @PutMapping(BASE + "/{id}/attempts/{attemptId}/grade")
@@ -159,12 +157,12 @@ class AssignmentController {
     GradeView grade(Authentication auth, @PathVariable String classId, @PathVariable String id, @PathVariable String attemptId,
                     @Valid @RequestBody GradeRequest req) {
         return progress.grade(CurrentUser.id(auth), cls(classId), asg(id),
-                PathId.parse(attemptId, "attempt_not_found", "Không tìm thấy lượt làm bài"), req);
+                PathId.parse(attemptId, "attempt_not_found"), req);
     }
 
     @GetMapping(BASE + "/{id}/attempts/{attemptId}/grades")
     List<GradeView> history(Authentication auth, @PathVariable String classId, @PathVariable String id, @PathVariable String attemptId) {
         return progress.history(CurrentUser.id(auth), cls(classId), asg(id),
-                PathId.parse(attemptId, "attempt_not_found", "Không tìm thấy lượt làm bài"));
+                PathId.parse(attemptId, "attempt_not_found"));
     }
 }

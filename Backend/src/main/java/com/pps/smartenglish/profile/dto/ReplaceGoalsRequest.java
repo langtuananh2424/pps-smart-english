@@ -6,6 +6,6 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 
 public record ReplaceGoalsRequest(
-        @NotNull(message = "Danh sách mục tiêu là bắt buộc")
-        @Size(max = 20, message = "Tối đa 20 mục tiêu")
-        List<@Valid @NotNull(message = "Mục tiêu không được rỗng") GoalInput> goals) {}
+        @NotNull(message = "{goal_list_required}")
+        @Size(max = 20, message = "{goal_list_max}")
+        List<@Valid @NotNull(message = "{goal_item_required}") GoalInput> goals) {}

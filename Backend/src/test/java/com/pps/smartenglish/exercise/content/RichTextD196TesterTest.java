@@ -122,13 +122,13 @@ class RichTextD196TesterTest {
         assertEquals("Cat", both.text());
         assertEquals(List.of(3L), both.assetIds());
         var noAlt = assertThrows(ApiException.class, () -> rich.sanitizeChoice("f", "<p>Cat <img data-asset-id=\"3\"></p>", 500, 1));
-        assertEquals(Map.of("f", "Ảnh cần mô tả"), noAlt.getDetails());
+        assertEquals("question_image_alt", noAlt.getFields().get("f").code());
     }
 
     @Test
     void imageWithBadIdIsDroppedSoTheChoiceIsEmpty() {
         var e = assertThrows(ApiException.class, () -> rich.sanitizeChoice("f", "<img data-asset-id=\"abc\" alt=\"x\">", 500, 1));
-        assertEquals(Map.of("f", "Không được để trống"), e.getDetails());
+        assertEquals("not_blank", e.getFields().get("f").code());
         // ảnh không có data-asset-id (src ngoài) không được tính là ảnh
         assertThrows(ApiException.class, () -> rich.sanitizeChoice("f", "<img src=\"http://evil/x.png\" alt=\"x\">", 500, 1));
     }
@@ -136,7 +136,7 @@ class RichTextD196TesterTest {
     @Test
     void nbspOnlyChoiceIsEmpty() {
         var e = assertThrows(ApiException.class, () -> rich.sanitizeChoice("f", "<p>&nbsp;</p>", 500, 1));
-        assertEquals(Map.of("f", "Không được để trống"), e.getDetails());
+        assertEquals("not_blank", e.getFields().get("f").code());
     }
 
     @Test
@@ -148,6 +148,7 @@ class RichTextD196TesterTest {
     @Test
     void textOverLimitIsRejected() {
         var e = assertThrows(ApiException.class, () -> rich.sanitizeChoice("f", "<p>" + "x".repeat(11) + "</p>", 10, 1));
-        assertTrue(e.getDetails().toString().contains("Tối đa 10"));
+        assertEquals("question_rich_too_long", e.getFields().get("f").code());
+        assertEquals(10, e.getFields().get("f").args()[0]);
     }
 }

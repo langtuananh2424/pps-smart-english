@@ -39,7 +39,7 @@ public class AuditLogService {
         LocalDate fromDay = from == null ? LocalDate.of(2000, 1, 1) : from;
         LocalDate toDay = to == null ? LocalDate.now(zone).plusDays(1) : to.plusDays(1);
         if (!fromDay.isBefore(toDay)) {
-            throw ApiException.validation("to", "Ngày kết thúc phải sau hoặc bằng ngày bắt đầu");
+            throw ApiException.invalid("to", "end_before_start");
         }
         Instant start = fromDay.atStartOfDay(zone).toInstant();
         Instant end = toDay.atStartOfDay(zone).toInstant();

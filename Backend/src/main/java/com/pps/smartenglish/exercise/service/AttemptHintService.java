@@ -36,12 +36,12 @@ public class AttemptHintService {
     @Transactional(readOnly = true)
     public List<QuestionHints> of(long userId, long attemptId) {
         var a = attempts.findByIdAndUserId(attemptId, userId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "attempt_not_found", "Không tìm thấy lượt làm bài"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "attempt_not_found"));
         if (a.expired(Instant.now(clock))) {
-            throw new ApiException(HttpStatus.CONFLICT, "attempt_time_up", "Đã hết giờ làm bài");
+            throw ApiException.of(HttpStatus.CONFLICT, "attempt_time_up");
         }
         if (a.getSubmittedAt() != null || a.isCountOnly() || !modes.practiceAllowed(a)) { // Luyện ép: gợi ý đi qua forced-hints, không gắn câu
-            throw new ApiException(HttpStatus.FORBIDDEN, "hints_unavailable", "Gợi ý chỉ có khi đang luyện tập");
+            throw ApiException.of(HttpStatus.FORBIDDEN, "hints_unavailable");
         }
         var ids = loader.load(a).questions().stream().map(q -> q.getId()).toList();
         if (ids.isEmpty()) {

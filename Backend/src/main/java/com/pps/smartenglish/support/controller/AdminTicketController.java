@@ -32,7 +32,6 @@ import org.springframework.web.bind.annotation.RestController;
 class AdminTicketController {
 
     private static final String NOT_FOUND = "ticket_not_found";
-    private static final String NOT_FOUND_MSG = "Không tìm thấy ticket";
 
     private final TicketStaffService tickets;
     private final SupportSettingsService settings;
@@ -59,28 +58,28 @@ class AdminTicketController {
     /** Khối ticket trên hồ sơ học viên (#22, FR-SUP-03): cần ticket.manage như hộp thư. */
     @GetMapping("/students/{id}/tickets")
     List<StaffTicketRow> studentTickets(@PathVariable String id) {
-        return tickets.forStudent(PathId.parse(id, "student_not_found", "Không tìm thấy học viên"));
+        return tickets.forStudent(PathId.parse(id, "student_not_found"));
     }
 
     @GetMapping("/tickets/{id}")
     StaffTicketDetail get(@PathVariable String id, @RequestParam(required = false) Long after) {
-        return tickets.get(PathId.parse(id, NOT_FOUND, NOT_FOUND_MSG), after);
+        return tickets.get(PathId.parse(id, NOT_FOUND), after);
     }
 
     @PostMapping("/tickets/{id}/claim")
     StaffTicketRow claim(Authentication auth, @PathVariable String id) {
-        return tickets.claim(CurrentUser.id(auth), PathId.parse(id, NOT_FOUND, NOT_FOUND_MSG));
+        return tickets.claim(CurrentUser.id(auth), PathId.parse(id, NOT_FOUND));
     }
 
     @PostMapping("/tickets/{id}/messages")
     @ResponseStatus(HttpStatus.CREATED)
     MessageView reply(Authentication auth, @PathVariable String id, @Valid @RequestBody SendMessage req) {
-        return tickets.reply(CurrentUser.id(auth), PathId.parse(id, NOT_FOUND, NOT_FOUND_MSG), req.body());
+        return tickets.reply(CurrentUser.id(auth), PathId.parse(id, NOT_FOUND), req.body());
     }
 
     @PostMapping("/tickets/{id}/close")
     StaffTicketRow close(@PathVariable String id) {
-        return tickets.close(PathId.parse(id, NOT_FOUND, NOT_FOUND_MSG));
+        return tickets.close(PathId.parse(id, NOT_FOUND));
     }
 
     @GetMapping("/settings")

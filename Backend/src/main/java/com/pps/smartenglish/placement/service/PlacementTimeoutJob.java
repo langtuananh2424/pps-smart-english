@@ -46,7 +46,7 @@ public class PlacementTimeoutJob {
                 submits.autoSubmit(id);
                 submitted++;
             } catch (RuntimeException e) {
-                log.warn("Tự nộp lượt kiểm tra đầu vào {} lỗi: {}", id, e.toString());
+                log.warn("Auto submit of placement attempt {} failed: {}", id, e.toString());
             }
         }
         return submitted;

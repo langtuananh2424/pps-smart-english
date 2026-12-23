@@ -16,7 +16,7 @@ final class PasswordRules {
     /** BCrypt bỏ qua byte từ 73 trở đi; từ chối thay vì lặng lẽ cắt phần đuôi. */
     static void check(String password, String field) {
         if (tooLong(password)) {
-            throw ApiException.validation(field, "Mật khẩu tối đa 72 byte");
+            throw ApiException.invalid(field, "password_max_bytes");
         }
     }
 }

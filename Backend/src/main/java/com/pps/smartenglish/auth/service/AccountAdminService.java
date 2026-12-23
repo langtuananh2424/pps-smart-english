@@ -55,11 +55,11 @@ public class AccountAdminService {
         var at = ListPage.of(page, limit, cursor, 20, 100);
         String st = blankToNull(status);
         if (st != null && !st.equals("ACTIVE") && !st.equals("LOCKED") && !st.equals("DELETED")) {
-            throw ApiException.validation("status", "Phải là ACTIVE, LOCKED hoặc DELETED");
+            throw ApiException.invalid("status", "account_status_invalid");
         }
         String group = blankToNull(kind);
         if (group != null && !group.equals("STAFF") && !group.equals("STUDENT")) {
-            throw ApiException.validation("kind", "Phải là STAFF hoặc STUDENT");
+            throw ApiException.invalid("kind", "account_kind_invalid");
         }
         String key = blankToNull(LikePattern.contains(q));
         String code = blankToNull(role);
@@ -89,7 +89,7 @@ public class AccountAdminService {
     @Transactional
     public AccountView lock(long id, String reason) {
         if (id == actor()) {
-            throw new ApiException(HttpStatus.CONFLICT, "self_lock", "Không thể tự khóa tài khoản của mình");
+            throw ApiException.of(HttpStatus.CONFLICT, "self_lock");
         }
         User user = requireNotDeleted(id);
         if (user.lock()) {
@@ -104,7 +104,7 @@ public class AccountAdminService {
     @Transactional
     public AccountView unlock(long id) {
         if (id == actor()) { // phòng hờ: người bị khóa không được tự mở
-            throw new ApiException(HttpStatus.CONFLICT, "self_unlock", "Không thể tự mở khóa tài khoản của mình");
+            throw ApiException.of(HttpStatus.CONFLICT, "self_unlock");
         }
         User user = requireNotDeleted(id);
         if (user.unlock()) {
@@ -114,14 +114,14 @@ public class AccountAdminService {
     }
 
     private User require(long id) {
-        return users.findById(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "user_not_found", "Không tìm thấy tài khoản"));
+        return users.findById(id).orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "user_not_found"));
     }
 
     /** Tài khoản học viên đã tự xóa không khóa hay mở khóa được (mở khóa sẽ làm nó hoạt động lại). */
     User requireNotDeleted(long id) {
         User user = require(id);
         if (user.isDeleted()) {
-            throw new ApiException(HttpStatus.CONFLICT, "account_deleted", "Tài khoản đã bị xóa");
+            throw ApiException.of(HttpStatus.CONFLICT, "account_deleted");
         }
         return user;
     }

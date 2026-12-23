@@ -36,10 +36,10 @@ public class LayoutValidator {
 
     public ObjectNode validate(JsonNode in) {
         if (in == null || !in.isObject()) {
-            throw JsonRules.bad("layout", "Phải là một object");
+            throw JsonRules.bad("layout", "question_object");
         }
         if (in.toString().length() > lim.maxChars()) {
-            throw JsonRules.bad("layout", "Tối đa " + lim.maxChars() + " ký tự");
+            throw JsonRules.bad("layout", "text_too_long", lim.maxChars());
         }
         LayoutKind kind = kindOf(in);
         JsonRules.object(in, "layout", allowed(kind));
@@ -77,10 +77,10 @@ public class LayoutValidator {
         rich.requireReady(assets);
         LayoutIndex idx = LayoutIndex.of(out);
         if (kind.slotBased() && idx.slots().isEmpty()) {
-            throw JsonRules.bad("layout", "Cần ít nhất một chỗ trống {slot}");
+            throw JsonRules.bad("layout", "question_layout_slot_needed");
         }
         if (new HashSet<>(idx.slots()).size() != idx.slots().size()) {
-            throw JsonRules.bad("layout", "Có chỗ trống bị lặp");
+            throw JsonRules.bad("layout", "question_layout_slot_repeated");
         }
         return out;
     }
@@ -89,7 +89,7 @@ public class LayoutValidator {
         try {
             return LayoutKind.valueOf(JsonRules.text(in, "kind", "layout"));
         } catch (IllegalArgumentException e) {
-            throw JsonRules.bad("layout.kind", "Kiểu layout không hợp lệ");
+            throw JsonRules.bad("layout.kind", "question_layout_kind");
         }
     }
 
@@ -115,7 +115,7 @@ public class LayoutValidator {
 
     private static void reuse(JsonNode in, ObjectNode out, String field) {
         if (in.has("reuse") && !in.get("reuse").isBoolean()) {
-            throw JsonRules.bad(field + ".reuse", "Phải là true hoặc false");
+            throw JsonRules.bad(field + ".reuse", "question_boolean");
         }
         out.put("reuse", in.path("reuse").asBoolean(false));
     }
@@ -127,10 +127,10 @@ public class LayoutValidator {
         }
         String v = in.get("display").isTextual() ? in.get("display").asText() : "";
         if (!v.equals("LIST") && !v.equals("GRID")) {
-            throw JsonRules.bad("layout.display", "Chỉ nhận LIST hoặc GRID");
+            throw JsonRules.bad("layout.display", "question_list_or_grid");
         }
         if (v.equals("GRID") && out.get("options").size() > GRID_MAX_OPTIONS) {
-            throw JsonRules.bad("layout.display", "Dạng bảng tối đa " + GRID_MAX_OPTIONS + " lựa chọn");
+            throw JsonRules.bad("layout.display", "question_grid_limit", GRID_MAX_OPTIONS);
         }
         out.put("display", v);
     }
@@ -144,13 +144,13 @@ public class LayoutValidator {
     /** Mảng chuỗi (bước, ô bảng, tiêu đề cột) có số phần tử trong [min, max]; allowEmpty cho ô bảng. */
     private static ArrayNode texts(JsonNode arr, String field, int min, int max, boolean allowEmpty) {
         if (arr == null || !arr.isArray() || arr.size() < min || arr.size() > max) {
-            throw JsonRules.bad(field, "Phải là mảng từ " + min + " đến " + max + " phần tử");
+            throw JsonRules.bad(field, "question_array_range", min, max);
         }
         ArrayNode out = NODES.arrayNode();
         for (int i = 0; i < arr.size(); i++) {
             String at = field + "[" + i + "]";
             if (!arr.get(i).isTextual()) {
-                throw JsonRules.bad(at, "Phải là chuỗi");
+                throw JsonRules.bad(at, "question_string");
             }
             out.add(allowEmpty ? PlainText.clean(at, arr.get(i).asText(), LABEL_MAX) : PlainText.required(at, arr.get(i).asText(), LABEL_MAX));
         }
@@ -161,7 +161,7 @@ public class LayoutValidator {
     private static ArrayNode idTexts(JsonNode in, String name, String field, int min, int max) {
         JsonNode arr = JsonRules.array(in, name, field, min);
         if (arr.size() > max) {
-            throw JsonRules.bad(field + "." + name, "Tối đa " + max + " phần tử");
+            throw JsonRules.bad(field + "." + name, "question_items_limit", max);
         }
         Set<String> seen = new HashSet<>();
         ArrayNode out = NODES.arrayNode();
@@ -170,7 +170,7 @@ public class LayoutValidator {
             JsonNode o = JsonRules.object(arr.get(i), at, Set.of("id", "text"));
             String id = id(o, "id", at);
             if (!seen.add(id.toLowerCase(Locale.ROOT))) {
-                throw JsonRules.bad(at + ".id", "Bị lặp");
+                throw JsonRules.bad(at + ".id", "question_duplicated");
             }
             out.addObject().put("id", id).put("text", PlainText.required(at + ".text", JsonRules.text(o, "text", at, LABEL_MAX), LABEL_MAX));
         }
@@ -182,7 +182,7 @@ public class LayoutValidator {
     private static ArrayNode points(JsonNode in, String name, String keyField, int min, int max, boolean optionalXy) {
         JsonNode arr = JsonRules.array(in, name, "layout", min);
         if (arr.size() > max) {
-            throw JsonRules.bad("layout." + name, "Tối đa " + max + " phần tử");
+            throw JsonRules.bad("layout." + name, "question_items_limit", max);
         }
         Set<String> seen = new HashSet<>();
         ArrayNode out = NODES.arrayNode();
@@ -191,7 +191,7 @@ public class LayoutValidator {
             JsonNode o = JsonRules.object(arr.get(i), at, Set.of(keyField, "x", "y"));
             String key = id(o, keyField, at);
             if (!seen.add(key.toLowerCase(Locale.ROOT))) {
-                throw JsonRules.bad(at + "." + keyField, "Bị lặp");
+                throw JsonRules.bad(at + "." + keyField, "question_duplicated");
             }
             ObjectNode point = out.addObject().put(keyField, key);
             if (!optionalXy || o.has("x") || o.has("y")) {
@@ -204,7 +204,7 @@ public class LayoutValidator {
     private static double percent(JsonNode o, String name, String at) {
         JsonNode v = o.get(name);
         if (v == null || !v.isNumber() || v.asDouble() < 0 || v.asDouble() > 100) {
-            throw JsonRules.bad(at + "." + name, "Bắt buộc, là số từ 0 đến 100");
+            throw JsonRules.bad(at + "." + name, "question_percent");
         }
         return v.asDouble();
     }
@@ -212,7 +212,7 @@ public class LayoutValidator {
     private static String id(JsonNode o, String name, String at) {
         String v = JsonRules.text(o, name, at, 40);
         if (!LayoutIndex.ID.matcher(v).matches()) {
-            throw JsonRules.bad(at + "." + name, "Chỉ gồm chữ, số, gạch ngang, gạch dưới");
+            throw JsonRules.bad(at + "." + name, "question_id_chars");
         }
         return v;
     }
@@ -220,7 +220,7 @@ public class LayoutValidator {
     private static long assetId(JsonNode in, Set<Long> assets) {
         JsonNode v = in.get("assetId");
         if (v == null || !v.isIntegralNumber() || v.asLong() <= 0) {
-            throw JsonRules.bad("layout.assetId", "Bắt buộc, là id ảnh");
+            throw JsonRules.bad("layout.assetId", "question_asset_id");
         }
         assets.add(v.asLong());
         return v.asLong();
@@ -229,7 +229,7 @@ public class LayoutValidator {
     private void note(JsonNode in, ObjectNode out, Set<Long> assets) {
         JsonNode lines = JsonRules.array(in, "lines", "layout", 1);
         if (lines.size() > lim.maxRows()) {
-            throw JsonRules.bad("layout.lines", "Tối đa " + lim.maxRows() + " dòng");
+            throw JsonRules.bad("layout.lines", "question_lines_limit", lim.maxRows());
         }
         ArrayNode arr = out.putArray("lines");
         for (int i = 0; i < lines.size(); i++) {
@@ -243,7 +243,7 @@ public class LayoutValidator {
         out.set("header", header);
         JsonNode rows = JsonRules.array(in, "rows", "layout", 1);
         if (rows.size() > lim.maxRows()) {
-            throw JsonRules.bad("layout.rows", "Tối đa " + lim.maxRows() + " hàng");
+            throw JsonRules.bad("layout.rows", "question_rows_limit", lim.maxRows());
         }
         ArrayNode outRows = out.putArray("rows");
         for (int i = 0; i < rows.size(); i++) {
@@ -254,14 +254,14 @@ public class LayoutValidator {
     private void form(JsonNode in, ObjectNode out) {
         JsonNode rows = JsonRules.array(in, "rows", "layout", 1);
         if (rows.size() > lim.maxRows()) {
-            throw JsonRules.bad("layout.rows", "Tối đa " + lim.maxRows() + " dòng");
+            throw JsonRules.bad("layout.rows", "question_lines_limit", lim.maxRows());
         }
         ArrayNode outRows = out.putArray("rows");
         for (int i = 0; i < rows.size(); i++) {
             String at = "layout.rows[" + i + "]";
             JsonNode r = JsonRules.object(rows.get(i), at, Set.of("label", "slot", "value"));
             if (r.has("slot") && r.has("value")) {
-                throw JsonRules.bad(at, "Dòng có chỗ trống thì không có value");
+                throw JsonRules.bad(at, "question_gap_line_value");
             }
             ObjectNode row = outRows.addObject().put("label", PlainText.required(at + ".label", JsonRules.text(r, "label", at, LABEL_MAX), LABEL_MAX));
             if (r.has("slot")) {

@@ -60,7 +60,7 @@ public class JobStreamService {
     /** Chỉ chủ job mở được (người khác 404). Job đã xong thì gửi kết quả ngay rồi đóng. */
     public SseEmitter open(long userId, long jobId) {
         AiJob job = jobs.findByIdAndUserId(jobId, userId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "job_not_found", "Không tìm thấy job"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "job_not_found"));
         var sub = new Subscription();
         Subscription old = subscriptions.put(jobId, sub);
         if (old != null) {
@@ -98,7 +98,7 @@ public class JobStreamService {
                 }
             });
         } catch (RuntimeException e) {
-            log.warn("Không đọc được job {} cho luồng SSE: {}", jobId, e.toString());
+            log.warn("Cannot read job {} for the SSE stream: {}", jobId, e.toString());
         }
     }
 

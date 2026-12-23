@@ -11,11 +11,12 @@ public final class CategoryDtos {
 
     private CategoryDtos() {}
 
-    public record CreateCategory(@NotBlank @Size(max = 60) String name, @Min(0) @Max(10000) Integer sortOrder) {}
+    public record CreateCategory(@NotBlank(message = "{not_blank}") @Size(max = 60, message = "{text_max}") String name,
+            @Min(value = 0, message = "{number_min}") @Max(value = 10000, message = "{number_max}") Integer sortOrder) {}
 
     public record PatchCategory(
-            @Size(max = 60) @Pattern(regexp = ".*\\S.*", message = "Không được để trống") String name,
-            @Min(0) @Max(10000) Integer sortOrder) {}
+            @Size(max = 60, message = "{text_max}") @Pattern(regexp = ".*\\S.*", message = "{not_blank}") String name,
+            @Min(value = 0, message = "{number_min}") @Max(value = 10000, message = "{number_max}") Integer sortOrder) {}
 
     /** courseCount: mọi khóa kể cả bản nháp; danh mục còn khóa thì không xóa được. */
     public record CategoryView(Long id, String name, int sortOrder, long courseCount) {}

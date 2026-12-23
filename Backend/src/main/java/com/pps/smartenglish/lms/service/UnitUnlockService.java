@@ -126,8 +126,8 @@ public class UnitUnlockService implements UnitLocks {
         blockingTopic(userId, topicId).ifPresent(blocker -> {
             // courseId, topicId để web dẫn tới màn điều kiện mở unit
             long courseId = ((Number) units.courseOf(topicId).get(0)[0]).longValue();
-            throw new ApiException(HttpStatus.FORBIDDEN, UNIT_LOCKED, "Hãy hoàn thành unit trước để mở unit này",
-                    Map.of("blockingTopicId", blocker, "courseId", courseId, "topicId", topicId), null);
+            throw ApiException.of(HttpStatus.FORBIDDEN, UNIT_LOCKED)
+                    .details(Map.of("blockingTopicId", blocker, "courseId", courseId, "topicId", topicId));
         });
     }
 }

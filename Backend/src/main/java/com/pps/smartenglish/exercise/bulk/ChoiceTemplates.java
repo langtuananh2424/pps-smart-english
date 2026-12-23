@@ -86,7 +86,7 @@ final class ChoiceTemplates {
             Map<String, String> options = options(row);
             String correct = row.need(CORRECT).toUpperCase(Locale.ROOT);
             if (!options.containsKey(correct)) {
-                throw new RowException(CORRECT, "Không khớp lựa chọn nào đã điền");
+                throw new RowException(CORRECT, "import_choice_unmatched");
             }
             List<ChoiceInput> choices = new ArrayList<>();
             options.forEach((k, v) -> choices.add(choice(k, v, k.equals(correct))));
@@ -140,7 +140,7 @@ final class ChoiceTemplates {
             List<String> blocks = letters ? row.need(BLOCKS).replaceAll("[/\\s]", "").codePoints().mapToObj(Character::toString).toList()
                     : split(row.need(BLOCKS), "/");
             if (blocks.size() < 2) {
-                throw new RowException(BLOCKS, letters ? "Cần ít nhất 2 chữ cái" : "Cần ít nhất 2 khối, ngăn bằng /");
+                throw new RowException(BLOCKS, letters ? "import_min_letters" : "import_min_blocks");
             }
             List<Map.Entry<String, String>> units = new ArrayList<>();
             for (int i = 0; i < blocks.size(); i++) {
@@ -225,7 +225,7 @@ final class ChoiceTemplates {
             return switch (RowCells.key(cell)) {
                 case "từ" -> false;
                 case "chữ cái" -> true;
-                default -> throw new RowException(KIND, "Chỉ nhận \"Từ\" hoặc \"Chữ cái\"");
+                default -> throw new RowException(KIND, "import_values_only2", "Từ", "Chữ cái");
             };
         }
     }

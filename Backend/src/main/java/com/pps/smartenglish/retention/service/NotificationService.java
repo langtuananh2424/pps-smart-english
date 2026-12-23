@@ -112,7 +112,7 @@ public class NotificationService implements UnreadCounter {
             try {
                 return recordOnce(profile.getUserId(), type, payload, "STREAK:" + day);
             } catch (RuntimeException e) {
-                log.warn("Nhắc streak lỗi cho một người dùng: {}", e.getClass().getSimpleName());
+                log.warn("Streak reminder failed for a user: {}", e.getClass().getSimpleName());
                 return Optional.empty();
             }
         });
@@ -215,7 +215,7 @@ public class NotificationService implements UnreadCounter {
     @Transactional
     public NotificationView markRead(long userId, long id) {
         notifications.findByIdAndUserId(id, userId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "notification_not_found", "Không tìm thấy thông báo"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "notification_not_found"));
         notifications.markRead(id, userId, Instant.now(clock));
         return view(notifications.findByIdAndUserId(id, userId).orElseThrow());
     }

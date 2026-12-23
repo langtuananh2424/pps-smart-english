@@ -23,9 +23,9 @@ class LessonGate {
 
     PlayableLesson require(Long lessonId, Long userId) {
         var lesson = lessons.findPlayable(lessonId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "lesson_not_found", "Không tìm thấy bài học"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "lesson_not_found"));
         if (policies.stream().noneMatch(p -> p.allows(userId, lesson))) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "lesson_locked", "Bạn chưa có quyền xem bài học này");
+            throw ApiException.of(HttpStatus.FORBIDDEN, "lesson_locked");
         }
         unitUnlock.requireUnlocked(userId, lesson.topicId()); // học tuần tự (FR-LMS-04): chỉ khóa thêm, sau quyền truy cập thường
         return lesson;

@@ -26,14 +26,14 @@ public class SessionReminderJob {
         try {
             int n = reminders.sendDue();
             if (n > 0) {
-                log.info("Đã nhắc {} buổi học sắp bắt đầu", n);
+                log.info("Sent reminders for {} upcoming sessions", n);
             }
             int m = assignmentReminders.sendDue();
             if (m > 0) {
-                log.info("Đã nhắc hạn nộp {} bài được giao", m);
+                log.info("Sent due-date reminders for {} assignments", m);
             }
         } catch (RuntimeException e) {
-            log.warn("Job nhắc lịch học lỗi: {}", e.getMessage());
+            log.warn("Session reminder job failed: {}", e.getMessage());
         }
     }
 }

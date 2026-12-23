@@ -36,7 +36,7 @@ class VideoQuizController {
     @PostMapping("/api/attempts/{id}/groups/{groupId}/video-quiz")
     GroupState submit(@PathVariable String id, @PathVariable String groupId, Authentication auth, @Valid @RequestBody QuizRequest req) {
         return video.submitQuiz(CurrentUser.id(auth), attemptId(id),
-                PathId.parse(groupId, "group_not_found", "Không tìm thấy nhóm video trong lượt này"), req.answers());
+                PathId.parse(groupId, "group_not_found"), req.answers());
     }
 
     @GetMapping("/api/attempts/{id}/video-quiz")
@@ -45,6 +45,6 @@ class VideoQuizController {
     }
 
     private static Long attemptId(String raw) {
-        return PathId.parse(raw, "attempt_not_found", "Không tìm thấy lượt làm bài");
+        return PathId.parse(raw, "attempt_not_found");
     }
 }

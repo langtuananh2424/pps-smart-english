@@ -16,13 +16,13 @@ class PushConfig {
     PushSender pushSender(RetentionProperties props) {
         var push = props.push();
         if (!push.vapidConfigured()) {
-            log.info("Chưa cấu hình VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY: tắt Web Push, thông báo trong ứng dụng vẫn hoạt động");
+            log.info("VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY not set: Web Push disabled, in-app notifications still work");
             return new NoopPushSender();
         }
         try {
             return new WebPushSender(push);
         } catch (Exception e) {
-            log.error("Khóa VAPID không dùng được ({}): tắt Web Push", e.getClass().getSimpleName());
+            log.error("VAPID keys are unusable ({}): Web Push disabled", e.getClass().getSimpleName());
             return new NoopPushSender();
         }
     }

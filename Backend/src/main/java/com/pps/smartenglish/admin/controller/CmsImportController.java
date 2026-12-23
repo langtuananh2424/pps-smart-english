@@ -72,13 +72,14 @@ class CmsImportController {
                           @RequestParam(required = false) MultipartFile file) throws IOException {
         long bankId = bankId(id);
         if ((text == null) == (file == null)) {
-            throw ApiException.validation("text", "Gửi đúng một trong hai: text (dán nhanh) hoặc file (.xlsx, .json)");
+            throw ApiException.invalid("text", "import_one_source");
         }
         if (text != null) {
             return imports.preview(bankId, imports.pasteSource(text));
         }
         if (file.getSize() > props.maxFileBytes()) { // chặn trước khi đọc vào RAM
-            throw new ApiException(HttpStatus.BAD_REQUEST, "import_file_too_large", "File quá lớn (tối đa " + props.maxFileBytes() / 1024 + " KB)");
+            throw ApiException.of(HttpStatus.BAD_REQUEST, "import_file_too_large")
+                    .message("import_file_too_large_kb", props.maxFileBytes() / 1024);
         }
         String name = file.getOriginalFilename();
         if (name != null && name.toLowerCase(java.util.Locale.ROOT).endsWith(".json")) {
@@ -100,7 +101,7 @@ class CmsImportController {
 
     @PostMapping("/imports/{id}/undo")
     UndoResult undo(@PathVariable String id) {
-        return undoer.undo(PathId.parse(id, "import_batch_not_found", "Không tìm thấy lô nhập"));
+        return undoer.undo(PathId.parse(id, "import_batch_not_found"));
     }
 
     @GetMapping("/import/templates")
@@ -112,7 +113,7 @@ class CmsImportController {
     @GetMapping("/import/templates.xlsx")
     ResponseEntity<byte[]> templateFile(@RequestParam(required = false) String type) {
         List<ImportTemplate> chosen = type == null ? templates.all()
-                : List.of(templates.byType(type).orElseThrow(() -> ApiException.validation("type", "Dạng câu hỏi không hợp lệ")));
+                : List.of(templates.byType(type).orElseThrow(() -> ApiException.invalid("type", "question_type_invalid")));
         return ResponseEntity.ok().contentType(XLSX)
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"mau-nhap-" + (type == null ? "tat-ca" : type.toLowerCase()) + ".xlsx\"")
                 .body(workbook.build(chosen));
@@ -139,6 +140,6 @@ class CmsImportController {
     }
 
     private static long bankId(String raw) {
-        return PathId.parse(raw, "bank_not_found", "Không tìm thấy bộ câu hỏi");
+        return PathId.parse(raw, "bank_not_found");
     }
 }

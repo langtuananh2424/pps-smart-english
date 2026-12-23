@@ -43,7 +43,7 @@ public class AttemptTimerService {
     public AttemptProgress pause(long userId, long attemptId) {
         var a = openAttempt(userId, attemptId);
         if (a.getTimeLimitSec() == null || !QuestionBank.PRACTICE.equals(modes.of(a))) {
-            throw new ApiException(HttpStatus.CONFLICT, "attempt_not_pausable", "Bài thi này không được tạm dừng");
+            throw ApiException.of(HttpStatus.CONFLICT, "attempt_not_pausable");
         }
         Instant now = Instant.now(clock);
         if (a.expired(now)) {
@@ -94,17 +94,17 @@ public class AttemptTimerService {
     private StudentAttempt openAttempt(long userId, long attemptId) {
         var a = findOwned(userId, attemptId);
         if (a.getSubmittedAt() != null) {
-            throw new ApiException(HttpStatus.CONFLICT, "attempt_already_submitted", "Lượt làm bài này đã được nộp");
+            throw ApiException.of(HttpStatus.CONFLICT, "attempt_already_submitted");
         }
         return a;
     }
 
     private StudentAttempt findOwned(long userId, long attemptId) {
         return attempts.findByIdAndUserId(attemptId, userId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "attempt_not_found", "Không tìm thấy lượt làm bài"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "attempt_not_found"));
     }
 
     private static ApiException timeUp() {
-        return new ApiException(HttpStatus.CONFLICT, "attempt_time_up", "Đã hết giờ làm bài");
+        return ApiException.of(HttpStatus.CONFLICT, "attempt_time_up");
     }
 }

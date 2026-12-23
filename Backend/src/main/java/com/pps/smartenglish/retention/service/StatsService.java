@@ -33,7 +33,7 @@ public class StatsService implements StatsReader {
     @Override
     public StatsResponse stats(long userId) {
         UserProfile p = profiles.findById(userId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "not_found", "Không tìm thấy hồ sơ"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "profile_not_found"));
         LocalDate d = today.date();
         LocalDate last = p.getLastActiveDate();
         LocalDate monday = d.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));

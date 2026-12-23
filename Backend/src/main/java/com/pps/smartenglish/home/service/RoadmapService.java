@@ -68,7 +68,7 @@ public class RoadmapService {
     @Transactional(readOnly = true)
     public Roadmap of(long userId, long courseId) {
         var course = outlines.published(courseId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "course_not_found", "Không tìm thấy khóa học"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "course_not_found"));
         Set<Long> sequentialLocked = unitUnlock.lockedTopicIds(userId, courseId, course.sequential());
         var outline = outlines.outline(courseId);
         List<Level> lvls = outline.levels();

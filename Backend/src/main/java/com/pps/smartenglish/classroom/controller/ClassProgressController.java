@@ -26,7 +26,6 @@ import org.springframework.web.bind.annotation.RestController;
 class ClassProgressController {
 
     private static final String CLASS_NF = "class_not_found";
-    private static final String CLASS_NF_MSG = "Không tìm thấy lớp";
 
     private final ClassProgressService progress;
     private final EarlyUnlockService unlocks;
@@ -38,23 +37,23 @@ class ClassProgressController {
 
     @GetMapping("/api/classes/{classId}/progress")
     ProgressBoard board(Authentication auth, @PathVariable String classId) {
-        return progress.board(CurrentUser.id(auth), PathId.parse(classId, CLASS_NF, CLASS_NF_MSG));
+        return progress.board(CurrentUser.id(auth), PathId.parse(classId, CLASS_NF));
     }
 
     @GetMapping("/api/classes/{classId}/unlocks")
     List<UnlockView> unlocks(Authentication auth, @PathVariable String classId) {
-        return unlocks.list(CurrentUser.id(auth), PathId.parse(classId, CLASS_NF, CLASS_NF_MSG));
+        return unlocks.list(CurrentUser.id(auth), PathId.parse(classId, CLASS_NF));
     }
 
     @PostMapping("/api/classes/{classId}/unlocks")
     @ResponseStatus(HttpStatus.CREATED)
     List<UnlockView> unlock(Authentication auth, @PathVariable String classId, @Valid @RequestBody CreateUnlock req) {
-        return unlocks.create(CurrentUser.id(auth), PathId.parse(classId, CLASS_NF, CLASS_NF_MSG), req);
+        return unlocks.create(CurrentUser.id(auth), PathId.parse(classId, CLASS_NF), req);
     }
 
     @DeleteMapping("/api/classes/{classId}/unlocks/{unlockId}")
     UnlockView revoke(Authentication auth, @PathVariable String classId, @PathVariable String unlockId) {
-        return unlocks.revoke(CurrentUser.id(auth), PathId.parse(classId, CLASS_NF, CLASS_NF_MSG),
-                PathId.parse(unlockId, "unlock_not_found", "Không tìm thấy lần mở sớm"));
+        return unlocks.revoke(CurrentUser.id(auth), PathId.parse(classId, CLASS_NF),
+                PathId.parse(unlockId, "unlock_not_found"));
     }
 }

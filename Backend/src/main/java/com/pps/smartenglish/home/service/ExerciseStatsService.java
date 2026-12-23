@@ -59,11 +59,11 @@ public class ExerciseStatsService {
     @Transactional(readOnly = true)
     public ExerciseStats of(long userId, long courseId) {
         courses.published(courseId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "course_not_found", "Không tìm thấy khóa học"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "course_not_found"));
         boolean access = Stream.concat(enrollments.myCourses(userId).stream().map(EnrolledCourse::courseId),
                 progress.trialCourses(userId).stream().map(TrialCourse::courseId)).anyMatch(id -> id == courseId);
         if (!access) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "course_access_denied", "Bạn chưa có quyền với khóa học này");
+            throw ApiException.of(HttpStatus.FORBIDDEN, "course_access_denied");
         }
         Map<String, TypeCount> done = byFamily(attempts.answerCounts(userId, List.of(courseId)));
         List<TypeStat> byType = byFamily(banks.publishedTypeCounts(courseId)).values().stream()

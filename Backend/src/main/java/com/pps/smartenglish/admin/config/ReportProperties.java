@@ -14,7 +14,7 @@ public record ReportProperties(@DefaultValue("Asia/Ho_Chi_Minh") ZoneId zone, Bi
 
     public ReportProperties {
         if (usdVndRate != null && usdVndRate.signum() <= 0) {
-            throw new IllegalArgumentException("REPORT_USD_VND_RATE phải lớn hơn 0 (để trống nếu không quy đổi)");
+            throw new IllegalArgumentException("REPORT_USD_VND_RATE must be greater than 0 (leave empty for no conversion)");
         }
     }
 }

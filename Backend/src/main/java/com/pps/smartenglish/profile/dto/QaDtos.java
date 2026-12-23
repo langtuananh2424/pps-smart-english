@@ -26,28 +26,28 @@ public final class QaDtos {
 
     /** skills có thể rỗng (không chọn kỹ năng nào); các trường còn lại bắt buộc. */
     public record QaRequest(
-            @NotNull(message = "Trình độ hiện tại là bắt buộc") SelfLevel selfLevel,
-            @NotNull(message = "Mục tiêu là bắt buộc") @Size(min = 1, max = 2, message = "Chọn từ 1 đến 2 mục tiêu") List<@NotNull Goal> goals,
-            @NotNull(message = "Band mục tiêu là bắt buộc")
-            @DecimalMin(value = "4.0", message = "Band mục tiêu từ 4.0 đến 8.0")
-            @DecimalMax(value = "8.0", message = "Band mục tiêu từ 4.0 đến 8.0") BigDecimal targetBand,
-            @NotNull(message = "Thời gian học mỗi tuần là bắt buộc") WeeklyHours weeklyHours,
-            @NotNull(message = "Kỹ năng là bắt buộc") @Size(max = 4, message = "Tối đa 4 kỹ năng") List<@NotNull Skill> skills) {
+            @NotNull(message = "{self_level_required}") SelfLevel selfLevel,
+            @NotNull(message = "{goals_required}") @Size(min = 1, max = 2, message = "{goals_count}") List<@NotNull(message = "{required}") Goal> goals,
+            @NotNull(message = "{target_band_required}")
+            @DecimalMin(value = "4.0", message = "{target_band_range}")
+            @DecimalMax(value = "8.0", message = "{target_band_range}") BigDecimal targetBand,
+            @NotNull(message = "{weekly_hours_required}") WeeklyHours weeklyHours,
+            @NotNull(message = "{skills_required}") @Size(max = 4, message = "{skills_max}") List<@NotNull(message = "{required}") Skill> skills) {
 
         @JsonIgnore
-        @AssertTrue(message = "Mục tiêu không được trùng nhau")
+        @AssertTrue(message = "{goals_duplicate}")
         public boolean isGoalsDistinct() {
             return goals == null || new HashSet<>(goals).size() == goals.size();
         }
 
         @JsonIgnore
-        @AssertTrue(message = "Kỹ năng không được trùng nhau")
+        @AssertTrue(message = "{skills_duplicate}")
         public boolean isSkillsDistinct() {
             return skills == null || new HashSet<>(skills).size() == skills.size();
         }
 
         @JsonIgnore
-        @AssertTrue(message = "Band mục tiêu theo bước 0.5")
+        @AssertTrue(message = "{target_band_step}")
         public boolean isTargetBandStepValid() {
             return targetBand == null || targetBand.multiply(BigDecimal.TWO).stripTrailingZeros().scale() <= 0;
         }

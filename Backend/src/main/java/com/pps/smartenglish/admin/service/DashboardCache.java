@@ -33,7 +33,7 @@ class DashboardCache {
             String json = redis.opsForValue().get(key);
             return json == null ? Optional.empty() : Optional.of(mapper.readValue(json, DashboardResponse.class));
         } catch (RuntimeException | JsonProcessingException e) {
-            log.warn("Không đọc được cache báo cáo, tính trực tiếp: {}", e.getClass().getSimpleName());
+            log.warn("Report cache read failed, computing directly: {}", e.getClass().getSimpleName());
             return Optional.empty();
         }
     }
@@ -42,7 +42,7 @@ class DashboardCache {
         try {
             redis.opsForValue().set(key, mapper.writeValueAsString(response), TTL);
         } catch (RuntimeException | JsonProcessingException e) {
-            log.warn("Không ghi được cache báo cáo: {}", e.getClass().getSimpleName());
+            log.warn("Report cache write failed: {}", e.getClass().getSimpleName());
         }
     }
 }

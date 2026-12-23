@@ -123,7 +123,7 @@ public class FakeAiGradingProvider implements AiGradingProvider {
         if (type == ReflexClipSpeakGrades.class) { // mức như reflexMeaning, GV 80, DM 70
             return reflexClipSpeak(delimited);
         }
-        throw new IllegalArgumentException("Fake chưa hỗ trợ " + type);
+        throw new IllegalArgumentException("Fake provider does not support " + type);
     }
 
     private ReflexClipWriteGrades reflexClipWrite(String json, boolean correction) {
@@ -137,7 +137,7 @@ public class FakeAiGradingProvider implements AiGradingProvider {
             }
             return new ReflexClipWriteGrades(out);
         } catch (Exception e) {
-            throw new IllegalArgumentException("Prompt chấm vòng viết không phải JSON", e);
+            throw new IllegalArgumentException("Writing round prompt is not JSON", e);
         }
     }
 
@@ -151,7 +151,7 @@ public class FakeAiGradingProvider implements AiGradingProvider {
             }
             return new ReflexClipSpeakGrades(out);
         } catch (Exception e) {
-            throw new IllegalArgumentException("Prompt chấm clip không phải JSON", e);
+            throw new IllegalArgumentException("Clip grading prompt is not JSON", e);
         }
     }
 
@@ -164,7 +164,7 @@ public class FakeAiGradingProvider implements AiGradingProvider {
             }
             return new ReflexMeaningGrades(out);
         } catch (Exception e) {
-            throw new IllegalArgumentException("Prompt chấm đúng ý không phải JSON", e);
+            throw new IllegalArgumentException("Meaning grading prompt is not JSON", e);
         }
     }
 
@@ -179,7 +179,7 @@ public class FakeAiGradingProvider implements AiGradingProvider {
             }
             return new RewriteGrades(out);
         } catch (Exception e) {
-            throw new IllegalArgumentException("Prompt chấm viết lại không phải JSON", e);
+            throw new IllegalArgumentException("Rewrite grading prompt is not JSON", e);
         }
     }
 

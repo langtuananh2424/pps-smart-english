@@ -49,23 +49,23 @@ public class PaymentProcessor {
         Instant now = Instant.now(clock);
         var order = orders.findByCode(paid.orderCode()).orElse(null);
         if (order == null) {
-            log.warn("Webhook {} ref {}: không tìm thấy đơn {}", provider, paid.reference(), paid.orderCode());
+            log.warn("Webhook {} ref {}: order {} not found", provider, paid.reference(), paid.orderCode());
             return record(null, provider, paid, Status.ORDER_NOT_FOUND, raw, now, ProcessOutcome.ORDER_NOT_FOUND);
         }
         if (paid.amountVnd() != order.getTotalVnd()) {
-            log.warn("Webhook {} ref {}: số tiền lệch cho đơn {} (nhận {}, cần {}), cần Admin xử lý",
+            log.warn("Webhook {} ref {}: amount mismatch for order {} (got {}, expected {}), needs Admin action",
                     provider, paid.reference(), order.getCode(), paid.amountVnd(), order.getTotalVnd());
             return record(order.getId(), provider, paid, Status.MISMATCH, raw, now, ProcessOutcome.MISMATCH);
         }
         if (ShopOrder.CANCELLED.equals(order.getStatus())) {
-            log.warn("Webhook {} ref {}: đơn {} đã hủy nhưng tiền đã về, cần Admin xử lý",
+            log.warn("Webhook {} ref {}: order {} was cancelled but money arrived, needs Admin action",
                     provider, paid.reference(), order.getCode());
             return record(order.getId(), provider, paid, Status.ORDER_CANCELLED, raw, now, ProcessOutcome.ORDER_CANCELLED);
         }
         long orderId = order.getId();
         long userId = order.getUserId();
         if (orders.markPaid(orderId, now) == 0) {
-            log.warn("Webhook {} ref {}: đơn {} đã được thanh toán trước đó, giao dịch này là thừa",
+            log.warn("Webhook {} ref {}: order {} was already paid, this transaction is extra",
                     provider, paid.reference(), order.getCode());
             return record(orderId, provider, paid, Status.ORDER_ALREADY_PAID, raw, now, ProcessOutcome.ORDER_ALREADY_PAID);
         }

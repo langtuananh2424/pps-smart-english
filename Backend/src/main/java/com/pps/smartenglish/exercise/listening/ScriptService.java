@@ -48,21 +48,19 @@ public class ScriptService {
     /** Không @Transactional bao ngoài: lần ghi script_views thua cuộc đua (unique) không được làm hỏng transaction của lần đọc. */
     public ScriptView view(long userId, long attemptId, long questionId) {
         var a = attempts.findByIdAndUserId(attemptId, userId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "attempt_not_found", "Không tìm thấy lượt làm bài"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "attempt_not_found"));
         if (a.getSubmittedAt() == null) {
-            throw new ApiException(HttpStatus.CONFLICT, "attempt_not_submitted", "Nộp bài xong mới xem được script");
+            throw ApiException.of(HttpStatus.CONFLICT, "attempt_not_submitted").message("script_requires_submission");
         }
         if (!a.isCountOnly()) {
-            throw new ApiException(HttpStatus.CONFLICT, "script_not_available", "Bài này không ở chế độ Luyện ép");
+            throw ApiException.of(HttpStatus.CONFLICT, "script_not_available");
         }
         Question q = questions.findById(questionId).filter(x -> a.getBankId().equals(x.getBankId()) && x.getArchivedAt() == null)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "question_not_found", "Không tìm thấy câu hỏi"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "question_not_found"));
         var rule = rules.forAttempt(a);
-        List<WrongCount> hard = results.hardQuestions(a, rule).orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "script_locked",
-                "Chỉ xem được script sau mỗi " + rule.hintEveryN() + " lượt làm"));
+        List<WrongCount> hard = results.hardQuestions(a, rule).orElseThrow(() -> ApiException.of(HttpStatus.FORBIDDEN, "script_locked", rule.hintEveryN()));
         if (hard.stream().noneMatch(w -> w.questionId() == questionId)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "script_not_hard",
-                    "Chỉ xem được script của câu sai từ " + rule.wrongThreshold() + " lần trở lên");
+            throw ApiException.of(HttpStatus.FORBIDDEN, "script_not_hard", rule.wrongThreshold());
         }
         ScriptView out = scriptOf(q);
         try {
@@ -83,7 +81,7 @@ public class ScriptService {
             g = groups.findById(g.getPartId()).orElse(null);
         }
         if (g == null || g.getTranscriptHtml() == null) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "script_not_found", "Câu này chưa có script");
+            throw ApiException.of(HttpStatus.NOT_FOUND, "script_not_found");
         }
         return new ScriptView(q.getId(), null, rich.render(List.of(g.getTranscriptHtml())).get(g.getTranscriptHtml()));
     }

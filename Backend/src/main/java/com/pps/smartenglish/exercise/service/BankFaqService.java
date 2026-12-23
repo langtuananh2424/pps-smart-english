@@ -31,15 +31,17 @@ public class BankFaqService {
         var bank = gate.require(bankId, userId);
         // Giữ mode của bộ: FAQ theo bộ, không gắn lượt (D-151: bộ IELTS luôn PRACTICE; web ẩn Cam ở lượt Mô phỏng thi)
         if (QuestionBank.EXAM.equals(bank.mode())) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "assistant_unavailable", "Cam không có trong bài kiểm tra/thi");
+            throw ApiException.of(HttpStatus.FORBIDDEN, "assistant_unavailable");
         }
         // D-151: Mô phỏng thi không có Cam, kể cả FAQ theo bộ
         if (attempts.findFirstByUserIdAndBankIdAndSubmittedAtIsNullOrderByIdDesc(userId, bankId)
                 .filter(a -> QuestionBank.EXAM.equals(modes.of(a))).isPresent()) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "hints_unavailable", "Cam không có khi đang mô phỏng thi");
+            throw ApiException.of(HttpStatus.FORBIDDEN, "hints_unavailable")
+                    .message("cam_off_in_mock_exam");
         }
         if (modes.examAssigned(userId, bankId)) { // D-162
-            throw new ApiException(HttpStatus.FORBIDDEN, "hints_unavailable", "Cam không có khi bộ đang được giao làm bài thi");
+            throw ApiException.of(HttpStatus.FORBIDDEN, "hints_unavailable")
+                    .message("cam_off_while_assigned_exam");
         }
         return faqs.findByBankIdOrderBySortOrderAscIdAsc(bankId).stream()
                 .map(f -> new FaqItem(f.getId(), f.getQuestion(), f.getAnswer())).toList();

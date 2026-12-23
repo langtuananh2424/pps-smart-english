@@ -80,10 +80,10 @@ class CmsLessonContentController {
     }
 
     private static long lessonId(String raw) {
-        return PathId.parse(raw, "lesson_not_found", "Không tìm thấy bài học");
+        return PathId.parse(raw, "lesson_not_found");
     }
 
     private static long glossaryId(String raw) {
-        return PathId.parse(raw, "glossary_not_found", "Không tìm thấy mục glossary");
+        return PathId.parse(raw, "glossary_not_found");
     }
 }

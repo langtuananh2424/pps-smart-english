@@ -63,14 +63,13 @@ public class ImportUndoService {
     @Transactional
     public UndoResult undo(long batchId) {
         var batch = batches.lockById(batchId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "import_batch_not_found", "Không tìm thấy lô nhập"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "import_batch_not_found"));
         if ("UNDONE".equals(batch.getStatus())) {
-            throw new ApiException(HttpStatus.CONFLICT, "import_already_undone", "Lô nhập này đã được hoàn tác");
+            throw ApiException.of(HttpStatus.CONFLICT, "import_already_undone");
         }
         banks.lockById(batch.getBankId()); // tuần tự với lô nhập đang ghi vào cùng bộ, để không sót lô sau
         batches.findNewestDependent(batch.getBankId(), batchId).ifPresent(later -> {
-            throw new ApiException(HttpStatus.CONFLICT, "import_undo_order", "Lần nhập lúc " + TIME.format(later.getCreatedAt())
-                    + " đã sửa cùng câu hoặc nhóm. Hãy hoàn tác lần đó trước");
+            throw ApiException.of(HttpStatus.CONFLICT, "import_undo_order", TIME.format(later.getCreatedAt()));
         });
         var before = ImportService.view(batch);
         Instant now = Instant.now(clock);

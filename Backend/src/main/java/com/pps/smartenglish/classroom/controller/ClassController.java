@@ -22,7 +22,6 @@ import org.springframework.web.bind.annotation.RestController;
 class ClassController {
 
     private static final String CLASS_NF = "class_not_found";
-    private static final String CLASS_NF_MSG = "Không tìm thấy lớp";
 
     private final ClassReadService service;
     private final AttendanceService attendance;
@@ -52,11 +51,11 @@ class ClassController {
     @LearnerApi
     @GetMapping("/api/classes/{id}/attendance/me")
     AttendanceSummary attendanceMe(Authentication auth, @PathVariable String id) {
-        return attendance.mine(CurrentUser.id(auth), PathId.parse(id, CLASS_NF, CLASS_NF_MSG));
+        return attendance.mine(CurrentUser.id(auth), PathId.parse(id, CLASS_NF));
     }
 
     @GetMapping("/api/classes/{id}")
     ClassDetail get(Authentication auth, @PathVariable String id) {
-        return service.detail(CurrentUser.id(auth), PathId.parse(id, "class_not_found", "Không tìm thấy lớp"));
+        return service.detail(CurrentUser.id(auth), PathId.parse(id, "class_not_found"));
     }
 }

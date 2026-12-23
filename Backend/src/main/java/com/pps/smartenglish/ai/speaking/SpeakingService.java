@@ -98,7 +98,7 @@ public class SpeakingService {
             attemptLinks.requireNotInOpenAttempt(userId, questionId); // D-147: không luyện riêng câu đang nằm trong lượt mở
         }
         if (q.isReflexSet() && attemptId == null) {
-            throw ApiException.validation("attemptId", "Câu phản xạ nói chỉ làm trong lượt làm bộ"); // D-198: không có lượt thì không có chỗ trừ lượt
+            throw ApiException.invalid("attemptId", "reflex_attempt_required"); // D-198: không có lượt thì không có chỗ trừ lượt
         }
         if (attemptId != null) {
             reflex.requireSpeakable(attemptId, q); // D-158: Video phản xạ: bước Viết xong và còn lần ghi (không áp cho câu Nói thường)
@@ -128,7 +128,7 @@ public class SpeakingService {
     private void requireNotSubmitted(long assignmentId, long userId, Long exceptId) {
         if (submissions.existsByAssignmentIdAndUserIdAndStatusInAndIdNot(assignmentId, userId, SpeakingSubmission.SUBMITTED_OK,
                 exceptId == null ? -1L : exceptId)) {
-            throw new ApiException(HttpStatus.CONFLICT, "assignment_submitted", "Bạn đã nộp bài được giao này");
+            throw ApiException.of(HttpStatus.CONFLICT, "assignment_submitted");
         }
     }
 
@@ -185,7 +185,7 @@ public class SpeakingService {
     /** D-141: không lọc theo chủ lượt nói nên người gọi phải kiểm quyền lớp và bài giao trước (AssignmentSubmissionReader). */
     public StaffView viewForStaff(long id) {
         var s = submissions.findById(id)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "submission_not_found", "Không tìm thấy lượt nói"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "speaking_submission_not_found"));
         return new StaffView(toView(s, false), s.getAudioDeletedAt() != null);
     }
 
@@ -210,41 +210,37 @@ public class SpeakingService {
     /** HEAD + đọc header WAV. File hỏng thì xóa object (học viên tải lại được bằng cùng policy nếu còn hạn). */
     private Inspected inspect(SpeakingSubmission s) {
         var meta = storage.head(s.getObjectKey())
-                .orElseThrow(() -> bad("audio_missing", "Chưa thấy file âm thanh được tải lên"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.BAD_REQUEST, "audio_missing").message("speaking_audio_missing"));
         if (meta.size() > s.getMaxBytes()) {
-            throw reject(s, "audio_too_large", "File âm thanh vượt dung lượng cho phép");
+            throw reject(s, ApiException.of(HttpStatus.BAD_REQUEST, "audio_too_large").message("speaking_audio_too_large"));
         }
         double duration;
         try {
             duration = WavHeader.durationSeconds(storage.readHead(s.getObjectKey(), HEADER_BYTES), meta.size());
         } catch (IllegalArgumentException e) {
-            throw reject(s, "audio_invalid", "File phải là WAV PCM 16-bit");
+            throw reject(s, ApiException.of(HttpStatus.BAD_REQUEST, "audio_invalid").message("speaking_audio_invalid"));
         }
         if (duration > s.getMaxSeconds() + DURATION_SLACK_SECONDS) {
-            throw reject(s, "audio_too_long", "Bản ghi dài quá " + s.getMaxSeconds() + " giây");
+            throw reject(s, ApiException.of(HttpStatus.BAD_REQUEST, "audio_too_long").message("speaking_audio_too_long", s.getMaxSeconds()));
         }
         if (duration < MIN_SECONDS) {
-            throw reject(s, "audio_too_short", "Bản ghi quá ngắn");
+            throw reject(s, ApiException.of(HttpStatus.BAD_REQUEST, "audio_too_short").message("speaking_audio_too_short"));
         }
         return new Inspected(meta.size(), duration);
     }
 
-    private ApiException reject(SpeakingSubmission s, String code, String message) {
+    private ApiException reject(SpeakingSubmission s, ApiException error) {
         storage.delete(s.getObjectKey());
-        return bad(code, message);
-    }
-
-    private static ApiException bad(String code, String message) {
-        return new ApiException(HttpStatus.BAD_REQUEST, code, message);
+        return error;
     }
 
     private static ApiException expired() {
-        return new ApiException(HttpStatus.GONE, "upload_expired", "Đã quá hạn tải lên, hãy xin quyền tải lên lại");
+        return ApiException.of(HttpStatus.GONE, "upload_expired");
     }
 
     private SpeakingSubmission load(long userId, long id) {
         return submissions.findByIdAndUserId(id, userId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "submission_not_found", "Không tìm thấy lượt nói"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "speaking_submission_not_found"));
     }
 
     private CompleteResponse response(SpeakingSubmission s) {

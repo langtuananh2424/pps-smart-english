@@ -5,7 +5,7 @@ import com.pps.smartenglish.exercise.domain.QuestionChoice;
 import com.pps.smartenglish.exercise.domain.QuestionGroup;
 import com.pps.smartenglish.exercise.dto.BankPackage.QuestionItem;
 import com.pps.smartenglish.exercise.dto.CmsQuestionDtos.CreateQuestion;
-import com.pps.smartenglish.exercise.dto.ImportDtos.RowError;
+import com.pps.smartenglish.shared.error.Msg;
 import com.pps.smartenglish.exercise.dto.QuestionMediaDtos.MediaInput;
 import com.pps.smartenglish.exercise.service.CmsGroupService;
 import com.pps.smartenglish.exercise.service.CmsQuestionService.Prepared;
@@ -49,7 +49,7 @@ final class PlanModel {
         String type;
         String summary;
         CreateQuestion request;
-        final List<RowError> errors = new ArrayList<>();
+        final List<Problem> errors = new ArrayList<>();
 
         Entry(Kind kind, String key, String sheet, int line, String ref) {
             this.kind = kind;
@@ -63,8 +63,12 @@ final class PlanModel {
             return errors.isEmpty();
         }
 
-        void error(String field, String message) {
-            errors.add(new RowError(field, message));
+        void error(String field, String code, Object... args) {
+            errors.add(new Problem(field, Msg.of(code, args)));
+        }
+
+        void error(String field, Msg msg) {
+            errors.add(new Problem(field, msg));
         }
     }
 

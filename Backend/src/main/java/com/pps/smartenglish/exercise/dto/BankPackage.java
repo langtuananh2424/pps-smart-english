@@ -1,5 +1,6 @@
 package com.pps.smartenglish.exercise.dto;
 
+import com.pps.smartenglish.shared.error.Msg;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.List;
@@ -59,5 +60,5 @@ public record BankPackage(String format, List<GroupItem> parts, List<GroupItem> 
     }
 
     /** Vị trí trong file nguồn Excel/Dán nhanh (sheet, dòng) và lỗi cú pháp của chính dòng đó; JSON dùng đường dẫn mảng. */
-    public record Origin(String sheet, int line, String errorField, String error) {}
+    public record Origin(String sheet, int line, String errorField, Msg error) {}
 }

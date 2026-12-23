@@ -40,26 +40,25 @@ public class WordScoringService {
 
     public WordScore score(long userId, byte[] wav, String rawPhones) {
         limiter.requireHit("rl:pronunciation-score:" + userId, props.attemptsPerMinute(), RATE_WINDOW, "pronunciation-score:" + userId);
-        String phones = IpaPhones.normalise(rawPhones).orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "unknown_phone",
-                "Chuỗi âm không hợp lệ"));
+        String phones = IpaPhones.normalise(rawPhones).orElseThrow(() -> ApiException.of(HttpStatus.BAD_REQUEST, "unknown_phone").message("pronunciation_phones_invalid"));
         requireWav(wav);
         long t0 = System.nanoTime();
         PhoneGop r;
         try {
             r = engine.score(wav, phones);
         } catch (PhoneGopException e) {
-            log.warn("Chấm phát âm từ thất bại: {}", e.getMessage());
+            log.warn("Word pronunciation scoring failed: {}", e.getMessage());
             if (e.unknownPhone()) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "unknown_phone", "Từ này chưa chấm phát âm được");
+                throw ApiException.of(HttpStatus.BAD_REQUEST, "unknown_phone");
             }
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "model_unavailable", "Chưa chấm được phát âm, thử lại sau");
+            throw ApiException.of(HttpStatus.SERVICE_UNAVAILABLE, "model_unavailable");
         }
         long totalMs = (System.nanoTime() - t0) / 1_000_000;
         // Đo tốc độ trên staging (chủ dự án yêu cầu): mỗi lượt một dòng, không có nội dung của học viên.
         log.info("pronunciation_score phones={} engine_ms={} total_ms={} audio_bytes={}", r.phones().size(), r.engineMillis(), totalMs,
                 wav.length);
         if (r.noSignal() || r.tooShort()) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "too_short", "Chưa nghe rõ, đọc lại nhé");
+            throw ApiException.of(HttpStatus.UNPROCESSABLE_ENTITY, "too_short").message("pronunciation_too_short");
         }
         return toScore(phones, r, totalMs);
     }
@@ -68,7 +67,7 @@ public class WordScoringService {
     static WordScore toScore(String phones, PhoneGop r, long totalMs) {
         String[] target = phones.split(" ");
         if (r.phones().size() != target.length) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "model_unavailable", "Chưa chấm được phát âm, thử lại sau");
+            throw ApiException.of(HttpStatus.SERVICE_UNAVAILABLE, "model_unavailable");
         }
         List<ScoredPhone> out = new ArrayList<>();
         double sum = 0;
@@ -86,13 +85,13 @@ public class WordScoringService {
     /** Chỉ nhận WAV (RIFF/WAVE) nhỏ: engine tự đổi định dạng, ở đây chặn file lạ và file lớn trước khi gửi qua mạng nội bộ. */
     private void requireWav(byte[] wav) {
         if (wav == null || wav.length < 44) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "audio_invalid", "Thiếu âm thanh");
+            throw ApiException.of(HttpStatus.BAD_REQUEST, "audio_invalid").message("pronunciation_audio_missing");
         }
         if (wav.length > props.engine().maxAudioBytes()) {
-            throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "audio_too_large", "Đoạn ghi âm quá dài");
+            throw ApiException.of(HttpStatus.PAYLOAD_TOO_LARGE, "audio_too_large").message("pronunciation_recording_too_long");
         }
         if (!tag(wav, 0, "RIFF") || !tag(wav, 8, "WAVE")) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "audio_invalid", "Âm thanh phải là WAV");
+            throw ApiException.of(HttpStatus.BAD_REQUEST, "audio_invalid").message("pronunciation_audio_not_wav");
         }
     }
 

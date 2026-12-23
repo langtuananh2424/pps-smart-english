@@ -17,10 +17,10 @@ public final class ProgressDtos {
     public record Thresholds(int overdueAssignments, int absences, int unitsBehind, int minAvgPercent) {}
 
     public record UpdateThresholds(
-            @NotNull(message = "Bắt buộc") @Min(value = 1, message = "Tối thiểu 1") @Max(value = 1000, message = "Quá lớn") Integer overdueAssignments,
-            @NotNull(message = "Bắt buộc") @Min(value = 1, message = "Tối thiểu 1") @Max(value = 1000, message = "Quá lớn") Integer absences,
-            @NotNull(message = "Bắt buộc") @Min(value = 1, message = "Tối thiểu 1") @Max(value = 1000, message = "Quá lớn") Integer unitsBehind,
-            @NotNull(message = "Bắt buộc") @Min(value = 0, message = "Từ 0") @Max(value = 100, message = "Tối đa 100") Integer minAvgPercent) {}
+            @NotNull(message = "{required}") @Min(value = 1, message = "{number_min}") @Max(value = 1000, message = "{value_too_large}") Integer overdueAssignments,
+            @NotNull(message = "{required}") @Min(value = 1, message = "{number_min}") @Max(value = 1000, message = "{value_too_large}") Integer absences,
+            @NotNull(message = "{required}") @Min(value = 1, message = "{number_min}") @Max(value = 1000, message = "{value_too_large}") Integer unitsBehind,
+            @NotNull(message = "{required}") @Min(value = 0, message = "{number_from}") @Max(value = 100, message = "{number_max}") Integer minAvgPercent) {}
 
     public record AssignmentCounts(int submitted, int late, int overdue, int pending, int notPassed) {}
 
@@ -39,8 +39,8 @@ public final class ProgressDtos {
 
     /** studentIds trống = cả lớp. */
     public record CreateUnlock(
-            @NotNull(message = "Unit là bắt buộc") Long topicId,
-            @Size(max = 200, message = "Tối đa 200 học viên") List<Long> studentIds) {}
+            @NotNull(message = "{unit_required}") Long topicId,
+            @Size(max = 200, message = "{class_students_max}") List<Long> studentIds) {}
 
     public record UnlockView(Long id, Long classId, Long topicId, Long userId, Long grantedBy, String grantedByName, Instant grantedAt, Instant revokedAt) {}
 

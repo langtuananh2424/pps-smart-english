@@ -42,12 +42,12 @@ class AdminProgressController {
 
     @GetMapping("/api/admin/classes/courses/{courseId}/lag-thresholds")
     Thresholds thresholds(@PathVariable String courseId) {
-        return thresholds.get(PathId.parse(courseId, "course_not_found", "Không tìm thấy khóa học"));
+        return thresholds.get(PathId.parse(courseId, "course_not_found"));
     }
 
     @PutMapping("/api/admin/classes/courses/{courseId}/lag-thresholds")
     Thresholds updateThresholds(@PathVariable String courseId, @Valid @RequestBody UpdateThresholds req) {
-        return thresholds.update(PathId.parse(courseId, "course_not_found", "Không tìm thấy khóa học"), req);
+        return thresholds.update(PathId.parse(courseId, "course_not_found"), req);
     }
 
     @GetMapping("/api/admin/reports/teaching")

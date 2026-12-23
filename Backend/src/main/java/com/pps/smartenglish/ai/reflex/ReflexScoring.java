@@ -87,12 +87,12 @@ public final class ReflexScoring {
     /** Trung bình 5 checkpoint, trần theo model. Trả sai số lượng hay giá trị là kết quả hỏng (để job chấm lại), không tự điền 0,5. */
     static int percent(ReflexCriterion c) {
         if (c == null || c.checkpoints() == null || c.checkpoints().size() != CHECKPOINTS) {
-            throw new IllegalArgumentException("Cần đúng " + CHECKPOINTS + " checkpoint");
+            throw new IllegalArgumentException("Exactly " + CHECKPOINTS + " checkpoints required");
         }
         double sum = 0;
         for (Double v : c.checkpoints()) {
             if (v == null || (v != 0 && v != 0.5 && v != 1)) {
-                throw new IllegalArgumentException("Checkpoint chỉ nhận 0, 0.5 hoặc 1");
+                throw new IllegalArgumentException("A checkpoint must be 0, 0.5 or 1");
             }
             sum += v;
         }

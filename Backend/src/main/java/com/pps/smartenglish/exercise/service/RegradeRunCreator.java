@@ -30,7 +30,7 @@ class RegradeRunCreator {
         RegradeRun run = runs.saveAndFlush(new RegradeRun(q.getId(), q.getAnswerVersion(), adminId, Instant.now(clock)));
         int total = items.insertFromAnswers(run.getId(), q.getId());
         if (total == 0) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "no_submissions", "Câu hỏi chưa có bài nộp nào để chấm lại");
+            throw ApiException.of(HttpStatus.BAD_REQUEST, "no_submissions");
         }
         runs.setTotal(run.getId(), total);
         return runs.findById(run.getId()).orElseThrow();

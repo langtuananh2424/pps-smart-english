@@ -34,21 +34,21 @@ public final class LessonContentDtos {
     public record PronunciationTarget(long glossaryId, long lessonId, String phones) {}
 
     public record CreateGlossary(
-            @NotBlank @Size(max = 100) String phrase,
-            @Size(max = 30) String partOfSpeech,
-            @NotBlank @Size(max = 500) String meaningVi,
-            @Size(max = 500) String example,
-            @NotBlank @Pattern(regexp = SOURCE, message = "MANUAL hoặc WIKTIONARY") String source,
-            @Size(max = 400) String phones) {}
+            @NotBlank(message = "{not_blank}") @Size(max = 100, message = "{text_max}") String phrase,
+            @Size(max = 30, message = "{text_max}") String partOfSpeech,
+            @NotBlank(message = "{not_blank}") @Size(max = 500, message = "{text_max}") String meaningVi,
+            @Size(max = 500, message = "{text_max}") String example,
+            @NotBlank(message = "{not_blank}") @Pattern(regexp = SOURCE, message = "{glossary_source_values}") String source,
+            @Size(max = 400, message = "{text_max}") String phones) {}
 
     /** phones: null = giữ (đổi phrase thì tự tra lại); chuỗi trống = tự tra lại từ điển; có giá trị = Biên tập viên nhập. */
     public record PatchGlossary(
-            @Size(max = 100) @Pattern(regexp = NOT_BLANK, message = "Không được để trống") String phrase,
-            @Size(max = 30) String partOfSpeech,
-            @Size(max = 500) @Pattern(regexp = NOT_BLANK, message = "Không được để trống") String meaningVi,
-            @Size(max = 500) String example,
-            @Pattern(regexp = SOURCE, message = "MANUAL hoặc WIKTIONARY") String source,
-            @Size(max = 400) String phones) {}
+            @Size(max = 100, message = "{text_max}") @Pattern(regexp = NOT_BLANK, message = "{not_blank}") String phrase,
+            @Size(max = 30, message = "{text_max}") String partOfSpeech,
+            @Size(max = 500, message = "{text_max}") @Pattern(regexp = NOT_BLANK, message = "{not_blank}") String meaningVi,
+            @Size(max = 500, message = "{text_max}") String example,
+            @Pattern(regexp = SOURCE, message = "{glossary_source_values}") String source,
+            @Size(max = 400, message = "{text_max}") String phones) {}
 
     public record DictionarySuggestion(String word, String partOfSpeech, String meaningVi, String example) {}
 }

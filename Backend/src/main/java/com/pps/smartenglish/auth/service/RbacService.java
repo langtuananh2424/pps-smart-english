@@ -109,7 +109,7 @@ public class RbacService {
     @Transactional
     public RoleView createRole(String code, String name, List<String> permissionCodes) {
         if (roles.existsByCode(code)) {
-            throw new ApiException(HttpStatus.CONFLICT, "role_taken", "Mã role đã được dùng");
+            throw ApiException.of(HttpStatus.CONFLICT, "role_taken");
         }
         var codes = requirePermissions(permissionCodes);
         var role = roles.save(new Role(code, name.strip()));
@@ -154,12 +154,11 @@ public class RbacService {
         access.lockRole(roleId);
         Role role = requireRole(roleId);
         if (isBuiltIn(role)) {
-            throw new ApiException(HttpStatus.CONFLICT, "role_built_in", "Không xóa được vai trò mặc định của hệ thống");
+            throw ApiException.of(HttpStatus.CONFLICT, "role_built_in");
         }
         long members = access.countMembers(roleId);
         if (members > 0) {
-            throw new ApiException(HttpStatus.CONFLICT, "role_in_use",
-                    "Còn " + members + " người mang vai trò này, hãy gỡ vai trò khỏi họ trước");
+            throw ApiException.of(HttpStatus.CONFLICT, "role_in_use", members);
         }
         var before = roleView(role);
         access.clearRolePermissions(roleId);
@@ -196,7 +195,7 @@ public class RbacService {
         var perm = requirePermission(permissionCode);
         Instant now = Instant.now(clock);
         if (expiresAt != null && !expiresAt.isAfter(now)) {
-            throw ApiException.validation("expiresAt", "Hạn phải sau thời điểm hiện tại");
+            throw ApiException.invalid("expiresAt", "override_expiry_past");
         }
         var existing = overrides.findByUserIdAndPermissionId(userId, perm.getId());
         var before = existing.map(this::overrideView).orElse(null);
@@ -219,7 +218,7 @@ public class RbacService {
         requireUser(userId);
         var perm = requirePermission(permissionCode);
         var existing = overrides.findByUserIdAndPermissionId(userId, perm.getId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "override_not_found", "Người này không có override cho quyền đó"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "override_not_found"));
         var before = overrideView(existing);
         overrides.delete(existing);
         overrides.flush();
@@ -266,19 +265,19 @@ public class RbacService {
         var found = permissions.findByCodeIn(distinct).stream().map(Permission::getCode).collect(Collectors.toSet());
         var missing = distinct.stream().filter(c -> !found.contains(c)).toList();
         if (!missing.isEmpty()) {
-            throw ApiException.validation("permissions", "Không có quyền: " + String.join(", ", missing));
+            throw ApiException.invalid("permissions", "permissions_unknown", missing);
         }
         return distinct;
     }
 
     private Permission requirePermission(String code) {
         return permissions.findByCode(code)
-                .orElseThrow(() -> ApiException.validation("permissionCode", "Không có quyền: " + code));
+                .orElseThrow(() -> ApiException.invalid("permissionCode", "permissions_unknown", code));
     }
 
     private Role requireRole(long roleId) {
         return roles.findById(roleId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "role_not_found", "Không tìm thấy role"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "role_not_found"));
     }
 
     private static boolean isBuiltIn(Role role) {
@@ -287,13 +286,13 @@ public class RbacService {
 
     private void requireRole(String code) {
         if (!roles.existsByCode(code)) {
-            throw ApiException.validation("roleCode", "Không có role: " + code);
+            throw ApiException.invalid("roleCode", "role_unknown", code);
         }
     }
 
     private void requireUser(long userId) {
         if (!users.existsById(userId)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "user_not_found", "Không tìm thấy tài khoản");
+            throw ApiException.of(HttpStatus.NOT_FOUND, "user_not_found");
         }
     }
 
@@ -301,16 +300,14 @@ public class RbacService {
     void requireSomeoneCanManageRbac() {
         access.lockAdminRole(); // vì sao: hai transaction đồng thời không được cùng thấy "còn một người"
         if (access.countUsersWithPermission(RBAC, Instant.now(clock)).longValue() == 0) {
-            throw new ApiException(HttpStatus.CONFLICT, "last_admin",
-                    "Phải còn ít nhất một người có quyền quản lý phân quyền");
+            throw ApiException.of(HttpStatus.CONFLICT, "last_admin");
         }
     }
 
     /** Người thao tác không được tự làm mất quyền rbac.manage của chính mình (rollback cùng transaction). */
     private void requireActorKeepsRbac() {
         if (!access.effectivePermissions(actor(), Instant.now(clock)).contains(RBAC)) {
-            throw new ApiException(HttpStatus.CONFLICT, "self_lockout",
-                    "Không thể tự gỡ quyền quản lý phân quyền của chính mình");
+            throw ApiException.of(HttpStatus.CONFLICT, "self_lockout");
         }
     }
 

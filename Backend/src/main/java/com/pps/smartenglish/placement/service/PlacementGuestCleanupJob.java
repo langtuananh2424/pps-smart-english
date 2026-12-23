@@ -61,10 +61,10 @@ public class PlacementGuestCleanupJob {
                 deleted += n;
             }
         } catch (RuntimeException e) {
-            log.warn("Dọn lượt kiểm tra đầu vào của khách lỗi: {}", e.toString());
+            log.warn("Guest placement attempt cleanup failed: {}", e.toString());
         }
         if (deleted > 0) {
-            log.info("Đã xóa {} lượt kiểm tra đầu vào bỏ dở của khách", deleted);
+            log.info("Deleted {} abandoned guest placement attempts", deleted);
         }
         return deleted;
     }

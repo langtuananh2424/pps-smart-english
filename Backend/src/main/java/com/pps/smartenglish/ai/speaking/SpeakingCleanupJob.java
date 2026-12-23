@@ -49,7 +49,7 @@ public class SpeakingCleanupJob {
                 submissions.expire(s.getId(), now);
                 done++;
             } catch (RuntimeException e) {
-                log.warn("Dọn upload quá hạn {} lỗi: {}", s.getId(), e.toString());
+                log.warn("Cleaning expired upload {} failed: {}", s.getId(), e.toString());
             }
         }
         Instant cutoff = now.minus(Duration.ofDays(props.audioRetentionDays()));
@@ -59,7 +59,7 @@ public class SpeakingCleanupJob {
                 submissions.markAudioDeleted(s.getId(), now);
                 done++;
             } catch (RuntimeException e) {
-                log.warn("Xóa audio quá hạn lưu {} lỗi: {}", s.getId(), e.toString());
+                log.warn("Deleting audio past retention {} failed: {}", s.getId(), e.toString());
             }
         }
         return done;

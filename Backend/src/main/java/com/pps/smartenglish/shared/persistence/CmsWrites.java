@@ -15,11 +15,11 @@ import org.springframework.stereotype.Component;
 public class CmsWrites {
 
     /** conflictCode: slug_taken, level_code_taken... Race giữa hai request cùng slug/mã cũng rơi vào đây. */
-    public <T> T save(JpaRepository<T, Long> repo, T entity, String conflictCode, String conflictMessage) {
+    public <T> T save(JpaRepository<T, Long> repo, T entity, String conflictCode) {
         try {
             return repo.saveAndFlush(entity);
         } catch (DataIntegrityViolationException e) {
-            throw new ApiException(HttpStatus.CONFLICT, conflictCode, conflictMessage);
+            throw ApiException.of(HttpStatus.CONFLICT, conflictCode);
         }
     }
 
@@ -34,6 +34,6 @@ public class CmsWrites {
     }
 
     public static ApiException inUse() {
-        return new ApiException(HttpStatus.CONFLICT, "in_use", "Còn nội dung hoặc dữ liệu khác đang tham chiếu tới mục này");
+        return ApiException.of(HttpStatus.CONFLICT, "in_use");
     }
 }

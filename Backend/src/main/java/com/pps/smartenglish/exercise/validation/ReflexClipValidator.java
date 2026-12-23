@@ -35,10 +35,10 @@ class ReflexClipValidator implements QuestionValidator {
         JsonRules.text(payload, "prompt", "payload", MAX_PROMPT);
         JsonNode at = payload.get("at");
         if (at == null || !at.isNumber() || at.asDouble() < 0 || at.asDouble() > MAX_AT) {
-            throw JsonRules.bad("payload.at", "Bắt buộc, là số giây không âm");
+            throw JsonRules.bad("payload.at", "question_stop_seconds");
         }
         if (Math.abs(at.asDouble() * 10 - Math.rint(at.asDouble() * 10)) > 1e-6) {
-            throw JsonRules.bad("payload.at", "Mốc dừng lẻ tối đa tới 0,1 giây");
+            throw JsonRules.bad("payload.at", "question_stop_precision");
         }
         if (payload.has("sampleAnswer")) {
             JsonRules.text(payload, "sampleAnswer", "payload", MAX_SAMPLE);
@@ -49,9 +49,9 @@ class ReflexClipValidator implements QuestionValidator {
         if (payload.has("maxSeconds")) {
             int seconds = JsonRules.integer(payload, "maxSeconds", "payload");
             if (seconds < props.minSeconds() || seconds > props.maxSeconds()) {
-                throw JsonRules.bad("payload.maxSeconds", "Từ " + props.minSeconds() + " đến " + props.maxSeconds() + " giây");
+                throw JsonRules.bad("payload.maxSeconds", "question_seconds_range", props.minSeconds(), props.maxSeconds());
             }
         }
-        JsonRules.requireNone(d.answerKey(), "answerKey", "Câu Clip phản xạ không có answerKey");
+        JsonRules.requireNone(d.answerKey(), "answerKey", "question_clip_no_key");
     }
 }

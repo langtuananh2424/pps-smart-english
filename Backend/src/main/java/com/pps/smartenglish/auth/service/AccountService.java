@@ -22,6 +22,6 @@ public class AccountService {
         return users.findById(userId)
                 .map(u -> new AccountInfo(u.getId(), u.getUsername(), u.getEmail(), u.getEmailVerifiedAt() != null,
                         permissions.primaryRole(u.getId()), u.getPasswordHash() != null))
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "not_found", "Không tìm thấy tài khoản"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "user_not_found"));
     }
 }

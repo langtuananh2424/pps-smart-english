@@ -66,6 +66,6 @@ class AccountAdminController {
     }
 
     private static long userId(String raw) {
-        return PathId.parse(raw, "user_not_found", "Không tìm thấy tài khoản");
+        return PathId.parse(raw, "user_not_found");
     }
 }

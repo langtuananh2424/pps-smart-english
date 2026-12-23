@@ -20,8 +20,8 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 /** PR 7b (D-205): nhập lại theo khóa cập nhật câu/nhóm, chặn câu đã có lượt làm trên đủ 8 bảng, hoàn tác khôi phục bản trước lô. */
 class ImportPackageReimportTest extends ImportPackageSupport {
 
-    private static final String USED = "Câu đã có học viên làm, sửa trong CMS";
-    private static final String GROUP_USED = "Nhóm có câu đã có học viên làm: không đổi bài đọc, audio, bố cục, video";
+    private static final String USED = "import_question_used";
+    private static final String GROUP_USED = "import_group_used";
 
     static List<String> usageTables() {
         return USAGE_TABLES;
@@ -97,7 +97,7 @@ class ImportPackageReimportTest extends ImportPackageSupport {
 
         confirmJson(admin, bank, next).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("import_empty"))
-                .andExpect(jsonPath("$.error.message").value(org.hamcrest.Matchers.containsString("Không có gì thay đổi")));
+                .andExpect(jsonPath("$.error.message").value(org.hamcrest.Matchers.containsString("Nothing changed")));
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.pps.smartenglish.exercise.bulk;
 
+import com.pps.smartenglish.shared.error.Msg;
 import com.pps.smartenglish.exercise.bulk.ImportSource.SourceRow;
 import com.pps.smartenglish.exercise.domain.QuestionType;
 import com.pps.smartenglish.shared.error.ApiException;
@@ -58,10 +59,10 @@ final class PasteSource implements ImportSource {
     @Override
     public Parsed read() {
         if (text.length() > props.maxPasteChars()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "import_too_large", "Nội dung dán quá dài (tối đa " + props.maxPasteChars() + " ký tự)");
+            throw ApiException.of(HttpStatus.BAD_REQUEST, "import_too_large").message("import_paste_too_long", props.maxPasteChars());
         }
         List<SourceRow> rows = new ArrayList<>();
-        List<String> warnings = new ArrayList<>();
+        List<Msg> warnings = new ArrayList<>();
         TemplateRegistry.Resolved section = null;
         boolean ignoring = false; // sau một tiêu đề sai: bỏ qua tới tiêu đề kế để không báo lỗi dây chuyền
         Block cur = null;
@@ -79,7 +80,7 @@ final class PasteSource implements ImportSource {
                 section = found.orElse(null);
                 ignoring = section == null;
                 if (ignoring) {
-                    rows.add(SourceRow.bad("", no, "Dạng \"" + t.substring(1).strip() + "\" chưa hỗ trợ dán nhanh (dùng: " + TemplateRegistry.pasteLabels() + "), hãy nhập bằng Excel"));
+                    rows.add(SourceRow.bad("", no, Msg.of("import_paste_type_unsupported", t.substring(1).strip(), TemplateRegistry.pasteLabels())));
                 }
                 continue;
             }
@@ -91,11 +92,11 @@ final class PasteSource implements ImportSource {
                 flush(cur, rows);
                 cur = section == null ? null : new Block(section, no, q.group(1).strip());
                 if (section == null) {
-                    rows.add(SourceRow.bad("", no, "Thiếu dòng tiêu đề dạng phía trên, vd \"# " + QuestionType.CHOICE_ONE.label() + "\""));
+                    rows.add(SourceRow.bad("", no, Msg.of("import_paste_header_missing", QuestionType.CHOICE_ONE.label())));
                     ignoring = true;
                 }
             } else if (cur == null) {
-                rows.add(SourceRow.bad("", no, "Dòng nằm ngoài câu hỏi: mỗi câu bắt đầu bằng \"Q:\""));
+                rows.add(SourceRow.bad("", no, Msg.of("import_paste_outside")));
                 ignoring = true;
             } else {
                 cur.lines.add(new Line(no, t));
@@ -112,7 +113,7 @@ final class PasteSource implements ImportSource {
     }
 
     private ApiException tooMany() {
-        return new ApiException(HttpStatus.BAD_REQUEST, "import_too_many_rows", "Tối đa " + props.maxRows() + " câu mỗi lần nhập");
+        return ApiException.of(HttpStatus.BAD_REQUEST, "import_too_many_rows", props.maxRows());
     }
 
     private static void flush(Block b, List<SourceRow> rows) {
@@ -142,7 +143,7 @@ final class PasteSource implements ImportSource {
                 cells.put("Lựa chọn " + m.group(2), m.group(3));
                 if (!m.group(1).isEmpty()) {
                     if (correct != null) {
-                        return SourceRow.bad(sheet, b.line, "Dòng " + l.no + ": chỉ được đánh dấu * cho một đáp án");
+                        return SourceRow.bad(sheet, b.line, Msg.of("import_paste_one_star", l.no));
                     }
                     correct = m.group(2);
                 }
@@ -151,14 +152,14 @@ final class PasteSource implements ImportSource {
             } else if (type == QuestionType.MATCH && l.text.contains("->")) {
                 String[] sides = l.text.split("->", 2);
                 if (sides[0].isBlank() || sides[1].isBlank()) {
-                    return SourceRow.bad(sheet, b.line, "Dòng " + l.no + ": cần dạng \"vế trái -> vế phải\"");
+                    return SourceRow.bad(sheet, b.line, Msg.of("import_paste_pair_format", l.no));
                 }
                 int n = pairs.size() + 1;
                 cells.put("Vế trái " + n, sides[0].strip());
                 cells.put("Vế phải " + n, sides[1].strip());
                 pairs.add(n + "-" + n);
             } else {
-                return SourceRow.bad(sheet, b.line, "Dòng " + l.no + ": không nhận ra \"" + abbreviate(l.text) + "\"");
+                return SourceRow.bad(sheet, b.line, Msg.of("import_paste_unrecognised", l.no, abbreviate(l.text)));
             }
         }
         if (correct != null) {

@@ -71,34 +71,35 @@ public class AttemptCheckService {
         limiter.requireHit("rl:attempt-check:" + userId, props.checksPerMinute(), Duration.ofMinutes(1), "attempt-check:" + userId);
         // Khóa dòng lượt trước khi đọc: hai lần kiểm tra song song không vượt lượt thử, và bản nháp đọc ra là bản mới nhất.
         var a = attempts.lockById(attemptId).filter(x -> x.getUserId() == userId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "attempt_not_found", "Không tìm thấy lượt làm bài"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "attempt_not_found"));
         if (a.getSubmittedAt() != null) {
-            throw new ApiException(HttpStatus.CONFLICT, "attempt_already_submitted", "Lượt làm bài này đã được nộp");
+            throw ApiException.of(HttpStatus.CONFLICT, "attempt_already_submitted");
         }
         assigned.requireActive(a.getAssignmentId()); // D-153
         if (a.expired(Instant.now(clock))) {
-            throw new ApiException(HttpStatus.CONFLICT, "attempt_time_up", "Đã hết giờ làm bài");
+            throw ApiException.of(HttpStatus.CONFLICT, "attempt_time_up");
         }
         if (!enabled(a)) {
-            throw new ApiException(HttpStatus.CONFLICT, "retry_not_available", "Bộ này không có thử lại kèm gợi ý");
+            throw ApiException.of(HttpStatus.CONFLICT, "retry_not_available");
         }
         var set = loader.load(a);
         var q = set.questions().stream().filter(x -> x.getId() == questionId).findFirst()
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "question_not_found", "Câu hỏi không thuộc bộ này"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "question_not_found")
+                    .message("question_not_in_bank"));
         if (q.getType().usesChoices() && q.getGroupId() != null
                 && groups.findById(q.getGroupId()).filter(g -> g.isVideoQuiz(q.getType())).isPresent()) {
-            throw new ApiException(HttpStatus.CONFLICT, "video_quiz_group", "Câu này nộp theo nhóm video, không kiểm tra từng câu");
+            throw ApiException.of(HttpStatus.CONFLICT, "video_quiz_group");
         }
         if (!graders.isAutoGraded(q.getType())) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "question_not_checkable", "Câu này do Cam chấm khi nộp bài, không kiểm tra từng câu");
+            throw ApiException.of(HttpStatus.BAD_REQUEST, "question_not_checkable");
         }
         // Mọi dạng tự chấm nhận answer là object (grader đọc từng field); sai dạng thì 400, không ghi nháp, không tính lượt
         if (answer == null || !answer.isObject()) {
-            throw ApiException.validation("answer", "Câu trả lời phải là một đối tượng JSON");
+            throw ApiException.invalid("answer", "answer_not_object");
         }
         var row = checks.findByAttemptIdAndQuestionId(attemptId, questionId).orElseGet(() -> new QuestionCheck(attemptId, questionId));
         if (row.locked(props.maxRetries())) {
-            throw new ApiException(HttpStatus.CONFLICT, "retry_exhausted", "Câu này đã hết lượt thử");
+            throw ApiException.of(HttpStatus.CONFLICT, "retry_exhausted");
         }
         boolean correct = Credit.isFull(graders.credit(q.getType(), set.inputOf(q), answer));
         row.record(correct, answer);

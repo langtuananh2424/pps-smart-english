@@ -22,13 +22,13 @@ class RewriteValidator implements QuestionValidator {
         JsonNode payload = JsonRules.object(d.payload(), "payload", Set.of("sentence", "requiredWord", "requiredElement"));
         JsonRules.text(payload, "sentence", "payload");
         if (!payload.has("requiredWord") && !payload.has("requiredElement")) {
-            throw JsonRules.bad("payload", "Cần ít nhất một trong requiredWord và requiredElement");
+            throw JsonRules.bad("payload", "question_rewrite_required");
         }
         if (payload.has("requiredWord")) {
             JsonRules.text(payload, "requiredWord", "payload");
         }
         if (payload.has("requiredElement") && !grammarCodes.contains(JsonRules.text(payload, "requiredElement", "payload"))) {
-            throw JsonRules.bad("payload.requiredElement", "Mã yếu tố ngữ pháp không tồn tại");
+            throw JsonRules.bad("payload.requiredElement", "question_element_missing");
         }
         if (d.answerKey() != null) {
             JsonNode key = JsonRules.object(d.answerKey(), "answerKey", Set.of("accepted"));

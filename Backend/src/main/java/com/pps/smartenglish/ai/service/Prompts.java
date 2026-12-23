@@ -36,7 +36,7 @@ public class Prompts {
         try {
             return new ClassPathResource("ai/" + name).getContentAsString(StandardCharsets.UTF_8);
         } catch (IOException e) {
-            throw new UncheckedIOException("Không đọc được prompt " + name, e);
+            throw new UncheckedIOException("Cannot read prompt " + name, e);
         }
     }
 }

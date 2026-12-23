@@ -40,7 +40,7 @@ class DevPaymentController {
     @PostMapping("/{code}/pay")
     OrderView pay(Authentication auth, @PathVariable String code) {
         orders.findByCodeAndUserId(code, CurrentUser.id(auth))
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "order_not_found", "Không tìm thấy đơn hàng"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "order_not_found"));
         var order = orders.findByCode(code).orElseThrow();
         webhooks.handle(FakePaymentGateway.PROVIDER, gateway.signedPaid(code, order.getTotalVnd(), "DEV-" + UUID.randomUUID()));
         return orderService.view(orders.findByCode(code).orElseThrow());

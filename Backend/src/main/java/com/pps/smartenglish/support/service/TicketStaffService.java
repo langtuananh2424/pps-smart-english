@@ -63,7 +63,7 @@ public class TicketStaffService {
         var at = ListPage.of(page, limit, cursor, DEFAULT_LIMIT, MAX_LIMIT);
         String st = status == null ? "" : status.strip().toUpperCase();
         if (!st.isEmpty() && !List.of(SupportTicket.OPEN, SupportTicket.IN_PROGRESS, SupportTicket.CLOSED).contains(st)) {
-            throw ApiException.validation("status", "Chỉ nhận OPEN, IN_PROGRESS hoặc CLOSED");
+            throw ApiException.invalid("status", "ticket_status_invalid");
         }
         long who = switch (assignee == null ? "" : assignee.strip().toLowerCase()) {
             case "" -> 0L;
@@ -94,7 +94,7 @@ public class TicketStaffService {
         } catch (NumberFormatException ignored) {
             // rơi xuống báo lỗi bên dưới
         }
-        throw ApiException.validation("assignee", "Chỉ nhận me, none hoặc mã nhân viên");
+        throw ApiException.invalid("assignee", "assignee_invalid");
     }
 
     /** Người nhận để chọn ở bộ lọc hộp thư. */
@@ -147,14 +147,14 @@ public class TicketStaffService {
             return;
         }
         if (SupportTicket.CLOSED.equals(current.status())) {
-            throw new ApiException(HttpStatus.CONFLICT, "ticket_closed", "Ticket đã đóng");
+            throw ApiException.of(HttpStatus.CONFLICT, "ticket_closed");
         }
-        throw new ApiException(HttpStatus.CONFLICT, "ticket_taken", "Ticket đã có nhân viên khác nhận xử lý");
+        throw ApiException.of(HttpStatus.CONFLICT, "ticket_taken");
     }
 
     private StaffTicketRow row(long id) {
         return tickets.staffRow(id).stream().findFirst().map(TicketStaffService::row)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ticket_not_found", "Không tìm thấy ticket"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "ticket_not_found"));
     }
 
     private static StaffTicketRow masked(StaffTicketRow t) {

@@ -79,6 +79,6 @@ class CmsPlacementController {
     }
 
     private static long id(String raw) {
-        return PathId.parse(raw, "bank_not_found", "Không tìm thấy đề kiểm tra đầu vào");
+        return PathId.parse(raw, "bank_not_found");
     }
 }

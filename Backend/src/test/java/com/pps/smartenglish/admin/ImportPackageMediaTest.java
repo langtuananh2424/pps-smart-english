@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 /** PR 7b (D-196): mã media M{id} của nhóm, ảnh lựa chọn và ảnh câu: sai dạng, không có, chưa sẵn sàng, sai loại, thiếu mô tả. */
 class ImportPackageMediaTest extends ImportPackageSupport {
 
-    private static final String FORMAT = "Mã media phải có dạng M{số}, ví dụ M42";
+    private static final String FORMAT = "import_media_code";
 
     private static Map<String, Object> audioGroup(String key, String audio) {
         return m("key", key, "title", "Nghe " + key, "audio", audio);
@@ -73,12 +73,12 @@ class ImportPackageMediaTest extends ImportPackageSupport {
         JsonNode preview = body(previewJson(admin, bank, pkg).andExpect(status().isOk()));
         assertTrue(row(preview, "C1").get("valid").asBoolean(), preview::toString);
         assertTrue(messages(row(preview, "C2")).contains("choices[0].image.media: " + FORMAT), preview::toString);
-        assertTrue(messages(row(preview, "C3")).contains("Ảnh M987654321 không tồn tại hoặc chưa sẵn sàng"), preview::toString);
-        assertTrue(messages(row(preview, "C4")).contains("Ảnh " + pending + " không tồn tại hoặc chưa sẵn sàng"), preview::toString);
-        assertTrue(messages(row(preview, "C5")).contains("Ảnh " + audio + " không tồn tại hoặc chưa sẵn sàng"), preview::toString);
-        assertTrue(messages(row(preview, "C6")).contains("choices[0].image.alt: Ảnh cần mô tả"), preview::toString);
-        assertTrue(messages(row(preview, "C7")).contains("Chỉ nhận SM, MD hoặc LG"), preview::toString);
-        assertTrue(messages(row(preview, "C7")).contains("Chỉ nhận center, top, bottom, left hoặc right"), preview::toString);
+        assertTrue(messages(row(preview, "C3")).contains("choices[0].image.media: import_image_unavailable"), preview::toString);
+        assertTrue(messages(row(preview, "C4")).contains("choices[0].image.media: import_image_unavailable"), preview::toString);
+        assertTrue(messages(row(preview, "C5")).contains("choices[0].image.media: import_image_unavailable"), preview::toString);
+        assertTrue(messages(row(preview, "C6")).contains("choices[0].image.alt: import_image_alt"), preview::toString);
+        assertTrue(messages(row(preview, "C7")).contains("import_image_size"), preview::toString);
+        assertTrue(messages(row(preview, "C7")).contains("import_image_pos"), preview::toString);
 
         body(confirmJson(admin, bank, pkg, "SKIP_INVALID", null).andExpect(status().isCreated()));
         String html = jdbc.queryForObject("select content_html from question_choices where question_id = ? and label = 'A'", String.class,
@@ -134,7 +134,7 @@ class ImportPackageMediaTest extends ImportPackageSupport {
 
         JsonNode preview = body(previewJson(admin, bank, pkg).andExpect(status().isOk()));
         assertTrue(row(preview, "YT").get("valid").asBoolean(), preview::toString);
-        assertTrue(messages(row(preview, "BOTH")).contains("video: Nhóm chỉ có một video"), preview::toString);
+        assertTrue(messages(row(preview, "BOTH")).contains("video: import_one_video"), preview::toString);
 
         body(confirmJson(admin, bank, pkg, "SKIP_INVALID", null).andExpect(status().isCreated()));
         var g = jdbc.queryForMap("select video_asset_id, video_youtube_id, video_duration_sec from question_groups where id = ?",

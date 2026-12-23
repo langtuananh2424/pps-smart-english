@@ -22,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class CmsTopicService {
 
-    private static final String CONFLICT = "conflict";
+    private static final String CONFLICT = "topic_save_conflict";
 
     private final TopicRepository topics;
     private final CourseLevelRepository levels;
@@ -49,12 +49,12 @@ public class CmsTopicService {
     @Transactional
     public TopicView create(long levelId, CreateTopic req) {
         var level = levels.findById(levelId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "level_not_found", "Không tìm thấy level"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "level_not_found"));
         // không nói rõ isFreeTrial: topic đầu của level đầu mà khóa chưa có học thử thì mặc định học thử (D-57)
         boolean free = req.isFreeTrial() != null ? req.isFreeTrial() : isFirstTopicOfFirstLevel(level);
         var topic = new Topic(levelId, req.title().strip(), req.sortOrder() == null ? 0 : req.sortOrder(), free);
         topic.setSkill(req.skill());
-        var saved = writes.save(topics, topic, CONFLICT, "Không lưu được topic");
+        var saved = writes.save(topics, topic, CONFLICT);
         if (saved.isFreeTrial()) {
             keepSingleFreeTrial(saved);
         }
@@ -85,7 +85,7 @@ public class CmsTopicService {
                 keepSingleFreeTrial(topic);
             }
         }
-        var after = view(writes.save(topics, topic, CONFLICT, "Không lưu được topic"));
+        var after = view(writes.save(topics, topic, CONFLICT));
         audit.record("UPDATE", "TOPIC", id, before, after);
         return after;
     }
@@ -102,7 +102,7 @@ public class CmsTopicService {
         Topic topic = find(id);
         var before = view(topic);
         topic.setStatus(published ? ContentStatus.PUBLISHED : ContentStatus.DRAFT);
-        var after = view(writes.save(topics, topic, CONFLICT, "Không lưu được topic"));
+        var after = view(writes.save(topics, topic, CONFLICT));
         audit.record(published ? "PUBLISH" : "UNPUBLISH", "TOPIC", id, before, after);
         return after;
     }
@@ -114,18 +114,18 @@ public class CmsTopicService {
     private void applyChapterTest(Topic topic, PatchTopic req) {
         if (Boolean.TRUE.equals(req.clearChapterTest())) {
             if (req.chapterTestBankId() != null) {
-                throw ApiException.validation("clearChapterTest", "Không dùng cùng chapterTestBankId");
+                throw ApiException.invalid("clearChapterTest", "not_with", "chapterTestBankId");
             }
             topic.setChapterTestBankId(null);
         }
         if (req.chapterTestBankId() != null) {
             Long bankId = req.chapterTestBankId();
             if (!banks.isTopicExam(topic.getId(), bankId)) {
-                throw ApiException.validation("chapterTestBankId", "Phải là bộ câu hỏi chế độ EXAM thuộc chính topic này");
+                throw ApiException.invalid("chapterTestBankId", "chapter_test_bank_invalid");
             }
             if (courses.findByExamBankId(bankId).isPresent()
                     || topics.findByChapterTestBankId(bankId).filter(o -> !o.getId().equals(topic.getId())).isPresent()) {
-                throw ApiException.validation("chapterTestBankId", "Bộ câu hỏi đã là bài thi khóa hoặc kiểm tra chương khác");
+                throw ApiException.invalid("chapterTestBankId", "chapter_test_bank_used");
             }
             topic.setChapterTestBankId(bankId);
         }
@@ -158,7 +158,7 @@ public class CmsTopicService {
     }
 
     private Topic find(long id) {
-        return topics.findById(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "topic_not_found", "Không tìm thấy topic"));
+        return topics.findById(id).orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "topic_not_found"));
     }
 
     static TopicView view(Topic t) {

@@ -6,7 +6,6 @@ import com.pps.smartenglish.ai.repository.AiJobRepository;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.ratelimit.RateLimiter;
 import java.time.Duration;
-import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
@@ -36,8 +35,7 @@ public class AiGuard {
     /** Hàng đợi quá dài thì 503 kèm Retry-After, trước khi trừ lượt nên người dùng không mất gì. */
     public void requireCapacity() {
         if (jobs.countByStatusAndRegradeItemIdIsNull(AiJob.PENDING) > props.maxPending()) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "overloaded", "Hệ thống chấm bài đang quá tải, vui lòng thử lại sau",
-                    Map.of(), RETRY_AFTER_SECONDS);
+            throw ApiException.of(HttpStatus.SERVICE_UNAVAILABLE, "overloaded").retryAfter(RETRY_AFTER_SECONDS);
         }
     }
 

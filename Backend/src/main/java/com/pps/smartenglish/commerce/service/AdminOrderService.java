@@ -65,12 +65,12 @@ public class AdminOrderService {
         var at = ListPage.of(page, limit, cursor, DEFAULT_LIMIT, MAX_LIMIT);
         String st = blankToNull(status);
         if (st != null && !STATUSES.contains(st)) {
-            throw ApiException.validation("status", "Trạng thái không hợp lệ");
+            throw ApiException.invalid("status", "order_status_invalid");
         }
         LocalDate f = from == null || from.isBlank() ? null : parse("from", from);
         LocalDate t = to == null || to.isBlank() ? null : parse("to", to);
         if (f != null && t != null && t.isBefore(f)) {
-            throw ApiException.validation("to", "Ngày kết thúc phải sau hoặc bằng ngày bắt đầu");
+            throw ApiException.invalid("to", "end_before_start");
         }
         var filter = new AdminOrderRepository.Filter(st, f == null ? null : f.atStartOfDay(zone).toInstant(),
                 t == null ? null : t.plusDays(1).atStartOfDay(zone).toInstant(), like(email), like(q));
@@ -83,7 +83,7 @@ public class AdminOrderService {
 
     @Transactional(readOnly = true)
     public AdminOrderDetail detail(long id) {
-        var d = orders.findDetail(id, clock.instant()).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "order_not_found", "Không tìm thấy đơn hàng"));
+        var d = orders.findDetail(id, clock.instant()).orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "order_not_found"));
         return new AdminOrderDetail(d.id(), d.code(), d.status(), d.totalVnd(), d.provider(), d.createdAt(), d.expiresAt(),
                 d.paidAt(), d.buyer(), orders.items(id), orders.transactions(id));
     }
@@ -91,18 +91,18 @@ public class AdminOrderService {
     /** Kiểm tra khoảng ngày (400 nếu sai) rồi ghi audit. Gọi trước khi ghi header/body để lỗi vẫn là JSON thường. */
     public ExportRange prepareExport(String from, String to) {
         if (from == null || from.isBlank()) {
-            throw ApiException.validation("from", "Bắt buộc, dạng YYYY-MM-DD");
+            throw ApiException.invalid("from", "date_required_ymd");
         }
         if (to == null || to.isBlank()) {
-            throw ApiException.validation("to", "Bắt buộc, dạng YYYY-MM-DD");
+            throw ApiException.invalid("to", "date_required_ymd");
         }
         LocalDate f = parse("from", from);
         LocalDate t = parse("to", to);
         if (t.isBefore(f)) {
-            throw ApiException.validation("to", "Ngày kết thúc phải sau hoặc bằng ngày bắt đầu");
+            throw ApiException.invalid("to", "end_before_start");
         }
         if (ChronoUnit.DAYS.between(f, t) + 1 > MAX_EXPORT_DAYS) {
-            throw ApiException.validation("to", "Khoảng xuất tối đa " + MAX_EXPORT_DAYS + " ngày");
+            throw ApiException.invalid("to", "export_days_max", MAX_EXPORT_DAYS);
         }
         audit.record("EXPORT", "ORDER", f + ".." + t, null, Map.of("from", f.toString(), "to", t.toString()));
         return new ExportRange(f, t, f.atStartOfDay(zone).toInstant(), t.plusDays(1).atStartOfDay(zone).toInstant());
@@ -133,7 +133,7 @@ public class AdminOrderService {
         try {
             return LocalDate.parse(v.strip());
         } catch (DateTimeParseException e) {
-            throw ApiException.validation(field, "Phải có dạng YYYY-MM-DD");
+            throw ApiException.invalid(field, "date_format_ymd");
         }
     }
 

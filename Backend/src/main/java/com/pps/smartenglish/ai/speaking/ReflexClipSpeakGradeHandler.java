@@ -71,7 +71,7 @@ class ReflexClipSpeakGradeHandler implements AiJobHandler {
         long attemptId = job.getAttemptId();
         boolean waited = ReflexSetGradeHandler.waitedTooLong(job, clock, reflexProps.deferMax());
         if (!waited && jobs.countSpeakingInFlight(attemptId) > 0) {
-            throw new AiJobDeferred("Còn bản ghi của lượt đang chấm", reflexProps.deferDelay());
+            throw new AiJobDeferred("Recordings of this attempt are still being graded", reflexProps.deferDelay());
         }
         var awaiting = results.awaiting(attemptId);
         if (!job.getInput().path("meaning").asBoolean(true)) {
@@ -111,7 +111,7 @@ class ReflexClipSpeakGradeHandler implements AiJobHandler {
             }
         }
         if (meanings.size() != expected.size()) { // thiếu id hoặc sai mức thì thử lại thay vì ghi điểm lệch
-            throw new AiCallException(true, "Kết quả chấm clip thiếu hoặc sai id so với đầu vào", result.usage(), null);
+            throw new AiCallException(true, "Clip grading result has missing or wrong ids", result.usage(), null);
         }
         return new Completion(result.data(), result.usage(), j -> results.settle(attemptId, meanings, null));
     }

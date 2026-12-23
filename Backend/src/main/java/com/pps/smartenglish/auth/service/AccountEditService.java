@@ -67,7 +67,7 @@ public class AccountEditService {
         try {
             return tx.execute(s -> apply(id, req));
         } catch (DataIntegrityViolationException e) { // hai request cùng tên hoặc email đua nhau
-            throw new ApiException(HttpStatus.CONFLICT, "conflict", "Tên đăng nhập hoặc email đã được sử dụng");
+            throw ApiException.of(HttpStatus.CONFLICT, "conflict");
         }
     }
 
@@ -83,7 +83,7 @@ public class AccountEditService {
         }
         if (req.username() != null && !req.username().equals(u.getUsername())) {
             if (users.existsByUsername(req.username())) {
-                throw AuthService.taken("username", "Tên đăng nhập đã được sử dụng");
+                throw AuthService.taken("username", "username_taken");
             }
             before.put("username", u.getUsername());
             after.put("username", req.username());
@@ -93,7 +93,7 @@ public class AccountEditService {
         boolean emailChanged = !Objects.equals(email, u.getEmail());
         if (emailChanged) {
             if (email != null && users.existsByEmail(email)) {
-                throw AuthService.taken("email", "Email đã được sử dụng");
+                throw AuthService.taken("email", "email_taken");
             }
             before.put("email", u.getEmail());
             after.put("email", email);
@@ -127,7 +127,7 @@ public class AccountEditService {
         Reset done = tx.execute(s -> {
             User u = editable(id);
             if (u.getStatus() == User.Status.LOCKED) {
-                throw new ApiException(HttpStatus.CONFLICT, "account_locked", "Tài khoản đang bị khóa. Mở khóa trước khi đặt lại mật khẩu");
+                throw ApiException.of(HttpStatus.CONFLICT, "account_locked").message("account_locked_unlock_first");
             }
             Reset r = students.applyReset(u, pw, u.isSetupPending() || !isStaff(id));
             Map<String, Object> after = new LinkedHashMap<>();
@@ -145,12 +145,12 @@ public class AccountEditService {
     private User editable(long id) {
         long actor = AccountAdminService.actor();
         if (id == actor) {
-            throw new ApiException(HttpStatus.CONFLICT, "self_edit", "Sửa tài khoản của chính mình ở màn Hồ sơ và Bảo mật");
+            throw ApiException.of(HttpStatus.CONFLICT, "self_edit");
         }
         User u = accounts.requireNotDeleted(id);
         // Đổi email hay mật khẩu của nhân sự là chiếm được quyền của họ, nên người chỉ được cấp riêng user.lock không làm được.
         if (isStaff(id) && !permissions.has(actor, RBAC)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "staff_account", "Cần quyền quản lý phân quyền để sửa tài khoản nhân sự");
+            throw ApiException.of(HttpStatus.FORBIDDEN, "staff_account").message("staff_account_edit_forbidden");
         }
         return u;
     }

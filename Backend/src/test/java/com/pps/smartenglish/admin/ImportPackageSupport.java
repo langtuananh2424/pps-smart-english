@@ -188,7 +188,7 @@ abstract class ImportPackageSupport extends ApiTestBase {
     /** Mọi thông báo lỗi của một dòng xem trước, nối lại để so chứa. */
     static String messages(JsonNode row) {
         StringBuilder out = new StringBuilder();
-        row.path("errors").forEach(e -> out.append(e.path("field").asText()).append(": ").append(e.path("message").asText()).append(" | "));
+        row.path("errors").forEach(e -> out.append(e.path("field").asText()).append(": ").append(e.path("code").asText()).append(" | "));
         return out.toString();
     }
 

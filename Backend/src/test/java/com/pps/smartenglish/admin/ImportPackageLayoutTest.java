@@ -82,10 +82,10 @@ class ImportPackageLayoutTest extends ImportPackageSupport {
                 List.of(in("GX", choiceOne("Q1", "Trỏ nhóm không có")), in("G1", choiceOne("Q2", "Hợp lệ"))));
 
         JsonNode preview = body(previewJson(admin, bank, pkg).andExpect(status().isOk()));
-        assertTrue(messages(row(preview, "P2")).contains("Phần không nằm trong Phần khác"), preview::toString);
-        assertTrue(messages(row(preview, "G2")).contains("Chỉ một cấp"), preview::toString);
-        assertTrue(messages(row(preview, "G3")).contains("Không tìm thấy Phần có khóa PX"), preview::toString);
-        assertTrue(messages(row(preview, "Q1")).contains("Không tìm thấy nhóm có khóa GX"), preview::toString);
+        assertTrue(messages(row(preview, "P2")).contains("part: import_part_nested"), preview::toString);
+        assertTrue(messages(row(preview, "G2")).contains("part: import_one_level"), preview::toString);
+        assertTrue(messages(row(preview, "G3")).contains("part: import_part_missing"), preview::toString);
+        assertTrue(messages(row(preview, "Q1")).contains("group: import_group_missing"), preview::toString);
         assertTrue(row(preview, "Q2").get("valid").asBoolean(), preview::toString);
         assertTrue(row(preview, "G1").get("valid").asBoolean(), preview::toString);
     }
@@ -105,9 +105,9 @@ class ImportPackageLayoutTest extends ImportPackageSupport {
                 slot("S3", "T", "q9", "x"), slot("S4", null, "q2", "x")));
         JsonNode preview = body(previewJson(admin, bank.id(), bad).andExpect(status().isOk()));
         assertTrue(row(preview, "S1").get("valid").asBoolean(), preview::toString);
-        assertTrue(messages(row(preview, "S2")).contains("đã có câu khác"), preview::toString);
-        assertTrue(messages(row(preview, "S3")).contains("không có trong layout"), preview::toString);
-        assertTrue(messages(row(preview, "S4")).contains("phải thuộc một nhóm"), preview::toString);
+        assertTrue(messages(row(preview, "S2")).contains("layout_slot_taken"), preview::toString);
+        assertTrue(messages(row(preview, "S3")).contains("layout_slot_missing"), preview::toString);
+        assertTrue(messages(row(preview, "S4")).contains("question_needs_group"), preview::toString);
 
         body(confirmJson(admin, bank.id(), good).andExpect(status().isCreated()));
         long t = groupId(bank.id(), "T");
@@ -140,11 +140,11 @@ class ImportPackageLayoutTest extends ImportPackageSupport {
                         in("G1", choiceOne("Q3", "Hợp lệ")), choiceOne("Q4", "Hợp lệ không nhóm")));
 
         JsonNode preview = body(previewJson(admin, bank, pkg).andExpect(status().isOk()));
-        assertTrue(messages(row(preview, "PB")).contains("Mã media phải có dạng M{số}"), preview::toString);
-        assertTrue(messages(row(preview, "GB")).contains("Mã media phải có dạng M{số}"), preview::toString);
-        assertTrue(messages(row(preview, "GC")).contains("Phần PB có lỗi nên nhóm này bị bỏ"), preview::toString);
-        assertTrue(messages(row(preview, "Q1")).contains("Nhóm GB có lỗi nên câu này bị bỏ"), preview::toString);
-        assertTrue(messages(row(preview, "Q2")).contains("Nhóm GC có lỗi nên câu này bị bỏ"), preview::toString);
+        assertTrue(messages(row(preview, "PB")).contains("import_media_code"), preview::toString);
+        assertTrue(messages(row(preview, "GB")).contains("import_media_code"), preview::toString);
+        assertTrue(messages(row(preview, "GC")).contains("part: import_part_broken"), preview::toString);
+        assertTrue(messages(row(preview, "Q1")).contains("group: import_group_broken"), preview::toString);
+        assertTrue(messages(row(preview, "Q2")).contains("group: import_group_broken"), preview::toString);
         assertEquals(5, preview.get("invalid").asInt(), preview::toString);
 
         long before = countRows("questions");
@@ -155,7 +155,7 @@ class ImportPackageLayoutTest extends ImportPackageSupport {
         JsonNode result = body(confirmJson(admin, bank, pkg, "SKIP_INVALID", null).andExpect(status().isCreated()));
         assertEquals(2, result.get("created").asInt(), result::toString);
         assertEquals(5, result.get("skipped").size(), result::toString);
-        assertTrue(skippedRef(result, "questions[0]").toString().contains("Nhóm GB có lỗi"), result::toString);
+        assertTrue(skippedRef(result, "questions[0]").toString().contains("import_group_broken"), result::toString);
         assertEquals(List.of("G1", "P1"), jdbc.queryForList(
                 "select external_key from question_groups where bank_id = ? order by external_key", String.class, bank));
         assertEquals(List.of("Q3", "Q4"), jdbc.queryForList(
@@ -173,7 +173,7 @@ class ImportPackageLayoutTest extends ImportPackageSupport {
                 .andExpect(jsonPath("$.error.code").value("import_has_errors"));
         JsonNode result = body(confirmJson(admin, bank, pkg, "SKIP_INVALID", List.of("groups[0]")).andExpect(status().isCreated()));
         assertEquals(1, result.get("created").asInt(), result::toString);
-        assertTrue(skippedRef(result, "questions[0]").toString().contains("Nhóm G1 bị bỏ qua"), result::toString);
+        assertTrue(skippedRef(result, "questions[0]").toString().contains("import_group_skipped"), result::toString);
         assertEquals(List.of("G2"), jdbc.queryForList("select external_key from question_groups where bank_id = ?", String.class, bank));
 
         // bỏ qua chính câu: không lỗi, không ghi

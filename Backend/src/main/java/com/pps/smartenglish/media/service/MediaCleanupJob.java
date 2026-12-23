@@ -46,7 +46,7 @@ public class MediaCleanupJob {
                 assets.delete(a);
                 done++;
             } catch (RuntimeException e) {
-                log.warn("Dọn ảnh tạm {} lỗi: {}", a.getId(), e.toString());
+                log.warn("Cleaning temporary image {} failed: {}", a.getId(), e.toString());
             }
         }
         return done;

@@ -16,10 +16,10 @@ public final class TicketDtos {
     private TicketDtos() {}
 
     public record CreateTicket(
-            @NotBlank(message = "Bắt buộc") @Size(max = 200, message = "Tối đa 200 ký tự") String subject,
-            @NotBlank(message = "Bắt buộc") @Size(max = 2000, message = "Tối đa 2000 ký tự") String message) {}
+            @NotBlank(message = "{required}") @Size(max = 200, message = "{text_max}") String subject,
+            @NotBlank(message = "{required}") @Size(max = 2000, message = "{text_max}") String message) {}
 
-    public record SendMessage(@NotBlank(message = "Bắt buộc") @Size(max = 2000, message = "Tối đa 2000 ký tự") String body) {}
+    public record SendMessage(@NotBlank(message = "{required}") @Size(max = 2000, message = "{text_max}") String body) {}
 
     public record MessageView(Long id, boolean fromStaff, String body, Instant createdAt) {}
 
@@ -42,22 +42,22 @@ public final class TicketDtos {
 
     public record StaffTicketDetail(StaffTicketRow ticket, List<MessageView> messages) {}
 
-    public record HourDto(@NotNull(message = "Bắt buộc") @Min(value = 1, message = "1 = thứ Hai") @Max(value = 7, message = "7 = Chủ nhật") Integer dayOfWeek,
-                          @NotBlank(message = "Bắt buộc") String open,
-                          @NotBlank(message = "Bắt buộc") String close) {}
+    public record HourDto(@NotNull(message = "{required}") @Min(value = 1, message = "{day_of_week_min}") @Max(value = 7, message = "{day_of_week_max}") Integer dayOfWeek,
+                          @NotBlank(message = "{required}") String open,
+                          @NotBlank(message = "{required}") String close) {}
 
     /**
      * hours rỗng = chưa cài giờ làm việc (luôn trong giờ). Có hours thì bắt buộc timezone hợp lệ (vd. Asia/Ho_Chi_Minh).
      * zaloUrl chỉ nhận https và hotline chỉ nhận chữ số, dấu + ( ) . - và khoảng trắng: hai giá trị này thành href ở trang khách.
      */
-    public record UpdateSettings(@Size(max = 64, message = "Tối đa 64 ký tự") String timezone,
-                                 @Size(max = 300, message = "Tối đa 300 ký tự") String etaMessage,
-                                 @Size(max = 300, message = "Tối đa 300 ký tự")
-                                 @Pattern(regexp = "^$|^\\s*https://[^\\s<>\"]+\\s*$", message = "Link Zalo phải bắt đầu bằng https://") String zaloUrl,
-                                 @Size(max = 50, message = "Tối đa 50 ký tự")
-                                 @Pattern(regexp = "^$|^[0-9+().\\s-]*[0-9][0-9+().\\s-]*$", message = "Hotline chỉ gồm chữ số, dấu + ( ) . - và khoảng trắng")
+    public record UpdateSettings(@Size(max = 64, message = "{text_max}") String timezone,
+                                 @Size(max = 300, message = "{text_max}") String etaMessage,
+                                 @Size(max = 300, message = "{text_max}")
+                                 @Pattern(regexp = "^$|^\\s*https://[^\\s<>\"]+\\s*$", message = "{zalo_url_invalid}") String zaloUrl,
+                                 @Size(max = 50, message = "{text_max}")
+                                 @Pattern(regexp = "^$|^[0-9+().\\s-]*[0-9][0-9+().\\s-]*$", message = "{hotline_invalid}")
                                  String hotline,
-                                 @Valid @Size(max = 50, message = "Tối đa 50 khung giờ") List<HourDto> hours) {}
+                                 @Valid @Size(max = 50, message = "{support_hours_max}") List<HourDto> hours) {}
 
     public record SettingsView(String timezone, String etaMessage, String zaloUrl, String hotline, List<HourDto> hours) {}
 }

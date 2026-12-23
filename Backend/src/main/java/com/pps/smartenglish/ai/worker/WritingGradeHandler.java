@@ -51,7 +51,7 @@ class WritingGradeHandler implements AiJobHandler {
         int maxTokens = Math.max(MIN_TOKENS, words * 3 + 1500);
         var result = provider.complete(new AiCall<>(prompts.writingRubric(), builder.grading(in), WritingGrade.class, maxTokens));
         if (result.data().connectives() == null) {
-            throw new AiCallException(true, "Kết quả chấm thiếu phần từ nối", result.usage(), null);
+            throw new AiCallException(true, "Grading result is missing connectives", result.usage(), null);
         }
         var graded = postCheck.apply(result.data(), text, words, in.path("copiedWords").asInt());
         // D-145: phiên gắn lượt làm bài thì cộng điểm vào lượt cùng transaction hoàn tất job

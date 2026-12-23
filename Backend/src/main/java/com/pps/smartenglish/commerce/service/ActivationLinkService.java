@@ -47,7 +47,7 @@ public class ActivationLinkService {
         try {
             return processor.redeem(userId, token);
         } catch (DataIntegrityViolationException e) {
-            throw new ApiException(HttpStatus.CONFLICT, "activation_link_already_used", "Bạn đã dùng link kích hoạt này rồi");
+            throw ApiException.of(HttpStatus.CONFLICT, "activation_link_already_used");
         }
     }
 }

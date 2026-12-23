@@ -59,7 +59,7 @@ public class AdminBootstrapService {
         String email = normalizeEmail(rawEmail);
         String name = displayName == null || displayName.isBlank() ? "Quản trị viên" : displayName.strip();
         if (name.length() > MAX_DISPLAY_NAME) {
-            throw new IllegalStateException("ADMIN_DISPLAY_NAME tối đa " + MAX_DISPLAY_NAME + " ký tự");
+            throw new IllegalStateException("ADMIN_DISPLAY_NAME must be at most " + MAX_DISPLAY_NAME + " characters");
         }
         String pass = password == null || password.isEmpty() ? null : password;
         if (pass != null) {
@@ -77,13 +77,13 @@ public class AdminBootstrapService {
         User existing = users.findByUsername(username).orElse(null);
         if (existing == null) {
             if (password == null) {
-                throw new IllegalStateException("Chưa có tài khoản " + username + ": cần ADMIN_PASSWORD để tạo admin");
+                throw new IllegalStateException("Account " + username + " does not exist: ADMIN_PASSWORD is required to create the admin");
             }
             if (email != null && users.existsByEmail(email)) {
-                throw new IllegalStateException("ADMIN_EMAIL đã thuộc tài khoản khác: bỏ trống hoặc dùng email khác");
+                throw new IllegalStateException("ADMIN_EMAIL belongs to another account: leave it empty or use another email");
             }
             accounts.createStaff(username, email, encoder.encode(password), email == null ? null : clock.instant(), name, java.util.List.of(ROLE), null);
-            log.info("Đã tạo tài khoản admin {} từ cấu hình", username);
+            log.info("Created admin account {} from configuration", username);
             return Outcome.CREATED;
         }
         if (access.roleCodesOf(existing.getId()).contains(ROLE)) {
@@ -91,14 +91,14 @@ public class AdminBootstrapService {
         }
         if (existing.isDeleted() || password == null || existing.getPasswordHash() == null
                 || !encoder.matches(password, existing.getPasswordHash())) {
-            log.warn("Không gán ADMIN cho {}: tài khoản có sẵn nhưng ADMIN_PASSWORD không khớp mật khẩu của nó nên có thể không phải "
-                    + "của người vận hành. Đặt đúng mật khẩu tài khoản đó hoặc dùng tên đăng nhập khác trong ADMIN_USERNAME", username);
+            log.warn("ADMIN not granted to {}: the account exists but ADMIN_PASSWORD does not match its password, so it may not belong "
+                    + "to the operator. Set that account's password or use another ADMIN_USERNAME", username);
             return Outcome.SKIPPED_UNPROVEN;
         }
         access.grantRole(existing.getId(), ROLE, null);
-        log.info("Đã gán ADMIN cho tài khoản có sẵn {} từ cấu hình; mật khẩu giữ nguyên", username);
+        log.info("Granted ADMIN to existing account {} from configuration; password unchanged", username);
         if (existing.getStatus() == User.Status.LOCKED) {
-            log.warn("Tài khoản admin {} đang bị khóa, chưa đăng nhập được", username);
+            log.warn("Admin account {} is locked and cannot sign in", username);
         }
         return Outcome.GRANTED;
     }
@@ -106,7 +106,7 @@ public class AdminBootstrapService {
     private static String normalizeUsername(String raw) {
         String username = Usernames.normalize(raw == null ? "" : raw);
         if (!Usernames.valid(username)) {
-            throw new IllegalStateException("ADMIN_USERNAME không hợp lệ. " + Usernames.RULE);
+            throw new IllegalStateException("ADMIN_USERNAME is invalid: " + Usernames.MIN + "-" + Usernames.MAX + " characters of a-z, 0-9, dot or underscore, starting with a letter or digit");
         }
         return username;
     }
@@ -117,20 +117,20 @@ public class AdminBootstrapService {
         }
         String email = raw.strip().toLowerCase(Locale.ROOT);
         if (email.length() > 255 || !EMAIL.matcher(email).matches()) {
-            throw new IllegalStateException("ADMIN_EMAIL không phải email hợp lệ");
+            throw new IllegalStateException("ADMIN_EMAIL is not a valid email");
         }
         return email;
     }
 
     private static void checkPassword(String password) {
         if (password.length() < MIN_PASSWORD_LENGTH) {
-            throw new IllegalStateException("ADMIN_PASSWORD tối thiểu " + MIN_PASSWORD_LENGTH + " ký tự");
+            throw new IllegalStateException("ADMIN_PASSWORD must be at least " + MIN_PASSWORD_LENGTH + " characters");
         }
         if (PasswordRules.tooLong(password)) {
-            throw new IllegalStateException("ADMIN_PASSWORD tối đa " + PasswordRules.BCRYPT_MAX_BYTES + " byte");
+            throw new IllegalStateException("ADMIN_PASSWORD must be at most " + PasswordRules.BCRYPT_MAX_BYTES + " bytes");
         }
         if (password.contains("change-me")) { // giá trị mẫu của .env.example
-            throw new IllegalStateException("ADMIN_PASSWORD đang là giá trị mẫu, hãy đặt mật khẩu riêng");
+            throw new IllegalStateException("ADMIN_PASSWORD is still the sample value, set your own password");
         }
     }
 }

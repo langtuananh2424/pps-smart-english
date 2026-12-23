@@ -12,13 +12,13 @@ public final class QuestionMediaDtos {
 
     private QuestionMediaDtos() {}
 
-    public record MediaInput(@NotNull Long assetId,
-                             @NotNull @Pattern(regexp = "INLINE|DIAGRAM") String role,
-                             @NotNull @Pattern(regexp = "SM|MD|LG|FULL") String displaySize,
-                             @NotBlank @Size(max = 300) String altText) {}
+    public record MediaInput(@NotNull(message = "{required}") Long assetId,
+                             @NotNull(message = "{required}") @Pattern(regexp = "INLINE|DIAGRAM", message = "{question_pattern_invalid}") String role,
+                             @NotNull(message = "{required}") @Pattern(regexp = "SM|MD|LG|FULL", message = "{question_pattern_invalid}") String displaySize,
+                             @NotBlank(message = "{not_blank}") @Size(max = 300, message = "{text_max}") String altText) {}
 
     /** Thay toàn bộ danh sách ảnh của câu; thứ tự trong mảng là thứ tự hiển thị. */
-    public record ReplaceMedia(@NotNull List<@Valid @NotNull MediaInput> items) {}
+    public record ReplaceMedia(@NotNull(message = "{required}") List<@Valid @NotNull(message = "{required}") MediaInput> items) {}
 
     public record QuestionMediaView(Long assetId, String url, int width, int height, String role, String displaySize,
                                     String altText) {}

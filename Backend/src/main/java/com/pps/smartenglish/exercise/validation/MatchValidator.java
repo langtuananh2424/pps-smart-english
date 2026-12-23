@@ -22,17 +22,17 @@ class MatchValidator implements QuestionValidator {
     @Override
     public void validate(QuestionDraft d, Set<String> grammarCodes) {
         if (d.variant() != null && MatchVariant.fromCode(d.variant()) == null) {
-            throw JsonRules.bad("variant", "Biến thể không hợp lệ cho dạng Nối cặp");
+            throw JsonRules.bad("variant", "question_match_variant");
         }
         if (d.payload() == null || !d.payload().isObject()) {
-            throw JsonRules.bad("payload", "Phải là một object");
+            throw JsonRules.bad("payload", "question_object");
         }
         if (d.payload().has("item")) {
             single(d);
             return;
         }
         if (d.variant() != null) {
-            throw JsonRules.bad("variant", "Biến thể " + MatchVariant.fromCode(d.variant()).label() + " cần câu có payload.item (danh sách nằm ở bố cục nhóm)");
+            throw JsonRules.bad("variant", "question_match_item", MatchVariant.fromCode(d.variant()).label());
         }
         list(d);
     }
@@ -41,21 +41,21 @@ class MatchValidator implements QuestionValidator {
         JsonNode payload = JsonRules.object(d.payload(), "payload", Set.of("items", "options", "reuse", "scoring", "display"));
         JsonRules.scoring(payload);
         if (payload.has("display") && !Set.of("LINES", "BUTTONS").contains(payload.get("display").asText())) {
-            throw JsonRules.bad("payload.display", "Chỉ nhận LINES hoặc BUTTONS");
+            throw JsonRules.bad("payload.display", "question_lines_or_buttons");
         }
         if (payload.has("reuse") && !payload.get("reuse").isBoolean()) {
-            throw JsonRules.bad("payload.reuse", "Phải là true hoặc false");
+            throw JsonRules.bad("payload.reuse", "question_boolean");
         }
         Set<String> items = JsonRules.idTextList(payload, "items", "payload", 1);
         Set<String> options = JsonRules.idTextList(payload, "options", "payload", "LINES".equals(payload.path("display").asText()) ? 1 : 2); // CONNECTIVE_MATCH cũ cho 1 vế phải
 
         JsonNode matches = JsonRules.object(d.answerKey(), "answerKey", Set.of("matches")).get("matches");
         if (matches == null || !matches.isObject() || !JsonRules.fieldNames(matches).equals(items)) {
-            throw JsonRules.bad("answerKey.matches", "Phải có đúng một đáp án cho mỗi mục trong payload.items");
+            throw JsonRules.bad("answerKey.matches", "question_match_answers");
         }
         matches.fields().forEachRemaining(e -> {
             if (!e.getValue().isTextual() || !options.contains(e.getValue().asText())) {
-                throw JsonRules.bad("answerKey.matches." + e.getKey(), "Phải là id có trong payload.options");
+                throw JsonRules.bad("answerKey.matches." + e.getKey(), "question_match_option");
             }
         });
     }

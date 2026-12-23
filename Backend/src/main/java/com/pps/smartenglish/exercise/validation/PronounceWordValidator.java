@@ -26,21 +26,20 @@ class PronounceWordValidator implements QuestionValidator {
         JsonNode payload = JsonRules.object(d.payload(), "payload", Set.of("word", "phones", PronounceWordPayload.STRESSED));
         String word = JsonRules.text(payload, "word", "payload", WORD_MAX);
         if (word.codePoints().noneMatch(Character::isLetter)) {
-            throw JsonRules.bad("payload.word", "Phải có ít nhất một chữ cái");
+            throw JsonRules.bad("payload.word", "question_word_letter");
         }
         JsonNode phones = payload.get("phones");
         if (phones == null) {
-            throw JsonRules.bad("payload.phones", "Không tìm thấy «" + word + "» trong từ điển phát âm: nhập chuỗi âm IPA, ví dụ k æ t");
+            throw JsonRules.bad("payload.phones", "question_phones_not_found", word);
         }
         if (!phones.isTextual() || !IpaPhones.normalise(phones.asText()).map(phones.asText()::equals).orElse(false)) {
-            throw JsonRules.bad("payload.phones", "Chuỗi âm không hợp lệ: chỉ dùng âm IPA của espeak (ví dụ h ə l oʊ), cách nhau dấu"
-                    + " cách, tối đa " + IpaPhones.MAX_PHONES + " âm");
+            throw JsonRules.bad("payload.phones", "question_phones_invalid", IpaPhones.MAX_PHONES);
         }
         JsonNode stressed = payload.get(PronounceWordPayload.STRESSED);
         if (stressed != null && !(stressed.isTextual()
                 && StressedPhones.normalise(stressed.asText()).map(stressed.asText()::equals).orElse(false))) {
-            throw JsonRules.bad("payload." + PronounceWordPayload.STRESSED, "Chuỗi âm có dấu nhấn để hiển thị không hợp lệ");
+            throw JsonRules.bad("payload." + PronounceWordPayload.STRESSED, "question_stress_invalid");
         }
-        JsonRules.requireNone(d.answerKey(), "answerKey", "Dạng Đọc to từ không có đáp án: chấm theo điểm phát âm");
+        JsonRules.requireNone(d.answerKey(), "answerKey", "question_pronounce_no_key");
     }
 }

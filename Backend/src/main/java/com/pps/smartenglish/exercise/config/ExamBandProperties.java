@@ -13,18 +13,18 @@ public record ExamBandProperties(List<BigDecimal> writingDefault) {
 
     public ExamBandProperties {
         if (writingDefault == null || writingDefault.size() != 19) {
-            throw new IllegalArgumentException("app.exam-band.writing-default cần 19 ngưỡng cho band 0 đến 9");
+            throw new IllegalArgumentException("app.exam-band.writing-default needs 19 thresholds for bands 0 to 9");
         }
         BigDecimal previous = BigDecimal.valueOf(-1);
         for (BigDecimal threshold : writingDefault) {
             if (threshold == null || threshold.signum() < 0 || threshold.compareTo(previous) <= 0
                     || threshold.compareTo(MAX_PERCENT) > 0 || threshold.stripTrailingZeros().scale() > 0) {
-                throw new IllegalArgumentException("app.exam-band.writing-default cần ngưỡng nguyên tăng nghiêm ngặt trong khoảng 0–100%");
+                throw new IllegalArgumentException("app.exam-band.writing-default needs strictly increasing whole thresholds within 0-100%");
             }
             previous = threshold;
         }
         if (writingDefault.getFirst().signum() != 0) {
-            throw new IllegalArgumentException("app.exam-band.writing-default phải bắt đầu từ 0%");
+            throw new IllegalArgumentException("app.exam-band.writing-default must start at 0%");
         }
         writingDefault = List.copyOf(writingDefault);
     }

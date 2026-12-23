@@ -23,6 +23,7 @@ import com.pps.smartenglish.provision.service.ProvisionPlanner.RowPlan;
 import com.pps.smartenglish.provision.service.ProvisionPlanner.Status;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
+import com.pps.smartenglish.shared.error.ErrorMessages;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayDeque;
@@ -56,10 +57,12 @@ public class StudentProvisionService {
     private final TransactionTemplate readTx;
     private final PermissionService permissions;
     private final Clock clock;
+    private final ErrorMessages messages;
 
     StudentProvisionService(StudentSheetReader reader, ProvisionPlanner planner, StudentAccounts accounts, CourseAccessGrants grants,
                             ClassPlacements placements, CourseRepository courses, AuditRecorder audit, PlatformTransactionManager txm,
-                            PermissionService permissions, Clock clock) {
+                            PermissionService permissions, Clock clock, ErrorMessages messages) {
+        this.messages = messages;
         this.permissions = permissions;
         this.reader = reader;
         this.planner = planner;
@@ -95,7 +98,7 @@ public class StudentProvisionService {
     public CheckResult confirm(long callerId, Batch b) {
         // Xếp lớp là việc của class.manage (FR-CLS-03); role tùy chỉnh chỉ có student.provision thì chỉ cấp tài khoản và khóa.
         if (b.classId() != null && !permissions.has(callerId, "class.manage")) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "forbidden", "Bạn không có quyền xếp lớp");
+            throw ApiException.of(HttpStatus.FORBIDDEN, "forbidden").message("class_assign_forbidden");
         }
         Plan draft = readTx.execute(s -> planner.plan(b, false));
         if (blocked(draft, b)) {
@@ -106,8 +109,7 @@ public class StudentProvisionService {
         try {
             return tx.execute(s -> write(callerId, b, pool));
         } catch (DataIntegrityViolationException e) {
-            throw new ApiException(HttpStatus.CONFLICT, "provision_conflict",
-                    "Danh sách vừa bị thay đổi bởi thao tác khác. Hãy kiểm tra lại rồi xác nhận");
+            throw ApiException.of(HttpStatus.CONFLICT, "provision_conflict");
         }
     }
 
@@ -166,14 +168,15 @@ public class StudentProvisionService {
         return (int) p.rows().stream().filter(r -> r.writes() && r.credential() == Credential.TEMP_PASSWORD).count();
     }
 
-    private static CheckResult result(Plan p, boolean written, Map<String, String> passwords) {
+    private CheckResult result(Plan p, boolean written, Map<String, String> passwords) {
         List<RowResult> rows = p.rows().stream().map(r -> new RowResult(r.row(), r.username(), r.email(), r.fullName(), r.status().name(),
                 r.access() == null ? null : r.access().name(), r.placement().name(), r.credential().name(),
-                r.writes() ? passwords.get(r.username()) : null, r.error())).toList();
+                r.writes() ? passwords.get(r.username()) : null, messages.text(r.error()), r.error() == null ? null : r.error().code())).toList();
         int placed = (int) p.rows().stream().filter(r -> r.status() != Status.ERROR && r.placement() == Placement.PLACE).count();
         int creds = (int) p.rows().stream().filter(r -> r.status() != Status.ERROR && r.credential() != Credential.NONE).count();
         var summary = new Summary(p.rows().size(), (int) p.count(Status.NEW), (int) p.count(Status.EXISTING),
                 (int) p.count(Status.UNCHANGED), (int) p.count(Status.ERROR), placed, creds);
-        return new CheckResult(summary, rows, p.batchError(), written);
+        return new CheckResult(summary, rows, messages.text(p.batchError()),
+                p.batchError() == null ? null : p.batchError().code(), written);
     }
 }

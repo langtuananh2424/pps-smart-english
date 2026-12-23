@@ -150,7 +150,7 @@ class PassVerdictTesterTest extends ListeningTestSupport {
                 assertEquals(0, details.size(), body);
             } else {
                 assertEquals(1, details.size(), body);
-                assertEquals("Giá trị không hợp lệ", details.path(c[3]).asText(), body);
+                assertEquals("value_invalid", json.readTree(body).at("/error/detailCodes").path(c[3]).asText(), body);
             }
         }
     }

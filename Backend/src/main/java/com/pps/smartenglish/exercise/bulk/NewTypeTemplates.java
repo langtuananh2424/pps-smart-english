@@ -52,7 +52,7 @@ final class NewTypeTemplates {
         return switch (RowCells.key(v)) {
             case "từng phần" -> "PARTIAL";
             case "cả câu" -> "ALL";
-            default -> throw new RowException(SCORING, "Chỉ nhận \"Từng phần\" hoặc \"Cả câu\"");
+            default -> throw new RowException(SCORING, "import_values_only2", "Từng phần", "Cả câu");
         };
     }
 
@@ -109,7 +109,7 @@ final class NewTypeTemplates {
             Set<String> correct = new LinkedHashSet<>();
             split(row.need(CORRECT), "[,;\\s]+").forEach(s -> correct.add(s.toUpperCase(Locale.ROOT)));
             if (!options.keySet().containsAll(correct)) {
-                throw new RowException(CORRECT, "Có nhãn không khớp lựa chọn nào đã điền");
+                throw new RowException(CORRECT, "import_labels_unmatched");
             }
             List<ChoiceInput> choices = new ArrayList<>();
             options.forEach((k, v) -> choices.add(choice(k, v, correct.contains(k))));
@@ -118,7 +118,7 @@ final class NewTypeTemplates {
             if (pick != null) {
                 int count = positive(PICK, pick);
                 if (count < 2 || count > choices.size()) {
-                    throw new RowException(PICK, "Phải từ 2 đến số lựa chọn");
+                    throw new RowException(PICK, "import_pick_range");
                 }
                 payload.put("pick", count);
             }
@@ -172,12 +172,12 @@ final class NewTypeTemplates {
             String code = row.get(VARIANT);
             TrueFalseVariant variant = TrueFalseVariant.fromCode(code == null ? null : code.toUpperCase(Locale.ROOT));
             if (variant == null) {
-                throw new RowException(VARIANT, "Chỉ nhận TF, TFNG hoặc YNNG");
+                throw new RowException(VARIANT, "import_tfng_variant");
             }
             String answer = row.need(ANSWER).toUpperCase(Locale.ROOT).replace(' ', '_');
             String value = SHORT.getOrDefault(answer, answer);
             if (!variant.options().contains(value)) {
-                throw new RowException(ANSWER, "Đáp án phải thuộc biến thể đã chọn");
+                throw new RowException(ANSWER, "import_answer_variant");
             }
             String statement = row.get(STATEMENT);
             ObjectNode payload = statement == null ? null : obj().put("statement", statement);
@@ -232,7 +232,7 @@ final class NewTypeTemplates {
             Matcher bad = Pattern.compile("\\{([^{}]*)\\}").matcher(text);
             while (bad.find()) {
                 if (!LayoutIndex.PLACEHOLDER.matcher(bad.group()).matches()) {
-                    throw new RowException(column, "Chỗ trống " + bad.group() + " sai: chỉ dùng chữ, số, - hoặc _ (tối đa 40 ký tự), ví dụ {1}");
+                    throw new RowException(column, "import_gap_bad", bad.group());
                 }
             }
             Set<String> ids = new LinkedHashSet<>();
@@ -242,14 +242,14 @@ final class NewTypeTemplates {
             }
             boolean inline = !ids.isEmpty();
             if (!inline && passage != null) {
-                throw new RowException(PASSAGE, "Đoạn cần ít nhất một chỗ trống {1}");
+                throw new RowException(PASSAGE, "import_passage_gap");
             }
             if (!inline) {
                 ids.add("1");
             }
             for (String k : row.suffixed(GAP_ANSWER.strip()).keySet()) {
                 if (ids.stream().noneMatch(id -> id.toLowerCase(Locale.ROOT).equals(k))) {
-                    throw new RowException(GAP_ANSWER + k, "Đề không có chỗ trống {" + k + "}");
+                    throw new RowException(GAP_ANSWER + k, "import_prompt_gap_missing", k);
                 }
             }
             String bankCell = row.get(BANK);
@@ -275,13 +275,13 @@ final class NewTypeTemplates {
                     cell = row.get(ACCEPTED);
                 }
                 if (cell == null) {
-                    throw new RowException(inline ? GAP_ANSWER + id : ACCEPTED, "Không được để trống");
+                    throw new RowException(inline ? GAP_ANSWER + id : ACCEPTED, "not_blank");
                 }
                 ObjectNode gap = gaps.addObject().put("id", id).put("mode", bankCell == null ? "TYPE" : "BANK");
                 if (bankCell != null) {
                     String word = bank.get(cell.strip().toLowerCase(Locale.ROOT));
                     if (word == null) {
-                        throw new RowException(inline ? GAP_ANSWER + id : ACCEPTED, "Phải là một từ trong hộp từ");
+                        throw new RowException(inline ? GAP_ANSWER + id : ACCEPTED, "import_word_in_bank");
                     }
                     answers.putObject(id).put("option", word);
                 } else {
@@ -384,10 +384,10 @@ final class NewTypeTemplates {
             while (m.find()) {
                 String option = m.group(2).toLowerCase(Locale.ROOT);
                 if (!items.containsKey(m.group(1))) {
-                    throw new RowException(ANSWER, "Mục " + m.group(1) + " chưa điền");
+                    throw new RowException(ANSWER, "import_item_empty", m.group(1));
                 }
                 if (!options.containsKey(option)) {
-                    throw new RowException(ANSWER, "Lựa chọn " + m.group(2).toUpperCase(Locale.ROOT) + " chưa điền");
+                    throw new RowException(ANSWER, "import_option_empty", m.group(2).toUpperCase(Locale.ROOT));
                 }
                 matches.put("i" + m.group(1), m.group(2).toUpperCase(Locale.ROOT));
             }
@@ -408,15 +408,15 @@ final class NewTypeTemplates {
             Matcher m = PAIR_NUM.matcher(row.need(PAIRS));
             while (m.find()) {
                 if (!left.containsKey(m.group(1))) {
-                    throw new RowException(PAIRS, "Vế trái " + m.group(1) + " chưa điền");
+                    throw new RowException(PAIRS, "import_left_empty", m.group(1));
                 }
                 if (!right.containsKey(m.group(2))) {
-                    throw new RowException(PAIRS, "Vế phải " + m.group(2) + " chưa điền");
+                    throw new RowException(PAIRS, "import_right_empty", m.group(2));
                 }
                 matches.put("l" + m.group(1), "r" + m.group(2));
             }
             if (matches.isEmpty()) {
-                throw new RowException(PAIRS, "Không đọc được cặp nào, viết dạng 1-3, 2-1");
+                throw new RowException(PAIRS, "import_no_pairs");
             }
             ObjectNode payload = obj();
             ArrayNode l = payload.putArray("items");

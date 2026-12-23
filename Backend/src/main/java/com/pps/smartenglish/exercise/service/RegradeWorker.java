@@ -24,7 +24,7 @@ class RegradeWorker {
         try {
             runner.tick();
         } catch (RuntimeException e) {
-            log.warn("Vòng chấm lại bài cũ lỗi: {}", e.toString());
+            log.warn("Regrade round failed: {}", e.toString());
         }
     }
 }

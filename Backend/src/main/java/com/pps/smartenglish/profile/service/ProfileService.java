@@ -99,7 +99,7 @@ public class ProfileService {
     @Transactional
     public GoalResponse updateIeltsGoal(long userId, UpdateIeltsGoalRequest req) {
         if (req.targetDate() != null && !req.targetDate().isAfter(LocalDate.now(clock.withZone(VN)))) {
-            throw ApiException.validation("targetDate", "Ngày mục tiêu phải sau hôm nay");
+            throw ApiException.invalid("targetDate", "target_date_past");
         }
         BigDecimal band = req.targetBand().setScale(1);
         UserGoal g = goals.findByUserIdOrderById(userId).stream()
@@ -115,7 +115,7 @@ public class ProfileService {
 
     private UserProfile profile(long userId) {
         return profiles.findById(userId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "not_found", "Không tìm thấy hồ sơ"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "profile_not_found"));
     }
 
     private static GoalResponse toResponse(UserGoal g) {

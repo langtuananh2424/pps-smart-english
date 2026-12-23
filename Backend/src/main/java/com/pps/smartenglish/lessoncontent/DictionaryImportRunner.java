@@ -42,7 +42,7 @@ class DictionaryImportRunner implements ApplicationRunner {
              InputStream in = file.endsWith(".gz") ? new GZIPInputStream(raw) : raw) {
             loader.load(in, edition);
         } catch (Exception e) {
-            log.error("Nhập từ điển lỗi", e);
+            log.error("Dictionary import failed", e);
             code = 1;
         }
         int exit = code;

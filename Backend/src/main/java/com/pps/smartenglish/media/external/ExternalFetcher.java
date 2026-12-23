@@ -119,16 +119,16 @@ public class ExternalFetcher {
     /** Kiểm link người soạn dán (https, cổng, tài khoản, độ dài); trả URI đã bỏ #fragment. */
     public URI parse(String raw) {
         if (raw == null || raw.isBlank()) {
-            throw ApiException.validation("url", "Hãy dán link");
+            throw ApiException.invalid("url", "link_required");
         }
         String s = raw.strip();
         if (s.length() > MAX_URL) {
-            throw ApiException.validation("url", "Link dài quá " + MAX_URL + " ký tự");
+            throw ApiException.invalid("url", "link_too_long", MAX_URL);
         }
         try {
             return check(new URI(s));
         } catch (URISyntaxException e) {
-            throw ApiException.validation("url", "Link không hợp lệ");
+            throw ApiException.invalid("url", "link_invalid");
         }
     }
 
@@ -136,16 +136,16 @@ public class ExternalFetcher {
         String scheme = u.getScheme() == null ? "" : u.getScheme().toLowerCase(Locale.ROOT);
         boolean schemeOk = "https".equals(scheme) || plainHttpForTest && "http".equals(scheme);
         if (!schemeOk) {
-            throw bad("external_url_invalid", "Chỉ nhận link https");
+            throw bad("external_url_invalid");
         }
         if (u.getHost() == null || u.getHost().isBlank()) {
-            throw bad("external_url_invalid", "Link không có tên máy chủ hợp lệ");
+            throw bad("external_url_invalid").message("external_url_no_host");
         }
         if (u.getRawUserInfo() != null) {
-            throw bad("external_url_invalid", "Link không được chứa tài khoản hoặc mật khẩu");
+            throw bad("external_url_invalid").message("external_url_credentials");
         }
         if (!plainHttpForTest && u.getPort() != -1 && u.getPort() != 443) {
-            throw bad("external_url_invalid", "Chỉ nhận link https cổng mặc định (443)");
+            throw bad("external_url_invalid").message("external_url_port");
         }
         if (u.getRawFragment() == null) {
             return u.normalize();
@@ -174,20 +174,20 @@ public class ExternalFetcher {
                 if (REDIRECTS.contains(code)) {
                     Header location = res.getFirstHeader("Location");
                     if (location == null) {
-                        throw bad("external_fetch_failed", "Máy chủ ngoài chuyển hướng nhưng không nói tới đâu");
+                        throw bad("external_fetch_failed").message("external_redirect_no_location");
                     }
                     if (hop >= cfg.maxRedirects()) {
-                        throw bad("external_too_many_redirects", "Link chuyển hướng quá " + cfg.maxRedirects() + " lần");
+                        throw bad("external_too_many_redirects", cfg.maxRedirects());
                     }
                     uri = check(resolve(uri, location.getValue()));
                     continue;
                 }
                 if (code != 200) {
-                    throw bad("external_fetch_failed", "Máy chủ ngoài trả mã HTTP " + code);
+                    throw bad("external_fetch_failed").message("external_http_status", code);
                 }
                 HttpEntity entity = res.getEntity();
                 if (entity == null) {
-                    throw bad("external_fetch_failed", "Máy chủ ngoài không trả nội dung");
+                    throw bad("external_fetch_failed").message("external_empty_response");
                 }
                 if (entity.getContentLength() > cap) {
                     throw tooLarge(cap);
@@ -218,7 +218,7 @@ public class ExternalFetcher {
         try {
             return base.resolve(new URI(location.strip()));
         } catch (URISyntaxException | IllegalArgumentException e) {
-            throw bad("external_fetch_failed", "Máy chủ ngoài chuyển hướng tới link không hợp lệ");
+            throw bad("external_fetch_failed").message("external_redirect_invalid");
         }
     }
 
@@ -239,7 +239,7 @@ public class ExternalFetcher {
     private static ApiException mapIo(IOException e, boolean deadlinePassed) {
         for (Throwable t = e; t != null; t = t.getCause()) {
             if (t instanceof AddressGuard.BlockedAddressException) {
-                return bad("external_url_blocked", "Không được tải từ địa chỉ nội bộ hoặc dành riêng");
+                return bad("external_url_blocked");
             }
         }
         if (deadlinePassed || e instanceof SocketTimeoutException || e.getCause() instanceof SocketTimeoutException
@@ -247,21 +247,21 @@ public class ExternalFetcher {
             return timeout();
         }
         if (e instanceof UnknownHostException) {
-            return bad("external_host_unknown", "Không tìm thấy máy chủ của link");
+            return bad("external_host_unknown");
         }
-        return bad("external_fetch_failed", "Không tải được link, hãy kiểm tra lại");
+        return bad("external_fetch_failed");
     }
 
     private static ApiException timeout() {
-        return bad("external_timeout", "Máy chủ ngoài phản hồi quá lâu");
+        return bad("external_timeout");
     }
 
     private static ApiException tooLarge(long cap) {
-        return bad("external_too_large", "File vượt " + cap / 1024 / 1024 + " MB");
+        return bad("external_too_large", cap / 1024 / 1024);
     }
 
-    private static ApiException bad(String code, String message) {
-        return new ApiException(HttpStatus.BAD_REQUEST, code, message);
+    private static ApiException bad(String code, Object... args) {
+        return ApiException.of(HttpStatus.BAD_REQUEST, code, args);
     }
 
     @PreDestroy

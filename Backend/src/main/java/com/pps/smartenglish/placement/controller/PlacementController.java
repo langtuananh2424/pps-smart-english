@@ -95,6 +95,6 @@ class PlacementController {
     }
 
     private static long attemptId(String raw) {
-        return PathId.parse(raw, "attempt_not_found", "Không tìm thấy lượt làm bài");
+        return PathId.parse(raw, "attempt_not_found");
     }
 }

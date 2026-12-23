@@ -99,13 +99,13 @@ public class AiQuotaService {
         LocalDate start = course.map(periodic::currentStart).orElse(null);
         if (fromPeriodic > 0) {
             if (!periodic.take(userId, course.get(), start, fromPeriodic)) {
-                throw new IllegalStateException("Lượt định kỳ đổi giữa chừng dù đã khóa user");
+                throw new IllegalStateException("Periodic quota changed while the user was locked");
             }
             ledger.save(new AiQuotaLedgerEntry(userId, -fromPeriodic, Reason.GRADING, jobId, Source.PERIODIC, courseId));
         }
         if (fromPool > 0) {
             if (quotas.debit(userId, fromPool) == 0) {
-                throw new IllegalStateException("Pool đổi giữa chừng dù đã khóa user");
+                throw new IllegalStateException("Quota pool changed while the user was locked");
             }
             ledger.save(new AiQuotaLedgerEntry(userId, -fromPool, Reason.GRADING, jobId, Source.POOL, courseId));
         }
@@ -150,8 +150,7 @@ public class AiQuotaService {
 
     /** 402 kèm các gói AI_ADDON mở được (system-design 6.1). */
     public ApiException exhausted() {
-        return new ApiException(HttpStatus.PAYMENT_REQUIRED, "quota_exhausted", "Bạn đã dùng hết lượt chấm bài kỳ này. Mua thêm lượt để Cam chấm tiếp nhé.",
-                Map.of("products", addons.addons()), null);
+        return ApiException.of(HttpStatus.PAYMENT_REQUIRED, "quota_exhausted").details(Map.of("products", addons.addons()));
     }
 
     /** Tài khoản mới có 0 lượt trong pool; lượt định kỳ có khi mua khóa. Chạy trong transaction tạo tài khoản. */
@@ -180,7 +179,7 @@ public class AiQuotaService {
     @Transactional
     public int grantBonus(long userId, int amount) {
         if (amount <= 0) {
-            throw new IllegalArgumentException("amount phải dương");
+            throw new IllegalArgumentException("amount must be positive");
         }
         credit(userId, amount, Reason.REFUND, -(1 + ThreadLocalRandom.current().nextLong(Long.MAX_VALUE - 1)), null);
         return pool(userId);

@@ -48,8 +48,7 @@ public class TicketService {
     public CreatedTicket create(long userId, CreateTicket req) {
         limit(userId);
         tickets.findFirstByUserIdAndStatusNotOrderByIdDesc(userId, SupportTicket.CLOSED).ifPresent(active -> {
-            throw new ApiException(HttpStatus.CONFLICT, "ticket_active", "Bạn đang có ticket chưa đóng, hãy nhắn tiếp trong đó",
-                    Map.of("ticketId", active.getId()), null);
+            throw ApiException.of(HttpStatus.CONFLICT, "ticket_active").details(Map.of("ticketId", active.getId()));
         });
         var ticket = tickets.saveAndFlush(new SupportTicket(userId, req.subject().strip(), clock.instant()));
         messenger.add(ticket.getId(), userId, false, req.message());
@@ -93,7 +92,7 @@ public class TicketService {
 
     private SupportTicket own(long userId, long ticketId) {
         return tickets.findByIdAndUserId(ticketId, userId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ticket_not_found", "Không tìm thấy ticket"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "ticket_not_found"));
     }
 
     private void limit(long userId) {

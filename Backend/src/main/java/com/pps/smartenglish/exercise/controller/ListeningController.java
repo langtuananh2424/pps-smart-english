@@ -40,14 +40,14 @@ class ListeningController {
     @GetMapping("/api/attempts/{id}/scripts/{questionId}")
     ScriptView script(@PathVariable String id, @PathVariable String questionId, Authentication auth) {
         return scripts.view(CurrentUser.id(auth), attempt(id),
-                PathId.parse(questionId, "question_not_found", "Không tìm thấy câu hỏi"));
+                PathId.parse(questionId, "question_not_found"));
     }
 
     private static Long attempt(String raw) {
-        return PathId.parse(raw, "attempt_not_found", "Không tìm thấy lượt làm bài");
+        return PathId.parse(raw, "attempt_not_found");
     }
 
     private static Long group(String raw) {
-        return PathId.parse(raw, "group_not_found", "Không tìm thấy part");
+        return PathId.parse(raw, "group_not_found");
     }
 }

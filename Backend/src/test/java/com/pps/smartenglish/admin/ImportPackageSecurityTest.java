@@ -192,7 +192,7 @@ class ImportPackageSecurityTest extends ImportPackageSupport {
 
         // nhóm của bộ A không tra được từ bộ B
         JsonNode cross = body(previewJson(admin, b, pkgOf(in("G1", choiceOne("Q2", "Trỏ nhóm bộ A")))).andExpect(status().isOk()));
-        assertTrue(messages(row(cross, "Q2")).contains("Không tìm thấy nhóm có khóa G1"), cross::toString);
+        assertTrue(messages(row(cross, "Q2")).contains("group: import_group_missing"), cross::toString);
     }
 
     @Test

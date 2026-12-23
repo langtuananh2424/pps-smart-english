@@ -86,6 +86,7 @@ void main() {
     expect(adapter.count('/auth/refresh'), 1);
     expect(store.token, 'r2');
     expect(adapter.calls.first.headers['X-Client'], 'mobile');
+    expect(adapter.calls.first.headers['Accept-Language'], 'vi');
     final refresh = adapter.calls.firstWhere((o) => o.path == '/auth/refresh');
     expect(refresh.data, {'refreshToken': 'r1'});
   });

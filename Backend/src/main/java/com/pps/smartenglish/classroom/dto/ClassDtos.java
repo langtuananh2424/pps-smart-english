@@ -17,19 +17,19 @@ public final class ClassDtos {
     private static final String MODE = "ONLINE|OFFLINE";
 
     public record CreateClass(
-            @NotNull(message = "Khóa học là bắt buộc") Long courseId,
-            @NotBlank(message = "Tên lớp là bắt buộc") @Size(max = 150, message = "Tên lớp tối đa 150 ký tự") String name,
-            @NotNull(message = "Ngày bắt đầu là bắt buộc") LocalDate startsOn,
-            @NotNull(message = "Ngày kết thúc là bắt buộc") LocalDate endsOn,
-            @NotNull(message = "Hình thức là bắt buộc") @Pattern(regexp = MODE, message = "Chỉ nhận ONLINE hoặc OFFLINE") String mode,
-            @NotNull(message = "Sĩ số là bắt buộc") @Min(value = 1, message = "Sĩ số phải từ 1 trở lên") Integer capacity) {}
+            @NotNull(message = "{class_course_required}") Long courseId,
+            @NotBlank(message = "{class_name_required}") @Size(max = 150, message = "{class_name_max}") String name,
+            @NotNull(message = "{starts_on_required}") LocalDate startsOn,
+            @NotNull(message = "{ends_on_required}") LocalDate endsOn,
+            @NotNull(message = "{mode_required}") @Pattern(regexp = MODE, message = "{mode_invalid}") String mode,
+            @NotNull(message = "{capacity_required}") @Min(value = 1, message = "{capacity_min}") Integer capacity) {}
 
     public record PatchClass(
-            @Size(max = 150, message = "Tên lớp tối đa 150 ký tự") String name,
+            @Size(max = 150, message = "{class_name_max}") String name,
             LocalDate startsOn,
             LocalDate endsOn,
-            @Pattern(regexp = MODE, message = "Chỉ nhận ONLINE hoặc OFFLINE") String mode,
-            @Min(value = 1, message = "Sĩ số phải từ 1 trở lên") Integer capacity) {}
+            @Pattern(regexp = MODE, message = "{mode_invalid}") String mode,
+            @Min(value = 1, message = "{capacity_min}") Integer capacity) {}
 
     public record Person(Long userId, String displayName) {}
 
@@ -60,18 +60,18 @@ public final class ClassDtos {
     /** members null khi người xem là học viên của lớp (chỉ nhân sự thấy danh sách lớp). */
     public record ClassDetail(ClassView info, List<StaffView> staff, List<MemberView> members) {}
 
-    public record AssignMember(@NotNull(message = "Học viên là bắt buộc") Long userId) {}
+    public record AssignMember(@NotNull(message = "{student_required}") Long userId) {}
 
     /** D-243: tối đa 50 học viên một lần. */
     public record BulkAssign(
-            @NotNull(message = "Danh sách học viên là bắt buộc") @Size(min = 1, max = 50, message = "Chọn từ 1 đến 50 học viên")
-            List<@NotNull(message = "Học viên không hợp lệ") Long> userIds) {}
+            @NotNull(message = "{student_ids_required}") @Size(min = 1, max = 50, message = "{bulk_students_range}")
+            List<@NotNull(message = "{student_invalid}") Long> userIds) {}
 
     public record BulkAssigned(long classId, int assigned, List<MemberView> members) {}
 
-    public record TransferMember(@NotNull(message = "Lớp đích là bắt buộc") Long toClassId) {}
+    public record TransferMember(@NotNull(message = "{target_class_required}") Long toClassId) {}
 
-    public record AssignStaff(@NotNull(message = "Người phụ trách là bắt buộc") Long userId, LocalDate from, LocalDate to) {}
+    public record AssignStaff(@NotNull(message = "{staff_user_required}") Long userId, LocalDate from, LocalDate to) {}
 
     public record WaitingRow(Long enrollmentId, Long userId, String displayName, String email, Long courseId, String courseTitle,
                              Instant purchasedAt, String completedClassName) {}

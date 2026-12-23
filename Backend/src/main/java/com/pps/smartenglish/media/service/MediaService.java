@@ -48,7 +48,7 @@ public class MediaService {
 
     public UploadPermit createImageUpload(long userId, String contentType, String fileName) {
         if (!IMAGE_TYPES.contains(contentType)) {
-            throw bad("image_type_unsupported", "Chỉ nhận ảnh JPEG, PNG, GIF hoặc WebP");
+            throw bad("image_type_unsupported");
         }
         long maxBytes = props.image().maxUploadBytes();
         Instant expires = Instant.now(clock).plus(props.uploadTtl());
@@ -61,25 +61,25 @@ public class MediaService {
     /** Idempotent: đã xong thì trả lại ảnh, không xử lý lần hai. */
     public MediaFile complete(long userId, long id) {
         var asset = assets.findById(id).filter(a -> a.getUploadedBy() == userId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "media_not_found", "Không tìm thấy ảnh"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "media_not_found"));
         if (asset.isReady()) {
             return file(asset);
         }
         if (!Instant.now(clock).isBefore(asset.getUploadExpiresAt())) {
-            throw new ApiException(HttpStatus.GONE, "upload_expired", "Đã quá hạn tải lên, hãy xin quyền tải lên lại");
+            throw ApiException.of(HttpStatus.GONE, "upload_expired");
         }
         String tmp = asset.getUploadKey();
-        var meta = storage.head(tmp).orElseThrow(() -> bad("image_missing", "Chưa thấy file ảnh được tải lên"));
+        var meta = storage.head(tmp).orElseThrow(() -> bad("image_missing"));
         if (meta.size() > asset.getMaxBytes()) {
             storage.delete(tmp);
-            throw bad("image_too_large", "Ảnh vượt dung lượng cho phép");
+            throw bad("image_too_large");
         }
         ImageConverter.Converted out;
         try (InputStream in = storage.open(tmp)) {
             out = converter.convert(in.readAllBytes());
         } catch (ImageConverter.InvalidImageException e) {
             storage.delete(tmp);
-            throw bad("image_invalid", e.getMessage());
+            throw bad("image_invalid").message(e.msg().code(), e.msg().args());
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -104,7 +104,7 @@ public class MediaService {
         var found = files(ids);
         List<Long> missing = ids.stream().filter(i -> !found.containsKey(i)).distinct().toList();
         if (!missing.isEmpty()) {
-            throw bad("media_not_ready", "Ảnh chưa tải xong hoặc không tồn tại: " + missing);
+            throw bad("media_not_ready").message("image_not_ready", String.valueOf(missing));
         }
         return found;
     }
@@ -113,7 +113,7 @@ public class MediaService {
         return new MediaFile(a.getId(), storage.presignGet(a.getStorageKey(), props.urlTtl()), a.getWidth(), a.getHeight());
     }
 
-    private static ApiException bad(String code, String message) {
-        return new ApiException(HttpStatus.BAD_REQUEST, code, message);
+    private static ApiException bad(String code, Object... args) {
+        return ApiException.of(HttpStatus.BAD_REQUEST, code, args);
     }
 }

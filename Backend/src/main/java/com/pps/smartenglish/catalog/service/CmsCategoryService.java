@@ -47,12 +47,12 @@ public class CmsCategoryService {
     @Transactional
     public CategoryView create(CreateCategory req) {
         if (categories.count() >= MAX_CATEGORIES) {
-            throw ApiException.validation("name", "Tối đa " + MAX_CATEGORIES + " danh mục");
+            throw ApiException.invalid("name", "category_limit", MAX_CATEGORIES);
         }
         String name = req.name().strip();
         requireFreeName(name, null);
         int order = req.sortOrder() != null ? req.sortOrder() : (int) Math.min(categories.count() + 1, 10000);
-        var saved = writes.save(categories, new CourseCategory(name, order), NAME_TAKEN, "Tên danh mục đã có");
+        var saved = writes.save(categories, new CourseCategory(name, order), NAME_TAKEN);
         var after = view(saved, 0);
         audit.record("CREATE", TARGET, saved.getId(), null, after);
         return after;
@@ -71,7 +71,7 @@ public class CmsCategoryService {
         if (req.sortOrder() != null) {
             c.setSortOrder(req.sortOrder());
         }
-        var after = view(writes.save(categories, c, NAME_TAKEN, "Tên danh mục đã có"), used);
+        var after = view(writes.save(categories, c, NAME_TAKEN), used);
         audit.record("UPDATE", TARGET, id, before, after);
         return after;
     }
@@ -82,8 +82,7 @@ public class CmsCategoryService {
         CourseCategory c = find(id);
         long used = categories.countCourses(id);
         if (used > 0) {
-            throw new ApiException(HttpStatus.CONFLICT, "category_in_use",
-                    "Danh mục còn " + used + " khóa, hãy chuyển các khóa sang danh mục khác trước");
+            throw ApiException.of(HttpStatus.CONFLICT, "category_in_use", used);
         }
         var before = view(c, 0);
         writes.delete(categories, c);
@@ -97,26 +96,26 @@ public class CmsCategoryService {
             return require(requested);
         }
         return categories.findFirstByOrderBySortOrderAscIdAsc().map(CourseCategory::getId)
-                .orElseThrow(() -> ApiException.validation("categoryId", "Chưa có danh mục khóa, hãy tạo danh mục trước"));
+                .orElseThrow(() -> ApiException.invalid("categoryId", "category_none"));
     }
 
     @Transactional(readOnly = true)
     public long require(long id) {
         if (!categories.existsById(id)) {
-            throw ApiException.validation("categoryId", "Không tìm thấy danh mục");
+            throw ApiException.invalid("categoryId", "category_not_found");
         }
         return id;
     }
 
     private void requireFreeName(String name, Long id) {
         if (categories.nameTaken(name, id)) {
-            throw new ApiException(HttpStatus.CONFLICT, NAME_TAKEN, "Tên danh mục đã có");
+            throw ApiException.of(HttpStatus.CONFLICT, NAME_TAKEN);
         }
     }
 
     private CourseCategory find(long id) {
         return categories.findById(id)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "category_not_found", "Không tìm thấy danh mục"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "category_not_found"));
     }
 
     private static CategoryView view(CourseCategory c, long courseCount) {

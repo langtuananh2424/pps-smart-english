@@ -64,6 +64,6 @@ class WritingController {
     }
 
     private static Long sessionId(String raw) {
-        return PathId.parse(raw, "session_not_found", "Không tìm thấy phiên viết");
+        return PathId.parse(raw, "session_not_found");
     }
 }

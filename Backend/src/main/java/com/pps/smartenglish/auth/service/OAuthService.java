@@ -42,14 +42,14 @@ public class OAuthService {
 
     public LoginResult login(String provider, String idToken, ConsentInput consent, String deviceLabel) {
         IdentityTokenVerifier verifier = verifiers.stream().filter(v -> provider.equals(v.provider())).findFirst()
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "not_found", "Không hỗ trợ nhà cung cấp này"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "oauth_provider_not_supported"));
         ExternalIdentity g = verifier.verify(idToken);
         User user = tx.execute(status -> resolveUser(provider, g, consent));
         if (user.isDeleted()) { // phòng hờ: liên kết của tài khoản đã xóa đã được gỡ khi xóa
             throw ApiException.unauthenticated();
         }
         if (user.getStatus() == User.Status.LOCKED) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "account_locked", "Tài khoản đã bị khóa");
+            throw ApiException.of(HttpStatus.FORBIDDEN, "account_locked");
         }
         return sessions.open(user, deviceLabel);
     }

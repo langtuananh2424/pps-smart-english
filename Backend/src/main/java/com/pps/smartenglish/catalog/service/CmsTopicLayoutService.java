@@ -119,17 +119,17 @@ public class CmsTopicLayoutService {
         int version = lockVersion(topicId, req == null ? null : req.version());
         List<TopicSection> current = sections.findByTopicIdInOrderBySortOrderAscIdAsc(List.of(topicId));
         int at = IntStream.range(0, current.size()).filter(i -> current.get(i).getId() == sectionId).findFirst()
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "section_not_found", "Không tìm thấy phần"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "section_not_found"));
         var source = current.get(at);
         var topicLessons = lessons.findByTopicIdInOrderBySortOrderAscIdAsc(List.of(topicId));
         var topicBanks = items(topicId);
         long copying = topicLessons.stream().filter(l -> Long.valueOf(sectionId).equals(l.getSectionId())).count()
                 + topicBanks.stream().filter(b -> Long.valueOf(sectionId).equals(b.sectionId())).count();
         if (current.size() + 1 > MAX_SECTIONS) {
-            throw ApiException.validation("sections", "Tối đa " + MAX_SECTIONS + " phần");
+            throw ApiException.invalid("sections", "layout_sections_max", MAX_SECTIONS);
         }
         if (topicLessons.size() + topicBanks.size() + copying > MAX_ITEMS) {
-            throw ApiException.validation("items", "Tối đa " + MAX_ITEMS + " mục");
+            throw ApiException.invalid("items", "layout_items_max", MAX_ITEMS);
         }
 
         var created = sections.saveAndFlush(new TopicSection(topicId, copyTitle(source.getTitle()), source.getSkill(), at + 1));
@@ -150,9 +150,9 @@ public class CmsTopicLayoutService {
     /** Khóa dòng topic rồi so version: trả version hiện tại; 404 nếu không có topic, 400 nếu thiếu, 409 nếu lệch. */
     private int lockVersion(long topicId, Integer requested) {
         int version = topics.lockLayoutVersion(topicId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "topic_not_found", "Không tìm thấy topic"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "topic_not_found"));
         if (requested == null) {
-            throw ApiException.validation("version", "Thiếu version");
+            throw ApiException.invalid("version", "required");
         }
         if (requested != version) {
             throw changed();
@@ -222,10 +222,10 @@ public class CmsTopicLayoutService {
     /** Lỗi hình dạng body (400). Phần tử rỗng, mục sai loại, trùng mục, phần của topic khác hay trùng id phần đều bị chặn. */
     private static void validate(List<SectionInput> input, List<ItemRef> unsectioned, Set<Long> currentSectionIds) {
         if (input == null) {
-            throw ApiException.validation("sections", "Thiếu sections");
+            throw ApiException.invalid("sections", "required");
         }
         if (input.size() > MAX_SECTIONS) {
-            throw ApiException.validation("sections", "Tối đa " + MAX_SECTIONS + " phần");
+            throw ApiException.invalid("sections", "layout_sections_max", MAX_SECTIONS);
         }
         Set<Long> seenSections = new HashSet<>();
         Set<ItemRef> seenItems = new HashSet<>();
@@ -233,26 +233,26 @@ public class CmsTopicLayoutService {
         for (var s : input) {
             if (s == null || s.title() == null || s.title().isBlank() || s.title().strip().length() > 200
                     || s.title().indexOf('\0') >= 0) { // PostgreSQL không lưu được ký tự NUL
-                throw ApiException.validation("sections.title", "Tên phần không được trống và tối đa 200 ký tự");
+                throw ApiException.invalid("sections.title", "section_title_invalid");
             }
             if (s.id() != null && (!currentSectionIds.contains(s.id()) || !seenSections.add(s.id()))) {
-                throw ApiException.validation("sections.id", "Phần không thuộc topic này hoặc bị lặp");
+                throw ApiException.invalid("sections.id", "section_id_invalid");
             }
             total += checkItems(orEmpty(s.items()), seenItems);
         }
         total += checkItems(unsectioned, seenItems);
         if (total > MAX_ITEMS) {
-            throw ApiException.validation("items", "Tối đa " + MAX_ITEMS + " mục");
+            throw ApiException.invalid("items", "layout_items_max", MAX_ITEMS);
         }
     }
 
     private static int checkItems(List<ItemRef> items, Set<ItemRef> seen) {
         for (var item : items) {
             if (item == null || item.id() == null || !(LESSON.equals(item.kind()) || BANK.equals(item.kind()))) {
-                throw ApiException.validation("items", "Mục phải có kind LESSON hoặc BANK và id");
+                throw ApiException.invalid("items", "layout_item_invalid");
             }
             if (!seen.add(item)) {
-                throw ApiException.validation("items", "Mỗi mục chỉ xuất hiện một lần");
+                throw ApiException.invalid("items", "layout_item_duplicate");
             }
         }
         return items.size();
@@ -269,6 +269,6 @@ public class CmsTopicLayoutService {
     }
 
     public static ApiException changed() {
-        return new ApiException(HttpStatus.CONFLICT, CHANGED, "Bố cục đã được người khác sửa. Hãy tải lại.");
+        return ApiException.of(HttpStatus.CONFLICT, CHANGED);
     }
 }

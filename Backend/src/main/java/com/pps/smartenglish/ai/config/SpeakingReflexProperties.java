@@ -32,7 +32,7 @@ public record SpeakingReflexProperties(
                 || defaultSeconds < minSeconds || defaultSeconds > maxSeconds || maxRecordings < 1
                 || fastBelowMs < 0 || slowAboveMs < fastBelowMs || silentBelowSeconds < 0
                 || deferDelay.isNegative() || deferDelay.isZero() || deferMax.isNegative() || meaningMaxTokens < 200) {
-            throw new IllegalArgumentException("app.speaking-reflex.* không hợp lệ");
+            throw new IllegalArgumentException("Invalid app.speaking-reflex.* settings");
         }
     }
 

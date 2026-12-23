@@ -34,6 +34,6 @@ class CmsListeningController {
     }
 
     private static Long bankId(String raw) {
-        return PathId.parse(raw, "bank_not_found", "Không tìm thấy bộ câu hỏi");
+        return PathId.parse(raw, "bank_not_found");
     }
 }

@@ -47,9 +47,9 @@ class SpeakingQuestionProvider implements SpeakingQuestionSource {
     @Transactional(readOnly = true)
     public SpeakingQuestion find(long questionId, long userId, boolean inAssignment, Long attemptId) {
         var q = questions.findById(questionId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "question_not_found", "Không tìm thấy câu hỏi"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "question_not_found"));
         if (!q.getType().isSpeakingLike()) {
-            throw ApiException.validation("questionId", "Không phải câu hỏi nói");
+            throw ApiException.invalid("questionId", "not_speaking_question");
         }
         gate.requireFor(q.getBankId(), userId, inAssignment, attemptId != null);
         JsonNode p = q.getPayload();

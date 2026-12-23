@@ -42,11 +42,11 @@ public class UnitGateService {
     @Transactional(readOnly = true)
     public UnitGate of(long userId, long courseId, long topicId) {
         var course = courses.findById(courseId).filter(c -> "PUBLISHED".equals(c.getStatus()))
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "course_not_found", "Không tìm thấy khóa học"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "course_not_found"));
         List<Long> ordered = units.orderedTopicIds(courseId); // chỉ topic PUBLISHED của khóa này
         int index = ordered.indexOf(topicId);
         if (index < 0) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "unit_not_found", "Không tìm thấy unit");
+            throw ApiException.of(HttpStatus.NOT_FOUND, "unit_not_found");
         }
         Optional<Long> blocker = unlock.blockingTopic(userId, topicId);
         if (blocker.isEmpty()) {

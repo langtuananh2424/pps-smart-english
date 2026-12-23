@@ -117,7 +117,7 @@ public class CmsCourseService {
         if (req.skills() != null) {
             draft.setSkills(req.skills());
         }
-        var course = writes.save(courses, draft, SLUG_TAKEN, "Slug đã được dùng");
+        var course = writes.save(courses, draft, SLUG_TAKEN);
         var after = view(course);
         audit.record("CREATE", "COURSE", course.getId(), null, after);
         return after;
@@ -198,7 +198,7 @@ public class CmsCourseService {
         }
         if (Boolean.TRUE.equals(req.clearExamBank())) {
             if (req.examBankId() != null) {
-                throw ApiException.validation("clearExamBank", "Không dùng cùng examBankId");
+                throw ApiException.invalid("clearExamBank", "not_with", "examBankId");
             }
             course.setExamBankId(null);
         }
@@ -208,7 +208,7 @@ public class CmsCourseService {
         }
         if (req.deliveryMode() != null && !req.deliveryMode().equals(course.getDeliveryMode())) {
             if (Course.SELF_PACED.equals(req.deliveryMode()) && classRooms.existsByCourseId(course.getId())) {
-                throw new ApiException(HttpStatus.CONFLICT, "course_has_classes", "Khóa đã có lớp, không đổi về khóa tự học được");
+                throw ApiException.of(HttpStatus.CONFLICT, "course_has_classes");
             }
             course.setDeliveryMode(req.deliveryMode());
         }
@@ -229,7 +229,7 @@ public class CmsCourseService {
         }
         if (Boolean.TRUE.equals(req.clearThumbnail())) {
             if (req.thumbnailAssetId() != null) {
-                throw ApiException.validation("clearThumbnail", "Không dùng cùng thumbnailAssetId");
+                throw ApiException.invalid("clearThumbnail", "not_with", "thumbnailAssetId");
             }
             course.setThumbnailAssetId(null);
         } else if (req.thumbnailAssetId() != null) {
@@ -243,7 +243,7 @@ public class CmsCourseService {
             course.setSkills(req.skills());
         }
         applyBand(course, req);
-        var after = view(writes.save(courses, course, SLUG_TAKEN, "Slug đã được dùng"));
+        var after = view(writes.save(courses, course, SLUG_TAKEN));
         audit.record("UPDATE", "COURSE", id, before, after);
         return after;
     }
@@ -260,24 +260,24 @@ public class CmsCourseService {
         Course course = find(id);
         // Chủ dự án chốt 2026-12-08: khóa rỗng không được xuất bản; đã xuất bản thì gọi lại vẫn idempotent.
         if (published && !ContentStatus.PUBLISHED.equals(course.getStatus()) && !lessons.existsPublishedInCourse(id)) {
-            throw ApiException.validation("lessons", "Cần ít nhất 1 bài giảng đã xuất bản trước khi xuất bản khóa");
+            throw ApiException.invalid("lessons", "publish_needs_lesson");
         }
         var before = view(course);
         course.setStatus(published ? ContentStatus.PUBLISHED : ContentStatus.DRAFT);
-        var after = view(writes.save(courses, course, SLUG_TAKEN, "Slug đã được dùng"));
+        var after = view(writes.save(courses, course, SLUG_TAKEN));
         audit.record(published ? "PUBLISH" : "UNPUBLISH", "COURSE", id, before, after);
         return after;
     }
 
     private Course find(long id) {
         return courses.findById(id)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "course_not_found", "Không tìm thấy khóa học"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "course_not_found"));
     }
 
     /** Bài thi phải là bộ câu hỏi chế độ EXAM nằm trong chính khóa này. */
     private void requireExamBankOf(long courseId, long bankId) {
         if (!banks.isCourseExam(courseId, bankId)) {
-            throw ApiException.validation("examBankId", "Phải là bộ câu hỏi chế độ EXAM thuộc khóa này");
+            throw ApiException.invalid("examBankId", "exam_bank_invalid");
         }
     }
 
@@ -285,7 +285,7 @@ public class CmsCourseService {
     private static void applyBand(Course course, PatchCourse req) {
         if (Boolean.TRUE.equals(req.clearBand())) {
             if (req.bandFrom() != null || req.bandTo() != null) {
-                throw ApiException.validation("clearBand", "Không dùng cùng bandFrom/bandTo");
+                throw ApiException.invalid("clearBand", "not_with", "bandFrom/bandTo");
             }
             course.setBand(null, null);
             return;
@@ -296,20 +296,20 @@ public class CmsCourseService {
         BigDecimal from = req.bandFrom() != null ? req.bandFrom() : course.getBandFrom();
         BigDecimal to = req.bandTo() != null ? req.bandTo() : course.getBandTo();
         if (from == null || to == null) {
-            throw ApiException.validation("bandFrom", "Cần đủ cả bandFrom và bandTo");
+            throw ApiException.invalid("bandFrom", "band_range_incomplete");
         }
         if (from.compareTo(to) >= 0) {
-            throw ApiException.validation("bandTo", "bandTo phải lớn hơn bandFrom");
+            throw ApiException.invalid("bandTo", "band_range_order");
         }
         if (from.multiply(BigDecimal.valueOf(2)).stripTrailingZeros().scale() > 0
                 || to.multiply(BigDecimal.valueOf(2)).stripTrailingZeros().scale() > 0) {
-            throw ApiException.validation("bandFrom", "Band tính theo bước 0.5");
+            throw ApiException.invalid("bandFrom", "band_half_step");
         }
         course.setBand(from.setScale(1), to.setScale(1));
     }
 
     private static ApiException taken() {
-        return new ApiException(HttpStatus.CONFLICT, SLUG_TAKEN, "Slug đã được dùng");
+        return ApiException.of(HttpStatus.CONFLICT, SLUG_TAKEN);
     }
 
     private CourseView view(Course c) {

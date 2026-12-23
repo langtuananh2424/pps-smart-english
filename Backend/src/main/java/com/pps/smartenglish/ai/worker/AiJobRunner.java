@@ -106,8 +106,8 @@ public class AiJobRunner {
             failed(job, e.isRetryable(), e.getMessage());
         } catch (RuntimeException e) {
             // không log nội dung bài viết: chỉ id job và loại lỗi
-            log.error("Job {} lỗi nội bộ: {}", job.getId(), e.getClass().getSimpleName());
-            failed(job, true, "Lỗi nội bộ khi xử lý job");
+            log.error("Job {} internal error: {}", job.getId(), e.getClass().getSimpleName());
+            failed(job, true, "Internal error while processing the job");
         }
     }
 

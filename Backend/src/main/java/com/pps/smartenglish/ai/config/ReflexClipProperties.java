@@ -29,7 +29,7 @@ public record ReflexClipProperties(
                 || defaultSeconds < minSeconds || defaultSeconds > maxSeconds || maxAnswerChars < 50 || maxRecordings < 1
                 || rehearseVoicedRatio <= 0 || rehearseVoicedRatio > 1 || rehearseSecondsPerWord <= 0
                 || writeMaxTokens < 200 || speakMaxTokens < 200) {
-            throw new IllegalArgumentException("app.reflex-clip.* không hợp lệ");
+            throw new IllegalArgumentException("Invalid app.reflex-clip.* settings");
         }
     }
 }

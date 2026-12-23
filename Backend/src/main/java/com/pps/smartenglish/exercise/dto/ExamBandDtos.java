@@ -17,11 +17,11 @@ public final class ExamBandDtos {
     private ExamBandDtos() {}
 
     public record RuleInput(
-            @NotNull @Pattern(regexp = "LISTENING|READING|GRAMMAR|WRITING|SPEAKING", message = "Chỉ nhận LISTENING, READING, GRAMMAR, WRITING hoặc SPEAKING") String skill,
-            @NotNull @DecimalMin("0") @DecimalMax("100") BigDecimal minPercent,
-            @NotNull @DecimalMin("0") @DecimalMax("9999") @Digits(integer = 4, fraction = 1, message = "Band chỉ nhận tối đa 1 chữ số thập phân") BigDecimal band) {}
+            @NotNull(message = "{required}") @Pattern(regexp = "LISTENING|READING|GRAMMAR|WRITING|SPEAKING", message = "{question_band_skill_invalid}") String skill,
+            @NotNull(message = "{required}") @DecimalMin(value = "0", message = "{question_value_min}") @DecimalMax(value = "100", message = "{question_value_max}") BigDecimal minPercent,
+            @NotNull(message = "{required}") @DecimalMin(value = "0", message = "{question_value_min}") @DecimalMax(value = "9999", message = "{question_value_max}") @Digits(integer = 4, fraction = 1, message = "{question_band_decimals}") BigDecimal band) {}
 
-    public record ReplaceRules(@NotNull @Size(max = 200) List<@Valid @NotNull RuleInput> rules) {}
+    public record ReplaceRules(@NotNull(message = "{required}") @Size(max = 200, message = "{items_max}") List<@Valid @NotNull(message = "{required}") RuleInput> rules) {}
 
     public record RuleView(String skill, int minPercent, BigDecimal band) {}
 

@@ -31,11 +31,11 @@ class PlacementAccess {
 
     static void requireToken(PlacementAttempt a, String token) {
         if (!PlacementTokens.matches(token, a.getGuestTokenHash())) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "placement_token_invalid", "Thiếu hoặc sai mã của lượt làm bài");
+            throw ApiException.of(HttpStatus.FORBIDDEN, "placement_token_invalid");
         }
     }
 
     static ApiException notFound() {
-        return new ApiException(HttpStatus.NOT_FOUND, "attempt_not_found", "Không tìm thấy lượt làm bài");
+        return ApiException.of(HttpStatus.NOT_FOUND, "attempt_not_found");
     }
 }

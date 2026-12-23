@@ -6,6 +6,7 @@ import com.pps.smartenglish.classroom.repository.ClassMemberRepository;
 import com.pps.smartenglish.classroom.repository.ClassRepository;
 import com.pps.smartenglish.classroom.repository.ClassSettingsRepository;
 import com.pps.smartenglish.commerce.repository.EnrollmentRepository;
+import com.pps.smartenglish.shared.error.Msg;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.HashMap;
@@ -22,17 +23,17 @@ import org.springframework.stereotype.Component;
 @Component
 class PlacementEligibility {
 
-    /** Lý do không xếp được, kèm mã và thông điệp tiếng Việt. */
+    /** Lý do không xếp được, kèm mã cho client và câu chưa dịch. */
     enum Reason {
-        NOT_STUDENT("not_student", "Không tìm thấy tài khoản học viên"),
-        NOT_ELIGIBLE("not_eligible", "Chưa mua khóa hoặc đã hết hạn"),
-        ALREADY_IN_CLASS("already_in_class", "Đã có lớp đang học trong khóa"),
-        NOT_WAITING("not_waiting", "Không còn trong danh sách chờ xếp lớp");
+        NOT_STUDENT("not_student", Msg.of("placement_not_student")),
+        NOT_ELIGIBLE("not_eligible", Msg.of("placement_not_eligible")),
+        ALREADY_IN_CLASS("already_in_class", Msg.of("placement_already_in_class")),
+        NOT_WAITING("not_waiting", Msg.of("placement_not_waiting"));
 
         final String code;
-        final String message;
+        final Msg message;
 
-        Reason(String code, String message) {
+        Reason(String code, Msg message) {
             this.code = code;
             this.message = message;
         }

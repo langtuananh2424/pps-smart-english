@@ -29,7 +29,6 @@ import org.springframework.web.bind.annotation.RestController;
 class AdminSupportController {
 
     private static final String NOT_FOUND = "student_not_found";
-    private static final String NOT_FOUND_MSG = "Không tìm thấy học viên";
 
     private final SupportService service;
     private final PermissionService permissions;
@@ -51,24 +50,24 @@ class AdminSupportController {
         var roles = permissions.roleCodes(CurrentUser.id(auth));
         boolean maskEmail = (roles.contains("TEACHER") || roles.contains("ASSISTANT"))
                 && roles.stream().allMatch(r -> r.equals("TEACHER") || r.equals("ASSISTANT") || r.equals("STUDENT"));
-        return service.detail(PathId.parse(id, NOT_FOUND, NOT_FOUND_MSG), includeOrders, maskEmail);
+        return service.detail(PathId.parse(id, NOT_FOUND), includeOrders, maskEmail);
     }
 
     @PostMapping("/students/{id}/unlock")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void unlock(@PathVariable String id, @Valid @RequestBody ReasonRequest req) {
-        service.unlock(PathId.parse(id, NOT_FOUND, NOT_FOUND_MSG), req.reason().strip());
+        service.unlock(PathId.parse(id, NOT_FOUND), req.reason().strip());
     }
 
     @PostMapping("/students/{id}/bonus-quota")
     BonusResult bonus(@PathVariable String id, @Valid @RequestBody BonusRequest req) {
-        return service.bonus(PathId.parse(id, NOT_FOUND, NOT_FOUND_MSG), req.amount(), req.reason().strip());
+        return service.bonus(PathId.parse(id, NOT_FOUND), req.amount(), req.reason().strip());
     }
 
     @PostMapping("/students/{id}/resend-verification")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void resendVerification(@PathVariable String id) {
-        service.resendVerification(PathId.parse(id, NOT_FOUND, NOT_FOUND_MSG));
+        service.resendVerification(PathId.parse(id, NOT_FOUND));
     }
 
     @PostMapping("/orders/{code}/activate")

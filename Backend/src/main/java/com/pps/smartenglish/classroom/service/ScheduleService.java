@@ -84,7 +84,7 @@ public class ScheduleService {
         LocalDate f = from == null ? classes.today() : from;
         LocalDate t = to == null ? f.plusDays(DEFAULT_AHEAD_DAYS) : to;
         if (t.isBefore(f) || ChronoUnit.DAYS.between(f, t) > MAX_DAYS - 1) {
-            throw ApiException.validation("to", "Khoảng ngày phải từ ngày bắt đầu và tối đa " + MAX_DAYS + " ngày");
+            throw ApiException.invalid("to", "date_range_max", MAX_DAYS);
         }
         return new Instant[] {f.atStartOfDay(ClassService.VN).toInstant(), t.plusDays(1).atStartOfDay(ClassService.VN).toInstant()};
     }

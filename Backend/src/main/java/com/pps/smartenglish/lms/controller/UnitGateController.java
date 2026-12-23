@@ -23,7 +23,7 @@ class UnitGateController {
 
     @GetMapping("/api/me/courses/{courseId}/units/{topicId}/gate")
     UnitGate get(@PathVariable String courseId, @PathVariable String topicId, Authentication auth) {
-        return gate.of(CurrentUser.id(auth), PathId.parse(courseId, "course_not_found", "Không tìm thấy khóa học"),
-                PathId.parse(topicId, "unit_not_found", "Không tìm thấy unit"));
+        return gate.of(CurrentUser.id(auth), PathId.parse(courseId, "course_not_found"),
+                PathId.parse(topicId, "unit_not_found"));
     }
 }

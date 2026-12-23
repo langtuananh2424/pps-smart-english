@@ -51,7 +51,7 @@ public class VideoMediaService {
 
     private UploadPermit permit(long userId, String contentType, String fileName, long max, String prefix) {
         if (!MP4.equals(contentType)) {
-            throw bad("video_type_unsupported", "Chỉ nhận video MP4");
+            throw bad("video_type_unsupported");
         }
         Instant expires = Instant.now(clock).plus(media.uploadTtl());
         String key = prefix + UUID.randomUUID();
@@ -63,22 +63,22 @@ public class VideoMediaService {
     /** Idempotent; chỉ người tải lên được xác nhận. */
     public VideoFile complete(long userId, long id) {
         var asset = assets.findById(id).filter(a -> a.getUploadedBy() == userId && MediaAsset.VIDEO.equals(a.getKind()))
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "media_not_found", "Không tìm thấy video"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "media_not_found"));
         if (asset.isReady()) {
             return file(asset);
         }
         if (!Instant.now(clock).isBefore(asset.getUploadExpiresAt())) {
-            throw new ApiException(HttpStatus.GONE, "upload_expired", "Đã quá hạn tải lên, hãy xin quyền tải lên lại");
+            throw ApiException.of(HttpStatus.GONE, "upload_expired");
         }
         String key = asset.getUploadKey();
-        var meta = storage.head(key).orElseThrow(() -> bad("video_missing", "Chưa thấy file video được tải lên"));
+        var meta = storage.head(key).orElseThrow(() -> bad("video_missing"));
         if (meta.size() > asset.getMaxBytes()) {
             storage.delete(key);
-            throw bad("video_too_large", "Video vượt dung lượng cho phép");
+            throw bad("video_too_large");
         }
         if (!isMp4(storage.readHead(key, 12))) {
             storage.delete(key);
-            throw bad("video_invalid", "File không phải video MP4");
+            throw bad("video_invalid");
         }
         int durationMs;
         try {
@@ -88,7 +88,7 @@ public class VideoMediaService {
             throw e;
         } catch (RuntimeException e) {
             storage.delete(key);
-            throw bad("video_duration_unreadable", "Không đọc được thời lượng video MP4");
+            throw bad("video_duration_unreadable");
         }
         asset.readyVideo(MP4, meta.size(), durationMs);
         return file(assets.save(asset));
@@ -107,7 +107,7 @@ public class VideoMediaService {
     private MediaAsset requireVideo(long id, long maxBytes) {
         return assets.findById(id).filter(a -> a.isReady() && MediaAsset.VIDEO.equals(a.getKind())
                         && (a.getSizeBytes() == null || a.getSizeBytes() <= maxBytes))
-                .orElseThrow(() -> bad("media_not_ready", "Video chưa tải xong hoặc không tồn tại: " + id));
+                .orElseThrow(() -> bad("media_not_ready").message("video_not_ready", id));
     }
 
     /** Khóa kho của video READY; dùng khi xuất bản bài STORAGE. */
@@ -144,7 +144,7 @@ public class VideoMediaService {
         return new VideoFile(a.getId(), a.getMime(), a.getSizeBytes());
     }
 
-    private static ApiException bad(String code, String message) {
-        return new ApiException(HttpStatus.BAD_REQUEST, code, message);
+    private static ApiException bad(String code, Object... args) {
+        return ApiException.of(HttpStatus.BAD_REQUEST, code, args);
     }
 }

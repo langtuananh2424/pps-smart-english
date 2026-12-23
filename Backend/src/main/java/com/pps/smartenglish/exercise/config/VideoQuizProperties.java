@@ -16,7 +16,7 @@ public record VideoQuizProperties(@DefaultValue("10") int toleranceSec, @Default
     public VideoQuizProperties {
         if (toleranceSec < 0 || watchPct < 1 || watchPct > 100 || maxSubmits < 1 || passesRequired < 1 || maxDurationSec < 1
                 || reportsPerMinute < 1) {
-            throw new IllegalArgumentException("app.video-quiz: toleranceSec >= 0, watchPct 1..100, các số còn lại >= 1");
+            throw new IllegalArgumentException("app.video-quiz: toleranceSec >= 0, watchPct 1..100, other values >= 1");
         }
     }
 }

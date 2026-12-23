@@ -54,12 +54,12 @@ public class PracticeSetService {
     @Transactional(readOnly = true)
     public List<LearnerItem> list(long userId, long courseId, String skill, Long topicId) {
         courses.findById(courseId).filter(c -> "PUBLISHED".equals(c.getStatus()))
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "course_not_found", "Không tìm thấy khóa học"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "course_not_found"));
         // cùng luật xem khóa với ExerciseStatsService: có enrollment (kể cả hết hạn) hoặc đã học thử khóa
         boolean access = Stream.concat(myEnrollments.myCourses(userId).stream().map(EnrolledCourse::courseId),
                 progress.trialCourses(userId).stream().map(TrialCourse::courseId)).anyMatch(id -> id == courseId);
         if (!access) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "course_access_denied", "Bạn chưa có quyền với khóa học này");
+            throw ApiException.of(HttpStatus.FORBIDDEN, "course_access_denied");
         }
         var ids = sets.publishedOfCourse(courseId, skill == null || skill.isBlank() ? null : CmsPracticeSetService.parseSkill(skill), topicId);
         if (ids.isEmpty()) {

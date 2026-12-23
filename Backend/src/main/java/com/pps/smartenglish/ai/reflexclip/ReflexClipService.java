@@ -87,7 +87,8 @@ public class ReflexClipService {
         attempts.requireOpenLocked(attemptId); // hai vòng nộp đồng thời chạy tuần tự
         State st = state(attemptId, qs);
         if (!WRITE.equals(st.stage) || st.pending) {
-            throw new ApiException(HttpStatus.CONFLICT, "clip_round_closed", st.pending ? "Cam đang chấm vòng trước" : "Bước viết đã xong");
+            throw st.pending ? ApiException.of(HttpStatus.CONFLICT, "clip_round_pending")
+                    : ApiException.of(HttpStatus.CONFLICT, "clip_write_done");
         }
         Map<Long, String> texts = texts(items, st.open);
         boolean last = st.round >= props.maxRounds();
@@ -121,10 +122,10 @@ public class ReflexClipService {
         List<ClipQuestion> qs = requireClip(attemptId);
         attempts.requireOpen(userId, attemptId, questionId);
         if (qs.stream().noneMatch(q -> q.id() == questionId)) {
-            throw ApiException.validation("questionId", "Câu không thuộc clip");
+            throw ApiException.invalid("questionId", "question_not_in_clip");
         }
         if (WRITE.equals(state(attemptId, qs).stage)) {
-            throw new ApiException(HttpStatus.CONFLICT, "clip_stage_locked", "Hãy làm xong bước viết trước khi tập nói");
+            throw ApiException.of(HttpStatus.CONFLICT, "clip_stage_locked").message("clip_rehearse_locked");
         }
         answers.markRehearsed(attemptId, questionId);
         return view(state(attemptId, qs));
@@ -135,14 +136,14 @@ public class ReflexClipService {
     public void requirePerform(long attemptId) {
         List<ClipQuestion> qs = source.questions(attemptId);
         if (!qs.isEmpty() && !PERFORM.equals(state(attemptId, qs).stage)) {
-            throw new ApiException(HttpStatus.CONFLICT, "clip_stage_locked", "Hãy làm xong bước viết và tập nói trước khi nói theo clip");
+            throw ApiException.of(HttpStatus.CONFLICT, "clip_stage_locked").message("clip_perform_locked");
         }
     }
 
     private List<ClipQuestion> requireClip(long attemptId) {
         List<ClipQuestion> qs = source.questions(attemptId);
         if (qs.isEmpty()) {
-            throw ApiException.validation("attemptId", "Lượt này không phải Clip phản xạ");
+            throw ApiException.invalid("attemptId", "not_reflex_clip_attempt");
         }
         return qs;
     }
@@ -150,21 +151,21 @@ public class ReflexClipService {
     /** Đúng các câu cần viết của vòng, không thừa không thiếu không trùng; chữ cắt khoảng trắng, không rỗng, không quá giới hạn. */
     private Map<Long, String> texts(List<RoundItem> items, Set<Long> expected) {
         if (items == null || items.isEmpty()) {
-            throw ApiException.validation("answers", "Cần câu trả lời cho các câu của vòng");
+            throw ApiException.invalid("answers", "clip_answers_required");
         }
         Map<Long, String> out = new LinkedHashMap<>();
         for (RoundItem i : items) {
             if (i == null || i.questionId() == null || !expected.contains(i.questionId()) || out.containsKey(i.questionId())) {
-                throw ApiException.validation("answers", "Câu trả lời không khớp các câu của vòng này");
+                throw ApiException.invalid("answers", "clip_answers_mismatch");
             }
             String t = i.text() == null ? "" : i.text().strip();
             if (t.isEmpty() || t.length() > props.maxAnswerChars()) {
-                throw ApiException.validation("answers", "Mỗi câu trả lời từ 1 đến " + props.maxAnswerChars() + " ký tự");
+                throw ApiException.invalid("answers", "clip_answer_length", props.maxAnswerChars());
             }
             out.put(i.questionId(), t);
         }
         if (!out.keySet().equals(expected)) {
-            throw ApiException.validation("answers", "Cần trả lời đủ các câu của vòng này");
+            throw ApiException.invalid("answers", "clip_answers_incomplete");
         }
         return out;
     }

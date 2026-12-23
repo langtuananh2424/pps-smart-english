@@ -81,6 +81,6 @@ class SessionOverlapGuard {
         details.put("className", className);
         details.put("startsAt", c.getStartsAt().toString());
         details.put("endsAt", c.getEndsAt().toString());
-        return new ApiException(HttpStatus.CONFLICT, "session_overlap", "Trùng giờ với một buổi học khác", details, null);
+        return ApiException.of(HttpStatus.CONFLICT, "session_overlap").details(details);
     }
 }

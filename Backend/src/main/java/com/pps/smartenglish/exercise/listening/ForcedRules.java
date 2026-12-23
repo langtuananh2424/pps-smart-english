@@ -28,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ForcedRules {
 
-    private static final String CONFLICT = "conflict";
+    private static final String CONFLICT = "listening_rule_conflict";
 
     private final ForcedRuleRepository rules;
     private final GroupThresholdRepository thresholds;
@@ -59,7 +59,7 @@ public class ForcedRules {
     @Transactional(readOnly = true)
     public RuleView cmsView(long bankId) {
         if (!banks.existsById(bankId)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "bank_not_found", "Không tìm thấy bộ câu hỏi");
+            throw ApiException.of(HttpStatus.NOT_FOUND, "bank_not_found");
         }
         return forBank(bankId);
     }
@@ -101,10 +101,10 @@ public class ForcedRules {
         Values values = merge(before, in);
         var rule = rules.findByScopeKey("B:" + bankId).orElse(null);
         if (rule == null) {
-            rule = writes.save(rules, ForcedRule.ofBank(bank.getId(), values), CONFLICT, "Không lưu được luật Luyện ép");
+            rule = writes.save(rules, ForcedRule.ofBank(bank.getId(), values), CONFLICT);
         } else {
             rule.apply(values);
-            rule = writes.save(rules, rule, CONFLICT, "Không lưu được luật Luyện ép");
+            rule = writes.save(rules, rule, CONFLICT);
         }
         saveThresholds(rule.getId(), bankId, wantedThresholds(before, in));
         var after = view(rule);
@@ -119,15 +119,15 @@ public class ForcedRules {
         var base = forBank(bankId);
         requireOneThresholdKind(in);
         Values values = merge(base, in);
-        var rule = writes.save(rules, ForcedRule.ofAssignment(bankId, assignmentId, values), CONFLICT, "Không lưu được luật Luyện ép");
+        var rule = writes.save(rules, ForcedRule.ofAssignment(bankId, assignmentId, values), CONFLICT);
         saveThresholds(rule.getId(), bankId, wantedThresholds(base, in));
     }
 
     private QuestionBank requireLocked(long bankId) {
         var bank = banks.findById(bankId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "bank_not_found", "Không tìm thấy bộ câu hỏi"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "bank_not_found"));
         if (!QuestionBank.LOCKED.equals(bank.getPlaybackMode())) {
-            throw new ApiException(HttpStatus.CONFLICT, "forced_listening_off", "Bộ câu hỏi chưa bật chế độ Luyện ép (playbackMode LOCKED)");
+            throw ApiException.of(HttpStatus.CONFLICT, "forced_listening_off");
         }
         return bank;
     }
@@ -135,8 +135,7 @@ public class ForcedRules {
     /** D-142: cả bài HOẶC theo part, không cả hai. */
     private static void requireOneThresholdKind(RuleInput in) {
         if (in.passPctTotal() != null && in.groupThresholds() != null && !in.groupThresholds().isEmpty()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "threshold_conflict",
-                    "Chỉ đặt ngưỡng cả bài hoặc ngưỡng theo part, không đặt cả hai", java.util.Map.of("passPctTotal", "Xung đột với groupThresholds"), null);
+            throw ApiException.of(HttpStatus.BAD_REQUEST, "threshold_conflict").field("passPctTotal", "listening_threshold_clash");
         }
     }
 
@@ -162,12 +161,12 @@ public class ForcedRules {
     private void saveThresholds(Long ruleId, long bankId, List<ThresholdInput> wanted) {
         Set<Long> ids = wanted.stream().map(ThresholdInput::groupId).collect(Collectors.toSet());
         if (ids.size() != wanted.size()) {
-            throw ApiException.validation("groupThresholds", "Một part chỉ có một ngưỡng");
+            throw ApiException.invalid("groupThresholds", "listening_threshold_duplicate");
         }
         Set<Long> owned = groups.findAllById(ids).stream().filter(g -> Objects.equals(g.getBankId(), bankId) && g.getPartId() == null)
                 .map(QuestionGroup::getId).collect(Collectors.toSet());
         if (!owned.containsAll(ids)) {
-            throw ApiException.validation("groupThresholds", "Có part không thuộc bộ câu hỏi này hoặc không phải Phần cấp trên");
+            throw ApiException.invalid("groupThresholds", "listening_threshold_part_foreign");
         }
         thresholds.deleteByRuleId(ruleId);
         thresholds.saveAll(wanted.stream().map(t -> new GroupThreshold(ruleId, t.groupId(), t.passPct())).toList());
@@ -189,7 +188,7 @@ public class ForcedRules {
 
     private static void cap(String field, int v, int max) {
         if (v > max) {
-            throw ApiException.validation(field, "Tối đa " + max);
+            throw ApiException.invalid(field, "listening_value_max", max);
         }
     }
 }

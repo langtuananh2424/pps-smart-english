@@ -65,7 +65,7 @@ public class PlacementSubmitService {
         requireOpen(a);
         Instant now = Instant.now(clock);
         if (pastGrace(a, now)) {
-            throw new ApiException(HttpStatus.CONFLICT, "attempt_time_up", "Đã hết giờ làm bài");
+            throw ApiException.of(HttpStatus.CONFLICT, "attempt_time_up");
         }
         SubmissionService.indexAnswers(req.answers(), loader.load(a.getBankId()).questions());
         a.saveDraft(mapper.valueToTree(req.answers()));
@@ -111,8 +111,7 @@ public class PlacementSubmitService {
         long used = attempts.countByUserIdAndSubmittedAtIsNotNull(userId);
         int allowed = config.findById(PlacementConfig.ID).orElseThrow().allowedAttempts();
         if (used >= allowed) {
-            throw new ApiException(HttpStatus.CONFLICT, "placement_retakes_exhausted", "Đã hết số lần làm kiểm tra đầu vào",
-                    Map.of("used", used, "allowed", allowed), null);
+            throw ApiException.of(HttpStatus.CONFLICT, "placement_retakes_exhausted").details(Map.of("used", used, "allowed", allowed));
         }
         a.claim(userId, Instant.now(clock));
         attempts.save(a);
@@ -139,14 +138,14 @@ public class PlacementSubmitService {
 
     private static PlacementAttempt requireSubmitted(PlacementAttempt a) {
         if (!a.submitted()) {
-            throw new ApiException(HttpStatus.CONFLICT, "attempt_not_submitted", "Lượt làm bài chưa được nộp");
+            throw ApiException.of(HttpStatus.CONFLICT, "attempt_not_submitted");
         }
         return a;
     }
 
     private static void requireOpen(PlacementAttempt a) {
         if (a.submitted()) {
-            throw new ApiException(HttpStatus.CONFLICT, "attempt_already_submitted", "Lượt làm bài này đã được nộp");
+            throw ApiException.of(HttpStatus.CONFLICT, "attempt_already_submitted");
         }
     }
 

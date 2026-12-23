@@ -45,7 +45,7 @@ public class AccountRecoveryService {
     public void resendVerification(long userId) {
         User user = users.findById(userId).orElseThrow(ApiException::unauthenticated);
         if (!user.hasEmail()) {
-            throw new ApiException(HttpStatus.CONFLICT, "no_email", "Tài khoản chưa có email để xác thực");
+            throw ApiException.of(HttpStatus.CONFLICT, "no_email");
         }
         if (user.getEmailVerifiedAt() != null) {
             return;
@@ -74,7 +74,7 @@ public class AccountRecoveryService {
         PasswordRules.check(newPassword, "newPassword");
         long userId = emailTokens.consume(token, Purpose.RESET);
         User user = users.findById(userId)
-                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "invalid_token", "Liên kết không hợp lệ hoặc đã hết hạn"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.BAD_REQUEST, "invalid_token"));
         user.setPasswordHash(encoder.encode(newPassword));
         if (user.getEmailVerifiedAt() == null) { // người dùng đã nhận được thư nên email là của họ
             user.setEmailVerifiedAt(clock.instant());

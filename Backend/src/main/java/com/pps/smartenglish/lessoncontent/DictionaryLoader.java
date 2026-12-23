@@ -42,7 +42,7 @@ public class DictionaryLoader {
     /** Đọc từng dòng, không nạp cả file vào RAM. Dòng JSON hỏng bị bỏ qua và đếm vào log. */
     public Result load(InputStream in, String edition) {
         if (!EDITIONS.contains(edition)) {
-            throw new IllegalArgumentException("edition phải là vi hoặc en: " + edition);
+            throw new IllegalArgumentException("edition must be vi or en: " + edition);
         }
         return tx.execute(status -> {
             jdbc.update("delete from dictionary_entries");
@@ -69,7 +69,7 @@ public class DictionaryLoader {
                 throw new java.io.UncheckedIOException(e);
             }
             written += flush(batch);
-            log.info("Nhập từ điển {}: đọc {} dòng, ghi {} mục, bỏ {} dòng JSON hỏng", edition, read, written, bad);
+            log.info("Dictionary import {}: read {} lines, wrote {} entries, skipped {} broken JSON lines", edition, read, written, bad);
             return new Result(read, written);
         });
     }

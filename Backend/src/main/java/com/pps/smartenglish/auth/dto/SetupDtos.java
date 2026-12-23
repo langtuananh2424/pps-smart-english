@@ -10,7 +10,7 @@ public final class SetupDtos {
     private SetupDtos() {}
 
     public record CompleteSetup(
-            @NotBlank(message = "Mật khẩu mới là bắt buộc") @Size(min = 8, message = "Mật khẩu tối thiểu 8 ký tự") String newPassword,
+            @NotBlank(message = "{new_password_mandatory}") @Size(min = 8, message = "{password_min}") String newPassword,
             LocalDate dateOfBirth, Boolean termsAccepted, Boolean guardianConsent) {
 
         public ConsentInput consent() {
@@ -19,8 +19,8 @@ public final class SetupDtos {
     }
 
     public record CompleteInvite(
-            @NotBlank(message = "Liên kết không hợp lệ") @Size(max = 200, message = "Liên kết không hợp lệ") String token,
-            @NotBlank(message = "Mật khẩu mới là bắt buộc") @Size(min = 8, message = "Mật khẩu tối thiểu 8 ký tự") String newPassword,
+            @NotBlank(message = "{invite_link_invalid}") @Size(max = 200, message = "{invite_link_invalid}") String token,
+            @NotBlank(message = "{new_password_mandatory}") @Size(min = 8, message = "{password_min}") String newPassword,
             LocalDate dateOfBirth, Boolean termsAccepted, Boolean guardianConsent) {
 
         public ConsentInput consent() {

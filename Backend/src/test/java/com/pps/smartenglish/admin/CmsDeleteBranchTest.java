@@ -36,6 +36,7 @@ class CmsDeleteBranchTest extends ApiTestBase {
         if (body != null) {
             req.contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body));
         }
+        req.header("Accept-Language", "vi"); // các kiểm chứng câu chặn xóa so bản tiếng Việt
         return send(req, a.accessToken());
     }
 

@@ -20,15 +20,15 @@ public final class ListeningDtos {
 
     public record AudioComplete(Integer durationMs) {}
 
-    public record ThresholdInput(@NotNull Long groupId, @NotNull @Min(1) @Max(100) Integer passPct) {}
+    public record ThresholdInput(@NotNull(message = "{required}") Long groupId, @NotNull(message = "{required}") @Min(value = 1, message = "{question_value_min}") @Max(value = 100, message = "{question_value_max}") Integer passPct) {}
 
     /**
      * Trường null = giữ giá trị hiện có (hoặc mặc định cấu hình). Ngưỡng đạt chọn MỘT trong hai (D-142): passPctTotal (cả bài) hoặc
      * groupThresholds khác rỗng (theo part), đặt cả hai thì 400 threshold_conflict. Đặt kiểu này thì kiểu kia bị bỏ; groupThresholds
      * null và passPctTotal null = giữ nguyên; danh sách rỗng = bỏ ngưỡng theo part (về cả bài).
      */
-    public record RuleInput(@Min(1) Integer playLimit, @Min(1) @Max(100) Integer passPctTotal, @Min(1) Integer hintEveryN,
-                            @Min(1) Integer wrongThreshold, @Size(max = 50) List<@NotNull @Valid ThresholdInput> groupThresholds) {}
+    public record RuleInput(@Min(value = 1, message = "{question_value_min}") Integer playLimit, @Min(value = 1, message = "{question_value_min}") @Max(value = 100, message = "{question_value_max}") Integer passPctTotal, @Min(value = 1, message = "{question_value_min}") Integer hintEveryN,
+                            @Min(value = 1, message = "{question_value_min}") Integer wrongThreshold, @Size(max = 50, message = "{items_max}") List<@NotNull(message = "{required}") @Valid ThresholdInput> groupThresholds) {}
 
     /**
      * ruleId null = chưa có dòng luật, đang dùng mặc định cấu hình. thresholdMode TOTAL: đạt theo passPctTotal; PART: đạt khi mọi part

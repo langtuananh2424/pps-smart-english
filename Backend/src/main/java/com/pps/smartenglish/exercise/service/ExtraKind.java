@@ -33,7 +33,7 @@ enum ExtraKind {
         try {
             return valueOf(raw);
         } catch (IllegalArgumentException e) {
-            throw ApiException.validation("kind", "Chỉ nhận AUTO, WRITING hoặc SPEAKING");
+            throw ApiException.invalid("kind", "extra_kind_invalid");
         }
     }
 }

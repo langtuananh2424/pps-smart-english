@@ -1,5 +1,6 @@
 package com.pps.smartenglish.lessoncontent;
 
+import com.pps.smartenglish.shared.error.Msg;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -9,10 +10,17 @@ import java.util.regex.Pattern;
 /** Parse VTT và SRT thành cue, chuẩn hóa xuất lại VTT để lưu. Lớp thuần, không phụ thuộc Spring. */
 public final class SubtitleParser {
 
-    /** Lỗi định dạng; message đưa thẳng cho biên tập viên. */
+    /** Lỗi định dạng; msg được dịch rồi đưa cho biên tập viên. */
     public static final class ParseException extends RuntimeException {
-        ParseException(String message) {
-            super(message);
+        private final transient Msg msg;
+
+        ParseException(Msg msg) {
+            super(msg.toString());
+            this.msg = msg;
+        }
+
+        public Msg msg() {
+            return msg;
         }
     }
 
@@ -47,11 +55,11 @@ public final class SubtitleParser {
             }
             block(lines, start, i, cues);
             if (cues.size() > maxCues) {
-                throw new ParseException("Quá " + maxCues + " cue");
+                throw new ParseException(Msg.of("subtitle_too_many_cues", maxCues));
             }
         }
         if (cues.isEmpty()) {
-            throw new ParseException("Không tìm thấy cue nào");
+            throw new ParseException(Msg.of("subtitle_no_cues"));
         }
         // Web tìm cue bằng tìm nhị phân nên cần thứ tự theo giờ, dù file không sắp.
         cues.sort(Comparator.comparingLong(Cue::startMs).thenComparingLong(Cue::endMs));
@@ -70,12 +78,12 @@ public final class SubtitleParser {
             m = TIMING.matcher(lines[++t]); // dòng đầu là mã cue
         }
         if (!m.matches()) {
-            throw new ParseException("Dòng " + (from + 1) + ": không có dòng thời gian hợp lệ");
+            throw new ParseException(Msg.of("subtitle_line_no_timing", from + 1));
         }
         long start = ms(m.group(1));
         long end = ms(m.group(2));
         if (end <= start) {
-            throw new ParseException("Dòng " + (t + 1) + ": thời gian kết thúc phải sau thời gian bắt đầu");
+            throw new ParseException(Msg.of("subtitle_line_end_before_start", t + 1));
         }
         var text = new StringBuilder();
         for (int k = t + 1; k < to; k++) {
@@ -95,7 +103,7 @@ public final class SubtitleParser {
         int n = p.length; // [h:]mm:ss.fff
         long h = n == 4 ? Long.parseLong(p[0]) : 0;
         if (Long.parseLong(p[n - 3]) >= 60 || Long.parseLong(p[n - 2]) >= 60) {
-            throw new ParseException("Thời gian không hợp lệ (phút hoặc giây từ 60 trở lên): " + ts);
+            throw new ParseException(Msg.of("subtitle_bad_time", ts));
         }
         long frac = Long.parseLong((p[n - 1] + "00").substring(0, 3));
         return ((h * 60 + Long.parseLong(p[n - 3])) * 60 + Long.parseLong(p[n - 2])) * 1000 + frac;

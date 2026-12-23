@@ -26,11 +26,11 @@ class ExamController {
     /** D-118: mọi bài kiểm tra của khóa (chương rồi cuối khóa) kèm trạng thái mở/khóa của học viên. */
     @GetMapping("/api/courses/{courseId}/tests")
     List<CourseTest> tests(@PathVariable String courseId, Authentication auth) {
-        return exams.tests(CurrentUser.id(auth), PathId.parse(courseId, "course_not_found", "Không tìm thấy khóa học"));
+        return exams.tests(CurrentUser.id(auth), PathId.parse(courseId, "course_not_found"));
     }
 
     @GetMapping("/api/courses/{courseId}/exam")
     ExamStatus status(@PathVariable String courseId, Authentication auth) {
-        return exams.status(CurrentUser.id(auth), PathId.parse(courseId, "course_not_found", "Không tìm thấy khóa học"));
+        return exams.status(CurrentUser.id(auth), PathId.parse(courseId, "course_not_found"));
     }
 }

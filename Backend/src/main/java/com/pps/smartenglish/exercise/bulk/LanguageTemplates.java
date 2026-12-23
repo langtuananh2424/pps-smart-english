@@ -80,12 +80,12 @@ final class LanguageTemplates {
             for (String part : split(row.need(SPANS), ";")) {
                 Matcher m = SPAN.matcher(part);
                 if (!m.matches()) {
-                    throw new RowException(SPANS, "Không đọc được \"" + part + "\", viết dạng 3-6:PASSIVE");
+                    throw new RowException(SPANS, "import_span_unreadable", part);
                 }
                 int start = Integer.parseInt(m.group(1));
                 int end = m.group(2) == null ? start : Integer.parseInt(m.group(2));
                 if (start < 1 || end < start || end > tokens.size()) {
-                    throw new RowException(SPANS, "Vị trí phải trong 1.." + tokens.size() + " và từ đầu không sau từ cuối");
+                    throw new RowException(SPANS, "import_span_range", tokens.size());
                 }
                 spans.add(obj().put("start", start - 1).put("end", end - 1).put("element", m.group(3).toUpperCase(Locale.ROOT)));
             }
@@ -94,7 +94,7 @@ final class LanguageTemplates {
             String select = row.get(SELECT) == null ? null : switch (RowCells.key(row.get(SELECT))) {
                 case "từ" -> "WORD";
                 case "cụm từ" -> "PHRASE";
-                default -> throw new RowException(SELECT, "Chỉ nhận \"Từ\" hoặc \"Cụm từ\"");
+                default -> throw new RowException(SELECT, "import_values_only2", "Từ", "Cụm từ");
             };
             if (select != null) {
                 payload.put("select", select);
@@ -146,7 +146,7 @@ final class LanguageTemplates {
             List<String> tokens = tokens(row.need(SENTENCE));
             int position = positive(POSITION, row.need(POSITION));
             if (position > tokens.size()) {
-                throw new RowException(POSITION, "Câu chỉ có " + tokens.size() + " từ");
+                throw new RowException(POSITION, "import_sentence_length", tokens.size());
             }
             ObjectNode payload = obj();
             payload.set("tokens", strings(tokens));
@@ -193,7 +193,7 @@ final class LanguageTemplates {
             String word = row.get(WORD);
             String element = row.get(ELEMENT);
             if (word == null && element == null) {
-                throw new RowException(WORD, "Điền Từ nối hoặc Yếu tố");
+                throw new RowException(WORD, "import_word_or_element", "Từ nối", "Yếu tố");
             }
             ObjectNode payload = obj().put("sentence", row.need(ORIGINAL));
             if (word != null) {
