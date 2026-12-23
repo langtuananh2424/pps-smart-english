@@ -142,17 +142,28 @@ public class AccountEditService {
         return new ResetPasswordResult(done.username(), done.tempPassword(), done.expiresAt());
     }
 
+    /** Email đủ cho form sửa, nên đòi đúng quyền như khi sửa. */
+    public AccountView detail(long id) {
+        AccountView view = accounts.detail(id);
+        requireRbacForStaff(id);
+        return view;
+    }
+
     private User editable(long id) {
         long actor = AccountAdminService.actor();
         if (id == actor) {
             throw ApiException.of(HttpStatus.CONFLICT, "self_edit");
         }
         User u = accounts.requireNotDeleted(id);
-        // Đổi email hay mật khẩu của nhân sự là chiếm được quyền của họ, nên người chỉ được cấp riêng user.lock không làm được.
-        if (isStaff(id) && !permissions.has(actor, RBAC)) {
+        requireRbacForStaff(id);
+        return u;
+    }
+
+    /** Đổi email hay mật khẩu của nhân sự là chiếm được quyền của họ, nên người chỉ được cấp riêng user.lock không làm được. */
+    private void requireRbacForStaff(long id) {
+        if (isStaff(id) && !permissions.has(AccountAdminService.actor(), RBAC)) {
             throw ApiException.of(HttpStatus.FORBIDDEN, "staff_account").message("staff_account_edit_forbidden");
         }
-        return u;
     }
 
     /** Có vai trò nhân sự, hoặc là học viên được cấp riêng thêm quyền ngoài quyền học. */

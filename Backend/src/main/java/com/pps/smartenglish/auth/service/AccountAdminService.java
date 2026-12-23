@@ -98,7 +98,7 @@ public class AccountAdminService {
             sessions.revokeAll(id);
             audit.record("LOCK", "USER", id, Map.of("status", "ACTIVE"), Map.of("status", "LOCKED"), reason.strip());
         }
-        return view(user);
+        return masked(view(user));
     }
 
     @Transactional
@@ -110,7 +110,7 @@ public class AccountAdminService {
         if (user.unlock()) {
             audit.record("UNLOCK", "USER", id, Map.of("status", "LOCKED"), Map.of("status", "ACTIVE"));
         }
-        return view(user);
+        return masked(view(user));
     }
 
     private User require(long id) {
@@ -124,6 +124,11 @@ public class AccountAdminService {
             throw ApiException.of(HttpStatus.CONFLICT, "account_deleted");
         }
         return user;
+    }
+
+    /** Khóa, mở khóa trả dòng cho danh sách nên che như danh sách. */
+    private static AccountView masked(AccountView v) {
+        return new AccountView(v.id(), v.username(), EmailMask.mask(v.email()), v.displayName(), v.roles(), v.status(), v.createdAt());
     }
 
     AccountView view(User u) {

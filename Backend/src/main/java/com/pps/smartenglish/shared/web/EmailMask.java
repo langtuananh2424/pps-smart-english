@@ -1,6 +1,6 @@
 package com.pps.smartenglish.shared.web;
 
-/** NFR-SEC-04: che email học viên trong danh sách (la***@gmail.com). */
+/** D-250: che email học viên trong danh sách (la***@gmail.com). */
 public final class EmailMask {
 
     private EmailMask() {}

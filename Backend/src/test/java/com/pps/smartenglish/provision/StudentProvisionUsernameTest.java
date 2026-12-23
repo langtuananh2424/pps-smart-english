@@ -59,7 +59,7 @@ class StudentProvisionUsernameTest extends ProvisionTestBase {
         var reuse = body(postJson(BASE + "/check", batch(c, null, "INVITE", null, List.of(row(2, usernameFor(existing.email()), null, null, null))),
                 mgr.accessToken()));
         assertThat(reuse.at("/rows/0/status").asText()).isEqualTo("EXISTING");
-        assertThat(reuse.at("/rows/0/email").asText()).isEqualTo(existing.email());
+        assertThat(reuse.at("/rows/0/email").asText()).isEqualTo(com.pps.smartenglish.shared.web.EmailMask.mask(existing.email()));
     }
 
     @Test

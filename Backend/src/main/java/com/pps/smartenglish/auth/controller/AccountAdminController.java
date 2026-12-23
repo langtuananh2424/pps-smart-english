@@ -51,7 +51,7 @@ class AccountAdminController {
 
     @GetMapping("/api/admin/users/{id}/account")
     AccountView detail(@PathVariable String id) {
-        return accounts.detail(userId(id));
+        return editor.detail(userId(id));
     }
 
     @PatchMapping("/api/admin/users/{id}/account")

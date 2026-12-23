@@ -26,7 +26,7 @@ export const useAccounts = (p: { q: string; role: string; status: string; kind?:
     page,
   )
 
-// Danh sách chỉ trả email đã che (NFR-SEC-04), form sửa phải lấy bản đủ.
+// Danh sách chỉ trả email đã che (D-250), form sửa phải lấy bản đủ.
 // staleTime vô hạn: không tải lại đè lên form đang sửa; gcTime 0: đóng là bỏ email khỏi bộ nhớ đệm.
 export const useAccountDetail = (id: number) =>
   useQuery({ queryKey: ['admin', 'account', id], queryFn: () => api<Account>(`/admin/users/${id}/account`), retry: false, staleTime: Infinity, gcTime: 0 })

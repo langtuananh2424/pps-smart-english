@@ -52,15 +52,17 @@ public class SupportService {
         this.clock = clock;
     }
 
-    /** q khớp email, tên đăng nhập hoặc tên (chứa), hoặc mã đơn (đúng). Tối thiểu 3 ký tự để không kéo cả danh sách. */
+    /** q khớp email, tên đăng nhập hoặc tên (chứa), hoặc mã đơn (đúng). Tối thiểu 3 ký tự để không kéo cả danh sách.
+     * exactEmail: người chỉ thấy email che phải nhập đủ địa chỉ, nếu không sẽ dò ra được từng đoạn. */
     @Transactional(readOnly = true)
-    public List<StudentRow> search(String q) {
+    public List<StudentRow> search(String q, boolean exactEmail) {
         String term = q == null ? "" : q.strip();
         if (term.length() < 3) {
             throw ApiException.invalid("q", "search_too_short");
         }
-        String like = "%" + term.toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
-        var found = students.search(like, term, MAX_RESULTS);
+        String exact = term.toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        String like = "%" + exact + "%";
+        var found = students.search(exactEmail ? exact : like, like, term, MAX_RESULTS);
         if (found.isEmpty()) {
             return List.of();
         }

@@ -22,12 +22,12 @@ public interface SupportStudentRepository extends Repository<User, Long> {
             FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id
             WHERE u.id IN (SELECT ur.user_id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.code = 'STUDENT')
               AND NOT EXISTS (SELECT 1 FROM user_roles ur2 JOIN roles r2 ON r2.id = ur2.role_id WHERE ur2.user_id = u.id AND r2.code <> 'STUDENT')
-              AND (LOWER(COALESCE(u.deleted_email, u.email)) LIKE :like ESCAPE '\\' OR LOWER(p.display_name) LIKE :like ESCAPE '\\'
+              AND (LOWER(COALESCE(u.deleted_email, u.email)) LIKE :emailLike ESCAPE '\\' OR LOWER(p.display_name) LIKE :like ESCAPE '\\'
                    OR COALESCE(u.deleted_username, u.username) LIKE :like ESCAPE '\\'
                    OR u.id IN (SELECT o.user_id FROM orders o WHERE o.code = :code))
             ORDER BY u.id DESC LIMIT :max
             """)
-    List<Object[]> search(@Param("like") String like, @Param("code") String code, @Param("max") int max);
+    List<Object[]> search(@Param("emailLike") String emailLike, @Param("like") String like, @Param("code") String code, @Param("max") int max);
 
     /** [user_id, tên khóa] của quyền học đang ACTIVE, cho cột "Khóa" ở kết quả tra cứu. */
     @Query(nativeQuery = true, value = """

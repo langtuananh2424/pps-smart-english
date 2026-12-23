@@ -24,6 +24,7 @@ import com.pps.smartenglish.provision.service.ProvisionPlanner.Status;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.error.ErrorMessages;
+import com.pps.smartenglish.shared.web.EmailMask;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayDeque;
@@ -169,7 +170,9 @@ public class StudentProvisionService {
     }
 
     private CheckResult result(Plan p, boolean written, Map<String, String> passwords) {
-        List<RowResult> rows = p.rows().stream().map(r -> new RowResult(r.row(), r.username(), r.email(), r.fullName(), r.status().name(),
+        // tài khoản có sẵn: email lấy từ DB, người nhập file có thể không được xem
+        List<RowResult> rows = p.rows().stream().map(r -> new RowResult(r.row(), r.username(),
+                r.userId() == null ? r.email() : EmailMask.mask(r.email()), r.fullName(), r.status().name(),
                 r.access() == null ? null : r.access().name(), r.placement().name(), r.credential().name(),
                 r.writes() ? passwords.get(r.username()) : null, messages.text(r.error()), r.error() == null ? null : r.error().code())).toList();
         int placed = (int) p.rows().stream().filter(r -> r.status() != Status.ERROR && r.placement() == Placement.PLACE).count();

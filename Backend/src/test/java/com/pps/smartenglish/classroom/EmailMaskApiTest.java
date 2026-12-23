@@ -10,7 +10,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 
-/** NFR-SEC-04: danh sách chỉ trả email đã che, trang chi tiết trả đủ, giáo viên và trợ giảng không bao giờ thấy đủ. */
+/** D-250: danh sách chỉ trả email đã che, trang chi tiết trả đủ, giáo viên và trợ giảng không bao giờ thấy đủ. */
 class EmailMaskApiTest extends ClassTestBase {
 
     private String get(Account by, String url) throws Exception {
@@ -62,6 +62,45 @@ class EmailMaskApiTest extends ClassTestBase {
             masked(get(staff, detail), s);
             masked(get(staff, "/api/admin/support/students?q=" + s.email()), s);
         }
+    }
+
+    @Test
+    void teacherNeedsTheWholeAddressToSearchByEmail() throws Exception {
+        var s = register(newEmail(), PASSWORD);
+        String part = s.email().substring(s.email().indexOf('@') - 3); // có '@' nên không thể khớp tên đăng nhập
+        String url = "/api/admin/support/students?q=";
+        assertThat(get(withRole("SUPPORT"), url + part)).contains(EmailMask.mask(s.email()));
+        assertThat(json.readTree(get(withRole("TEACHER"), url + part))).isEmpty();
+    }
+
+    @Test
+    void anotherRoleOnlyUnmasksWhenItGrantsStudentView() throws Exception {
+        var s = register(newEmail(), PASSWORD);
+        String detail = "/api/admin/support/students/" + s.id();
+        var teacher = withRole("TEACHER");
+        addRole(teacher, "class.teach");
+        masked(get(teacher, detail), s);
+        addRole(teacher, "student.view");
+        assertThat(get(teacher, detail)).contains(s.email());
+    }
+
+    @Test
+    void lockOnlyRoleCannotReadStaffEmail() throws Exception {
+        var s = register(newEmail(), PASSWORD);
+        var staff = withRole("SUPPORT");
+        var locker = register(newEmail(), PASSWORD);
+        addRole(locker, "user.lock");
+        call(HttpMethod.GET, "/api/admin/users/" + staff.id() + "/account", locker.accessToken(), null).andExpect(status().isForbidden());
+        masked(ok(HttpMethod.POST, locker, "/api/admin/users/" + staff.id() + "/lock", Map.of("reason", "x")), staff);
+        assertThat(get(locker, "/api/admin/users/" + s.id() + "/account")).contains(s.email());
+    }
+
+    private void addRole(Account a, String permission) {
+        String code = "T_" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        jdbc.update("insert into roles (code, name) values (?, ?)", code, code);
+        jdbc.update("insert into role_permissions (role_id, permission_id) select r.id, p.id from roles r, permissions p "
+                + "where r.code = ? and p.code = ?", code, permission);
+        jdbc.update("insert into user_roles (user_id, role_id) select ?, id from roles where code = ?", a.id(), code);
     }
 
     @Test
