@@ -18,7 +18,10 @@ const STEP_MS = 60
 // celebrate: vừa nộp xong thì bắn pháo giấy; xem lại kết quả cũ thì không.
 export function ResultCard({ result, notice, celebrate = false }: { result: PlacementResult; notice?: string; celebrate?: boolean }) {
   const [lively] = useState(allowsMotion)
-  const band = useCountUp(result.overallBand, lively)
+  const band = useCountUp(result.overallBand ?? 0, lively)
+  const scores = Object.values(result.skills)
+  const correct = scores.reduce((sum, s) => sum + s.correct, 0)
+  const total = scores.reduce((sum, s) => sum + s.total, 0)
   const riseClass = lively ? 'animate-xp-rise' : ''
   const delay = (ms: number) => (lively ? { animationDelay: `${ms}ms` } : undefined)
   useEffect(() => {
@@ -45,10 +48,18 @@ export function ResultCard({ result, notice, celebrate = false }: { result: Plac
               </span>
             ))}
           </h1>
-          <div className="flex items-baseline gap-3">
-            <p aria-label="Band tổng" className="text-6xl font-black leading-[1.1] tabular-nums text-brand-strong">{formatBand(band)}</p>
-            <p className="font-extrabold text-ink-secondary">Band tổng</p>
-          </div>
+          <p className="w-full break-words font-extrabold text-ink">{result.testTitle}</p>
+          {result.overallBand != null ? (
+            <div className="flex items-baseline gap-3">
+              <p aria-label="Band tổng" className="text-6xl font-black leading-[1.1] tabular-nums text-brand-strong">{formatBand(band)}</p>
+              <p className="font-extrabold text-ink-secondary">Band tổng</p>
+            </div>
+          ) : (
+            <>
+              <p className="text-4xl font-black text-brand-strong">Đúng {formatScore(correct)}/{total} câu</p>
+              <p className="font-semibold text-ink-secondary">Trình độ CEFR sẽ được bổ sung sau.</p>
+            </>
+          )}
           <p className="font-semibold text-ink-secondary">Đây là điểm xuất phát của bạn. Cam sẽ học cùng bạn từ đây!</p>
         </div>
       </div>
@@ -56,7 +67,7 @@ export function ResultCard({ result, notice, celebrate = false }: { result: Plac
         {Object.entries(result.skills).map(([skill, s], i) => (
           <li key={skill} style={delay(500 + i * 120)} className={`flex flex-col gap-1 rounded-lg border border-line bg-surface p-4 ${riseClass}`}>
             <span className="font-black text-ink">{SKILL_LABEL[skill] ?? skill}</span>
-            <span className="text-3xl font-black text-brand-strong">Band {formatBand(s.band)}</span>
+            {result.overallBand != null && s.band != null && <span className="text-3xl font-black text-brand-strong">Band {formatBand(s.band)}</span>}
             <span aria-hidden="true" className="my-1 h-2.5 overflow-hidden rounded-full bg-muted">
               <span style={{ width: `${s.percent}%`, ...delay(700 + i * 120) }} className={`block h-full origin-left rounded-full bg-brand ${lively ? 'animate-bar-grow' : ''}`} />
             </span>
@@ -66,7 +77,7 @@ export function ResultCard({ result, notice, celebrate = false }: { result: Plac
           </li>
         ))}
       </ul>
-      <div style={delay(900)} className={`flex flex-col gap-3 rounded-lg border border-line-brand bg-surface p-5 ${riseClass}`}>
+      {result.overallBand != null && <div style={delay(900)} className={`flex flex-col gap-3 rounded-lg border border-line-brand bg-surface p-5 ${riseClass}`}>
         <p className="text-[13px] font-extrabold text-brand-strong">KHÓA GỢI Ý</p>
         {course ? (
           <>
@@ -87,7 +98,7 @@ export function ResultCard({ result, notice, celebrate = false }: { result: Plac
             <Link to="/khoa-hoc" className={`${pillNeutral} self-start`}>Xem các khóa</Link>
           </>
         )}
-      </div>
+      </div>}
     </section>
   )
 }
