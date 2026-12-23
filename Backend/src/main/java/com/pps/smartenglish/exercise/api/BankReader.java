@@ -4,6 +4,7 @@ import com.pps.smartenglish.catalog.api.SectionLayout;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public interface BankReader {
 
@@ -17,6 +18,8 @@ public interface BankReader {
     record PlacementBank(Long id, String title, String kind) {}
 
     Map<Long, PlacementBank> placementBanks(Collection<Long> bankIds);
+
+    Optional<PlacementBank> lockPlacementBank(long bankId);
 
     /** Bộ PUBLISHED của khóa học (mọi mode) theo topic, theo id. */
     List<Bank> publishedCourseBanks(Collection<Long> topicIds);

@@ -6,6 +6,8 @@ export interface PlacementQuestion extends Question {
 }
 export type PlacementGroup = BankGroup & { audioUrl?: string }
 export type PlacementKind = 'IELTS' | 'CEFR'
+export const CEFR_LEVELS = ['PRE_A1', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const
+export type Level = (typeof CEFR_LEVELS)[number]
 export interface PlacementTest {
   id: number
   kind: PlacementKind
@@ -26,7 +28,7 @@ export interface Started {
   questions: PlacementQuestion[]
   groups?: PlacementGroup[] // vắng ở lượt lưu trên máy trước khi có phần Nghe
 }
-export interface SkillResult { correct: number; total: number; percent: number; band: number | null }
+export interface SkillResult { correct: number; total: number; percent: number; band: number | null; level: Level | null }
 export interface CourseRef { courseId: number; slug: string; title: string }
 export interface PlacementResult {
   attemptId: number
@@ -36,6 +38,7 @@ export interface PlacementResult {
   submittedAt: string
   skills: Record<string, SkillResult>
   overallBand: number | null
+  overallLevel: Level | null
   recommendedCourse: CourseRef | null
 }
 export interface MyPlacement { result: PlacementResult | null; results: PlacementResult[] }

@@ -12,6 +12,12 @@ public interface CourseOutlineReader {
 
     record CourseHead(Long id, boolean sequential) {}
 
+    record CourseSummary(Long id, String slug, String title, String status) {}
+
+    Map<Long, CourseSummary> summaries(Collection<Long> courseIds);
+
+    boolean lockPublished(long courseId);
+
     record Level(Long id, String code, String title) {}
 
     record Topic(Long id, Long levelId, String title, boolean freeTrial, TopicSkill skill) {}

@@ -1,4 +1,5 @@
-import { SKILLS, type BandRule, type BankQuestion } from './api'
+import { CEFR_LEVELS, type Level } from '../../../placement/types'
+import { SKILLS, type BandRule, type BankQuestion, type LevelRule } from './api'
 
 export interface RuleRow {
   skill: string
@@ -26,13 +27,45 @@ export function validateRules(rows: RuleRow[]): { rules: BandRule[]; errors: str
   return { rules, errors }
 }
 
+export interface LevelRow {
+  skill: string
+  minPercent: string
+  level: Level | ''
+}
+
+export function validateLevelRules(rows: LevelRow[]): { rules: LevelRule[]; error: string } {
+  const rules: LevelRule[] = []
+  for (const row of rows) {
+    const minPercent = Number(row.minPercent)
+    if (row.minPercent.trim() === '' || !Number.isInteger(minPercent) || minPercent < 0 || minPercent > 100) {
+      return { rules: [], error: 'Mốc % là số nguyên từ 0 đến 100.' }
+    }
+    if (!row.level) return { rules: [], error: 'Mỗi dòng cần chọn trình độ.' }
+    if (rules.some((r) => r.skill === row.skill && r.minPercent === minPercent)) {
+      return { rules: [], error: 'Mỗi kỹ năng không được có hai dòng cùng mốc %.' }
+    }
+    rules.push({ skill: row.skill, minPercent, level: row.level })
+  }
+  for (const skill of new Set(rules.map((r) => r.skill))) {
+    const sorted = rules.filter((r) => r.skill === skill).sort((a, b) => a.minPercent - b.minPercent)
+    if (sorted.some((r, i) => i > 0 && CEFR_LEVELS.indexOf(r.level) < CEFR_LEVELS.indexOf(sorted[i - 1].level))) {
+      return { rules: [], error: 'Trình độ không được giảm khi % tăng.' }
+    }
+  }
+  return { rules, error: '' }
+}
+
 // Kiểm phía client vì chưa có API xem trước điều kiện xuất bản.
-export function publishBlockers(count: number, needsBand: boolean, questions: BankQuestion[], rules: BandRule[]): string[] {
+export function publishBlockers(count: number, needsBand: boolean, questions: BankQuestion[], rules: BandRule[], levelRules: LevelRule[] = []): string[] {
   const out: string[] = []
   if (count < 1) out.push('Cần ít nhất 1 câu hỏi trước khi xuất bản.')
   if (needsBand) {
     const have = new Set(rules.map((r) => r.skill))
     for (const s of new Set(questions.map((q) => q.skill))) if (!have.has(s)) out.push(`Thiếu bảng quy đổi band cho kỹ năng ${s}.`)
+  }
+  if (levelRules.length > 0) {
+    const have = new Set(levelRules.map((r) => r.skill))
+    for (const s of new Set(questions.map((q) => q.skill))) if (!have.has(s)) out.push(`Thiếu bảng quy đổi trình độ cho kỹ năng ${s}.`)
   }
   return out
 }

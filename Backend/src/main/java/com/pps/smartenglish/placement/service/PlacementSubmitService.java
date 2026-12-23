@@ -4,7 +4,6 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pps.smartenglish.exercise.api.BankReader;
-import com.pps.smartenglish.exercise.domain.QuestionBank;
 import com.pps.smartenglish.exercise.domain.Question;
 import com.pps.smartenglish.exercise.dto.SubmitRequest;
 import com.pps.smartenglish.exercise.dto.SubmitRequest.AnswerInput;
@@ -127,8 +126,8 @@ public class PlacementSubmitService {
         var set = loader.load(a.getBankId());
         List<AnswerInput> inputs = req != null ? req.answers() : draftOf(a, set.questions().stream().map(Question::getId).collect(Collectors.toSet()));
         var bank = banks.placementBanks(List.of(a.getBankId())).get(a.getBankId());
-        var scored = scorer.score(set, SubmissionService.indexAnswers(inputs, set.questions()), QuestionBank.IELTS.equals(bank.kind()));
-        a.submit(now, mapper.valueToTree(inputs), mapper.valueToTree(scored.skills()), scored.overall());
+        var scored = scorer.score(set, SubmissionService.indexAnswers(inputs, set.questions()), a.getBankId(), bank.kind());
+        a.submit(now, mapper.valueToTree(inputs), mapper.valueToTree(scored.skills()), scored.overallBand(), scored.overallLevel());
         attempts.save(a);
     }
 

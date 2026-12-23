@@ -40,35 +40,32 @@ public class CmsPlacementService {
     private final PlacementConfigRepository config;
     private final PlacementBandRuleRepository rules;
     private final PlacementGroups groups;
+    private final PlacementScales scales;
     private final CmsWrites writes;
     private final AuditRecorder audit;
 
     CmsPlacementService(QuestionBankRepository banks, QuestionRepository questions, PlacementConfigRepository config,
-                        PlacementBandRuleRepository rules, PlacementGroups groups, CmsWrites writes, AuditRecorder audit) {
+                        PlacementBandRuleRepository rules, PlacementGroups groups, PlacementScales scales, CmsWrites writes, AuditRecorder audit) {
         this.banks = banks;
         this.questions = questions;
         this.config = config;
         this.rules = rules;
         this.groups = groups;
+        this.scales = scales;
         this.writes = writes;
         this.audit = audit;
     }
 
-    /** Đề IELTS cần bảng quy đổi cho mọi kỹ năng để tránh trả band 0 oan. */
     @Transactional
     public BankView publish(long id) {
+        banks.lockById(id);
         QuestionBank bank = placementBank(id);
         List<Question> qs = questions.findByBankIdOrderBySortOrderAscIdAsc(id);
         if (qs.isEmpty()) {
             throw ApiException.invalid("questions", "publish_questions_required");
         }
-        if (QuestionBank.IELTS.equals(bank.getPlacementKind())) {
-            for (String skill : qs.stream().map(Question::getSkill).collect(Collectors.toCollection(TreeSet::new))) {
-                if (!rules.existsBySkill(skill)) {
-                    throw ApiException.invalid("bandRules", "placement_band_rules_missing", skill);
-                }
-            }
-        }
+        scales.require(bank.getPlacementKind()).requirePublishable(id,
+                qs.stream().map(Question::getSkill).collect(Collectors.toCollection(TreeSet::new)));
         groups.requirePlayable(id);
         return setStatus(bank, QuestionBank.PUBLISHED, "PUBLISH", qs.size());
     }
