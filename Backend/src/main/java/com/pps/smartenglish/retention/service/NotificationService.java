@@ -1,5 +1,6 @@
 package com.pps.smartenglish.retention.service;
 
+import com.pps.smartenglish.retention.api.UnreadCounter;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pps.smartenglish.profile.domain.UserProfile;
@@ -32,7 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** FR-RET-03: thông báo trong ứng dụng (nguồn sự thật) và giao thêm qua push. */
 @Service
-public class NotificationService {
+public class NotificationService implements UnreadCounter {
 
     public static final int DEFAULT_LIMIT = 20;
     public static final int MAX_LIMIT = 100;
@@ -205,6 +206,7 @@ public class NotificationService {
     }
 
     @Transactional(readOnly = true)
+    @Override
     public long unreadCount(long userId) {
         return notifications.countByUserIdAndReadAtIsNull(userId);
     }

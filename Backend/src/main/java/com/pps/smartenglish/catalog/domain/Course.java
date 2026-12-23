@@ -1,7 +1,6 @@
 package com.pps.smartenglish.catalog.domain;
 
 import com.pps.smartenglish.shared.domain.Auditable;
-import com.pps.smartenglish.exercise.domain.PracticeSkill;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;

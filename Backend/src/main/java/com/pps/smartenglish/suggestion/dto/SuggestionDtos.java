@@ -1,6 +1,6 @@
 package com.pps.smartenglish.suggestion.dto;
 
-import com.pps.smartenglish.exercise.domain.PracticeSkill;
+import com.pps.smartenglish.catalog.domain.PracticeSkill;
 import java.math.BigDecimal;
 import java.util.List;
 

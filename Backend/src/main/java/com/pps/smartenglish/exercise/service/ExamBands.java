@@ -1,5 +1,6 @@
 package com.pps.smartenglish.exercise.service;
 
+import com.pps.smartenglish.exercise.api.ExamBandReader;
 import com.pps.smartenglish.exercise.config.ExamBandProperties;
 import com.pps.smartenglish.exercise.domain.Question;
 import com.pps.smartenglish.exercise.domain.QuestionBank;
@@ -35,13 +36,10 @@ import org.springframework.stereotype.Component;
  * hay chấm xong thì band tự đúng. D-199, D-203: đề thi ngoài đầu vào dùng bảng Viết mặc định khi chưa có bảng Viết riêng.
  */
 @Component
-public class ExamBands {
+public class ExamBands implements ExamBandReader {
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
     private static final String WRITING = QuestionType.WRITING.name();
-
-    /** Band tổng của lượt đã nộp gần nhất (D-63). */
-    public record Latest(BigDecimal overall, Instant at) {}
 
     private final ExamBandRuleRepository rules;
     private final QuestionBankRepository banks;
@@ -140,6 +138,7 @@ public class ExamBands {
     }
 
     /** Band của lượt đã nộp gần nhất (đầy đủ kết quả) có bảng quy đổi riêng hoặc bảng Viết mặc định. */
+    @Override
     public Optional<Latest> latest(long userId) {
         return attempts.findLatestBanded(userId, Pageable.ofSize(1)).stream().findFirst()
                 .flatMap(a -> Optional.ofNullable(of(a)).filter(x -> x.overall() != null).map(b -> new Latest(b.overall(), a.getSubmittedAt())));

@@ -1,10 +1,13 @@
 package com.pps.smartenglish.catalog.service;
 
+import com.pps.smartenglish.catalog.api.SectionLayout;
 import com.pps.smartenglish.catalog.domain.ContentStatus;
 import com.pps.smartenglish.catalog.domain.Course;
+import com.pps.smartenglish.catalog.domain.CourseCategory;
 import com.pps.smartenglish.catalog.domain.CourseLevel;
 import com.pps.smartenglish.catalog.domain.Lesson;
 import com.pps.smartenglish.catalog.domain.Topic;
+import com.pps.smartenglish.catalog.domain.TopicSection;
 import com.pps.smartenglish.catalog.dto.CmsDtos.CourseTree;
 import com.pps.smartenglish.catalog.dto.CmsDtos.CourseView;
 import com.pps.smartenglish.catalog.dto.CmsDtos.CreateCourse;
@@ -12,30 +15,28 @@ import com.pps.smartenglish.catalog.dto.CmsDtos.LessonBankSummary;
 import com.pps.smartenglish.catalog.dto.CmsDtos.LevelNode;
 import com.pps.smartenglish.catalog.dto.CmsDtos.PatchCourse;
 import com.pps.smartenglish.catalog.dto.CmsDtos.TopicNode;
+import com.pps.smartenglish.catalog.dto.SectionDtos.TopicLayout;
+import com.pps.smartenglish.catalog.port.TopicBanks;
+import com.pps.smartenglish.catalog.port.TopicBanks.TopicBank;
 import com.pps.smartenglish.catalog.repository.CourseCategoryRepository;
 import com.pps.smartenglish.catalog.repository.CourseLevelRepository;
 import com.pps.smartenglish.catalog.repository.CourseRepository;
-import com.pps.smartenglish.classroom.repository.ClassRepository;
 import com.pps.smartenglish.catalog.repository.LessonRepository;
 import com.pps.smartenglish.catalog.repository.TopicRepository;
 import com.pps.smartenglish.catalog.repository.TopicSectionRepository;
-import com.pps.smartenglish.catalog.dto.SectionDtos.TopicLayout;
-import com.pps.smartenglish.catalog.domain.TopicSection;
-import com.pps.smartenglish.exercise.domain.QuestionBank;
-import com.pps.smartenglish.exercise.repository.QuestionBankRepository;
+import com.pps.smartenglish.classroom.repository.ClassRepository;
+import com.pps.smartenglish.lessoncontent.LessonSubtitleService;
 import com.pps.smartenglish.media.config.MediaProperties;
 import com.pps.smartenglish.media.service.MediaService;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
-import com.pps.smartenglish.shared.storage.ObjectStorage;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.persistence.CmsWrites;
+import com.pps.smartenglish.shared.storage.ObjectStorage;
 import com.pps.smartenglish.shared.web.CursorPage;
 import com.pps.smartenglish.shared.web.Cursors;
 import com.pps.smartenglish.shared.web.LikePattern;
 import com.pps.smartenglish.shared.web.ListPage;
 import java.math.BigDecimal;
-import com.pps.smartenglish.lessoncontent.LessonSubtitleService;
-import com.pps.smartenglish.catalog.domain.CourseCategory;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -57,7 +58,7 @@ public class CmsCourseService {
     private final TopicRepository topics;
     private final LessonRepository lessons;
     private final TopicSectionRepository sections;
-    private final QuestionBankRepository banks;
+    private final TopicBanks banks;
     private final CmsWrites writes;
     private final ClassRepository classRooms;
     private final AuditRecorder audit;
@@ -70,7 +71,7 @@ public class CmsCourseService {
     private final CourseCategoryRepository categories;
 
     CmsCourseService(CourseRepository courses, CourseLevelRepository levels, TopicRepository topics, LessonRepository lessons,
-                     QuestionBankRepository banks, CmsWrites writes, ClassRepository classRooms,
+                     TopicBanks banks, CmsWrites writes, ClassRepository classRooms,
                      AuditRecorder audit, LessonSubtitleService subtitles, ObjectStorage storage, MediaProperties media,
                      MediaService images, ContentTreeDeleter deleter, TopicSectionRepository sections,
                      CmsCategoryService categoryRules, CourseCategoryRepository categories) {
@@ -133,18 +134,18 @@ public class CmsCourseService {
                 : lessons.findByTopicIdInOrderBySortOrderAscIdAsc(tps.stream().map(Topic::getId).toList());
 
         var subs = subtitles.summaries(lss.stream().map(Lesson::getId).toList());
-        List<QuestionBank> courseBanks = tps.isEmpty() ? List.of()
-                : banks.findByTopicIdInAndPurposeOrderByIdAsc(tps.stream().map(Topic::getId).toList(), QuestionBank.COURSE);
+        List<TopicBank> courseBanks = tps.isEmpty() ? List.of()
+                : banks.courseBanks(tps.stream().map(Topic::getId).toList());
         Map<Long, List<TopicSection>> sectionsByTopic = tps.isEmpty() ? Map.of()
                 : sections.findByTopicIdInOrderBySortOrderAscIdAsc(tps.stream().map(Topic::getId).toList()).stream()
                         .collect(Collectors.groupingBy(TopicSection::getTopicId));
-        Map<Long, List<QuestionBank>> itemBanksByTopic = courseBanks.stream().filter(CmsTopicLayoutService::isItem)
-                .collect(Collectors.groupingBy(QuestionBank::getTopicId));
+        Map<Long, List<TopicBank>> itemBanksByTopic = courseBanks.stream().filter(TopicBank::item)
+                .collect(Collectors.groupingBy(TopicBank::topicId));
         Map<Long, List<Lesson>> rawLessonsByTopic = lss.stream().collect(Collectors.groupingBy(Lesson::getTopicId));
         Map<Long, List<LessonBankSummary>> banksByLesson = courseBanks.stream()
-                        .filter(b -> b.getLessonId() != null)
-                        .collect(Collectors.groupingBy(QuestionBank::getLessonId,
-                                Collectors.mapping(b -> new LessonBankSummary(b.getId(), b.getTitle(), b.getStatus(), b.getMode()),
+                        .filter(b -> b.lessonId() != null)
+                        .collect(Collectors.groupingBy(TopicBank::lessonId,
+                                Collectors.mapping(b -> new LessonBankSummary(b.id(), b.title(), b.status(), b.mode()),
                                         Collectors.toList())));
         Map<Long, List<com.pps.smartenglish.catalog.dto.CmsDtos.LessonView>> lessonsByTopic = lss.stream()
                 .collect(Collectors.groupingBy(Lesson::getTopicId,
@@ -160,13 +161,13 @@ public class CmsCourseService {
 
     private static TopicNode topicNode(Topic t, Map<Long, List<com.pps.smartenglish.catalog.dto.CmsDtos.LessonView>> lessonViews,
                                        Map<Long, List<Lesson>> lessonsByTopic, Map<Long, List<TopicSection>> sectionsByTopic,
-                                       Map<Long, List<QuestionBank>> itemBanksByTopic) {
-        List<QuestionBank> items = itemBanksByTopic.getOrDefault(t.getId(), List.of());
+                                       Map<Long, List<TopicBank>> itemBanksByTopic) {
+        List<TopicBank> items = itemBanksByTopic.getOrDefault(t.getId(), List.of());
         var grouped = SectionLayout.group(sectionsByTopic.getOrDefault(t.getId(), List.of()),
                 lessonsByTopic.getOrDefault(t.getId(), List.of()), items);
         return new TopicNode(CmsTopicService.view(t), lessonViews.getOrDefault(t.getId(), List.of()),
                 new TopicLayout(t.getLayoutVersion(), grouped.sections(), grouped.unsectioned()),
-                items.stream().map(b -> new LessonBankSummary(b.getId(), b.getTitle(), b.getStatus(), b.getMode())).toList());
+                items.stream().map(b -> new LessonBankSummary(b.id(), b.title(), b.status(), b.mode())).toList());
     }
 
     /** Trường vắng mặt (null) giữ nguyên. */
@@ -275,9 +276,7 @@ public class CmsCourseService {
 
     /** Bài thi phải là bộ câu hỏi chế độ EXAM nằm trong chính khóa này. */
     private void requireExamBankOf(long courseId, long bankId) {
-        boolean ok = banks.findById(bankId).filter(b -> QuestionBank.EXAM.equals(b.getMode())).isPresent()
-                && banks.findCourseId(bankId).filter(c -> c == courseId).isPresent();
-        if (!ok) {
+        if (!banks.isCourseExam(courseId, bankId)) {
             throw ApiException.validation("examBankId", "Phải là bộ câu hỏi chế độ EXAM thuộc khóa này");
         }
     }

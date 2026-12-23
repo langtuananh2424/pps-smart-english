@@ -1,13 +1,11 @@
-package com.pps.smartenglish.catalog.service;
+package com.pps.smartenglish.catalog.api;
 
 import static com.pps.smartenglish.catalog.dto.SectionDtos.BANK;
 import static com.pps.smartenglish.catalog.dto.SectionDtos.LESSON;
 
-import com.pps.smartenglish.catalog.domain.Lesson;
-import com.pps.smartenglish.catalog.domain.TopicSection;
 import com.pps.smartenglish.catalog.dto.SectionDtos.ItemRef;
 import com.pps.smartenglish.catalog.dto.SectionDtos.SectionNode;
-import com.pps.smartenglish.exercise.domain.QuestionBank;
+import com.pps.smartenglish.catalog.domain.PracticeSkill;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -20,6 +18,19 @@ import java.util.Map;
  */
 public final class SectionLayout {
 
+    /** Bài giảng hoặc bộ bài tập xếp được vào phần. */
+    public interface Item {
+        Long getId();
+        Long getSectionId();
+        int getSortOrder();
+    }
+
+    public interface Part {
+        Long getId();
+        String getTitle();
+        PracticeSkill getSkill();
+    }
+
     /** sections: kể cả phần rỗng; unsectioned: mục chưa xếp phần. */
     public record Grouped(List<SectionNode> sections, List<ItemRef> unsectioned) {}
 
@@ -31,7 +42,8 @@ public final class SectionLayout {
 
     private SectionLayout() {}
 
-    public static Grouped group(List<TopicSection> sections, List<Lesson> lessons, List<QuestionBank> banks) {
+    public static Grouped group(List<? extends Part> sections, List<? extends Item> lessons,
+                                List<? extends Item> banks) {
         List<Entry> lessonEntries = lessons.stream()
                 .map(l -> new Entry(new ItemRef(LESSON, l.getId()), l.getSectionId(), l.getSortOrder())).toList();
         List<Entry> bankEntries = banks.stream()
@@ -56,7 +68,8 @@ public final class SectionLayout {
      * Cho học viên và khách: bỏ phần không còn mục hiển thị; mục chưa xếp phần dồn vào nhóm cuối (id, title, skill null)
      * khi topic còn ít nhất một phần hiển thị. Topic không chia phần trả danh sách rỗng.
      */
-    public static List<SectionNode> visible(List<TopicSection> sections, List<Lesson> lessons, List<QuestionBank> banks) {
+    public static List<SectionNode> visible(List<? extends Part> sections, List<? extends Item> lessons,
+                                List<? extends Item> banks) {
         if (sections.isEmpty()) {
             return List.of();
         }

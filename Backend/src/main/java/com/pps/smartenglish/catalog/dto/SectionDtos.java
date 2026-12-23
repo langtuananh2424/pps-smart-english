@@ -1,6 +1,6 @@
 package com.pps.smartenglish.catalog.dto;
 
-import com.pps.smartenglish.exercise.domain.PracticeSkill;
+import com.pps.smartenglish.catalog.domain.PracticeSkill;
 import java.util.List;
 
 /** FR-LMS-06: phần học linh hoạt của topic. Dùng chung cho cây CMS, lộ trình học viên và danh mục công khai. */

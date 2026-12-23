@@ -2,7 +2,7 @@ package com.pps.smartenglish.exercise.service;
 
 import com.pps.smartenglish.catalog.domain.Course;
 import com.pps.smartenglish.catalog.repository.CourseRepository;
-import com.pps.smartenglish.exercise.domain.PracticeSkill;
+import com.pps.smartenglish.catalog.domain.PracticeSkill;
 import com.pps.smartenglish.exercise.domain.QuestionBank;
 import com.pps.smartenglish.exercise.dto.PracticeSetDtos.CmsItem;
 import com.pps.smartenglish.exercise.dto.PracticeSetDtos.Create;

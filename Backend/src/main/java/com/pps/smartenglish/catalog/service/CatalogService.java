@@ -1,5 +1,6 @@
 package com.pps.smartenglish.catalog.service;
 
+import com.pps.smartenglish.catalog.api.SectionLayout;
 import com.pps.smartenglish.catalog.domain.Course;
 import com.pps.smartenglish.catalog.domain.CourseLevel;
 import com.pps.smartenglish.catalog.domain.Lesson;

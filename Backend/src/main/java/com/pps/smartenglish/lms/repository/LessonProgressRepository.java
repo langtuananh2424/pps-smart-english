@@ -80,4 +80,37 @@ public interface LessonProgressRepository extends JpaRepository<LessonProgress, 
             """)
     int markCompleted(@Param("userId") Long userId, @Param("lessonId") Long lessonId, @Param("courseId") Long courseId,
                       @Param("duration") int duration, @Param("now") Instant now);
+
+    /** [courseId, số bài đã xong] trong số bài đang hiển thị. */
+    @Query("""
+            select lv.courseId, count(p)
+            from LessonProgress p, Lesson l, Topic t, CourseLevel lv
+            where p.userId = :userId and p.completedAt is not null and l.id = p.lessonId and l.status = 'PUBLISHED'
+              and t.id = l.topicId and t.status = 'PUBLISHED' and lv.id = t.levelId and lv.status = 'PUBLISHED'
+              and lv.courseId in :courseIds
+            group by lv.courseId
+            """)
+    List<Object[]> countCompletedByCourse(@Param("userId") Long userId, @Param("courseIds") Collection<Long> courseIds);
+
+    /** [courseId, lần cập nhật gần nhất]. */
+    @Query("""
+            select lv.courseId, max(p.updatedAt)
+            from LessonProgress p, Lesson l, Topic t, CourseLevel lv
+            where p.userId = :userId and l.id = p.lessonId and t.id = l.topicId and lv.id = t.levelId
+              and lv.courseId in :courseIds
+            group by lv.courseId
+            """)
+    List<Object[]> lastActivityByCourse(@Param("userId") Long userId, @Param("courseIds") Collection<Long> courseIds);
+
+    @Query("""
+            select new com.pps.smartenglish.lms.api.TrialCourse(c.id, c.slug, c.title, c.targetType)
+            from Course c
+            where c.status = 'PUBLISHED'
+              and not exists (select 1 from Enrollment e where e.userId = :userId and e.courseId = c.id)
+              and exists (select 1 from LessonProgress p, Lesson l, Topic t, CourseLevel lv
+                          where p.userId = :userId and l.id = p.lessonId and t.id = l.topicId and t.freeTrial = true
+                            and lv.id = t.levelId and lv.courseId = c.id)
+            order by c.id
+            """)
+    List<com.pps.smartenglish.lms.api.TrialCourse> trialCourses(@Param("userId") Long userId);
 }

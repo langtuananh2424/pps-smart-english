@@ -137,4 +137,14 @@ public interface StudentAttemptRepository extends JpaRepository<StudentAttempt, 
 
     @Query("select coalesce(a.score, 0) from StudentAttempt a where a.id = :id")
     BigDecimal scoreOf(@Param("id") Long id);
+
+    /** [courseId, lần làm gần nhất]. */
+    @Query("""
+            select lv.courseId, max(coalesce(a.submittedAt, a.startedAt))
+            from StudentAttempt a, QuestionBank b, Topic t, CourseLevel lv
+            where a.userId = :userId and b.id = a.bankId and t.id = b.topicId and lv.id = t.levelId
+              and lv.courseId in :courseIds
+            group by lv.courseId
+            """)
+    List<Object[]> lastActivityByCourse(@Param("userId") Long userId, @Param("courseIds") java.util.Collection<Long> courseIds);
 }

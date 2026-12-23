@@ -1,7 +1,7 @@
 package com.pps.smartenglish.catalog.dto;
 
 import com.pps.smartenglish.catalog.dto.CategoryDtos.CategoryRef;
-import com.pps.smartenglish.exercise.domain.PracticeSkill;
+import com.pps.smartenglish.catalog.domain.PracticeSkill;
 import java.math.BigDecimal;
 import java.util.List;
 

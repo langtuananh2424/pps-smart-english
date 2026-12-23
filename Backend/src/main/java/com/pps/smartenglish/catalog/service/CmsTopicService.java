@@ -6,13 +6,12 @@ import com.pps.smartenglish.catalog.domain.Topic;
 import com.pps.smartenglish.catalog.dto.CmsDtos.CreateTopic;
 import com.pps.smartenglish.catalog.dto.CmsDtos.PatchTopic;
 import com.pps.smartenglish.catalog.dto.CmsDtos.TopicView;
+import com.pps.smartenglish.catalog.port.TopicBanks;
 import com.pps.smartenglish.catalog.repository.CourseLevelRepository;
 import com.pps.smartenglish.catalog.repository.CourseRepository;
 import com.pps.smartenglish.catalog.repository.LessonRepository;
 import com.pps.smartenglish.catalog.repository.TopicRepository;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
-import com.pps.smartenglish.exercise.domain.QuestionBank;
-import com.pps.smartenglish.exercise.repository.QuestionBankRepository;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.persistence.CmsWrites;
 import org.springframework.http.HttpStatus;
@@ -29,13 +28,13 @@ public class CmsTopicService {
     private final CourseLevelRepository levels;
     private final CourseRepository courses;
     private final LessonRepository lessons;
-    private final QuestionBankRepository banks;
+    private final TopicBanks banks;
     private final CmsWrites writes;
     private final AuditRecorder audit;
     private final ContentTreeDeleter deleter;
 
     CmsTopicService(TopicRepository topics, CourseLevelRepository levels, CourseRepository courses, LessonRepository lessons,
-                    QuestionBankRepository banks, CmsWrites writes, AuditRecorder audit,
+                    TopicBanks banks, CmsWrites writes, AuditRecorder audit,
                     ContentTreeDeleter deleter) {
         this.deleter = deleter;
         this.banks = banks;
@@ -121,9 +120,7 @@ public class CmsTopicService {
         }
         if (req.chapterTestBankId() != null) {
             Long bankId = req.chapterTestBankId();
-            boolean ok = banks.findById(bankId).filter(b -> topic.getId().equals(b.getTopicId())
-                    && QuestionBank.EXAM.equals(b.getMode()) && "COURSE".equals(b.getPurpose())).isPresent();
-            if (!ok) {
+            if (!banks.isTopicExam(topic.getId(), bankId)) {
                 throw ApiException.validation("chapterTestBankId", "Phải là bộ câu hỏi chế độ EXAM thuộc chính topic này");
             }
             if (courses.findByExamBankId(bankId).isPresent()

@@ -1,7 +1,8 @@
 package com.pps.smartenglish.catalog.service;
 
-import com.pps.smartenglish.exercise.repository.QuestionUsage;
+import com.pps.smartenglish.catalog.port.TopicBanks;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -29,7 +30,7 @@ class ContentBlockers {
         rule("writing", "bài viết đã nộp", "select count(*) from writing_sessions where question_id in " + QUESTIONS);
         rule("speaking", "bài nói đã nộp", "select count(*) from speaking_submissions where question_id in " + QUESTIONS);
         // cùng định nghĩa với sửa câu/nhập lại/hoàn tác: bắt cả chấm lại, kiểm tra câu, xem script mà các dòng trên không đếm
-        rule("usedQuestions", "câu hỏi đã có học viên dùng", "select count(*) from questions q where q.bank_id in (:banks) and " + QuestionUsage.USED);
+        rule("usedQuestions", "câu hỏi đã có học viên dùng", null); // đếm qua TopicBanks
         rule("lessonProgress", "lượt học bài giảng", "select count(*) from lesson_progress where lesson_id in (:lessons)");
         // FR-AI-05: lịch sử luyện phát âm từ trong glossary của bài (chủ dự án chốt chặn xóa 2026-12-19)
         rule("pronunciation", "lượt luyện phát âm từ", "select count(*) from word_pronunciation_attempts a join lesson_glossary g"
@@ -46,16 +47,21 @@ class ContentBlockers {
 
     private final NamedParameterJdbcTemplate jdbc;
 
-    ContentBlockers(NamedParameterJdbcTemplate jdbc) {
+    private final TopicBanks banks;
+
+    ContentBlockers(NamedParameterJdbcTemplate jdbc, TopicBanks banks) {
         this.jdbc = jdbc;
+        this.banks = banks;
     }
 
     /** Khóa blocker -> "3 học viên đăng ký"; rỗng khi xóa được. */
+    @SuppressWarnings("unchecked")
     Map<String, String> find(ContentBranch branch) {
         var params = branch.params();
         Map<String, String> found = new LinkedHashMap<>();
         RULES.forEach((key, rule) -> {
-            Long n = jdbc.queryForObject(rule[1], params, Long.class);
+            Long n = rule[1] == null ? Long.valueOf(banks.countUsedQuestions((List<Long>) params.getValue("banks")))
+                    : jdbc.queryForObject(rule[1], params, Long.class);
             if (n != null && n > 0) {
                 found.put(key, n + " " + rule[0]);
             }

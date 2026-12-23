@@ -42,4 +42,22 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
      */
     @Query(value = "select id from users where id = :userId for no key update", nativeQuery = true)
     List<Long> lockUser(@Param("userId") Long userId);
+
+    @Query("""
+            select new com.pps.smartenglish.commerce.api.EnrolledCourse(c.id, c.slug, c.title, c.targetType, e.status, e.expiresAt)
+            from Enrollment e, Course c
+            where e.userId = :userId and c.id = e.courseId and c.status = 'PUBLISHED'
+            order by c.id
+            """)
+    List<com.pps.smartenglish.commerce.api.EnrolledCourse> coursesOfUser(@Param("userId") Long userId);
+
+    @Query("""
+            select new com.pps.smartenglish.commerce.api.EnrolledCourse(c.id, c.slug, c.title, c.targetType, e.status, e.expiresAt)
+            from Enrollment e, Course c
+            where e.userId = :userId and c.id = e.courseId and c.status = 'PUBLISHED' and e.status = 'ACTIVE'
+              and e.expiresAt > :now and e.expiresAt <= :until
+            order by e.expiresAt, c.id
+            """)
+    List<com.pps.smartenglish.commerce.api.EnrolledCourse> expiringCoursesOfUser(@Param("userId") Long userId, @Param("now") java.time.Instant now,
+            @Param("until") java.time.Instant until);
 }

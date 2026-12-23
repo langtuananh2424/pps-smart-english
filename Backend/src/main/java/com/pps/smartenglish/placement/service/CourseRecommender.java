@@ -3,7 +3,7 @@ package com.pps.smartenglish.placement.service;
 import com.pps.smartenglish.catalog.domain.ContentStatus;
 import com.pps.smartenglish.catalog.domain.Course;
 import com.pps.smartenglish.catalog.repository.CourseRepository;
-import com.pps.smartenglish.exercise.domain.PracticeSkill;
+import com.pps.smartenglish.catalog.domain.PracticeSkill;
 import com.pps.smartenglish.placement.dto.PlacementDtos.CourseRef;
 import java.math.BigDecimal;
 import java.util.ArrayList;

@@ -1,7 +1,7 @@
 package com.pps.smartenglish.suggestion.service;
 
 import com.pps.smartenglish.catalog.domain.Course;
-import com.pps.smartenglish.exercise.domain.PracticeSkill;
+import com.pps.smartenglish.catalog.domain.PracticeSkill;
 import com.pps.smartenglish.placement.service.CourseRecommender;
 import com.pps.smartenglish.profile.dto.QaDtos.Skill;
 import com.pps.smartenglish.suggestion.config.SuggestionProperties;
