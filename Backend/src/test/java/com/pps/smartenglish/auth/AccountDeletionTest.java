@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.pps.smartenglish.auth.service.IdentityTokenVerifier;
 import com.pps.smartenglish.auth.service.IdentityTokenVerifier.ExternalIdentity;
+import com.pps.smartenglish.shared.web.EmailMask;
 import com.pps.smartenglish.support.ApiTestBase;
 import jakarta.servlet.http.Cookie;
 import java.time.LocalDate;
@@ -217,7 +218,7 @@ class AccountDeletionTest extends ApiTestBase {
 
         send(get("/api/admin/accounts?status=DELETED&q=" + email), admin.accessToken()).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].id").value(a.id()))
-                .andExpect(jsonPath("$.data[0].email").value(email))
+                .andExpect(jsonPath("$.data[0].email").value(EmailMask.mask(email)))
                 .andExpect(jsonPath("$.data[0].status").value("DELETED"));
         send(MockMvcRequestBuilders.post("/api/admin/users/" + a.id() + "/lock").contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(Map.of("reason", "thử"))), admin.accessToken())

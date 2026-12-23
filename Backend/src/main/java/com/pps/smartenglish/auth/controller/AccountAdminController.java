@@ -49,6 +49,11 @@ class AccountAdminController {
         return accounts.unlock(userId(id));
     }
 
+    @GetMapping("/api/admin/users/{id}/account")
+    AccountView detail(@PathVariable String id) {
+        return accounts.detail(userId(id));
+    }
+
     @PatchMapping("/api/admin/users/{id}/account")
     AccountView update(@PathVariable String id, @Valid @RequestBody UpdateAccountRequest req) {
         return editor.update(userId(id), req);

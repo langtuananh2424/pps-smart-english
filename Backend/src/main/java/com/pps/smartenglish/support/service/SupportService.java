@@ -7,6 +7,7 @@ import com.pps.smartenglish.auth.service.AccountRecoveryService;
 import com.pps.smartenglish.commerce.service.ManualActivationService;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
+import com.pps.smartenglish.shared.web.EmailMask;
 import com.pps.smartenglish.support.dto.SupportDtos.ActivateResult;
 import com.pps.smartenglish.support.dto.SupportDtos.BonusResult;
 import com.pps.smartenglish.support.dto.SupportDtos.EnrollmentRow;
@@ -67,16 +68,16 @@ public class SupportService {
         for (Object[] c : students.courseTitles(found.stream().map(r -> ((Number) r[0]).longValue()).toList())) {
             courses.computeIfAbsent(((Number) c[0]).longValue(), k -> new java.util.ArrayList<>()).add((String) c[1]);
         }
-        return found.stream().map(r -> row(r, courses.getOrDefault(((Number) r[0]).longValue(), List.of()))).toList();
+        return found.stream().map(r -> row(r, courses.getOrDefault(((Number) r[0]).longValue(), List.of()), true)).toList();
     }
 
     @Transactional(readOnly = true)
     public StudentDetail detail(long id) {
-        return detail(id, true);
+        return detail(id, true, false);
     }
 
     @Transactional(readOnly = true)
-    public StudentDetail detail(long id, boolean includeOrders) {
+    public StudentDetail detail(long id, boolean includeOrders, boolean maskEmail) {
         Object[] r = students.findStudent(id).stream().findFirst().orElseThrow(SupportService::notFound);
         var enrollments = students.enrollments(id).stream()
                 .map(e -> new EnrollmentRow(((Number) e[0]).longValue(), (String) e[1], (String) e[2], instant(e[3]), instant(e[4]))).toList();
@@ -84,7 +85,7 @@ public class SupportService {
                 ? students.recentOrders(id, RECENT_ORDERS, clock.instant()).stream()
                         .map(o -> new OrderRow((String) o[0], (String) o[1], ((Number) o[2]).longValue(), instant(o[3]), instant(o[4]))).toList()
                 : List.<OrderRow>of();
-        return new StudentDetail(row(r, enrollments.stream().filter(e -> "ACTIVE".equals(e.status())).map(EnrollmentRow::courseTitle).toList()), instant(r[5]), enrollments, orders, quota.overview(id));
+        return new StudentDetail(row(r, enrollments.stream().filter(e -> "ACTIVE".equals(e.status())).map(EnrollmentRow::courseTitle).toList(), maskEmail), instant(r[5]), enrollments, orders, quota.overview(id));
     }
 
     @Transactional
@@ -138,9 +139,9 @@ public class SupportService {
         return users.findById(id).orElseThrow(SupportService::notFound);
     }
 
-    private static StudentRow row(Object[] r, List<String> courses) {
+    private static StudentRow row(Object[] r, List<String> courses, boolean maskEmail) {
         String username = (String) (r.length == 6 ? r[5] : r[6]); // tìm kiếm: cột 5; chi tiết: cột 6 (sau created_at)
-        return new StudentRow(((Number) r[0]).longValue(), username, (String) r[1], (String) r[2], String.valueOf(r[3]), r[4] != null,
+        return new StudentRow(((Number) r[0]).longValue(), username, maskEmail ? EmailMask.mask((String) r[1]) : (String) r[1], (String) r[2], String.valueOf(r[3]), r[4] != null,
                 courses);
     }
 

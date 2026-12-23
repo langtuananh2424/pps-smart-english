@@ -10,6 +10,7 @@ import com.pps.smartenglish.retention.service.NotificationService;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.persistence.CmsWrites;
+import com.pps.smartenglish.shared.web.EmailMask;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -75,7 +76,7 @@ public class ClassBulkService {
             // Một dòng nhật ký mỗi học viên, cùng dạng với xếp lẻ để lịch sử và tra cứu theo người không đổi.
             audit.record("CLASS_MEMBER_ASSIGN", "CLASS", classId, null, Map.of("userId", id));
             String[] p = people.get(id);
-            out.add(new MemberView(id, p[0], p[1], member.getStatus(), member.getJoinedAt(), member.getLeftAt()));
+            out.add(new MemberView(id, p[0], EmailMask.mask(p[1]), member.getStatus(), member.getJoinedAt(), member.getLeftAt()));
         }
         return new BulkAssigned(classId, out.size(), out);
     }

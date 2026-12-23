@@ -47,7 +47,11 @@ class AdminSupportController {
     @GetMapping("/students/{id}")
     StudentDetail detail(Authentication auth, @PathVariable String id) {
         boolean includeOrders = permissions.hasAny(CurrentUser.id(auth), "order.view", "student.support");
-        return service.detail(PathId.parse(id, NOT_FOUND, NOT_FOUND_MSG), includeOrders);
+        // NFR-SEC-04: giáo viên, trợ giảng có student.view nhưng chỉ được thấy bản che, trừ khi còn giữ vai trò khác.
+        var roles = permissions.roleCodes(CurrentUser.id(auth));
+        boolean maskEmail = (roles.contains("TEACHER") || roles.contains("ASSISTANT"))
+                && roles.stream().allMatch(r -> r.equals("TEACHER") || r.equals("ASSISTANT") || r.equals("STUDENT"));
+        return service.detail(PathId.parse(id, NOT_FOUND, NOT_FOUND_MSG), includeOrders, maskEmail);
     }
 
     @PostMapping("/students/{id}/unlock")

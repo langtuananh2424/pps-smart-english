@@ -5,6 +5,7 @@ import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.web.CursorPage;
 import com.pps.smartenglish.shared.web.Cursors;
+import com.pps.smartenglish.shared.web.EmailMask;
 import com.pps.smartenglish.shared.web.LikePattern;
 import com.pps.smartenglish.shared.web.ListPage;
 import com.pps.smartenglish.support.dto.TicketDtos.AssigneeOption;
@@ -73,7 +74,7 @@ public class TicketStaffService {
         String key = LikePattern.contains(q);
         long ticketId = ticketIdIn(q);
         var rows = tickets.staffPage(st, who, key, ticketId, Cursors.decode(at.cursor()), at.fetch(), at.offset()).stream()
-                .map(TicketStaffService::row).toList();
+                .map(TicketStaffService::row).map(TicketStaffService::masked).toList();
         return at.result(rows, t -> Cursors.encode(t.id()), () -> tickets.countInbox(st, who, key, ticketId), Function.identity());
     }
 
@@ -105,7 +106,7 @@ public class TicketStaffService {
     /** Khối ticket trên hồ sơ học viên (#22): tối đa PROFILE_LIMIT ticket mới nhất. Học viên không tồn tại thì danh sách rỗng. */
     @Transactional(readOnly = true)
     public List<StaffTicketRow> forStudent(long studentId) {
-        return tickets.studentRows(studentId, PROFILE_LIMIT).stream().map(TicketStaffService::row).toList();
+        return tickets.studentRows(studentId, PROFILE_LIMIT).stream().map(TicketStaffService::row).map(TicketStaffService::masked).toList();
     }
 
     @Transactional(readOnly = true)
@@ -154,6 +155,11 @@ public class TicketStaffService {
     private StaffTicketRow row(long id) {
         return tickets.staffRow(id).stream().findFirst().map(TicketStaffService::row)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ticket_not_found", "Không tìm thấy ticket"));
+    }
+
+    private static StaffTicketRow masked(StaffTicketRow t) {
+        return new StaffTicketRow(t.id(), t.subject(), t.status(), t.studentId(), EmailMask.mask(t.studentEmail()), t.studentName(),
+                t.assignedTo(), t.assigneeName(), t.lastMessageAt(), t.createdAt());
     }
 
     private static StaffTicketRow row(Object[] r) {

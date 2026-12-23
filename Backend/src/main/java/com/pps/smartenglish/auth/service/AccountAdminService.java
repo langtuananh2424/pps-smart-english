@@ -10,6 +10,7 @@ import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.security.CurrentUser;
 import com.pps.smartenglish.shared.web.CursorPage;
 import com.pps.smartenglish.shared.web.Cursors;
+import com.pps.smartenglish.shared.web.EmailMask;
 import com.pps.smartenglish.shared.web.LikePattern;
 import com.pps.smartenglish.shared.web.ListPage;
 import java.sql.Timestamp;
@@ -75,8 +76,14 @@ public class AccountAdminService {
         }
         return page.stream().map(r -> {
             long id = ((Number) r[0]).longValue();
-            return new AccountView(id, (String) r[5], (String) r[1], (String) r[2], rolesOf.getOrDefault(id, List.of()), (String) r[3], toInstant(r[4]));
+            return new AccountView(id, (String) r[5], EmailMask.mask((String) r[1]), (String) r[2], rolesOf.getOrDefault(id, List.of()), (String) r[3], toInstant(r[4]));
         }).toList();
+    }
+
+    /** Email đủ cho form sửa: danh sách chỉ trả bản che. */
+    @Transactional(readOnly = true)
+    public AccountView detail(long id) {
+        return view(require(id));
     }
 
     @Transactional

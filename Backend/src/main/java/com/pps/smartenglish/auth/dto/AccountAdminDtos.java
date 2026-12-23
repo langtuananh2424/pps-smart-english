@@ -20,7 +20,7 @@ public final class AccountAdminDtos {
     public record UpdateAccountRequest(
             @Size(max = 100, message = "Họ tên tối đa 100 ký tự") @Pattern(regexp = ".*\\S.*", message = "Họ tên không được để trống") String displayName,
             @Pattern(regexp = Usernames.REGEX, message = Usernames.RULE) String username,
-            @Email(message = "Email không hợp lệ") @Size(max = 255, message = "Email tối đa 255 ký tự") String email,
+            @Email(message = "Email không hợp lệ") @Pattern(regexp = "[^*]*", message = "Email đang là bản che, hãy nhập đầy đủ") @Size(max = 255, message = "Email tối đa 255 ký tự") String email,
             @NotBlank(message = "Cần nhập lý do") @Size(max = 500, message = "Lý do tối đa 500 ký tự") String reason) {
 
         public UpdateAccountRequest {

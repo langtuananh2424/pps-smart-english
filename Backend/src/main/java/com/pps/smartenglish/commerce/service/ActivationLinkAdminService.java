@@ -16,6 +16,7 @@ import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.persistence.SqlTimes;
 import com.pps.smartenglish.shared.web.CursorPage;
 import com.pps.smartenglish.shared.web.Cursors;
+import com.pps.smartenglish.shared.web.EmailMask;
 import com.pps.smartenglish.shared.web.LikePattern;
 import com.pps.smartenglish.shared.web.ListPage;
 import java.time.Clock;
@@ -98,7 +99,7 @@ public class ActivationLinkAdminService {
             throw notFound();
         }
         List<Redemption> rows = redemptions.findPage(linkId, Cursors.decode(cursor), limit + 1).stream()
-                .map(r -> new Redemption(((Number) r[0]).longValue(), ((Number) r[1]).longValue(), (String) r[2], (String) r[3],
+                .map(r -> new Redemption(((Number) r[0]).longValue(), ((Number) r[1]).longValue(), EmailMask.mask((String) r[2]), (String) r[3],
                         SqlTimes.instant(r[4])))
                 .toList();
         boolean more = rows.size() > limit;

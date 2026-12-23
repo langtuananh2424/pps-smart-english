@@ -15,6 +15,7 @@ import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.persistence.CmsWrites;
 import com.pps.smartenglish.shared.web.CursorPage;
+import com.pps.smartenglish.shared.web.EmailMask;
 import com.pps.smartenglish.shared.web.LikePattern;
 import com.pps.smartenglish.shared.web.ListPage;
 import java.sql.Timestamp;
@@ -208,7 +209,7 @@ public class ClassMemberService {
     }
 
     private static MemberView memberView(ClassMember m, String[] person) {
-        return new MemberView(m.getUserId(), person == null ? null : person[0], person == null ? null : person[1], m.getStatus(),
+        return new MemberView(m.getUserId(), person == null ? null : person[0], person == null ? null : EmailMask.mask(person[1]), m.getStatus(),
                 m.getJoinedAt(), m.getLeftAt());
     }
 
@@ -224,7 +225,7 @@ public class ClassMemberService {
     }
 
     private static WaitingRow waitingRow(Object[] r) {
-        return new WaitingRow(((Number) r[0]).longValue(), ((Number) r[1]).longValue(), (String) r[2], (String) r[3],
+        return new WaitingRow(((Number) r[0]).longValue(), ((Number) r[1]).longValue(), (String) r[2], EmailMask.mask((String) r[3]),
                 ((Number) r[4]).longValue(), (String) r[5], instant(r[6]), (String) r[7]);
     }
 

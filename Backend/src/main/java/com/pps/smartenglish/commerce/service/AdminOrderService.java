@@ -8,6 +8,7 @@ import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.web.CursorPage;
 import com.pps.smartenglish.shared.web.Cursors;
+import com.pps.smartenglish.shared.web.EmailMask;
 import com.pps.smartenglish.shared.web.LikePattern;
 import com.pps.smartenglish.shared.web.ListPage;
 import java.io.IOException;
@@ -25,7 +26,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
 import org.springframework.http.HttpStatus;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -76,7 +76,9 @@ public class AdminOrderService {
                 t == null ? null : t.plusDays(1).atStartOfDay(zone).toInstant(), like(email), like(q));
         Instant now = clock.instant();
         var rows = orders.search(filter, Cursors.decode(at.cursor()), now, at.fetch(), at.offset());
-        return at.result(rows, o -> Cursors.encode(o.id()), () -> orders.count(filter, now), Function.identity());
+        return at.result(rows, o -> Cursors.encode(o.id()), () -> orders.count(filter, now),
+                kept -> kept.stream().map(o -> new AdminOrderView(o.id(), o.code(), o.status(), o.totalVnd(), o.paidAt(), o.createdAt(),
+                        EmailMask.mask(o.email()), o.displayName(), o.provider())).toList());
     }
 
     @Transactional(readOnly = true)
