@@ -1,12 +1,14 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { setAccessToken } from '../../../../lib/api'
 import { makeQueryClient } from '../../../../lib/queryClient'
 import { apiError, json, mockApi } from '../../../../testUtils'
 import { examRoutes } from './routes'
-import { publishBlockers, validateRules } from './rules'
+import { CEFR_LEVELS } from '../../../placement/types'
+import { publishBlockers, validateLevelRules, validateRules, type LevelRow } from './rules'
+import type { LevelCourse, LevelRule } from './api'
 
 const B = '/api/admin/cms'
 const renderAt = (path: string) => {
@@ -20,6 +22,7 @@ const renderAt = (path: string) => {
 const bank = (over: object = {}) => ({ id: 1, topicId: null, lessonId: null, title: 'Đầu vào A', status: 'DRAFT', questionCount: 2, timeLimitSec: 1800, mode: 'EXAM', purpose: 'PLACEMENT', placementKind: 'IELTS', ...over })
 const q = (id: number, skill: string) => ({ id, type: 'CHOICE_ONE', prompt: `Câu ${id}`, skill, sortOrder: id })
 const method = (init?: RequestInit) => init?.method ?? 'GET'
+const emptyCourses = CEFR_LEVELS.map((level) => ({ level, courseId: null, courseTitle: null }))
 
 beforeEach(() => setAccessToken(null))
 afterEach(() => vi.unstubAllGlobals())
@@ -78,6 +81,8 @@ describe('bảng quy đổi điểm', () => {
       return json(200, [{ skill: 'READING', minPercent: 50, band: 5.5 }])
     },
     [`${B}/placement/config`]: () => json(200, { maxRetakes: 2 }),
+    [`${B}/placement/level-courses`]: () => json(200, emptyCourses),
+    [`${B}/courses?limit=100`]: () => json(200, { data: [] }),
   })
 
   test('mốc trùng bị chặn, không gọi PUT', async () => {
@@ -111,11 +116,12 @@ describe('bảng quy đổi điểm', () => {
 })
 
 describe('xuất bản đề', () => {
-  const setup = (opts: { rules: unknown[]; placementKind?: 'IELTS' | 'CEFR'; published?: unknown[]; publish?: () => Response }) => {
+  const setup = (opts: { rules: unknown[]; placementKind?: 'IELTS' | 'CEFR'; levelRules?: LevelRule[]; published?: unknown[]; publish?: () => Response }) => {
     const posts: string[] = []
     mockApi({
       [`${B}/banks/1`]: () => json(200, { bank: bank({ placementKind: opts.placementKind ?? 'IELTS' }), questions: [q(1, 'READING'), q(2, 'LISTENING')], groups: [] }),
       [`${B}/placement/band-rules`]: () => json(200, opts.rules),
+      [`${B}/placement/banks/1/level-rules`]: () => json(200, opts.levelRules ?? []),
       [`${B}/placement/banks`]: () => json(200, [bank(), ...(opts.published ?? [])]),
       [`${B}/placement/config`]: () => json(200, { maxRetakes: null }),
       [`${B}/placement/banks/1/publish`]: () => {
@@ -152,6 +158,24 @@ describe('xuất bản đề', () => {
     expect(await screen.findByText('Đầu vào · CEFR · 2 câu')).toBeInTheDocument()
     expect(screen.queryByText(/Thiếu bảng quy đổi/)).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Dạng đề')).not.toBeInTheDocument()
+    expect(await screen.findByText('Chưa có bảng quy đổi trình độ. Học viên chỉ thấy số câu đúng.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Xuất bản' }))
+    await waitFor(() => expect(posts).toEqual(['publish']))
+  })
+
+  test('đề CEFR đã có bảng nhưng thiếu kỹ năng thì chặn xuất bản', async () => {
+    const posts = setup({ rules: [], placementKind: 'CEFR', levelRules: [{ skill: 'READING', minPercent: 60, level: 'B1' }] })
+    renderAt('/de-thi/1')
+    expect(await screen.findByText('Thiếu bảng quy đổi trình độ cho kỹ năng LISTENING.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Xuất bản' })).toBeDisabled()
+    expect(posts).toEqual([])
+  })
+
+  test('đề CEFR có đủ kỹ năng thì xuất bản', async () => {
+    const posts = setup({ rules: [], placementKind: 'CEFR', levelRules: [{ skill: 'READING', minPercent: 60, level: 'B1' }, { skill: 'LISTENING', minPercent: 70, level: 'B2' }] })
+    renderAt('/de-thi/1')
+    const user = userEvent.setup()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Xuất bản' })).toBeEnabled())
     await user.click(screen.getByRole('button', { name: 'Xuất bản' }))
     await waitFor(() => expect(posts).toEqual(['publish']))
   })
@@ -189,5 +213,126 @@ describe('gắn đề vào khóa', () => {
     await user.selectOptions(screen.getByLabelText('Khóa học'), '3')
     await user.click(await screen.findByRole('button', { name: 'Gắn làm đề thi cuối khóa' }))
     expect(patches).toEqual([{ examBankId: 5, examUnlockPercent: 80, examRetakes: 1 }])
+  })
+})
+
+describe('bảng quy đổi trình độ CEFR', () => {
+  const setup = (initial: LevelRule[] = [], failure?: Response) => {
+    const puts: unknown[] = []
+    let saved = initial
+    mockApi({
+      [`${B}/banks/1`]: () => json(200, { bank: bank({ placementKind: 'CEFR' }), questions: [q(1, 'READING'), q(2, 'LISTENING')] }),
+      [`${B}/placement/config`]: () => json(200, { maxRetakes: null }),
+      [`${B}/placement/banks/1/level-rules`]: (body, init) => {
+        if (method(init) === 'PUT') {
+          puts.push(body)
+          if (failure) return failure
+          saved = (body as { rules: LevelRule[] }).rules
+        }
+        return json(200, saved)
+      },
+    })
+    renderAt('/de-thi/1')
+    return puts
+  }
+
+  test('bảng trống, chỉ hiện kỹ năng trong đề; lưu mốc rồi xóa toàn bộ', async () => {
+    const puts = setup()
+    const user = userEvent.setup()
+    expect(await screen.findByText('Chưa có bảng: học viên chỉ thấy số câu đúng.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Thêm mốc Ngữ pháp' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Thêm mốc Đọc' }))
+    const min = screen.getByLabelText('Đọc dòng 1 đúng từ %')
+    const level = screen.getByLabelText('Đọc dòng 1 trình độ')
+    expect(min).toHaveValue(null)
+    expect(level).toHaveValue('')
+    await user.click(screen.getByRole('button', { name: 'Lưu bảng quy đổi' }))
+    expect(screen.getByText('Mốc % là số nguyên từ 0 đến 100.')).toBeInTheDocument()
+    expect(puts).toEqual([])
+    await user.type(min, '65')
+    await user.selectOptions(level, 'B1')
+    await user.click(screen.getByRole('button', { name: 'Lưu bảng quy đổi' }))
+    await screen.findByText('Đã lưu bảng quy đổi.')
+    expect(puts).toEqual([{ rules: [{ skill: 'READING', minPercent: 65, level: 'B1' }] }])
+    expect(await screen.findByText('Thiếu bảng quy đổi trình độ cho kỹ năng LISTENING.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Xuất bản' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Xóa dòng 1 Đọc' }))
+    await user.click(screen.getByRole('button', { name: 'Lưu bảng quy đổi' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Xuất bản' })).toBeEnabled())
+    expect(puts[1]).toEqual({ rules: [] })
+  })
+
+  test('lỗi máy chủ giữ nguyên dữ liệu đang sửa', async () => {
+    setup([{ skill: 'READING', minPercent: 65, level: 'B1' }], apiError(400, 'Dữ liệu không hợp lệ', { rules: 'Không thể lưu mốc' }))
+    const user = userEvent.setup()
+    const min = await screen.findByLabelText('Đọc dòng 1 đúng từ %')
+    await user.clear(min)
+    await user.type(min, '70')
+    await user.click(screen.getByRole('button', { name: 'Lưu bảng quy đổi' }))
+    expect(await screen.findByText('Không thể lưu mốc')).toBeInTheDocument()
+    expect(min).toHaveValue(70)
+  })
+
+  test('kiểm khoảng, số nguyên, level, trùng mốc và thứ tự theo %', () => {
+    const row = (minPercent: string, level: LevelRow['level'], skill = 'READING'): LevelRow => ({ skill, minPercent, level })
+    for (const value of ['', '-1', '101', '50.5']) {
+      expect(validateLevelRules([row(value, 'B1')]).error).toMatch(/số nguyên/)
+    }
+    expect(validateLevelRules([row('50', '')]).error).toMatch(/chọn trình độ/)
+    expect(validateLevelRules([row('50', 'B1'), row('50', 'B2')]).error).toMatch(/cùng mốc/)
+    expect(validateLevelRules([row('80', 'A2'), row('50', 'B1')]).error).toMatch(/không được giảm/)
+    expect(validateLevelRules([row('100', 'C2'), row('0', 'PRE_A1'), row('50', 'A2'), row('50', 'A1', 'LISTENING')]).error).toBe('')
+    expect(validateLevelRules([row('10', 'A1'), row('20', 'A1')]).error).toBe('')
+    expect(validateLevelRules([])).toEqual({ rules: [], error: '' })
+  })
+})
+
+describe('khóa gợi ý CEFR', () => {
+  const setup = (failure?: Response) => {
+    const puts: unknown[] = []
+    let saved: LevelCourse[] = emptyCourses.map((r) => r.level === 'B1' ? { ...r, courseId: 4, courseTitle: 'Khóa B1' } : r)
+    mockApi({
+      [`${B}/placement/band-rules`]: () => json(200, []),
+      [`${B}/placement/config`]: () => json(200, { maxRetakes: 2 }),
+      [`${B}/courses?limit=100`]: () => json(200, { data: [
+        { id: 4, title: 'Khóa B1', status: 'PUBLISHED' },
+        { id: 5, title: 'Khóa B2', status: 'PUBLISHED' },
+        { id: 6, title: 'Khóa nháp', status: 'DRAFT' },
+      ] }),
+      [`${B}/placement/level-courses`]: (body, init) => {
+        if (method(init) === 'PUT') {
+          puts.push(body)
+          if (failure) return failure
+          saved = (body as { courses: LevelCourse[] }).courses.map((r) => ({ ...r, courseTitle: r.courseId === 5 ? 'Khóa B2' : null }))
+        }
+        return json(200, saved)
+      },
+    })
+    renderAt('/de-thi/quy-doi')
+    return puts
+  }
+
+  test('đủ 7 trình độ theo thứ tự, chỉ chọn khóa đã xuất bản, lưu thay toàn bộ', async () => {
+    const puts = setup()
+    const user = userEvent.setup()
+    const first = await screen.findByLabelText('Dưới A1')
+    const selects = screen.getAllByRole('combobox').filter((el) => within(el).queryByRole('option', { name: 'Không gợi ý' }))
+    expect(selects).toHaveLength(7)
+    expect(selects).toEqual(['Dưới A1', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map((label) => screen.getByLabelText(label, { exact: true })))
+    expect(first).toHaveValue('')
+    expect(screen.getByLabelText('B1', { exact: true })).toHaveValue('4')
+    expect(within(first).queryByRole('option', { name: 'Khóa nháp' })).not.toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('B1', { exact: true }), '')
+    await user.selectOptions(screen.getByLabelText('B2', { exact: true }), '5')
+    await user.click(screen.getByRole('button', { name: 'Lưu khóa gợi ý' }))
+    await screen.findByText('Đã lưu khóa gợi ý.')
+    expect(puts).toEqual([{ courses: CEFR_LEVELS.map((level) => ({ level, courseId: level === 'B2' ? 5 : null })) }])
+  })
+
+  test('hiện lỗi lưu khóa gợi ý từ máy chủ', async () => {
+    setup(apiError(400, 'Khóa chưa xuất bản'))
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Lưu khóa gợi ý' }))
+    expect(await screen.findByText('Khóa chưa xuất bản')).toBeInTheDocument()
   })
 })

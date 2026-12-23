@@ -1,6 +1,7 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../../../lib/api'
 import type { PlacementKind } from '../questions/types'
+import type { Level } from '../../../placement/types'
 
 export interface Bank {
   id: number
@@ -28,6 +29,7 @@ export interface BankDetail {
 export interface Course {
   id: number
   title: string
+  status: 'DRAFT' | 'PUBLISHED'
   examBankId: number | null
   examUnlockPercent: number
   examRetakes: number
@@ -46,6 +48,16 @@ export interface BandRule {
   skill: string
   minPercent: number
   band: number
+}
+export interface LevelRule {
+  skill: string
+  minPercent: number
+  level: Level
+}
+export interface LevelCourse {
+  level: Level
+  courseId: number | null
+  courseTitle: string | null
 }
 
 export const SKILLS = ['LISTENING', 'READING', 'GRAMMAR'] as const
@@ -66,6 +78,10 @@ export const usePlacementConfig = () =>
 export const useBandRules = (enabled = true) => useQuery({ queryKey: [KEY, 'rules'], queryFn: () => call<BandRule[]>('GET', '/placement/band-rules'), enabled })
 export const useBankBandRules = (id: number) =>
   useQuery({ queryKey: [KEY, 'bank-rules', id], queryFn: () => call<BandRule[]>('GET', `/banks/${id}/band-rules`) })
+export const useLevelRules = (id: number, enabled = true) =>
+  useQuery({ queryKey: [KEY, 'level-rules', id], queryFn: () => call<LevelRule[]>('GET', `/placement/banks/${id}/level-rules`), enabled })
+export const useLevelCourses = () =>
+  useQuery({ queryKey: [KEY, 'level-courses'], queryFn: () => call<LevelCourse[]>('GET', '/placement/level-courses') })
 // Một trang tối đa 100 khóa; shortcut: chưa phân trang tiếp, khi vượt 100 khóa thì thêm tìm kiếm.
 export const useCourses = () =>
   useQuery({ queryKey: [KEY, 'courses'], queryFn: () => call<{ data: Course[] }>('GET', '/courses?limit=100'), select: (d) => d.data })
@@ -94,6 +110,8 @@ export const examApi = {
   putConfig: (maxRetakes: number | null) => call<{ maxRetakes: number | null }>('PUT', '/placement/config', { maxRetakes }),
   putBankRules: (id: number, rules: BandRule[]) => call<BandRule[]>('PUT', `/banks/${id}/band-rules`, { rules }),
   putRules: (rules: BandRule[]) => call<BandRule[]>('PUT', '/placement/band-rules', { rules }),
+  putLevelRules: (id: number, rules: LevelRule[]) => call<LevelRule[]>('PUT', `/placement/banks/${id}/level-rules`, { rules }),
+  putLevelCourses: (courses: Pick<LevelCourse, 'level' | 'courseId'>[]) => call<LevelCourse[]>('PUT', '/placement/level-courses', { courses }),
 }
 
 // Mọi lệnh ghi xong thì làm mới dữ liệu của màn đề thi.

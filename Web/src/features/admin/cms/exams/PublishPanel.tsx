@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import cam from '../../../../assets/cam-chao.png'
 import { Button, Card, KeyValue, Status } from '../../../../components/staff'
-import { examApi, isPlacement, SKILL_LABEL, useBandRules, useExamWrite, type BankDetail } from './api'
+import { examApi, isPlacement, SKILL_LABEL, useBandRules, useExamWrite, useLevelRules, type BankDetail } from './api'
 import { publishBlockers } from './rules'
 import { ErrorText } from './ui'
 
@@ -32,13 +32,15 @@ export function PublishPanel({ detail }: { detail: BankDetail }) {
   const placement = isPlacement(bank)
   const needsBand = placement && bank.placementKind === 'IELTS'
   const rules = useBandRules(needsBand)
+  const cefr = placement && bank.placementKind === 'CEFR'
+  const levelRules = useLevelRules(bank.id, cefr)
   const write = useExamWrite(({ published }: { published: boolean }) => examApi.setPublished(bank, published))
   const [confirm, setConfirm] = useState(false)
 
   const published = bank.status === 'PUBLISHED'
   const bySkill = new Map<string, number>()
   questions.forEach((q) => bySkill.set(q.skill, (bySkill.get(q.skill) ?? 0) + 1))
-  const blockers = publishBlockers(bank.questionCount, needsBand, questions, rules.data ?? [])
+  const blockers = publishBlockers(bank.questionCount, needsBand, questions, rules.data ?? [], cefr ? levelRules.data : undefined)
   const run = (p: boolean) => write.mutate({ published: p }, { onSettled: () => setConfirm(false) })
 
   if (confirm) {
@@ -73,13 +75,14 @@ export function PublishPanel({ detail }: { detail: BankDetail }) {
             ))}
           </ul>
         )}
+        {!published && cefr && levelRules.data?.length === 0 && <p className="rounded-[8px] bg-reward-bg p-3 text-[13px] text-reward-fg">Chưa có bảng quy đổi trình độ. Học viên chỉ thấy số câu đúng.</p>}
         {published && <p className="rounded-[8px] bg-reward-bg p-3 text-[13px] text-reward-fg">Nếu thay đổi đáp án, hệ thống sẽ chấm lại bài đã nộp.</p>}
         <ErrorText error={write.error} />
         <div className="flex flex-wrap gap-3">
           {published ? (
             <Button onClick={() => setConfirm(true)}>Ngừng xuất bản</Button>
           ) : (
-            <Button variant="primary" disabled={blockers.length > 0 || write.isPending} onClick={() => run(true)}>
+            <Button variant="primary" disabled={blockers.length > 0 || write.isPending || (cefr && (!levelRules.isSuccess || levelRules.isFetching))} onClick={() => run(true)}>
               Xuất bản
             </Button>
           )}
