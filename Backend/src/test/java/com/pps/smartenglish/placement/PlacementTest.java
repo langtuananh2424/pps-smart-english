@@ -310,6 +310,32 @@ class PlacementTest extends ApiTestBase {
                 .andExpect(jsonPath("$.questions[1].promptHtml").doesNotExist());
     }
 
+    /** D-39 phần Nghe: khách nhận link audio sống hết lượt làm, không nhận script; nhóm có video thì không xuất bản được. */
+    @Test
+    void listeningGroupGivesGuestSignedAudioWithoutScript() throws Exception {
+        long bank = publishedBank();
+        String key = "media/audio/" + java.util.UUID.randomUUID();
+        long audio = insert("media_assets", Map.of("kind", "AUDIO", "status", "READY", "storage_key", key,
+                "mime", "audio/mpeg", "size_bytes", 10L, "duration_ms", 61000, "uploaded_by", admin.id()));
+        long group = insert("question_groups", Map.of("bank_id", bank, "sort_order", 1, "title", "Section 1",
+                "audio_asset_id", audio, "transcript_html", "<p>LỜI THOẠI KÍN</p>"));
+        jdbc.update("update questions set group_id = ?, instruction = 'Write ONE NUMBER.' where bank_id = ? and skill = 'LISTENING'", group, bank);
+
+        String text = startAsGuest(newIp()).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.questions[0].groupId").value(group))
+                .andExpect(jsonPath("$.questions[0].instruction").value("Write ONE NUMBER."))
+                .andExpect(jsonPath("$.groups[0].title").value("Section 1"))
+                .andExpect(jsonPath("$.groups[0].hasAudio").value(true))
+                .andExpect(jsonPath("$.groups[0].audioDurationMs").value(61000))
+                .andExpect(jsonPath("$.groups[0].audioUrl").value("http://fake-storage/" + key + "?ttl=2100")) // 30 phút + 5 phút bù
+                .andReturn().getResponse().getContentAsString();
+        org.hamcrest.MatcherAssert.assertThat(text, not(containsString("LỜI THOẠI KÍN")));
+
+        jdbc.update("update question_groups set video_youtube_id = 'dQw4w9WgXcQ' where id = ?", group);
+        call(MockMvcRequestBuilders.post(CMS + "/placement/banks/" + bank + "/publish"), admin, null).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.details.groups").exists());
+    }
+
     @Test
     void guestSubmitsWithoutSeeingBandThenClaimsAfterLogin() throws Exception {
         long bank = publishedBank();

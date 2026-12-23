@@ -339,6 +339,26 @@ describe('màn Kiểm tra đầu vào', () => {
     expect(calls).not.toContain('/api/placement/attempts')
   })
 
+  test('phần Nghe: phát thẳng link audio của nhóm, không xin lượt nghe; câu không thuộc nhóm thì không có audio', async () => {
+    const u = userEvent.setup()
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+    const group = { id: 5, title: 'Section 1', instruction: 'Nghe rồi chọn đáp án.', passageHtml: null, sortOrder: 1, hasAudio: true, audioDurationMs: 61_000, audioUrl: 'http://audio.test/a.mp3' }
+    const heard = { ...question, id: 10, skill: 'LISTENING', groupId: 5 }
+    const calls = mockApi({ '/api/placement/attempts': () => json(200, started({ questions: [heard, question], groups: [group] })) })
+    renderAt('/kiem-tra-dau-vao')
+    await u.click(await screen.findByRole('button', { name: 'Bắt đầu' }))
+    const audio = await screen.findByRole('region', { name: 'Audio' })
+    expect(screen.getByText('Nghe rồi chọn đáp án.')).toBeInTheDocument()
+    await u.click(within(audio).getByRole('button', { name: 'Phát' }))
+    await waitFor(() => expect(play).toHaveBeenCalled())
+    expect((play.mock.contexts[0] as HTMLAudioElement).src).toBe('http://audio.test/a.mp3')
+    expect(calls.filter((c) => c.includes('play'))).toEqual([])
+    await u.click(screen.getByRole('button', { name: /^Câu 2/ }))
+    expect(screen.queryByRole('region', { name: 'Audio' })).not.toBeInTheDocument()
+    vi.restoreAllMocks()
+  })
+
   test('nộp khi mất mạng: chờ có mạng rồi gửi, kèm thông báo', async () => {
     const u = userEvent.setup()
     saveLocal(saved())

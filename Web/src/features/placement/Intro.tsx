@@ -1,9 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import cam from '../../assets/exercises/cam-kinh-lup.webp'
 import { chip, chipTone } from '../lectures/ui'
 import { pillNeutral, pillPrimary } from '../practice/questions/ui'
-import { fetchPlacementPreview } from './api'
+import { usePlacementPreview } from './api'
 import { startFailure } from './errors'
 import { SKILL_LABEL } from './labels'
 import { panelCard } from './Shell'
@@ -28,18 +27,10 @@ export function PlacementUnavailable() {
   )
 }
 
-const timeLabel = (sec: number) => sec % 60 === 0 ? `${sec / 60} phút` : `${sec} giây`
+export const timeLabel = (sec: number) => sec % 60 === 0 ? `${sec / 60} phút` : `${sec} giây`
 
 export function Intro({ isGuest, resume, retake, starting, error, onStart, onResume }: Props) {
-  const preview = useQuery({
-    queryKey: ['placement', 'preview'],
-    queryFn: ({ signal }) => fetchPlacementPreview(signal),
-    // Đề đang xuất bản có thể khác đề của lượt còn dở.
-    enabled: !resume,
-    staleTime: Infinity,
-    refetchOnWindowFocus: false,
-    retry: false,
-  })
+  const preview = usePlacementPreview(!resume) // đề đang xuất bản có thể khác đề của lượt còn dở
   if (!resume && preview.isError && startFailure(preview.error) === 'unavailable') return <PlacementUnavailable />
 
   const data = !resume && preview.isSuccess ? preview.data : undefined

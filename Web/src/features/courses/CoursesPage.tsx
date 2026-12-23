@@ -4,6 +4,7 @@ import { useAuth } from '../../auth/AuthContext'
 import { BlockError, Skeleton } from '../home/BlockState'
 import { useMyCourses } from '../home/api'
 import { MyClassesLink } from '../classes/MyClassesLink'
+import { PlacementCard } from '../placement/PlacementCard'
 import { useMyQa } from '../qa/api'
 import { readLocalQa } from '../qa/storage'
 import { useCatalog, useGuestSuggestions, useMySuggestions } from './api'
@@ -109,6 +110,7 @@ export function CoursesPage() {
         />
       </header>
 
+      <PlacementCard />
       <MyClassesLink loggedIn={!!user} />
 
       {qa.loading ? (
