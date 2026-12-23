@@ -15,8 +15,12 @@ const list = { '/api/placement/tests': () => json(200, [ielts, { ...ielts, id: 2
 const question = { id: 11, skill: 'READING', type: 'CHOICE_ONE', prompt: 'Chọn đáp án đúng', payload: null, choices: [{ id: 1, label: 'A', content: 'Alpha' }, { id: 2, label: 'B', content: 'Beta' }] }
 const started = (over: Partial<Started> = {}): Started => ({ attemptId: 7, guestToken: 'tok', title: 'Kiểm tra đầu vào', startedAt: 'x', deadlineAt: 'y', timeLimitSec: 900, remainingSec: 900, questions: [question], ...over })
 const result: PlacementResult = {
-  attemptId: 7, testId: 1, testTitle: ielts.title, kind: 'IELTS', submittedAt: 'x', overallBand: 4.5, recommendedCourse: { courseId: 3, slug: 'pre-ielts', title: 'Pre IELTS' },
-  skills: { READING: { correct: 2, total: 3, percent: 66.67, band: 5 }, GRAMMAR: { correct: 1, total: 3, percent: 33.33, band: 3.5 } },
+  attemptId: 7, testId: 1, testTitle: ielts.title, kind: 'IELTS', submittedAt: 'x', overallBand: 4.5, overallLevel: null, recommendedCourse: { courseId: 3, slug: 'pre-ielts', title: 'Pre IELTS' },
+  skills: { READING: { correct: 2, total: 3, percent: 66.67, band: 5, level: null }, GRAMMAR: { correct: 1, total: 3, percent: 33.33, band: 3.5, level: null } },
+}
+const cefrGraded: PlacementResult = {
+  ...result, testId: cefr.id, testTitle: cefr.title, kind: 'CEFR', overallBand: null, overallLevel: 'B1',
+  skills: { READING: { correct: 2, total: 3, percent: 66.67, band: null, level: 'B2' }, GRAMMAR: { correct: 1, total: 3, percent: 33.33, band: null, level: 'A2' } },
 }
 const oldResult = { ...result, attemptId: 2, overallBand: 3 }
 const latestOther = { ...result, testId: 2, testTitle: 'IELTS 2', attemptId: 8, overallBand: 7 }
@@ -311,7 +315,7 @@ describe('màn Kiểm tra đầu vào', () => {
     const u = userEvent.setup()
     const cefrResult: PlacementResult = {
       ...result, testId: cefr.id, testTitle: cefr.title, kind: 'CEFR', overallBand: null, recommendedCourse: null,
-      skills: { READING: { correct: 2, total: 3, percent: 66.67, band: null }, GRAMMAR: { correct: 1, total: 3, percent: 33.33, band: null } },
+      skills: { READING: { correct: 2, total: 3, percent: 66.67, band: null, level: null }, GRAMMAR: { correct: 1, total: 3, percent: 33.33, band: null, level: null } },
     }
     mockApi({ ...list, '/api/auth/refresh': () => json(200, auth), '/api/me/placement': mineResponse(latestOther, cefrResult) })
     renderAt(`${PATH}?dang=cefr`)
@@ -325,6 +329,46 @@ describe('màn Kiểm tra đầu vào', () => {
     expect(within(card).queryByText(/band/i)).not.toBeInTheDocument()
     expect(within(card).queryByText(/khóa gợi ý/i)).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Làm lại' })).toBeInTheDocument()
+  })
+
+  test('kết quả CEFR đã quy đổi: hiện trình độ từng kỹ năng và khóa gợi ý', async () => {
+    mockApi({ ...list, '/api/auth/refresh': () => json(200, auth), '/api/me/placement': mineResponse(cefrGraded), '/api/me/courses': () => json(200, []) })
+    renderAt(`${PATH}?dang=cefr&de=3`)
+    expect(await screen.findByLabelText('Trình độ CEFR')).toHaveTextContent('B1')
+    expect(screen.getByText('B2')).toBeInTheDocument()
+    expect(screen.getByText('A2')).toBeInTheDocument()
+    expect(screen.getByText('Đúng 2/3 câu · 67%')).toBeInTheDocument()
+    expect(screen.getByText('Phù hợp với trình độ B1 của bạn.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Mua gói học' })).toHaveAttribute('href', '/thanh-toan?khoa=pre-ielts')
+    expect(screen.queryByLabelText('Band tổng')).not.toBeInTheDocument()
+  })
+
+  test('claim CEFR Dưới A1 và chưa có khóa gợi ý', async () => {
+    saveLocal({ attemptId: 7, guestToken: 'tok', submitted: true, answers: {}, deadlineMs: 0 })
+    mockApi({
+      '/api/auth/refresh': () => json(200, auth),
+      '/api/me/placement': mineResponse(),
+      '/api/placement/attempts/7/claim': () => json(200, { ...cefrGraded, overallLevel: 'PRE_A1', recommendedCourse: null }),
+    })
+    renderAt(PATH)
+    expect(await screen.findByLabelText('Trình độ CEFR')).toHaveTextContent('Dưới A1')
+    expect(screen.getByText('Chưa có khóa gợi ý cho trình độ Dưới A1. Hãy xem toàn bộ khóa học.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Xem các khóa' })).toHaveAttribute('href', '/khoa-hoc')
+  })
+
+  test('nộp đề CEFR nhận trình độ ngay', async () => {
+    const u = userEvent.setup()
+    mockApi({
+      ...list,
+      '/api/auth/refresh': () => json(200, auth),
+      '/api/me/placement': mineResponse(),
+      '/api/placement/attempts': () => json(201, started({ guestToken: undefined })),
+      '/api/placement/attempts/7/submit': () => json(200, { submitted: true, requiresLogin: false, result: cefrGraded }),
+    })
+    renderAt(`${PATH}?dang=cefr&de=3`)
+    await u.click(await screen.findByRole('button', { name: 'Bắt đầu' }))
+    await answerAndSubmit(u)
+    expect(await screen.findByLabelText('Trình độ CEFR')).toHaveTextContent('B1')
   })
 
   test('claim 409: báo hết lượt, kèm kết quả đúng đề dù có đề khác mới hơn', async () => {

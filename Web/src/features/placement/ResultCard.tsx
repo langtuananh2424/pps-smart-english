@@ -7,7 +7,7 @@ import { formatBand } from '../courses/format'
 import { percent } from '../exercises/format'
 import { pillNeutral, pillPrimary } from '../practice/questions/ui'
 import { formatScore } from '../practice/ResultView'
-import { SKILL_LABEL } from './labels'
+import { levelLabel, SKILL_LABEL } from './labels'
 import type { PlacementResult } from './types'
 import { useCountUp } from './useCountUp'
 
@@ -31,6 +31,8 @@ export function ResultCard({ result, notice, celebrate = false }: { result: Plac
     }).catch(() => {})
   }, [celebrate, lively])
   const course = result.recommendedCourse
+  const level = result.overallLevel == null ? null : levelLabel(result.overallLevel)
+  const scoreLabel = result.overallBand != null ? `band ${formatBand(result.overallBand)}` : level != null ? `trình độ ${level}` : null
   // Đã có khóa này ở trạng thái ACTIVE thì vào học, không bán lại; TRIAL/EXPIRED giữ nút mua.
   const owned = useMyCourses().data?.some((c) => c.courseId === course?.courseId && c.status === 'ACTIVE')
   return (
@@ -54,6 +56,11 @@ export function ResultCard({ result, notice, celebrate = false }: { result: Plac
               <p aria-label="Band tổng" className="text-6xl font-black leading-[1.1] tabular-nums text-brand-strong">{formatBand(band)}</p>
               <p className="font-extrabold text-ink-secondary">Band tổng</p>
             </div>
+          ) : level != null ? (
+            <div className="flex flex-wrap items-baseline justify-center gap-x-3 sm:justify-start">
+              <p aria-label="Trình độ CEFR" className="text-5xl font-black leading-[1.1] text-brand-strong sm:text-6xl">{level}</p>
+              <p className="font-extrabold text-ink-secondary">Trình độ CEFR</p>
+            </div>
           ) : (
             <>
               <p className="text-4xl font-black text-brand-strong">Đúng {formatScore(correct)}/{total} câu</p>
@@ -68,6 +75,7 @@ export function ResultCard({ result, notice, celebrate = false }: { result: Plac
           <li key={skill} style={delay(500 + i * 120)} className={`flex flex-col gap-1 rounded-lg border border-line bg-surface p-4 ${riseClass}`}>
             <span className="font-black text-ink">{SKILL_LABEL[skill] ?? skill}</span>
             {result.overallBand != null && s.band != null && <span className="text-3xl font-black text-brand-strong">Band {formatBand(s.band)}</span>}
+            {level != null && s.level != null && <span className="text-3xl font-black text-brand-strong">{levelLabel(s.level)}</span>}
             <span aria-hidden="true" className="my-1 h-2.5 overflow-hidden rounded-full bg-muted">
               <span style={{ width: `${s.percent}%`, ...delay(700 + i * 120) }} className={`block h-full origin-left rounded-full bg-brand ${lively ? 'animate-bar-grow' : ''}`} />
             </span>
@@ -77,12 +85,12 @@ export function ResultCard({ result, notice, celebrate = false }: { result: Plac
           </li>
         ))}
       </ul>
-      {result.overallBand != null && <div style={delay(900)} className={`flex flex-col gap-3 rounded-lg border border-line-brand bg-surface p-5 ${riseClass}`}>
+      {scoreLabel != null && <div style={delay(900)} className={`flex flex-col gap-3 rounded-lg border border-line-brand bg-surface p-5 ${riseClass}`}>
         <p className="text-[13px] font-extrabold text-brand-strong">KHÓA GỢI Ý</p>
         {course ? (
           <>
             <h2 className="text-xl font-black leading-6 text-ink">{course.title}</h2>
-            <p className="text-sm font-semibold text-ink-secondary">Phù hợp với band {formatBand(result.overallBand)} của bạn.</p>
+            <p className="text-sm font-semibold text-ink-secondary">Phù hợp với {scoreLabel} của bạn.</p>
             <div className="flex flex-wrap gap-3">
               {owned ? (
                 <Link to={`/bai-giang/khoa/${course.courseId}`} className={pillPrimary}>Vào học</Link>
@@ -94,7 +102,7 @@ export function ResultCard({ result, notice, celebrate = false }: { result: Plac
           </>
         ) : (
           <>
-            <p className="font-semibold text-ink-secondary">Chưa có khóa nào khớp band {formatBand(result.overallBand)}. Hãy xem toàn bộ khóa học.</p>
+            <p className="font-semibold text-ink-secondary">{level != null ? 'Chưa có khóa gợi ý cho' : 'Chưa có khóa nào khớp'} {scoreLabel}. Hãy xem toàn bộ khóa học.</p>
             <Link to="/khoa-hoc" className={`${pillNeutral} self-start`}>Xem các khóa</Link>
           </>
         )}

@@ -3,6 +3,7 @@ import { useAuth } from '../../auth/AuthContext'
 import cam from '../../assets/exercises/cam-kinh-lup.webp'
 import { formatBand } from '../courses/format'
 import { useMyPlacement, usePlacementTests } from './api'
+import { levelLabel } from './labels'
 
 // Lối vào kiểm tra đầu vào ở trang Khóa học (FR-TEST-01, FR-GOAL-03), cho cả khách. Chưa có đề xuất bản thì ẩn;
 // lỗi khác (kể cả hết lượt xem theo IP) vẫn hiện vì học viên vẫn vào làm được.
@@ -15,7 +16,8 @@ export function PlacementCard() {
 
   if (checking || (!result && (tests.isPending || tests.data?.length === 0))) return null
   const note = result
-    ? result.overallBand != null ? `Band hiện tại của bạn: ${formatBand(result.overallBand)}` : `Bài gần nhất: ${result.testTitle}`
+    ? result.overallBand != null ? `Band hiện tại của bạn: ${formatBand(result.overallBand)}`
+      : result.overallLevel != null ? `Trình độ hiện tại của bạn: ${levelLabel(result.overallLevel)}` : `Bài gần nhất: ${result.testTitle}`
     : tests.data ? `${tests.data.length} đề` : 'Kiểm tra trình độ hiện tại'
   return (
     <Link to="/kiem-tra-dau-vao" className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border border-line-brand bg-subtle p-4 shadow-edge-card">

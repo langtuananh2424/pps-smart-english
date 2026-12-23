@@ -8,7 +8,7 @@ const ready = () => json(200, [
   { id: 1, title: 'IELTS 1', kind: 'IELTS', questionCount: 24, timeLimitSec: 2100, questionsBySkill: { READING: 12, GRAMMAR: 12 } },
   { id: 2, title: 'CEFR 1', kind: 'CEFR', questionCount: 24, timeLimitSec: 2100, questionsBySkill: { READING: 12, GRAMMAR: 12 } },
 ])
-const result = { attemptId: 7, testId: 1, testTitle: 'IELTS 1', kind: 'IELTS', submittedAt: 'x', overallBand: 4.5, skills: {}, recommendedCourse: null }
+const result = { attemptId: 7, testId: 1, testTitle: 'IELTS 1', kind: 'IELTS', submittedAt: 'x', overallBand: 4.5, overallLevel: null, skills: {}, recommendedCourse: null }
 const guest = { '/api/catalog/courses': () => json(200, []) }
 const member = {
   ...guest,
@@ -44,6 +44,13 @@ test('lượt mới nhất là CEFR: hiện tên đề', async () => {
   renderAt('/khoa-hoc')
   const card = await screen.findByRole('link', { name: /Bài gần nhất: CEFR 1/ })
   expect(card).not.toHaveTextContent('Band hiện tại')
+})
+
+test('lượt CEFR đã quy đổi: hiện trình độ hiện tại', async () => {
+  const cefr = { ...result, testId: 2, testTitle: 'CEFR 1', kind: 'CEFR', overallBand: null, overallLevel: 'PRE_A1' }
+  mockApi({ ...member, '/api/me/placement': () => json(200, { result: cefr, results: [cefr, result] }) })
+  renderAt('/khoa-hoc')
+  expect(await screen.findByRole('link', { name: /Trình độ hiện tại của bạn: Dưới A1.*Xem kết quả/ })).toBeInTheDocument()
 })
 
 test('học viên chưa làm thấy lời mời', async () => {
