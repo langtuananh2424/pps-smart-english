@@ -61,7 +61,7 @@ public class AudioPlayService {
         var group = partOf(attempt, groupId);
         groupId = group.getId(); // lượt nghe tính theo Phần (D-182)
         MediaAsset media = audio.ready(group.getAudioAssetId() == null ? -1 : group.getAudioAssetId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "audio_not_found", "Part này không có audio"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "audio_not_found"));
         QuestionBank bank = banks.findById(attempt.getBankId()).orElseThrow(AudioPlayService::attemptNotFound);
         var policy = policyFor(attempt, bank);
         Integer limit = partLimit(policy.limit(bank, () -> rules.forAttempt(attempt)), group);
@@ -73,14 +73,13 @@ public class AudioPlayService {
         var last = plays.findFirstByAttemptIdAndGroupIdOrderByPlayNoDesc(attemptId, groupId);
         int used = last.map(AudioPlay::getPlayNo).orElse(0);
         if (used >= limit) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "play_limit_reached", "Bạn đã dùng hết " + limit + " lần nghe của part này");
+            throw ApiException.of(HttpStatus.FORBIDDEN, "play_limit_reached", limit);
         }
         if (policy.replayNeedsFinish() && last.isPresent() && !last.get().finished(now)) {
-            throw new ApiException(HttpStatus.CONFLICT, "play_in_progress", "Chỉ nghe lại được khi audio đã phát hết");
+            throw ApiException.of(HttpStatus.CONFLICT, "play_in_progress");
         }
         // unique (lượt, part, playNo): hai request đồng thời không cùng chiếm một lượt
-        writes.save(plays, new AudioPlay(attemptId, groupId, used + 1, now, now.plus(ttl)), "play_conflict",
-                "Đang có yêu cầu nghe khác của part này, hãy thử lại");
+        writes.save(plays, new AudioPlay(attemptId, groupId, used + 1, now, now.plus(ttl)), "play_conflict");
         return new PlayGrant(policy.mode(), used + 1, limit, limit - used - 1, audio.signedUrl(media, ttl), now.plus(ttl));
     }
 
@@ -100,7 +99,7 @@ public class AudioPlayService {
         var part = partOf(attempt, groupId);
         groupId = part.getId();
         var last = plays.findFirstByAttemptIdAndGroupIdOrderByPlayNoDesc(attemptId, groupId)
-                .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "play_not_started", "Part này chưa có lượt nghe nào"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.CONFLICT, "play_not_started"));
         last.complete(Instant.now(clock));
         plays.save(last);
         QuestionBank bank = banks.findById(attempt.getBankId()).orElseThrow(AudioPlayService::attemptNotFound);
@@ -135,10 +134,10 @@ public class AudioPlayService {
     private StudentAttempt openAttempt(long userId, long attemptId) {
         var a = attempts.findByIdAndUserId(attemptId, userId).orElseThrow(AudioPlayService::attemptNotFound);
         if (a.getSubmittedAt() != null) {
-            throw new ApiException(HttpStatus.CONFLICT, "attempt_already_submitted", "Lượt làm bài này đã được nộp");
+            throw ApiException.of(HttpStatus.CONFLICT, "attempt_already_submitted").message("listening_attempt_submitted");
         }
         if (a.expired(Instant.now(clock))) {
-            throw new ApiException(HttpStatus.CONFLICT, "attempt_time_up", "Đã hết giờ làm bài");
+            throw ApiException.of(HttpStatus.CONFLICT, "attempt_time_up").message("listening_attempt_time_up");
         }
         return a;
     }
@@ -156,10 +155,10 @@ public class AudioPlayService {
 
     private QuestionGroup groupOf(StudentAttempt attempt, long groupId) {
         return groups.findById(groupId).filter(g -> attempt.getBankId().equals(g.getBankId()))
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "group_not_found", "Không tìm thấy part"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "group_not_found").message("part_not_found"));
     }
 
     private static ApiException attemptNotFound() {
-        return new ApiException(HttpStatus.NOT_FOUND, "attempt_not_found", "Không tìm thấy lượt làm bài");
+        return ApiException.of(HttpStatus.NOT_FOUND, "attempt_not_found");
     }
 }

@@ -34,7 +34,7 @@ import org.springframework.stereotype.Component;
 @Component
 class PackagePlanner {
 
-    static final String GROUP_USED = "Nhóm có câu đã có học viên làm: không đổi bài đọc, audio, bố cục, video";
+    static final String GROUP_USED = "import_group_used";
 
     private final GroupPlanner groupPlanner;
     private final QuestionPlanner questionPlanner;
@@ -68,10 +68,10 @@ class PackagePlanner {
     Plan plan(QuestionBank bank, BankPackage pkg, Set<String> skipRefs, PlanModel.Source source, Map<String, GrammarElement> elements) {
         PackageJson.requireFormat(pkg);
         if (pkg.questionList().size() > props.maxRows()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "import_too_many_rows", "Tối đa " + props.maxRows() + " câu mỗi lần nhập");
+            throw ApiException.of(HttpStatus.BAD_REQUEST, "import_too_many_rows", props.maxRows());
         }
         if (pkg.partList().size() + pkg.groupList().size() > props.maxGroups()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "import_too_many_groups", "Tối đa " + props.maxGroups() + " Phần và Nhóm mỗi lần nhập");
+            throw ApiException.of(HttpStatus.BAD_REQUEST, "import_too_many_groups", props.maxGroups());
         }
         var plan = new Plan();
         groupPlanner.plan(bank, pkg, plan, skipRefs, source.keysRequired, new HashMap<>());
@@ -120,12 +120,11 @@ class PackagePlanner {
                 continue; // Phần trong gói có lỗi: cascade báo "Phần X có lỗi nên nhóm này bị bỏ"
             }
             if (parent == null) {
-                w.entry.error("part", plan.excludedKeys.contains(w.partKey) ? "Phần " + w.partKey + " bị bỏ qua"
-                        : "Không tìm thấy Phần có khóa " + w.partKey);
+                w.entry.error("part", plan.excludedKeys.contains(w.partKey) ? "import_part_skipped" : "import_part_missing", w.partKey);
             } else if (parent.hasParent() || w.partKey.equals(w.entry.key)) {
-                w.entry.error("part", "Chỉ một cấp: Phần không nằm trong Phần khác");
+                w.entry.error("part", "import_one_level");
             } else if (w.existing != null && groups.existsByPartId(w.existing.getId())) {
-                w.entry.error("part", "Nhóm đang là Phần có nhóm con, không gắn vào Phần khác được");
+                w.entry.error("part", "import_group_is_part");
             }
         }
     }
@@ -184,7 +183,7 @@ class PackagePlanner {
             } else if (!index.containsKey(gk) && (brokenKey(plan.parts, gk) || brokenKey(plan.groups, gk))) {
                 continue; // nhóm trong gói có lỗi: cascade báo "Nhóm X có lỗi nên câu này bị bỏ" thay vì "không tìm thấy"
             } else if (!index.containsKey(gk)) {
-                q.entry.error("group", plan.excludedKeys.contains(gk) ? "Nhóm " + gk + " bị bỏ qua" : "Không tìm thấy nhóm có khóa " + gk);
+                q.entry.error("group", plan.excludedKeys.contains(gk) ? "import_group_skipped" : "import_group_missing", gk);
             } else {
                 byGroup.computeIfAbsent(gk, k -> new ArrayList<>()).add(q);
             }
@@ -237,7 +236,7 @@ class PackagePlanner {
         plan.parts.stream().filter(w -> !w.entry.valid() && w.entry.key != null).forEach(w -> bad.add(w.entry.key));
         for (GroupWork w : plan.groups) {
             if (w.entry.valid() && w.partKey != null && bad.contains(w.partKey)) {
-                w.entry.error("part", "Phần " + w.partKey + " có lỗi nên nhóm này bị bỏ");
+                w.entry.error("part", "import_part_broken", w.partKey);
             }
             if (!w.entry.valid() && w.entry.key != null) {
                 bad.add(w.entry.key);
@@ -246,7 +245,7 @@ class PackagePlanner {
         for (QuestionWork q : plan.questions) {
             String gk = blank(q.item.group());
             if (q.entry.valid() && gk != null && bad.contains(gk)) {
-                q.entry.error("group", "Nhóm " + gk + " có lỗi nên câu này bị bỏ");
+                q.entry.error("group", "import_group_broken", gk);
             }
         }
     }
@@ -257,10 +256,7 @@ class PackagePlanner {
     }
 
     private static void addErrors(Entry e, ApiException ex) {
-        if (ex.getDetails().isEmpty()) {
-            e.error("group", ex.getMessage());
-        }
-        ex.getDetails().forEach((f, m) -> e.error(f, String.valueOf(m)));
+        e.errors.addAll(Problem.of(ex, "group"));
     }
 
     private static String blank(String s) {

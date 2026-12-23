@@ -14,14 +14,14 @@ public final class AccountAdminDtos {
 
     private AccountAdminDtos() {}
 
-    public record LockRequest(@NotBlank(message = "Cần nhập lý do khóa") @Size(max = 500, message = "Lý do tối đa 500 ký tự") String reason) {}
+    public record LockRequest(@NotBlank(message = "{lock_reason_required}") @Size(max = 500, message = "{reason_max}") String reason) {}
 
     /** Trường null = giữ nguyên; email chuỗi rỗng = bỏ email. */
     public record UpdateAccountRequest(
-            @Size(max = 100, message = "Họ tên tối đa 100 ký tự") @Pattern(regexp = ".*\\S.*", message = "Họ tên không được để trống") String displayName,
-            @Pattern(regexp = Usernames.REGEX, message = Usernames.RULE) String username,
-            @Email(message = "Email không hợp lệ") @Size(max = 255, message = "Email tối đa 255 ký tự") String email,
-            @NotBlank(message = "Cần nhập lý do") @Size(max = 500, message = "Lý do tối đa 500 ký tự") String reason) {
+            @Size(max = 100, message = "{full_name_max}") @Pattern(regexp = ".*\\S.*", message = "{full_name_blank}") String displayName,
+            @Pattern(regexp = Usernames.REGEX, message = "{username_invalid}") String username,
+            @Email(message = "{email_invalid}") @Pattern(regexp = "[^*]*", message = "{email_masked}") @Size(max = 255, message = "{email_max}") String email,
+            @NotBlank(message = "{reason_required}") @Size(max = 500, message = "{reason_max}") String reason) {
 
         public UpdateAccountRequest {
             username = Usernames.normalize(username);
@@ -29,7 +29,7 @@ public final class AccountAdminDtos {
         }
     }
 
-    public record ResetPasswordRequest(@NotBlank(message = "Cần nhập lý do") @Size(max = 500, message = "Lý do tối đa 500 ký tự") String reason) {}
+    public record ResetPasswordRequest(@NotBlank(message = "{reason_required}") @Size(max = 500, message = "{reason_max}") String reason) {}
 
     /** password chỉ trả về đúng một lần. expiresAt null khi là mật khẩu thường (nhân sự). */
     public record ResetPasswordResult(String username, String password, Instant expiresAt) {}

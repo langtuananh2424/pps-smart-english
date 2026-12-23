@@ -8,6 +8,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.util.WebUtils;
 
 /** Dựng cookie refresh và phản hồi đăng nhập ở một chỗ để mọi endpoint phát phiên giống nhau. */
 final class RefreshCookies {
@@ -16,8 +17,9 @@ final class RefreshCookies {
 
     private RefreshCookies() {}
 
+    /** Có cookie refresh là trình duyệt: script chèn vào trang tự gắn X-Client được, không để nó đổi cookie httpOnly lấy token trong body. */
     static boolean isMobile(HttpServletRequest http) {
-        return "mobile".equalsIgnoreCase(http.getHeader("X-Client"));
+        return "mobile".equalsIgnoreCase(http.getHeader("X-Client")) && WebUtils.getCookie(http, NAME) == null;
     }
 
     /** Mobile nhận refresh token trong body (D-94), web nhận qua cookie httpOnly. */

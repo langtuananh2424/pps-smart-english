@@ -239,7 +239,7 @@ class CmsImportTest extends ApiTestBase {
                 .andExpect(jsonPath("$.rows[1].line").value(6)).andExpect(jsonPath("$.rows[1].valid").value(false))
                 .andExpect(jsonPath("$.rows[1].errors[0].field").value("Đáp án đúng"))
                 .andExpect(jsonPath("$.rows[2].line").value(11)).andExpect(jsonPath("$.rows[2].errors[0].field").value("Đáp án chỗ 2"))
-                .andExpect(jsonPath("$.rows[3].errors[0].message", containsString("chưa hỗ trợ dán nhanh"))));
+                .andExpect(jsonPath("$.rows[3].errors[0].code", containsString("import_paste_type_unsupported"))));
         assertEquals(0, questionCount(bank));
 
         // dòng lỗi vẫn gửi lại ở bước xác nhận (giao diện sửa dở): mặc định không ghi gì
@@ -249,7 +249,7 @@ class CmsImportTest extends ApiTestBase {
         bad.put("choices", List.of(Map.of("label", "A", "content", "chỉ một lựa chọn", "isCorrect", true)));
         var rows = List.of(Map.of("line", 1, "question", good), Map.of("line", 6, "question", bad));
         confirm(admin, bank, Map.of("source", "PASTE", "rows", rows)).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error.code").value("import_has_errors")).andExpect(jsonPath("$.error.details['dòng 6']").exists());
+                .andExpect(jsonPath("$.error.code").value("import_has_errors")).andExpect(jsonPath("$.error.details['line 6']").exists());
         assertEquals(0, questionCount(bank));
         assertEquals(0, count("select count(*) from import_batches where bank_id = ?", bank));
 
@@ -346,7 +346,7 @@ class CmsImportTest extends ApiTestBase {
             sheet.createRow(1).createCell(0).setCellValue("a / b / c");
             wb.write(out);
             previewFile(admin, bank, out.toByteArray()).andExpect(status().isOk()).andExpect(jsonPath("$.rows[0].valid").value(false))
-                    .andExpect(jsonPath("$.rows[0].errors[0].message", containsString("phiên bản")));
+                    .andExpect(jsonPath("$.rows[0].errors[0].code", containsString("import_marker_invalid")));
         }
     }
 
@@ -567,7 +567,7 @@ class CmsImportTest extends ApiTestBase {
         var admin = withRole("ADMIN");
         long bank = bank(admin, topic());
         previewPaste(admin, bank, "# Trắc nghiệm thường\nQ: Where is the meeting?\nA) Room 1\n*B) Room 2\n").andExpect(status().isOk())
-                .andExpect(jsonPath("$.valid").value(0)).andExpect(jsonPath("$.rows[0].errors[0].message", containsString("chưa hỗ trợ dán nhanh")));
+                .andExpect(jsonPath("$.valid").value(0)).andExpect(jsonPath("$.rows[0].errors[0].code", containsString("import_paste_type_unsupported")));
     }
 
     // ---- hoàn tác ----

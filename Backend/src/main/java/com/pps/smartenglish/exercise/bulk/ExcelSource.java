@@ -1,5 +1,6 @@
 package com.pps.smartenglish.exercise.bulk;
 
+import com.pps.smartenglish.shared.error.Msg;
 import com.pps.smartenglish.exercise.bulk.ImportSource.SourceRow;
 import com.pps.smartenglish.shared.error.ApiException;
 import java.io.ByteArrayInputStream;
@@ -52,13 +53,13 @@ final class ExcelSource implements ImportSource {
     @Override
     public Parsed read() {
         if (data.length > props.maxFileBytes()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "import_file_too_large", "File quá lớn (tối đa " + props.maxFileBytes() / 1024 + " KB)");
+            throw ApiException.of(HttpStatus.BAD_REQUEST, "import_file_too_large").message("import_file_too_large_kb", props.maxFileBytes() / 1024);
         }
         // Cấu hình tĩnh của POI; đặt lại mỗi lần để không phụ thuộc thứ tự khởi động.
         ZipSecureFile.setMinInflateRatio(props.minInflateRatio());
         ZipSecureFile.setMaxEntrySize(props.maxEntryBytes());
         List<SourceRow> rows = new ArrayList<>();
-        List<String> warnings = new ArrayList<>();
+        List<Msg> warnings = new ArrayList<>();
         try (OPCPackage pkg = OPCPackage.open(new ByteArrayInputStream(data))) {
             XSSFReader reader = new XSSFReader(pkg);
             var strings = new ReadOnlySharedStringsTable(pkg);
@@ -78,7 +79,7 @@ final class ExcelSource implements ImportSource {
     }
 
     private void readSheet(String sheetName, InputStream in, ReadOnlySharedStringsTable strings,
-                           org.apache.poi.xssf.model.StylesTable styles, List<SourceRow> out, List<String> warnings) throws Exception {
+                           org.apache.poi.xssf.model.StylesTable styles, List<SourceRow> out, List<Msg> warnings) throws Exception {
         // Chỉ đọc dòng tiêu đề để tìm ô mã; sheet không có ô mã (Ghi chú...) thì phần còn lại không đọc và không tính trần.
         // Trần chung cho câu + Phần/Nhóm (+1: dòng tiêu đề); trần riêng từng loại do bộ kiểm gói báo.
         var collector = new Collector(props.maxRows() + props.maxGroups() + 1 - out.size());
@@ -100,10 +101,10 @@ final class ExcelSource implements ImportSource {
         boolean groupSheet = marker.isPresent() && marker.get().section() != SheetMarker.Section.QUESTION;
         if (resolved.isEmpty() && !groupSheet) {
             if (collector.marker == null) {
-                warnings.add("Bỏ qua sheet \"" + sheetName + "\": thiếu mã dạng câu hỏi trong mẫu");
+                warnings.add(Msg.of("import_sheet_skipped", sheetName));
             } else {
                 for (var raw : collector.rows.stream().skip(1).toList()) {
-                    out.add(SourceRow.bad(sheetName, raw.rowNum + 1, "Mã dạng hoặc phiên bản trong mẫu không hợp lệ, hãy tải file mẫu mới"));
+                    out.add(SourceRow.bad(sheetName, raw.rowNum + 1, Msg.of("import_marker_invalid")));
                 }
             }
             return;
@@ -127,11 +128,10 @@ final class ExcelSource implements ImportSource {
 
     private ApiException invalid(Exception e) {
         if (causedBy(e, TooManyRows.class)) {
-            return new ApiException(HttpStatus.BAD_REQUEST, "import_too_many_rows", "Tối đa " + props.maxRows() + " câu mỗi lần nhập");
+            return ApiException.of(HttpStatus.BAD_REQUEST, "import_too_many_rows", props.maxRows());
         }
         // Không đưa thông điệp của thư viện ra ngoài: có thể lộ chi tiết nội bộ.
-        return new ApiException(HttpStatus.BAD_REQUEST, "import_file_invalid",
-                "Không đọc được file: cần file Excel .xlsx đúng định dạng và không bị hỏng");
+        return ApiException.of(HttpStatus.BAD_REQUEST, "import_file_invalid");
     }
 
     private static boolean causedBy(Throwable e, Class<? extends Throwable> type) {

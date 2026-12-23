@@ -6,6 +6,6 @@ import java.time.LocalDate;
 
 public record GoalInput(
         Long courseId,
-        @NotBlank(message = "Loại mục tiêu là bắt buộc") @Size(max = 100, message = "Tối đa 100 ký tự") String targetType,
-        @NotBlank(message = "Giá trị mục tiêu là bắt buộc") @Size(max = 100, message = "Tối đa 100 ký tự") String targetValue,
+        @NotBlank(message = "{goal_type_required}") @Size(max = 100, message = "{text_max}") String targetType,
+        @NotBlank(message = "{goal_value_required}") @Size(max = 100, message = "{text_max}") String targetValue,
         LocalDate targetDate) {}

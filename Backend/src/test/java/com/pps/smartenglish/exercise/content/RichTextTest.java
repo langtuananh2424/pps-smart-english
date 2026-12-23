@@ -70,7 +70,7 @@ class RichTextTest {
     @Test
     void choiceRejectsMissingAltTooManyImagesAndEmpty() {
         var noAlt = assertThrows(ApiException.class, () -> rich.sanitizeChoice("f", "<img data-asset-id=\"1\">", 500, 1));
-        assertEquals(Map.of("f", "Ảnh cần mô tả"), noAlt.getDetails());
+        assertEquals("question_image_alt", noAlt.getFields().get("f").code());
         assertThrows(ApiException.class, () -> rich.sanitizeChoice("f",
                 "<img data-asset-id=\"1\" alt=\"a\"><img data-asset-id=\"2\" alt=\"b\">", 500, 1));
         assertThrows(ApiException.class, () -> rich.sanitizeChoice("f", "<p> </p>", 500, 1));

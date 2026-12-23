@@ -57,10 +57,14 @@ export default {
       keyframes: {
         'cam-pop': { '0%': { transform: 'scale(0.92)' }, '60%': { transform: 'scale(1.05)' }, '100%': { transform: 'none' } },
         'drawer-in': { '0%': { transform: 'translateX(-100%)' }, '100%': { transform: 'none' } },
+        'cam-float': { '0%, 100%': { transform: 'none' }, '50%': { transform: 'translateY(-8px)' } },
+        'bar-grow': { '0%': { transform: 'scaleX(0)' }, '100%': { transform: 'none' } },
         'xp-rise': { '0%': { opacity: '0', transform: 'translateY(6px)' }, '100%': { opacity: '1', transform: 'none' } },
       },
       animation: {
         'cam-pop': 'cam-pop 320ms ease-out',
+        'cam-float': 'cam-float 3s ease-in-out 400ms infinite',
+        'bar-grow': 'bar-grow 700ms cubic-bezier(0.22, 1, 0.36, 1) both',
         'xp-rise': 'xp-rise 360ms ease-out both',
         'drawer-in': 'drawer-in 200ms ease-out',
       },

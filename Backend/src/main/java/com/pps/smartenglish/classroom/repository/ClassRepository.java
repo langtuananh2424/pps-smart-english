@@ -103,6 +103,10 @@ public interface ClassRepository extends JpaRepository<ClassRoom, Long> {
     @Query(nativeQuery = true, value = "SELECT c.id, c.title FROM courses c WHERE c.id IN (:ids)")
     List<Object[]> courseTitles(@Param("ids") Collection<Long> ids);
 
+    /** Id các tài khoản đã bị xóa trong ids. */
+    @Query(nativeQuery = true, value = "SELECT u.id FROM users u WHERE u.id IN (:ids) AND u.status = 'DELETED'")
+    List<Long> deletedIds(@Param("ids") Collection<Long> ids);
+
     /** [id, tên hiển thị, email (không có thì tên đăng nhập)] của các tài khoản. */
     @Query(nativeQuery = true, value = """
             SELECT u.id, p.display_name, COALESCE(u.email, u.username) FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id WHERE u.id IN (:ids)

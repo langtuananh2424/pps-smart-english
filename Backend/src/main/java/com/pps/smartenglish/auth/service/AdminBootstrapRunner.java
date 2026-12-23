@@ -36,9 +36,9 @@ class AdminBootstrapRunner implements ApplicationRunner {
         if (username.isBlank()) {
             if (!password.isEmpty() || !email.isBlank()) {
                 // Cấu hình kiểu cũ (chỉ ADMIN_EMAIL) không được bỏ qua lặng lẽ: người vận hành tưởng đã có admin.
-                throw new IllegalStateException("Thiếu ADMIN_USERNAME: admin đăng nhập bằng tên đăng nhập, ADMIN_EMAIL không bắt buộc");
+                throw new IllegalStateException("ADMIN_USERNAME is missing: the admin signs in with a username, ADMIN_EMAIL is optional");
             }
-            log.debug("Không cấu hình ADMIN_USERNAME, bỏ qua tạo admin");
+            log.debug("ADMIN_USERNAME not configured, skipping admin creation");
             return;
         }
         bootstrap.ensure(username, email, password, displayName);

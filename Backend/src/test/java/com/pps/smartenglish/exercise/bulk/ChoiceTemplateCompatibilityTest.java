@@ -34,7 +34,7 @@ class ChoiceTemplateCompatibilityTest {
             assertEquals(3, parsed.rows().size());
             for (var row : parsed.rows()) {
                 assertNull(row.template());
-                assertTrue(row.error().contains("phiên bản"));
+                assertEquals("import_marker_invalid", row.error().code());
             }
         }
     }
@@ -63,7 +63,7 @@ class ChoiceTemplateCompatibilityTest {
             var row = new ExcelSource(output.toByteArray(), registry, PROPS).read().rows().getFirst();
             assertEquals(2, row.line());
             assertNull(row.template());
-            assertTrue(row.error().contains("phiên bản"));
+            assertEquals("import_marker_invalid", row.error().code());
         }
     }
 

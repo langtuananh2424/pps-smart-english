@@ -105,7 +105,7 @@ public class SubmissionService {
     @Transactional
     public AttemptResponse submit(long userId, Long attemptId, SubmitRequest req) {
         var attempt = attempts.findByIdAndUserId(attemptId, userId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "attempt_not_found", "Không tìm thấy lượt làm bài"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "attempt_not_found"));
         if (attempt.getSubmittedAt() != null) {
             throw alreadySubmitted();
         }
@@ -175,6 +175,10 @@ public class SubmissionService {
         }
         if (aiQuestions.stream().anyMatch(q -> q.getType() == QuestionType.SPEAKING_REFLEX)) { // D-198: có câu đã trả lời thì trừ 1 lượt và chấm cả bộ một lần
             reflexSets.enqueueOnSubmit(userId, attemptId, banks.findCourseId(attempt.getBankId()).orElse(attempt.getCourseId()),
+                    attempt.getAssignmentId() != null).ifPresent(pending::add);
+        }
+        if (aiQuestions.stream().anyMatch(q -> q.getType() == QuestionType.REFLEX_CLIP)) { // D-248: bước nói của Clip phản xạ, Cam chấm cả clip một lần
+            reflexSets.enqueueClipOnSubmit(userId, attemptId, banks.findCourseId(attempt.getBankId()).orElse(attempt.getCourseId()),
                     attempt.getAssignmentId() != null).ifPresent(pending::add);
         }
         answers.saveAll(rows);
@@ -293,11 +297,11 @@ public class SubmissionService {
             Long id = inputs.get(i).questionId();
             String field = "answers[" + i + "].questionId";
             if (!valid.contains(id)) {
-                throw ApiException.validation(field, "Câu hỏi không thuộc bộ câu hỏi này");
+                throw ApiException.invalid(field, "question_not_in_set");
             }
             JsonNode answer = inputs.get(i).answer();
             if (out.containsKey(id)) {
-                throw ApiException.validation(field, "Câu hỏi bị lặp");
+                throw ApiException.invalid(field, "question_repeated");
             }
             out.put(id, answer == null || answer.isNull() ? null : answer);
         }
@@ -305,6 +309,6 @@ public class SubmissionService {
     }
 
     private static ApiException alreadySubmitted() {
-        return new ApiException(HttpStatus.CONFLICT, "attempt_already_submitted", "Lượt làm bài này đã được nộp");
+        return ApiException.of(HttpStatus.CONFLICT, "attempt_already_submitted");
     }
 }

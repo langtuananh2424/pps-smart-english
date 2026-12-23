@@ -12,6 +12,16 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
 
     Optional<Enrollment> findByUserIdAndCourseId(Long userId, Long courseId);
 
+    /** Trong userIds, những người có đăng ký khóa ở bất kỳ trạng thái nào (chỉ người liên quan khóa mới được lộ tên). */
+    @Query("select e.userId from Enrollment e where e.courseId = :courseId and e.userId in :userIds")
+    java.util.List<Long> enrolledUserIds(@Param("courseId") Long courseId, @Param("userIds") java.util.Collection<Long> userIds);
+
+    /** Trong userIds, những người còn quyền học khóa tại now (cùng luật với Enrollment.isActiveAt). */
+    @Query("select e.userId from Enrollment e where e.courseId = :courseId and e.userId in :userIds and e.status = 'ACTIVE' "
+            + "and (e.expiresAt is null or e.expiresAt > :now)")
+    java.util.List<Long> activeUserIds(@Param("courseId") Long courseId, @Param("userIds") java.util.Collection<Long> userIds,
+                                       @Param("now") java.time.Instant now);
+
     /** Level thuộc khóa nào thì quyền theo khóa đó (D-25). */
     @Query("select count(e) > 0 from Enrollment e, CourseLevel cl where cl.id = :levelId and e.courseId = cl.courseId "
             + "and e.userId = :userId and e.status = 'ACTIVE' and (e.expiresAt is null or e.expiresAt > :now)")
@@ -32,4 +42,22 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
      */
     @Query(value = "select id from users where id = :userId for no key update", nativeQuery = true)
     List<Long> lockUser(@Param("userId") Long userId);
+
+    @Query("""
+            select new com.pps.smartenglish.commerce.api.EnrolledCourse(c.id, c.slug, c.title, c.targetType, e.status, e.expiresAt)
+            from Enrollment e, Course c
+            where e.userId = :userId and c.id = e.courseId and c.status = 'PUBLISHED'
+            order by c.id
+            """)
+    List<com.pps.smartenglish.commerce.api.EnrolledCourse> coursesOfUser(@Param("userId") Long userId);
+
+    @Query("""
+            select new com.pps.smartenglish.commerce.api.EnrolledCourse(c.id, c.slug, c.title, c.targetType, e.status, e.expiresAt)
+            from Enrollment e, Course c
+            where e.userId = :userId and c.id = e.courseId and c.status = 'PUBLISHED' and e.status = 'ACTIVE'
+              and e.expiresAt > :now and e.expiresAt <= :until
+            order by e.expiresAt, c.id
+            """)
+    List<com.pps.smartenglish.commerce.api.EnrolledCourse> expiringCoursesOfUser(@Param("userId") Long userId, @Param("now") java.time.Instant now,
+            @Param("until") java.time.Instant until);
 }

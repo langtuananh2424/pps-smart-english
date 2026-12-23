@@ -92,36 +92,36 @@ public class AssignmentService {
         ClassRoom room = access.requireStaff(callerId, classId);
         ClassService.requireOpen(room);
         if (!req.dueAt().isAfter(classes.now())) {
-            throw ApiException.validation("dueAt", "Hạn nộp phải ở tương lai");
+            throw ApiException.invalid("dueAt", "due_at_past");
         }
         if ((req.bankId() == null) == (req.questionId() == null)) {
-            throw ApiException.validation("bankId", "Chọn một bộ câu hỏi hoặc một câu Viết/Nói");
+            throw ApiException.invalid("bankId", "assignment_target_one");
         }
         var question = req.questionId() == null ? null : aiQuestion(req.questionId());
         long bankId = question == null ? req.bankId() : question.getBankId();
         String field = question == null ? "bankId" : "questionId";
         // findInfo chỉ trả bộ câu hỏi mà cả chuỗi bài, unit, level, khóa đều đã xuất bản
-        var info = banks.findInfo(bankId).orElseThrow(() -> ApiException.validation(field, "Bộ câu hỏi không tồn tại hoặc chưa xuất bản"));
+        var info = banks.findInfo(bankId).orElseThrow(() -> ApiException.invalid(field, "assignment_bank_unavailable"));
         if (!room.getCourseId().equals(banks.findCourseId(bankId).orElse(null))) {
-            throw ApiException.validation(field, "Bộ câu hỏi không thuộc khóa của lớp");
+            throw ApiException.invalid(field, "bank_not_in_class_course");
         }
         if (question != null && question.getArchivedAt() != null) {
-            throw ApiException.validation("questionId", "Câu hỏi đã bị ẩn (hoàn tác nhập), không giao được");
+            throw ApiException.invalid("questionId", "question_archived_unassignable");
         }
         if (question == null && questions.countByBankId(bankId) == 0) { // chỉ tính câu chưa lưu trữ
-            throw ApiException.validation("bankId", "Bộ câu hỏi chưa có câu nào còn hiệu lực");
+            throw ApiException.invalid("bankId", "bank_has_no_active_question");
         }
         if (question != null && QuestionBank.EXAM.equals(info.mode())) { // D-82: câu của bài thi không luyện, không giao riêng
-            throw ApiException.validation(field, "Câu thuộc bài thi, không giao riêng được");
+            throw ApiException.invalid(field, "exam_question_unassignable");
         }
         Set<Long> chosen = req.studentIds() == null ? Set.of() : new HashSet<>(req.studentIds());
         Set<Long> active = new HashSet<>();
         members.findByClassIdAndStatus(classId, ClassMember.ACTIVE).forEach(m -> active.add(m.getUserId()));
         if (!active.containsAll(chosen)) {
-            throw ApiException.validation("studentIds", "Có học viên không thuộc lớp");
+            throw ApiException.invalid("studentIds", "students_not_in_class");
         }
         if (req.forcedListening() != null && question != null) {
-            throw ApiException.validation("forcedListening", "Chỉ ghi đè luật Luyện ép khi giao cả bộ câu hỏi");
+            throw ApiException.invalid("forcedListening", "forced_override_needs_set");
         }
         String mode = checkedMode(req.mode(), question != null, info.mode());
         var entity = question == null ? new Assignment(classId, bankId, req.dueAt(), callerId)
@@ -131,8 +131,7 @@ public class AssignmentService {
         if (forced) {
             entity.forcedListening(); // D-143: chốt chế độ Luyện ép tại lúc giao
         }
-        var a = writes.save(assignments, entity, "assignment_duplicate",
-                "Bài này đã được giao cho lớp với cùng hạn nộp");
+        var a = writes.save(assignments, entity, "assignment_duplicate");
         targets.saveAll(chosen.stream().map(u -> new AssignmentTarget(a.getId(), u)).toList());
         if (forced || req.forcedListening() != null) {
             // chụp luật lúc giao (kể cả khi không ghi đè) để bài nhất quán dù bộ đổi luật hoặc đổi chế độ sau đó; 409 nếu bộ không LOCKED
@@ -152,13 +151,13 @@ public class AssignmentService {
             return null;
         }
         if (!QuestionBank.PRACTICE.equals(mode) && !QuestionBank.EXAM.equals(mode)) {
-            throw ApiException.validation("mode", "Chế độ chỉ nhận PRACTICE hoặc EXAM");
+            throw ApiException.invalid("mode", "assignment_mode_invalid");
         }
         if (aiQuestion) {
-            throw ApiException.validation("mode", "Chỉ đặt chế độ khi giao cả bộ câu hỏi");
+            throw ApiException.invalid("mode", "assignment_mode_needs_set");
         }
         if (QuestionBank.PRACTICE.equals(mode) && QuestionBank.EXAM.equals(bankMode)) {
-            throw ApiException.validation("mode", "Bộ thi không giao ở chế độ Luyện tập được");
+            throw ApiException.invalid("mode", "exam_set_no_practice");
         }
         return mode;
     }
@@ -170,12 +169,12 @@ public class AssignmentService {
         require(classId, assignmentId);
         Assignment a = assignments.lockById(assignmentId).orElseThrow(AssignmentService::notFound);
         if (!a.isActive()) {
-            throw new ApiException(HttpStatus.CONFLICT, "assignment_cancelled", "Bài này đã được giáo viên hủy");
+            throw ApiException.of(HttpStatus.CONFLICT, "assignment_cancelled");
         }
         String bankMode = banks.findById(a.getBankId()).map(QuestionBank::getMode).orElse(null);
         String mode = checkedMode(req.mode(), a.isAiQuestion(), bankMode);
         if (assignments.hasAttempts(assignmentId)) {
-            throw new ApiException(HttpStatus.CONFLICT, "assignment_mode_locked", "Đã có học viên bắt đầu làm, không đổi chế độ được");
+            throw ApiException.of(HttpStatus.CONFLICT, "assignment_mode_locked");
         }
         a.setMode(mode);
         assignments.saveAndFlush(a);
@@ -186,9 +185,9 @@ public class AssignmentService {
 
     /** Câu phải tồn tại và là Viết hoặc Nói: hai dạng chấm AI chạy phiên riêng, không làm trong lượt làm bài. */
     private com.pps.smartenglish.exercise.domain.Question aiQuestion(long questionId) {
-        var q = questions.findById(questionId).orElseThrow(() -> ApiException.validation("questionId", "Câu hỏi không tồn tại"));
+        var q = questions.findById(questionId).orElseThrow(() -> ApiException.invalid("questionId", "question_missing"));
         if (q.getType() != QuestionType.WRITING && !(q.getType() == QuestionType.SPEAKING && q.getVariant() == null)) {
-            throw ApiException.validation("questionId", "Chỉ giao riêng được câu Viết hoặc Nói");
+            throw ApiException.invalid("questionId", "assignment_question_type");
         }
         return q;
     }
@@ -256,10 +255,10 @@ public class AssignmentService {
             throw notFound();
         }
         if (!a.isActive()) {
-            throw new ApiException(HttpStatus.CONFLICT, "assignment_cancelled", "Bài này đã được giáo viên hủy");
+            throw ApiException.of(HttpStatus.CONFLICT, "assignment_cancelled");
         }
         if (a.isAiQuestion()) {
-            throw new ApiException(HttpStatus.CONFLICT, "assignment_not_attemptable", "Bài Viết/Nói làm ở màn Viết/Nói, gửi kèm assignmentId");
+            throw ApiException.of(HttpStatus.CONFLICT, "assignment_not_attemptable");
         }
         // D-177: bộ có Video, lượt nộp chưa đạt thì làm lại được trong hạn, tối đa app.assignment.video-retry-max lần làm lại
         boolean retry = videoPass.tracked(a) && videoPass.of(a, userId).map(p -> p.notPassed() && videoPass.retriesLeft(p, a, classes.now()) > 0).orElse(false);
@@ -281,7 +280,7 @@ public class AssignmentService {
     }
 
     static ApiException notFound() {
-        return new ApiException(HttpStatus.NOT_FOUND, "assignment_not_found", "Không tìm thấy bài được giao");
+        return ApiException.of(HttpStatus.NOT_FOUND, "assignment_not_found");
     }
 
     /** viewerId > 0: điền trạng thái của học viên đó. */

@@ -161,6 +161,6 @@ class CmsQuestionController {
     }
 
     private static long id(String raw, String notFoundCode) {
-        return PathId.parse(raw, notFoundCode, "Không tìm thấy");
+        return PathId.parse(raw, notFoundCode);
     }
 }

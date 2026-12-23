@@ -66,7 +66,7 @@ public class AccountSetupService {
             requirePending(u);
             // Mật khẩu tạm đã qua tay người khác nên mật khẩu mới phải khác.
             if (u.getTempPasswordExpiresAt() != null && u.getPasswordHash() != null && encoder.matches(newPassword, u.getPasswordHash())) {
-                throw ApiException.validation("newPassword", "Mật khẩu mới phải khác mật khẩu tạm");
+                throw ApiException.invalid("newPassword", "new_password_same_as_temp");
             }
             finish(u, newPassword, consent);
             return u;
@@ -97,7 +97,7 @@ public class AccountSetupService {
             User u = users.findById(userId).filter(x -> !x.isDeleted()).orElseThrow(AccountSetupService::invalidInvite);
             requirePending(u);
             if (u.getStatus() == User.Status.LOCKED) {
-                throw new ApiException(HttpStatus.FORBIDDEN, "account_locked", "Tài khoản đã bị khóa");
+                throw ApiException.of(HttpStatus.FORBIDDEN, "account_locked");
             }
             if (u.getEmailVerifiedAt() == null) {
                 u.setEmailVerifiedAt(clock.instant());
@@ -119,11 +119,11 @@ public class AccountSetupService {
 
     private static void requirePending(User u) {
         if (!u.isSetupPending()) {
-            throw new ApiException(HttpStatus.CONFLICT, "setup_not_pending", "Tài khoản đã được thiết lập");
+            throw ApiException.of(HttpStatus.CONFLICT, "setup_not_pending");
         }
     }
 
     private static ApiException invalidInvite() {
-        return new ApiException(HttpStatus.BAD_REQUEST, "invalid_token", "Liên kết không hợp lệ hoặc đã hết hạn");
+        return ApiException.of(HttpStatus.BAD_REQUEST, "invalid_token");
     }
 }

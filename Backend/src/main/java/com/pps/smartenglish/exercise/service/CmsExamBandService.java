@@ -59,15 +59,15 @@ public class CmsExamBandService {
         for (int i = 0; i < input.size(); i++) {
             RuleInput r = input.get(i);
             if (r.minPercent().stripTrailingZeros().scale() > 0) {
-                throw ApiException.validation("rules[" + i + "].minPercent", "Mốc % là số nguyên từ 0 đến 100.");
+                throw ApiException.invalid("rules[" + i + "].minPercent", "exam_percent_range");
             }
             if (QuestionType.WRITING.name().equals(r.skill()) && (r.band().compareTo(WRITING_BAND_MAX) > 0
                     || r.band().multiply(BigDecimal.TWO).stripTrailingZeros().scale() > 0)) {
-                throw ApiException.validation("rules[" + i + "].band", "Band Viết từ 0 đến 9, bước 0,5.");
+                throw ApiException.invalid("rules[" + i + "].band", "exam_writing_band_range");
             }
             int minPercent = r.minPercent().intValueExact();
             if (!seen.add(r.skill() + ":" + minPercent)) {
-                throw ApiException.validation("rules", "Trùng (kỹ năng, % tối thiểu): " + r.skill() + " " + minPercent);
+                throw ApiException.invalid("rules", "exam_rule_duplicate", r.skill(), minPercent);
             }
         }
         if (!input.isEmpty()) {
@@ -93,8 +93,7 @@ public class CmsExamBandService {
         List<Long> missing = questions.findActiveByBankId(bankId).stream()
                 .filter(q -> q.getSkill() == null && graders.isAutoGraded(q.getType())).map(Question::getId).toList();
         if (!missing.isEmpty()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Dữ liệu không hợp lệ",
-                    Map.of("skill", "Còn câu tự chấm chưa có kỹ năng, cần chọn kỹ năng trước khi dùng bảng band", "questionIds", missing), null);
+            throw ApiException.invalid("skill", "exam_band_skill_missing").details(Map.of("questionIds", missing));
         }
     }
 
@@ -105,6 +104,7 @@ public class CmsExamBandService {
 
     private void requireExamBank(long bankId) {
         banks.findById(bankId).filter(b -> QuestionBank.EXAM.equals(b.getMode()) && !b.isPlacement())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "bank_not_found", "Không tìm thấy đề thi khóa"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "bank_not_found")
+                    .message("exam_bank_not_found"));
     }
 }

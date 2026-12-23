@@ -45,6 +45,6 @@ class NotificationController {
     @PostMapping("/{id}/read")
     NotificationView read(Authentication auth, @PathVariable String id) {
         return notifications.markRead(CurrentUser.id(auth),
-                PathId.parse(id, "notification_not_found", "Không tìm thấy thông báo"));
+                PathId.parse(id, "notification_not_found"));
     }
 }

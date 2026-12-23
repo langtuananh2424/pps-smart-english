@@ -26,7 +26,8 @@ class ExtraKindPronounceWordTest {
         assertFalse(QuestionType.PRONOUNCE_WORD.isSpeakingLike(), "không đi luồng phiên Nói gắn lượt");
         assertFalse(ResultAssembler.AI_SESSION_TYPES.contains(QuestionType.PRONOUNCE_WORD));
         for (QuestionType t : QuestionType.values()) {
-            if (t != QuestionType.PRONOUNCE_WORD) {
+            // Clip phản xạ (D-248) cũng chỉ dùng ngoài chế độ thi và đề đầu vào
+            if (t != QuestionType.PRONOUNCE_WORD && t != QuestionType.REFLEX_CLIP) {
                 assertFalse(t.practiceOnly(), t + " không bị giới hạn bộ luyện tập");
             }
         }

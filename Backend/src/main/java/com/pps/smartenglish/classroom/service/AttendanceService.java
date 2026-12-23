@@ -63,20 +63,20 @@ public class AttendanceService {
         access.requireStaff(callerId, classId);
         ClassSession s = sessions.require(classId, sessionId);
         if (s.isCancelled()) {
-            throw new ApiException(HttpStatus.CONFLICT, "session_cancelled", "Buổi học đã hủy");
+            throw ApiException.of(HttpStatus.CONFLICT, "session_cancelled");
         }
         Instant now = classes.now();
         if (s.getStartsAt().isAfter(now)) {
-            throw new ApiException(HttpStatus.CONFLICT, "session_not_started", "Buổi học chưa diễn ra, chưa điểm danh được");
+            throw ApiException.of(HttpStatus.CONFLICT, "session_not_started");
         }
         Set<Long> allowed = new HashSet<>(sessions.participants(s));
         Set<Long> seen = new HashSet<>();
         for (MarkInput m : input) {
             if (!seen.add(m.userId())) {
-                throw ApiException.validation("marks", "Một người chỉ điểm danh một lần trong mỗi yêu cầu");
+                throw ApiException.invalid("marks", "attendance_duplicate_person");
             }
             if (!allowed.contains(m.userId())) {
-                throw ApiException.validation("marks", "Có người không thuộc buổi học này");
+                throw ApiException.invalid("marks", "attendance_not_in_session");
             }
         }
         Map<Long, AttendanceMark> existing = new HashMap<>();
@@ -86,7 +86,7 @@ public class AttendanceService {
             AttendanceMark old = existing.get(m.userId());
             if (old == null) {
                 writes.save(marks, new AttendanceMark(sessionId, m.userId(), m.status(), callerId, now, clean(m.note())),
-                        "attendance_conflict", "Có người khác vừa điểm danh buổi này, hãy tải lại");
+                        "attendance_conflict");
                 continue;
             }
             String note = m.note() == null ? old.getNote() : clean(m.note()); // null giữ ghi chú cũ, rỗng thì xóa

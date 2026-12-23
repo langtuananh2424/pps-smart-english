@@ -10,10 +10,10 @@ public final class QuestionGroupDtos {
     private QuestionGroupDtos() {}
 
     /** audioAssetId: audio READY của part (D-135); transcriptHtml: script của part, chỉ dùng cho Nghe ép (FR-EX-10). */
-    public record CreateGroup(@Size(max = 200) String title, @Size(max = 300) String instruction,
-                              @Size(max = 100000) String passageHtml, @Min(0) Integer sortOrder, Long audioAssetId,
-                              @Size(max = 100000) String transcriptHtml,
-                              Long videoAssetId, @Size(max = 300) String videoYoutube,
+    public record CreateGroup(@Size(max = 200, message = "{text_max}") String title, @Size(max = 300, message = "{text_max}") String instruction,
+                              @Size(max = 100000, message = "{text_max}") String passageHtml, @Min(value = 0, message = "{question_value_min}") Integer sortOrder, Long audioAssetId,
+                              @Size(max = 100000, message = "{text_max}") String transcriptHtml,
+                              Long videoAssetId, @Size(max = 300, message = "{text_max}") String videoYoutube,
                               /** D-159: thời lượng video YouTube (giây), bắt buộc khi nhóm có câu trắc nghiệm làm quiz video. */
                               Integer videoDurationSec,
                               /** D-154: bố cục dùng chung của dạng câu; xem LayoutValidator. */
@@ -21,13 +21,13 @@ public final class QuestionGroupDtos {
                               /** D-182: gắn vào Phần (cùng bộ, một cấp); null = nhóm cấp trên. */
                               Long partId,
                               /** D-182: số lần nghe riêng của Phần (> 0); null = theo bộ. */
-                              @Min(1) Integer playLimit) {}
+                              @Min(value = 1, message = "{question_value_min}") Integer playLimit) {}
 
     /** null = giữ nguyên; chuỗi rỗng/chỉ khoảng trắng = xóa trường (title, instruction, passageHtml). */
-    public record PatchGroup(@Size(max = 200) String title, @Size(max = 300) String instruction,
-                             @Size(max = 100000) String passageHtml, @Min(0) Integer sortOrder,
+    public record PatchGroup(@Size(max = 200, message = "{text_max}") String title, @Size(max = 300, message = "{text_max}") String instruction,
+                             @Size(max = 100000, message = "{text_max}") String passageHtml, @Min(value = 0, message = "{question_value_min}") Integer sortOrder,
                              /** Vắng mặt = giữ; JSON null = gỡ audio; số = đổi audio (cùng quy ước với groupId của câu hỏi). */
-                             JsonNode audioAssetId, @Size(max = 100000) String transcriptHtml,
+                             JsonNode audioAssetId, @Size(max = 100000, message = "{text_max}") String transcriptHtml,
                              /** D-156, cùng quy ước với audioAssetId; videoYoutube là mã hoặc URL YouTube. */
                              JsonNode videoAssetId, JsonNode videoYoutube,
                              /** Cùng quy ước: vắng = giữ, null = xóa, số = đặt. */
@@ -42,5 +42,7 @@ public final class QuestionGroupDtos {
     public record GroupView(Long id, Long bankId, int sortOrder, String title, String instruction, String passageHtml,
                             Long audioAssetId, Integer audioDurationMs, String transcriptHtml,
                             Long videoAssetId, String videoYoutubeId, Integer videoDurationSec, JsonNode layout,
-                            Long partId, Integer playLimit) {}
+                            Long partId, Integer playLimit,
+                            /** D-248: link ký có hạn để xem video tải lên ngay trong CMS (đặt mốc Clip phản xạ); null nếu không có. */
+                            String videoUrl) {}
 }

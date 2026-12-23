@@ -34,16 +34,16 @@ class NotificationSettingsController {
     @PutMapping
     List<NotificationSettingView> update(Authentication auth, @RequestBody JsonNode body) {
         if (!body.isObject() || body.size() != 2 || !body.path("group").isTextual()) {
-            throw ApiException.validation("group", "Yêu cầu cần có nhóm thông báo và trạng thái bật/tắt");
+            throw ApiException.invalid("group", "notification_setting_invalid_body");
         }
         if (!body.path("enabled").isBoolean()) {
-            throw ApiException.validation("enabled", "Trạng thái bật/tắt không hợp lệ");
+            throw ApiException.invalid("enabled", "enabled_invalid");
         }
         NotificationGroup group;
         try {
             group = NotificationGroup.valueOf(body.get("group").textValue());
         } catch (IllegalArgumentException e) {
-            throw ApiException.validation("group", "Nhóm thông báo không hợp lệ");
+            throw ApiException.invalid("group", "notification_group_invalid");
         }
         return settings.update(CurrentUser.id(auth), group, body.get("enabled").booleanValue());
     }

@@ -42,7 +42,7 @@ class ImportLegacyRemovalTesterTest extends ApiTestBase {
     private static final String CMS = "/api/admin/cms";
     private static final String XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     private static final int MARKER_COL = 99;
-    private static final String BAD_MARKER = "Mã dạng hoặc phiên bản trong mẫu không hợp lệ, hãy tải file mẫu mới";
+    private static final String BAD_MARKER = "import_marker_invalid";
 
     private static MockHttpServletRequestBuilder post(String url) {
         return org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(url);
@@ -138,7 +138,7 @@ class ImportLegacyRemovalTesterTest extends ApiTestBase {
             previewFile(admin, bank, oneSheet("Trắc nghiệm một đáp án", marker, MCQ_ROWS)).andExpect(status().isOk())
                     .andExpect(jsonPath("$.valid").value(0)).andExpect(jsonPath("$.invalid").value(1))
                     .andExpect(jsonPath("$.rows[0].type").doesNotExist())
-                    .andExpect(jsonPath("$.rows[0].errors[0].message").value(BAD_MARKER));
+                    .andExpect(jsonPath("$.rows[0].errors[0].code").value(BAD_MARKER));
         }
         assertEquals(0, jdbc.queryForObject("select count(*) from questions where bank_id = ?", Integer.class, bank));
     }
@@ -161,7 +161,7 @@ class ImportLegacyRemovalTesterTest extends ApiTestBase {
         previewFile(admin, bank, file).andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.rows[0].sheet").value("Có mã"))
                 .andExpect(jsonPath("$.warnings", hasSize(names.size())))
-                .andExpect(jsonPath("$.warnings", everyItem(containsString("thiếu mã dạng câu hỏi trong mẫu"))));
+                .andExpect(jsonPath("$.warningCodes", everyItem(containsString("import_sheet_skipped"))));
     }
 
     @Test
@@ -173,7 +173,7 @@ class ImportLegacyRemovalTesterTest extends ApiTestBase {
                 "Hộp từ", "Điền chữ", "FILL_TEXT", "WORD_BANK")) {
             previewPaste(admin, bank, "# " + heading + "\nQ: a / b\nA) x\n*B) y\n").andExpect(status().isOk())
                     .andExpect(jsonPath("$.valid").value(0)).andExpect(jsonPath("$.total").value(1))
-                    .andExpect(jsonPath("$.rows[0].errors[0].message", containsString("chưa hỗ trợ dán nhanh")))
+                    .andExpect(jsonPath("$.rows[0].errors[0].code", containsString("import_paste_type_unsupported")))
                     .andExpect(jsonPath("$.rows[0].errors[0].message", containsString("Trắc nghiệm một đáp án")));
         }
     }

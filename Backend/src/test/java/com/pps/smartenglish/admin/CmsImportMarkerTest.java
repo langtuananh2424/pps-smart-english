@@ -140,7 +140,7 @@ class CmsImportMarkerTest extends ApiTestBase {
         var result = previewFile(admin, bank, bytes(wb)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(5)).andExpect(jsonPath("$.invalid").value(5))
                 .andExpect(jsonPath("$.rows[0].line").value(2))
-                .andExpect(jsonPath("$.rows[0].errors[0].message", containsString("phiên bản")));
+                .andExpect(jsonPath("$.rows[0].errors[0].code", containsString("import_marker_invalid")));
         assertFalse(result.andReturn().getResponse().getContentAsString().contains("<script>"));
     }
 

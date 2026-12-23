@@ -27,13 +27,18 @@ public final class PlacementDtos {
     public record Preview(long questionCount, int timeLimitSec, Map<String, Long> questionsBySkill) {}
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record QuestionOut(Long id, String skill, String type, String prompt, String promptHtml, JsonNode payload,
-                              List<ChoiceView> choices, List<QuestionMediaView> media, String variant) {}
+    public record QuestionOut(Long id, String skill, String type, String instruction, String prompt, String promptHtml, JsonNode payload,
+                              List<ChoiceView> choices, List<QuestionMediaView> media, String variant, Long groupId) {}
+
+    /** Bài đọc hoặc phần nghe dùng chung; audioUrl là link ký ngắn hạn. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record GroupOut(Long id, String title, String instruction, String passageHtml, int sortOrder, boolean hasAudio,
+                           Integer audioDurationMs, String audioUrl, Long partId) {}
 
     /** guestToken chỉ có ở lần tạo lượt của khách và không lấy lại được (server chỉ lưu hash). */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Started(Long attemptId, String guestToken, String title, Instant startedAt, Instant deadlineAt, int timeLimitSec,
-                          long remainingSec, JsonNode draftAnswers, List<QuestionOut> questions) {}
+                          long remainingSec, JsonNode draftAnswers, List<QuestionOut> questions, List<GroupOut> groups) {}
 
     public record Progress(long remainingSec) {}
 
@@ -59,14 +64,17 @@ public final class PlacementDtos {
 
     public record ConfigView(Integer maxRetakes) {}
 
-    public record ConfigUpdate(@Min(0) @Max(100) Integer maxRetakes) {}
+    public record ConfigUpdate(@Min(value = 0, message = "{placement_retakes_range}") @Max(value = 100, message = "{placement_retakes_range}") Integer maxRetakes) {}
 
     public record BandRuleInput(
-            @NotNull @Pattern(regexp = "LISTENING|READING|GRAMMAR", message = "Chỉ nhận LISTENING, READING hoặc GRAMMAR") String skill,
-            @NotNull @Min(0) @Max(100) Integer minPercent,
-            @NotNull @DecimalMin("0") @DecimalMax("9") BigDecimal band) {}
+            @NotNull(message = "{required}") @Pattern(regexp = "LISTENING|READING|GRAMMAR", message = "{placement_skill_invalid}") String skill,
+            @NotNull(message = "{required}") @Min(value = 0, message = "{placement_percent_range}")
+            @Max(value = 100, message = "{placement_percent_range}") Integer minPercent,
+            @NotNull(message = "{required}") @DecimalMin(value = "0", message = "{placement_band_range}")
+            @DecimalMax(value = "9", message = "{placement_band_range}") BigDecimal band) {}
 
-    public record ReplaceBandRules(@NotNull @Size(max = 60) List<@Valid @NotNull BandRuleInput> rules) {}
+    public record ReplaceBandRules(@NotNull(message = "{required}") @Size(max = 60, message = "{items_max}")
+            List<@Valid @NotNull(message = "{required}") BandRuleInput> rules) {}
 
     public record BandRuleView(String skill, int minPercent, BigDecimal band) {}
 }

@@ -58,7 +58,7 @@ class AttemptController {
     /** D-150: kiểm tra một câu, trả đúng/sai và số lần còn lại, không trả đáp án. */
     @PostMapping("/api/attempts/{id}/questions/{questionId}/check")
     CheckResult check(@PathVariable String id, @PathVariable String questionId, Authentication auth, @Valid @RequestBody CheckRequest req) {
-        return checks.check(CurrentUser.id(auth), attemptId(id), PathId.parse(questionId, "question_not_found", "Không tìm thấy câu hỏi"), req.answer());
+        return checks.check(CurrentUser.id(auth), attemptId(id), PathId.parse(questionId, "question_not_found"), req.answer());
     }
 
     @GetMapping("/api/attempts/{id}")
@@ -107,7 +107,7 @@ class AttemptController {
     }
 
     private static Long attemptId(String raw) {
-        return PathId.parse(raw, "attempt_not_found", "Không tìm thấy lượt làm bài");
+        return PathId.parse(raw, "attempt_not_found");
     }
 
     private static Long parseBankId(String raw) {
@@ -117,7 +117,7 @@ class AttemptController {
         try {
             return Long.valueOf(raw);
         } catch (NumberFormatException e) {
-            throw ApiException.validation("bankId", "Phải là số nguyên");
+            throw ApiException.invalid("bankId", "integer_required");
         }
     }
 
@@ -128,7 +128,7 @@ class AttemptController {
         try {
             return Integer.valueOf(raw);
         } catch (NumberFormatException e) {
-            throw ApiException.validation("limit", "Phải là số nguyên");
+            throw ApiException.invalid("limit", "integer_required");
         }
     }
 }

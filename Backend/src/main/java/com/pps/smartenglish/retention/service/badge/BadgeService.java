@@ -43,10 +43,10 @@ public class BadgeService {
         Set<String> codes = new HashSet<>();
         for (Badge b : catalog) {
             if (b.code() == null || b.code().isBlank() || b.code().length() > 40 || !codes.add(b.code())) {
-                throw new IllegalStateException("app.retention.badges: mã huy hiệu trống, quá 40 ký tự hoặc trùng: " + b.code());
+                throw new IllegalStateException("app.retention.badges: badge code is empty, longer than 40 characters or duplicated: " + b.code());
             }
             if (b.metric() == null || !sources.containsKey(b.metric()) || b.threshold() <= 0) {
-                throw new IllegalStateException("app.retention.badges: metric hoặc threshold không hợp lệ ở " + b.code());
+                throw new IllegalStateException("app.retention.badges: invalid metric or threshold at " + b.code());
             }
         }
     }

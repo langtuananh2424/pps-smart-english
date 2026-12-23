@@ -46,7 +46,7 @@ public class IdempotencyService {
      */
     public <T> Outcome<T> execute(long userId, String key, String requestHash, int status, Class<T> type, Supplier<T> action) {
         if (key == null || key.isBlank() || key.length() > MAX_KEY_LENGTH) {
-            throw ApiException.validation(HEADER, "Bắt buộc, tối đa " + MAX_KEY_LENGTH + " ký tự");
+            throw ApiException.invalid(HEADER, "idempotency_key_invalid", MAX_KEY_LENGTH);
         }
         var existing = keys.find(userId, key);
         if (existing.isPresent()) {
@@ -75,13 +75,12 @@ public class IdempotencyService {
 
     private <T> Outcome<T> replay(IdempotencyRecord record, String requestHash, Class<T> type) {
         if (!record.getRequestHash().equals(requestHash)) {
-            throw new ApiException(HttpStatus.CONFLICT, "idempotency_key_reused",
-                    "Idempotency-Key này đã được dùng cho một yêu cầu khác");
+            throw ApiException.of(HttpStatus.CONFLICT, "idempotency_key_reused");
         }
         try {
             return new Outcome<>(record.getResponseStatus(), mapper.readValue(record.getResponseBody(), type));
         } catch (JsonProcessingException e) {
-            throw new IllegalStateException("Không đọc lại được phản hồi đã lưu", e);
+            throw new IllegalStateException("Cannot read the stored response", e);
         }
     }
 

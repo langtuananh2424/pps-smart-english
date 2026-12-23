@@ -49,7 +49,7 @@ public class RegradeRunner {
             try {
                 processor.process(id);
             } catch (RuntimeException e) {
-                log.warn("Chấm lại item {} lỗi, thử lại ở vòng sau: {}", id, e.getClass().getSimpleName());
+                log.warn("Regrade of item {} failed, will retry on the next run: {}", id, e.getClass().getSimpleName());
             }
         }
         runs.finishDrained(Instant.now(clock));

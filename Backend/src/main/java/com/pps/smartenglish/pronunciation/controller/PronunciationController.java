@@ -42,7 +42,7 @@ class PronunciationController {
 
     @GetMapping("/words/{glossaryId}")
     WordProgressView word(@PathVariable String glossaryId, Authentication auth) {
-        return pronunciation.progress(CurrentUser.id(auth), PathId.parse(glossaryId, "glossary_not_found", "Không tìm thấy mục glossary"));
+        return pronunciation.progress(CurrentUser.id(auth), PathId.parse(glossaryId, "glossary_not_found"));
     }
 
     @PostMapping("/attempts")
@@ -60,7 +60,7 @@ class PronunciationController {
         try {
             wav = audio.getBytes();
         } catch (IOException e) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "audio_invalid", "Không đọc được âm thanh");
+            throw ApiException.of(HttpStatus.BAD_REQUEST, "audio_invalid").message("pronunciation_audio_unreadable");
         }
         WordScore r = scoring.score(CurrentUser.id(auth), wav, phones);
         return ResponseEntity.ok().header("Server-Timing", "engine;dur=" + r.engineMs() + ", total;dur=" + r.totalMs()).body(r);

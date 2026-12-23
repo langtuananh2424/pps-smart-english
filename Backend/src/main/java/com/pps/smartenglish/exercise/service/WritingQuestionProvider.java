@@ -35,7 +35,7 @@ class WritingQuestionProvider implements WritingQuestionSource {
     @Transactional(readOnly = true)
     public WritingQuestion find(long questionId, long userId, boolean inAssignment, Long attemptId) {
         var q = questions.findById(questionId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "question_not_found", "Không tìm thấy câu hỏi"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "question_not_found"));
         requireWritingLike(q);
         gate.requireFor(q.getBankId(), userId, inAssignment, attemptId != null);
         return toQuestion(q, attemptId);
@@ -53,7 +53,7 @@ class WritingQuestionProvider implements WritingQuestionSource {
 
     static void requireNotArchived(com.pps.smartenglish.exercise.domain.Question q) {
         if (q.getArchivedAt() != null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "question_archived", "Câu hỏi đã bị ẩn, không còn dùng được");
+            throw ApiException.of(HttpStatus.BAD_REQUEST, "question_archived");
         }
     }
 
@@ -62,7 +62,7 @@ class WritingQuestionProvider implements WritingQuestionSource {
     @Transactional(readOnly = true)
     public WritingQuestion findForStaff(long questionId) {
         var q = questions.findById(questionId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "question_not_found", "Không tìm thấy câu hỏi"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "question_not_found"));
         requireWritingLike(q);
         return toQuestion(q, null);
     }
@@ -70,7 +70,7 @@ class WritingQuestionProvider implements WritingQuestionSource {
     /** WRITING, hoặc SPEAKING biến thể VIDEO_SHORT (bước Viết trước bước Nói, D-158). */
     private static void requireWritingLike(com.pps.smartenglish.exercise.domain.Question q) {
         if (q.getType() != QuestionType.WRITING && !isVideoShort(q)) {
-            throw ApiException.validation("questionId", "Không phải câu hỏi viết");
+            throw ApiException.invalid("questionId", "not_writing_question");
         }
     }
 

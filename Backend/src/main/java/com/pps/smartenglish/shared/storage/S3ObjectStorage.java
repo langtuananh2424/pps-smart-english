@@ -162,11 +162,11 @@ class S3ObjectStorage implements ObjectStorage, ApplicationRunner {
                     client.headBucket(r -> r.bucket(bucket));
                 } catch (NoSuchBucketException e) {
                     client.createBucket(r -> r.bucket(bucket));
-                    log.info("Đã tạo bucket {}", bucket);
+                    log.info("Created bucket {}", bucket);
                 }
                 return;
             } catch (RuntimeException e) {
-                log.warn("Chưa chuẩn bị được bucket {} (lần {}/{}): {}", bucket, i, BUCKET_ATTEMPTS, e.getMessage());
+                log.warn("Bucket {} not ready yet (attempt {}/{}): {}", bucket, i, BUCKET_ATTEMPTS, e.getMessage());
                 try {
                     Thread.sleep(3000);
                 } catch (InterruptedException ie) {

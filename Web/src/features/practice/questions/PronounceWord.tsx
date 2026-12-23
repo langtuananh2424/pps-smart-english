@@ -119,27 +119,27 @@ export function PronounceWord({ question, value, onChange, disabled }: QuestionP
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col items-center gap-1 rounded-md bg-subtle px-4 py-5 text-center">
-        <p lang="en" className="break-words text-3xl font-black text-ink">
+        <p lang="en" className="break-words text-5xl font-black text-ink sm:text-6xl">
           {word}
         </p>
-        {ipa && <p className="text-sm font-bold text-ink-secondary">/{ipa}/</p>}
+        {ipa && <p className="text-xl font-bold text-ink-secondary sm:text-2xl">/{ipa}/</p>}
       </div>
 
       {!supported ? (
-        <p role="alert" className="text-sm font-bold text-danger-fg">
+        <p role="alert" className="text-center text-sm font-bold text-danger-fg">
           Trình duyệt này chưa thu âm được để chấm phát âm. Hãy mở bằng Chrome, Edge hoặc Safari bản mới.
         </p>
       ) : !phones ? (
-        <p role="alert" className="text-sm font-bold text-danger-fg">
+        <p role="alert" className="text-center text-sm font-bold text-danger-fg">
           {ERROR_TEXT.unknown_phone}
         </p>
       ) : phase === 'recording' ? (
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center justify-center gap-3">
           <span aria-hidden="true" className="relative flex h-3 w-3">
             <span className="absolute inline-flex h-full w-full rounded-full bg-danger opacity-75 motion-safe:animate-ping" />
             <span className="relative inline-flex h-3 w-3 rounded-full bg-danger" />
           </span>
-          <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex min-w-0 flex-col">
             <p role="status" className="font-extrabold text-ink">
               Đang thu…
             </p>
@@ -150,11 +150,11 @@ export function PronounceWord({ question, value, onChange, disabled }: QuestionP
           </button>
         </div>
       ) : phase === 'loading' || phase === 'scoring' ? (
-        <p role="status" className="font-extrabold text-ink">
+        <p role="status" className="text-center font-extrabold text-ink">
           {phase === 'scoring' && modelReady.current === 'ready' ? 'Đang chấm…' : 'Đang tải mô hình chấm phát âm…'}
         </p>
       ) : (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col items-center gap-2">
           <div>
             <button type="button" onClick={start} disabled={disabled} className={primaryBtn}>
               <Icon src={mic} size={18} />
@@ -162,7 +162,7 @@ export function PronounceWord({ question, value, onChange, disabled }: QuestionP
             </button>
           </div>
           {error && (
-            <p role="alert" className="text-sm font-bold text-danger-fg">
+            <p role="alert" className="text-center text-sm font-bold text-danger-fg">
               {ERROR_TEXT[error]}
             </p>
           )}
@@ -170,7 +170,7 @@ export function PronounceWord({ question, value, onChange, disabled }: QuestionP
       )}
 
       {result && phase === 'idle' && (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col items-center gap-2">
           <p aria-label={`Điểm phát âm ${result.score} trên 100`} className="flex items-baseline gap-1">
             <span aria-hidden="true" className={`text-4xl font-black tabular-nums ${scoreText(result.score)}`}>
               {result.score}
@@ -179,7 +179,7 @@ export function PronounceWord({ question, value, onChange, disabled }: QuestionP
               /100
             </span>
           </p>
-          <ul aria-label="Điểm từng âm" className="flex flex-wrap gap-2">
+          <ul aria-label="Điểm từng âm" className="flex flex-wrap justify-center gap-2">
             {result.phones.map((p, i) => (
               <li key={i} className={`flex min-w-12 flex-col items-center rounded-sm border-[1.5px] px-2.5 py-1 ${tone(p.score)}`}>
                 <span className="font-black">{ipaOf[i] ?? phoneIpa(p.phone)}</span>

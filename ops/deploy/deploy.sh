@@ -5,8 +5,10 @@
 #   DEPLOY_PATH=/opt/pps-smart-english/staging TAG=staging-1a2b3c4 ops/deploy/deploy.sh
 #
 # Thứ tự: pull (thiếu image thì dừng, chưa đụng gì) -> sao lưu DB đang chạy -> up --wait
-# -> kiểm tra /actuator/health = UP -> ghi lịch sử -> dọn image cũ.
+# -> kiểm tra /actuator/health = UP -> ghi TAG vào .env -> ghi lịch sử -> dọn image cũ.
 # TAG trong môi trường shell ghi đè TAG trong .env (luật nội suy của docker compose).
+# Deploy healthy thì TAG được ghi vào .env, nên "docker compose up -d" chạy tay (ví dụ sau khi khởi động lại
+# máy chủ) dùng đúng image đang có trên máy, không kéo *-latest từ GHCR (root thường chưa đăng nhập GHCR).
 set -euo pipefail
 
 : "${DEPLOY_PATH:?thiếu DEPLOY_PATH}"
@@ -67,6 +69,24 @@ backup_db() {
   find "$dir" -maxdepth 1 -name '.pre-*.part' -mmin +60 -delete
 }
 
+# Thay dòng TAG= trong .env (thêm nếu chưa có), giữ nguyên các dòng khác.
+# Ghi ra file tạm rồi mv: user deploy chỉ cần quyền ghi thư mục, không cần quyền ghi .env (có thể do root tạo).
+save_tag() {
+  local env="$DEPLOY_PATH/.env" src tmp
+  src="$env"; [ -f "$env" ] || src=/dev/null
+  tmp="$(mktemp "$env.XXXXXX")" # quyền 600 khi chưa có .env (chứa mật khẩu)
+  [ -f "$env" ] && chmod --reference="$env" "$tmp" # có rồi thì giữ quyền cũ cho user/cron khác đang đọc
+  if awk -v tag="$TAG" '
+      /^(export[ \t]+)?TAG=/ { if (!done) print "TAG=" tag; done = 1; next }
+      { print }
+      END { if (!done) print "TAG=" tag }' "$src" > "$tmp" && mv "$tmp" "$env"; then
+    log "ghi TAG=$TAG vào $env"
+  else
+    rm -f "$tmp"
+    return 1
+  fi
+}
+
 on_fail() {
   log "ERROR: deploy $TAG không healthy sau ${HEALTH_TIMEOUT}s" >&2
   dc ps -a || true
@@ -113,6 +133,8 @@ dc pull
 backup_db
 dc up -d --wait --wait-timeout "$HEALTH_TIMEOUT" || on_fail
 check_health
+# Bản mới đã chạy healthy, lỗi ghi .env không làm hỏng deploy; chỉ là "compose up -d" chạy tay sẽ dùng tag cũ.
+save_tag || log "WARNING: không ghi được TAG vào .env; chạy compose bằng tay cần TAG=$TAG ở đầu lệnh" >&2
 echo "$(date -u +%FT%TZ) $TAG" >> "$DEPLOY_PATH/deploy-history.log"
 # Dọn image chỉ để tiết kiệm đĩa: lỗi ở đây không làm hỏng một lần deploy đã healthy.
 prune_images || log "dọn image cũ lỗi, bỏ qua"

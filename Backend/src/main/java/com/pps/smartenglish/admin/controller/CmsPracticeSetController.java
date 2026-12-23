@@ -65,6 +65,6 @@ class CmsPracticeSetController {
     }
 
     private static long id(String raw) {
-        return PathId.parse(raw, "practice_set_not_found", "Không tìm thấy đề luyện tập");
+        return PathId.parse(raw, "practice_set_not_found");
     }
 }

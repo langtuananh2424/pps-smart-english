@@ -139,8 +139,7 @@ public class TemplateWorkbook {
                         String v = data.get(s.columns().get(c));
                         if (v != null && !v.isEmpty()) {
                             if (v.length() > MAX_CELL) {
-                                throw new ApiException(HttpStatus.BAD_REQUEST, "export_cell_too_long", "Sheet \"" + s.name() + "\" dòng " + (r + 1)
-                                        + ", cột \"" + s.columns().get(c) + "\" dài quá " + MAX_CELL + " ký tự, Excel không chứa được");
+                                throw ApiException.of(HttpStatus.BAD_REQUEST, "export_cell_too_long", s.name(), r + 1, s.columns().get(c), MAX_CELL);
                             }
                             row.createCell(c).setCellValue(v);
                         }

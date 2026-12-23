@@ -30,7 +30,8 @@ public class AttemptReviewService {
     public AttemptReview review(long owner, long attemptId) {
         var a = attemptRepo.findByIdAndUserId(attemptId, owner)
                 .filter(x -> x.getSubmittedAt() != null)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "attempt_not_found", "Không tìm thấy lượt đã nộp của bài này"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "attempt_not_found")
+                    .message("submitted_attempt_not_found"));
         var stored = answers.findByAttemptId(attemptId);
         boolean hide = a.isCountOnly();
         var views = stored.stream().map(s -> new AnswerView(s.getQuestionId(), s.getAnswer(), hide ? null : s.getCorrect(), hide ? null : s.getCredit())).toList();

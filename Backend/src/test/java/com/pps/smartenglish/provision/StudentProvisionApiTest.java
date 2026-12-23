@@ -43,11 +43,12 @@ class StudentProvisionApiTest extends ProvisionTestBase {
         var res = body(postJson(BASE + "/check", batch(c, null, "INVITE", null, rows), mgr.accessToken()).andExpect(status().isOk()));
         assertThat(res.get("written").asBoolean()).isFalse();
         assertThat(res.at("/rows/0/status").asText()).isEqualTo("NEW");
-        assertThat(res.at("/rows/1/error").asText()).contains("trùng với dòng 2");
-        assertThat(res.at("/rows/2/error").asText()).contains("Email");
-        assertThat(res.at("/rows/3/error").asText()).contains("họ và tên");
-        assertThat(res.at("/rows/4/error").asText()).contains("dd/mm/yyyy");
-        assertThat(res.at("/rows/5/error").asText()).contains("nhân sự");
+        assertThat(res.at("/rows/1/errorCode").asText()).isEqualTo("row_username_duplicate");
+        assertThat(res.at("/rows/1/error").asText()).isEqualTo("Same username as row 2");
+        assertThat(res.at("/rows/2/errorCode").asText()).isEqualTo("email_format_invalid");
+        assertThat(res.at("/rows/3/errorCode").asText()).isEqualTo("row_full_name_missing");
+        assertThat(res.at("/rows/4/errorCode").asText()).isEqualTo("date_of_birth_format");
+        assertThat(res.at("/rows/5/errorCode").asText()).isEqualTo("row_staff_account");
         assertThat(res.at("/summary/errors").asInt()).isEqualTo(5);
         assertThat(count("select count(*) from users")).isEqualTo(users);
     }
@@ -138,7 +139,8 @@ class StudentProvisionApiTest extends ProvisionTestBase {
         var res = confirm(batch(c, cls, "INVITE", "SKIP_INVALID", List.of(row(2, a, "An", null), row(3, newEmail(), "Bình", null))),
                 mgr.accessToken());
         assertThat(res.get("written").asBoolean()).isFalse();
-        assertThat(res.get("batchError").asText()).contains("còn 1 chỗ");
+        assertThat(res.get("batchErrorCode").asText()).isEqualTo("class_seats_short");
+        assertThat(res.get("batchError").asText()).contains("has 1 seats left");
         assertThat(userId(a)).isNull();
     }
 
@@ -151,7 +153,7 @@ class StudentProvisionApiTest extends ProvisionTestBase {
         String email = newEmail();
         confirm(batch(c, first, "INVITE", null, List.of(row(2, email, "An", null))), mgr.accessToken());
         var res = body(postJson(BASE + "/check", batch(c, second, "INVITE", null, List.of(row(2, email, "An", null))), mgr.accessToken()));
-        assertThat(res.at("/rows/0/error").asText()).contains("chuyển lớp");
+        assertThat(res.at("/rows/0/errorCode").asText()).isEqualTo("row_in_other_class");
     }
 
     @Test
@@ -168,7 +170,7 @@ class StudentProvisionApiTest extends ProvisionTestBase {
         postJson(BASE + "/check", batch(selfPaced, otherClass, "INVITE", null, rows), mgr.accessToken())
                 .andExpect(jsonPath("$.error.details.classId").exists());
         postJson(BASE + "/check", batch(course("CLASS_BASED"), otherClass, "INVITE", null, rows), mgr.accessToken())
-                .andExpect(jsonPath("$.error.details.classId").value("Lớp không thuộc khóa đã chọn"));
+                .andExpect(jsonPath("$.error.detailCodes.classId").value("class_course_mismatch"));
     }
 
     @Test

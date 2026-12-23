@@ -69,15 +69,14 @@ public class RegradeService {
     public Started start(long adminId, long questionId, int answerVersion) {
         Question q = regradable(questionId);
         if (answerVersion != q.getAnswerVersion()) {
-            throw new ApiException(HttpStatus.CONFLICT, "stale_version", "Đáp án đã đổi, hãy xem lại bản xem trước",
-                    Map.of("currentVersion", q.getAnswerVersion()), null);
+            throw ApiException.of(HttpStatus.CONFLICT, "stale_version").details(Map.of("currentVersion", q.getAnswerVersion()));
         }
         var existing = runs.findByQuestionIdAndQuestionVersion(questionId, answerVersion);
         if (existing.isPresent()) {
             return existingRun(existing.get());
         }
         if (answers.countSubmitted(questionId) == 0) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "no_submissions", "Câu hỏi chưa có bài nộp nào để chấm lại");
+            throw ApiException.of(HttpStatus.BAD_REQUEST, "no_submissions");
         }
         try {
             var run = RunView.of(creator.create(q, adminId), null);
@@ -128,15 +127,15 @@ public class RegradeService {
 
     private Question regradable(long questionId) {
         Question q = questions.findById(questionId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "question_not_found", "Không tìm thấy câu hỏi"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "question_not_found"));
         if (!q.getType().regradable()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "not_regradable", "Dạng câu hỏi này không chấm lại được");
+            throw ApiException.of(HttpStatus.BAD_REQUEST, "not_regradable");
         }
         return q;
     }
 
     private RegradeRun findRun(long runId) {
         return runs.findById(runId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "regrade_not_found", "Không tìm thấy lần chấm lại"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "regrade_not_found"));
     }
 }

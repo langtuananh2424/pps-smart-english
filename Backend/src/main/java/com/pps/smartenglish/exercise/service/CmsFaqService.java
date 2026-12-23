@@ -43,16 +43,16 @@ public class CmsFaqService {
     @Transactional
     public FaqView create(long bankId, FaqInput req) {
         if (banks.lockById(bankId).isEmpty()) { // khóa dòng cha: đếm + chèn không vượt giới hạn khi đồng thời
-            throw new ApiException(HttpStatus.NOT_FOUND, "bank_not_found", "Không tìm thấy bộ câu hỏi");
+            throw ApiException.of(HttpStatus.NOT_FOUND, "bank_not_found");
         }
         String question = PlainText.required("question", req.question(), QUESTION_MAX);
         String answer = PlainText.required("answer", req.answer(), ANSWER_MAX);
         long count = faqs.countByBankId(bankId);
         if (count >= MAX_PER_BANK) {
-            throw ApiException.validation("faqs", "Tối đa " + MAX_PER_BANK + " câu hỏi đáp mỗi bộ câu hỏi");
+            throw ApiException.invalid("faqs", "faqs_max", MAX_PER_BANK);
         }
         var saved = writes.save(faqs, new BankFaq(bankId, req.sortOrder() == null ? (int) count : req.sortOrder(), question, answer),
-                "conflict", "Không lưu được câu hỏi đáp");
+                "faq_save_conflict");
         audit.record("CREATE", "BANK_FAQ", saved.getId(), null, view(saved));
         return view(saved);
     }
@@ -70,7 +70,7 @@ public class CmsFaqService {
         if (req.sortOrder() != null) {
             f.setSortOrder(req.sortOrder());
         }
-        var after = view(writes.save(faqs, f, "conflict", "Không lưu được câu hỏi đáp"));
+        var after = view(writes.save(faqs, f, "faq_save_conflict"));
         audit.record("UPDATE", "BANK_FAQ", id, before, after);
         return after;
     }
@@ -84,12 +84,12 @@ public class CmsFaqService {
 
     private BankFaq find(long id) {
         return faqs.findById(id)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "faq_not_found", "Không tìm thấy câu hỏi đáp"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "faq_not_found"));
     }
 
     private void requireBank(long bankId) {
         if (!banks.existsById(bankId)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "bank_not_found", "Không tìm thấy bộ câu hỏi");
+            throw ApiException.of(HttpStatus.NOT_FOUND, "bank_not_found");
         }
     }
 

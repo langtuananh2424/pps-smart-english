@@ -46,7 +46,7 @@ public class AuditRecorder {
     public void record(String action, String targetType, Object targetId, Object before, Object after, String reason) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) {
-            throw new IllegalStateException("Thiếu người thao tác cho nhật ký: " + action);
+            throw new IllegalStateException("Missing actor for audit record: " + action);
         }
         logs.save(new AuditLog(CurrentUser.id(auth), action, targetType, String.valueOf(targetId), toJson(before),
                 toJson(after), reason, Instant.now(clock)));
@@ -66,10 +66,10 @@ public class AuditRecorder {
             return null;
         }
         if (reason.chars().anyMatch(c -> Character.isISOControl(c) && c != '\r' && c != '\n' && c != '\t')) {
-            throw ApiException.validation(REASON_HEADER, "Lý do chứa ký tự điều khiển");
+            throw ApiException.invalid(REASON_HEADER, "reason_control_chars");
         }
         if (reason.length() > REASON_MAX) {
-            throw ApiException.validation(REASON_HEADER, "Lý do tối đa " + REASON_MAX + " ký tự");
+            throw ApiException.invalid(REASON_HEADER, "reason_too_long", REASON_MAX);
         }
         return reason;
     }

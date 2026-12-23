@@ -8,6 +8,7 @@ import java.util.Iterator;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
+import com.pps.smartenglish.shared.error.Msg;
 import java.io.ByteArrayInputStream;
 import org.springframework.stereotype.Component;
 
@@ -21,10 +22,17 @@ public class ImageConverter {
 
     public record Converted(byte[] webp, int width, int height) {}
 
-    /** Ảnh không đọc được hoặc quá lớn. */
+    /** Ảnh không đọc được hoặc quá lớn; msg là câu cho người dùng, error.code do nơi gọi quyết định. */
     public static class InvalidImageException extends RuntimeException {
-        public InvalidImageException(String message) {
-            super(message);
+        private final transient Msg msg;
+
+        InvalidImageException(Msg msg) {
+            super(msg.toString());
+            this.msg = msg;
+        }
+
+        public Msg msg() {
+            return msg;
         }
     }
 
@@ -40,7 +48,7 @@ public class ImageConverter {
         try {
             image = ImmutableImage.loader().fromBytes(source);
         } catch (IOException | RuntimeException e) {
-            throw new InvalidImageException("Không đọc được file ảnh");
+            throw new InvalidImageException(Msg.of("image_unreadable"));
         }
         // max() của Scrimage phóng to ảnh nhỏ nên chỉ gọi khi ảnh thật sự vượt giới hạn
         if (Math.max(image.width, image.height) > cfg.maxEdgePx()) {
@@ -58,7 +66,7 @@ public class ImageConverter {
                 out = image.bytes(WebpWriter.DEFAULT.withQ(cfg.fallbackQuality()));
             }
         } catch (IOException e) {
-            throw new IllegalStateException("Không ghi được ảnh WebP", e);
+            throw new IllegalStateException("Cannot write the WebP image", e);
         }
         return new Converted(out, image.width, image.height);
     }
@@ -68,27 +76,27 @@ public class ImageConverter {
         long[] webp = webpSize(source);
         if (webp != null) {
             if (webp[0] * webp[1] > cfg.maxPixels()) {
-                throw new InvalidImageException("Ảnh quá lớn (vượt " + cfg.maxPixels() + " điểm ảnh)");
+                throw new InvalidImageException(Msg.of("image_dimensions_too_large", cfg.maxPixels()));
             }
             return;
         }
         try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(source))) {
             Iterator<ImageReader> readers = ImageIO.getImageReaders(in);
             if (!readers.hasNext()) {
-                throw new InvalidImageException("File không phải ảnh JPEG, PNG, GIF hoặc WebP");
+                throw new InvalidImageException(Msg.of("image_format_unsupported"));
             }
             ImageReader reader = readers.next();
             try {
                 reader.setInput(in);
                 long pixels = (long) reader.getWidth(0) * reader.getHeight(0);
                 if (pixels > cfg.maxPixels()) {
-                    throw new InvalidImageException("Ảnh quá lớn (vượt " + cfg.maxPixels() + " điểm ảnh)");
+                    throw new InvalidImageException(Msg.of("image_dimensions_too_large", cfg.maxPixels()));
                 }
             } finally {
                 reader.dispose();
             }
         } catch (IOException e) {
-            throw new InvalidImageException("Không đọc được file ảnh");
+            throw new InvalidImageException(Msg.of("image_unreadable"));
         }
     }
 

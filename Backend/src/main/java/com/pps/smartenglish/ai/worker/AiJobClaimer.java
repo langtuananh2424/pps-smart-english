@@ -38,7 +38,7 @@ public class AiJobClaimer {
         Claimed c = tx.execute(status -> claimInTx(limit));
         for (Long id : c.stale()) {
             // đọc lại: worker khác có thể đã xong job này trong lúc chờ; fail() còn điều kiện RUNNING và attempts nên an toàn
-            jobs.findById(id).filter(j -> AiJob.RUNNING.equals(j.getStatus())).ifPresent(j -> finisher.fail(j, false, "Hết số lần thử"));
+            jobs.findById(id).filter(j -> AiJob.RUNNING.equals(j.getStatus())).ifPresent(j -> finisher.fail(j, false, "No attempts left"));
         }
         // findAllById không giữ thứ tự: trả đúng thứ tự khóa (run_after, id) để job chờ (bộ phản xạ) chạy sau job nó chờ
         return c.ids().isEmpty() ? List.of() : jobs.findAllById(c.ids()).stream()

@@ -35,9 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
 class ClassSessionController {
 
     private static final String CLASS_NF = "class_not_found";
-    private static final String CLASS_NF_MSG = "Không tìm thấy lớp";
-    private static final String SESSION_NF = "session_not_found";
-    private static final String SESSION_NF_MSG = "Không tìm thấy buổi học";
+    private static final String SESSION_NF = "class_session_not_found";
 
     private final ClassSessionService sessions;
     private final AttendanceService attendance;
@@ -51,44 +49,44 @@ class ClassSessionController {
     List<SessionView> list(Authentication auth, @PathVariable String classId,
                            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return sessions.list(CurrentUser.id(auth), PathId.parse(classId, CLASS_NF, CLASS_NF_MSG), from, to);
+        return sessions.list(CurrentUser.id(auth), PathId.parse(classId, CLASS_NF), from, to);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     List<SessionView> create(Authentication auth, @PathVariable String classId, @Valid @RequestBody CreateSession req) {
-        return sessions.createGroup(CurrentUser.id(auth), PathId.parse(classId, CLASS_NF, CLASS_NF_MSG), req);
+        return sessions.createGroup(CurrentUser.id(auth), PathId.parse(classId, CLASS_NF), req);
     }
 
     @PatchMapping("/{sessionId}")
     SessionView update(Authentication auth, @PathVariable String classId, @PathVariable String sessionId,
                        @Valid @RequestBody PatchSession req) {
-        return sessions.update(CurrentUser.id(auth), PathId.parse(classId, CLASS_NF, CLASS_NF_MSG),
-                PathId.parse(sessionId, SESSION_NF, SESSION_NF_MSG), req);
+        return sessions.update(CurrentUser.id(auth), PathId.parse(classId, CLASS_NF),
+                PathId.parse(sessionId, SESSION_NF), req);
     }
 
     @PostMapping("/{sessionId}/cancel")
     SessionView cancel(Authentication auth, @PathVariable String classId, @PathVariable String sessionId) {
-        return sessions.cancel(CurrentUser.id(auth), PathId.parse(classId, CLASS_NF, CLASS_NF_MSG),
-                PathId.parse(sessionId, SESSION_NF, SESSION_NF_MSG));
+        return sessions.cancel(CurrentUser.id(auth), PathId.parse(classId, CLASS_NF),
+                PathId.parse(sessionId, SESSION_NF));
     }
 
     @GetMapping("/{sessionId}/attendance")
     List<AttendanceRow> attendance(Authentication auth, @PathVariable String classId, @PathVariable String sessionId) {
-        return attendance.get(CurrentUser.id(auth), PathId.parse(classId, CLASS_NF, CLASS_NF_MSG),
-                PathId.parse(sessionId, SESSION_NF, SESSION_NF_MSG));
+        return attendance.get(CurrentUser.id(auth), PathId.parse(classId, CLASS_NF),
+                PathId.parse(sessionId, SESSION_NF));
     }
 
     @PutMapping("/{sessionId}/attendance")
     List<AttendanceRow> mark(Authentication auth, @PathVariable String classId, @PathVariable String sessionId,
                              @Valid @RequestBody MarkRequest req) {
-        return attendance.mark(CurrentUser.id(auth), PathId.parse(classId, CLASS_NF, CLASS_NF_MSG),
-                PathId.parse(sessionId, SESSION_NF, SESSION_NF_MSG), req.marks());
+        return attendance.mark(CurrentUser.id(auth), PathId.parse(classId, CLASS_NF),
+                PathId.parse(sessionId, SESSION_NF), req.marks());
     }
 
     @GetMapping("/{sessionId}/attendance/history")
     List<ChangeView> history(Authentication auth, @PathVariable String classId, @PathVariable String sessionId) {
-        return attendance.history(CurrentUser.id(auth), PathId.parse(classId, CLASS_NF, CLASS_NF_MSG),
-                PathId.parse(sessionId, SESSION_NF, SESSION_NF_MSG));
+        return attendance.history(CurrentUser.id(auth), PathId.parse(classId, CLASS_NF),
+                PathId.parse(sessionId, SESSION_NF));
     }
 }

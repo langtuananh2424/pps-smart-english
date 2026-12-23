@@ -19,10 +19,15 @@ public class ClassSettings {
     @Column(name = "assignment_reminder_hours", nullable = false)
     private int assignmentReminderHours = 24;
 
+    @Column(name = "allow_reassign_completed", nullable = false)
+    private boolean allowReassignCompleted;
+
     protected ClassSettings() {}
 
     public int getReminderMinutes() { return reminderMinutes; }
     public void setReminderMinutes(int reminderMinutes) { this.reminderMinutes = reminderMinutes; }
     public int getAssignmentReminderHours() { return assignmentReminderHours; }
     public void setAssignmentReminderHours(int hours) { this.assignmentReminderHours = hours; }
+    public boolean isAllowReassignCompleted() { return allowReassignCompleted; }
+    public void setAllowReassignCompleted(boolean allow) { this.allowReassignCompleted = allow; }
 }

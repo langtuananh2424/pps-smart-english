@@ -45,6 +45,7 @@ class ApiClient {
     _dio.interceptors.add(InterceptorsWrapper(
       onRequest: (o, h) {
         o.headers['X-Client'] = 'mobile';
+        o.headers['Accept-Language'] = language;
         final t = _accessToken;
         if (t != null) o.headers['Authorization'] = 'Bearer $t';
         h.next(o);
@@ -55,6 +56,9 @@ class ApiClient {
 
   final TokenStore _store;
   final Dio _dio;
+
+  /// Ngôn ngữ câu lỗi của backend: 'vi' hoặc 'en'.
+  String language = 'vi';
 
   /// Gọi khi phiên hết hạn và không refresh được.
   void Function()? onSessionLost;

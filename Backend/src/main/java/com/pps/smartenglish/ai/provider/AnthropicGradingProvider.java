@@ -35,7 +35,7 @@ class AnthropicGradingProvider implements AiGradingProvider {
 
     AnthropicGradingProvider(AiProperties props) {
         if (props.apiKey() == null || props.apiKey().isBlank()) {
-            throw new IllegalStateException("ANTHROPIC_API_KEY là bắt buộc khi AI_PROVIDER=anthropic");
+            throw new IllegalStateException("ANTHROPIC_API_KEY is required when AI_PROVIDER=anthropic");
         }
         this.model = props.model();
         this.client = AnthropicOkHttpClient.builder().apiKey(props.apiKey()).maxRetries(0)
@@ -57,26 +57,26 @@ class AnthropicGradingProvider implements AiGradingProvider {
         try {
             message = client.messages().create(params);
         } catch (RateLimitException | AnthropicIoException e) {
-            throw new AiCallException(true, "Nhà cung cấp AI tạm thời không phản hồi", null, e);
+            throw new AiCallException(true, "AI provider did not respond", null, e);
         } catch (AnthropicServiceException e) {
             int status = e.statusCode();
             throw new AiCallException(status >= 500 || status == 408 || status == 409,
-                    "Nhà cung cấp AI trả lỗi " + status, null, e);
+                    "AI provider returned error " + status, null, e);
         } catch (AnthropicInvalidDataException e) {
-            throw new AiCallException(true, "Phản hồi AI không đọc được", null, e);
+            throw new AiCallException(true, "Unreadable AI response", null, e);
         }
 
         AiUsage usage = usageOf(message);
         StopReason stop = message.stopReason().orElse(null);
         if (StopReason.REFUSAL.equals(stop)) {
-            throw new AiCallException(false, "Mô hình từ chối trả lời", usage, null);
+            throw new AiCallException(false, "Model refused to answer", usage, null);
         }
         if (StopReason.MAX_TOKENS.equals(stop)) {
-            throw new AiCallException(false, "Phản hồi bị cắt do chạm trần token", usage, null);
+            throw new AiCallException(false, "Response cut off at the token limit", usage, null);
         }
         T data = message.content().stream().flatMap(b -> b.text().stream()).map(t -> t.text()).findFirst().orElse(null);
         if (data == null) {
-            throw new AiCallException(true, "Phản hồi AI không có nội dung", usage, null);
+            throw new AiCallException(true, "Empty AI response", usage, null);
         }
         return new AiResult<>(data, usage);
     }

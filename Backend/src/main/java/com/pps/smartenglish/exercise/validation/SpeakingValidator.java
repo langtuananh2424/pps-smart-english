@@ -30,7 +30,7 @@ class SpeakingValidator implements QuestionValidator {
     public void validate(QuestionDraft d, Set<String> grammarCodes) {
         SpeakingVariant variant = SpeakingVariant.fromCode(d.variant());
         if (d.variant() != null && variant == null) {
-            throw JsonRules.bad("variant", "Biến thể không hợp lệ cho dạng Luyện nói");
+            throw JsonRules.bad("variant", "question_speaking_variant");
         }
         if (variant == null) {
             free(d);
@@ -43,17 +43,17 @@ class SpeakingValidator implements QuestionValidator {
         JsonNode payload = JsonRules.object(d.payload(), "payload", Set.of("part", "prompt", "cueCard", "maxSeconds"));
         int part = JsonRules.integer(payload, "part", "payload");
         if (part < 1 || part > 3) {
-            throw JsonRules.bad("payload.part", "Chỉ nhận 1, 2 hoặc 3");
+            throw JsonRules.bad("payload.part", "question_speaking_part");
         }
         prompt(payload);
         if (payload.has("cueCard")) {
             if (part != 2) {
-                throw JsonRules.bad("payload.cueCard", "Chỉ dùng cho part 2");
+                throw JsonRules.bad("payload.cueCard", "question_cue_card_part2");
             }
             JsonRules.texts(JsonRules.array(payload, "cueCard", "payload", 1), "payload.cueCard", false);
         }
         seconds(payload);
-        JsonRules.requireNone(d.answerKey(), "answerKey", "Câu nói không có answerKey");
+        JsonRules.requireNone(d.answerKey(), "answerKey", "question_speaking_no_key");
     }
 
     /** AFTER_AUDIO và VIDEO_*: không có part; VIDEO_* thêm mốc at và trường riêng của biến thể. */
@@ -67,20 +67,20 @@ class SpeakingValidator implements QuestionValidator {
         }
         JsonNode payload = JsonRules.object(d.payload(), "payload", allowed);
         if (variant.video() && JsonRules.integer(payload, "at", "payload") < 0) {
-            throw JsonRules.bad("payload.at", "Mốc dừng phải từ 0 giây");
+            throw JsonRules.bad("payload.at", "question_stop_from_zero");
         }
         prompt(payload);
         String extra = variant.extraField();
         if (extra != null && JsonRules.text(payload, extra, "payload").length() > MAX_PROMPT) {
-            throw JsonRules.bad("payload." + extra, "Tối đa " + MAX_PROMPT + " ký tự");
+            throw JsonRules.bad("payload." + extra, "text_too_long", MAX_PROMPT);
         }
         seconds(payload);
-        JsonRules.requireNone(d.answerKey(), "answerKey", variant.video() ? "Câu video phản xạ không có answerKey" : "Câu nộp bản ghi không có answerKey");
+        JsonRules.requireNone(d.answerKey(), "answerKey", variant.video() ? "question_video_no_key" : "question_record_no_key");
     }
 
     private static void prompt(JsonNode payload) {
         if (JsonRules.text(payload, "prompt", "payload").length() > MAX_PROMPT) {
-            throw JsonRules.bad("payload.prompt", "Tối đa " + MAX_PROMPT + " ký tự");
+            throw JsonRules.bad("payload.prompt", "text_too_long", MAX_PROMPT);
         }
     }
 
@@ -88,7 +88,7 @@ class SpeakingValidator implements QuestionValidator {
         if (payload.has("maxSeconds")) {
             int seconds = JsonRules.integer(payload, "maxSeconds", "payload");
             if (seconds < MIN_SECONDS || seconds > MAX_SECONDS) {
-                throw JsonRules.bad("payload.maxSeconds", "Từ " + MIN_SECONDS + " đến " + MAX_SECONDS + " giây");
+                throw JsonRules.bad("payload.maxSeconds", "question_seconds_range", MIN_SECONDS, MAX_SECONDS);
             }
         }
     }

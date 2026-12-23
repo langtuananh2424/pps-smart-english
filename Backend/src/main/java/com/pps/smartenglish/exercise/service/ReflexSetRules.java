@@ -1,5 +1,6 @@
 package com.pps.smartenglish.exercise.service;
 
+import com.pps.smartenglish.ai.config.ReflexClipProperties;
 import com.pps.smartenglish.ai.config.SpeakingReflexProperties;
 import com.pps.smartenglish.ai.domain.AiTask;
 import com.pps.smartenglish.ai.service.AiQuotaService;
@@ -16,8 +17,10 @@ class ReflexSetRules {
     private final QuestionRepository questions;
     private final AiQuotaService quota;
     private final SpeakingReflexProperties props;
+    private final ReflexClipProperties clip;
 
-    ReflexSetRules(QuestionRepository questions, AiQuotaService quota, SpeakingReflexProperties props) {
+    ReflexSetRules(QuestionRepository questions, AiQuotaService quota, SpeakingReflexProperties props, ReflexClipProperties clip) {
+        this.clip = clip;
         this.questions = questions;
         this.quota = quota;
         this.props = props;
@@ -25,15 +28,34 @@ class ReflexSetRules {
 
     /** Bộ có câu phản xạ nói thì: không trộn kiểu khác, số câu trong [minQuestions, maxQuestions]. Bộ khác bỏ qua. */
     void requirePublishable(long bankId) {
+        requireClipPublishable(bankId);
         long reflex = questions.countByBankIdAndType(bankId, QuestionType.SPEAKING_REFLEX.name());
         if (reflex == 0) {
             return;
         }
         if (reflex != questions.countByBankId(bankId)) {
-            throw ApiException.validation("questions", "Bộ phản xạ nói chỉ gồm câu phản xạ nói, không trộn dạng khác");
+            throw ApiException.invalid("questions", "reflex_speaking_only");
         }
         if (reflex < props.minQuestions() || reflex > props.maxQuestions()) {
-            throw ApiException.validation("questions", "Bộ phản xạ nói cần từ " + props.minQuestions() + " đến " + props.maxQuestions() + " câu");
+            throw ApiException.invalid("questions", "reflex_question_count", props.minQuestions(), props.maxQuestions());
+        }
+    }
+
+    /** D-248: bộ có câu Clip phản xạ thì mọi câu là Clip phản xạ, cùng một nhóm (một clip), từ 1 đến maxQuestions câu. Bộ khác bỏ qua. */
+    private void requireClipPublishable(long bankId) {
+        long n = questions.countByBankIdAndType(bankId, QuestionType.REFLEX_CLIP.name());
+        if (n == 0) {
+            return;
+        }
+        if (n != questions.countByBankId(bankId)) {
+            throw ApiException.invalid("questions", "reflex_clip_only");
+        }
+        if (n > clip.maxQuestions()) {
+            throw ApiException.invalid("questions", "reflex_clip_max", clip.maxQuestions());
+        }
+        long groupsUsed = questions.findActiveByBankId(bankId).stream().map(q -> q.getGroupId() == null ? -1L : q.getGroupId()).distinct().count();
+        if (groupsUsed != 1) {
+            throw ApiException.invalid("questions", "reflex_clip_one_video");
         }
     }
 

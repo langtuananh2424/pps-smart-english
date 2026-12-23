@@ -1,6 +1,7 @@
 package com.pps.smartenglish.classroom.service;
 
 import com.pps.smartenglish.classroom.domain.ClassSession;
+import com.pps.smartenglish.classroom.domain.ClassSettings;
 import com.pps.smartenglish.classroom.dto.SessionDtos.SettingsView;
 import com.pps.smartenglish.classroom.dto.SessionDtos.UpdateSettings;
 import com.pps.smartenglish.classroom.repository.ClassSessionRepository;
@@ -62,21 +63,28 @@ public class SessionReminderService {
     @Transactional(readOnly = true)
     public SettingsView settings() {
         var row = settings.findById(1).orElseThrow();
-        return new SettingsView(row.getReminderMinutes(), row.getAssignmentReminderHours());
+        return view(row);
     }
 
     @Transactional
     public SettingsView update(UpdateSettings req) {
         var row = settings.findById(1).orElseThrow();
-        var before = new SettingsView(row.getReminderMinutes(), row.getAssignmentReminderHours());
+        var before = view(row);
         row.setReminderMinutes(req.reminderMinutes());
         if (req.assignmentReminderHours() != null) {
             row.setAssignmentReminderHours(req.assignmentReminderHours());
         }
+        if (req.allowReassignCompleted() != null) { // payload cũ không có trường này: giữ giá trị hiện tại
+            row.setAllowReassignCompleted(req.allowReassignCompleted());
+        }
         settings.saveAndFlush(row);
-        var after = new SettingsView(row.getReminderMinutes(), row.getAssignmentReminderHours());
+        var after = view(row);
         audit.record("CLASS_SETTINGS_UPDATE", "CLASS_SETTINGS", 1, before, after);
         return after;
+    }
+
+    private static SettingsView view(ClassSettings row) {
+        return new SettingsView(row.getReminderMinutes(), row.getAssignmentReminderHours(), row.isAllowReassignCompleted());
     }
 
     /** Gửi nhắc cho các buổi bắt đầu trong khoảng mốc nhắc. Trả số buổi đã nhắc. */
@@ -96,7 +104,7 @@ public class SessionReminderService {
                     sent++;
                 }
             } catch (RuntimeException e) {
-                log.warn("Nhắc buổi {} lỗi, bỏ qua: {}", s.getId(), e.getMessage());
+                log.warn("Reminder for session {} failed, skipped: {}", s.getId(), e.getMessage());
             }
         }
         return sent;

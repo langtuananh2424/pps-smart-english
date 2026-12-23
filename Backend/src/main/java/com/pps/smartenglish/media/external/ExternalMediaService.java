@@ -55,7 +55,7 @@ public class ExternalMediaService {
                     label != null ? label : "YouTube " + id));
         }
         if (durationSec != null) {
-            throw ApiException.validation("durationSec", "Chỉ nhập độ dài cho link YouTube");
+            throw ApiException.invalid("durationSec", "external_duration_youtube_only");
         }
         URI uri = fetcher.parse(rawUrl);
         var fetched = fetcher.fetch(uri, props.external().maxBytes());
@@ -71,7 +71,7 @@ public class ExternalMediaService {
             storage.put(key, body, audio);
             return assets.save(MediaAsset.externalAudio(userId, source, fileName, key, audio, body.length));
         }
-        throw bad("external_type_unsupported", "Link không trỏ tới ảnh (JPEG, PNG, GIF, WebP) hoặc audio (MP3, M4A, WAV, OGG)");
+        throw bad("external_type_unsupported");
     }
 
     private static boolean isAudioMp4(byte[] b) {
@@ -80,13 +80,13 @@ public class ExternalMediaService {
 
     private MediaAsset saveImage(long userId, String source, String fileName, byte[] body) {
         if (body.length > props.image().maxUploadBytes()) {
-            throw bad("external_too_large", "Ảnh vượt " + props.image().maxUploadBytes() / 1024 / 1024 + " MB");
+            throw bad("external_too_large").message("external_image_too_large", props.image().maxUploadBytes() / 1024 / 1024);
         }
         ImageConverter.Converted out;
         try {
             out = converter.convert(body);
         } catch (ImageConverter.InvalidImageException e) {
-            throw bad("image_invalid", e.getMessage());
+            throw bad("image_invalid").message(e.msg().code(), e.msg().args());
         }
         String key = "media/images/" + UUID.randomUUID() + ".webp";
         storage.put(key, out.webp(), WEBP);
@@ -107,7 +107,7 @@ public class ExternalMediaService {
         return n != null ? n : MediaNames.clean(uri.getHost());
     }
 
-    private static ApiException bad(String code, String message) {
-        return new ApiException(HttpStatus.BAD_REQUEST, code, message);
+    private static ApiException bad(String code, Object... args) {
+        return ApiException.of(HttpStatus.BAD_REQUEST, code, args);
     }
 }

@@ -12,14 +12,14 @@ public final class PushDtos {
     private PushDtos() {}
 
     public record Keys(
-            @NotBlank(message = "Bắt buộc") @Size(max = 200, message = "Tối đa 200 ký tự") String p256dh,
-            @NotBlank(message = "Bắt buộc") @Size(max = 200, message = "Tối đa 200 ký tự") String auth) {}
+            @NotBlank(message = "{required}") @Size(max = 200, message = "{text_max}") String p256dh,
+            @NotBlank(message = "{required}") @Size(max = 200, message = "{text_max}") String auth) {}
 
     public record SubscribeRequest(
-            @NotBlank(message = "Bắt buộc") @Size(max = MAX_ENDPOINT, message = "Tối đa 1000 ký tự") String endpoint,
-            @NotNull(message = "Bắt buộc") @Valid Keys keys) {}
+            @NotBlank(message = "{required}") @Size(max = MAX_ENDPOINT, message = "{text_max}") String endpoint,
+            @NotNull(message = "{required}") @Valid Keys keys) {}
 
-    public record UnsubscribeRequest(@NotBlank(message = "Bắt buộc") @Size(max = MAX_ENDPOINT, message = "Tối đa 1000 ký tự") String endpoint) {}
+    public record UnsubscribeRequest(@NotBlank(message = "{required}") @Size(max = MAX_ENDPOINT, message = "{text_max}") String endpoint) {}
 
     public record Subscribed(Long id) {}
 

@@ -26,6 +26,7 @@ export function QuestionBody({ d, elements }: { d: Draft; elements: GrammarEleme
       )
     case 'SPEAKING':
     case 'SPEAKING_REFLEX':
+    case 'REFLEX_CLIP':
       return (
         <>
           {p.part != null && <p className="font-bold text-ink-secondary">Part {p.part}</p>}

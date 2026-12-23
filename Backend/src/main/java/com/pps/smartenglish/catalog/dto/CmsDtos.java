@@ -1,6 +1,7 @@
 package com.pps.smartenglish.catalog.dto;
 
 import com.pps.smartenglish.catalog.domain.TopicSkill;
+import com.pps.smartenglish.catalog.domain.PracticeSkill;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -27,72 +28,77 @@ public final class CmsDtos {
     // ---- yêu cầu ----
 
     public record CreateCourse(
-            @NotBlank @Size(max = 120) @Pattern(regexp = SLUG, message = "Chỉ gồm chữ thường, số và dấu gạch ngang") String slug,
-            @NotBlank @Size(max = 200) String title,
-            @Size(max = 4000) String description,
-            @Size(max = 30) String targetType) {}
+            @NotBlank(message = "{not_blank}") @Size(max = 120, message = "{text_max}") @Pattern(regexp = SLUG, message = "{slug_format}") String slug,
+            @NotBlank(message = "{not_blank}") @Size(max = 200, message = "{text_max}") String title,
+            @Size(max = 4000, message = "{text_max}") String description,
+            @Size(max = 30, message = "{text_max}") String targetType,
+            Long categoryId,
+            @Size(max = 6, message = "{items_max}") List<@jakarta.validation.constraints.NotNull(message = "{required}") PracticeSkill> skills) {}
 
+    /** skills: null giữ nguyên, rỗng = khóa toàn diện (D-247). */
     public record PatchCourse(
-            @Size(max = 120) @Pattern(regexp = SLUG, message = "Chỉ gồm chữ thường, số và dấu gạch ngang") String slug,
-            @Size(max = 200) @Pattern(regexp = NOT_BLANK, message = "Không được để trống") String title,
-            @Size(max = 4000) String description,
-            @Size(max = 30) String targetType,
-            @Pattern(regexp = "WEEK|MONTH", message = "Chỉ nhận WEEK hoặc MONTH") String aiPeriod,
-            @Min(0) @Max(100000) Integer aiPeriodQuota,
+            @Size(max = 120, message = "{text_max}") @Pattern(regexp = SLUG, message = "{slug_format}") String slug,
+            @Size(max = 200, message = "{text_max}") @Pattern(regexp = NOT_BLANK, message = "{not_blank}") String title,
+            @Size(max = 4000, message = "{text_max}") String description,
+            @Size(max = 30, message = "{text_max}") String targetType,
+            @Pattern(regexp = "WEEK|MONTH", message = "{ai_period_values}") String aiPeriod,
+            @Min(value = 0, message = "{number_min}") @Max(value = 100000, message = "{number_max}") Integer aiPeriodQuota,
             Long examBankId,
             Boolean clearExamBank,
-            @Min(0) @Max(100) Integer examUnlockPercent,
-            @Min(0) @Max(1000) Integer examRetakes,
-            @DecimalMin("0") @DecimalMax("9") BigDecimal bandFrom,
-            @DecimalMin("0") @DecimalMax("9") BigDecimal bandTo,
+            @Min(value = 0, message = "{number_min}") @Max(value = 100, message = "{number_max}") Integer examUnlockPercent,
+            @Min(value = 0, message = "{number_min}") @Max(value = 1000, message = "{number_max}") Integer examRetakes,
+            @DecimalMin(value = "0", message = "{number_min}") @DecimalMax(value = "9", message = "{number_max}") BigDecimal bandFrom,
+            @DecimalMin(value = "0", message = "{number_min}") @DecimalMax(value = "9", message = "{number_max}") BigDecimal bandTo,
             Boolean clearBand,
             Boolean sequential,
             Boolean ielts,
-            @Min(1) @Max(100) Integer lessonCompletePercent,
-            @Pattern(regexp = "SELF_PACED|CLASS_BASED", message = "Chỉ nhận SELF_PACED hoặc CLASS_BASED") String deliveryMode,
+            @Min(value = 1, message = "{number_min}") @Max(value = 100, message = "{number_max}") Integer lessonCompletePercent,
+            @Pattern(regexp = "SELF_PACED|CLASS_BASED", message = "{delivery_mode_values}") String deliveryMode,
             Long thumbnailAssetId,
-            Boolean clearThumbnail) {}
+            Boolean clearThumbnail,
+            Long categoryId,
+            @Size(max = 6, message = "{items_max}") List<@jakarta.validation.constraints.NotNull(message = "{required}") PracticeSkill> skills) {}
 
     public record CreateLevel(
-            @NotBlank @Size(max = 20) String code,
-            @NotBlank @Size(max = 200) String title,
-            @Min(0) Integer sortOrder) {}
+            @NotBlank(message = "{not_blank}") @Size(max = 20, message = "{text_max}") String code,
+            @NotBlank(message = "{not_blank}") @Size(max = 200, message = "{text_max}") String title,
+            @Min(value = 0, message = "{number_min}") Integer sortOrder) {}
 
     public record PatchLevel(
-            @Size(max = 20) @Pattern(regexp = NOT_BLANK, message = "Không được để trống") String code,
-            @Size(max = 200) @Pattern(regexp = NOT_BLANK, message = "Không được để trống") String title,
-            @Min(0) Integer sortOrder) {}
+            @Size(max = 20, message = "{text_max}") @Pattern(regexp = NOT_BLANK, message = "{not_blank}") String code,
+            @Size(max = 200, message = "{text_max}") @Pattern(regexp = NOT_BLANK, message = "{not_blank}") String title,
+            @Min(value = 0, message = "{number_min}") Integer sortOrder) {}
 
-    public record CreateTopic(@NotBlank @Size(max = 200) String title, @Min(0) Integer sortOrder, Boolean isFreeTrial,
+    public record CreateTopic(@NotBlank(message = "{not_blank}") @Size(max = 200, message = "{text_max}") String title, @Min(value = 0, message = "{number_min}") Integer sortOrder, Boolean isFreeTrial,
                              TopicSkill skill) {}
 
     public record PatchTopic(
-            @Size(max = 200) @Pattern(regexp = NOT_BLANK, message = "Không được để trống") String title,
-            @Min(0) Integer sortOrder,
+            @Size(max = 200, message = "{text_max}") @Pattern(regexp = NOT_BLANK, message = "{not_blank}") String title,
+            @Min(value = 0, message = "{number_min}") Integer sortOrder,
             Boolean isFreeTrial,
             TopicSkill skill,
             Boolean clearSkill,
             Long chapterTestBankId,
             Boolean clearChapterTest,
-            @Min(0) @Max(1000) Integer chapterTestRetakes) {}
+            @Min(value = 0, message = "{number_min}") @Max(value = 1000, message = "{number_max}") Integer chapterTestRetakes) {}
 
     /** type: THEORY, VOCABULARY, GRAMMAR, SKILLS hoặc REVIEW (D-185). videoSource YOUTUBE (videoRef là mã hoặc URL) hoặc STORAGE (videoMediaId là video READY, D-171). */
     public record CreateLesson(
-            @NotBlank @Pattern(regexp = "THEORY|VOCABULARY|GRAMMAR|SKILLS|REVIEW", message = "THEORY, VOCABULARY, GRAMMAR, SKILLS hoặc REVIEW") String type,
-            @NotBlank @Size(max = 200) String title,
-            @Min(1) Integer durationSec,
-            @Min(0) Integer sortOrder,
+            @NotBlank(message = "{not_blank}") @Pattern(regexp = "THEORY|VOCABULARY|GRAMMAR|SKILLS|REVIEW", message = "{lesson_type_values}") String type,
+            @NotBlank(message = "{not_blank}") @Size(max = 200, message = "{text_max}") String title,
+            @Min(value = 1, message = "{number_min}") Integer durationSec,
+            @Min(value = 0, message = "{number_min}") Integer sortOrder,
             String videoSource,
-            @Size(max = 500) String videoRef,
+            @Size(max = 500, message = "{text_max}") String videoRef,
             Long videoMediaId) {}
 
     public record PatchLesson(
-            @Pattern(regexp = "THEORY|VOCABULARY|GRAMMAR|SKILLS|REVIEW", message = "THEORY, VOCABULARY, GRAMMAR, SKILLS hoặc REVIEW") String type,
-            @Size(max = 200) @Pattern(regexp = NOT_BLANK, message = "Không được để trống") String title,
-            @Min(1) Integer durationSec,
-            @Min(0) Integer sortOrder,
+            @Pattern(regexp = "THEORY|VOCABULARY|GRAMMAR|SKILLS|REVIEW", message = "{lesson_type_values}") String type,
+            @Size(max = 200, message = "{text_max}") @Pattern(regexp = NOT_BLANK, message = "{not_blank}") String title,
+            @Min(value = 1, message = "{number_min}") Integer durationSec,
+            @Min(value = 0, message = "{number_min}") Integer sortOrder,
             String videoSource,
-            @Size(max = 500) String videoRef,
+            @Size(max = 500, message = "{text_max}") String videoRef,
             Long videoMediaId) {}
 
     // ---- phản hồi ----
@@ -101,7 +107,8 @@ public final class CmsDtos {
                              String aiPeriod, int aiPeriodQuota, Long examBankId, int examUnlockPercent, int examRetakes,
                              BigDecimal bandFrom, BigDecimal bandTo, boolean sequential,
                              int lessonCompletePercent, String deliveryMode, boolean ielts,
-                             Long thumbnailAssetId, String thumbnailUrl) {}
+                             Long thumbnailAssetId, String thumbnailUrl, Long categoryId, String categoryName,
+                             List<PracticeSkill> skills) {}
 
     public record LevelView(Long id, Long courseId, String code, String title, int sortOrder, String status) {}
 

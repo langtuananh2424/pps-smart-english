@@ -80,7 +80,7 @@ class D202ImportTesterTest extends ApiTestBase {
         sheets.put("Tìm và sửa lỗi", List.of(List.of("Câu", "Vị trí từ sai", "Cách sửa"), List.of("He go home .", "2", "goes")));
         var body = previewStatus(a, xlsx(sheets, Map.of()), bank, 400);
         assertEquals("import_empty", body.at("/error/code").asText());
-        org.junit.jupiter.api.Assertions.assertTrue(body.at("/error/message").asText().contains("mẫu mới"), body.toString());
+        org.junit.jupiter.api.Assertions.assertTrue(body.at("/error/message").asText().contains("download the new template"), body.toString());
         assertEquals(0, jdbc.queryForObject("select count(*) from questions where bank_id = ?", Integer.class, bank));
     }
 

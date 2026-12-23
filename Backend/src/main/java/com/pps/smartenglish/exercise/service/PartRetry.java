@@ -43,7 +43,7 @@ class PartRetry {
             return attempts.save(attempt);
         }
         if (!attempt.isCountOnly() || QuestionBank.EXAM.equals(attempt.getMode())) { // Thi không lách số lượt bằng cách nộp từng phần
-            throw new ApiException(HttpStatus.CONFLICT, "part_retry_not_available", "Chỉ bài Luyện ép (không phải Thi) mới nộp theo phần");
+            throw ApiException.of(HttpStatus.CONFLICT, "part_retry_not_available");
         }
         Map<Long, QuestionGroup> byId = groups.findByBankIdOrderBySortOrderAscIdAsc(attempt.getBankId()).stream()
                 .collect(Collectors.toMap(QuestionGroup::getId, g -> g));
@@ -51,7 +51,7 @@ class PartRetry {
         Set<Long> known = active.stream().map(q -> partOf(q, byId)).filter(java.util.Objects::nonNull).collect(Collectors.toSet());
         Set<Long> wanted = new LinkedHashSet<>(partIds); // trùng id thì gộp
         if (!known.containsAll(wanted)) {
-            throw ApiException.validation("partIds", "Có phần không thuộc bài này hoặc đã hết câu");
+            throw ApiException.invalid("partIds", "part_ids_invalid");
         }
         List<Long> picked = active.stream().filter(q -> wanted.contains(partOf(q, byId))).map(Question::getId).toList();
         if (picked.size() == active.size()) {
@@ -60,7 +60,8 @@ class PartRetry {
         // D-224: nộp theo phần cần từ 2 phần trở lên và mọi câu đều thuộc phần, nếu không thì chỉ nộp một lần
         // bộ video phải đạt mọi video trong một lượt (D-159) nên cũng nộp một lần
         if (known.size() < 2 || byId.values().stream().anyMatch(QuestionGroup::hasVideo) || active.stream().anyMatch(q -> partOf(q, byId) == null)) {
-            throw new ApiException(HttpStatus.CONFLICT, "part_retry_not_available", "Bài này nộp một lần, không nộp theo phần");
+            throw ApiException.of(HttpStatus.CONFLICT, "part_retry_not_available")
+                    .message("part_retry_single_submit");
         }
         var saved = attempts.save(attempt.asPartRetry());
         attemptQuestions.add(saved.getId(), picked);

@@ -12,7 +12,7 @@ public final class PronunciationDtos {
     public record WordProgressView(long glossaryId, boolean practiced, Integer bestScore, int attempts) {}
 
     /** score: điểm 0..100 máy người dùng tính (chỉ để hiển thị điểm cao nhất, không quyết định XP). */
-    public record AttemptRequest(@NotNull Long glossaryId, @NotNull @Min(0) @Max(100) Integer score) {}
+    public record AttemptRequest(@NotNull(message = "{required}") Long glossaryId, @NotNull(message = "{required}") @Min(value = 0, message = "{question_value_min}") @Max(value = 100, message = "{question_value_max}") Integer score) {}
 
     /** D-242: một âm của kết quả chấm trên máy chủ, cùng dạng ScoredPhone của web (protocol.ts). */
     public record ScoredPhone(String phone, double gop, int score, String heardAs) {}

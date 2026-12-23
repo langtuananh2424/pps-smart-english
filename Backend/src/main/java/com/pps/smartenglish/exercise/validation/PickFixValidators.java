@@ -29,7 +29,7 @@ final class PickFixValidators {
             int n = tokenCount(payload);
             JsonRules.scoring(payload);
             if (payload.has("select") && !Set.of("WORD", "PHRASE").contains(payload.get("select").asText())) {
-                throw JsonRules.bad("payload.select", "Chỉ nhận WORD hoặc PHRASE");
+                throw JsonRules.bad("payload.select", "question_select_unit");
             }
             boolean word = "WORD".equals(payload.path("select").asText());
             JsonNode key = JsonRules.object(d.answerKey(), "answerKey", Set.of("spans"));
@@ -40,13 +40,13 @@ final class PickFixValidators {
                 int start = JsonRules.integer(s, "start", at);
                 int end = JsonRules.integer(s, "end", at);
                 if (start < 0 || end < start || end >= n) {
-                    throw JsonRules.bad(at, "Cần 0 <= start <= end < số token (" + n + ")");
+                    throw JsonRules.bad(at, "question_span_range", n);
                 }
                 if (word && start != end) {
-                    throw JsonRules.bad(at, "Chọn từ thì mỗi cụm chỉ gồm một token");
+                    throw JsonRules.bad(at, "question_word_single_token");
                 }
                 if (!grammarCodes.contains(JsonRules.text(s, "element", at))) {
-                    throw JsonRules.bad(at + ".element", "Mã yếu tố ngữ pháp không tồn tại");
+                    throw JsonRules.bad(at + ".element", "question_element_missing");
                 }
             }
         }
@@ -67,7 +67,7 @@ final class PickFixValidators {
             JsonNode key = JsonRules.object(d.answerKey(), "answerKey", Set.of("position", "corrections"));
             int position = JsonRules.integer(key, "position", "answerKey");
             if (position < 0 || position >= n) {
-                throw JsonRules.bad("answerKey.position", "Phải nằm trong 0.." + (n - 1));
+                throw JsonRules.bad("answerKey.position", "question_position_range", n - 1);
             }
             JsonRules.acceptedTexts(JsonRules.array(key, "corrections", "answerKey", 1), "answerKey.corrections");
         }

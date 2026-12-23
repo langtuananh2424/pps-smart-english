@@ -28,10 +28,10 @@ class IdempotencyCleanup {
         try {
             int n = keys.deleteOlderThan(Instant.now(clock).minus(RETENTION));
             if (n > 0) {
-                log.info("Đã xóa {} khóa chống lặp quá hạn", n);
+                log.info("Deleted {} expired idempotency keys", n);
             }
         } catch (RuntimeException e) {
-            log.warn("Dọn khóa chống lặp lỗi: {}", e.getMessage());
+            log.warn("Idempotency key cleanup failed: {}", e.getMessage());
         }
     }
 }

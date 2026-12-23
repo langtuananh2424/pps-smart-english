@@ -10,7 +10,7 @@ final class WavHeader {
     /** head: vài KB đầu file; totalSize: dung lượng object. Sai định dạng thì IllegalArgumentException. */
     static double durationSeconds(byte[] head, long totalSize) {
         if (head.length < 12 || !tag(head, 0, "RIFF") || !tag(head, 8, "WAVE")) {
-            throw new IllegalArgumentException("Không phải RIFF/WAVE");
+            throw new IllegalArgumentException("Not a RIFF/WAVE file");
         }
         long byteRate = 0;
         int pos = 12;
@@ -19,12 +19,12 @@ final class WavHeader {
             int body = pos + 8;
             if (tag(head, pos, "fmt ")) {
                 if (size < 16 || body + 16 > head.length || u16(head, body) != 1 || u16(head, body + 14) != 16) {
-                    throw new IllegalArgumentException("Chỉ nhận WAV PCM 16-bit");
+                    throw new IllegalArgumentException("Only 16-bit PCM WAV is supported");
                 }
                 byteRate = u32(head, body + 8);
             } else if (tag(head, pos, "data")) {
                 if (byteRate <= 0) {
-                    throw new IllegalArgumentException("Thiếu chunk fmt trước data");
+                    throw new IllegalArgumentException("Missing fmt chunk before data");
                 }
                 long available = totalSize - body;
                 // 0 hoặc 0xFFFFFFFF là độ dài chưa ghi của bản ghi dạng luồng: lấy theo dung lượng thật
@@ -36,7 +36,7 @@ final class WavHeader {
             }
             pos = (int) (body + size + (size & 1));
         }
-        throw new IllegalArgumentException("Không tìm thấy chunk data");
+        throw new IllegalArgumentException("No data chunk found");
     }
 
     private static boolean tag(byte[] b, int at, String t) {

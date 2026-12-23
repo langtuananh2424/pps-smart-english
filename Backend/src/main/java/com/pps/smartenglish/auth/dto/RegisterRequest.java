@@ -8,12 +8,12 @@ import java.util.Locale;
 
 /** D-208: tên đăng nhập bắt buộc, email không bắt buộc (bỏ trống thì null; có thì gửi thư xác thực). */
 public record RegisterRequest(
-        @NotBlank(message = "Tên đăng nhập là bắt buộc")
-        @Pattern(regexp = com.pps.smartenglish.auth.service.Usernames.REGEX, message = com.pps.smartenglish.auth.service.Usernames.RULE)
+        @NotBlank(message = "{register_username_required}")
+        @Pattern(regexp = com.pps.smartenglish.auth.service.Usernames.REGEX, message = "{username_invalid}")
         String username,
-        @Email(message = "Email không hợp lệ") @Size(max = 255, message = "Email tối đa 255 ký tự") String email,
-        @NotBlank(message = "Mật khẩu là bắt buộc") @Size(min = 8, message = "Mật khẩu tối thiểu 8 ký tự") String password,
-        @NotBlank(message = "Tên hiển thị là bắt buộc") @Size(max = 100, message = "Tên hiển thị tối đa 100 ký tự") String displayName,
+        @Email(message = "{email_invalid}") @Size(max = 255, message = "{email_max}") String email,
+        @NotBlank(message = "{password_required}") @Size(min = 8, message = "{password_min}") String password,
+        @NotBlank(message = "{display_name_required}") @Size(max = 100, message = "{display_name_max}") String displayName,
         java.time.LocalDate dateOfBirth, Boolean termsAccepted, Boolean guardianConsent) {
 
     public RegisterRequest {

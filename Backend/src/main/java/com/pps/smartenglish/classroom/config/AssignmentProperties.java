@@ -12,7 +12,7 @@ public record AssignmentProperties(@DefaultValue("3") int videoRetryMax) {
 
     public AssignmentProperties {
         if (videoRetryMax < 0 || videoRetryMax > 20) {
-            throw new IllegalArgumentException("app.assignment.video-retry-max phải trong 0..20");
+            throw new IllegalArgumentException("app.assignment.video-retry-max must be within 0..20");
         }
     }
 }

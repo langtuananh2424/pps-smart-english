@@ -87,7 +87,7 @@ public class ProductAdminService {
         }
         var product = new Product(req.type(), req.name().strip(), req.priceVnd(), req.accessDays(), req.aiQuota(), levelIds);
         requireNoDuplicate(product, null);
-        var after = view(writes.save(products, product, "product_conflict", "Không lưu được gói bán"), false);
+        var after = view(writes.save(products, product, "product_conflict"), false);
         audit.record("CREATE", "PRODUCT", after.id(), null, after);
         return after;
     }
@@ -95,30 +95,29 @@ public class ProductAdminService {
     @Transactional
     public View patch(long id, Patch req) {
         Product product = products.findWithLevels(List.of(id)).stream().findFirst()
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "product_not_found", "Không tìm thấy gói bán"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "product_not_found"));
         boolean inUse = inUse(id);
         var before = view(product, inUse);
         boolean changesEntitlement = (req.accessDays() != null && !req.accessDays().equals(product.getAccessDays()))
                 || (req.aiQuota() != null && !req.aiQuota().equals(product.getAiQuota()));
         if (changesEntitlement && inUse) {
-            throw new ApiException(HttpStatus.CONFLICT, "product_in_use",
-                    "Đã có đơn hoặc link kích hoạt dùng gói này, hãy tạo gói mới với thời hạn hoặc lượt AI mong muốn và tắt gói cũ");
+            throw ApiException.of(HttpStatus.CONFLICT, "product_in_use");
         }
         if (req.accessDays() != null) {
             if (Product.AI_ADDON.equals(product.getType())) {
-                throw ApiException.validation("accessDays", "Gói lượt AI không có thời hạn");
+                throw ApiException.invalid("accessDays", "addon_no_duration");
             }
             product.setAccessDays(req.accessDays());
         }
         if (req.aiQuota() != null) {
             if (Product.AI_ADDON.equals(product.getType()) && req.aiQuota() < 1) {
-                throw ApiException.validation("aiQuota", "Gói lượt AI cần ít nhất 1 lượt");
+                throw ApiException.invalid("aiQuota", "addon_needs_quota");
             }
             product.setAiQuota(req.aiQuota());
         }
         if (req.name() != null) {
             if (req.name().isBlank()) {
-                throw ApiException.validation("name", "Không được để trống");
+                throw ApiException.invalid("name", "not_blank");
             }
             product.setName(req.name().strip());
         }
@@ -129,7 +128,7 @@ public class ProductAdminService {
             product.setStatus(req.status());
         }
         requireNoDuplicate(product, id);
-        var after = view(writes.save(products, product, "product_conflict", "Không lưu được gói bán"), inUse);
+        var after = view(writes.save(products, product, "product_conflict"), inUse);
         audit.record("UPDATE", "PRODUCT", id, before, after);
         return after;
     }
@@ -141,25 +140,25 @@ public class ProductAdminService {
     /** Gói khóa học: đúng một level đã tồn tại, có thời hạn (không combo, D-03). */
     private void requireLevelProduct(Create req, List<Long> levelIds) {
         if (levelIds.size() != 1) {
-            throw ApiException.validation("levelIds", "Gói khóa học cần đúng một level");
+            throw ApiException.invalid("levelIds", "level_product_one_level");
         }
         if (req.accessDays() == null) {
-            throw ApiException.validation("accessDays", "Bắt buộc với gói khóa học");
+            throw ApiException.invalid("accessDays", "level_product_duration_required");
         }
         if (!levels.existsById(levelIds.get(0))) {
-            throw ApiException.validation("levelIds", "Không tìm thấy level");
+            throw ApiException.invalid("levelIds", "level_not_found");
         }
     }
 
     private void requireAddon(Create req, List<Long> levelIds) {
         if (!levelIds.isEmpty()) {
-            throw ApiException.validation("levelIds", "Gói lượt AI không gắn level");
+            throw ApiException.invalid("levelIds", "addon_no_level");
         }
         if (req.accessDays() != null) {
-            throw ApiException.validation("accessDays", "Gói lượt AI không có thời hạn");
+            throw ApiException.invalid("accessDays", "addon_no_duration");
         }
         if (req.aiQuota() == null || req.aiQuota() < 1) {
-            throw ApiException.validation("aiQuota", "Gói lượt AI cần ít nhất 1 lượt");
+            throw ApiException.invalid("aiQuota", "addon_needs_quota");
         }
     }
 
@@ -172,7 +171,7 @@ public class ProductAdminService {
                 .anyMatch(o -> !Objects.equals(o.getId(), selfId) && o.getLevelIds().equals(p.getLevelIds())
                         && Objects.equals(o.getAccessDays(), p.getAccessDays()));
         if (dup) {
-            throw new ApiException(HttpStatus.CONFLICT, "product_duplicate", "Level này đã có gói đang bán với cùng thời hạn");
+            throw ApiException.of(HttpStatus.CONFLICT, "product_duplicate");
         }
     }
 

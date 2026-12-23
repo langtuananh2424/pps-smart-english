@@ -4,5 +4,5 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 
 public record ProgressRequest(
-        @NotNull(message = "Bắt buộc") @PositiveOrZero(message = "Không được âm") Integer positionSec,
-        @NotNull(message = "Bắt buộc") @PositiveOrZero(message = "Không được âm") Integer watchedDeltaSec) {}
+        @NotNull(message = "{required}") @PositiveOrZero(message = "{not_negative}") Integer positionSec,
+        @NotNull(message = "{required}") @PositiveOrZero(message = "{not_negative}") Integer watchedDeltaSec) {}

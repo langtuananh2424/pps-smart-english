@@ -23,6 +23,6 @@ class CourseProgressController {
 
     @GetMapping("/api/me/courses/{courseId}/progress")
     CourseProgress get(@PathVariable String courseId, Authentication auth) {
-        return progress.of(CurrentUser.id(auth), PathId.parse(courseId, "course_not_found", "Không tìm thấy khóa học"));
+        return progress.of(CurrentUser.id(auth), PathId.parse(courseId, "course_not_found"));
     }
 }

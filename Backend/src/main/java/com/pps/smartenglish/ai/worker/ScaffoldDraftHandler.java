@@ -42,7 +42,7 @@ class ScaffoldDraftHandler implements AiJobHandler {
         String draft = result.data().draft();
         // bản nháp cụt (chỉ có mở bài) là output lỗi tạm thời: thử lại, không lưu
         if (draft == null || WordStats.count(draft) < MIN_WORDS) {
-            throw new AiCallException(true, "Bản nháp quá ngắn hoặc trống", result.usage(), null);
+            throw new AiCallException(true, "Draft is too short or empty", result.usage(), null);
         }
         long sessionId = in.path("sessionId").asLong();
         return new Completion(result.data(), result.usage(), j -> updater.applyDraft(sessionId, draft));

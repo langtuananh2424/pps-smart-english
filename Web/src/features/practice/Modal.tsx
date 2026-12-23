@@ -1,11 +1,17 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { trapTab, useDialogStack } from '../../lib/dialogStack'
 
 // Hộp thoại giữa màn (Figma 04): Esc để đóng khi chưa khóa, focus vào hộp khi mở.
 export function Modal({ title, locked, onClose, children }: { title: string; locked?: boolean; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
+  const { isTop, claimEsc } = useDialogStack()
   useEffect(() => {
-    (ref.current?.querySelector<HTMLElement>('[data-autofocus]') ?? ref.current)?.focus()
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && !locked && onClose()
+    // Chỉ chuyển focus vào hộp khi focus chưa ở trong (render lại không giành focus của ô đang gõ).
+    if (!ref.current?.contains(document.activeElement)) (ref.current?.querySelector<HTMLElement>('[data-autofocus]') ?? ref.current)?.focus()
+    const esc = (e: KeyboardEvent) => {
+      if (isTop()) trapTab(e, ref.current)
+      return claimEsc(e) && !locked && onClose()
+    }
     window.addEventListener('keydown', esc)
     return () => window.removeEventListener('keydown', esc)
   }, [locked, onClose])

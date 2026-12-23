@@ -3,6 +3,8 @@ package com.pps.smartenglish.ai.provider;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pps.smartenglish.ai.dto.ReflexCriterion;
+import com.pps.smartenglish.ai.dto.ReflexClipSpeakGrades;
+import com.pps.smartenglish.ai.dto.ReflexClipWriteGrades;
 import com.pps.smartenglish.ai.dto.ReflexMeaningGrades;
 import com.pps.smartenglish.ai.dto.ReflexSpeakingGrade;
 import com.pps.smartenglish.ai.dto.ReflexWritingGrade;
@@ -115,7 +117,42 @@ public class FakeAiGradingProvider implements AiGradingProvider {
             return new ReflexWritingGrade(new ReflexCriterion(List.of(1.0, 1.0, 1.0, 0.5, 0.5), 100), List.of(), 0, "Fake feedback.",
                     delimited, "Fake tip.");
         }
-        throw new IllegalArgumentException("Fake chưa hỗ trợ " + type);
+        if (type == ReflexClipWriteGrades.class) { // "wrong" thì WRONG, "part" thì PARTIAL, "serious" thì có lỗi nặng; bản sửa khi được yêu cầu
+            return reflexClipWrite(delimited, call.userPrompt().contains("Yêu cầu bản sửa: CÓ"));
+        }
+        if (type == ReflexClipSpeakGrades.class) { // mức như reflexMeaning, GV 80, DM 70
+            return reflexClipSpeak(delimited);
+        }
+        throw new IllegalArgumentException("Fake provider does not support " + type);
+    }
+
+    private ReflexClipWriteGrades reflexClipWrite(String json, boolean correction) {
+        try {
+            List<ReflexClipWriteGrades.Item> out = new ArrayList<>();
+            for (JsonNode n : mapper.readTree(json)) {
+                String a = n.path("answer").asText();
+                String low = a.toLowerCase();
+                out.add(new ReflexClipWriteGrades.Item(n.path("id").asLong(), low.contains("wrong") ? "WRONG" : low.contains("part") ? "PARTIAL" : "RIGHT",
+                        low.contains("serious"), "Fake note.", correction ? "Fixed: " + a : ""));
+            }
+            return new ReflexClipWriteGrades(out);
+        } catch (Exception e) {
+            throw new IllegalArgumentException("Writing round prompt is not JSON", e);
+        }
+    }
+
+    private ReflexClipSpeakGrades reflexClipSpeak(String json) {
+        try {
+            List<ReflexClipSpeakGrades.Item> out = new ArrayList<>();
+            for (JsonNode n : mapper.readTree(json)) {
+                String a = n.path("answer").asText().toLowerCase();
+                out.add(new ReflexClipSpeakGrades.Item(n.path("id").asLong(), a.contains("wrong") ? "WRONG" : a.contains("part") ? "PARTIAL" : "RIGHT",
+                        80, 70, "Fake note."));
+            }
+            return new ReflexClipSpeakGrades(out);
+        } catch (Exception e) {
+            throw new IllegalArgumentException("Clip grading prompt is not JSON", e);
+        }
     }
 
     private ReflexMeaningGrades reflexMeaning(String json) {
@@ -127,7 +164,7 @@ public class FakeAiGradingProvider implements AiGradingProvider {
             }
             return new ReflexMeaningGrades(out);
         } catch (Exception e) {
-            throw new IllegalArgumentException("Prompt chấm đúng ý không phải JSON", e);
+            throw new IllegalArgumentException("Meaning grading prompt is not JSON", e);
         }
     }
 
@@ -142,7 +179,7 @@ public class FakeAiGradingProvider implements AiGradingProvider {
             }
             return new RewriteGrades(out);
         } catch (Exception e) {
-            throw new IllegalArgumentException("Prompt chấm viết lại không phải JSON", e);
+            throw new IllegalArgumentException("Rewrite grading prompt is not JSON", e);
         }
     }
 

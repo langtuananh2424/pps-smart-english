@@ -32,18 +32,18 @@ public record StartBody(Long courseId, List<Long> partIds) {
 
     private static Long courseId(JsonNode node) {
         if (node == null || node.isNull()) return null;
-        if (!node.canConvertToLong() || !node.isIntegralNumber()) throw ApiException.validation("courseId", "Mã khóa học không hợp lệ");
+        if (!node.canConvertToLong() || !node.isIntegralNumber()) throw ApiException.invalid("courseId", "question_course_id_invalid");
         return node.asLong();
     }
 
     private static List<Long> partIds(JsonNode node) {
         if (node == null || node.isNull()) return null;
         if (!node.isArray() || node.isEmpty() || node.size() > MAX_PARTS) {
-            throw ApiException.validation("partIds", "Cần danh sách từ 1 đến " + MAX_PARTS + " mã phần");
+            throw ApiException.invalid("partIds", "question_part_ids_count", MAX_PARTS);
         }
         List<Long> ids = new ArrayList<>();
         for (JsonNode n : node) {
-            if (!n.isIntegralNumber() || !n.canConvertToLong()) throw ApiException.validation("partIds", "Mã phần không hợp lệ");
+            if (!n.isIntegralNumber() || !n.canConvertToLong()) throw ApiException.invalid("partIds", "question_part_id_invalid");
             ids.add(n.asLong());
         }
         return ids;

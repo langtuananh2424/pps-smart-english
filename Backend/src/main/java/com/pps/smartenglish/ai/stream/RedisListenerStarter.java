@@ -60,9 +60,9 @@ class RedisListenerStarter implements SmartLifecycle {
                 target.stop(); // stop() đến giữa lúc đang kết nối: không để container chạy sau khi tắt
                 return;
             }
-            log.info("Đã đăng ký kênh Redis kết quả AI");
+            log.info("Subscribed to the Redis AI result channel");
         } catch (RuntimeException e) {
-            log.warn("Chưa kết nối được Redis cho kênh kết quả AI, thử lại sau {}: {}", retryInterval, e.getMessage());
+            log.warn("Redis is unavailable for the AI result channel, retrying in {}: {}", retryInterval, e.getMessage());
             try {
                 target.stop();
             } catch (RuntimeException ignored) {

@@ -25,7 +25,7 @@ class AttemptLinkChecker implements AttemptLinks {
     @Override
     public void requireOwned(long userId, long attemptId) {
         if (attempts.findByIdAndUserId(attemptId, userId).isEmpty()) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "attempt_not_found", "Không tìm thấy lượt làm bài");
+            throw ApiException.of(HttpStatus.NOT_FOUND, "attempt_not_found");
         }
     }
 
@@ -37,7 +37,7 @@ class AttemptLinkChecker implements AttemptLinks {
     @Override
     public void requireAttemptOpen(Long attemptId) {
         if (attemptId != null && !isOpen(attemptId)) {
-            throw new ApiException(HttpStatus.CONFLICT, "attempt_already_submitted", "Lượt làm bài này đã được nộp");
+            throw ApiException.of(HttpStatus.CONFLICT, "attempt_already_submitted");
         }
     }
 
@@ -53,8 +53,7 @@ class AttemptLinkChecker implements AttemptLinks {
         Long open = openAttemptForQuestion(userId, questionId);
         if (open != null) {
             Long bankId = questions.findById(questionId).map(q -> q.getBankId()).orElse(null);
-            throw new ApiException(HttpStatus.CONFLICT, "question_in_open_attempt",
-                    "Câu này đang nằm trong bài bạn chưa nộp, hãy làm tiếp trong bài đó", java.util.Map.of("attemptId", open, "bankId", bankId), null);
+            throw ApiException.of(HttpStatus.CONFLICT, "question_in_open_attempt").details(java.util.Map.of("attemptId", open, "bankId", bankId));
         }
     }
 
@@ -73,21 +72,21 @@ class AttemptLinkChecker implements AttemptLinks {
     @Override
     public void requireOpenLocked(Long attemptId) {
         if (attemptId != null && attempts.lockIfOpen(attemptId).isEmpty()) {
-            throw new ApiException(HttpStatus.CONFLICT, "attempt_already_submitted", "Lượt làm bài này đã được nộp");
+            throw ApiException.of(HttpStatus.CONFLICT, "attempt_already_submitted");
         }
     }
 
     @Override
     public void requireOpen(long userId, long attemptId, long questionId) {
         var a = attempts.findByIdAndUserId(attemptId, userId) // lượt người khác coi như không có
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "attempt_not_found", "Không tìm thấy lượt làm bài"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "attempt_not_found"));
         if (a.getSubmittedAt() != null) {
-            throw new ApiException(HttpStatus.CONFLICT, "attempt_already_submitted", "Lượt làm bài này đã được nộp");
+            throw ApiException.of(HttpStatus.CONFLICT, "attempt_already_submitted");
         }
         boolean inAttempt = a.hasOwnQuestions() ? extra.contains(attemptId, questionId)
                 : questions.findById(questionId).map(q -> q.getBankId().equals(a.getBankId())).orElse(false);
         if (!inAttempt) {
-            throw ApiException.validation("attemptId", "Câu hỏi không thuộc bộ của lượt làm bài này");
+            throw ApiException.invalid("attemptId", "question_not_in_attempt_bank");
         }
     }
 }

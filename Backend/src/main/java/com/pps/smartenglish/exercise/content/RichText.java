@@ -69,10 +69,10 @@ public class RichText {
     public Sanitized sanitizeRequiringText(String field, String html, int maxChars) {
         Sanitized s = sanitize(html);
         if (s.text().isEmpty()) {
-            throw ApiException.validation(field, "Không được để trống");
+            throw ApiException.invalid(field, "not_blank");
         }
         if (s.text().length() > maxChars) {
-            throw ApiException.validation(field, "Tối đa " + maxChars + " ký tự chữ");
+            throw ApiException.invalid(field, "question_rich_too_long", maxChars);
         }
         return s;
     }
@@ -85,16 +85,16 @@ public class RichText {
         Sanitized s = sanitize(html);
         Elements imgs = Jsoup.parseBodyFragment(s.html()).body().select("img");
         if (s.text().isEmpty() && imgs.isEmpty()) {
-            throw ApiException.validation(field, "Không được để trống");
+            throw ApiException.invalid(field, "not_blank");
         }
         if (s.text().length() > maxChars) {
-            throw ApiException.validation(field, "Tối đa " + maxChars + " ký tự chữ");
+            throw ApiException.invalid(field, "question_rich_too_long", maxChars);
         }
         if (imgs.size() > maxImages) {
-            throw ApiException.validation(field, "Tối đa " + maxImages + " ảnh mỗi lựa chọn");
+            throw ApiException.invalid(field, "question_images_max", maxImages);
         }
         if (imgs.stream().anyMatch(i -> i.attr("alt").isBlank())) {
-            throw ApiException.validation(field, "Ảnh cần mô tả");
+            throw ApiException.invalid(field, "question_image_alt");
         }
         String text = s.text().isEmpty() ? imgs.stream().map(i -> i.attr("alt")).collect(Collectors.joining(" ")) : s.text();
         return new Sanitized(s.html(), text, s.assetIds());

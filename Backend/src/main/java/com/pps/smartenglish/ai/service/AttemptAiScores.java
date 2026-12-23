@@ -5,6 +5,7 @@ import com.pps.smartenglish.ai.domain.AiJob;
 import com.pps.smartenglish.ai.domain.WritingSession;
 import com.pps.smartenglish.ai.repository.AiJobRepository;
 import com.pps.smartenglish.ai.repository.WritingSessionRepository;
+import com.pps.smartenglish.ai.reflexclip.ReflexClipAnswerRepository;
 import com.pps.smartenglish.ai.speaking.ReflexSetResults;
 import com.pps.smartenglish.ai.speaking.SpeakingProperties;
 import com.pps.smartenglish.ai.speaking.SpeakingSubmission;
@@ -41,9 +42,11 @@ public class AttemptAiScores {
     private final AttemptCreditSink sink;
     private final SpeakingProperties speakingProps;
     private final ReflexSetResults reflexSet;
+    private final ReflexClipAnswerRepository clipAnswers;
 
     AttemptAiScores(WritingSessionRepository writing, SpeakingSubmissionRepository speaking, AiJobRepository jobs,
-                    AttemptCreditSink sink, SpeakingProperties speakingProps, ReflexSetResults reflexSet) {
+                    AttemptCreditSink sink, SpeakingProperties speakingProps, ReflexSetResults reflexSet, ReflexClipAnswerRepository clipAnswers) {
+        this.clipAnswers = clipAnswers;
         this.reflexSet = reflexSet;
         this.writing = writing;
         this.speaking = speaking;
@@ -108,7 +111,8 @@ public class AttemptAiScores {
                     .ifPresent(s -> sink.applyFailure(s.getAttemptId(), s.getQuestionId(), REASON_AI_FAILED, job.isCharged()));
             case SPEAKING_GRADE -> speaking.findByJobId(job.getId()).filter(s -> s.getAttemptId() != null).filter(this::latestSpeaking)
                     .ifPresent(s -> sink.applyFailure(s.getAttemptId(), s.getQuestionId(), REASON_AI_FAILED, job.isCharged()));
-            case REFLEX_SET_GRADE -> reflexSet.settle(job.getAttemptId(), java.util.Map.of(), null); // D-198: job bộ lỗi hẳn, câu tính theo phát âm và trôi chảy
+            case REFLEX_SET_GRADE, REFLEX_CLIP_SPEAK_GRADE -> reflexSet.settle(job.getAttemptId(), java.util.Map.of(), null); // D-198, D-248: job bộ lỗi hẳn, câu tính theo phát âm và trôi chảy
+            case REFLEX_CLIP_WRITE_GRADE -> clipAnswers.deleteByJobId(job.getId()); // D-248: vòng viết chấm lỗi (đã hoàn lượt): bỏ vòng để học viên nộp lại
             case REWRITE_GRADE -> {
                 if (job.getAttemptId() != null && job.getRegradeItemId() == null) { // job chấm lại bài cũ có đường riêng
                     sink.applyRewriteFailure(job.getAttemptId(), REASON_AI_FAILED, job.isCharged());

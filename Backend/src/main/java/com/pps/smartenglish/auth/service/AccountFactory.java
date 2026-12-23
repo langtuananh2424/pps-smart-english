@@ -55,7 +55,7 @@ class AccountFactory {
         User user = users.saveAndFlush(new User(username, email, passwordHash, verifiedAt));
         for (String code : roleCodes) {
             if (access.grantRole(user.getId(), code, grantedBy) == 0) {
-                throw new IllegalStateException("Không có role " + code);
+                throw new IllegalStateException("Missing role " + code);
             }
         }
         events.publishEvent(new UserCreated(user.getId(), displayName));

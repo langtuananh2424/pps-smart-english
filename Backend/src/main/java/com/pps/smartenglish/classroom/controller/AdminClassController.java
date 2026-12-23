@@ -2,6 +2,8 @@ package com.pps.smartenglish.classroom.controller;
 
 import com.pps.smartenglish.classroom.dto.ClassDtos.AssignMember;
 import com.pps.smartenglish.classroom.dto.ClassDtos.AssignStaff;
+import com.pps.smartenglish.classroom.dto.ClassDtos.BulkAssign;
+import com.pps.smartenglish.classroom.dto.ClassDtos.BulkAssigned;
 import com.pps.smartenglish.classroom.dto.ClassDtos.ClassView;
 import com.pps.smartenglish.classroom.dto.ClassDtos.CourseOption;
 import com.pps.smartenglish.classroom.dto.ClassDtos.CreateClass;
@@ -12,6 +14,7 @@ import com.pps.smartenglish.classroom.dto.ClassDtos.StaffCandidate;
 import com.pps.smartenglish.classroom.dto.ClassDtos.StaffView;
 import com.pps.smartenglish.classroom.dto.ClassDtos.TransferMember;
 import com.pps.smartenglish.classroom.dto.ClassDtos.WaitingRow;
+import com.pps.smartenglish.classroom.service.ClassBulkService;
 import com.pps.smartenglish.classroom.service.ClassLookupService;
 import com.pps.smartenglish.classroom.service.ClassMemberService;
 import com.pps.smartenglish.classroom.service.ClassService;
@@ -41,16 +44,17 @@ import org.springframework.web.bind.annotation.RestController;
 class AdminClassController {
 
     private static final String CLASS_NF = "class_not_found";
-    private static final String CLASS_NF_MSG = "Không tìm thấy lớp";
     private static final String STUDENT_NF = "student_not_found";
-    private static final String STUDENT_NF_MSG = "Không tìm thấy học viên";
 
     private final ClassService classes;
     private final ClassMemberService members;
     private final ClassStaffService staff;
     private final ClassLookupService lookup;
+    private final ClassBulkService bulk;
 
-    AdminClassController(ClassService classes, ClassMemberService members, ClassStaffService staff, ClassLookupService lookup) {
+    AdminClassController(ClassService classes, ClassMemberService members, ClassStaffService staff, ClassLookupService lookup,
+                         ClassBulkService bulk) {
+        this.bulk = bulk;
         this.classes = classes;
         this.members = members;
         this.staff = staff;
@@ -82,12 +86,12 @@ class AdminClassController {
 
     @PatchMapping("/{id}")
     ClassView update(@PathVariable String id, @Valid @RequestBody PatchClass req) {
-        return classes.update(PathId.parse(id, CLASS_NF, CLASS_NF_MSG), req);
+        return classes.update(PathId.parse(id, CLASS_NF), req);
     }
 
     @PostMapping("/{id}/close")
     ClassView close(@PathVariable String id) {
-        return classes.close(PathId.parse(id, CLASS_NF, CLASS_NF_MSG));
+        return classes.close(PathId.parse(id, CLASS_NF));
     }
 
     @GetMapping("/waiting")
@@ -100,39 +104,46 @@ class AdminClassController {
     @PostMapping("/{id}/members")
     @ResponseStatus(HttpStatus.CREATED)
     MemberView assign(Authentication auth, @PathVariable String id, @Valid @RequestBody AssignMember req) {
-        return members.assign(CurrentUser.id(auth), PathId.parse(id, CLASS_NF, CLASS_NF_MSG), req.userId());
+        return members.assign(CurrentUser.id(auth), PathId.parse(id, CLASS_NF), req.userId());
+    }
+
+    /** D-243: xếp nhiều học viên cùng khóa, toàn bộ hoặc không; lỗi thì 409 bulk_rejected. */
+    @PostMapping("/{id}/members/bulk")
+    @ResponseStatus(HttpStatus.CREATED)
+    BulkAssigned assignBulk(Authentication auth, @PathVariable String id, @Valid @RequestBody BulkAssign req) {
+        return bulk.assign(CurrentUser.id(auth), PathId.parse(id, CLASS_NF), req.userIds());
     }
 
     @PostMapping("/{id}/members/{userId}/transfer")
     MemberView transfer(Authentication auth, @PathVariable String id, @PathVariable String userId, @Valid @RequestBody TransferMember req) {
-        return members.transfer(CurrentUser.id(auth), PathId.parse(id, CLASS_NF, CLASS_NF_MSG), PathId.parse(userId, STUDENT_NF, STUDENT_NF_MSG),
+        return members.transfer(CurrentUser.id(auth), PathId.parse(id, CLASS_NF), PathId.parse(userId, STUDENT_NF),
                 req.toClassId());
     }
 
     @DeleteMapping("/{id}/members/{userId}")
     MemberView withdraw(Authentication auth, @PathVariable String id, @PathVariable String userId) {
-        return members.withdraw(CurrentUser.id(auth), PathId.parse(id, CLASS_NF, CLASS_NF_MSG), PathId.parse(userId, STUDENT_NF, STUDENT_NF_MSG));
+        return members.withdraw(CurrentUser.id(auth), PathId.parse(id, CLASS_NF), PathId.parse(userId, STUDENT_NF));
     }
 
     @GetMapping("/students/{userId}/history")
     List<HistoryRow> history(@PathVariable String userId) {
-        return members.history(PathId.parse(userId, STUDENT_NF, STUDENT_NF_MSG));
+        return members.history(PathId.parse(userId, STUDENT_NF));
     }
 
     @PutMapping("/{id}/teacher")
     StaffView assignTeacher(@PathVariable String id, @Valid @RequestBody AssignStaff req) {
-        return staff.assignTeacher(PathId.parse(id, CLASS_NF, CLASS_NF_MSG), req);
+        return staff.assignTeacher(PathId.parse(id, CLASS_NF), req);
     }
 
     @PostMapping("/{id}/assistants")
     @ResponseStatus(HttpStatus.CREATED)
     StaffView addAssistant(@PathVariable String id, @Valid @RequestBody AssignStaff req) {
-        return staff.addAssistant(PathId.parse(id, CLASS_NF, CLASS_NF_MSG), req);
+        return staff.addAssistant(PathId.parse(id, CLASS_NF), req);
     }
 
     @DeleteMapping("/{id}/staff/{assignmentId}")
     StaffView revoke(@PathVariable String id, @PathVariable String assignmentId) {
-        return staff.revoke(PathId.parse(id, CLASS_NF, CLASS_NF_MSG),
-                PathId.parse(assignmentId, "assignment_not_found", "Không tìm thấy phân công"));
+        return staff.revoke(PathId.parse(id, CLASS_NF),
+                PathId.parse(assignmentId, "staff_assignment_not_found"));
     }
 }

@@ -103,6 +103,7 @@ const ALL_STAFF_GROUPS: StaffGroup[] = [
     match: (p) => p.startsWith('/quan-tri/cms'),
     items: [
       { to: '/quan-tri/cms/khoa-hoc', icon: I.courses, label: 'Khóa học', desc: 'Soạn khóa, cấp độ, chủ đề và bài giảng', perm: 'cms.content' },
+      { to: '/quan-tri/cms/danh-muc-khoa', icon: I.list, label: 'Danh mục khóa', desc: 'Nhóm khóa để học viên lọc: Toàn diện, Theo kỹ năng, Bổ trợ', perm: 'cms.content' },
       { to: '/quan-tri/cms/ngan-hang', icon: I.exercises, label: 'Ngân hàng câu hỏi', desc: 'Quản lý câu hỏi và nhập hàng loạt', perm: 'cms.content' },
       { to: '/quan-tri/cms/de-thi', icon: I.fileCheck, label: 'Đề thi & Quy đổi', desc: 'Đề đầu vào, đề khóa và thang Band', perm: 'cms.content' },
       { to: '/quan-tri/cms/luyen-tap', icon: I.quiz, label: 'Luyện tập', desc: 'Đề luyện tập theo kỹ năng, biên soạn riêng', perm: 'cms.content' },
@@ -120,7 +121,7 @@ const ALL_STAFF_GROUPS: StaffGroup[] = [
       { to: '/giao-vu/lop', icon: I.users, label: 'Lớp học', desc: 'Quản lý lớp, sĩ số và thành viên', perm: 'class.manage' },
       { to: '/giao-vu/nhap-hoc-vien', icon: I.upload, label: 'Nhập học viên', desc: 'Tạo tài khoản, cấp khóa, xếp lớp từ Excel', perm: 'student.provision' },
       { to: '/giao-vu/lich', icon: I.calendar, label: 'Lịch học', desc: 'Theo dõi buổi học và lịch kèm 1-1', perm: 'class.manage' },
-      { to: '/giao-vu/giao-vien', icon: I.teaching, label: 'Giáo viên', desc: 'Danh sách và phân công giảng dạy', perm: 'class.manage' },
+      { to: '/giao-vu/giao-vien', icon: I.teaching, label: 'Giáo viên', desc: 'Người dạy và lịch dạy', perm: 'class.manage' },
       { to: '/quan-tri/buoi-day', icon: I.chart, label: 'Báo cáo buổi dạy', desc: 'Thống kê số buổi đã điểm danh', perm: 'report.teaching' },
       { to: '/giao-vu/cai-dat', icon: I.settings, label: 'Cài đặt giáo vụ', desc: 'Ngưỡng cảnh báo tụt nhịp và lớp', perm: 'class.manage' },
     ],

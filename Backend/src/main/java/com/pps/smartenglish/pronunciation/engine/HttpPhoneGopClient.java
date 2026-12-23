@@ -45,10 +45,10 @@ class HttpPhoneGopClient implements PhoneGopClient {
     @Override
     public PhoneGop score(byte[] wav, String phones) throws PhoneGopException {
         if (baseUrl.isEmpty()) {
-            throw new PhoneGopException("Chưa cấu hình ENGINE_URL", false, null);
+            throw new PhoneGopException("ENGINE_URL is not configured", false, null);
         }
         if (!slots.tryAcquire()) {
-            throw new PhoneGopException("Engine đang bận", false, null);
+            throw new PhoneGopException("Engine is busy", false, null);
         }
         long t0 = System.nanoTime();
         try {
@@ -64,19 +64,19 @@ class HttpPhoneGopClient implements PhoneGopClient {
                     .contentType(MediaType.MULTIPART_FORM_DATA).body(form).retrieve().body(JsonNode.class);
             long ms = (System.nanoTime() - t0) / 1_000_000;
             if (r == null) {
-                throw new PhoneGopException("Engine trả phản hồi rỗng", false, null);
+                throw new PhoneGopException("Engine returned an empty response", false, null);
             }
             return parse(r, ms);
         } catch (RestClientResponseException e) {
             // 422 kèm "unknown_phone": chuỗi âm có token mô hình không có (bộ token trong IpaPhones lệch vocab.json của engine)
             boolean unknown = e.getStatusCode().value() == 422 && e.getResponseBodyAsString().contains("unknown_phone");
-            throw new PhoneGopException("Engine trả lỗi " + e.getStatusCode().value(), unknown, e);
+            throw new PhoneGopException("Engine returned error " + e.getStatusCode().value(), unknown, e);
         } catch (ResourceAccessException e) {
-            throw new PhoneGopException("Không kết nối được engine hoặc quá thời gian chờ", false, e);
+            throw new PhoneGopException("Cannot reach the engine or timed out", false, e);
         } catch (PhoneGopException e) {
             throw e;
         } catch (RuntimeException e) {
-            throw new PhoneGopException("Phản hồi engine không đọc được", false, e);
+            throw new PhoneGopException("Engine response is unreadable", false, e);
         } finally {
             slots.release();
         }
@@ -92,7 +92,7 @@ class HttpPhoneGopClient implements PhoneGopClient {
         List<PhoneGop.Phone> phones = new ArrayList<>();
         for (JsonNode p : r.path("phones")) {
             if (!p.path("gop").isNumber() || !p.path("phone").isTextual()) {
-                throw new IllegalStateException("phones[] thiếu phone/gop");
+                throw new IllegalStateException("phones[] is missing phone/gop");
             }
             JsonNode heard = p.path("heard");
             phones.add(new PhoneGop.Phone(p.get("phone").asText(), p.get("gop").asDouble(), heard.isTextual() ? heard.asText() : null));

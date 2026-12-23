@@ -24,11 +24,11 @@ public final class SupportDtos {
     public record StudentDetail(StudentRow student, Instant createdAt, List<EnrollmentRow> enrollments,
                                 List<OrderRow> orders, Overview quota) {}
 
-    public record ReasonRequest(@NotBlank(message = "Bắt buộc") @Size(max = 500, message = "Tối đa 500 ký tự") String reason) {}
+    public record ReasonRequest(@NotBlank(message = "{required}") @Size(max = 500, message = "{text_max}") String reason) {}
 
     public record BonusRequest(
-            @NotNull(message = "Bắt buộc") @Min(value = 1, message = "Tối thiểu 1 lượt") @Max(value = 500, message = "Tối đa 500 lượt mỗi lần") Integer amount,
-            @NotBlank(message = "Bắt buộc") @Size(max = 500, message = "Tối đa 500 ký tự") String reason) {}
+            @NotNull(message = "{required}") @Min(value = 1, message = "{bonus_min}") @Max(value = 500, message = "{bonus_max}") Integer amount,
+            @NotBlank(message = "{required}") @Size(max = 500, message = "{text_max}") String reason) {}
 
     public record BonusResult(int amount, int pool) {}
 

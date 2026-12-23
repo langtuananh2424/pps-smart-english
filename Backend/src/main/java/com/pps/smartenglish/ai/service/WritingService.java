@@ -103,7 +103,7 @@ public class WritingService {
     public AnswerAccepted answer(long userId, long sessionId, String text) {
         var s = load(userId, sessionId);
         if (!WritingSession.ACTIVE.equals(s.getStatus())) {
-            throw new ApiException(HttpStatus.CONFLICT, "session_not_active", "Phiên viết không còn nhận câu trả lời");
+            throw ApiException.of(HttpStatus.CONFLICT, "session_not_active");
         }
         guard.rateLimit(userId);
         WritingQuestion q = questions.find(s.getQuestionId(), userId, s.getAssignmentId() != null, s.getAttemptId());
@@ -126,7 +126,7 @@ public class WritingService {
     public DraftAccepted draft(long userId, long sessionId) {
         var s = load(userId, sessionId);
         if (!WritingSession.READY.equals(s.getStatus())) {
-            throw new ApiException(HttpStatus.CONFLICT, "session_not_ready", "Chưa đủ câu trả lời để tạo bản nháp");
+            throw ApiException.of(HttpStatus.CONFLICT, "session_not_ready");
         }
         guard.rateLimit(userId);
         WritingQuestion q = questions.find(s.getQuestionId(), userId, s.getAssignmentId() != null, s.getAttemptId());
@@ -148,7 +148,7 @@ public class WritingService {
     private SubmitAccepted doSubmit(long userId, long sessionId, String finalText) {
         var s = load(userId, sessionId);
         if (WritingSession.SUBMITTED.equals(s.getStatus())) {
-            throw new ApiException(HttpStatus.CONFLICT, "session_submitted", "Phiên viết này đã được nộp");
+            throw ApiException.of(HttpStatus.CONFLICT, "session_submitted");
         }
         WritingQuestion q = questions.find(s.getQuestionId(), userId, s.getAssignmentId() != null, s.getAttemptId());
         ObjectNode in = baseInput(s, q);
@@ -178,7 +178,7 @@ public class WritingService {
         }
         // chặn nộp đồng thời bằng hai khóa khác nhau: bên thua rollback, kéo theo cả lượt đã trừ
         if (sessions.claimSubmit(s.getId(), jobId, Instant.now(clock)) == 0) {
-            throw new ApiException(HttpStatus.CONFLICT, "session_submitted", "Phiên viết này đã được nộp");
+            throw ApiException.of(HttpStatus.CONFLICT, "session_submitted");
         }
         return new SubmitAccepted(jobId, "PENDING", quota.available(userId, q.courseId()));
     }
@@ -186,7 +186,7 @@ public class WritingService {
     /** D-147: phiên gắn lượt đã nộp thì khóa mọi bước ghi, kể cả khi lượt tự nộp lúc hết giờ. */
     private WritingSession load(long userId, long sessionId) {
         var s = sessions.findByIdAndUserId(sessionId, userId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "session_not_found", "Không tìm thấy phiên viết"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "session_not_found"));
         attemptLinks.requireAttemptOpen(s.getAttemptId());
         return s;
     }
@@ -204,13 +204,13 @@ public class WritingService {
 
     private void requireNotSubmitted(long assignmentId, long userId) {
         if (sessions.hasSubmittedAssignment(assignmentId, userId)) {
-            throw new ApiException(HttpStatus.CONFLICT, "assignment_submitted", "Bạn đã nộp bài được giao này");
+            throw ApiException.of(HttpStatus.CONFLICT, "assignment_submitted");
         }
     }
 
     private void requireIdle(WritingSession s) {
         if (jobs.existsScaffoldInFlight(s.getId())) {
-            throw new ApiException(HttpStatus.CONFLICT, "session_busy", "Cam đang xử lý bước trước, vui lòng chờ");
+            throw ApiException.of(HttpStatus.CONFLICT, "session_busy");
         }
     }
 

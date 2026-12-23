@@ -34,6 +34,16 @@ public class ReflexSetService {
     /** Gọi trong transaction nộp lượt (đã khóa dòng lượt) để rollback kéo theo cả lượt đã trừ. Trả id job chấm bộ nếu có. */
     @Transactional(propagation = Propagation.MANDATORY)
     public Optional<Long> enqueueOnSubmit(long userId, long attemptId, Long courseId, boolean assigned) {
+        return enqueueOnSubmit(userId, attemptId, courseId, assigned, AiJobKind.REFLEX_SET_GRADE, AiTask.REFLEX_SET);
+    }
+
+    /** D-248: bước nói của Clip phản xạ chấm cả clip cùng cách, job và trọng số riêng (REFLEX_CLIP_SPEAK). */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Long> enqueueClipOnSubmit(long userId, long attemptId, Long courseId, boolean assigned) {
+        return enqueueOnSubmit(userId, attemptId, courseId, assigned, AiJobKind.REFLEX_CLIP_SPEAK_GRADE, AiTask.REFLEX_CLIP_SPEAK);
+    }
+
+    private Optional<Long> enqueueOnSubmit(long userId, long attemptId, Long courseId, boolean assigned, AiJobKind kind, AiTask task) {
         boolean answered = submissions.findByAttemptIdOrderByIdAsc(attemptId).stream()
                 .anyMatch(s -> !SpeakingSubmission.ABANDONED.contains(s.getStatus()));
         if (!answered) {
@@ -42,12 +52,12 @@ public class ReflexSetService {
         String queuedAt = Instant.now(clock).toString(); // mốc chờ tính bằng Clock của ứng dụng (created_at do Hibernate ghi bằng giờ hệ thống)
         var withMeaning = mapper.createObjectNode().put("meaning", true).put("queuedAt", queuedAt);
         if (assigned) {
-            return Optional.of(aiJobs.enqueueUncharged(userId, AiJobKind.REFLEX_SET_GRADE, withMeaning, attemptId));
+            return Optional.of(aiJobs.enqueueUncharged(userId, kind, withMeaning, attemptId));
         }
-        var charged = aiJobs.enqueueCharged(userId, AiJobKind.REFLEX_SET_GRADE, withMeaning, null, attemptId, AiTask.REFLEX_SET, courseId);
+        var charged = aiJobs.enqueueCharged(userId, kind, withMeaning, null, attemptId, task, courseId);
         if (charged.isPresent()) {
             return charged;
         }
-        return Optional.of(aiJobs.enqueueUncharged(userId, AiJobKind.REFLEX_SET_GRADE, mapper.createObjectNode().put("meaning", false).put("queuedAt", queuedAt), attemptId));
+        return Optional.of(aiJobs.enqueueUncharged(userId, kind, mapper.createObjectNode().put("meaning", false).put("queuedAt", queuedAt), attemptId));
     }
 }

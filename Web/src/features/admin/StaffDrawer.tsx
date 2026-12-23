@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { Link } from 'react-router'
 import logo from '../../assets/logo-pps.png'
 import type { SwapTarget } from '../../layout/ShellFrame'
 import type { StaffGroup } from './menu'
 import { StaffAccountActions } from './StaffAccount'
 import { StaffTree } from './StaffTree'
+import { revealActive } from './useNavScroll'
 
 // Thanh trên của điện thoại (<768px): nút ☰ (vùng chạm 48px, SRS 3.1), logo, tên trang hiện tại.
 export function StaffMobileBar({
@@ -101,6 +102,9 @@ export function StaffDrawer({
     }
   }
 
+  const nav = useRef<HTMLElement>(null)
+  useLayoutEffect(() => revealActive(nav.current), []) // mở hộp thì mục đang chọn phải thấy được
+
   const toggle = (id: string) =>
     setOpen((cur) => {
       const next = new Set(cur)
@@ -130,7 +134,7 @@ export function StaffDrawer({
             <span aria-hidden="true">✕</span>
           </button>
         </div>
-        <nav aria-label={`${ariaLabel} trên điện thoại`} className="staff-scroll min-h-0 flex-1 overflow-y-auto">
+        <nav ref={nav} aria-label={`${ariaLabel} trên điện thoại`} className="staff-scroll min-h-0 flex-1 overflow-y-auto">
           <StaffTree groups={groups} pathname={pathname} open={open} onToggle={toggle} idPrefix="staff-drawer" onNavigate={onClose} />
         </nav>
         <div className="mt-3 flex flex-col gap-1 border-t border-line pt-3">

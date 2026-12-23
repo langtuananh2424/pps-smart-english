@@ -80,9 +80,9 @@ public class RetentionListener {
         try {
             action.run();
         } catch (DataIntegrityViolationException e) {
-            log.debug("Retention {}: bỏ qua do trùng (xử lý đồng thời)", what); // bên thua cuộc đã rollback
+            log.debug("Retention {}: skipped as duplicate (concurrent processing)", what); // bên thua cuộc đã rollback
         } catch (RuntimeException e) {
-            log.warn("Retention {} lỗi, bỏ qua: {}", what, e.getClass().getSimpleName()); // không ghi nội dung người dùng
+            log.warn("Retention {} failed, skipped: {}", what, e.getClass().getSimpleName()); // không ghi nội dung người dùng
         }
     }
 }

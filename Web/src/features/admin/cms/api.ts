@@ -43,7 +43,13 @@ export interface CourseView {
   bandTo?: number | null
   thumbnailAssetId?: number | null
   thumbnailUrl?: string | null
+  // D-228: danh mục khóa; D-247: kỹ năng khóa tập trung luyện, rỗng = khóa toàn diện. Tùy chọn khi máy chủ cũ chưa trả.
+  categoryId?: number | null
+  categoryName?: string | null
+  skills?: string[]
 }
+// D-228: danh mục khóa; courseCount gồm cả khóa nháp, còn khóa thì không xóa được.
+export interface CourseCategory { id: number; name: string; sortOrder: number; courseCount: number }
 export interface LevelView { id: number; courseId: number; code: string; title: string; sortOrder: number; status: Status }
 export interface TopicView { id: number; levelId: number; title: string; sortOrder: number; isFreeTrial: boolean; skill: string | null; status: Status }
 export interface LessonBankSummary {
@@ -106,6 +112,16 @@ export const useCourses = (q: string, page: number) => usePagedList<CourseView>(
 export const useDeletePreview = (kind: DeleteKind, id: number) =>
   useQuery({ queryKey: [...KEY, 'delete-preview', kind, id], queryFn: () => api<DeletePreview>(`${BASE}/${kind}/${id}/delete-preview`), gcTime: 0, retry: false })
 
+export const useCourseCategories = () =>
+  useQuery({
+    queryKey: [...KEY, 'course-categories'],
+    // Máy chủ cũ chưa có API này thì coi như chưa có danh mục, không làm vỡ trang khóa học.
+    queryFn: async () => {
+      const r = await api<CourseCategory[]>(`${BASE}/course-categories`)
+      return Array.isArray(r) ? r : []
+    },
+  })
+
 export const useCourseTree = (id: string) =>
   useQuery({ queryKey: [...KEY, 'tree', id], queryFn: () => api<CourseTree>(`${BASE}/courses/${id}`) })
 
@@ -113,7 +129,11 @@ const send = <T>(method: string, path: string, body?: unknown) =>
   api<T>(`${BASE}${path}`, { method, body: body === undefined ? undefined : JSON.stringify(body) })
 
 export const cmsWrites = {
-  createCourse: (b: { slug: string; title: string; description?: string; targetType?: string }) => send<CourseView>('POST', '/courses', b),
+  createCourse: (b: { slug: string; title: string; description?: string; targetType?: string; categoryId?: number; skills?: string[] }) =>
+    send<CourseView>('POST', '/courses', b),
+  createCategory: (b: { name: string; sortOrder?: number }) => send<CourseCategory>('POST', '/course-categories', b),
+  patchCategory: (id: number, b: { name?: string; sortOrder?: number }) => send<CourseCategory>('PATCH', `/course-categories/${id}`, b),
+  removeCategory: (id: number) => send<void>('DELETE', `/course-categories/${id}`),
   patchCourse: (id: number, b: Partial<Omit<CourseView, 'id' | 'status'>>) => send<CourseView>('PATCH', `/courses/${id}`, b),
   create: (parent: `${'courses' | 'levels' | 'topics'}/${number}`, child: 'levels' | 'topics' | 'lessons', b: object) =>
     send<unknown>('POST', `/${parent}/${child}`, b),

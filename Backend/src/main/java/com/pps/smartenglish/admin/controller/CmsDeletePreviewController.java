@@ -26,8 +26,8 @@ class CmsDeletePreviewController {
     DeletePreview preview(@PathVariable String kind, @PathVariable String id) {
         ContentRoot root = ContentRoot.ofPath(kind);
         if (root == null) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "not_found", "Không tìm thấy");
+            throw ApiException.of(HttpStatus.NOT_FOUND, "cms_kind_not_found");
         }
-        return deleter.preview(root, PathId.parse(id, root.notFoundCode, root.notFoundMessage));
+        return deleter.preview(root, PathId.parse(id, root.notFoundCode));
     }
 }

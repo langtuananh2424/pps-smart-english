@@ -118,9 +118,9 @@ class SpeakingVariantPr6TesterTest extends ListeningTestSupport {
         create(admin, w.bank(), "SPEAKING", "AFTER_AUDIO", null, Map.of("prompt", "x")).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.details.groupId").exists());
         create(admin, w.bank(), "SPEAKING", "AFTER_AUDIO", video, Map.of("prompt", "x")).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error.details.groupId", containsString("Nghe rồi ghi âm")));
+                .andExpect(jsonPath("$.error.details.groupId", containsString("Listen and record your answer")));
         create(admin, w.bank(), "SPEAKING", "VIDEO_CUE", w.g1(), Map.of("at", 5, "prompt", "x", "cue", "c")).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error.details.groupId", containsString("Video phản xạ")));
+                .andExpect(jsonPath("$.error.details.groupId", containsString("Video reflex")));
         create(admin, w.bank(), "SPEAKING", "VIDEO_PICTURE", null, Map.of("at", 5, "prompt", "x")).andExpect(status().isBadRequest());
         // câu nói tự do không cần nhóm và vào nhóm nào cũng được như trước
         create(admin, w.bank(), "SPEAKING", null, video, Map.of("part", 1, "prompt", "x")).andExpect(status().isCreated());

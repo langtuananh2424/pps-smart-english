@@ -108,7 +108,7 @@ public class CmsQuestionService {
     public QuestionDetail create(long bankId, CreateQuestion req) {
         banks.lockById(bankId); // D-240: tuần tự với lần chuyển bộ sang chế độ thi, khóa trước khi đọc chế độ của bộ
         QuestionBank bank = banks.findById(bankId).filter(b -> !b.isExtra()) // D-152: bộ neo không nhận câu
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "bank_not_found", "Không tìm thấy bộ câu hỏi"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "bank_not_found"));
         var question = insert(bank, prepare(bank, req, elements()), req.sortOrder() == null ? 0 : req.sortOrder(), null);
         var after = one(question);
         audit.record("CREATE", "QUESTION", question.getId(), null, after);
@@ -186,7 +186,7 @@ public class CmsQuestionService {
         entity.setTranscriptExcerpt(blankToNull(req.transcriptExcerpt()));
         entity.setImportBatchId(batchId);
         entity.setExternalKey(externalKey);
-        var question = writes.save(questions, entity, "conflict", "Không lưu được câu hỏi");
+        var question = writes.save(questions, entity, "question_save_conflict");
         saveChoices(question.getId(), p.draft().choices());
         saveTags(question.getId(), p.tagIds());
         reflexRules.requireStillValid(bank.getId(), bank.getStatus()); // cả nhập hàng loạt: vi phạm thì rollback cả lô
@@ -223,7 +223,7 @@ public class CmsQuestionService {
         }
         syncChoices(q.getId(), p.draft().choices(), oldChoices);
         replaceTags(q.getId(), p.tagIds());
-        var saved = writes.save(questions, q, "conflict", "Không lưu được câu hỏi");
+        var saved = writes.save(questions, q, "question_save_conflict");
         reflexRules.requireStillValid(q.getBankId(), banks.findById(q.getBankId()).map(QuestionBank::getStatus).orElse(null));
         return saved;
     }
@@ -331,7 +331,7 @@ public class CmsQuestionService {
             replaceTags(id, tagIds(req.grammarElementCodes(), elements()));
         }
         layoutCheck.checkQuestion(q.getType(), q.getVariant(), q.getPayload(), q.getAnswerKey(), q.getGroupId(), id, q.getSortOrder());
-        var after = one(writes.save(questions, q, "conflict", "Không lưu được câu hỏi"));
+        var after = one(writes.save(questions, q, "question_save_conflict"));
         reflexRules.requireStillValid(bank.getId(), bank.getStatus());
         audit.record("UPDATE", "QUESTION", id, before, after);
         return after;
@@ -354,7 +354,7 @@ public class CmsQuestionService {
         boolean ieltsOnly = (type == QuestionType.GAP_FILL && GapFillVariant.isIeltsOnly(variant))
                 || (type == QuestionType.MATCH && MatchVariant.isIeltsOnly(variant));
         if (ieltsOnly && !banks.findIelts(bank.getId()).orElse(false)) {
-            throw ApiException.validation("type", "Kiểu câu IELTS chỉ dùng trong bộ của khóa IELTS");
+            throw ApiException.invalid("type", "question_type_ielts_only");
         }
     }
 
@@ -365,23 +365,23 @@ public class CmsQuestionService {
     private void requireSkillRules(QuestionBank bank, QuestionType type, String skill) {
         if (!bank.isPlacement()) {
             if (skill != null && !QuestionBank.EXAM.equals(bank.getMode())) {
-                throw ApiException.validation("skill", "Chỉ dùng cho đề kiểm tra đầu vào hoặc bộ thi khóa");
+                throw ApiException.invalid("skill", "skill_only_exam_bank");
             }
             boolean auto = graders.isAutoGraded(type);
             if (skill != null && !auto) { // D-167: Viết/Nói có skill suy từ dạng câu, không nhận skill gửi kèm
-                throw ApiException.validation("skill", "Chỉ câu tự chấm mới có kỹ năng");
+                throw ApiException.invalid("skill", "skill_only_auto_graded");
             }
             if (skill == null && auto && QuestionBank.EXAM.equals(bank.getMode())
                     && !bandRules.findByBankIdOrderBySkillAscMinPercentAsc(bank.getId()).isEmpty()) {
-                throw ApiException.validation("skill", "Bộ đã có bảng band: câu tự chấm cần chọn kỹ năng");
+                throw ApiException.invalid("skill", "skill_required_band_table");
             }
             return;
         }
         if (skill == null) {
-            throw ApiException.validation("skill", "Bắt buộc với đề kiểm tra đầu vào");
+            throw ApiException.invalid("skill", "skill_required_placement");
         }
         if (!graders.isAutoGraded(type)) {
-            throw ApiException.validation("type", "Đề kiểm tra đầu vào chỉ nhận dạng câu hỏi chấm tự động");
+            throw ApiException.invalid("type", "placement_auto_graded_only");
         }
     }
 
@@ -391,14 +391,14 @@ public class CmsQuestionService {
 
     private Question find(long id) {
         return questions.findById(id)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "question_not_found", "Không tìm thấy câu hỏi"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "question_not_found"));
     }
 
     private static QuestionType parseType(String raw) {
         try {
             return QuestionType.valueOf(raw);
         } catch (IllegalArgumentException e) {
-            throw ApiException.validation("type", "Dạng câu hỏi không hợp lệ");
+            throw ApiException.invalid("type", "question_type_invalid");
         }
     }
 
@@ -407,7 +407,7 @@ public class CmsQuestionService {
             return null;
         }
         if (!node.isTextual()) {
-            throw ApiException.validation("variant", "Phải là mã biến thể hoặc giá trị rỗng");
+            throw ApiException.invalid("variant", "variant_code_invalid");
         }
         return node.textValue();
     }
@@ -430,7 +430,8 @@ public class CmsQuestionService {
             return;
         }
         if (hasVideo(q.getGroupId()) != hasVideo(newGroup)) {
-            throw new ApiException(HttpStatus.CONFLICT, "has_submissions", "Câu hỏi đã có bài nộp: không chuyển giữa nhóm có và không có video được");
+            throw ApiException.of(HttpStatus.CONFLICT, "has_submissions")
+                    .message("has_submissions_group_move");
         }
     }
 
@@ -448,7 +449,7 @@ public class CmsQuestionService {
         for (String code : codes == null ? List.<String>of() : codes) {
             GrammarElement e = elements.get(code);
             if (e == null) {
-                throw ApiException.validation("grammarElementCodes", "Mã yếu tố ngữ pháp không tồn tại: " + code);
+                throw ApiException.invalid("grammarElementCodes", "grammar_code_unknown", code);
             }
             ids.add(e.getId());
         }
@@ -473,14 +474,16 @@ public class CmsQuestionService {
     private void requireUnlocked(long id, Question q, QuestionType newType, List<ChoiceDraft> wanted, List<QuestionChoice> old) {
         // Một truy vấn "đã dùng" chung với nhập hàng loạt (QuestionRepository.usedQuestionIds): gồm cả phiên viết/nói, bài giao...
         if (newType != q.getType() && !questions.usedQuestionIds(List.of(id)).isEmpty()) {
-            throw new ApiException(HttpStatus.CONFLICT, "has_submissions", "Câu hỏi đã có bài nộp: không đổi được dạng câu hỏi");
+            throw ApiException.of(HttpStatus.CONFLICT, "has_submissions")
+                    .message("has_submissions_type");
         }
         if (!answers.existsByQuestionId(id)) {
             return;
         }
         Set<String> kept = wanted.stream().map(c -> c.label().strip()).collect(Collectors.toSet());
         if (old.stream().anyMatch(c -> !kept.contains(c.getLabel()))) {
-            throw new ApiException(HttpStatus.CONFLICT, "has_submissions", "Câu hỏi đã có bài nộp: không được bỏ lựa chọn đang có");
+            throw ApiException.of(HttpStatus.CONFLICT, "has_submissions")
+                    .message("has_submissions_choice");
         }
     }
 
@@ -539,14 +542,14 @@ public class CmsQuestionService {
             return new Text(s.text(), s.html());
         }
         if (plain == null || plain.isBlank()) {
-            throw ApiException.validation(plainField, "Không được để trống");
+            throw ApiException.invalid(plainField, "not_blank");
         }
         return new Text(plain.strip(), null);
     }
 
     private void requireGroupInBank(Long groupId, long bankId) {
         if (groupId != null && groups.findById(groupId).filter(g -> g.getBankId() == bankId).isEmpty()) {
-            throw ApiException.validation("groupId", "Nhóm không tồn tại hoặc thuộc bộ câu hỏi khác");
+            throw ApiException.invalid("groupId", "group_not_in_bank");
         }
     }
 
@@ -556,7 +559,7 @@ public class CmsQuestionService {
             return null;
         }
         if (!node.isIntegralNumber()) {
-            throw ApiException.validation("groupId", "Phải là số hoặc null");
+            throw ApiException.invalid("groupId", "number_or_null");
         }
         requireGroupInBank(node.asLong(), bankId);
         return node.asLong();

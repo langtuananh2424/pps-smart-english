@@ -28,13 +28,13 @@ public class QuestionValidators {
     public void validate(QuestionType type, QuestionDraft draft, Set<String> grammarCodes) {
         var validator = validators.get(type);
         if (validator == null) {
-            throw JsonRules.bad("type", "Dạng «" + type.label() + "» chưa được hỗ trợ trong CMS");
+            throw JsonRules.bad("type", "question_type_unsupported", type.label());
         }
         if (!type.usesChoices() && !draft.choices().isEmpty()) {
-            throw JsonRules.bad("choices", "Chỉ câu trắc nghiệm (một hoặc nhiều đáp án) dùng choices");
+            throw JsonRules.bad("choices", "question_choices_mcq_only");
         }
         if (!type.hasVariants() && draft.variant() != null) {
-            throw JsonRules.bad("variant", "Dạng câu này không có biến thể");
+            throw JsonRules.bad("variant", "question_no_variant");
         }
         validateTopicTags(draft.topicTags());
         validator.validate(draft, grammarCodes);
@@ -45,7 +45,7 @@ public class QuestionValidators {
             return;
         }
         if (tags.size() > 5) {
-            throw JsonRules.bad("topicTags", "Tối đa 5 thẻ chủ đề");
+            throw JsonRules.bad("topicTags", "question_topic_tags_max");
         }
         Set<TopicTag> seen = EnumSet.noneOf(TopicTag.class);
         for (int i = 0; i < tags.size(); i++) {
@@ -58,10 +58,10 @@ public class QuestionValidators {
                 tag = null;
             }
             if (tag == null) {
-                throw JsonRules.bad(field, "Thẻ chủ đề không hợp lệ");
+                throw JsonRules.bad(field, "question_topic_tag_invalid");
             }
             if (!seen.add(tag)) {
-                throw JsonRules.bad(field, "Thẻ chủ đề bị lặp");
+                throw JsonRules.bad(field, "question_topic_tag_duplicate");
             }
         }
     }

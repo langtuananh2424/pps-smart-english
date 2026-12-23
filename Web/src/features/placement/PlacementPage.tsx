@@ -1,11 +1,11 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../../auth/AuthContext'
 import { ApiError } from '../../lib/api'
 import { fromItems } from '../practice/api'
 import { pillNeutral } from '../practice/questions/ui'
-import { claimPlacement, fetchMine, isNetworkError, startPlacement } from './api'
+import { claimPlacement, fetchMine, isNetworkError, startPlacement, useMyPlacement } from './api'
 import { inlineMessage, startFailure, type StartFailure } from './errors'
 import { GuestGate } from './GuestGate'
 import { Intro, PlacementUnavailable } from './Intro'
@@ -39,7 +39,7 @@ export function PlacementPage() {
   const [starting, setStarting] = useState(false)
   const [failure, setFailure] = useState<StartFailure | null>(null)
   const booted = useRef(false)
-  const mine = useQuery({ queryKey: ['me', 'placement'], queryFn: fetchMine, enabled: !!user, retry: false })
+  const mine = useMyPlacement(!!user)
 
   // Kết quả đã chốt: dọn localStorage, làm mới các màn dùng band (trang chủ, thống kê bài tập, gợi ý khóa).
   const finish = useCallback((attemptId: number, result: PlacementResult) => {
@@ -128,7 +128,7 @@ export function PlacementPage() {
       )}
       {view.k === 'result' && (
         <div className="flex flex-col gap-4">
-          {view.result ? <ResultCard result={view.result} notice={view.notice} /> : <p role="status" className={panelCard}>{view.notice}</p>}
+          {view.result ? <ResultCard result={view.result} notice={view.notice} celebrate={!view.notice} /> : <p role="status" className={panelCard}>{view.notice}</p>}
           {!view.result && <Link to="/khoa-hoc" className={`${pillNeutral} self-center`}>Xem các khóa học</Link>}
         </div>
       )}

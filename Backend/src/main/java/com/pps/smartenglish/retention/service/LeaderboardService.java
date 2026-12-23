@@ -84,10 +84,10 @@ public class LeaderboardService {
             return null;
         }
         if (!SCOPE_CLASS.equals(scope) || classId == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_scope", "Phạm vi bảng xếp hạng không hợp lệ");
+            throw ApiException.of(HttpStatus.BAD_REQUEST, "invalid_scope");
         }
         if (classes.stream().noneMatch(c -> c.id() == classId)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "class_not_found", "Không tìm thấy lớp");
+            throw ApiException.of(HttpStatus.NOT_FOUND, "class_not_found");
         }
         return classId;
     }

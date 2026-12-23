@@ -4,6 +4,7 @@ import com.pps.smartenglish.catalog.domain.Course;
 import com.pps.smartenglish.catalog.repository.CourseRepository;
 import com.pps.smartenglish.classroom.domain.ClassMember;
 import com.pps.smartenglish.classroom.domain.ClassRoom;
+import com.pps.smartenglish.classroom.dto.ClassDtos;
 import com.pps.smartenglish.classroom.dto.ClassDtos.ClassView;
 import com.pps.smartenglish.classroom.dto.ClassDtos.CreateClass;
 import com.pps.smartenglish.classroom.dto.ClassDtos.PatchClass;
@@ -46,9 +47,11 @@ public class ClassService {
     private final CmsWrites writes;
     private final AuditRecorder audit;
     private final Clock clock;
+    private final ClassWeeklySlots weeklySlots;
 
     ClassService(ClassRepository classes, CourseRepository courses, ClassMemberRepository members, CmsWrites writes,
-                 AuditRecorder audit, Clock clock) {
+                 AuditRecorder audit, Clock clock, ClassWeeklySlots weeklySlots) {
+        this.weeklySlots = weeklySlots;
         this.classes = classes;
         this.courses = courses;
         this.members = members;
@@ -69,13 +72,13 @@ public class ClassService {
     @Transactional
     public ClassView create(CreateClass req) {
         Course course = courses.findById(req.courseId())
-                .orElseThrow(() -> ApiException.validation("courseId", "Không tìm thấy khóa học"));
+                .orElseThrow(() -> ApiException.invalid("courseId", "course_not_found"));
         if (!Course.CLASS_BASED.equals(course.getDeliveryMode())) {
-            throw ApiException.validation("courseId", "Khóa này không phải khóa có lớp");
+            throw ApiException.invalid("courseId", "course_not_class_based");
         }
         requireDates(req.startsOn(), req.endsOn());
         var room = new ClassRoom(course.getId(), req.name().strip(), req.startsOn(), req.endsOn(), req.mode(), req.capacity());
-        ClassView after = view(writes.save(classes, room, "class_conflict", "Không lưu được lớp"));
+        ClassView after = view(writes.save(classes, room, "class_conflict"));
         audit.record("CLASS_CREATE", "CLASS", after.id(), null, after);
         return after;
     }
@@ -87,7 +90,7 @@ public class ClassService {
         ClassView before = view(room);
         if (req.name() != null) {
             if (req.name().isBlank()) {
-                throw ApiException.validation("name", "Không được để trống");
+                throw ApiException.invalid("name", "not_blank");
             }
             room.setName(req.name().strip());
         }
@@ -100,11 +103,11 @@ public class ClassService {
         }
         if (req.capacity() != null) {
             if (req.capacity() < members.countByClassIdAndStatus(id, ClassMember.ACTIVE)) {
-                throw ApiException.validation("capacity", "Sĩ số nhỏ hơn số học viên đang học");
+                throw ApiException.invalid("capacity", "capacity_below_members");
             }
             room.setCapacity(req.capacity());
         }
-        ClassView after = view(writes.save(classes, room, "class_conflict", "Không lưu được lớp"));
+        ClassView after = view(writes.save(classes, room, "class_conflict"));
         audit.record("CLASS_UPDATE", "CLASS", id, before, after);
         return after;
     }
@@ -130,14 +133,20 @@ public class ClassService {
     public CursorPage<ClassView> list(Long courseId, String status, String q, String page, String limit, String cursor) {
         String st = status == null ? "" : status.strip().toUpperCase();
         if (!st.isEmpty() && !List.of(ClassRoom.OPEN, ClassRoom.CLOSED).contains(st)) {
-            throw ApiException.validation("status", "Chỉ nhận OPEN hoặc CLOSED");
+            throw ApiException.invalid("status", "class_status_invalid");
         }
         var at = ListPage.of(page, limit, cursor, DEFAULT_LIMIT, MAX_LIMIT);
         long course = courseId == null ? 0 : courseId;
         String like = LikePattern.contains(q);
         LocalDate today = today();
         List<ClassRoom> rows = classes.page(course, st, like, today, Cursors.decode(at.cursor()), at.fetch(), at.offset());
-        return at.result(rows, c -> Cursors.encode(c.getId()), () -> classes.countPage(course, st, like, today), this::views);
+        return at.result(rows, c -> Cursors.encode(c.getId()), () -> classes.countPage(course, st, like, today), this::viewsWithSlots);
+    }
+
+    /** D-244: như views, thêm lịch tuần từ một truy vấn buổi nhóm cho cả trang. */
+    private List<ClassView> viewsWithSlots(List<ClassRoom> rooms) {
+        Map<Long, List<ClassDtos.WeeklySlot>> slots = weeklySlots.of(rooms);
+        return views(rooms).stream().map(v -> v.withSlots(slots.getOrDefault(v.id(), List.of()))).toList();
     }
 
     public ClassRoom require(long id) {
@@ -164,7 +173,7 @@ public class ClassService {
         classes.courseTitles(courseIds).forEach(r -> titles.put(((Number) r[0]).longValue(), (String) r[1]));
         return rooms.stream().map(c -> new ClassView(c.getId(), c.getCourseId(), titles.get(c.getCourseId()), c.getName(),
                 c.getStartsOn(), c.getEndsOn(), c.getMode(), c.getCapacity(), c.getStatus(),
-                counts.getOrDefault(c.getId(), 0L), teachers.get(c.getId()), null, 0)).toList();
+                counts.getOrDefault(c.getId(), 0L), teachers.get(c.getId()), null, 0, List.of())).toList();
     }
 
     /** Khóa dòng lớp; các service xếp, chuyển, phân công dùng chung. */
@@ -174,17 +183,17 @@ public class ClassService {
 
     static void requireOpen(ClassRoom room) {
         if (!room.isOpen()) {
-            throw new ApiException(HttpStatus.CONFLICT, "class_closed", "Lớp đã đóng");
+            throw ApiException.of(HttpStatus.CONFLICT, "class_closed");
         }
     }
 
     private static void requireDates(LocalDate from, LocalDate to) {
         if (to.isBefore(from)) {
-            throw ApiException.validation("endsOn", "Ngày kết thúc phải từ ngày bắt đầu trở đi");
+            throw ApiException.invalid("endsOn", "ends_before_start");
         }
     }
 
     static ApiException notFound() {
-        return new ApiException(HttpStatus.NOT_FOUND, "class_not_found", "Không tìm thấy lớp");
+        return ApiException.of(HttpStatus.NOT_FOUND, "class_not_found");
     }
 }

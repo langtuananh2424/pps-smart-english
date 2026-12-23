@@ -76,10 +76,10 @@ class SpeakingEnqueuer {
         try {
             claimed = submissions.claimUpload(s.getId(), jobId, sizeBytes, duration, reflexMs, Instant.now(clock));
         } catch (DataIntegrityViolationException e) { // uq_speaking_assignment_submitted (PostgreSQL): hai lượt cùng nộp một bài giao
-            throw new ApiException(HttpStatus.CONFLICT, "assignment_submitted", "Bạn đã nộp bài được giao này");
+            throw ApiException.of(HttpStatus.CONFLICT, "assignment_submitted");
         }
         if (claimed == 0) {
-            throw new ApiException(HttpStatus.CONFLICT, "submission_busy", "Lượt nói này đang được xác nhận");
+            throw ApiException.of(HttpStatus.CONFLICT, "submission_busy");
         }
         return jobId;
     }

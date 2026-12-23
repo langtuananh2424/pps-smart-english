@@ -1,5 +1,6 @@
 package com.pps.smartenglish.lms.service;
 
+import com.pps.smartenglish.lms.api.UnitLocks;
 import com.pps.smartenglish.lms.repository.UnitProgressRepository;
 import com.pps.smartenglish.shared.error.ApiException;
 import java.util.Collection;
@@ -19,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
  * học thử) đã cho phép. Mở sớm của giáo viên (FR-CLS-06) sẽ nối vào đây khi phân hệ lớp có.
  */
 @Service
-public class UnitUnlockService {
+public class UnitUnlockService implements UnitLocks {
 
     public static final String UNIT_LOCKED = "unit_locked";
 
@@ -68,6 +69,7 @@ public class UnitUnlockService {
     }
 
     /** Topic bị khóa của khóa này đối với học viên; rỗng nếu khóa không bật tuần tự. */
+    @Override
     @Transactional(readOnly = true)
     public Set<Long> lockedTopicIds(long userId, long courseId, boolean sequential) {
         if (!sequential) {
@@ -124,8 +126,8 @@ public class UnitUnlockService {
         blockingTopic(userId, topicId).ifPresent(blocker -> {
             // courseId, topicId để web dẫn tới màn điều kiện mở unit
             long courseId = ((Number) units.courseOf(topicId).get(0)[0]).longValue();
-            throw new ApiException(HttpStatus.FORBIDDEN, UNIT_LOCKED, "Hãy hoàn thành unit trước để mở unit này",
-                    Map.of("blockingTopicId", blocker, "courseId", courseId, "topicId", topicId), null);
+            throw ApiException.of(HttpStatus.FORBIDDEN, UNIT_LOCKED)
+                    .details(Map.of("blockingTopicId", blocker, "courseId", courseId, "topicId", topicId));
         });
     }
 }

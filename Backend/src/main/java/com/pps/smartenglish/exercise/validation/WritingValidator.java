@@ -19,11 +19,11 @@ class WritingValidator implements QuestionValidator {
         JsonNode payload = JsonRules.object(d.payload(), "payload", Set.of("task", "requiredWords", "ieltsTask"));
         JsonRules.text(payload, "task", "payload");
         if (JsonRules.integer(payload, "requiredWords", "payload") <= 0) {
-            throw JsonRules.bad("payload.requiredWords", "Phải lớn hơn 0");
+            throw JsonRules.bad("payload.requiredWords", "question_positive");
         }
         if (payload.has("ieltsTask") && !Set.of("TASK1", "TASK2").contains(payload.get("ieltsTask").asText())) {
-            throw JsonRules.bad("payload.ieltsTask", "Chỉ nhận TASK1 hoặc TASK2");
+            throw JsonRules.bad("payload.ieltsTask", "question_ielts_task");
         }
-        JsonRules.requireNone(d.answerKey(), "answerKey", "Câu viết không có answerKey");
+        JsonRules.requireNone(d.answerKey(), "answerKey", "question_writing_no_key");
     }
 }

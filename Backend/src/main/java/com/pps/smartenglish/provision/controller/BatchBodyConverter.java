@@ -64,7 +64,7 @@ class BatchBodyConverter extends MappingJackson2HttpMessageConverter {
     }
 
     private static ApiException tooLarge() {
-        return new ApiException(HttpStatus.BAD_REQUEST, "provision_too_large", "Danh sách quá lớn, tối đa 500 học viên mỗi lần");
+        return ApiException.of(HttpStatus.BAD_REQUEST, "provision_too_large");
     }
 
     /** Thân chunked không có Content-Length: đếm khi đọc và dừng ngay khi vượt trần. */

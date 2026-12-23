@@ -74,7 +74,7 @@ Tự kiểm: danh mục nhỏ nên PG có thể gánh được cả khi không c
 
 ## 2. Module backend
 
-Package theo phân hệ SRS, mỗi package có `controller → service → repository` (SRS/PRD 6.1). Module chỉ gọi nhau qua service, không gọi repository của module khác.
+Package theo phân hệ SRS, mỗi package có `controller → service → repository` (SRS/PRD 6.1). Module chỉ gọi nhau qua service, không gọi repository của module khác; đọc chéo qua interface ở `<module>/api`, `ModuleBoundaryTest` chặn vi phạm mới (D-251).
 
 | Package | Phân hệ | FR |
 |---|---|---|
@@ -447,9 +447,11 @@ bên dưới giữ lại để bật bằng `VITE_PRONUNCIATION_RUNTIME=browser`
 - **Lỗi** có dạng thống nhất ở mọi endpoint:
 
 ```json
-{ "error": { "code": "quota_exhausted", "message": "Bạn đã hết lượt chấm AI",
+{ "error": { "code": "quota_exhausted", "message": "<câu đã dịch theo Accept-Language>",
              "requestId": "req_8f2a", "retryable": false, "details": { } } }
 ```
+
+- `message` và câu trong `details` dịch theo `Accept-Language` (`en` mặc định, `vi`); client phân nhánh theo `code`, không so câu chữ. Lỗi từng trường có thêm mã ở `error.detailCodes` (D-249).
 
 | HTTP | `code` tiêu biểu | Ghi chú |
 |---|---|---|
@@ -562,6 +564,7 @@ Số tiền và mã đơn trong ví dụ chỉ để minh họa hình dạng.
 - BCrypt cost 12; JWT ký HS256 khóa từ biến môi trường, xoay được.
 - CSRF: API dùng Bearer header nên không bị CSRF; riêng `/auth/refresh` dựa cookie ⇒ `SameSite=Strict` + kiểm tra header `Origin`.
 - SQL chỉ qua JPA/tham số; output React tự escape; HTML từ AI (`markedAnswer`) được render từ cấu trúc JSON, không chèn HTML thô.
+- Email học viên bị che trong danh sách; bản đầy đủ chỉ ở trang chi tiết và CSV cho người có quyền, giáo viên và trợ giảng luôn thấy bản che (D-250).
 - Kiểm quyền ở service theo `userId` từ token, không tin id từ client (Broken Access Control).
 - Token xác thực/đặt lại mật khẩu chỉ lưu bản băm, dùng một lần, ngẫu nhiên 32 byte; link chỉ chứa token, không chứa email hay id.
 - Secret (API key, VAPID, khóa JWT, PayOS, `MAIL_*`) chỉ ở biến môi trường server, không vào image hay repo.

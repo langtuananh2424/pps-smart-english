@@ -5,6 +5,7 @@ import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.web.CursorPage;
 import com.pps.smartenglish.shared.web.Cursors;
+import com.pps.smartenglish.shared.web.EmailMask;
 import com.pps.smartenglish.shared.web.LikePattern;
 import com.pps.smartenglish.shared.web.ListPage;
 import com.pps.smartenglish.support.dto.TicketDtos.AssigneeOption;
@@ -62,7 +63,7 @@ public class TicketStaffService {
         var at = ListPage.of(page, limit, cursor, DEFAULT_LIMIT, MAX_LIMIT);
         String st = status == null ? "" : status.strip().toUpperCase();
         if (!st.isEmpty() && !List.of(SupportTicket.OPEN, SupportTicket.IN_PROGRESS, SupportTicket.CLOSED).contains(st)) {
-            throw ApiException.validation("status", "Chỉ nhận OPEN, IN_PROGRESS hoặc CLOSED");
+            throw ApiException.invalid("status", "ticket_status_invalid");
         }
         long who = switch (assignee == null ? "" : assignee.strip().toLowerCase()) {
             case "" -> 0L;
@@ -73,7 +74,7 @@ public class TicketStaffService {
         String key = LikePattern.contains(q);
         long ticketId = ticketIdIn(q);
         var rows = tickets.staffPage(st, who, key, ticketId, Cursors.decode(at.cursor()), at.fetch(), at.offset()).stream()
-                .map(TicketStaffService::row).toList();
+                .map(TicketStaffService::row).map(TicketStaffService::masked).toList();
         return at.result(rows, t -> Cursors.encode(t.id()), () -> tickets.countInbox(st, who, key, ticketId), Function.identity());
     }
 
@@ -93,7 +94,7 @@ public class TicketStaffService {
         } catch (NumberFormatException ignored) {
             // rơi xuống báo lỗi bên dưới
         }
-        throw ApiException.validation("assignee", "Chỉ nhận me, none hoặc mã nhân viên");
+        throw ApiException.invalid("assignee", "assignee_invalid");
     }
 
     /** Người nhận để chọn ở bộ lọc hộp thư. */
@@ -105,7 +106,7 @@ public class TicketStaffService {
     /** Khối ticket trên hồ sơ học viên (#22): tối đa PROFILE_LIMIT ticket mới nhất. Học viên không tồn tại thì danh sách rỗng. */
     @Transactional(readOnly = true)
     public List<StaffTicketRow> forStudent(long studentId) {
-        return tickets.studentRows(studentId, PROFILE_LIMIT).stream().map(TicketStaffService::row).toList();
+        return tickets.studentRows(studentId, PROFILE_LIMIT).stream().map(TicketStaffService::row).map(TicketStaffService::masked).toList();
     }
 
     @Transactional(readOnly = true)
@@ -146,14 +147,19 @@ public class TicketStaffService {
             return;
         }
         if (SupportTicket.CLOSED.equals(current.status())) {
-            throw new ApiException(HttpStatus.CONFLICT, "ticket_closed", "Ticket đã đóng");
+            throw ApiException.of(HttpStatus.CONFLICT, "ticket_closed");
         }
-        throw new ApiException(HttpStatus.CONFLICT, "ticket_taken", "Ticket đã có nhân viên khác nhận xử lý");
+        throw ApiException.of(HttpStatus.CONFLICT, "ticket_taken");
     }
 
     private StaffTicketRow row(long id) {
         return tickets.staffRow(id).stream().findFirst().map(TicketStaffService::row)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ticket_not_found", "Không tìm thấy ticket"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "ticket_not_found"));
+    }
+
+    private static StaffTicketRow masked(StaffTicketRow t) {
+        return new StaffTicketRow(t.id(), t.subject(), t.status(), t.studentId(), EmailMask.mask(t.studentEmail()), t.studentName(),
+                t.assignedTo(), t.assigneeName(), t.lastMessageAt(), t.createdAt());
     }
 
     private static StaffTicketRow row(Object[] r) {

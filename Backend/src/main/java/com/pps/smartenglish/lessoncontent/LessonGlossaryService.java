@@ -56,7 +56,7 @@ public class LessonGlossaryService {
         }
         // shortcut: đếm rồi chèn nên request đồng thời có thể vượt trần 1-2 mục, khóa theo bài nếu cần chính xác.
         if (glossary.countByLessonId(lessonId) >= props.glossary().maxItems()) {
-            throw new ApiException(HttpStatus.CONFLICT, "glossary_full", "Bài đã đủ " + props.glossary().maxItems() + " mục");
+            throw ApiException.of(HttpStatus.CONFLICT, "glossary_full", props.glossary().maxItems());
         }
         var e = new GlossaryEntry(lessonId);
         e.setPhrase(phrase);
@@ -65,7 +65,7 @@ public class LessonGlossaryService {
         e.setExample(blankToNull(req.example()));
         e.setSource(req.source());
         setPronunciation(e, req.phones());
-        var after = item(writes.save(glossary, e, DUPLICATE, "Cụm từ đã có trong bài"));
+        var after = item(writes.save(glossary, e, DUPLICATE));
         audit.record("CREATE", "LESSON_GLOSSARY", after.id(), null, after);
         return after;
     }
@@ -99,7 +99,7 @@ public class LessonGlossaryService {
         if (req.source() != null) {
             e.setSource(req.source());
         }
-        var after = item(writes.save(glossary, e, DUPLICATE, "Cụm từ đã có trong bài"));
+        var after = item(writes.save(glossary, e, DUPLICATE));
         audit.record("UPDATE", "LESSON_GLOSSARY", id, before, after);
         return after;
     }
@@ -109,8 +109,7 @@ public class LessonGlossaryService {
         var e = find(id);
         long practiced = glossary.countPronunciationAttempts(id);
         if (practiced > 0) {
-            throw new ApiException(HttpStatus.CONFLICT, "glossary_in_use",
-                    "Đã có " + practiced + " lượt học viên luyện phát âm từ này nên không xóa được");
+            throw ApiException.of(HttpStatus.CONFLICT, "glossary_in_use", practiced);
         }
         audit.record("DELETE", "LESSON_GLOSSARY", id, item(e), null);
         glossary.delete(e);
@@ -138,9 +137,8 @@ public class LessonGlossaryService {
      */
     private void setPronunciation(GlossaryEntry e, String given) {
         boolean typed = given != null && !given.isBlank();
-        String phones = !typed ? null : IpaPhones.normalise(given).orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST,
-                "glossary_phones_invalid", "Chuỗi âm không hợp lệ: chỉ dùng âm IPA của espeak (ví dụ h ə l oʊ), cách nhau dấu cách,"
-                        + " tối đa " + IpaPhones.MAX_PHONES + " âm"));
+        String phones = !typed ? null : IpaPhones.normalise(given).orElseThrow(() -> ApiException.of(HttpStatus.BAD_REQUEST,
+                "glossary_phones_invalid", IpaPhones.MAX_PHONES));
         Pronunciation dict = lexicon.pronunciationFor(e.getPhrase()).orElse(null);
         if (!typed) {
             phones = dict == null ? null : dict.phones();
@@ -151,17 +149,17 @@ public class LessonGlossaryService {
 
     private GlossaryEntry find(long id) {
         return glossary.findById(id)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "glossary_not_found", "Không tìm thấy mục glossary"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "glossary_not_found"));
     }
 
     private void requireLesson(long id) {
         if (!lessons.existsById(id)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "lesson_not_found", "Không tìm thấy bài học");
+            throw ApiException.of(HttpStatus.NOT_FOUND, "lesson_not_found");
         }
     }
 
     private static ApiException duplicate() {
-        return new ApiException(HttpStatus.CONFLICT, DUPLICATE, "Cụm từ đã có trong bài");
+        return ApiException.of(HttpStatus.CONFLICT, DUPLICATE);
     }
 
     private static String blankToNull(String s) {

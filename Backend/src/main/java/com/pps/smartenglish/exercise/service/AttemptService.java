@@ -90,7 +90,7 @@ public class AttemptService {
         var bank = gate.require(bankId, userId);
         Long attemptCourse = bank.practiceSet() ? Long.valueOf(practiceStart.resolve(userId, bank, courseId)) : null;
         if (modes.examAssigned(userId, bankId)) { // D-162
-            throw new ApiException(HttpStatus.CONFLICT, "bank_assigned_as_exam", "Bộ này đang được giao làm bài thi, hãy làm bài được giao trước");
+            throw ApiException.of(HttpStatus.CONFLICT, "bank_assigned_as_exam");
         }
         requireNoOpenAttempt(userId, bankId);
         reflexRules.requireQuotaToStart(userId, bankId, attemptCourse != null ? attemptCourse : banks.findCourseId(bankId).orElse(null)); // D-198: hết lượt thì không mở lượt mới
@@ -106,8 +106,7 @@ public class AttemptService {
     void requireNoOpenAttempt(long userId, long bankId) {
         attempts.lockUser(userId);
         attempts.findFirstByUserIdAndBankIdAndSubmittedAtIsNullOrderByIdDesc(userId, bankId).ifPresent(open -> {
-            throw new ApiException(HttpStatus.CONFLICT, "attempt_in_progress", "Bạn đang có một lượt làm bài chưa nộp ở bộ này",
-                    java.util.Map.of("attemptId", open.getId()), null);
+            throw ApiException.of(HttpStatus.CONFLICT, "attempt_in_progress").details(java.util.Map.of("attemptId", open.getId()));
         });
     }
 
@@ -120,7 +119,7 @@ public class AttemptService {
                                    List<Long> partIds) {
         // D-143: bài giao Luyện ép (chốt lúc giao) làm lại không giới hạn; bài giao thường vẫn nộp một lần (FR-ASG-02)
         if (attempts.existsByAssignmentIdAndUserIdAndSubmittedAtIsNotNull(assignmentId, userId) && !forcedAssignment && !retry) { // D-177: retry = lượt nộp trước chưa đạt, còn hạn và còn lần làm lại (người gọi đã kiểm)
-            throw new ApiException(HttpStatus.CONFLICT, "assignment_submitted", "Bạn đã nộp bài được giao này");
+            throw ApiException.of(HttpStatus.CONFLICT, "assignment_submitted");
         }
         attempts.lockUser(userId); // cùng khóa với start: hai request đồng thời không tạo hai lượt mở
         var open = attempts.findFirstByAssignmentIdAndUserIdAndSubmittedAtIsNullOrderByIdDesc(assignmentId, userId);
@@ -140,7 +139,7 @@ public class AttemptService {
     @Transactional(readOnly = true)
     public AttemptResponse get(long userId, Long attemptId) {
         var a = attempts.findByIdAndUserId(attemptId, userId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "attempt_not_found", "Không tìm thấy lượt làm bài"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "attempt_not_found"));
         var assignment = a.getAssignmentId() == null ? null
                 : new AttemptResponse.AssignmentRef(assigned.classIdOf(a.getAssignmentId()), a.getAssignmentId());
         if (a.getSubmittedAt() == null) {
@@ -168,7 +167,7 @@ public class AttemptService {
     public CursorPage<AttemptSummary> mine(long userId, Integer limit, String cursor, Long bankId, boolean openOnly) {
         int size = limit == null ? DEFAULT_LIMIT : limit;
         if (size < 1) {
-            throw ApiException.validation("limit", "Phải từ 1 trở lên");
+            throw ApiException.invalid("limit", "min_one");
         }
         size = Math.min(size, MAX_LIMIT);
         long before = Cursors.decode(cursor);

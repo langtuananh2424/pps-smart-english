@@ -61,7 +61,7 @@ public class PushDispatcher {
             targets = subscriptions.findEnabledWebPushTargets(recipients, group.name()).stream()
                     .collect(Collectors.groupingBy(PushSubscription::getUserId));
         } catch (DataAccessException e) {
-            log.warn("Đọc đầu nhận push lỗi: {}", e.getClass().getSimpleName());
+            log.warn("Reading push endpoints failed: {}", e.getClass().getSimpleName());
             return;
         }
         deliveries.forEach(d -> dispatch(d, targets.getOrDefault(d.userId(), List.of()), ttl));
@@ -92,7 +92,7 @@ public class PushDispatcher {
             }
             return r;
         } catch (RuntimeException e) {
-            log.warn("Gửi push lỗi: {}", e.getClass().getSimpleName());
+            log.warn("Push send failed: {}", e.getClass().getSimpleName());
             return PushSender.Result.FAILED;
         }
     }

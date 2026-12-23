@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import { usePagedList } from './api'
 
@@ -25,6 +25,11 @@ export const useAccounts = (p: { q: string; role: string; status: string; kind?:
     staffOnly ? { q: p.q, role: p.role } : { q: p.q, kind: p.kind ?? '', role: p.role, status: p.status },
     page,
   )
+
+// Danh sách chỉ trả email đã che (D-250), form sửa phải lấy bản đủ.
+// staleTime vô hạn: không tải lại đè lên form đang sửa; gcTime 0: đóng là bỏ email khỏi bộ nhớ đệm.
+export const useAccountDetail = (id: number) =>
+  useQuery({ queryKey: ['admin', 'account', id], queryFn: () => api<Account>(`/admin/users/${id}/account`), retry: false, staleTime: Infinity, gcTime: 0 })
 
 // Làm mới cả khu quản trị: tài khoản hiện ở màn Tài khoản và danh sách người của vai trò.
 // Khóa cần lý do (nằm trong body, backend ghi vào nhật ký); mở khóa không cần.

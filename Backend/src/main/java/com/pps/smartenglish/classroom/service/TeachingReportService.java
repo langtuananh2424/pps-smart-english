@@ -63,16 +63,16 @@ public class TeachingReportService {
     @Transactional(readOnly = true)
     public TeachingReport report(LocalDate from, LocalDate to, String role, Long classId) {
         if (from == null || to == null) {
-            throw ApiException.validation("from", "Cần khoảng ngày from và to");
+            throw ApiException.invalid("from", "date_range_required");
         }
         if (to.isBefore(from) || ChronoUnit.DAYS.between(from, to) + 1 > MAX_RANGE_DAYS) { // tính cả hai đầu
-            throw ApiException.validation("to", "Khoảng ngày phải từ ngày bắt đầu và tối đa " + MAX_RANGE_DAYS + " ngày");
+            throw ApiException.invalid("to", "date_range_max", MAX_RANGE_DAYS);
         }
         if (role != null && !ROLES.containsKey(role)) {
-            throw ApiException.validation("role", "Vai trò chỉ nhận TEACHER hoặc ASSISTANT");
+            throw ApiException.invalid("role", "report_role_invalid");
         }
         if (classId != null && !classRepo.existsById(classId)) {
-            throw ApiException.validation("classId", "Không tìm thấy lớp");
+            throw ApiException.invalid("classId", "class_not_found");
         }
         var rows = reports.markedSessions(from.atStartOfDay(ClassService.VN).toInstant(), to.plusDays(1).atStartOfDay(ClassService.VN).toInstant(), role, classId, ClassService.VN.getId());
         Map<String, Acc> byTeacher = new LinkedHashMap<>();

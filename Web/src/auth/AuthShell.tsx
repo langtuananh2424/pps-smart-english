@@ -14,7 +14,7 @@ export const primaryBtn =
 
 export function AuthShell({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-dvh overflow-x-hidden bg-page lg:flex lg:items-center lg:justify-center lg:gap-24 lg:px-14">
+    <div className="min-h-dvh overflow-x-hidden bg-page lg:flex lg:items-center lg:justify-center lg:gap-8 lg:px-14 xl:gap-24">
       <DesktopHero />
       <MobileHero />
       <div className="mx-auto w-full max-w-[460px] px-3 pb-3 lg:mx-0 lg:p-0">{children}</div>
@@ -49,13 +49,14 @@ const Chip = ({ className, icon, text }: { className: string; icon: string; text
   </div>
 )
 
+// Hai cột cỡ đầy đủ cần 1268px, nên từ lg đến dưới xl hero thu còn 420px (600 x 0.7) để không tràn mép trái.
 const DesktopHero = () => (
-  <section className="hidden max-w-[600px] flex-col gap-5 lg:flex">
+  <section className="hidden max-w-[420px] flex-col gap-5 lg:flex xl:max-w-[600px]">
     <img src={logo} alt="PPS Smart English" className="h-11 w-auto self-start" />
     <span className="self-start rounded-full border-2 border-line bg-surface px-3.5 py-1.5 text-sm font-extrabold text-brand-ink">
       Trung tâm Anh ngữ PPS
     </span>
-    <h2 className="text-[46px] font-black leading-[54px] text-ink">
+    <h2 className="text-[34px] font-black leading-[42px] text-ink xl:text-[46px] xl:leading-[54px]">
       Học tiếng Anh mỗi ngày,
       <br />
       <span className="text-brand">tiến bộ cùng Cam!</span>
@@ -63,7 +64,7 @@ const DesktopHero = () => (
     <p className="max-w-[480px] text-lg font-semibold leading-7 text-ink-secondary">
       Bài giảng video, bài tập ngữ cảnh và Trợ lý Cam chấm bài viết, tất cả trong một nơi.
     </p>
-    <div className="relative h-[420px] w-[600px]" aria-hidden="true">
+    <div className="relative h-[420px] w-[600px] [zoom:0.7] xl:[zoom:1]" aria-hidden="true">
       <div className="absolute left-[110px] top-5 size-[380px] rounded-full bg-[radial-gradient(circle,rgba(247,103,7,0.3),rgba(255,138,61,0)_70%)]" />
       <div className="absolute left-[172px] top-[82px] size-64 rounded-full bg-gradient-to-br from-white to-[#ffe8d4]" />
       <img src={cam} alt="" className="absolute left-[140px] top-[50px] size-80" />

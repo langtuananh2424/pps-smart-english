@@ -1,5 +1,6 @@
 package com.pps.smartenglish.exercise.bulk;
 
+import com.pps.smartenglish.shared.error.Msg;
 import java.util.List;
 import java.util.Map;
 
@@ -19,9 +20,9 @@ public interface ImportSource {
      * Một dòng/khối đã tách ô. error khác null khi chính dòng đó sai cú pháp (template null nếu chưa biết dạng). section: câu hỏi,
      * hoặc Phần/Nhóm (chỉ Excel, template null).
      */
-    record SourceRow(String sheet, int line, ImportTemplate template, Map<String, String> cells, String error, SheetMarker.Section section) {
+    record SourceRow(String sheet, int line, ImportTemplate template, Map<String, String> cells, Msg error, SheetMarker.Section section) {
 
-        static SourceRow bad(String sheet, int line, String error) {
+        static SourceRow bad(String sheet, int line, Msg error) {
             return new SourceRow(sheet, line, null, Map.of(), error, SheetMarker.Section.QUESTION);
         }
 
@@ -34,5 +35,5 @@ public interface ImportSource {
         }
     }
 
-    record Parsed(List<SourceRow> rows, List<String> warnings) {}
+    record Parsed(List<SourceRow> rows, List<Msg> warnings) {}
 }

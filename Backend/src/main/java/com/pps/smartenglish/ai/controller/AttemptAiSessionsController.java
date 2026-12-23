@@ -25,6 +25,6 @@ class AttemptAiSessionsController {
 
     @GetMapping("/api/attempts/{id}/ai-sessions")
     Map<String, List<Item>> list(Authentication auth, @PathVariable String id) {
-        return Map.of("data", sessions.list(CurrentUser.id(auth), PathId.parse(id, "attempt_not_found", "Không tìm thấy lượt làm bài")));
+        return Map.of("data", sessions.list(CurrentUser.id(auth), PathId.parse(id, "attempt_not_found")));
     }
 }

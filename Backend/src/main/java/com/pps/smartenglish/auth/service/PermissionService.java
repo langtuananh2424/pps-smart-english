@@ -18,6 +18,8 @@ public class PermissionService {
     static final List<String> DISPLAY_ORDER = List.of("ADMIN", "DIRECTOR", "TRAINING_MANAGER", "EDITOR", "ACCOUNTANT",
             "SUPPORT", "TEACHER", "ASSISTANT", "STUDENT");
 
+    private static final Set<String> TEACHING = Set.of("TEACHER", "ASSISTANT");
+
     private final AccessRepository access;
     private final Clock clock;
 
@@ -50,6 +52,13 @@ public class PermissionService {
     @Transactional(readOnly = true)
     public List<String> roleCodes(long userId) {
         return access.roleCodesOf(userId);
+    }
+
+    /** D-250: giáo viên, trợ giảng chỉ thấy email học viên đã che, trừ khi một role khác của họ tự có student.view. */
+    @Transactional(readOnly = true)
+    public boolean seesMaskedStudentEmail(long userId) {
+        return roleCodes(userId).stream().anyMatch(TEACHING::contains)
+                && TEACHING.containsAll(access.roleCodesGranting(userId, "student.view"));
     }
 
     /** Role ưu tiên cao nhất của người này; không có role nào thì STUDENT. */

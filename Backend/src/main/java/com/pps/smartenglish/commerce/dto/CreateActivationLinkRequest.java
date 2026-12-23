@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Size;
 import java.time.Instant;
 
 public record CreateActivationLinkRequest(
-        @NotNull(message = "Bắt buộc") Long productId,
-        @NotNull(message = "Bắt buộc") @Min(value = 1, message = "Tối thiểu 1") Integer maxUses,
-        @NotNull(message = "Bắt buộc") @Future(message = "Phải ở tương lai") Instant expiresAt,
-        @Size(max = 500, message = "Tối đa 500 ký tự") String note) {}
+        @NotNull(message = "{required}") Long productId,
+        @NotNull(message = "{required}") @Min(value = 1, message = "{number_min}") Integer maxUses,
+        @NotNull(message = "{required}") @Future(message = "{expires_in_future}") Instant expiresAt,
+        @Size(max = 500, message = "{text_max}") String note) {}

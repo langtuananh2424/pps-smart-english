@@ -35,6 +35,6 @@ class CmsExamBandController {
     }
 
     private static long id(String raw) {
-        return PathId.parse(raw, "bank_not_found", "Không tìm thấy đề thi khóa");
+        return PathId.parse(raw, "bank_not_found");
     }
 }

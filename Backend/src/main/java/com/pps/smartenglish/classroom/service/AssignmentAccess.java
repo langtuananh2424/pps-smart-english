@@ -44,7 +44,7 @@ class AssignmentAccess implements AssignedBanks, AssignedAiWork {
     @Transactional(readOnly = true)
     public void requireActive(Long assignmentId) {
         if (assignmentId != null && assignments.findById(assignmentId).filter(a -> !a.isActive()).isPresent()) {
-            throw new ApiException(HttpStatus.CONFLICT, "assignment_cancelled", "Bài này đã được giáo viên hủy");
+            throw ApiException.of(HttpStatus.CONFLICT, "assignment_cancelled");
         }
     }
 

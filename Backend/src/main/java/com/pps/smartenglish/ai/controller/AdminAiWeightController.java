@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/admin/ai-weights")
 class AdminAiWeightController {
 
-    record Weights(@NotNull Map<String, Integer> weights) {}
+    record Weights(@NotNull(message = "{required}") Map<String, Integer> weights) {}
 
     private final AiTaskWeights weights;
 

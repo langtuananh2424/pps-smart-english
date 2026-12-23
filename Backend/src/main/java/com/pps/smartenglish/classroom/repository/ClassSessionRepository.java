@@ -21,6 +21,11 @@ public interface ClassSessionRepository extends JpaRepository<ClassSession, Long
     List<ClassSession> range(@Param("classId") Long classId, @Param("from") Instant from, @Param("to") Instant to,
                              @Param("viewerId") long viewerId);
 
+    /** Buổi nhóm còn hiệu lực của nhiều lớp bắt đầu trong [from, to): nguồn lịch tuần khi chọn lớp (D-244). */
+    @Query("select s from ClassSession s where s.classId in :classIds and s.kind = 'GROUP' and s.status = 'SCHEDULED' "
+            + "and s.startsAt >= :from and s.startsAt < :to order by s.startsAt, s.id")
+    List<ClassSession> upcomingGroup(@Param("classIds") Collection<Long> classIds, @Param("from") Instant from, @Param("to") Instant to);
+
     /** Như range nhưng cho nhiều lớp (lịch gộp). */
     @Query("select s from ClassSession s where s.classId in :classIds and s.startsAt >= :from and s.startsAt < :to "
             + "and (:viewerId = 0 or s.kind = 'GROUP' or s.studentId = :viewerId) order by s.startsAt, s.id")

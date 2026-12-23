@@ -53,18 +53,18 @@ public class LessonSubtitleService {
         requireLesson(lessonId);
         requireLang(lang);
         if (file.isEmpty()) {
-            throw ApiException.validation("file", "File rỗng");
+            throw ApiException.invalid("file", "subtitle_empty");
         }
         if (file.getSize() > props.subtitle().maxBytes()) {
-            throw ApiException.validation("file", "File quá " + props.subtitle().maxBytes() / 1024 + " KB");
+            throw ApiException.invalid("file", "subtitle_too_large", props.subtitle().maxBytes() / 1024);
         }
         List<Cue> cues;
         try {
             cues = SubtitleParser.parse(utf8(file.getBytes()), props.subtitle().maxCues());
         } catch (ParseException e) {
-            throw ApiException.validation("file", e.getMessage());
+            throw ApiException.invalid("file", e.msg().code(), e.msg().args());
         } catch (IOException e) {
-            throw ApiException.validation("file", "Không đọc được file");
+            throw ApiException.invalid("file", "subtitle_unreadable");
         }
         String vtt = SubtitleParser.toVtt(cues);
         try {
@@ -112,13 +112,13 @@ public class LessonSubtitleService {
 
     private void requireLesson(long id) {
         if (!lessons.existsById(id)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "lesson_not_found", "Không tìm thấy bài học");
+            throw ApiException.of(HttpStatus.NOT_FOUND, "lesson_not_found");
         }
     }
 
     private static void requireLang(String lang) {
         if (!LANGS.contains(lang)) {
-            throw ApiException.validation("lang", "Chỉ nhận en hoặc vi");
+            throw ApiException.invalid("lang", "subtitle_lang_values");
         }
     }
 
@@ -127,7 +127,7 @@ public class LessonSubtitleService {
             return StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
                     .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString();
         } catch (CharacterCodingException e) {
-            throw ApiException.validation("file", "File phải mã hóa UTF-8");
+            throw ApiException.invalid("file", "subtitle_not_utf8");
         }
     }
 }

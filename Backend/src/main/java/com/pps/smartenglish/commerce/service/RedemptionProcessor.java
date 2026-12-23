@@ -50,7 +50,7 @@ public class RedemptionProcessor {
             // rollback cả redemption; phân biệt hết hạn/thu hồi với hết lượt
             boolean usable = links.findById(link.getId()).map(l -> l.isUsable(now)).orElse(false);
             throw usable
-                    ? new ApiException(HttpStatus.CONFLICT, "activation_link_exhausted", "Link kích hoạt đã hết lượt dùng")
+                    ? ApiException.of(HttpStatus.CONFLICT, "activation_link_exhausted")
                     : invalid();
         }
         var product = products.findWithLevels(List.of(link.getProductId())).get(0);
@@ -60,6 +60,6 @@ public class RedemptionProcessor {
     }
 
     static ApiException invalid() {
-        return new ApiException(HttpStatus.NOT_FOUND, "activation_link_invalid", "Link kích hoạt không hợp lệ hoặc đã hết hạn");
+        return ApiException.of(HttpStatus.NOT_FOUND, "activation_link_invalid");
     }
 }

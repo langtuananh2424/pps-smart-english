@@ -23,8 +23,11 @@ import com.pps.smartenglish.exercise.repository.ImportBatchRepository;
 import com.pps.smartenglish.exercise.repository.QuestionBankRepository;
 import com.pps.smartenglish.exercise.service.CmsQuestionService;
 import com.pps.smartenglish.exercise.validation.PayloadPreparers;
+import com.pps.smartenglish.exercise.dto.ImportDtos.RowError;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
+import com.pps.smartenglish.shared.error.ErrorMessages;
+import com.pps.smartenglish.shared.error.Msg;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -58,11 +61,13 @@ public class ImportService {
     private final AuditRecorder audit;
     private final Clock clock;
     private final PayloadPreparers preparers;
+    private final ErrorMessages messages;
 
     ImportService(QuestionBankRepository banks, ImportBatchRepository batches, CmsQuestionService cms,
                   PackagePlanner planner, PackageWriter writer, PackageJson packageJson, DuplicateFinder duplicates,
                   TemplateRegistry templates, ImportProperties props, AuditRecorder audit, Clock clock,
-                  PayloadPreparers preparers) {
+                  PayloadPreparers preparers, ErrorMessages messages) {
+        this.messages = messages;
         this.preparers = preparers;
         this.banks = banks;
         this.batches = batches;
@@ -92,10 +97,12 @@ public class ImportService {
         var parsed = source.read();
         if (parsed.rows().isEmpty()) {
             // Mọi sheet bị bỏ qua thường là file theo mẫu cũ: nói rõ để người soạn tải mẫu mới.
-            String msg = parsed.warnings().isEmpty() ? "Không có câu hỏi nào để nhập"
-                    : "Không có câu hỏi nào để nhập. File không theo mẫu hiện hành, hãy tải file mẫu mới. "
-                            + String.join("; ", parsed.warnings().subList(0, Math.min(5, parsed.warnings().size())));
-            throw new ApiException(HttpStatus.BAD_REQUEST, "import_empty", msg);
+            var error = ApiException.of(HttpStatus.BAD_REQUEST, "import_empty");
+            if (parsed.warnings().isEmpty()) {
+                throw error;
+            }
+            throw error.message("import_empty_outdated",
+                    String.join("; ", parsed.warnings().stream().limit(5).map(messages::text).toList()));
         }
         // Excel có Phần, Nhóm, khóa câu: trả cả gói (vị trí theo gói) để xác nhận gửi lại; Dán nhanh chỉ có câu.
         Source mode = "EXCEL".equals(source.name()) ? Source.EXCEL : Source.ROWS;
@@ -109,18 +116,19 @@ public class ImportService {
         return preview(bank, "JSON", packageJson.read(data), Source.JSON, List.of());
     }
 
-    private PreviewResult preview(QuestionBank bank, String source, BankPackage pkg, Source mode, List<String> warnings) {
+    private PreviewResult preview(QuestionBank bank, String source, BankPackage pkg, Source mode, List<Msg> warnings) {
         Plan plan = planner.plan(bank, preparers.prepareAll(pkg), Set.of(), mode, cms.grammarElements());
         List<Entry> entries = plan.entries();
         Map<Integer, List<Duplicate>> dups = duplicates.find(bank, candidates(plan, entries));
         List<PreviewRow> rows = new ArrayList<>();
         for (int i = 0; i < entries.size(); i++) {
             Entry e = entries.get(i);
-            rows.add(new PreviewRow(e.sheet, e.line, e.type, e.summary, e.valid(), List.copyOf(e.errors), dups.getOrDefault(i, List.of()),
+            rows.add(new PreviewRow(e.sheet, e.line, e.type, e.summary, e.valid(), view(e.errors), dups.getOrDefault(i, List.of()),
                     mode == Source.JSON ? null : e.request, e.kind.name(), e.key, e.action.name(), e.ref));
         }
         int valid = (int) entries.stream().filter(Entry::valid).count();
-        return new PreviewResult(source, rows.size(), valid, rows.size() - valid, rows, warnings, count(plan, Action.CREATE),
+        return new PreviewResult(source, rows.size(), valid, rows.size() - valid, rows, warnings.stream().map(messages::text).toList(),
+                warnings.stream().map(Msg::code).toList(), count(plan, Action.CREATE),
                 count(plan, Action.UPDATE), count(plan, Action.SKIP), mode.positional ? pkg : null);
     }
 
@@ -144,28 +152,26 @@ public class ImportService {
     @Transactional
     public ImportResult confirm(long bankId, long userId, ConfirmImport req) {
         if (banks.lockById(bankId).isEmpty()) { // tuần tự hóa các lần nhập vào cùng một bộ để thứ tự câu không đè nhau
-            throw new ApiException(HttpStatus.NOT_FOUND, "bank_not_found", "Không tìm thấy bộ câu hỏi");
+            throw ApiException.of(HttpStatus.NOT_FOUND, "bank_not_found");
         }
         QuestionBank bank = importableBank(bankId);
         Source mode = confirmMode(req);
         if (mode == Source.ROWS && req.rows().size() > props.maxRows()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "import_too_many_rows", "Tối đa " + props.maxRows() + " câu mỗi lần nhập");
+            throw ApiException.of(HttpStatus.BAD_REQUEST, "import_too_many_rows", props.maxRows());
         }
         BankPackage pkg = mode == Source.ROWS ? BankPackage.ofQuestions(rowItems(req.rows())) : req.pkg();
         Set<String> skip = req.skip() == null ? Set.of() : new HashSet<>(req.skip());
         Plan plan = planner.plan(bank, preparers.prepareAll(pkg), skip, mode, cms.grammarElements());
-        List<SkippedRow> skipped = plan.entries().stream().filter(e -> !e.valid()).map(e -> new SkippedRow(e.line, e.errors, e.ref)).toList();
+        List<SkippedRow> skipped = plan.entries().stream().filter(e -> !e.valid()).map(e -> new SkippedRow(e.line, view(e.errors), e.ref)).toList();
         if (!skipped.isEmpty() && !"SKIP_INVALID".equals(req.mode())) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "import_has_errors",
-                    "Có " + skipped.size() + " dòng lỗi, chưa nhập câu nào", errorDetails(skipped), null);
+            throw ApiException.of(HttpStatus.BAD_REQUEST, "import_has_errors", skipped.size()).details(errorDetails(skipped));
         }
         int created = (int) plan.questions.stream().filter(q -> q.entry.valid() && q.entry.action == Action.CREATE).count();
         int updated = (int) plan.questions.stream().filter(q -> q.entry.valid() && q.entry.action == Action.UPDATE).count();
         int unchanged = (int) plan.entries().stream().filter(e -> e.valid() && e.action == Action.SKIP).count();
         int writes = (int) plan.entries().stream().filter(e -> e.valid() && e.action != Action.SKIP).count();
         if (writes == 0) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "import_empty", unchanged > 0
-                    ? "Không có gì thay đổi: mọi mục đã khớp bản đang lưu" : "Không có câu hợp lệ nào để nhập");
+            throw ApiException.of(HttpStatus.BAD_REQUEST, "import_empty").message(unchanged > 0 ? "import_empty_unchanged" : "import_empty_no_valid");
         }
         var batch = batches.save(new ImportBatch(bankId, userId, req.source(), created + updated, updated, Instant.now(clock)));
         writer.write(bank, batch.getId(), plan);
@@ -178,18 +184,18 @@ public class ImportService {
         boolean hasPkg = req.pkg() != null;
         boolean hasRows = req.rows() != null;
         if (hasPkg == hasRows) {
-            throw ApiException.validation("pkg", "Gửi đúng một trong hai: gói (pkg) hoặc rows");
+            throw ApiException.invalid("pkg", "import_pkg_xor_rows");
         }
         return switch (req.source()) {
             case "JSON" -> {
                 if (!hasPkg) {
-                    throw ApiException.validation("pkg", "Nguồn JSON cần gửi gói (pkg), không gửi rows");
+                    throw ApiException.invalid("pkg", "import_json_needs_pkg");
                 }
                 yield Source.JSON;
             }
             case "PASTE" -> {
                 if (!hasRows) {
-                    throw ApiException.validation("rows", "Nguồn Dán nhanh cần gửi rows, không gửi pkg");
+                    throw ApiException.invalid("rows", "import_paste_needs_rows");
                 }
                 yield Source.ROWS;
             }
@@ -200,7 +206,7 @@ public class ImportService {
     @Transactional(readOnly = true)
     public List<BatchView> history(long bankId) {
         if (!banks.existsById(bankId)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "bank_not_found", "Không tìm thấy bộ câu hỏi");
+            throw ApiException.of(HttpStatus.NOT_FOUND, "bank_not_found");
         }
         return batches.findTop50ByBankIdOrderByIdDesc(bankId).stream().map(ImportService::view).toList();
     }
@@ -213,20 +219,24 @@ public class ImportService {
     /** Đề kiểm tra đầu vào bắt buộc skill và chỉ nhận dạng chấm tự động nên chưa nằm trong nhập hàng loạt. */
     QuestionBank importableBank(long bankId) {
         QuestionBank bank = banks.findById(bankId).filter(b -> !b.isExtra())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "bank_not_found", "Không tìm thấy bộ câu hỏi"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "bank_not_found"));
         if (bank.isPlacement()) {
-            throw ApiException.validation("bank", "Đề kiểm tra đầu vào chưa hỗ trợ nhập hàng loạt");
+            throw ApiException.invalid("bank", "import_placement_unsupported");
         }
         return bank;
     }
 
-    private static Map<String, String> errorDetails(List<SkippedRow> skipped) {
+    private Map<String, String> errorDetails(List<SkippedRow> skipped) {
         Map<String, String> d = new LinkedHashMap<>();
         for (SkippedRow s : skipped.stream().limit(ERROR_DETAILS_MAX).toList()) {
             var e = s.errors().get(0);
-            d.put(s.ref() != null && s.ref().contains("[") ? s.ref() : "dòng " + s.line(), e.field() + ": " + e.message());
+            d.put(s.ref() != null && s.ref().contains("[") ? s.ref() : messages.text(Msg.of("import_line_ref", s.line())), e.field() + ": " + e.message());
         }
         return d;
+    }
+
+    private List<RowError> view(List<Problem> problems) {
+        return problems.stream().map(p -> p.view(messages)).toList();
     }
 
     // ---- xác nhận theo rows -> gói ----

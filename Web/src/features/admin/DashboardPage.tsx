@@ -24,6 +24,8 @@ const AI_KIND: Record<string, string> = {
   SCAFFOLD_FOLLOWUP: 'Gợi ý bổ sung',
   SPEAKING_GRADE: 'Chấm bài nói',
   REFLEX_SET_GRADE: 'Chấm phản xạ nói',
+  REFLEX_CLIP_WRITE_GRADE: 'Chấm Clip phản xạ (viết)',
+  REFLEX_CLIP_SPEAK_GRADE: 'Chấm Clip phản xạ (nói)',
 }
 const TYPE_LABEL = { LEVEL: 'Gói khóa học', AI_ADDON: 'Gói lượt chấm AI' } as const
 

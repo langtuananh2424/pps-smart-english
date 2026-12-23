@@ -5,6 +5,7 @@ import com.pps.smartenglish.ai.domain.AiTaskWeight;
 import com.pps.smartenglish.ai.repository.AiTaskWeightRepository;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
+import com.pps.smartenglish.shared.error.Msg;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.TreeMap;
@@ -28,7 +29,7 @@ public class AiTaskWeights {
     @Transactional(readOnly = true)
     public int of(AiTask task) {
         return weights.findById(task.name()).map(AiTaskWeight::getWeight)
-                .orElseThrow(() -> new IllegalStateException("Thiếu trọng số " + task));
+                .orElseThrow(() -> new IllegalStateException("Missing task weight " + task));
     }
 
     @Transactional(readOnly = true)
@@ -42,17 +43,17 @@ public class AiTaskWeights {
     @Transactional
     public Map<String, Integer> update(Map<String, Integer> req) {
         var before = all();
-        var errors = new LinkedHashMap<String, String>();
+        var errors = new LinkedHashMap<String, Msg>();
         req.forEach((code, w) -> {
             if (!before.containsKey(code)) {
-                errors.put(code, "Mã tác vụ không tồn tại");
+                errors.put(code, Msg.of("task_code_unknown"));
             } else if (w == null || w < 1 || w > MAX_WEIGHT) {
-                errors.put(code, "Phải từ 1 đến " + MAX_WEIGHT);
+                errors.put(code, Msg.of("task_weight_range", MAX_WEIGHT));
             }
         });
         if (!errors.isEmpty()) {
             var e = errors.entrySet().iterator().next();
-            throw ApiException.validation("weights." + e.getKey(), e.getValue());
+            throw ApiException.invalid("weights." + e.getKey(), e.getValue().code(), e.getValue().args());
         }
         req.forEach((code, w) -> weights.findById(code).ifPresent(row -> row.setWeight(w)));
         var after = all();

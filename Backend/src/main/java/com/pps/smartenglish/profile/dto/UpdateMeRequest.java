@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Size;
 
 /** Trường null = giữ nguyên. */
 public record UpdateMeRequest(
-        @Size(max = 100, message = "Tên hiển thị tối đa 100 ký tự")
-        @Pattern(regexp = ".*\\S.*", message = "Tên hiển thị không được để trống")
+        @Size(max = 100, message = "{display_name_max}")
+        @Pattern(regexp = ".*\\S.*", message = "{display_name_blank}")
         String displayName,
         SelfLevel selfLevel) {}

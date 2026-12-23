@@ -76,14 +76,14 @@ class ConfirmBodyConverter extends MappingJackson2HttpMessageConverter {
             return super.read(type, contextClass, limited);
         } catch (HttpMessageNotReadableException e) {
             if (e.getMostSpecificCause() instanceof StreamConstraintsException) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "import_json", "Gói gửi lên quá sâu hoặc có chuỗi, số quá dài");
+                throw ApiException.of(HttpStatus.BAD_REQUEST, "import_json");
             }
             throw e;
         }
     }
 
     private ApiException tooLarge() {
-        return new ApiException(HttpStatus.BAD_REQUEST, "import_too_large", "Dữ liệu xác nhận quá lớn (tối đa " + maxBytes / 1024 + " KB)");
+        return ApiException.of(HttpStatus.BAD_REQUEST, "import_too_large", maxBytes / 1024);
     }
 
     /** Thân gửi kiểu chunked không có Content-Length: đếm khi đọc và dừng ngay khi vượt trần. */

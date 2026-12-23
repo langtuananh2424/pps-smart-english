@@ -66,10 +66,10 @@ class RegradeController {
     }
 
     private static long questionId(String raw) {
-        return PathId.parse(raw, "question_not_found", "Không tìm thấy câu hỏi");
+        return PathId.parse(raw, "question_not_found");
     }
 
     private static long runId(String raw) {
-        return PathId.parse(raw, "regrade_not_found", "Không tìm thấy lần chấm lại");
+        return PathId.parse(raw, "regrade_not_found");
     }
 }

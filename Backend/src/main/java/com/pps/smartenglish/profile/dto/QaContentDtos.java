@@ -17,27 +17,27 @@ public final class QaContentDtos {
 
     private QaContentDtos() {}
 
-    public record StepText(@NotBlank(message = "Bắt buộc") @Size(max = 40, message = "Tối đa 40 ký tự") String topic,
-                           @NotBlank(message = "Bắt buộc") @Size(max = 120, message = "Tối đa 120 ký tự") String title,
-                           @Size(max = 240, message = "Tối đa 240 ký tự") String description) {}
+    public record StepText(@NotBlank(message = "{required}") @Size(max = 40, message = "{text_max}") String topic,
+                           @NotBlank(message = "{required}") @Size(max = 120, message = "{text_max}") String title,
+                           @Size(max = 240, message = "{text_max}") String description) {}
 
     /** enabled false: ẩn khỏi lượt làm mới; câu trả lời đã lưu chứa mã này vẫn hợp lệ. */
-    public record OptionText(@NotBlank(message = "Bắt buộc") String code,
-                             @NotBlank(message = "Bắt buộc") @Size(max = 60, message = "Tối đa 60 ký tự") String label,
-                             @Size(max = 160, message = "Tối đa 160 ký tự") String description,
+    public record OptionText(@NotBlank(message = "{required}") String code,
+                             @NotBlank(message = "{required}") @Size(max = 60, message = "{text_max}") String label,
+                             @Size(max = 160, message = "{text_max}") String description,
                              boolean enabled) {}
 
     /** Thứ tự steps: trình độ, mục tiêu, band mục tiêu, thời gian và kỹ năng. */
-    public record QaContent(@NotNull(message = "Bắt buộc") @Size(min = 4, max = 4, message = "Cần đúng 4 bước") List<@Valid @NotNull StepText> steps,
-                            @NotNull(message = "Bắt buộc") List<@Valid @NotNull OptionText> selfLevels,
-                            @NotNull(message = "Bắt buộc") List<@Valid @NotNull OptionText> goals,
-                            @NotNull(message = "Bắt buộc") List<@Valid @NotNull OptionText> weeklyHours,
-                            @NotNull(message = "Bắt buộc") List<@Valid @NotNull OptionText> skills) {}
+    public record QaContent(@NotNull(message = "{required}") @Size(min = 4, max = 4, message = "{qa_steps_count}") List<@Valid @NotNull(message = "{required}") StepText> steps,
+                            @NotNull(message = "{required}") List<@Valid @NotNull(message = "{required}") OptionText> selfLevels,
+                            @NotNull(message = "{required}") List<@Valid @NotNull(message = "{required}") OptionText> goals,
+                            @NotNull(message = "{required}") List<@Valid @NotNull(message = "{required}") OptionText> weeklyHours,
+                            @NotNull(message = "{required}") List<@Valid @NotNull(message = "{required}") OptionText> skills) {}
 
-    public record BandRow(@NotNull(message = "Bắt buộc") SelfLevel level, @NotNull(message = "Bắt buộc") BigDecimal band) {}
+    public record BandRow(@NotNull(message = "{required}") SelfLevel level, @NotNull(message = "{required}") BigDecimal band) {}
 
-    public record UpdateQaConfig(@NotNull(message = "Bắt buộc") @Valid QaContent content,
-                                 @NotNull(message = "Bắt buộc") List<@Valid @NotNull BandRow> selfLevelBand) {}
+    public record UpdateQaConfig(@NotNull(message = "{required}") @Valid QaContent content,
+                                 @NotNull(message = "{required}") List<@Valid @NotNull(message = "{required}") BandRow> selfLevelBand) {}
 
     /** customized false = đang dùng bản mặc định (chưa sửa hoặc vừa khôi phục). */
     public record QaConfigView(QaContent content, List<BandRow> selfLevelBand, boolean customized, Instant updatedAt) {}

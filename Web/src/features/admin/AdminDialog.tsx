@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
-
-const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])'
+import { trapTab, useDialogStack } from '../../lib/dialogStack'
 
 // Hộp thoại khu vận hành: lấy focus khi mở, Esc để đóng (trừ lúc đang gửi), trả focus về chỗ cũ khi đóng.
 export function AdminDialog({
@@ -25,6 +24,7 @@ export function AdminDialog({
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const titleId = useId()
+  const { isTop, claimEsc } = useDialogStack()
 
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null
@@ -34,21 +34,8 @@ export function AdminDialog({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !busy) onClose()
-      // Giữ Tab trong hộp thoại để không lọt ra trang nền (A11Y-08).
-      if (e.key !== 'Tab' || !ref.current) return
-      const items = [...ref.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => !el.hasAttribute('disabled') && el.getClientRects().length > 0)
-      if (items.length === 0) return
-      const first = items[0]
-      const last = items[items.length - 1]
-      const inside = ref.current.contains(document.activeElement)
-      if (e.shiftKey && (!inside || document.activeElement === first || document.activeElement === ref.current)) {
-        e.preventDefault()
-        last.focus()
-      } else if (!e.shiftKey && (!inside || document.activeElement === last)) {
-        e.preventDefault()
-        first.focus()
-      }
+      if (claimEsc(e) && !busy) onClose()
+      if (isTop()) trapTab(e, ref.current)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

@@ -53,7 +53,7 @@ class LessonController {
         try {
             return Long.valueOf(id);
         } catch (NumberFormatException e) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "lesson_not_found", "Không tìm thấy bài học");
+            throw ApiException.of(HttpStatus.NOT_FOUND, "lesson_not_found");
         }
     }
 }

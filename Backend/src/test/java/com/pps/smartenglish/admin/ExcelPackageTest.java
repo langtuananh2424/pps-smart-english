@@ -129,14 +129,14 @@ class ExcelPackageTest extends ImportPackageSupport {
         assertTrue(row(preview, "C1").get("valid").asBoolean(), preview::toString);
         assertEquals("Trắc nghiệm", row(preview, "C1").get("sheet").asText());
         assertEquals(2, row(preview, "C1").get("line").asInt());
-        assertTrue(messages(at(preview, "Nhóm", 3)).contains("Khóa: Không được để trống"), preview::toString);
-        assertTrue(messages(row(preview, "C2")).contains("Thứ tự: Phải là số nguyên"), preview::toString);
-        assertTrue(messages(row(preview, "C3")).contains("Ảnh A: Ảnh cần mô tả"), preview::toString);
+        assertTrue(messages(at(preview, "Nhóm", 3)).contains("Khóa: not_blank"), preview::toString);
+        assertTrue(messages(row(preview, "C2")).contains("Thứ tự: import_integer_min"), preview::toString);
+        assertTrue(messages(row(preview, "C3")).contains("Ảnh A: import_image_needs_alt"), preview::toString);
         assertFalse(row(preview, "C4").get("valid").asBoolean(), preview::toString);
-        assertTrue(messages(row(preview, "C5")).contains("Mã media phải có dạng M{số}"), preview::toString);
+        assertTrue(messages(row(preview, "C5")).contains("import_media_code"), preview::toString);
         assertTrue(row(preview, "J1").get("valid").asBoolean(), preview::toString);
-        assertTrue(messages(row(preview, "J2")).contains("JSON sai cú pháp"), preview::toString);
-        assertTrue(messages(row(preview, "J3")).contains("Trường không nhận: foo"), preview::toString);
+        assertTrue(messages(row(preview, "J2")).contains("import_data_invalid"), preview::toString);
+        assertTrue(messages(row(preview, "J3")).contains("Dữ liệu (JSON): import_data_unknown_field"), preview::toString);
         assertEquals(7, preview.get("invalid").asInt(), "nhóm thiếu khóa, C2–C5, J2, J3: " + preview);
 
         confirmExcel(admin, bank, preview.get("pkg"), "ALL_OR_NOTHING", null).andExpect(status().isBadRequest())

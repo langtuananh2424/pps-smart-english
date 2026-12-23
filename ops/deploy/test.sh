@@ -91,6 +91,7 @@ services:
 EOF
 # TAG trong .env trỏ tới tag không có trên registry: deploy chỉ chạy được nếu TAG của shell ghi đè.
 printf 'IMAGE_PREFIX=%s\nPOSTGRES_PASSWORD=test\nTAG=staging-latest\n' "$prefix" > "$work/env/.env"
+chmod 640 "$work/env/.env"
 
 dep() { DEPLOY_PATH="$work/env" TAG="$1" HEALTH_TIMEOUT="${HT:-60}" BACKUP_KEEP=3 IMAGE_KEEP=1 "$here/deploy.sh" > "$work/out" 2>&1; }
 dc() { (cd "$work/env" && docker compose "$@"); }
@@ -104,6 +105,9 @@ if dep staging-aaaaaaa; then pass "deploy lần đầu (chưa có db)"; else fai
 grep -q "bỏ qua sao lưu" "$work/out" && [ "$(backups)" -eq 0 ] && pass "lần đầu bỏ qua sao lưu" || fail "lần đầu không được sao lưu"
 [ "$(backend_tag)" = staging-aaaaaaa ] && pass "chạy đúng tag sha thay cho TAG trong .env" || fail "tag đang chạy: $(backend_tag)"
 grep -q 'staging-aaaaaaa' "$work/env/deploy-history.log" && pass "ghi deploy-history.log" || fail "thiếu deploy-history.log"
+[ "$(stat -c %a "$work/env/.env")" = 640 ] && pass ".env giữ quyền cũ" || fail "quyền .env: $(stat -c %a "$work/env/.env")"
+grep -qx 'TAG=staging-aaaaaaa' "$work/env/.env" && pass "ghi TAG đã deploy vào .env" || fail ".env: $(grep TAG "$work/env/.env")"
+[ "$(grep -c '^TAG=' "$work/env/.env")" -eq 1 ] && grep -q '^POSTGRES_PASSWORD=test$' "$work/env/.env" && pass ".env giữ các dòng khác, một dòng TAG" || fail ".env sau deploy: $(cat "$work/env/.env")"
 
 dc exec -T db psql -q -U pps -d pps -c "create table marker(v text); insert into marker values ('before-b');" >/dev/null
 if dep staging-bbbbbbb; then pass "deploy bản mới"; else fail "deploy bản mới"; cat "$work/out"; fi
@@ -120,6 +124,7 @@ grep -q '"status":"DOWN"' "$work/out" && pass "log ghi body health" || fail "log
 
 if HT=20 dep staging-ddddddd; then fail "backend chết phải làm deploy lỗi"; else pass "backend chết: deploy lỗi"; fi
 grep -q "không healthy" "$work/out" && pass "log ghi lý do và hướng dẫn rollback" || fail "log thiếu lý do lỗi"
+grep -qx 'TAG=staging-bbbbbbb' "$work/env/.env" && pass "deploy lỗi không ghi TAG vào .env" || fail ".env sau deploy lỗi: $(grep TAG "$work/env/.env")"
 
 if dep staging-fffffff; then pass "web chậm vài giây sau Started: deploy chờ được"; else fail "web chậm làm deploy lỗi"; cat "$work/out"; fi
 
@@ -131,5 +136,12 @@ if dep staging-aaaaaaa; then pass "rollback về tag cũ"; else fail "rollback";
 [ "$(backups)" -eq 3 ] && pass "chỉ giữ BACKUP_KEEP=3 bản sao lưu" || fail "số bản sao lưu: $(backups)"
 n="$(docker images "$prefix/backend" --format '{{.Tag}}' | grep -c '^staging-')"
 [ "$n" -eq 2 ] && pass "dọn image cũ, giữ tag đang chạy + IMAGE_KEEP=1" || fail "số tag backend còn lại: $n"
+
+# Chạy tay sau khi máy chủ khởi động lại: "docker compose up -d" không có TAG trong shell, registry không vào được
+# (như root chưa đăng nhập GHCR) mà vẫn lên đúng tag đã deploy nhờ image có sẵn trên máy.
+dc down >/dev/null 2>&1
+docker stop "$reg" >/dev/null
+if dc up -d --wait --wait-timeout 60 > "$work/out" 2>&1; then pass "compose up -d chạy tay không cần registry"; else fail "compose up -d chạy tay"; cat "$work/out"; fi
+[ "$(backend_tag)" = staging-aaaaaaa ] && pass "compose up -d chạy tay dùng tag đã deploy" || fail "chạy tay ra tag $(backend_tag)"
 
 [ "$fails" -eq 0 ] && echo "Tất cả kiểm tra đạt" || { echo "$fails kiểm tra lỗi" >&2; exit 1; }

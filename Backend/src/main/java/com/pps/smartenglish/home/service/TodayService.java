@@ -1,8 +1,8 @@
 package com.pps.smartenglish.home.service;
 
-import com.pps.smartenglish.ai.repository.WritingSessionRepository;
-import com.pps.smartenglish.exercise.repository.QuestionRepository;
-import com.pps.smartenglish.exercise.repository.StudentAttemptRepository;
+import com.pps.smartenglish.ai.api.WritingHistory;
+import com.pps.smartenglish.exercise.api.AttemptReader;
+import com.pps.smartenglish.exercise.api.BankReader;
 import com.pps.smartenglish.home.dto.HomeDtos.BankNode;
 import com.pps.smartenglish.home.dto.HomeDtos.LessonNode;
 import com.pps.smartenglish.home.dto.HomeDtos.MyCourse;
@@ -11,17 +11,13 @@ import com.pps.smartenglish.home.dto.HomeDtos.TaskKind;
 import com.pps.smartenglish.home.dto.HomeDtos.Today;
 import com.pps.smartenglish.home.dto.HomeDtos.TodayTask;
 import com.pps.smartenglish.home.dto.HomeDtos.TopicNode;
-import com.pps.smartenglish.lms.domain.LessonProgress;
-import com.pps.smartenglish.lms.repository.LessonProgressRepository;
+import com.pps.smartenglish.lms.api.LessonProgressReader;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,19 +32,19 @@ public class TodayService {
     private final MyCourseService myCourses;
     private final RoadmapService roadmaps;
     private final VnDay day;
-    private final LessonProgressRepository progress;
-    private final StudentAttemptRepository attempts;
-    private final QuestionRepository questions;
-    private final WritingSessionRepository writing;
+    private final LessonProgressReader progress;
+    private final AttemptReader attempts;
+    private final BankReader bankReader;
+    private final WritingHistory writing;
 
-    TodayService(MyCourseService myCourses, RoadmapService roadmaps, VnDay day, LessonProgressRepository progress,
-                 StudentAttemptRepository attempts, QuestionRepository questions, WritingSessionRepository writing) {
+    TodayService(MyCourseService myCourses, RoadmapService roadmaps, VnDay day, LessonProgressReader progress,
+                 AttemptReader attempts, BankReader bankReader, WritingHistory writing) {
         this.myCourses = myCourses;
         this.roadmaps = roadmaps;
         this.day = day;
         this.progress = progress;
         this.attempts = attempts;
-        this.questions = questions;
+        this.bankReader = bankReader;
         this.writing = writing;
     }
 
@@ -95,8 +91,7 @@ public class TodayService {
             return Set.of();
         }
         var ids = slots.stream().map(s -> s.lesson().id()).toList();
-        return progress.findByUserIdAndLessonIdInAndCompletedAtGreaterThanEqualAndCompletedAtLessThan(userId, ids,
-                day.start(), day.end()).stream().map(LessonProgress::getLessonId).collect(Collectors.toSet());
+        return progress.completedBetween(userId, ids, day.start(), day.end());
     }
 
     private static TodayTask video(Slot s, boolean done) {
@@ -112,7 +107,7 @@ public class TodayService {
         if (banks.isEmpty()) {
             return Optional.empty();
         }
-        Map<Long, Instant> last = lastSubmitted(attempts.lastSubmitted(userId, banks.stream().map(BankNode::id).toList()));
+        Map<Long, Instant> last = attempts.lastSubmitted(userId, banks.stream().map(BankNode::id).toList());
         return java.util.stream.Stream.concat(banks.stream().filter(b -> s.lesson().id().equals(b.lessonId())),
                         banks.stream().filter(b -> !s.lesson().id().equals(b.lessonId())))
                 .filter(b -> !last.containsKey(b.id()) || day.isToday(last.get(b.id()))).findFirst()
@@ -125,19 +120,13 @@ public class TodayService {
         if (s.topic().banks().isEmpty()) {
             return Optional.empty();
         }
-        List<Long> qIds = questions.findWritingIds(s.topic().banks().stream().map(BankNode::id).toList());
+        List<Long> qIds = bankReader.writingQuestionIds(s.topic().banks().stream().map(BankNode::id).toList());
         if (qIds.isEmpty()) {
             return Optional.empty();
         }
-        Map<Long, Instant> last = lastSubmitted(writing.lastSubmitted(userId, qIds));
+        Map<Long, Instant> last = writing.lastSubmitted(userId, qIds);
         return qIds.stream().filter(q -> !last.containsKey(q) || day.isToday(last.get(q))).findFirst()
                 .map(q -> new TodayTask(TaskKind.WRITING, "Bài viết", s.topic().title(), null, null, q, null, null,
                         day.isToday(last.get(q))));
-    }
-
-    private static Map<Long, Instant> lastSubmitted(Collection<Object[]> rows) {
-        Map<Long, Instant> out = new HashMap<>();
-        rows.forEach(r -> out.put((Long) r[0], (Instant) r[1]));
-        return out;
     }
 }

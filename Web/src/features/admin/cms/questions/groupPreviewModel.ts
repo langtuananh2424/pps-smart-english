@@ -99,7 +99,7 @@ export function unitOf(groups: GroupView[], id: number): Unit | null {
 }
 
 export const NO_KEY = 'AI chấm, không có đáp án mẫu'
-const AI_TYPES = new Set(['WRITING', 'SPEAKING', 'SPEAKING_REFLEX'])
+const AI_TYPES = new Set(['WRITING', 'SPEAKING', 'SPEAKING_REFLEX', 'REFLEX_CLIP'])
 
 // Đáp án đúng dạng chữ từ dữ liệu đã lưu; null = chưa nhập đáp án.
 export function answerText(d: QuestionDetail, q: Question, layout: GroupLayout | null, elementName: (code: string) => string): string | null {

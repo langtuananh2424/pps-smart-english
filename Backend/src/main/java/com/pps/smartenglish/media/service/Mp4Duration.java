@@ -78,7 +78,7 @@ final class Mp4Duration {
     }
 
     private static ApiException unreadable() {
-        return new ApiException(HttpStatus.BAD_REQUEST, "video_duration_unreadable", "Không đọc được thời lượng video MP4");
+        return ApiException.of(HttpStatus.BAD_REQUEST, "video_duration_unreadable");
     }
 
     private static String type(byte[] b, int at) {

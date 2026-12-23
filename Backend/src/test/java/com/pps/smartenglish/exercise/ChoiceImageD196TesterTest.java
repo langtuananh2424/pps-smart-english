@@ -161,7 +161,7 @@ class ChoiceImageD196TesterTest extends ApiTestBase {
         call(patch(CMS + "/questions/" + q), editor, Map.of("choices", List.of(
                 Map.of("label", "A", "contentHtml", "<img data-asset-id=\"" + first + "\">", "isCorrect", true),
                 Map.of("label", "B", "content", "Con chó", "isCorrect", false)))).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error.details[\"choices[0].content\"]").value("Ảnh cần mô tả"));
+                .andExpect(jsonPath("$.error.detailCodes[\"choices[0].content\"]").value("question_image_alt"));
         assertTrue(jdbc.queryForObject("select content_html from question_choices where question_id = ? and label = 'A'", String.class, q)
                 .contains("alt=\"Con mèo\""));
     }

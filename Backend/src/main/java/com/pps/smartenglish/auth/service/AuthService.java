@@ -57,7 +57,7 @@ public class AuthService {
     public LoginResult register(RegisterRequest req, String ip, String deviceLabel) {
         limiter.requireHit("rl:register:ip:" + ip, REGISTER_PER_IP_PER_HOUR, Duration.ofHours(1), "register:ip:" + ip);
         if (!Usernames.valid(req.username())) {
-            throw ApiException.validation("username", Usernames.RULE);
+            throw ApiException.invalid("username", "username_invalid");
         }
         PasswordRules.check(req.password(), "password");
         ConsentPolicy.Consent consent = consents.require(req.consent());
@@ -66,10 +66,10 @@ public class AuthService {
         try {
             user = tx.execute(status -> {
                 if (users.existsByUsername(req.username())) {
-                    throw taken("username", "Tên đăng nhập đã được sử dụng");
+                    throw taken("username", "username_taken");
                 }
                 if (req.email() != null && users.existsByEmail(req.email())) {
-                    throw taken("email", "Email đã được sử dụng");
+                    throw taken("email", "email_taken");
                 }
                 User u = accounts.createStudent(req.username(), req.email(), hash, null, req.displayName(), consent);
                 if (u.hasEmail()) {
@@ -78,7 +78,7 @@ public class AuthService {
                 return u;
             });
         } catch (DataIntegrityViolationException e) { // hai request cùng tên hoặc email đua nhau
-            throw new ApiException(HttpStatus.CONFLICT, "conflict", "Tên đăng nhập hoặc email đã được sử dụng");
+            throw ApiException.of(HttpStatus.CONFLICT, "conflict");
         }
         return sessions.open(user, deviceLabel);
     }
@@ -106,12 +106,11 @@ public class AuthService {
         limiter.reset(counter, fallback);
         limiter.reset(account, accountFallback(accountKey));
         if (user.getStatus() == User.Status.LOCKED) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "account_locked", "Tài khoản đã bị khóa");
+            throw ApiException.of(HttpStatus.FORBIDDEN, "account_locked");
         }
         Instant tempUntil = user.isSetupPending() ? user.getTempPasswordExpiresAt() : null;
         if (tempUntil != null && !tempUntil.isAfter(clock.instant())) { // FR-AUTH-04: mật khẩu tạm có hạn
-            throw new ApiException(HttpStatus.FORBIDDEN, "temp_password_expired",
-                    "Mật khẩu tạm đã hết hạn. Liên hệ giáo vụ để được cấp lại");
+            throw ApiException.of(HttpStatus.FORBIDDEN, "temp_password_expired");
         }
         return sessions.open(user, deviceLabel);
     }
@@ -134,7 +133,7 @@ public class AuthService {
     }
 
     /** 409 kèm ô bị trùng để form báo đúng chỗ. */
-    static ApiException taken(String field, String message) {
-        return new ApiException(HttpStatus.CONFLICT, "conflict", message, java.util.Map.of(field, message), null);
+    static ApiException taken(String field, String code) {
+        return ApiException.of(HttpStatus.CONFLICT, "conflict").message(code).field(field, code);
     }
 }

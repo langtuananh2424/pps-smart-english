@@ -30,18 +30,18 @@ class ConsentPolicy {
     Consent require(ConsentInput in) {
         LocalDate dob = in.dateOfBirth();
         if (dob == null) {
-            throw ApiException.validation("dateOfBirth", "Ngày sinh là bắt buộc");
+            throw ApiException.invalid("dateOfBirth", "date_of_birth_required");
         }
         LocalDate today = LocalDate.now(clock.withZone(VN));
         if (dob.isAfter(today) || Period.between(dob, today).getYears() > MAX_AGE) {
-            throw ApiException.validation("dateOfBirth", "Ngày sinh không hợp lệ");
+            throw ApiException.invalid("dateOfBirth", "date_of_birth_invalid");
         }
         boolean minor = Period.between(dob, today).getYears() < ADULT_AGE;
         if (minor && !Boolean.TRUE.equals(in.guardianConsent())) {
-            throw ApiException.validation("guardianConsent", "Cần phụ huynh đồng ý điều khoản dành cho người dưới 18 tuổi");
+            throw ApiException.invalid("guardianConsent", "guardian_consent_required");
         }
         if (!minor && !Boolean.TRUE.equals(in.termsAccepted())) {
-            throw ApiException.validation("termsAccepted", "Cần đồng ý điều khoản sử dụng");
+            throw ApiException.invalid("termsAccepted", "terms_required");
         }
         return new Consent(dob, minor ? MINOR_TERMS : ADULT_TERMS);
     }

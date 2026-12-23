@@ -85,7 +85,7 @@ public class SupportSettingsService {
             try {
                 ZoneId.of(req.timezone() == null ? "" : req.timezone());
             } catch (DateTimeException e) {
-                throw ApiException.validation("timezone", "Cần múi giờ hợp lệ, ví dụ Asia/Ho_Chi_Minh");
+                throw ApiException.invalid("timezone", "timezone_invalid");
             }
         }
         List<SupportHour> rows = new ArrayList<>();
@@ -93,7 +93,7 @@ public class SupportSettingsService {
             LocalTime open = time(h.open(), "open");
             LocalTime close = time(h.close(), "close");
             if (!open.isBefore(close)) {
-                throw ApiException.validation("close", "Giờ đóng phải sau giờ mở");
+                throw ApiException.invalid("close", "close_before_open");
             }
             rows.add(new SupportHour(h.dayOfWeek(), open, close));
         }
@@ -102,7 +102,7 @@ public class SupportSettingsService {
             var a = rows.get(i - 1);
             var b = rows.get(i);
             if (a.getDayOfWeek() == b.getDayOfWeek() && b.getOpenTime().isBefore(a.getCloseTime())) {
-                throw ApiException.validation("hours", "Khung giờ cùng ngày không được chồng nhau");
+                throw ApiException.invalid("hours", "hours_overlap");
             }
         }
         return rows;
@@ -112,12 +112,12 @@ public class SupportSettingsService {
         try {
             return LocalTime.parse(raw);
         } catch (DateTimeException e) {
-            throw ApiException.validation(field, "Giờ dạng HH:mm");
+            throw ApiException.invalid(field, "time_format");
         }
     }
 
     private SupportSettings current() {
-        return settings.findById(1).orElseThrow(() -> new IllegalStateException("Thiếu dòng support_settings"));
+        return settings.findById(1).orElseThrow(() -> new IllegalStateException("Missing support_settings row"));
     }
 
     private static HourDto dto(SupportHour h) {

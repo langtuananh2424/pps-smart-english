@@ -185,11 +185,11 @@ class CmsController {
             case "levels" -> levels.setPublished(id(rawId, "level_not_found"), published);
             case "topics" -> topics.setPublished(id(rawId, "topic_not_found"), published);
             case "lessons" -> lessons.setPublished(id(rawId, "lesson_not_found"), published);
-            default -> throw new ApiException(HttpStatus.NOT_FOUND, "not_found", "Không tìm thấy");
+            default -> throw ApiException.of(HttpStatus.NOT_FOUND, "cms_kind_not_found");
         };
     }
 
     private static long id(String raw, String notFoundCode) {
-        return PathId.parse(raw, notFoundCode, "Không tìm thấy");
+        return PathId.parse(raw, notFoundCode);
     }
 }

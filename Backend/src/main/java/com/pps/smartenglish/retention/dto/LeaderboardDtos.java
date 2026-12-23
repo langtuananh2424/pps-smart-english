@@ -21,5 +21,5 @@ public final class LeaderboardDtos {
 
     public record ClassOption(long id, String name) {}
 
-    public record VisibilityRequest(@NotNull Boolean hidden) {}
+    public record VisibilityRequest(@NotNull(message = "{required}") Boolean hidden) {}
 }

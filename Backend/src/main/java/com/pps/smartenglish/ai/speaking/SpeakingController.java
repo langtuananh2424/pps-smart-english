@@ -37,9 +37,9 @@ class SpeakingController {
     QuestionView question(Authentication auth, @PathVariable String id, @RequestParam(required = false) String assignmentId,
                           @RequestParam(required = false) String attemptId) {
         Long asg = assignmentId == null || assignmentId.isBlank() ? null
-                : PathId.parse(assignmentId, "assignment_not_found", "Không tìm thấy bài được giao");
-        Long attempt = attemptId == null || attemptId.isBlank() ? null : PathId.parse(attemptId, "attempt_not_found", "Không tìm thấy lượt làm bài");
-        return speaking.question(CurrentUser.id(auth), PathId.parse(id, "question_not_found", "Không tìm thấy câu hỏi"), asg, attempt);
+                : PathId.parse(assignmentId, "assignment_not_found");
+        Long attempt = attemptId == null || attemptId.isBlank() ? null : PathId.parse(attemptId, "attempt_not_found");
+        return speaking.question(CurrentUser.id(auth), PathId.parse(id, "question_not_found"), asg, attempt);
     }
 
     @PostMapping("/api/speaking/submissions")
@@ -67,15 +67,15 @@ class SpeakingController {
             try {
                 question = Long.valueOf(questionId);
             } catch (NumberFormatException e) {
-                throw ApiException.validation("questionId", "Phải là số nguyên");
+                throw ApiException.invalid("questionId", "integer_required");
             }
         }
         Long asg = assignmentId == null || assignmentId.isBlank() ? null
-                : PathId.parse(assignmentId, "assignment_not_found", "Không tìm thấy bài được giao");
+                : PathId.parse(assignmentId, "assignment_not_found");
         return speaking.list(CurrentUser.id(auth), question, asg, limit, cursor);
     }
 
     private static Long submissionId(String raw) {
-        return PathId.parse(raw, "submission_not_found", "Không tìm thấy lượt nói");
+        return PathId.parse(raw, "speaking_submission_not_found");
     }
 }

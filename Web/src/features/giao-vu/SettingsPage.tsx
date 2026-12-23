@@ -17,6 +17,7 @@ const schema = z
     reminderValue: num,
     reminderUnit: z.enum(['m', 'h']),
     assignmentReminderHours: num.refine((s) => Number(s) >= 1 && Number(s) <= 720, 'Giờ từ 1 đến 720'),
+    allowReassignCompleted: z.boolean(),
   })
   .refine((v) => !/^\d+$/.test(v.reminderValue) || (toMinutes(v) >= MIN && toMinutes(v) <= MAX), {
     path: ['reminderValue'],
@@ -30,7 +31,7 @@ export function SettingsPage() {
   const q = useReminderSettings()
   return (
     <>
-      <PageHeader title="Nhắc lịch" subtitle="Nhắc gửi cho học viên và người dạy của buổi" />
+      <PageHeader title="Cài đặt giáo vụ" subtitle="Nhắc lịch cho học viên, người dạy và quy tắc xếp lớp" />
       <Gate q={q}>{(s) => <SettingsForm initial={s} />}</Gate>
     </>
   )
@@ -47,13 +48,14 @@ function SettingsForm({ initial }: { initial: ReminderSettings }) {
       reminderValue: String(hours ? initial.reminderMinutes / 60 : initial.reminderMinutes),
       reminderUnit: hours ? 'h' : 'm',
       assignmentReminderHours: String(initial.assignmentReminderHours),
+      allowReassignCompleted: initial.allowReassignCompleted ?? false,
     },
   })
   const submit = handleSubmit((v) => {
     setMsg('')
     setSaved(false)
     save.mutate(
-      { reminderMinutes: toMinutes(v), assignmentReminderHours: Number(v.assignmentReminderHours) },
+      { reminderMinutes: toMinutes(v), assignmentReminderHours: Number(v.assignmentReminderHours), allowReassignCompleted: v.allowReassignCompleted },
       {
         onSuccess: () => setSaved(true),
         // Lỗi backend theo reminderMinutes hiện dưới ô số của buổi học.
@@ -76,6 +78,13 @@ function SettingsForm({ initial }: { initial: ReminderSettings }) {
         </Card>
         <Card title="Nhắc hạn nộp bài">
           <Field id="assignmentReminderHours" type="number" label="Nhắc hạn nộp bài giao trước (giờ)" reg={register('assignmentReminderHours')} error={errors.assignmentReminderHours} />
+        </Card>
+        <Card title="Xếp lớp">
+          <label className="flex min-h-11 items-center gap-2 text-[13px] font-bold">
+            <input type="checkbox" aria-describedby="allowReassignCompleted-hint" className="size-5 accent-brand" {...register('allowReassignCompleted')} />
+            Cho xếp lại học viên đã học xong
+          </label>
+          <p id="allowReassignCompleted-hint" className="mt-3 text-xs text-ink-secondary">Bật để học viên đã học xong lớp của khóa (còn hạn) hiện lại ở Chờ xếp lớp và được xếp vào lớp mới.</p>
         </Card>
       </div>
       {msg && <FormError>{msg}</FormError>}

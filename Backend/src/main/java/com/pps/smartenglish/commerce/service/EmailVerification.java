@@ -18,7 +18,7 @@ public class EmailVerification {
     public void require(long userId) {
         boolean verified = users.findById(userId).map(u -> u.getEmailVerifiedAt() != null).orElse(false);
         if (!verified) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "email_not_verified", "Hãy xác thực email trước khi kích hoạt");
+            throw ApiException.of(HttpStatus.FORBIDDEN, "email_not_verified");
         }
     }
 }

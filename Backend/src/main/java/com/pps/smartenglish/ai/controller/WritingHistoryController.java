@@ -28,7 +28,7 @@ class WritingHistoryController {
     @GetMapping("/api/writing/sessions/{id}")
     SessionView get(Authentication auth, @PathVariable String id) {
         return history.view(CurrentUser.id(auth),
-                PathId.parse(id, "session_not_found", "Không tìm thấy phiên viết"));
+                PathId.parse(id, "session_not_found"));
     }
 
     /** Mới nhất trước, lọc theo câu hỏi, phân trang con trỏ. */
@@ -40,11 +40,11 @@ class WritingHistoryController {
             try {
                 question = Long.valueOf(questionId);
             } catch (NumberFormatException e) {
-                throw ApiException.validation("questionId", "Phải là số nguyên");
+                throw ApiException.invalid("questionId", "integer_required");
             }
         }
         Long asg = assignmentId == null || assignmentId.isBlank() ? null
-                : PathId.parse(assignmentId, "assignment_not_found", "Không tìm thấy bài được giao");
+                : PathId.parse(assignmentId, "assignment_not_found");
         return history.list(CurrentUser.id(auth), question, asg, limit, cursor);
     }
 }

@@ -60,9 +60,9 @@ class ReflexSetGradeHandler implements AiJobHandler {
     @Override
     public Completion execute(AiJob job) throws AiCallException {
         long attemptId = job.getAttemptId();
-        boolean waited = waitedTooLong(job);
+        boolean waited = waitedTooLong(job, clock, props.deferMax());
         if (!waited && jobs.countSpeakingInFlight(attemptId) > 0) {
-            throw new AiJobDeferred("Còn bản ghi của lượt đang chấm", props.deferDelay());
+            throw new AiJobDeferred("Recordings of this attempt are still being graded", props.deferDelay());
         }
         var awaiting = results.awaiting(attemptId);
         if (!job.getInput().path("meaning").asBoolean(true)) {
@@ -94,7 +94,7 @@ class ReflexSetGradeHandler implements AiJobHandler {
             }
         }
         if (meanings.size() != expected.size()) { // thiếu id hoặc sai mức thì thử lại thay vì ghi điểm lệch (id thừa bị bỏ qua)
-            throw new AiCallException(true, "Kết quả chấm đúng ý thiếu hoặc sai id so với đầu vào", result.usage(), null);
+            throw new AiCallException(true, "Meaning grading result has missing or wrong ids", result.usage(), null);
         }
         return new Completion(result.data(), result.usage(), j -> results.settle(attemptId, meanings, null));
     }
@@ -103,12 +103,12 @@ class ReflexSetGradeHandler implements AiJobHandler {
      * Quá deferMax kể từ lúc xếp job. Tính theo cả created_at (Hibernate, giờ hệ thống) lẫn mốc queuedAt do code ghi bằng Clock,
      * để Clock giả chạy đúng dù lệch với giờ hệ thống.
      */
-    private boolean waitedTooLong(AiJob job) {
+    static boolean waitedTooLong(AiJob job, Clock clock, java.time.Duration deferMax) {
         Instant now = Instant.now(clock);
-        if (job.getCreatedAt() != null && now.isAfter(job.getCreatedAt().plus(props.deferMax()))) {
+        if (job.getCreatedAt() != null && now.isAfter(job.getCreatedAt().plus(deferMax))) {
             return true;
         }
         String queued = job.getInput().path("queuedAt").asText(null);
-        return queued != null && now.isAfter(Instant.parse(queued).plus(props.deferMax()));
+        return queued != null && now.isAfter(Instant.parse(queued).plus(deferMax));
     }
 }

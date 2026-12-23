@@ -5,10 +5,11 @@ import { z } from 'zod'
 import { applyApiError } from '../../auth/formErrors'
 import { usernameSchema } from '../../auth/schemas'
 import { Button } from '../../components/staff'
+import { LoadingState } from '../../components/states'
 import { AdminDialog, confirmDiscard } from './AdminDialog'
-import { useAccountUpdate, type Account, type AccountPatch } from './accountsApi'
+import { useAccountDetail, useAccountUpdate, type Account, type AccountPatch } from './accountsApi'
 import { TextField } from './staffFields'
-import { reasonSchema } from './ui'
+import { reasonSchema, RetryError } from './ui'
 
 export const accountSchema = reasonSchema.extend({
   displayName: z.string().trim().min(1, 'Vui lòng nhập họ tên').max(100, 'Họ tên tối đa 100 ký tự'),
@@ -23,7 +24,17 @@ type Values = z.infer<typeof accountSchema>
 const FIELDS = ['displayName', 'username', 'email', 'reason'] as const
 
 // FR-ADM-07: sửa họ tên, tên đăng nhập, email. Vai trò sửa ở hộp thoại Phân quyền.
-export function AccountEditDialog({ account, onClose, onSaved }: { account: Pick<Account, 'id' | 'username' | 'email' | 'displayName'>; onClose: () => void; onSaved: (name: string) => void }) {
+export function AccountEditDialog({ account, onClose, onSaved }: { account: Pick<Account, 'id' | 'username'>; onClose: () => void; onSaved: (name: string) => void }) {
+  const detail = useAccountDetail(account.id)
+  if (detail.data) return <AccountEditForm account={detail.data} onClose={onClose} onSaved={onSaved} />
+  return (
+    <AdminDialog title="Sửa thông tin tài khoản" subtitle={`@${account.username}`} onClose={onClose}>
+      {detail.isError ? <RetryError error={detail.error} onRetry={() => detail.refetch()} /> : <LoadingState />}
+    </AdminDialog>
+  )
+}
+
+function AccountEditForm({ account, onClose, onSaved }: { account: Account; onClose: () => void; onSaved: (name: string) => void }) {
   const before = { displayName: account.displayName ?? '', username: account.username, email: account.email ?? '' }
   const form = useForm<Values>({ resolver: zodResolver(accountSchema), defaultValues: { ...before, reason: '' } })
   const { errors, isDirty } = form.formState

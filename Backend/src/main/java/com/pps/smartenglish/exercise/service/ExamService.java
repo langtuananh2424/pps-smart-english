@@ -81,14 +81,12 @@ public class ExamService {
         requireEligible(userId, target);
         var open = attempts.findFirstByUserIdAndBankIdAndSubmittedAtIsNullOrderByIdDesc(userId, bankId);
         if (open.isPresent()) {
-            throw new ApiException(HttpStatus.CONFLICT, "exam_in_progress", "Bạn đang có một lượt thi chưa nộp",
-                    Map.of("attemptId", open.get().getId()), null);
+            throw ApiException.of(HttpStatus.CONFLICT, "exam_in_progress").details(Map.of("attemptId", open.get().getId()));
         }
         long used = attempts.countByUserIdAndBankIdAndAssignmentIdIsNull(userId, bankId);
         int allowed = 1 + target.retakes();
         if (used >= allowed) {
-            throw new ApiException(HttpStatus.CONFLICT, "exam_attempts_exhausted", "Đã hết số lần thi",
-                    Map.of("used", used, "allowed", allowed), null);
+            throw ApiException.of(HttpStatus.CONFLICT, "exam_attempts_exhausted").details(Map.of("used", used, "allowed", allowed));
         }
     }
 
@@ -100,7 +98,7 @@ public class ExamService {
         }
         requireEligible(userId, target);
         if (attempts.findFirstByUserIdAndBankIdAndSubmittedAtIsNullOrderByIdDesc(userId, bankId).isEmpty()) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "exam_not_started", "Hãy bắt đầu lượt thi trước khi xem đề");
+            throw ApiException.of(HttpStatus.FORBIDDEN, "exam_not_started");
         }
     }
 
@@ -118,7 +116,7 @@ public class ExamService {
     private void requireEligible(long userId, Target target) {
         Course course = target.course();
         if (courses.findActive(userId, course.getId(), Instant.now(clock)).isEmpty()) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "exam_requires_enrollment", "Cần mua khóa học để làm bài thi");
+            throw ApiException.of(HttpStatus.FORBIDDEN, "exam_requires_enrollment");
         }
         if (target.topic() != null) {
             unitUnlock.requireUnlocked(userId, target.topic().getId());
@@ -126,8 +124,7 @@ public class ExamService {
         }
         int percent = progress.compute(userId, course.getId()).percent();
         if (percent < course.getExamUnlockPercent()) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "exam_locked", "Chưa học đủ tỷ lệ để mở bài thi",
-                    Map.of("progressPercent", percent, "requiredPercent", course.getExamUnlockPercent()), null);
+            throw ApiException.of(HttpStatus.FORBIDDEN, "exam_locked").details(Map.of("progressPercent", percent, "requiredPercent", course.getExamUnlockPercent()));
         }
     }
 
@@ -178,7 +175,7 @@ public class ExamService {
 
     private Course publishedCourse(long courseId) {
         return courses.findById(courseId).filter(c -> ContentStatus.PUBLISHED.equals(c.getStatus()))
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "course_not_found", "Không tìm thấy khóa học"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "course_not_found"));
     }
 
     private boolean enrolled(long userId, long courseId) {
