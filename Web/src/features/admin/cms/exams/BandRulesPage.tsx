@@ -5,6 +5,7 @@ import { labelCls } from '../staffForm'
 import { examApi, SKILL_LABEL, SKILLS, useBandRules, useExamWrite, usePlacementConfig, type BandRule } from './api'
 import { validateRules, type RuleRow } from './rules'
 import { ErrorText, Field } from './ui'
+import { LevelCourses } from './LevelCourses'
 
 const toRow = (r: BandRule): RuleRow => ({ skill: r.skill, minPercent: String(r.minPercent), band: String(r.band) })
 
@@ -32,7 +33,7 @@ function RulesEditor({ initial }: { initial: BandRule[] }) {
   return (
     <>
       <Card
-        title="Các mốc quy đổi"
+        title="Các mốc quy đổi IELTS"
         action={
           <Button variant="primary" onClick={submit} disabled={save.isPending}>
             Lưu bảng quy đổi
@@ -41,7 +42,7 @@ function RulesEditor({ initial }: { initial: BandRule[] }) {
       >
         <p className="mb-3 text-[13px] text-ink-secondary">Mỗi kỹ năng: đạt từ mốc % câu đúng trở lên thì được band tương ứng.</p>
         <DataTable
-          caption="Các mốc quy đổi"
+          caption="Các mốc quy đổi IELTS"
           rows={rows.map((r, i) => ({ r, i }))}
           rowKey={({ r, i }) => `${r.skill}-${r.minPercent}-${i}`}
           rowMenuLabel={({ r }) => `Thao tác mốc ${SKILL_LABEL[r.skill] ?? r.skill} ${r.minPercent}%`}
@@ -123,6 +124,7 @@ export function BandRulesPage() {
         subtitle="Ánh xạ kết quả sang thang điểm của đề đầu vào."
       />
       {rules.isPending ? <Loading /> : rules.isError ? <RetryError error={rules.error} onRetry={() => rules.refetch()} /> : <RulesEditor initial={rules.data} />}
+      <LevelCourses />
       {config.isPending ? <Loading /> : config.isError ? <RetryError error={config.error} onRetry={() => config.refetch()} /> : <RetakeConfig initial={config.data.maxRetakes} />}
     </div>
   )

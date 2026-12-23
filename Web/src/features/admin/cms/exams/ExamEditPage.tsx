@@ -6,6 +6,7 @@ import { BankEditorModal, useBankModal } from '../questions/BankEditorModal'
 import { AttachPanel } from './AttachPanel'
 import { examApi, isPlacement, SKILL_LABEL, useBankDetail, useExamWrite, usePlacementConfig, type Bank } from './api'
 import { BankBandRules } from './BankBandRules'
+import { LevelRules } from './LevelRules'
 import { PublishPanel } from './PublishPanel'
 import { ErrorText, Field } from './ui'
 
@@ -89,7 +90,7 @@ export function ExamEditPage() {
         breadcrumb={[{ label: 'Đề thi', to: '/quan-tri/cms/de-thi' }, { label: bank.title }]}
         title={bank.title}
         status={<Status tone={bank.status === 'PUBLISHED' ? 'success' : 'neutral'}>{bank.status === 'PUBLISHED' ? 'Xuất bản' : 'Nháp'}</Status>}
-        subtitle={`${isPlacement(bank) ? 'Đề đầu vào' : 'Đề trong khóa'} · ${bank.questionCount} câu`}
+        subtitle={`${isPlacement(bank) ? `Đầu vào · ${bank.placementKind}` : 'Đề trong khóa'} · ${bank.questionCount} câu`}
         actions={
           <Button icon={staffIcon.edit} onClick={() => modal.open(1)}>
             Soạn câu hỏi
@@ -116,6 +117,7 @@ export function ExamEditPage() {
         </Card>
         {isPlacement(bank) ? <RetakeSummary /> : <AttachPanel bank={bank} />}
         {!isPlacement(bank) && <BankBandRules bankId={bank.id} />}
+        {isPlacement(bank) && bank.placementKind === 'CEFR' && <LevelRules bankId={bank.id} skills={[...new Set(questions.map((q) => q.skill))]} />}
         <PublishPanel detail={q.data} />
       </div>
       {open && <BankEditorModal bankId={String(bank.id)} onClose={modal.close} />}

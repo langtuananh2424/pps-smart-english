@@ -17,21 +17,23 @@ const questions = [
     payload: { text: 'She suggested {b1} (go) by taxi.', gaps: [{ id: 'b1', mode: 'TYPE', label: 'Dạng động từ sau suggest' }] }, choices: [] },
 ]
 const started = (guest: boolean) => ({ attemptId: 7, ...(guest ? { guestToken: 'tok-guest' } : {}), title: 'Kiểm tra đầu vào (đề mẫu)', startedAt: 'x', deadlineAt: 'y', timeLimitSec: 900, remainingSec: 900, questions })
+const tests = [{ id: 12, kind: 'IELTS', title: 'Kiểm tra đầu vào (đề mẫu)', questionCount: 2, timeLimitSec: 900, questionsBySkill: { READING: 1, GRAMMAR: 1 } }]
 const result = (attemptId: number, band: number) => ({
-  attemptId, submittedAt: '2026-11-18T01:00:00Z', overallBand: band,
+  attemptId, testId: 12, testTitle: tests[0].title, kind: 'IELTS', submittedAt: '2026-11-18T01:00:00Z', overallBand: band,
   skills: { READING: { correct: 3, total: 4, percent: 75, band: 5 }, GRAMMAR: { correct: 1.5, total: 4, percent: 37.5, band: 3 } },
   recommendedCourse: { courseId: 3, slug: 'pre-ielts', title: 'Pre IELTS' },
 })
 
 interface Opts { loggedIn: boolean; old?: boolean }
 async function mockPlacement(page: Page, opts: Opts) {
-  const sent = { starts: 0, drafts: [] as unknown[], submits: [] as unknown[], claims: [] as (string | null)[], tokens: [] as (string | null)[] }
+  const sent = { starts: [] as unknown[], drafts: [] as unknown[], submits: [] as unknown[], claims: [] as (string | null)[], tokens: [] as (string | null)[] }
   await page.route('**/api/**', async (route) => {
     const req = route.request()
     const { pathname } = new URL(req.url())
     if (pathname === '/api/auth/refresh') return route.fulfill(opts.loggedIn ? ok({ accessToken: 't', expiresIn: 900, user: { id: 1, displayName: 'Lan', role: 'STUDENT' } }) : fail(401, 'no'))
-    if (pathname === '/api/me/placement') return route.fulfill(ok({ result: opts.old ? result(2, 3) : null }))
-    if (pathname === '/api/placement/attempts') { sent.starts++; return route.fulfill(ok(started(!opts.loggedIn), 201)) }
+    if (pathname === '/api/me/placement') return route.fulfill(ok({ result: opts.old ? result(2, 3) : null, results: opts.old ? [result(2, 3)] : [] }))
+    if (pathname === '/api/placement/tests') return route.fulfill(ok(tests))
+    if (pathname === '/api/placement/attempts') { sent.starts.push(req.postDataJSON()); return route.fulfill(ok(started(!opts.loggedIn), 201)) }
     if (pathname === '/api/placement/attempts/7/draft') { sent.drafts.push(req.postDataJSON()); return route.fulfill(ok({ remainingSec: 850 })) }
     if (pathname === '/api/placement/attempts/7/submit') {
       sent.submits.push(req.postDataJSON())
@@ -42,6 +44,14 @@ async function mockPlacement(page: Page, opts: Opts) {
     return route.fulfill(fail(404, 'x'))
   })
   return sent
+}
+
+async function chooseTest(page: Page) {
+  await expect(page.getByRole('button', { name: /CEFR.*Chưa có đề/ })).toBeDisabled()
+  await page.getByRole('link', { name: /IELTS/ }).click()
+  await expect(page).toHaveURL(/\?dang=ielts$/)
+  await page.getByRole('link', { name: /Kiểm tra đầu vào \(đề mẫu\)/ }).click()
+  await expect(page).toHaveURL(/\?dang=ielts&de=12$/)
 }
 
 async function doTest(page: Page) {
@@ -59,10 +69,15 @@ test('khách: làm bài → đăng nhập để xem → quay lại tự nhận k
   const opts: Opts = { loggedIn: false }
   const sent = await mockPlacement(page, opts)
   await page.goto('/kiem-tra-dau-vao') // công khai, không bị chuyển sang đăng nhập
-  await expect(page.getByRole('heading', { name: 'Kiểm tra đầu vào' })).toBeVisible()
+  await chooseTest(page)
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'Chọn đề IELTS' })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'Chọn dạng đề' })).toBeVisible()
+  await chooseTest(page)
   await expect(page.getByText('Không tạm dừng được')).toBeVisible()
   await shot(page, '1-gioi-thieu-khach')
-  expect(sent.starts).toBe(0)
+  expect(sent.starts).toHaveLength(0)
   await page.getByRole('button', { name: 'Bắt đầu' }).click()
   await expect(page.getByText(/Câu 1\/2 · Đọc/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Tạm dừng' })).toHaveCount(0)
@@ -73,7 +88,7 @@ test('khách: làm bài → đăng nhập để xem → quay lại tự nhận k
   await page.reload()
   await page.getByRole('button', { name: 'Tiếp tục bài đang làm' }).click()
   await expect(page.getByRole('radio', { name: /Her school is close/ })).toHaveAttribute('aria-checked', 'true')
-  expect(sent.starts).toBe(1)
+  expect(sent.starts).toEqual([{ testId: 12 }])
 
   await doTest(page)
   await expect(page.getByRole('heading', { name: 'Đăng ký hoặc đăng nhập để xem kết quả' })).toBeVisible()
@@ -95,6 +110,7 @@ test('khách: làm bài → đăng nhập để xem → quay lại tự nhận k
 test('học viên: thấy kết quả cũ, làm lại, nhận kết quả ngay; mất mạng vẫn làm tiếp', async ({ page, context }) => {
   const sent = await mockPlacement(page, { loggedIn: true, old: true })
   await page.goto('/kiem-tra-dau-vao')
+  await chooseTest(page)
   await expect(page.getByLabel('Band tổng')).toHaveText('3.0')
   await shot(page, '1-gioi-thieu-hoc-vien')
   await page.getByRole('button', { name: 'Làm lại' }).click()

@@ -27,7 +27,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * CMS cho kiểm tra đầu vào (FR-ADM-06): chọn đề đang hoạt động, số lần làm lại, bảng quy đổi band. Soạn câu hỏi dùng
+ * CMS cho kiểm tra đầu vào (FR-ADM-06): xuất bản đề, số lần làm lại, bảng quy đổi band. Soạn câu hỏi dùng
  * chung CmsQuestionService. Chạy cho quyền cms.content.
  */
 @Service
@@ -40,45 +40,33 @@ public class CmsPlacementService {
     private final PlacementConfigRepository config;
     private final PlacementBandRuleRepository rules;
     private final PlacementGroups groups;
+    private final PlacementScales scales;
     private final CmsWrites writes;
     private final AuditRecorder audit;
 
     CmsPlacementService(QuestionBankRepository banks, QuestionRepository questions, PlacementConfigRepository config,
-                        PlacementBandRuleRepository rules, PlacementGroups groups, CmsWrites writes, AuditRecorder audit) {
+                        PlacementBandRuleRepository rules, PlacementGroups groups, PlacementScales scales, CmsWrites writes, AuditRecorder audit) {
         this.banks = banks;
         this.questions = questions;
         this.config = config;
         this.rules = rules;
         this.groups = groups;
+        this.scales = scales;
         this.writes = writes;
         this.audit = audit;
     }
 
-    /**
-     * Chỉ một đề PUBLISHED tại một thời điểm: xuất bản đề này sẽ hạ các đề khác xuống DRAFT. Cần có câu hỏi và bảng quy đổi
-     * cho mọi kỹ năng có trong đề, nếu không học viên sẽ nhận band 0 oan.
-     */
     @Transactional
     public BankView publish(long id) {
+        banks.lockById(id);
         QuestionBank bank = placementBank(id);
         List<Question> qs = questions.findByBankIdOrderBySortOrderAscIdAsc(id);
         if (qs.isEmpty()) {
             throw ApiException.invalid("questions", "publish_questions_required");
         }
-        for (String skill : qs.stream().map(Question::getSkill).collect(Collectors.toCollection(TreeSet::new))) {
-            if (!rules.existsBySkill(skill)) {
-                throw ApiException.invalid("bandRules", "placement_band_rules_missing", skill);
-            }
-        }
+        scales.require(bank.getPlacementKind()).requirePublishable(id,
+                qs.stream().map(Question::getSkill).collect(Collectors.toCollection(TreeSet::new)));
         groups.requirePlayable(id);
-        for (QuestionBank other : banks.findByPurposeAndStatusOrderByIdDesc(QuestionBank.PLACEMENT, QuestionBank.PUBLISHED)) {
-            if (!other.getId().equals(id)) {
-                var before = CmsBankService.view(other, questions.countByBankId(other.getId()));
-                other.setStatus(QuestionBank.DRAFT);
-                audit.record("UNPUBLISH", "BANK", other.getId(), before,
-                        CmsBankService.view(writes.save(banks, other, "bank_save_conflict"), before.questionCount()));
-            }
-        }
         return setStatus(bank, QuestionBank.PUBLISHED, "PUBLISH", qs.size());
     }
 

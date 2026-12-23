@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { ButtonLink, Button, Card, DataTable, FilterBar, PageHeader, Select, Status, staffIcon } from '../../../../components/staff'
+import { ButtonLink, Button, Card, DataTable, FilterBar, PageHeader, Select, Status, staffIcon, labelClass } from '../../../../components/staff'
 import { Loading, RetryError } from '../../ui'
+import type { PlacementKind } from '../questions/types'
 import { examApi, useCourseTree, useCourses, useExamWrite, usePlacementBanks, useTopicBanks, type Bank } from './api'
 import { bankPath, ErrorText, Field } from './ui'
 
@@ -14,6 +15,7 @@ interface Row {
 function CreatePlacement() {
   const [title, setTitle] = useState('')
   const [minutes, setMinutes] = useState('')
+  const [kind, setKind] = useState<PlacementKind>('IELTS')
   const create = useExamWrite(examApi.createPlacement)
   const mins = Number(minutes)
   const valid = title.trim() !== '' && mins > 0
@@ -21,11 +23,12 @@ function CreatePlacement() {
     e.preventDefault()
     if (!valid) return
     create.mutate(
-      { title: title.trim(), timeLimitSec: Math.round(mins * 60) },
+      { title: title.trim(), timeLimitSec: Math.round(mins * 60), kind },
       {
         onSuccess: () => {
           setTitle('')
           setMinutes('')
+          setKind('IELTS')
         },
       },
     )
@@ -42,6 +45,13 @@ function CreatePlacement() {
       >
         <div className="flex flex-col gap-3 md:flex-row">
           <Field label="Tên đề" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
+          <label className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <span className={labelClass}>Dạng đề</span>
+            <Select value={kind} onChange={(e) => setKind(e.target.value as PlacementKind)}>
+              <option value="IELTS">IELTS</option>
+              <option value="CEFR">CEFR</option>
+            </Select>
+          </label>
           <Field label="Thời gian làm bài (phút)" type="number" min={1} step="any" value={minutes} onChange={(e) => setMinutes(e.target.value)} />
         </div>
         <ErrorText error={create.error} />
@@ -64,7 +74,7 @@ export function ExamListPage() {
   const showPlacement = filter !== 'COURSE'
   const showCourse = filter !== 'PLACEMENT' && !!courseId
   const rows: Row[] = [
-    ...(showPlacement ? (placement.data ?? []).map((bank) => ({ bank, kind: 'Đầu vào' })) : []),
+    ...(showPlacement ? (placement.data ?? []).map((bank) => ({ bank, kind: `Đầu vào · ${bank.placementKind}` })) : []),
     ...(showCourse ? exams.banks.map((bank) => ({ bank, kind: `Trong khóa${bank.topicId && topicNames.get(bank.topicId) ? ` · ${topicNames.get(bank.topicId)}` : ''}` })) : []),
   ]
   const error = (showPlacement && placement.isError ? placement : null) ?? (showCourse && (tree.error ?? exams.error) ? tree : null)

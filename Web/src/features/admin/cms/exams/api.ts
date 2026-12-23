@@ -1,5 +1,7 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../../../lib/api'
+import type { PlacementKind } from '../questions/types'
+import type { Level } from '../../../placement/types'
 
 export interface Bank {
   id: number
@@ -11,6 +13,7 @@ export interface Bank {
   timeLimitSec: number | null
   mode: string
   purpose: string
+  placementKind: PlacementKind | null
 }
 export interface BankQuestion {
   id: number
@@ -26,6 +29,7 @@ export interface BankDetail {
 export interface Course {
   id: number
   title: string
+  status: 'DRAFT' | 'PUBLISHED'
   examBankId: number | null
   examUnlockPercent: number
   examRetakes: number
@@ -45,6 +49,16 @@ export interface BandRule {
   minPercent: number
   band: number
 }
+export interface LevelRule {
+  skill: string
+  minPercent: number
+  level: Level
+}
+export interface LevelCourse {
+  level: Level
+  courseId: number | null
+  courseTitle: string | null
+}
 
 export const SKILLS = ['LISTENING', 'READING', 'GRAMMAR'] as const
 // Bảng band đề thi khóa (D-167) thêm Viết, Nói; bảng đề đầu vào chỉ ba kỹ năng đầu.
@@ -61,9 +75,13 @@ export const usePlacementBanks = () => useQuery({ queryKey: [KEY, 'placement'], 
 export const useBankDetail = (id: string) => useQuery({ queryKey: [KEY, 'bank', id], queryFn: () => call<BankDetail>('GET', `/banks/${id}`) })
 export const usePlacementConfig = () =>
   useQuery({ queryKey: [KEY, 'config'], queryFn: () => call<{ maxRetakes: number | null }>('GET', '/placement/config') })
-export const useBandRules = () => useQuery({ queryKey: [KEY, 'rules'], queryFn: () => call<BandRule[]>('GET', '/placement/band-rules') })
+export const useBandRules = (enabled = true) => useQuery({ queryKey: [KEY, 'rules'], queryFn: () => call<BandRule[]>('GET', '/placement/band-rules'), enabled })
 export const useBankBandRules = (id: number) =>
   useQuery({ queryKey: [KEY, 'bank-rules', id], queryFn: () => call<BandRule[]>('GET', `/banks/${id}/band-rules`) })
+export const useLevelRules = (id: number, enabled = true) =>
+  useQuery({ queryKey: [KEY, 'level-rules', id], queryFn: () => call<LevelRule[]>('GET', `/placement/banks/${id}/level-rules`), enabled })
+export const useLevelCourses = () =>
+  useQuery({ queryKey: [KEY, 'level-courses'], queryFn: () => call<LevelCourse[]>('GET', '/placement/level-courses') })
 // Một trang tối đa 100 khóa; shortcut: chưa phân trang tiếp, khi vượt 100 khóa thì thêm tìm kiếm.
 export const useCourses = () =>
   useQuery({ queryKey: [KEY, 'courses'], queryFn: () => call<{ data: Course[] }>('GET', '/courses?limit=100'), select: (d) => d.data })
@@ -83,7 +101,7 @@ export function useTopicBanks(topicIds: number[]) {
 }
 
 export const examApi = {
-  createPlacement: (b: { title: string; timeLimitSec: number }) => call<Bank>('POST', '/placement/banks', b),
+  createPlacement: (b: { title: string; timeLimitSec: number; kind: PlacementKind }) => call<Bank>('POST', '/placement/banks', b),
   patchBank: (id: number, b: { title?: string; timeLimitSec?: number }) => call<Bank>('PATCH', `/banks/${id}`, b),
   setPublished: (bank: Bank, published: boolean) =>
     call<Bank>('POST', `${isPlacement(bank) ? '/placement' : ''}/banks/${bank.id}/${published ? 'publish' : 'unpublish'}`),
@@ -92,6 +110,8 @@ export const examApi = {
   putConfig: (maxRetakes: number | null) => call<{ maxRetakes: number | null }>('PUT', '/placement/config', { maxRetakes }),
   putBankRules: (id: number, rules: BandRule[]) => call<BandRule[]>('PUT', `/banks/${id}/band-rules`, { rules }),
   putRules: (rules: BandRule[]) => call<BandRule[]>('PUT', '/placement/band-rules', { rules }),
+  putLevelRules: (id: number, rules: LevelRule[]) => call<LevelRule[]>('PUT', `/placement/banks/${id}/level-rules`, { rules }),
+  putLevelCourses: (courses: Pick<LevelCourse, 'level' | 'courseId'>[]) => call<LevelCourse[]>('PUT', '/placement/level-courses', { courses }),
 }
 
 // Mọi lệnh ghi xong thì làm mới dữ liệu của màn đề thi.

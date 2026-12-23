@@ -3,6 +3,7 @@ package com.pps.smartenglish.placement.service;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.pps.smartenglish.exercise.api.BankReader;
 import com.pps.smartenglish.exercise.domain.Question;
 import com.pps.smartenglish.exercise.dto.SubmitRequest;
 import com.pps.smartenglish.exercise.dto.SubmitRequest.AnswerInput;
@@ -40,18 +41,20 @@ public class PlacementSubmitService {
     private final PlacementAttemptRepository attempts;
     private final PlacementConfigRepository config;
     private final PlacementAccess access;
+    private final BankReader banks;
     private final QuestionLoader loader;
     private final PlacementScorer scorer;
     private final PlacementResultService results;
     private final ObjectMapper mapper;
     private final Clock clock;
 
-    PlacementSubmitService(PlacementAttemptRepository attempts, PlacementConfigRepository config, PlacementAccess access,
+    PlacementSubmitService(PlacementAttemptRepository attempts, PlacementConfigRepository config, PlacementAccess access, BankReader banks,
                            QuestionLoader loader, PlacementScorer scorer, PlacementResultService results, ObjectMapper mapper,
                            Clock clock) {
         this.attempts = attempts;
         this.config = config;
         this.access = access;
+        this.banks = banks;
         this.loader = loader;
         this.scorer = scorer;
         this.results = results;
@@ -108,10 +111,10 @@ public class PlacementSubmitService {
         }
         PlacementAccess.requireToken(a, token);
         requireSubmitted(a);
-        long used = attempts.countByUserIdAndSubmittedAtIsNotNull(userId);
+        long used = attempts.countByUserIdAndBankIdAndSubmittedAtIsNotNull(userId, a.getBankId());
         int allowed = config.findById(PlacementConfig.ID).orElseThrow().allowedAttempts();
         if (used >= allowed) {
-            throw ApiException.of(HttpStatus.CONFLICT, "placement_retakes_exhausted").details(Map.of("used", used, "allowed", allowed));
+            throw ApiException.of(HttpStatus.CONFLICT, "placement_retakes_exhausted").details(Map.of("used", used, "allowed", allowed, "testId", a.getBankId()));
         }
         a.claim(userId, Instant.now(clock));
         attempts.save(a);
@@ -122,8 +125,9 @@ public class PlacementSubmitService {
     private void finish(PlacementAttempt a, Instant now, SubmitRequest req) {
         var set = loader.load(a.getBankId());
         List<AnswerInput> inputs = req != null ? req.answers() : draftOf(a, set.questions().stream().map(Question::getId).collect(Collectors.toSet()));
-        var scored = scorer.score(set, SubmissionService.indexAnswers(inputs, set.questions()));
-        a.submit(now, mapper.valueToTree(inputs), mapper.valueToTree(scored.skills()), scored.overall());
+        var bank = banks.placementBanks(List.of(a.getBankId())).get(a.getBankId());
+        var scored = scorer.score(set, SubmissionService.indexAnswers(inputs, set.questions()), a.getBankId(), bank.kind());
+        a.submit(now, mapper.valueToTree(inputs), mapper.valueToTree(scored.skills()), scored.overallBand(), scored.overallLevel());
         attempts.save(a);
     }
 

@@ -8,6 +8,7 @@ import com.pps.smartenglish.exercise.repository.QuestionRepository;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
@@ -20,6 +21,20 @@ class BankQueries implements BankReader {
     BankQueries(QuestionBankRepository banks, QuestionRepository questions) {
         this.banks = banks;
         this.questions = questions;
+    }
+
+    @Override
+    public Map<Long, PlacementBank> placementBanks(Collection<Long> bankIds) {
+        return banks.findAllById(bankIds).stream().filter(b -> QuestionBank.PLACEMENT.equals(b.getPurpose()))
+                .collect(Collectors.toMap(QuestionBank::getId, b -> new PlacementBank(b.getId(), b.getTitle(), b.getPlacementKind())));
+    }
+
+    @Override
+    public Optional<PlacementBank> lockPlacementBank(long bankId) {
+        if (banks.lockById(bankId).isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(placementBanks(List.of(bankId)).get(bankId));
     }
 
     @Override

@@ -2,23 +2,23 @@ import { useQuery } from '@tanstack/react-query'
 import { api, ApiError, postJson } from '../../lib/api'
 import { toItems } from '../practice/api'
 import type { Answers } from '../practice/types'
-import type { PlacementPreview, PlacementResult, Started, Submitted } from './types'
+import type { MyPlacement, PlacementResult, PlacementTest, Started, Submitted } from './types'
 
 // Khách xác thực lượt bằng header này (token chỉ nhận một lần lúc bắt đầu); học viên dùng Bearer.
 const withToken = (token?: string): RequestInit => ({ headers: token ? { 'X-Placement-Token': token } : {} })
 
-export const startPlacement = () => postJson<Started>('/placement/attempts', {})
+export const startPlacement = (testId: number) => postJson<Started>('/placement/attempts', { testId })
 // Nạp một lần mỗi phiên trang: khách bị giới hạn số lần xem theo IP.
-export const usePlacementPreview = (enabled: boolean) =>
+export const usePlacementTests = (enabled: boolean) =>
   useQuery({
-    queryKey: ['placement', 'preview'],
-    queryFn: ({ signal }) => api<PlacementPreview>('/placement/preview', { signal }),
+    queryKey: ['placement', 'tests'],
+    queryFn: ({ signal }) => api<PlacementTest[]>('/placement/tests', { signal }),
     enabled,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
     retry: false,
   })
-export const fetchMine = async () => (await api<{ result: PlacementResult | null }>('/me/placement')).result
+export const fetchMine = () => api<MyPlacement>('/me/placement')
 export const useMyPlacement = (enabled: boolean) => useQuery({ queryKey: ['me', 'placement'], queryFn: fetchMine, enabled, retry: false })
 
 export const saveDraft = (id: number, answers: Answers, token?: string) =>

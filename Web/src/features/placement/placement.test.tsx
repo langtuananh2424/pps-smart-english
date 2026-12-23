@@ -3,16 +3,28 @@ import userEvent from '@testing-library/user-event'
 import { setAccessToken } from '../../lib/api'
 import { auth, json, mockApi, renderAt } from '../../testUtils'
 import { clearLocal, loadLocal, saveLocal } from './store'
-import type { PlacementResult, Saved, Started } from './types'
+import type { PlacementResult, PlacementTest, Saved, Started } from './types'
 import { RETRY_MS, useSyncedAnswers } from './useSyncedAnswers'
 
-const err = (status: number, code: string) => json(status, { error: { code, message: `lỗi ${code}` } })
+const err = (status: number, code: string, details?: object) => json(status, { error: { code, message: `lỗi ${code}`, details } })
+const PATH = '/kiem-tra-dau-vao'
+const INTRO = `${PATH}?dang=ielts&de=1`
+const ielts: PlacementTest = { id: 1, kind: 'IELTS', title: 'IELTS 1', questionCount: 30, timeLimitSec: 2400, questionsBySkill: { READING: 20, GRAMMAR: 10 } }
+const cefr: PlacementTest = { id: 3, kind: 'CEFR', title: 'CEFR 1', questionCount: 10, timeLimitSec: 600, questionsBySkill: { READING: 10 } }
+const list = { '/api/placement/tests': () => json(200, [ielts, { ...ielts, id: 2, title: 'IELTS 2' }, cefr]) }
 const question = { id: 11, skill: 'READING', type: 'CHOICE_ONE', prompt: 'Chọn đáp án đúng', payload: null, choices: [{ id: 1, label: 'A', content: 'Alpha' }, { id: 2, label: 'B', content: 'Beta' }] }
 const started = (over: Partial<Started> = {}): Started => ({ attemptId: 7, guestToken: 'tok', title: 'Kiểm tra đầu vào', startedAt: 'x', deadlineAt: 'y', timeLimitSec: 900, remainingSec: 900, questions: [question], ...over })
 const result: PlacementResult = {
-  attemptId: 7, submittedAt: 'x', overallBand: 4.5, recommendedCourse: { courseId: 3, slug: 'pre-ielts', title: 'Pre IELTS' },
-  skills: { READING: { correct: 2, total: 3, percent: 66.67, band: 5 }, GRAMMAR: { correct: 1, total: 3, percent: 33.33, band: 3.5 } },
+  attemptId: 7, testId: 1, testTitle: ielts.title, kind: 'IELTS', submittedAt: 'x', overallBand: 4.5, overallLevel: null, recommendedCourse: { courseId: 3, slug: 'pre-ielts', title: 'Pre IELTS' },
+  skills: { READING: { correct: 2, total: 3, percent: 66.67, band: 5, level: null }, GRAMMAR: { correct: 1, total: 3, percent: 33.33, band: 3.5, level: null } },
 }
+const cefrGraded: PlacementResult = {
+  ...result, testId: cefr.id, testTitle: cefr.title, kind: 'CEFR', overallBand: null, overallLevel: 'B1',
+  skills: { READING: { correct: 2, total: 3, percent: 66.67, band: null, level: 'B2' }, GRAMMAR: { correct: 1, total: 3, percent: 33.33, band: null, level: 'A2' } },
+}
+const oldResult = { ...result, attemptId: 2, overallBand: 3 }
+const latestOther = { ...result, testId: 2, testTitle: 'IELTS 2', attemptId: 8, overallBand: 7 }
+const mineResponse = (...results: PlacementResult[]) => () => json(200, { result: results[0] ?? null, results })
 const saved = (over: Partial<Saved> = {}): Saved => ({ attemptId: 7, guestToken: 'tok', submitted: false, started: started(), answers: {}, deadlineMs: Date.now() + 900_000, ...over })
 
 beforeEach(() => {
@@ -112,10 +124,8 @@ describe('màn Kiểm tra đầu vào', () => {
   }
 
   test('giới thiệu hiện số câu, thời gian và kỹ năng của đề, chưa tạo lượt', async () => {
-    const calls = mockApi({
-      '/api/placement/preview': () => json(200, { questionCount: 30, timeLimitSec: 2400, questionsBySkill: { READING: 20, GRAMMAR: 10 } }),
-    })
-    renderAt('/kiem-tra-dau-vao')
+    const calls = mockApi(list)
+    renderAt(INTRO)
 
     expect(await screen.findByText('30 câu')).toBeInTheDocument()
     expect(screen.getByText('40 phút')).toBeInTheDocument()
@@ -124,41 +134,93 @@ describe('màn Kiểm tra đầu vào', () => {
     expect(calls).not.toContain('/api/placement/attempts')
   })
 
-  test.each(['mạng', '5xx'])('preview lỗi %s vẫn hiện chip cũ và bắt đầu được', async (failure) => {
+  test('chọn dạng → chọn đúng đề → bắt đầu gửi testId', async () => {
     const u = userEvent.setup()
-    const failedPreview = vi.fn(() => {
-      if (failure === 'mạng') throw new TypeError('Failed to fetch')
-      return err(503, 'busy')
-    })
-    mockApi({
-      '/api/placement/preview': failedPreview,
-      '/api/placement/attempts': () => json(201, started()),
-    })
-    renderAt('/kiem-tra-dau-vao')
+    const start = vi.fn(() => json(201, started()))
+    mockApi({ ...list, '/api/placement/attempts': start })
+    const router = renderAt(PATH)
 
-    await waitFor(() => expect(failedPreview).toHaveBeenCalled())
-    expect(screen.getByText('Nghe · Đọc · Ngữ pháp')).toBeInTheDocument()
-    expect(screen.getByText('Có giới hạn thời gian')).toBeInTheDocument()
+    await u.click(await screen.findByRole('link', { name: /IELTS.*2 đề/ }))
+    expect(router.state.location.search).toBe('?dang=ielts')
+    expect(screen.queryByText(cefr.title)).not.toBeInTheDocument()
+    await u.click(screen.getByRole('link', { name: /^IELTS 2/ }))
+    expect(router.state.location.search).toBe('?dang=ielts&de=2')
+    await act(async () => { await router.navigate(-1) })
+    expect(screen.getByRole('heading', { name: 'Chọn đề IELTS' })).toBeInTheDocument()
+    await act(async () => { await router.navigate(-1) })
+    expect(screen.getByRole('heading', { name: 'Chọn dạng đề' })).toBeInTheDocument()
+    await u.click(screen.getByRole('link', { name: /IELTS.*2 đề/ }))
+    await u.click(screen.getByRole('link', { name: /^IELTS 2/ }))
+    expect(start).not.toHaveBeenCalled()
     await u.click(screen.getByRole('button', { name: 'Bắt đầu' }))
     expect(await screen.findByText(/Câu 1\/1 · Đọc/)).toBeInTheDocument()
+    expect(start).toHaveBeenCalledWith({ testId: 2 }, expect.any(Object))
   })
 
-  test('preview báo chưa có đề thì hiện thông báo và ẩn nút bắt đầu', async () => {
-    const calls = mockApi({ '/api/placement/preview': () => err(404, 'placement_unavailable') })
-    renderAt('/kiem-tra-dau-vao')
+  test('dạng chưa có đề bị khóa', async () => {
+    mockApi({ '/api/placement/tests': () => json(200, [ielts]) })
+    renderAt(PATH)
+    expect(await screen.findByRole('button', { name: /CEFR.*Chưa có đề/ })).toBeDisabled()
+    expect(screen.getByRole('link', { name: /IELTS.*1 đề/ })).toBeInTheDocument()
+  })
+
+  test.each([
+    ['?dang=khac&de=1', '', 'Chọn dạng đề'],
+    ['?de=1', '', 'Chọn dạng đề'],
+    ['?dang=ielts&de=999', '?dang=ielts', 'Chọn đề IELTS'],
+    ['?dang=cefr&de=1', '?dang=cefr', 'Chọn đề CEFR'],
+  ])('query không hợp lệ %s về bước trước', async (query, expected, heading) => {
+    mockApi(list)
+    const router = renderAt(PATH + query)
+    expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument()
+    expect(router.state.location.search).toBe(expected)
+  })
+
+  test.each(['mạng', 429, 503])('danh sách lỗi %s báo lỗi và thử lại được', async (failure) => {
+    const u = userEvent.setup()
+    let fail = true
+    const fetchTests = vi.fn(() => {
+      if (!fail) return list['/api/placement/tests']()
+      if (failure === 'mạng') throw new TypeError('Failed to fetch')
+      return err(Number(failure), 'busy')
+    })
+    mockApi({
+      '/api/placement/tests': fetchTests,
+    })
+    renderAt(PATH)
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(fetchTests).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('button', { name: 'Bắt đầu' })).not.toBeInTheDocument()
+    fail = false
+    await u.click(screen.getByRole('button', { name: 'Thử lại' }))
+    expect(await screen.findByRole('heading', { name: 'Chọn dạng đề' })).toBeInTheDocument()
+    expect(fetchTests).toHaveBeenCalledTimes(2)
+  })
+
+  test('danh sách chưa có đề thì hiện thông báo và ẩn nút bắt đầu', async () => {
+    const calls = mockApi({ '/api/placement/tests': () => json(200, []) })
+    renderAt(PATH)
 
     expect(await screen.findByRole('heading', { name: 'Chưa có đề kiểm tra' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Bắt đầu' })).not.toBeInTheDocument()
     expect(calls).not.toContain('/api/placement/attempts')
   })
 
+  test('đề đã ngừng xuất bản: bước đầu vẫn hiện kết quả cũ', async () => {
+    mockApi({ '/api/auth/refresh': () => json(200, auth), '/api/me/placement': mineResponse(result), '/api/me/courses': () => json(200, []), '/api/placement/tests': () => json(200, []) })
+    renderAt(PATH)
+    expect(await screen.findByLabelText('Band tổng')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Chưa có đề kiểm tra' })).toBeInTheDocument()
+  })
+
   test('đang có lượt dở thì không gọi xem trước (đề xuất bản có thể khác đề của lượt)', async () => {
     saveLocal(saved())
-    const calls = mockApi({ '/api/placement/preview': () => json(200, { questionCount: 30, timeLimitSec: 2400, questionsBySkill: {} }) })
-    renderAt('/kiem-tra-dau-vao')
+    const calls = mockApi(list)
+    renderAt(`${PATH}?dang=cefr&de=3`)
 
     expect(await screen.findByRole('button', { name: 'Tiếp tục bài đang làm' })).toBeInTheDocument()
-    expect(calls).not.toContain('/api/placement/preview')
+    expect(calls).not.toContain('/api/placement/tests')
     expect(screen.queryByText('30 câu')).not.toBeInTheDocument()
   })
 
@@ -168,36 +230,22 @@ describe('màn Kiểm tra đầu vào', () => {
     const slowRefresh = () => new Promise<Response>((r) => setTimeout(() => r(json(200, auth)), 50)) as unknown as Response
     mockApi({
       '/api/auth/refresh': slowRefresh,
-      '/api/me/placement': () => json(200, { result: null }),
-      '/api/placement/preview': (_b, init) => {
+      '/api/me/placement': mineResponse(),
+      '/api/placement/tests': (_b, init) => {
         auths.push(new Headers(init?.headers).get('Authorization'))
-        return json(200, { questionCount: 30, timeLimitSec: 2400, questionsBySkill: { READING: 30 } })
+        return list['/api/placement/tests']()
       },
     })
-    renderAt('/kiem-tra-dau-vao')
+    renderAt(INTRO)
 
     expect(await screen.findByText('30 câu')).toBeInTheDocument()
     expect(auths.length).toBeGreaterThan(0)
     expect(auths.every((a) => a === 'Bearer t')).toBe(true)
   })
 
-  test('xem trước bị giới hạn 429 thì vẫn hiện chip chung và bắt đầu được, không báo lỗi', async () => {
-    const u = userEvent.setup()
-    mockApi({
-      '/api/placement/preview': () => err(429, 'rate_limited'),
-      '/api/placement/attempts': () => json(201, started()),
-    })
-    renderAt('/kiem-tra-dau-vao')
-
-    expect(await screen.findByText('Có giới hạn thời gian')).toBeInTheDocument()
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    await u.click(screen.getByRole('button', { name: 'Bắt đầu' }))
-    expect(await screen.findByText(/Câu 1\/1 · Đọc/)).toBeInTheDocument()
-  })
-
   test('thời gian không chẵn phút hiện theo giây', async () => {
-    mockApi({ '/api/placement/preview': () => json(200, { questionCount: 1, timeLimitSec: 90, questionsBySkill: { LISTENING: 1 } }) })
-    renderAt('/kiem-tra-dau-vao')
+    mockApi({ '/api/placement/tests': () => json(200, [{ ...ielts, questionCount: 1, timeLimitSec: 90, questionsBySkill: { LISTENING: 1 } }]) })
+    renderAt(INTRO)
 
     expect(await screen.findByText('90 giây')).toBeInTheDocument()
     expect(screen.getByText('Nghe')).toBeInTheDocument()
@@ -207,6 +255,7 @@ describe('màn Kiểm tra đầu vào', () => {
     const u = userEvent.setup()
     let submitHeader: string | null = null
     mockApi({
+      ...list,
       '/api/placement/attempts': () => json(201, started()),
       '/api/placement/attempts/7/draft': () => json(200, { remainingSec: 880 }),
       '/api/placement/attempts/7/submit': (_b, init) => {
@@ -214,7 +263,7 @@ describe('màn Kiểm tra đầu vào', () => {
         return json(200, { submitted: true, requiresLogin: true })
       },
     })
-    renderAt('/kiem-tra-dau-vao')
+    renderAt(INTRO)
     expect(await screen.findByText('Không tạm dừng được')).toBeInTheDocument()
     await u.click(screen.getByRole('button', { name: 'Bắt đầu' }))
     expect(await screen.findByText(/Câu 1\/1 · Đọc/)).toBeInTheDocument()
@@ -233,7 +282,7 @@ describe('màn Kiểm tra đầu vào', () => {
     let token: string | null = null
     mockApi({
       '/api/auth/refresh': () => json(200, auth),
-      '/api/me/placement': () => json(200, { result: null }),
+      '/api/me/placement': mineResponse(),
       '/api/placement/attempts/7/claim': (_b, init) => {
         token = new Headers(init?.headers).get('X-Placement-Token')
         return json(200, result)
@@ -251,39 +300,102 @@ describe('màn Kiểm tra đầu vào', () => {
 
   test('kết quả: khóa gợi ý đã ACTIVE thì "Vào học", TRIAL thì vẫn "Mua gói học"', async () => {
     const mine = (status: string) => ({ courseId: 3, slug: 'pre-ielts', title: 'Pre IELTS', targetType: 'IELTS', status, expiresAt: null, lastActivityAt: null })
-    mockApi({ '/api/auth/refresh': () => json(200, auth), '/api/me/placement': () => json(200, { result }), '/api/me/courses': () => json(200, [mine('ACTIVE')]) })
-    const first = renderAt('/kiem-tra-dau-vao')
+    mockApi({ ...list, '/api/auth/refresh': () => json(200, auth), '/api/me/placement': mineResponse(result), '/api/me/courses': () => json(200, [mine('ACTIVE')]) })
+    const first = renderAt(INTRO)
     expect(await screen.findByRole('link', { name: 'Vào học' })).toHaveAttribute('href', '/bai-giang/khoa/3')
     expect(screen.queryByRole('link', { name: 'Mua gói học' })).not.toBeInTheDocument()
     first.dispose()
     cleanup()
-    mockApi({ '/api/auth/refresh': () => json(200, auth), '/api/me/placement': () => json(200, { result }), '/api/me/courses': () => json(200, [mine('TRIAL')]) })
-    renderAt('/kiem-tra-dau-vao')
+    mockApi({ ...list, '/api/auth/refresh': () => json(200, auth), '/api/me/placement': mineResponse(result), '/api/me/courses': () => json(200, [mine('TRIAL')]) })
+    renderAt(INTRO)
     expect(await screen.findByRole('link', { name: 'Mua gói học' })).toBeInTheDocument()
   })
 
-  test('claim 409: báo đã hết lượt, kèm kết quả cũ của tài khoản', async () => {
+  test('chọn xem kết quả CEFR: hiện đúng đề, số câu đúng và %, không band hay khóa gợi ý', async () => {
+    const u = userEvent.setup()
+    const cefrResult: PlacementResult = {
+      ...result, testId: cefr.id, testTitle: cefr.title, kind: 'CEFR', overallBand: null, recommendedCourse: null,
+      skills: { READING: { correct: 2, total: 3, percent: 66.67, band: null, level: null }, GRAMMAR: { correct: 1, total: 3, percent: 33.33, band: null, level: null } },
+    }
+    mockApi({ ...list, '/api/auth/refresh': () => json(200, auth), '/api/me/placement': mineResponse(latestOther, cefrResult) })
+    renderAt(`${PATH}?dang=cefr`)
+    await u.click(await screen.findByRole('link', { name: /Đã làm · Xem kết quả/ }))
+    const card = await screen.findByRole('region', { name: 'Kết quả kiểm tra đầu vào' })
+    expect(within(card).getByText(cefr.title)).toBeInTheDocument()
+    expect(within(card).getByText('Đúng 3/6 câu')).toBeInTheDocument()
+    expect(within(card).getByText('Đúng 2/3 câu · 67%')).toBeInTheDocument()
+    expect(within(card).getByText('Đúng 1/3 câu · 33%')).toBeInTheDocument()
+    expect(within(card).getByText('Trình độ CEFR sẽ được bổ sung sau.')).toBeInTheDocument()
+    expect(within(card).queryByText(/band/i)).not.toBeInTheDocument()
+    expect(within(card).queryByText(/khóa gợi ý/i)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Làm lại' })).toBeInTheDocument()
+  })
+
+  test('kết quả CEFR đã quy đổi: hiện trình độ từng kỹ năng và khóa gợi ý', async () => {
+    mockApi({ ...list, '/api/auth/refresh': () => json(200, auth), '/api/me/placement': mineResponse(cefrGraded), '/api/me/courses': () => json(200, []) })
+    renderAt(`${PATH}?dang=cefr&de=3`)
+    expect(await screen.findByLabelText('Trình độ CEFR')).toHaveTextContent('B1')
+    expect(screen.getByText('B2')).toBeInTheDocument()
+    expect(screen.getByText('A2')).toBeInTheDocument()
+    expect(screen.getByText('Đúng 2/3 câu · 67%')).toBeInTheDocument()
+    expect(screen.getByText('Phù hợp với trình độ B1 của bạn.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Mua gói học' })).toHaveAttribute('href', '/thanh-toan?khoa=pre-ielts')
+    expect(screen.queryByLabelText('Band tổng')).not.toBeInTheDocument()
+  })
+
+  test('claim CEFR Dưới A1 và chưa có khóa gợi ý', async () => {
     saveLocal({ attemptId: 7, guestToken: 'tok', submitted: true, answers: {}, deadlineMs: 0 })
     mockApi({
       '/api/auth/refresh': () => json(200, auth),
-      '/api/me/placement': () => json(200, { result: { ...result, attemptId: 2, overallBand: 3 } }),
-      '/api/placement/attempts/7/claim': () => err(409, 'placement_retakes_exhausted'),
+      '/api/me/placement': mineResponse(),
+      '/api/placement/attempts/7/claim': () => json(200, { ...cefrGraded, overallLevel: 'PRE_A1', recommendedCourse: null }),
+    })
+    renderAt(PATH)
+    expect(await screen.findByLabelText('Trình độ CEFR')).toHaveTextContent('Dưới A1')
+    expect(screen.getByText('Chưa có khóa gợi ý cho trình độ Dưới A1. Hãy xem toàn bộ khóa học.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Xem các khóa' })).toHaveAttribute('href', '/khoa-hoc')
+  })
+
+  test('nộp đề CEFR nhận trình độ ngay', async () => {
+    const u = userEvent.setup()
+    mockApi({
+      ...list,
+      '/api/auth/refresh': () => json(200, auth),
+      '/api/me/placement': mineResponse(),
+      '/api/placement/attempts': () => json(201, started({ guestToken: undefined })),
+      '/api/placement/attempts/7/submit': () => json(200, { submitted: true, requiresLogin: false, result: cefrGraded }),
+    })
+    renderAt(`${PATH}?dang=cefr&de=3`)
+    await u.click(await screen.findByRole('button', { name: 'Bắt đầu' }))
+    await answerAndSubmit(u)
+    expect(await screen.findByLabelText('Trình độ CEFR')).toHaveTextContent('B1')
+  })
+
+  test('claim 409: báo hết lượt, kèm kết quả đúng đề dù có đề khác mới hơn', async () => {
+    saveLocal({ attemptId: 7, guestToken: 'tok', submitted: true, answers: {}, deadlineMs: 0 })
+    mockApi({
+      '/api/auth/refresh': () => json(200, auth),
+      '/api/me/placement': mineResponse(latestOther, oldResult),
+      '/api/placement/attempts/7/claim': () => err(409, 'placement_retakes_exhausted', { testId: 1 }),
     })
     renderAt('/kiem-tra-dau-vao')
-    expect(await screen.findByText(/hết lượt làm kiểm tra đầu vào/)).toBeInTheDocument()
+    expect(await screen.findByText(/hết lượt làm đề này/)).toBeInTheDocument()
     expect(screen.getByLabelText('Band tổng')).toHaveTextContent('3.0')
+    expect(screen.getByText(ielts.title)).toBeInTheDocument()
+    expect(screen.queryByText(latestOther.testTitle)).not.toBeInTheDocument()
     expect(localStorage.length).toBe(0)
   })
 
   test('học viên: có kết quả cũ thì hiện kèm nút làm lại; nộp xong nhận kết quả ngay', async () => {
     const u = userEvent.setup()
     mockApi({
+      ...list,
       '/api/auth/refresh': () => json(200, auth),
-      '/api/me/placement': () => json(200, { result: { ...result, attemptId: 2, overallBand: 3 } }),
+      '/api/me/placement': mineResponse(oldResult),
       '/api/placement/attempts': () => json(201, started({ guestToken: undefined })),
       '/api/placement/attempts/7/submit': () => json(200, { submitted: true, requiresLogin: false, result }),
     })
-    renderAt('/kiem-tra-dau-vao')
+    renderAt(INTRO)
     expect(await screen.findByLabelText('Band tổng')).toHaveTextContent('3.0')
     await u.click(screen.getByRole('button', { name: 'Làm lại' }))
     await answerAndSubmit(u)
@@ -291,24 +403,30 @@ describe('màn Kiểm tra đầu vào', () => {
     expect(localStorage.length).toBe(0)
   })
 
-  test('học viên hết lượt (409 lúc bắt đầu) thì hiện kết quả cũ', async () => {
+  test('học viên hết lượt (409 lúc bắt đầu) thì hiện kết quả đúng đề dù có đề khác mới hơn', async () => {
     const u = userEvent.setup()
     mockApi({
+      ...list,
       '/api/auth/refresh': () => json(200, auth),
-      '/api/me/placement': () => json(200, { result }),
-      '/api/placement/attempts': () => err(409, 'placement_retakes_exhausted'),
+      '/api/me/placement': mineResponse(latestOther, result),
+      '/api/placement/attempts': () => err(409, 'placement_retakes_exhausted', { testId: 1 }),
     })
-    renderAt('/kiem-tra-dau-vao')
+    renderAt(INTRO)
     await u.click(await screen.findByRole('button', { name: 'Làm lại' }))
     expect(await screen.findByText(/hết lượt làm lại/)).toBeInTheDocument()
     expect(screen.getByLabelText('Band tổng')).toHaveTextContent('4.5')
+    expect(screen.getByText(ielts.title)).toBeInTheDocument()
+    expect(screen.queryByText(latestOther.testTitle)).not.toBeInTheDocument()
   })
 
   test('lỗi bắt đầu: 404 placement_unavailable hiện Chưa có đề kiểm tra', async () => {
     const u = userEvent.setup()
-    let next = () => err(404, 'placement_unavailable')
-    mockApi({ '/api/placement/attempts': () => next() })
-    renderAt('/kiem-tra-dau-vao')
+    let published = true
+    mockApi({
+      '/api/placement/tests': () => json(200, published ? [ielts] : []),
+      '/api/placement/attempts': () => { published = false; return err(404, 'placement_unavailable') },
+    })
+    renderAt(INTRO)
     await u.click(await screen.findByRole('button', { name: 'Bắt đầu' }))
     expect(await screen.findByRole('heading', { name: 'Chưa có đề kiểm tra' })).toBeInTheDocument()
   })
@@ -318,11 +436,11 @@ describe('màn Kiểm tra đầu vào', () => {
     let n = 0
     vi.stubGlobal('fetch', async (url: string) => {
       if (url === '/api/auth/refresh') return err(401, 'no')
-      if (url === '/api/placement/preview') return err(503, 'busy')
+      if (url === '/api/placement/tests') return list['/api/placement/tests']()
       if (n++ === 0) return err(429, 'rate_limited')
       throw new TypeError('Failed to fetch')
     })
-    renderAt('/kiem-tra-dau-vao')
+    renderAt(INTRO)
     await u.click(await screen.findByRole('button', { name: 'Bắt đầu' }))
     expect(await screen.findByText(/thử lại sau/)).toBeInTheDocument()
     await u.click(screen.getByRole('button', { name: 'Bắt đầu' }))
@@ -345,8 +463,8 @@ describe('màn Kiểm tra đầu vào', () => {
     vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
     const group = { id: 5, title: 'Section 1', instruction: 'Nghe rồi chọn đáp án.', passageHtml: null, sortOrder: 1, hasAudio: true, audioDurationMs: 61_000, audioUrl: 'http://audio.test/a.mp3' }
     const heard = { ...question, id: 10, skill: 'LISTENING', groupId: 5 }
-    const calls = mockApi({ '/api/placement/attempts': () => json(200, started({ questions: [heard, question], groups: [group] })) })
-    renderAt('/kiem-tra-dau-vao')
+    const calls = mockApi({ ...list, '/api/placement/attempts': () => json(200, started({ questions: [heard, question], groups: [group] })) })
+    renderAt(INTRO)
     await u.click(await screen.findByRole('button', { name: 'Bắt đầu' }))
     const audio = await screen.findByRole('region', { name: 'Audio' })
     expect(screen.getByText('Nghe rồi chọn đáp án.')).toBeInTheDocument()

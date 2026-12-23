@@ -60,7 +60,7 @@ public class SectionContentCopier {
         t.add(table("question_banks", "question_banks s" + mapJoin("m", "B", "s.id", false) + mapJoin("ml", "L", "s.lesson_id", true), Set.of(),
                 Map.of("id", "m.new_id", "lesson_id", "ml.new_id", "status", "'DRAFT'", "section_id", String.valueOf(dst),
                         "created_at", NOW, "updated_at", NOW),
-                "topic_id", "principle_id", "title", "is_trial", "time_limit_sec", "mode", "purpose", "playback_mode", "play_limit",
+                "topic_id", "principle_id", "title", "is_trial", "time_limit_sec", "mode", "purpose", "placement_kind", "playback_mode", "play_limit",
                 "pass_pct", "description", "skill", "level", "thumbnail_asset_id", "sort_order"));
         t.add(table("question_groups", "question_groups s" + mapJoin("m", "G", "s.id", false) + mapJoin("mb", "B", "s.bank_id", false)
                 + mapJoin("mp", "G", "s.part_id", true), Set.of(),

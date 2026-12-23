@@ -23,11 +23,21 @@ public interface PlacementAttemptRepository extends JpaRepository<PlacementAttem
     @Query(value = "select id from users where id = :userId for update", nativeQuery = true)
     List<Long> lockUser(@Param("userId") Long userId);
 
-    Optional<PlacementAttempt> findFirstByUserIdAndSubmittedAtIsNullOrderByIdDesc(Long userId);
+    Optional<PlacementAttempt> findFirstByUserIdAndBankIdAndSubmittedAtIsNullOrderByIdDesc(Long userId, Long bankId);
 
-    long countByUserIdAndSubmittedAtIsNotNull(Long userId);
+    long countByUserIdAndBankIdAndSubmittedAtIsNotNull(Long userId, Long bankId);
 
-    Optional<PlacementAttempt> findFirstByUserIdAndSubmittedAtIsNotNullOrderBySubmittedAtDescIdDesc(Long userId);
+    Optional<PlacementAttempt> findFirstByUserIdAndSubmittedAtIsNotNullAndOverallBandIsNotNullOrderBySubmittedAtDescIdDesc(Long userId);
+
+    @Query("""
+            select a from PlacementAttempt a
+            where a.userId = :userId and a.submittedAt is not null and not exists (
+                select 1 from PlacementAttempt newer
+                where newer.userId = a.userId and newer.bankId = a.bankId
+                  and (newer.submittedAt > a.submittedAt or (newer.submittedAt = a.submittedAt and newer.id > a.id))
+            ) order by a.submittedAt desc, a.id desc
+            """)
+    List<PlacementAttempt> findLatestSubmittedByBank(@Param("userId") Long userId);
 
     /** Lượt chưa nộp mà deadline đã qua trước mốc cutoff (đã trừ ân hạn); lấy theo lô để job không nạp quá nhiều. */
     @Query("select a.id from PlacementAttempt a where a.submittedAt is null and a.deadlineAt < :cutoff order by a.id")
