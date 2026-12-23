@@ -79,8 +79,7 @@ public class PlacementStartService {
 
     private QuestionBank publishedBank() {
         return banks.findFirstByPurposeAndStatusOrderByIdDesc(QuestionBank.PLACEMENT, QuestionBank.PUBLISHED)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "placement_unavailable",
-                        "Chưa có đề kiểm tra đầu vào"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "placement_unavailable"));
     }
 
     @Transactional(readOnly = true)
@@ -122,8 +121,7 @@ public class PlacementStartService {
         long used = attempts.countByUserIdAndSubmittedAtIsNotNull(userId);
         int allowed = config.findById(PlacementConfig.ID).orElseThrow().allowedAttempts();
         if (used >= allowed) {
-            throw new ApiException(HttpStatus.CONFLICT, "placement_retakes_exhausted", "Đã hết số lần làm kiểm tra đầu vào",
-                    Map.of("used", used, "allowed", allowed), null);
+            throw ApiException.of(HttpStatus.CONFLICT, "placement_retakes_exhausted").details(Map.of("used", used, "allowed", allowed));
         }
         var a = attempts.save(new PlacementAttempt(bank.getId(), userId, null, now, bank.getTimeLimitSec()));
         return view(a, bank, null, now);

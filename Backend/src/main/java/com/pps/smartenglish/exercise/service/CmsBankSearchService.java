@@ -47,7 +47,7 @@ public class CmsBankSearchService {
     private static String oneOf(String field, String raw, String a, String b) {
         String v = raw == null || raw.isBlank() ? null : raw.strip();
         if (v != null && !a.equals(v) && !b.equals(v)) {
-            throw ApiException.validation(field, "Phải là " + a + " hoặc " + b);
+            throw ApiException.invalid(field, "value_either", a, b);
         }
         return v;
     }
@@ -64,7 +64,7 @@ public class CmsBankSearchService {
         }
         String s = q.strip();
         if (s.length() > MAX_QUERY) {
-            throw ApiException.validation("q", "Từ khóa dài quá " + MAX_QUERY + " ký tự");
+            throw ApiException.invalid("q", "search_too_long", MAX_QUERY);
         }
         return "%" + s.toLowerCase(Locale.ROOT).replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
     }
@@ -84,7 +84,7 @@ public class CmsBankSearchService {
             case OffsetDateTime d -> d.toInstant();
             case Timestamp t -> t.toInstant();
             case null -> null;
-            default -> throw new IllegalStateException("Kiểu thời gian không hỗ trợ: " + o.getClass());
+            default -> throw new IllegalStateException("Unsupported time type: " + o.getClass());
         };
     }
 }

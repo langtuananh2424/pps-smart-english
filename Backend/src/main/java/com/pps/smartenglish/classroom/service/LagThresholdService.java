@@ -33,7 +33,7 @@ public class LagThresholdService {
     @Transactional
     public Thresholds update(long courseId, UpdateThresholds req) {
         if (!courses.existsById(courseId)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "course_not_found", "Không tìm thấy khóa học");
+            throw ApiException.of(HttpStatus.NOT_FOUND, "course_not_found");
         }
         var row = thresholds.findById(courseId).orElseGet(() -> new LagThresholds(courseId));
         var before = view(row);

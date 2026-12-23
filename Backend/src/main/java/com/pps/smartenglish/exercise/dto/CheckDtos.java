@@ -11,7 +11,7 @@ public final class CheckDtos {
     private CheckDtos() {}
 
     /** Câu trả lời cùng định dạng với một phần tử answers của lần nộp bài. */
-    public record CheckRequest(@NotNull(message = "Bắt buộc") JsonNode answer) {}
+    public record CheckRequest(@NotNull(message = "{required}") JsonNode answer) {}
 
     /** correct: lần kiểm tra mới nhất đúng. checksLeft: số lần kiểm tra sai còn được phép; câu khóa khi đúng hoặc checksLeft = 0.
      * wrongCount: số lần kiểm tra sai của câu. correctAnswer, explanation, choiceNotes: chỉ khi khóa sai (hết lượt, chưa đúng). */

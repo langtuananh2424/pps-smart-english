@@ -36,7 +36,7 @@ public final class CmuDict implements PronunciationLexicon {
         return new CmuDict(() -> {
             InputStream in = CmuDict.class.getClassLoader().getResourceAsStream(RESOURCE);
             if (in == null) {
-                throw new IllegalStateException("Thiếu tài nguyên " + RESOURCE);
+                throw new IllegalStateException("Missing resource " + RESOURCE);
             }
             return in;
         });
@@ -69,7 +69,7 @@ public final class CmuDict implements PronunciationLexicon {
                 accept(line, needed, found);
             }
         } catch (IOException e) {
-            throw new UncheckedIOException("Không đọc được từ điển phát âm", e);
+            throw new UncheckedIOException("Cannot read the pronunciation dictionary", e);
         }
         return found;
     }

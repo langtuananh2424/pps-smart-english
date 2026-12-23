@@ -9,7 +9,9 @@ import com.pps.smartenglish.commerce.repository.EnrollmentRepository;
 import com.pps.smartenglish.retention.service.NotificationService;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
+import com.pps.smartenglish.shared.error.ErrorMessages;
 import com.pps.smartenglish.shared.persistence.CmsWrites;
+import com.pps.smartenglish.shared.web.EmailMask;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -38,9 +40,10 @@ public class ClassBulkService {
     private final NotificationService notifications;
     private final CmsWrites writes;
     private final AuditRecorder audit;
+    private final ErrorMessages errorMessages;
 
     ClassBulkService(ClassService classes, ClassMemberRepository members, PlacementEligibility eligibility, EnrollmentRepository enrollments,
-                     NotificationService notifications, CmsWrites writes, AuditRecorder audit) {
+                     NotificationService notifications, CmsWrites writes, AuditRecorder audit, ErrorMessages errorMessages) {
         this.classes = classes;
         this.members = members;
         this.eligibility = eligibility;
@@ -48,6 +51,7 @@ public class ClassBulkService {
         this.notifications = notifications;
         this.writes = writes;
         this.audit = audit;
+        this.errorMessages = errorMessages;
     }
 
     @Transactional
@@ -63,29 +67,30 @@ public class ClassBulkService {
         List<Map<String, Object>> rejected = new ArrayList<>();
         verdict.rejected().forEach((id, reason) -> rejected.add(rejected(id, enrolledAny.contains(id) ? people.get(id) : null, reason)));
         if (!rejected.isEmpty() || seatsLeft < ids.size()) {
-            throw new ApiException(HttpStatus.CONFLICT, REJECTED,
-                    rejected.isEmpty() ? "Lớp không đủ chỗ cho cả nhóm" : "Có học viên không xếp được, chưa xếp ai",
-                    Map.of("seatsLeft", seatsLeft, "requested", ids.size(), "rejected", rejected), null);
+            var error = ApiException.of(HttpStatus.CONFLICT, REJECTED)
+                    .details(Map.of("seatsLeft", seatsLeft, "requested", ids.size(), "rejected", rejected));
+            // client so error.code bulk_rejected nên giữ mã, chỉ đổi câu
+            throw rejected.isEmpty() ? error.message("bulk_rejected_no_seats") : error;
         }
         List<MemberView> out = new ArrayList<>();
         for (Long id : ids) {
             var member = writes.save(members, new ClassMember(classId, room.getCourseId(), id, now, callerId),
-                    "already_in_class", "Học viên đã có lớp đang học trong khóa này");
+                    "already_in_class");
             AfterCommit.run(() -> notifications.classAssigned(id, classId, member.getId()));
             // Một dòng nhật ký mỗi học viên, cùng dạng với xếp lẻ để lịch sử và tra cứu theo người không đổi.
             audit.record("CLASS_MEMBER_ASSIGN", "CLASS", classId, null, Map.of("userId", id));
             String[] p = people.get(id);
-            out.add(new MemberView(id, p[0], p[1], member.getStatus(), member.getJoinedAt(), member.getLeftAt()));
+            out.add(new MemberView(id, p[0], EmailMask.mask(p[1]), member.getStatus(), member.getJoinedAt(), member.getLeftAt()));
         }
         return new BulkAssigned(classId, out.size(), out);
     }
 
-    private static Map<String, Object> rejected(Long id, String[] person, PlacementEligibility.Reason reason) {
+    private Map<String, Object> rejected(Long id, String[] person, PlacementEligibility.Reason reason) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("userId", id);
         m.put("name", person == null ? null : person[0]);
         m.put("reason", reason.code);
-        m.put("message", reason.message);
+        m.put("message", errorMessages.text(reason.message));
         return m;
     }
 }

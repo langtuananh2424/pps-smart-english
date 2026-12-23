@@ -31,7 +31,7 @@ public class FakePaymentGateway implements PaymentGateway {
 
     FakePaymentGateway(@Value("${app.payment.fake-secret:}") String secret) {
         if (secret.isBlank()) {
-            throw new IllegalStateException("PAYMENT_FAKE_SECRET là bắt buộc khi bật cổng thanh toán giả");
+            throw new IllegalStateException("PAYMENT_FAKE_SECRET is required when the fake payment gateway is enabled");
         }
         this.secret = secret.getBytes(StandardCharsets.UTF_8);
     }

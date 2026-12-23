@@ -43,7 +43,7 @@ public class LearnerApiInterceptor implements HandlerInterceptor, WebMvcConfigur
             if (!setup.pending(userId)) {
                 return true;
             }
-            errors.setupRequired(res);
+            errors.setupRequired(req, res);
             return false;
         }
         errors.handle(req, res, new AccessDeniedException(PERMISSION));

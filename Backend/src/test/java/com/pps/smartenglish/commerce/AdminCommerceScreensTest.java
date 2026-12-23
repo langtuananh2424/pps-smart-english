@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.pps.smartenglish.support.ApiTestBase;
+import com.pps.smartenglish.shared.web.EmailMask;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
@@ -155,7 +156,7 @@ class AdminCommerceScreensTest extends ApiTestBase {
         String first = send(get("/api/admin/activation-links/" + id + "/redemptions?limit=1"), admin.accessToken())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data", hasSize(1)))
-                .andExpect(jsonPath("$.data[0].email").value(b.email()))
+                .andExpect(jsonPath("$.data[0].email").value(EmailMask.mask(b.email())))
                 .andExpect(jsonPath("$.data[0].userId").value((int) b.id()))
                 .andExpect(jsonPath("$.data[0].redeemedAt").isNotEmpty())
                 .andExpect(jsonPath("$.nextCursor").isNotEmpty())
@@ -163,7 +164,7 @@ class AdminCommerceScreensTest extends ApiTestBase {
         String cursor = json.readTree(first).get("nextCursor").asText();
         send(get("/api/admin/activation-links/" + id + "/redemptions?limit=1&cursor=" + cursor), admin.accessToken())
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data[0].email").value(a.email()))
+                .andExpect(jsonPath("$.data[0].email").value(EmailMask.mask(a.email())))
                 .andExpect(jsonPath("$.nextCursor").value(nullValue()));
     }
 

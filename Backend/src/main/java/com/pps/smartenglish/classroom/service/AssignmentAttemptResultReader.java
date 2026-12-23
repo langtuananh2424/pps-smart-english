@@ -41,6 +41,6 @@ public class AssignmentAttemptResultReader {
     }
 
     private static ApiException notFound() {
-        return new ApiException(HttpStatus.NOT_FOUND, "attempt_not_found", "Không tìm thấy lượt đã nộp của bài này");
+        return ApiException.of(HttpStatus.NOT_FOUND, "attempt_not_found").message("assignment_attempt_not_found");
     }
 }

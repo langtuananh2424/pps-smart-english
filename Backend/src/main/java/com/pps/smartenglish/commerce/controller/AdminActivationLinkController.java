@@ -56,18 +56,18 @@ class AdminActivationLinkController {
 
     @GetMapping("/{id}")
     ActivationLinkView get(@PathVariable String id) {
-        return service.get(PathId.parse(id, "activation_link_not_found", "Không tìm thấy link kích hoạt"));
+        return service.get(PathId.parse(id, "activation_link_not_found"));
     }
 
     @GetMapping("/{id}/redemptions")
     CursorPage<Redemption> redemptions(@PathVariable String id, @RequestParam(required = false) String limit,
                                        @RequestParam(required = false) String cursor) {
-        return service.redemptions(PathId.parse(id, "activation_link_not_found", "Không tìm thấy link kích hoạt"),
+        return service.redemptions(PathId.parse(id, "activation_link_not_found"),
                 Cursors.size(limit, ActivationLinkAdminService.DEFAULT_LIMIT, ActivationLinkAdminService.MAX_LIMIT), cursor);
     }
 
     @PostMapping("/{id}/revoke")
     Revoked revoke(@PathVariable String id) {
-        return service.revoke(PathId.parse(id, "activation_link_not_found", "Không tìm thấy link kích hoạt"));
+        return service.revoke(PathId.parse(id, "activation_link_not_found"));
     }
 }

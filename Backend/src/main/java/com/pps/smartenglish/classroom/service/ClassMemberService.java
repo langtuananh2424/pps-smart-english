@@ -15,6 +15,7 @@ import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.persistence.CmsWrites;
 import com.pps.smartenglish.shared.web.CursorPage;
+import com.pps.smartenglish.shared.web.EmailMask;
 import com.pps.smartenglish.shared.web.LikePattern;
 import com.pps.smartenglish.shared.web.ListPage;
 import java.sql.Timestamp;
@@ -88,7 +89,7 @@ public class ClassMemberService {
             String[] p = new String(Base64.getUrlDecoder().decode(cursor), StandardCharsets.UTF_8).split(":");
             return new Object[] {Instant.EPOCH.plus(Long.parseLong(p[0]), ChronoUnit.MICROS), Long.parseLong(p[1])};
         } catch (RuntimeException e) {
-            throw ApiException.validation("cursor", "Con trỏ không hợp lệ");
+            throw ApiException.invalid("cursor", "cursor_invalid");
         }
     }
 
@@ -106,7 +107,7 @@ public class ClassMemberService {
         requirePlaceable(room, userId);
         requireRoom(room);
         var member = writes.save(members, new ClassMember(classId, room.getCourseId(), userId, classes.now(), callerId),
-                "already_in_class", "Học viên đã có lớp đang học trong khóa này");
+                "already_in_class");
         AfterCommit.run(() -> notifications.classAssigned(userId, classId, member.getId()));
         audit.record("CLASS_MEMBER_ASSIGN", "CLASS", classId, null, Map.of("userId", userId));
         return view(member);
@@ -116,7 +117,7 @@ public class ClassMemberService {
     @Transactional
     public MemberView transfer(long callerId, long fromClassId, long userId, long toClassId) {
         if (fromClassId == toClassId) {
-            throw ApiException.validation("toClassId", "Lớp đích phải khác lớp hiện tại");
+            throw ApiException.invalid("toClassId", "target_class_same");
         }
         ClassRoom first = classes.lock(Math.min(fromClassId, toClassId));
         ClassRoom second = classes.lock(Math.max(fromClassId, toClassId));
@@ -125,7 +126,7 @@ public class ClassMemberService {
         ClassMember old = members.findByClassIdAndUserIdAndStatus(fromClassId, userId, ClassMember.ACTIVE)
                 .orElseThrow(ClassMemberService::notMember);
         if (!from.getCourseId().equals(to.getCourseId())) {
-            throw new ApiException(HttpStatus.CONFLICT, "course_mismatch", "Chỉ chuyển giữa các lớp cùng một khóa");
+            throw ApiException.of(HttpStatus.CONFLICT, "course_mismatch");
         }
         ClassService.requireOpen(to);
         requireEligible(userId, to.getCourseId());
@@ -133,7 +134,7 @@ public class ClassMemberService {
         old.leave(ClassMember.TRANSFERRED, classes.now(), callerId);
         members.saveAndFlush(old);
         var member = writes.save(members, new ClassMember(toClassId, to.getCourseId(), userId, classes.now(), callerId),
-                "already_in_class", "Học viên đã có lớp đang học trong khóa này");
+                "already_in_class");
         AfterCommit.run(() -> notifications.classTransferred(userId, toClassId, member.getId()));
         audit.record("CLASS_MEMBER_TRANSFER", "CLASS", fromClassId, Map.of("classId", fromClassId), Map.of("classId", toClassId, "userId", userId));
         return view(member);
@@ -182,10 +183,10 @@ public class ClassMemberService {
             return;
         }
         throw switch (reason) {
-            case NOT_STUDENT -> new ApiException(HttpStatus.NOT_FOUND, "student_not_found", "Không tìm thấy học viên");
-            case NOT_ELIGIBLE -> new ApiException(HttpStatus.CONFLICT, "not_enrolled", "Học viên chưa mua khóa này hoặc khóa đã hết hạn");
-            case ALREADY_IN_CLASS -> new ApiException(HttpStatus.CONFLICT, "already_in_class", "Học viên đã có lớp đang học trong khóa này");
-            case NOT_WAITING -> new ApiException(HttpStatus.CONFLICT, "not_waiting", reason.message);
+            case NOT_STUDENT -> ApiException.of(HttpStatus.NOT_FOUND, "student_not_found");
+            case NOT_ELIGIBLE -> ApiException.of(HttpStatus.CONFLICT, "not_enrolled");
+            case ALREADY_IN_CLASS -> ApiException.of(HttpStatus.CONFLICT, "already_in_class");
+            case NOT_WAITING -> ApiException.of(HttpStatus.CONFLICT, "not_waiting");
         };
     }
 
@@ -193,13 +194,13 @@ public class ClassMemberService {
     private void requireEligible(long userId, long courseId) {
         boolean ok = enrollments.findByUserIdAndCourseId(userId, courseId).map(e -> e.isActiveAt(classes.now())).orElse(false);
         if (!ok) {
-            throw new ApiException(HttpStatus.CONFLICT, "not_enrolled", "Học viên chưa mua khóa này hoặc khóa đã hết hạn");
+            throw ApiException.of(HttpStatus.CONFLICT, "not_enrolled");
         }
     }
 
     private void requireRoom(ClassRoom room) {
         if (members.countByClassIdAndStatus(room.getId(), ClassMember.ACTIVE) >= room.getCapacity()) {
-            throw new ApiException(HttpStatus.CONFLICT, "class_full", "Lớp đã đủ sĩ số");
+            throw ApiException.of(HttpStatus.CONFLICT, "class_full");
         }
     }
 
@@ -208,7 +209,7 @@ public class ClassMemberService {
     }
 
     private static MemberView memberView(ClassMember m, String[] person) {
-        return new MemberView(m.getUserId(), person == null ? null : person[0], person == null ? null : person[1], m.getStatus(),
+        return new MemberView(m.getUserId(), person == null ? null : person[0], person == null ? null : EmailMask.mask(person[1]), m.getStatus(),
                 m.getJoinedAt(), m.getLeftAt());
     }
 
@@ -220,11 +221,11 @@ public class ClassMemberService {
     }
 
     private static ApiException notMember() {
-        return new ApiException(HttpStatus.NOT_FOUND, "member_not_found", "Học viên không đang học lớp này");
+        return ApiException.of(HttpStatus.NOT_FOUND, "member_not_found");
     }
 
     private static WaitingRow waitingRow(Object[] r) {
-        return new WaitingRow(((Number) r[0]).longValue(), ((Number) r[1]).longValue(), (String) r[2], (String) r[3],
+        return new WaitingRow(((Number) r[0]).longValue(), ((Number) r[1]).longValue(), (String) r[2], EmailMask.mask((String) r[3]),
                 ((Number) r[4]).longValue(), (String) r[5], instant(r[6]), (String) r[7]);
     }
 

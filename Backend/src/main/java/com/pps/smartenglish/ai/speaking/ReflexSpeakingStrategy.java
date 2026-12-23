@@ -60,7 +60,7 @@ class ReflexSpeakingStrategy implements SpeakingGradingStrategy {
         try {
             s = ReflexScoring.speaking(g.gv(), g.dm(), g.gates(), g.redGrammarErrors(), (int) Math.round(c.pron().meanScore() * 100), evidence);
         } catch (IllegalArgumentException e) {
-            throw new AiCallException(true, "Kết quả chấm Video phản xạ không hợp lệ: " + e.getMessage(), llm.usage(), e);
+            throw new AiCallException(true, "Invalid video reflex grading result: " + e.getMessage(), llm.usage(), e);
         }
         var criteria = List.of(criterion(ReflexScoring.GV, s.gv()), criterion(ReflexScoring.DM, s.dm()), criterion(ReflexScoring.P, s.p()));
         double overall = s.total() * props.bandMax() / 100; // credit = overall / bandMax = scorePercent / 100

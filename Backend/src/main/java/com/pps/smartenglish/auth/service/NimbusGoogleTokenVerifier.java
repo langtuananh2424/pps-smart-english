@@ -58,8 +58,7 @@ class NimbusGoogleTokenVerifier implements IdentityTokenVerifier {
     @Override
     public ExternalIdentity verify(String idToken) {
         if (decoder == null) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "google_login_unavailable",
-                    "Đăng nhập Google hiện chưa khả dụng");
+            throw ApiException.of(HttpStatus.SERVICE_UNAVAILABLE, "google_login_unavailable");
         }
         Jwt jwt;
         try {

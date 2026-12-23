@@ -24,8 +24,8 @@ public final class AssignmentDtos {
     public record CreateAssignment(
             Long bankId,
             Long questionId,
-            @NotNull(message = "Hạn nộp là bắt buộc") Instant dueAt,
-            @Size(max = 200, message = "Tối đa 200 học viên") List<Long> studentIds,
+            @NotNull(message = "{due_at_required}") Instant dueAt,
+            @Size(max = 200, message = "{class_students_max}") List<Long> studentIds,
             @Valid RuleInput forcedListening,
             String mode) {}
 
@@ -64,9 +64,9 @@ public final class AssignmentDtos {
                               com.pps.smartenglish.exercise.listening.ListeningDtos.ForcedProgress forced) {}
 
     public record GradeRequest(
-            @DecimalMin(value = "0", message = "Điểm không âm")
-            @Digits(integer = 6, fraction = 2, message = "Điểm tối đa 2 chữ số thập phân") BigDecimal score,
-            @Size(max = 4000, message = "Nhận xét tối đa 4000 ký tự") String comment) {}
+            @DecimalMin(value = "0", message = "{score_negative}")
+            @Digits(integer = 6, fraction = 2, message = "{score_digits}") BigDecimal score,
+            @Size(max = 4000, message = "{comment_max}") String comment) {}
 
     public record GradeView(Long id, Long attemptId, BigDecimal score, String comment, Long gradedBy, Instant gradedAt) {}
 

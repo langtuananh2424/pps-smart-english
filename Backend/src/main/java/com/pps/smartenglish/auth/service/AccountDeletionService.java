@@ -87,8 +87,7 @@ public class AccountDeletionService {
     private void requireStudentOnly(long userId) {
         var roles = access.roleCodesOf(userId);
         if (roles.stream().anyMatch(r -> !STUDENT.equals(r))) {
-            throw new ApiException(HttpStatus.CONFLICT, "staff_account",
-                    "Tài khoản nhân sự không tự xóa được. Liên hệ quản trị viên");
+            throw ApiException.of(HttpStatus.CONFLICT, "staff_account").message("staff_account_no_self_delete");
         }
     }
 
@@ -97,17 +96,17 @@ public class AccountDeletionService {
         String typed = confirm == null ? "" : confirm.strip().toLowerCase(Locale.ROOT);
         boolean matches = typed.equals(user.getUsername()) || (user.hasEmail() && typed.equals(user.getEmail().toLowerCase(Locale.ROOT)));
         if (!matches) {
-            throw ApiException.validation("confirmIdentifier", "Tên đăng nhập không khớp với tài khoản đang đăng nhập");
+            throw ApiException.invalid("confirmIdentifier", "confirm_identifier_mismatch");
         }
         if (user.getPasswordHash() == null) {
             return; // chỉ đăng nhập Google: gõ đúng tên đăng nhập hoặc email là đủ
         }
         if (password == null || password.isEmpty()) {
-            throw ApiException.validation("password", "Nhập mật khẩu để xác nhận");
+            throw ApiException.invalid("password", "password_confirm_required");
         }
         String attempt = PasswordRules.tooLong(password) ? "" : password;
         if (!encoder.matches(attempt, user.getPasswordHash())) {
-            throw ApiException.validation("password", "Mật khẩu không đúng");
+            throw ApiException.invalid("password", "password_incorrect");
         }
     }
 }

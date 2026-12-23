@@ -17,8 +17,6 @@ public final class Usernames {
     /** Hằng chuỗi để dùng được trong @Pattern; khớp MIN, MAX. */
     public static final String REGEX = "^[a-z0-9][a-z0-9._]{2,29}$";
     private static final Pattern VALID = Pattern.compile(REGEX);
-    public static final String RULE = "Tên đăng nhập gồm " + MIN + "–" + MAX
-            + " ký tự: chữ không dấu, số, dấu chấm hoặc gạch dưới, bắt đầu bằng chữ hoặc số";
 
     private Usernames() {}
 

@@ -40,7 +40,7 @@ public class QaService {
     @Transactional
     public QaView save(long userId, QaRequest req) {
         UserProfile p = profiles.findById(userId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "not_found", "Không tìm thấy hồ sơ"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "profile_not_found"));
         QaAnswers a = normalize(req);
         Instant now = Instant.now(clock);
         p.setSelfLevel(a.selfLevel());
@@ -71,7 +71,7 @@ public class QaService {
         try {
             return mapper.treeToValue(p.getQaAnswers(), QaAnswers.class);
         } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
-            throw new IllegalStateException("qa_answers hỏng ở user " + p.getUserId(), e);
+            throw new IllegalStateException("Corrupt qa_answers for user " + p.getUserId(), e);
         }
     }
 }

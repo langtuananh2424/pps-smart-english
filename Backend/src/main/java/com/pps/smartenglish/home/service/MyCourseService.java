@@ -1,10 +1,11 @@
 package com.pps.smartenglish.home.service;
 
-import com.pps.smartenglish.home.dto.ActivityRow;
-import com.pps.smartenglish.home.dto.CountRow;
+import com.pps.smartenglish.catalog.api.CourseOutlineReader;
+import com.pps.smartenglish.commerce.api.EnrollmentReader;
+import com.pps.smartenglish.exercise.api.AttemptReader;
 import com.pps.smartenglish.home.dto.CourseRow;
 import com.pps.smartenglish.home.dto.HomeDtos.MyCourse;
-import com.pps.smartenglish.home.repository.HomeReadRepository;
+import com.pps.smartenglish.lms.api.LessonProgressReader;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -12,7 +13,6 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,33 +26,37 @@ public class MyCourseService {
 
     private static final long[] ZERO = {0, 0};
 
-    private final HomeReadRepository reads;
+    private final EnrollmentReader enrollments;
+    private final LessonProgressReader progress;
+    private final CourseOutlineReader outlines;
+    private final AttemptReader attempts;
     private final Clock clock;
 
-    MyCourseService(HomeReadRepository reads, Clock clock) {
-        this.reads = reads;
+    MyCourseService(EnrollmentReader enrollments, LessonProgressReader progress, CourseOutlineReader outlines,
+                    AttemptReader attempts, Clock clock) {
+        this.enrollments = enrollments;
+        this.progress = progress;
+        this.outlines = outlines;
+        this.attempts = attempts;
         this.clock = clock;
     }
 
     @Transactional(readOnly = true)
     public List<MyCourse> list(long userId) {
-        List<CourseRow> rows = new ArrayList<>(reads.myCourses(userId));
-        rows.addAll(reads.trialCourses(userId));
+        List<CourseRow> rows = new ArrayList<>(enrollments.myCourses(userId).stream()
+                .map(c -> new CourseRow(c.courseId(), c.slug(), c.title(), c.targetType(), c.status(), c.expiresAt())).toList());
+        progress.trialCourses(userId)
+                .forEach(c -> rows.add(new CourseRow(c.courseId(), c.slug(), c.title(), c.targetType())));
         if (rows.isEmpty()) {
             return List.of();
         }
         var ids = rows.stream().map(CourseRow::courseId).toList();
-        Map<Long, Instant> last = new HashMap<>();
-        for (ActivityRow r : reads.lastLessonActivity(userId, ids)) {
-            last.merge(r.courseId(), r.at(), MyCourseService::later);
-        }
-        for (ActivityRow r : reads.lastAttemptActivity(userId, ids)) {
-            last.merge(r.courseId(), r.at(), MyCourseService::later);
-        }
-        Map<Long, Long> total = counts(reads.visibleLessonCounts(ids));
-        Map<Long, Long> completed = counts(reads.completedLessonCounts(userId, ids));
+        Map<Long, Instant> last = new HashMap<>(progress.lastActivityByCourse(userId, ids));
+        attempts.lastActivityByCourse(userId, ids).forEach((course, at) -> last.merge(course, at, MyCourseService::later));
+        Map<Long, Long> total = outlines.visibleLessonCounts(ids);
+        Map<Long, Long> completed = progress.completedCountByCourse(userId, ids);
         Map<Long, long[]> answers = new HashMap<>();
-        reads.answerStats(userId, ids).forEach(r -> {
+        attempts.answerCounts(userId, ids).forEach(r -> {
             long[] sum = answers.computeIfAbsent(r.courseId(), k -> new long[2]);
             sum[0] += r.total();
             sum[1] += r.correct();
@@ -66,10 +70,6 @@ public class MyCourseService {
                         (int) answers.getOrDefault(r.courseId(), ZERO)[0], (int) answers.getOrDefault(r.courseId(), ZERO)[1]))
                 .sorted(Comparator.comparing(MyCourse::lastActivityAt, Comparator.nullsLast(Comparator.reverseOrder())))
                 .toList();
-    }
-
-    private static Map<Long, Long> counts(List<CountRow> rows) {
-        return rows.stream().collect(Collectors.toMap(CountRow::courseId, CountRow::count));
     }
 
     private static String statusOf(CourseRow r, Instant now) {

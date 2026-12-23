@@ -61,7 +61,7 @@ class ImportPackageTypesTest extends ImportPackageSupport {
 
         JsonNode r = row(body(previewJson(admin, bank, pkgOf(reflex)).andExpect(status().isOk())), "R1");
         assertFalse(r.get("valid").asBoolean());
-        assertTrue(r.get("errors").toString().contains("Bộ phản xạ nói soạn trong CMS"), r::toString);
+        assertTrue(r.get("errors").toString().contains("import_reflex_cms"), r::toString);
         confirmJson(admin, bank, pkgOf(reflex)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.code").value("import_has_errors"));
         assertEquals(0, count("select count(*) from questions where bank_id = ?", bank));
     }
@@ -110,11 +110,11 @@ class ImportPackageTypesTest extends ImportPackageSupport {
         var pkg = pkg(List.of(), List.of(), List.of(noKey, choiceOne("D1", "Một"), choiceOne("D1", "Hai"), badKey, tooLong));
 
         JsonNode rows = body(previewJson(admin, bank, pkg).andExpect(status().isOk())).get("rows");
-        assertTrue(rows.get(0).get("errors").toString().contains("Bắt buộc có khóa"), rows::toString);
+        assertTrue(rows.get(0).get("errors").toString().contains("import_key_required"), rows::toString);
         assertTrue(rows.get(1).get("valid").asBoolean());
-        assertTrue(rows.get(2).get("errors").toString().contains("Khóa trùng với questions[1]"), rows::toString);
-        assertTrue(rows.get(3).get("errors").toString().contains("Khóa chỉ gồm"), rows::toString);
-        assertTrue(rows.get(4).get("errors").toString().contains("Khóa chỉ gồm"), rows::toString);
+        assertTrue(rows.get(2).get("errors").toString().contains("Same key as questions[1]"), rows::toString);
+        assertTrue(rows.get(3).get("errors").toString().contains("import_key_format"), rows::toString);
+        assertTrue(rows.get(4).get("errors").toString().contains("import_key_format"), rows::toString);
     }
 
     /** Phần và Nhóm cũng phải có khóa, và khóa duy nhất theo loại trong gói. */
@@ -126,9 +126,9 @@ class ImportPackageTypesTest extends ImportPackageSupport {
                 List.of(choiceOne("Q1", "x")));
 
         JsonNode rows = body(previewJson(admin, bank, pkg).andExpect(status().isOk())).get("rows");
-        assertTrue(rows.get(0).get("errors").toString().contains("Bắt buộc có khóa"), rows::toString);
+        assertTrue(rows.get(0).get("errors").toString().contains("import_key_required"), rows::toString);
         assertTrue(rows.get(1).get("valid").asBoolean(), rows::toString);
-        assertTrue(rows.get(2).get("errors").toString().contains("Khóa trùng với parts[1]"), rows::toString);
+        assertTrue(rows.get(2).get("errors").toString().contains("Same key as parts[1]"), rows::toString);
     }
 
     /** Dán nhanh vẫn đi qua gói chuẩn: không cần khóa, luôn Tạo. */

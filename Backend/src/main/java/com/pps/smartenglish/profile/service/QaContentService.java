@@ -121,17 +121,17 @@ public class QaContentService {
         var seen = new HashSet<String>();
         for (OptionText o : in) {
             if (!codes.contains(o.code())) {
-                throw ApiException.validation(field, "Mã lựa chọn không hợp lệ: " + o.code());
+                throw ApiException.invalid(field, "qa_option_invalid", o.code());
             }
             if (!seen.add(o.code())) {
-                throw ApiException.validation(field, "Mã lựa chọn bị trùng: " + o.code());
+                throw ApiException.invalid(field, "qa_option_duplicate", o.code());
             }
         }
         if (seen.size() != codes.size()) {
-            throw ApiException.validation(field, "Thiếu lựa chọn; cần đủ " + String.join(", ", codes));
+            throw ApiException.invalid(field, "qa_options_missing", codes);
         }
         if (in.stream().noneMatch(OptionText::enabled)) {
-            throw ApiException.validation(field, "Cần ít nhất một lựa chọn đang hiện");
+            throw ApiException.invalid(field, "qa_option_none_visible");
         }
         return in.stream().map(o -> new OptionText(o.code(), o.label().strip(), blank(o.description()), o.enabled())).toList();
     }
@@ -141,21 +141,21 @@ public class QaContentService {
         Map<SelfLevel, BigDecimal> out = new EnumMap<>(SelfLevel.class);
         for (BandRow r : rows) {
             if (out.containsKey(r.level())) {
-                throw ApiException.validation("selfLevelBand", "Trình độ bị trùng: " + r.level());
+                throw ApiException.invalid("selfLevelBand", "qa_level_duplicate", r.level());
             }
             BigDecimal b = r.band();
             if (b.signum() < 0 || b.compareTo(MAX_BAND) > 0 || b.multiply(BigDecimal.TWO).stripTrailingZeros().scale() > 0) {
-                throw ApiException.validation("selfLevelBand", "Band từ 0 đến 9, bước 0.5");
+                throw ApiException.invalid("selfLevelBand", "qa_band_range");
             }
             out.put(r.level(), b.setScale(1));
         }
         if (out.size() != SelfLevel.values().length) {
-            throw ApiException.validation("selfLevelBand", "Cần đủ band cho cả bốn trình độ");
+            throw ApiException.invalid("selfLevelBand", "qa_band_incomplete");
         }
         BigDecimal prev = BigDecimal.ZERO;
         for (SelfLevel l : SelfLevel.values()) {
             if (out.get(l).compareTo(prev) < 0) {
-                throw ApiException.validation("selfLevelBand", "Trình độ cao hơn không được quy đổi ra band thấp hơn");
+                throw ApiException.invalid("selfLevelBand", "qa_band_order");
             }
             prev = out.get(l);
         }
@@ -214,7 +214,7 @@ public class QaContentService {
         try {
             return mapper.treeToValue(node, type);
         } catch (JsonProcessingException e) {
-            throw new IllegalStateException("qa_settings hỏng", e);
+            throw new IllegalStateException("Corrupt qa_settings", e);
         }
     }
 }

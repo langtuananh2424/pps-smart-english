@@ -59,14 +59,17 @@ public final class PlacementDtos {
 
     public record ConfigView(Integer maxRetakes) {}
 
-    public record ConfigUpdate(@Min(0) @Max(100) Integer maxRetakes) {}
+    public record ConfigUpdate(@Min(value = 0, message = "{placement_retakes_range}") @Max(value = 100, message = "{placement_retakes_range}") Integer maxRetakes) {}
 
     public record BandRuleInput(
-            @NotNull @Pattern(regexp = "LISTENING|READING|GRAMMAR", message = "Chỉ nhận LISTENING, READING hoặc GRAMMAR") String skill,
-            @NotNull @Min(0) @Max(100) Integer minPercent,
-            @NotNull @DecimalMin("0") @DecimalMax("9") BigDecimal band) {}
+            @NotNull(message = "{required}") @Pattern(regexp = "LISTENING|READING|GRAMMAR", message = "{placement_skill_invalid}") String skill,
+            @NotNull(message = "{required}") @Min(value = 0, message = "{placement_percent_range}")
+            @Max(value = 100, message = "{placement_percent_range}") Integer minPercent,
+            @NotNull(message = "{required}") @DecimalMin(value = "0", message = "{placement_band_range}")
+            @DecimalMax(value = "9", message = "{placement_band_range}") BigDecimal band) {}
 
-    public record ReplaceBandRules(@NotNull @Size(max = 60) List<@Valid @NotNull BandRuleInput> rules) {}
+    public record ReplaceBandRules(@NotNull(message = "{required}") @Size(max = 60, message = "{items_max}")
+            List<@Valid @NotNull(message = "{required}") BandRuleInput> rules) {}
 
     public record BandRuleView(String skill, int minPercent, BigDecimal band) {}
 }

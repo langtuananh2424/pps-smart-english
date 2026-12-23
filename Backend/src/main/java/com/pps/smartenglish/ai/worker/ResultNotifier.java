@@ -26,7 +26,7 @@ public class ResultNotifier {
         try {
             redis.convertAndSend(CHANNEL_PREFIX + jobId, "done");
         } catch (RuntimeException e) {
-            log.warn("Không publish được kết quả job {} lên Redis: {}", jobId, e.toString());
+            log.warn("Cannot publish the result of job {} to Redis: {}", jobId, e.toString());
         }
     }
 }

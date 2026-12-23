@@ -31,7 +31,7 @@ class SpeakingFailureListener {
         try {
             submissions.failByJob(e.jobId(), Instant.now(clock));
         } catch (RuntimeException ex) {
-            log.warn("Không đánh dấu FAILED cho lượt nói của job {}: {}", e.jobId(), ex.toString());
+            log.warn("Could not mark the submission of job {} as FAILED: {}", e.jobId(), ex.toString());
         }
     }
 }

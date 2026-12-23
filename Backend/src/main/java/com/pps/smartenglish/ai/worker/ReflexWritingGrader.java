@@ -50,7 +50,7 @@ class ReflexWritingGrader {
         try {
             percent = ReflexScoring.writing(g.gv(), g.gates(), g.redGrammarErrors(), words);
         } catch (IllegalArgumentException e) {
-            throw new AiCallException(true, "Kết quả chấm bước Viết không hợp lệ: " + e.getMessage(), result.usage(), e);
+            throw new AiCallException(true, "Invalid writing step grading result: " + e.getMessage(), result.usage(), e);
         }
         ObjectNode out = mapper.createObjectNode();
         out.put("scorePercent", percent);

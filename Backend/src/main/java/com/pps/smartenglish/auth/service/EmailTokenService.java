@@ -34,7 +34,7 @@ public class EmailTokenService {
     public long consume(String raw, Purpose purpose) {
         String hash = TokenUtil.hash(raw);
         if (repo.consume(hash, purpose, clock.instant()) == 0) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_token", "Liên kết không hợp lệ hoặc đã hết hạn");
+            throw ApiException.of(HttpStatus.BAD_REQUEST, "invalid_token");
         }
         return repo.findByTokenHash(hash).orElseThrow().getUserId();
     }

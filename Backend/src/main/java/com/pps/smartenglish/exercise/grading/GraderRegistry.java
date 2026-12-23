@@ -40,7 +40,7 @@ public class GraderRegistry {
         try {
             return grader.credit(input, answer == null ? MissingNode.getInstance() : answer);
         } catch (RuntimeException e) {
-            log.warn("Chấm câu {} lỗi, tính 0: {}", type, e.toString()); // không log câu trả lời của học viên
+            log.warn("Grading question type {} failed, scored 0: {}", type, e.toString()); // không log câu trả lời của học viên
             return Credit.ZERO;
         }
     }

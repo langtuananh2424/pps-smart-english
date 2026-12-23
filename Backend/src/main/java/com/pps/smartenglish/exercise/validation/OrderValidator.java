@@ -30,12 +30,12 @@ class OrderValidator implements QuestionValidator {
         JsonNode payload = JsonRules.object(d.payload(), "payload", Set.of("units", "join"));
         String join = JsonRules.text(payload, "join", "payload");
         if (!"SPACE".equals(join) && !"NONE".equals(join)) {
-            throw JsonRules.bad("payload.join", "Chỉ nhận SPACE hoặc NONE");
+            throw JsonRules.bad("payload.join", "question_join");
         }
         boolean none = "NONE".equals(join);
         JsonNode units = JsonRules.array(payload, "units", "payload", 2);
         if (units.size() > QuestionType.MAX_ORDER_UNITS) {
-            throw JsonRules.bad("payload.units", "Tối đa " + QuestionType.MAX_ORDER_UNITS + " khối");
+            throw JsonRules.bad("payload.units", "question_units_limit", QuestionType.MAX_ORDER_UNITS);
         }
         Set<String> ids = new HashSet<>();
         List<String> texts = new ArrayList<>();
@@ -44,33 +44,33 @@ class OrderValidator implements QuestionValidator {
             String at = "payload.units[" + i + "]";
             JsonNode u = JsonRules.object(units.get(i), at, Set.of("id", "text"));
             if (!ids.add(JsonRules.text(u, "id", at, 20))) {
-                throw JsonRules.bad(at + ".id", "Bị lặp");
+                throw JsonRules.bad(at + ".id", "question_duplicated");
             }
             String text = JsonRules.text(u, "text", at, JsonRules.TEXT_MAX);
             if (none) {
                 if (text.codePointCount(0, text.length()) != 1) {
-                    throw JsonRules.bad(at + ".text", "Phải đúng một ký tự");
+                    throw JsonRules.bad(at + ".text", "question_one_character");
                 }
             }
             texts.add(text);
             total += text.length() + 1;
         }
         if (total - 1 > TextMatch.MAX_CHARS) {
-            throw JsonRules.bad("payload.units", "Tổng độ dài các khối tối đa " + TextMatch.MAX_CHARS + " ký tự");
+            throw JsonRules.bad("payload.units", "question_units_length", TextMatch.MAX_CHARS);
         }
         JsonNode key = JsonRules.object(d.answerKey(), "answerKey", Set.of("accepted"));
         JsonNode accepted = JsonRules.array(key, "accepted", "answerKey", 1);
         if (accepted.size() > ACCEPTED_MAX) {
-            throw JsonRules.bad("answerKey.accepted", "Tối đa " + ACCEPTED_MAX + " chuỗi");
+            throw JsonRules.bad("answerKey.accepted", "question_accepted_limit", ACCEPTED_MAX);
         }
         JsonRules.acceptedTexts(accepted, "answerKey.accepted");
         for (int i = 0; i < accepted.size(); i++) {
             String a = accepted.get(i).asText();
             if (a.length() > TextMatch.MAX_CHARS) {
-                throw JsonRules.bad("answerKey.accepted[" + i + "]", "Tối đa " + TextMatch.MAX_CHARS + " ký tự");
+                throw JsonRules.bad("answerKey.accepted[" + i + "]", "text_too_long", TextMatch.MAX_CHARS);
             }
             if (!arrangeable(texts, a, none)) {
-                throw JsonRules.bad("answerKey.accepted[" + i + "]", "Phải gồm đúng các " + (none ? "chữ cái" : "từ") + " của payload.units");
+                throw JsonRules.bad("answerKey.accepted[" + i + "]", none ? "question_units_letters" : "question_units_words");
             }
         }
     }

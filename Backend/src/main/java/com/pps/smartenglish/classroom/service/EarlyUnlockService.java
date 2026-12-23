@@ -56,16 +56,16 @@ public class EarlyUnlockService {
         ClassService.requireOpen(room);
         var course = courses.findById(room.getCourseId()).orElseThrow();
         if (!course.isSequential()) {
-            throw new ApiException(HttpStatus.CONFLICT, "not_sequential", "Khóa này không học tuần tự nên không cần mở sớm");
+            throw ApiException.of(HttpStatus.CONFLICT, "not_sequential");
         }
         if (!reports.courseOfTopic(req.topicId()).contains(course.getId())) {
-            throw ApiException.validation("topicId", "Unit không thuộc khóa của lớp");
+            throw ApiException.invalid("topicId", "unit_not_in_class_course");
         }
         Set<Long> chosen = req.studentIds() == null ? Set.of() : new HashSet<>(req.studentIds());
         Set<Long> active = new HashSet<>();
         members.findByClassIdAndStatus(classId, ClassMember.ACTIVE).forEach(m -> active.add(m.getUserId()));
         if (!active.containsAll(chosen)) {
-            throw ApiException.validation("studentIds", "Có học viên không thuộc lớp");
+            throw ApiException.invalid("studentIds", "students_not_in_class");
         }
         List<Long> targets = new ArrayList<>(chosen);
         if (targets.isEmpty()) {
@@ -74,8 +74,7 @@ public class EarlyUnlockService {
         List<UnlockView> out = new ArrayList<>();
         var callerNames = names(callerId);
         for (Long target : targets) {
-            var saved = writes.save(unlocks, new UnlockOverride(classId, req.topicId(), target, callerId, classes.now()), "unlock_duplicate",
-                    "Unit này đã được mở sớm cho đối tượng đã chọn");
+            var saved = writes.save(unlocks, new UnlockOverride(classId, req.topicId(), target, callerId, classes.now()), "unlock_duplicate");
             out.add(view(saved, callerNames));
         }
         audit.record("UNIT_UNLOCK", "CLASS", classId, null, out);
@@ -87,7 +86,7 @@ public class EarlyUnlockService {
     public UnlockView revoke(long callerId, long classId, long unlockId) {
         access.requireStaff(callerId, classId);
         UnlockOverride o = unlocks.findByIdAndClassId(unlockId, classId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "unlock_not_found", "Không tìm thấy lần mở sớm"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "unlock_not_found"));
         if (!o.isRevoked()) {
             o.revoke(classes.now());
             unlocks.saveAndFlush(o);

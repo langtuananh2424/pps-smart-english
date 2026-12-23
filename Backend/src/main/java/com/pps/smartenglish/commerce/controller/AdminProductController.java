@@ -47,6 +47,6 @@ class AdminProductController {
 
     @PatchMapping("/{id}")
     View patch(@PathVariable String id, @Valid @RequestBody Patch req) {
-        return service.patch(PathId.parse(id, "product_not_found", "Không tìm thấy gói bán"), req);
+        return service.patch(PathId.parse(id, "product_not_found"), req);
     }
 }

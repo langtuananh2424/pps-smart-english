@@ -28,7 +28,6 @@ import org.springframework.web.bind.annotation.RestController;
 class HomeController {
 
     private static final String NO_COURSE = "course_not_found";
-    private static final String NO_COURSE_MSG = "Không tìm thấy khóa học";
 
     private final MyCourseService courses;
     private final RoadmapService roadmaps;
@@ -52,17 +51,17 @@ class HomeController {
 
     @GetMapping("/courses/{courseId}/roadmap")
     Roadmap roadmap(@PathVariable String courseId, Authentication auth) {
-        return roadmaps.of(CurrentUser.id(auth), PathId.parse(courseId, NO_COURSE, NO_COURSE_MSG));
+        return roadmaps.of(CurrentUser.id(auth), PathId.parse(courseId, NO_COURSE));
     }
 
     @GetMapping("/courses/{courseId}/exercise-stats")
     ExerciseStats exerciseStats(@PathVariable String courseId, Authentication auth) {
-        return stats.of(CurrentUser.id(auth), PathId.parse(courseId, NO_COURSE, NO_COURSE_MSG));
+        return stats.of(CurrentUser.id(auth), PathId.parse(courseId, NO_COURSE));
     }
 
     @GetMapping("/today")
     Today today(@RequestParam(required = false) String courseId, Authentication auth) {
-        Long id = courseId == null ? null : PathId.parse(courseId, NO_COURSE, NO_COURSE_MSG);
+        Long id = courseId == null ? null : PathId.parse(courseId, NO_COURSE);
         return today.today(CurrentUser.id(auth), id);
     }
 

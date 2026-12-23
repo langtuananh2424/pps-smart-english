@@ -4,6 +4,6 @@ package com.pps.smartenglish.commerce.payment;
 public class InvalidWebhookSignatureException extends RuntimeException {
 
     public InvalidWebhookSignatureException() {
-        super("Chữ ký webhook không hợp lệ");
+        super("Invalid webhook signature");
     }
 }

@@ -282,7 +282,7 @@ class ExamBandTest extends ApiTestBase {
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(
                         org.hamcrest.Matchers.containsString("rules[1].band")))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(
-                        org.hamcrest.Matchers.containsString("1 chữ số thập phân")));
+                        org.hamcrest.Matchers.containsString("question_band_decimals")));
     }
 
     @Test

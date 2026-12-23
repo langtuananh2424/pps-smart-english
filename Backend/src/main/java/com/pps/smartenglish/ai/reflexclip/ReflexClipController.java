@@ -38,10 +38,10 @@ class ReflexClipController {
 
     @PostMapping("/api/attempts/{id}/reflex-clip/rehearsals/{questionId}")
     View rehearse(Authentication auth, @PathVariable String id, @PathVariable String questionId) {
-        return clips.rehearse(CurrentUser.id(auth), attempt(id), PathId.parse(questionId, "question_not_found", "Không tìm thấy câu hỏi"));
+        return clips.rehearse(CurrentUser.id(auth), attempt(id), PathId.parse(questionId, "question_not_found"));
     }
 
     private static long attempt(String id) {
-        return PathId.parse(id, "attempt_not_found", "Không tìm thấy lượt làm bài");
+        return PathId.parse(id, "attempt_not_found");
     }
 }

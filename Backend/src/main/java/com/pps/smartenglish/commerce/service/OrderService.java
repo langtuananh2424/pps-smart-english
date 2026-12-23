@@ -67,11 +67,10 @@ public class OrderService {
 
     public Outcome<OrderCreated> create(long userId, String idempotencyKey, CreateOrderRequest req) {
         var gateway = gateways.active()
-                .orElseThrow(() -> new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "payment_unavailable",
-                        "Chưa có cổng thanh toán khả dụng"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.SERVICE_UNAVAILABLE, "payment_unavailable"));
         List<Long> ids = req.productIds().stream().sorted().toList();
         if (new HashSet<>(ids).size() != ids.size()) {
-            throw ApiException.validation("productIds", "Sản phẩm bị lặp");
+            throw ApiException.invalid("productIds", "product_duplicated_in_order");
         }
         // Băm theo tập sản phẩm đã sắp xếp: [1,2] và [2,1] là cùng một yêu cầu
         String hash = IdempotencyService.sha256(ids.stream().map(String::valueOf).collect(Collectors.joining(",")));
@@ -82,7 +81,7 @@ public class OrderService {
     @Transactional(readOnly = true)
     public OrderView get(long userId, String code) {
         var order = orders.findByCodeAndUserId(code, userId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "order_not_found", "Không tìm thấy đơn hàng"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "order_not_found"));
         return view(order);
     }
 
@@ -94,13 +93,12 @@ public class OrderService {
         enrollments.lockUser(userId);
         List<Product> chosen = products.findWithLevels(ids);
         if (chosen.size() != ids.size() || chosen.stream().anyMatch(p -> !p.isActive())) {
-            throw ApiException.validation("productIds", "Sản phẩm không tồn tại hoặc đã ngừng bán");
+            throw ApiException.invalid("productIds", "product_unavailable");
         }
         var levelIds = chosen.stream().filter(p -> !"AI_ADDON".equals(p.getType()))
                 .flatMap(p -> p.getLevelIds().stream()).toList();
         if (!levelIds.isEmpty() && enrollments.existsUnlimited(userId, levelIds)) {
-            throw new ApiException(HttpStatus.CONFLICT, "course_unlimited",
-                    "Bạn đang học khóa này không giới hạn thời gian, không cần gia hạn");
+            throw ApiException.of(HttpStatus.CONFLICT, "course_unlimited");
         }
         // Dùng lại đơn chờ sau khi kiểm: đơn tạo trước khi có quyền vô thời hạn không được trả lại
         var reusable = findReusable(userId, new HashSet<>(ids));

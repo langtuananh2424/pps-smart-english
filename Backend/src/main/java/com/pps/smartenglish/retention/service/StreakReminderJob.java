@@ -27,10 +27,10 @@ class StreakReminderJob {
         try {
             int n = reminders.remindAll();
             if (n > 0) {
-                log.info("Đã tạo {} nhắc giữ chuỗi", n);
+                log.info("Created {} streak reminders", n);
             }
         } catch (RuntimeException e) {
-            log.warn("Job nhắc streak lỗi: {}", e.toString());
+            log.warn("Streak reminder job failed: {}", e.toString());
         }
     }
 }

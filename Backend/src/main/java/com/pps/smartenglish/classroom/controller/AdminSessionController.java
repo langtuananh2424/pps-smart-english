@@ -36,7 +36,7 @@ class AdminSessionController {
     @PostMapping("/{id}/tutoring")
     @ResponseStatus(HttpStatus.CREATED)
     SessionView tutoring(Authentication auth, @PathVariable String id, @Valid @RequestBody CreateTutoring req) {
-        return sessions.createTutoring(CurrentUser.id(auth), PathId.parse(id, "class_not_found", "Không tìm thấy lớp"), req);
+        return sessions.createTutoring(CurrentUser.id(auth), PathId.parse(id, "class_not_found"), req);
     }
 
     @GetMapping("/settings")

@@ -53,7 +53,7 @@ public class AttemptTimeoutJob {
                 submissions.submit(a.getUserId(), a.getId(), null);
                 submitted++;
             } catch (RuntimeException e) {
-                log.warn("Tự nộp lượt {} lỗi: {}", a.getId(), e.toString());
+                log.warn("Auto submit of attempt {} failed: {}", a.getId(), e.toString());
             }
         }
         return submitted;

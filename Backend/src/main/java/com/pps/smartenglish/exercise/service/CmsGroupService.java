@@ -109,14 +109,14 @@ public class CmsGroupService {
     @Transactional
     public GroupView create(long bankId, CreateGroup req) {
         if (!banks.existsById(bankId)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "bank_not_found", "Không tìm thấy bộ câu hỏi");
+            throw ApiException.of(HttpStatus.NOT_FOUND, "bank_not_found");
         }
         var p = prepare(req);
         var group = new QuestionGroup(bankId, 0, null, null, null);
         p.fill(group);
         attach(group, req.partId());
         requireChildEmpty(p, group.getPartId() != null);
-        var after = view(writes.save(groups, group, "conflict", "Không lưu được nhóm câu hỏi"));
+        var after = view(writes.save(groups, group, "group_save_conflict"));
         audit.record("CREATE", AUDIT_TYPE, after.id(), null, after);
         return after;
     }
@@ -130,7 +130,7 @@ public class CmsGroupService {
         String youtube = youtubeId(req.videoYoutube());
         Integer duration = youtube == null ? null : durationSec(req.videoDurationSec());
         if (videoId != null && youtube != null) {
-            throw ApiException.validation("videoAssetId", "Chỉ chọn file tải lên hoặc link YouTube, không chọn cả hai");
+            throw ApiException.invalid("videoAssetId", "video_source_conflict");
         }
         return new Prepared(blankToNull(req.title()), blankToNull(req.instruction()), passage, audioId, transcript, videoId, youtube,
                 duration, layoutOf(req.layout()), req.playLimit(), req.sortOrder() == null ? 0 : req.sortOrder());
@@ -152,7 +152,7 @@ public class CmsGroupService {
         group.setImportBatchId(batchId);
         attach(group, partId);
         requireChildEmpty(group);
-        return writes.save(groups, group, "conflict", "Không lưu được nhóm câu hỏi");
+        return writes.save(groups, group, "group_save_conflict");
     }
 
     /** Cập nhật nhóm đã có theo bản đã kiểm (nhập lại theo khóa). Ghi đè mọi trường nội dung, giữ khóa. */
@@ -166,7 +166,7 @@ public class CmsGroupService {
         }
         attach(g, partId);
         requireChildEmpty(g);
-        return writes.save(groups, g, "conflict", "Không lưu được nhóm câu hỏi");
+        return writes.save(groups, g, "group_save_conflict");
     }
 
     @Transactional
@@ -222,14 +222,15 @@ public class CmsGroupService {
         if (req.sortOrder() != null) {
             g.setSortOrder(req.sortOrder());
         }
-        var after = view(writes.save(groups, g, "conflict", "Không lưu được nhóm câu hỏi"));
+        var after = view(writes.save(groups, g, "group_save_conflict"));
         audit.record("UPDATE", AUDIT_TYPE, id, before, after);
         return after;
     }
 
     private void requireQuizScopeUnlocked(long groupId) {
         if (answers.existsChoiceAnswerInGroup(groupId)) {
-            throw new ApiException(HttpStatus.CONFLICT, "has_submissions", "Nhóm có câu chọn đã có bài nộp: không thêm hoặc gỡ hết video được");
+            throw ApiException.of(HttpStatus.CONFLICT, "has_submissions")
+                    .message("has_submissions_group_video");
         }
     }
 
@@ -241,7 +242,7 @@ public class CmsGroupService {
             throw CmsWrites.inUse();
         }
         if (groups.existsByPartId(id)) {
-            throw new ApiException(HttpStatus.CONFLICT, "group_has_children", "Bài còn các phần bên trong, hãy xóa hoặc tách các phần đó trước");
+            throw ApiException.of(HttpStatus.CONFLICT, "group_has_children");
         }
         audit.record("DELETE", AUDIT_TYPE, id, view(g), null);
         writes.delete(groups, g);
@@ -258,18 +259,19 @@ public class CmsGroupService {
         if (partId != null) {
             // Khóa Phần đích và nhóm đang gắn để hai PATCH đồng thời không tạo lồng hai cấp; kiểm sau khi khóa.
             QuestionGroup part = groups.lockById(partId)
-                    .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "group_not_found", "Không tìm thấy Phần"));
+                    .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "group_not_found")
+                    .message("part_not_found"));
             if (!part.getBankId().equals(g.getBankId())) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "part_other_bank", "Phần phải cùng bộ câu hỏi");
+                throw ApiException.of(HttpStatus.BAD_REQUEST, "part_other_bank");
             }
             if (g.getId() != null) {
                 groups.lockById(g.getId());
             }
             if (g.getId() != null && g.getPartId() == null && thresholds.existsByGroupId(g.getId())) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "group_has_threshold", "Nhóm đang có ngưỡng Luyện ép, hãy gỡ ngưỡng trước khi gắn vào Phần");
+                throw ApiException.of(HttpStatus.BAD_REQUEST, "group_has_threshold");
             }
             if (part.getPartId() != null || partId.equals(g.getId()) || (g.getId() != null && groups.existsByPartId(g.getId()))) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "part_nested", "Chỉ một cấp: Phần không nằm trong Phần khác");
+                throw ApiException.of(HttpStatus.BAD_REQUEST, "part_nested");
             }
         }
         g.setPartId(partId);
@@ -279,10 +281,10 @@ public class CmsGroupService {
     private static void requireChildEmpty(QuestionGroup g) {
         if (g.getPartId() != null && (g.getPassageHtml() != null || g.getAudioAssetId() != null || g.getTranscriptHtml() != null
                 || g.getVideoAssetId() != null || g.getVideoYoutubeId() != null)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "group_child_content", "Nhóm con không có bài đọc, audio, script hay video riêng");
+            throw ApiException.of(HttpStatus.BAD_REQUEST, "group_child_content");
         }
         if (g.getPartId() != null && g.getPlayLimit() != null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "group_child_play_limit", "Số lần nghe chỉ đặt cho Phần, không đặt cho nhóm con");
+            throw ApiException.of(HttpStatus.BAD_REQUEST, "group_child_play_limit");
         }
     }
 
@@ -319,7 +321,7 @@ public class CmsGroupService {
     /** Thời lượng YouTube (giây) trong 1..maxDurationSec; null = chưa nhập. */
     private Integer durationSec(Integer sec) {
         if (sec != null && (sec < 1 || sec > videoProps.maxDurationSec())) {
-            throw ApiException.validation("videoDurationSec", "Phải từ 1 đến " + videoProps.maxDurationSec() + " giây");
+            throw ApiException.invalid("videoDurationSec", "video_duration_range", videoProps.maxDurationSec());
         }
         return sec;
     }
@@ -327,7 +329,7 @@ public class CmsGroupService {
     /** Tối đa một nguồn video; kiểm trên trạng thái cuối nên đổi nguồn trong một PATCH vẫn được. */
     private static void requireOneVideo(QuestionGroup g) {
         if (g.getVideoAssetId() != null && g.getVideoYoutubeId() != null) {
-            throw ApiException.validation("videoAssetId", "Chỉ chọn file tải lên hoặc link YouTube, không chọn cả hai");
+            throw ApiException.invalid("videoAssetId", "video_source_conflict");
         }
     }
 
@@ -335,14 +337,14 @@ public class CmsGroupService {
     private static int intOf(com.fasterxml.jackson.databind.JsonNode n, String field) {
         long v = longOf(n, field);
         if (v > Integer.MAX_VALUE) {
-            throw ApiException.validation(field, "Quá lớn");
+            throw ApiException.invalid(field, "value_too_large");
         }
         return (int) v;
     }
 
     private static Long longOf(com.fasterxml.jackson.databind.JsonNode n, String field) {
         if (!n.isIntegralNumber() || n.asLong() <= 0) {
-            throw ApiException.validation(field, "Phải là số nguyên dương hoặc null");
+            throw ApiException.invalid(field, "positive_integer_or_null");
         }
         return n.asLong();
     }
@@ -366,7 +368,7 @@ public class CmsGroupService {
 
     private QuestionGroup find(long id) {
         return groups.findById(id)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "group_not_found", "Không tìm thấy nhóm câu hỏi"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "group_not_found"));
     }
 
     private static String blankToNull(String s) {

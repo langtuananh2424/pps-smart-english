@@ -19,7 +19,7 @@ public record VideoReflexProperties(
     public VideoReflexProperties {
         if (maxRecordings < 1 || maxWriteSubmits < 1 || writePassPct < 1 || writePassPct > 100 || shortSeconds < 10 || otherSeconds < 10
                 || questionPassPct < 1 || questionPassPct > 100) {
-            throw new IllegalArgumentException("app.video-reflex.* không hợp lệ");
+            throw new IllegalArgumentException("Invalid app.video-reflex.* settings");
         }
     }
 }

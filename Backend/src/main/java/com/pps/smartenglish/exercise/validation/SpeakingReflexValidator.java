@@ -36,16 +36,16 @@ class SpeakingReflexValidator implements QuestionValidator {
         if (payload.has("audioAssetId")) {
             int id = JsonRules.integer(payload, "audioAssetId", "payload");
             if (id < 1) {
-                throw JsonRules.bad("payload.audioAssetId", "Không hợp lệ");
+                throw JsonRules.bad("payload.audioAssetId", "question_audio_asset");
             }
             audio.requireAudio(id); // chưa tải xong hoặc không phải audio thì 400
         }
         if (payload.has("maxSeconds")) {
             int seconds = JsonRules.integer(payload, "maxSeconds", "payload");
             if (seconds < props.minSeconds() || seconds > props.maxSeconds()) {
-                throw JsonRules.bad("payload.maxSeconds", "Từ " + props.minSeconds() + " đến " + props.maxSeconds() + " giây");
+                throw JsonRules.bad("payload.maxSeconds", "question_seconds_range", props.minSeconds(), props.maxSeconds());
             }
         }
-        JsonRules.requireNone(d.answerKey(), "answerKey", "Câu phản xạ nói không có answerKey");
+        JsonRules.requireNone(d.answerKey(), "answerKey", "question_reflex_no_key");
     }
 }

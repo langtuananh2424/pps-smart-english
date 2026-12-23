@@ -83,4 +83,15 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
 
     /** Câu của bộ theo khóa ổn định (nhập lại cập nhật); kể cả câu đã lưu trữ vì khóa duy nhất trong bộ. */
     List<Question> findByBankIdAndExternalKeyIn(Long bankId, Collection<String> keys);
+
+    /** Số câu đang hiển thị (bộ, topic, level đều PUBLISHED) theo dạng. */
+    @Query("""
+            select new com.pps.smartenglish.exercise.api.TypeCount(lv.courseId, q.type, q.variant, count(q), 0L)
+            from Question q, QuestionBank b, Topic tp, CourseLevel lv
+            where b.id = q.bankId and b.mode = 'PRACTICE' and b.purpose = 'COURSE' and b.status = 'PUBLISHED'
+              and tp.id = b.topicId and tp.status = 'PUBLISHED' and lv.id = tp.levelId and lv.status = 'PUBLISHED'
+              and lv.courseId = :courseId
+            group by lv.courseId, q.type, q.variant
+            """)
+    List<com.pps.smartenglish.exercise.api.TypeCount> publishedTypeCounts(@Param("courseId") Long courseId);
 }

@@ -1,6 +1,6 @@
 package com.pps.smartenglish.catalog.domain;
 
-import com.pps.smartenglish.exercise.domain.PracticeSkill;
+import com.pps.smartenglish.catalog.api.SectionLayout;
 import com.pps.smartenglish.shared.domain.Auditable;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -14,7 +14,7 @@ import jakarta.persistence.Table;
 /** FR-LMS-06: một phần học của topic; mục (bài giảng, bộ bài tập) trỏ về qua section_id. */
 @Entity
 @Table(name = "topic_sections")
-public class TopicSection extends Auditable {
+public class TopicSection extends Auditable implements SectionLayout.Part {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -61,10 +61,11 @@ class StudentProvisionController {
     @PostMapping("/preview")
     Preview preview(@RequestParam(required = false) MultipartFile file) throws IOException {
         if (file == null || file.isEmpty()) {
-            throw ApiException.validation("file", "Chọn file Excel danh sách học viên");
+            throw ApiException.invalid("file", "student_file_required");
         }
         if (file.getSize() > provision.maxFileBytes()) { // chặn trước khi đọc vào RAM
-            throw new ApiException(HttpStatus.BAD_REQUEST, "import_file_too_large", "File quá lớn (tối đa " + provision.maxFileBytes() / 1024 + " KB)");
+            throw ApiException.of(HttpStatus.BAD_REQUEST, "import_file_too_large")
+                    .message("import_file_too_large_kb", provision.maxFileBytes() / 1024);
         }
         return provision.preview(file.getBytes());
     }

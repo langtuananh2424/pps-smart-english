@@ -45,16 +45,14 @@ public class PasswordChangeService {
         User user = tx.execute(status -> {
             User u = users.findById(userId).orElseThrow(ApiException::unauthenticated);
             if (u.getPasswordHash() == null) {
-                throw new ApiException(HttpStatus.CONFLICT, "no_password",
-                        "Tài khoản này đăng nhập bằng Google nên chưa có mật khẩu. Dùng Quên mật khẩu để tạo mật khẩu");
+                throw ApiException.of(HttpStatus.CONFLICT, "no_password");
             }
             String attempt = PasswordRules.tooLong(currentPassword) ? "" : currentPassword;
             if (!encoder.matches(attempt, u.getPasswordHash())) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Dữ liệu không hợp lệ",
-                        Map.of("currentPassword", "Mật khẩu hiện tại không đúng"), null);
+                throw ApiException.invalid("currentPassword", "current_password_incorrect");
             }
             if (encoder.matches(newPassword, u.getPasswordHash())) {
-                throw ApiException.validation("newPassword", "Mật khẩu mới phải khác mật khẩu hiện tại");
+                throw ApiException.invalid("newPassword", "new_password_same");
             }
             u.setPasswordHash(encoder.encode(newPassword));
             sessions.revokeAll(userId); // flush mật khẩu mới trước khi chạy UPDATE thu hồi

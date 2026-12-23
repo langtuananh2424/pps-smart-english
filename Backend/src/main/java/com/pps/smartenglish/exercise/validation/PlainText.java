@@ -19,10 +19,10 @@ public final class PlainText {
         }
         String s = CONTROL.matcher(raw.replace("\r\n", "\n").replace('\r', '\n')).replaceAll("").strip();
         if (TAG.matcher(s).find()) {
-            throw ApiException.validation(field, "Chỉ nhận văn bản thuần, không HTML");
+            throw ApiException.invalid(field, "question_plain_text");
         }
         if (s.length() > max) {
-            throw ApiException.validation(field, "Tối đa " + max + " ký tự");
+            throw ApiException.invalid(field, "text_too_long", max);
         }
         return s;
     }
@@ -31,7 +31,7 @@ public final class PlainText {
     public static String required(String field, String raw, int max) {
         String s = clean(field, raw, max);
         if (s == null || s.isEmpty()) {
-            throw ApiException.validation(field, "Không được để trống");
+            throw ApiException.invalid(field, "not_blank");
         }
         return s;
     }

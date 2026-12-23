@@ -26,65 +26,65 @@ public final class CmsQuestionDtos {
 
     // ---- yêu cầu ----
 
-    public record CreateBank(@NotBlank @Size(max = 200) String title, Long lessonId, Boolean isTrial,
-                             @Min(value = 1, message = "Phải từ 1 giây trở lên") Integer timeLimitSec,
-                             @Pattern(regexp = "PRACTICE|EXAM", message = "Chế độ phải là PRACTICE hoặc EXAM") String mode,
-                             @Pattern(regexp = PLAYBACK, message = "Chế độ phát phải là FREE, EXAM hoặc LOCKED") String playbackMode,
-                             @Min(value = 1, message = "Phải từ 1 lần trở lên") Integer playLimit,
-                             @Min(value = 1, message = "Ngưỡng đạt phải từ 1% trở lên") @Max(value = 100, message = "Ngưỡng đạt tối đa 100%")
+    public record CreateBank(@NotBlank(message = "{not_blank}") @Size(max = 200, message = "{text_max}") String title, Long lessonId, Boolean isTrial,
+                             @Min(value = 1, message = "{question_time_limit_min}") Integer timeLimitSec,
+                             @Pattern(regexp = "PRACTICE|EXAM", message = "{question_mode_invalid}") String mode,
+                             @Pattern(regexp = PLAYBACK, message = "{question_playback_invalid}") String playbackMode,
+                             @Min(value = 1, message = "{question_play_limit_min}") Integer playLimit,
+                             @Min(value = 1, message = "{question_pass_pct_min}") @Max(value = 100, message = "{question_pass_pct_max}")
                              @com.fasterxml.jackson.databind.annotation.JsonDeserialize(using = StrictIntDeserializer.class) Integer passPct) {}
 
-    public record PatchBank(@Size(max = 200) @Pattern(regexp = NOT_BLANK, message = "Không được để trống") String title,
+    public record PatchBank(@Size(max = 200, message = "{text_max}") @Pattern(regexp = NOT_BLANK, message = "{not_blank}") String title,
                             Long lessonId, Boolean clearLesson, Boolean isTrial,
-                            @Min(value = 1, message = "Phải từ 1 giây trở lên") Integer timeLimitSec,
-                            @Pattern(regexp = "PRACTICE|EXAM", message = "Chế độ phải là PRACTICE hoặc EXAM") String mode,
-                            @Pattern(regexp = PLAYBACK, message = "Chế độ phát phải là FREE, EXAM hoặc LOCKED") String playbackMode,
-                            @Min(value = 1, message = "Phải từ 1 lần trở lên") Integer playLimit,
-                            @Min(value = 1, message = "Ngưỡng đạt phải từ 1% trở lên") @Max(value = 100, message = "Ngưỡng đạt tối đa 100%")
+                            @Min(value = 1, message = "{question_time_limit_min}") Integer timeLimitSec,
+                            @Pattern(regexp = "PRACTICE|EXAM", message = "{question_mode_invalid}") String mode,
+                            @Pattern(regexp = PLAYBACK, message = "{question_playback_invalid}") String playbackMode,
+                            @Min(value = 1, message = "{question_play_limit_min}") Integer playLimit,
+                            @Min(value = 1, message = "{question_pass_pct_min}") @Max(value = 100, message = "{question_pass_pct_max}")
                              @com.fasterxml.jackson.databind.annotation.JsonDeserialize(using = StrictIntDeserializer.class) Integer passPct) {}
 
-    public record CreatePlacementBank(@NotBlank @Size(max = 200) String title,
-                                      @NotNull @Min(value = 1, message = "Phải từ 1 giây trở lên") Integer timeLimitSec) {}
+    public record CreatePlacementBank(@NotBlank(message = "{not_blank}") @Size(max = 200, message = "{text_max}") String title,
+                                      @NotNull(message = "{required}") @Min(value = 1, message = "{question_time_limit_min}") Integer timeLimitSec) {}
 
     /** content hoặc contentHtml phải có ít nhất một (service kiểm); có contentHtml thì content do server suy ra từ HTML. */
-    public record ChoiceInput(@NotBlank @Size(max = 10) String label, String content, @Size(max = 5000) String contentHtml,
+    public record ChoiceInput(@NotBlank(message = "{not_blank}") @Size(max = 10, message = "{text_max}") String label, String content, @Size(max = 5000, message = "{text_max}") String contentHtml,
                               Boolean isCorrect, String explanation) {}
 
     public record CreateQuestion(
-            @NotBlank String type,
-            @Size(max = 5000) String prompt,
-            @Size(max = 20000) String promptHtml,
+            @NotBlank(message = "{not_blank}") String type,
+            @Size(max = 5000, message = "{text_max}") String prompt,
+            @Size(max = 20000, message = "{text_max}") String promptHtml,
             Long groupId,
             JsonNode payload,
             JsonNode answerKey,
-            @Size(max = 10) List<@NotNull @Valid ChoiceInput> choices,
-            @Size(max = 5000) String explanation,
-            @Min(0) Integer sortOrder,
-            @Size(max = 8) List<String> grammarElementCodes,
-            @Pattern(regexp = SKILL, message = "Chỉ nhận LISTENING, READING hoặc GRAMMAR") String skill,
-            @Size(max = 300) String instruction,
-            @Size(max = 5000) String transcriptExcerpt,
+            @Size(max = 10, message = "{items_max}") List<@NotNull(message = "{required}") @Valid ChoiceInput> choices,
+            @Size(max = 5000, message = "{text_max}") String explanation,
+            @Min(value = 0, message = "{question_value_min}") Integer sortOrder,
+            @Size(max = 8, message = "{items_max}") List<String> grammarElementCodes,
+            @Pattern(regexp = SKILL, message = "{question_skill_invalid}") String skill,
+            @Size(max = 300, message = "{text_max}") String instruction,
+            @Size(max = 5000, message = "{text_max}") String transcriptExcerpt,
             String variant,
-            @Size(max = 5) List<String> topicTags) {}
+            @Size(max = 5, message = "{items_max}") List<String> topicTags) {}
 
     public record PatchQuestion(
             String type,
-            @Size(max = 5000) @Pattern(regexp = NOT_BLANK, message = "Không được để trống") String prompt,
-            @Size(max = 20000) String promptHtml,
+            @Size(max = 5000, message = "{text_max}") @Pattern(regexp = NOT_BLANK, message = "{not_blank}") String prompt,
+            @Size(max = 20000, message = "{text_max}") String promptHtml,
             /** Vắng mặt = giữ; JSON null = bỏ khỏi nhóm; số = chuyển nhóm (cùng quy ước với payload/answerKey). */
             JsonNode groupId,
             JsonNode payload,
             JsonNode answerKey,
-            @Size(max = 10) List<@NotNull @Valid ChoiceInput> choices,
-            @Size(max = 5000) String explanation,
-            @Min(0) Integer sortOrder,
-            @Size(max = 8) List<String> grammarElementCodes,
-            @Pattern(regexp = SKILL, message = "Chỉ nhận LISTENING, READING hoặc GRAMMAR") String skill,
-            @Size(max = 300) String instruction,
+            @Size(max = 10, message = "{items_max}") List<@NotNull(message = "{required}") @Valid ChoiceInput> choices,
+            @Size(max = 5000, message = "{text_max}") String explanation,
+            @Min(value = 0, message = "{question_value_min}") Integer sortOrder,
+            @Size(max = 8, message = "{items_max}") List<String> grammarElementCodes,
+            @Pattern(regexp = SKILL, message = "{question_skill_invalid}") String skill,
+            @Size(max = 300, message = "{text_max}") String instruction,
             /** Vắng mặt = giữ; chuỗi rỗng = xóa (về dùng script của nhóm). */
-            @Size(max = 5000) String transcriptExcerpt,
+            @Size(max = 5000, message = "{text_max}") String transcriptExcerpt,
             JsonNode variant,
-            @Size(max = 5) List<String> topicTags) {}
+            @Size(max = 5, message = "{items_max}") List<String> topicTags) {}
 
     // ---- phản hồi ----
 

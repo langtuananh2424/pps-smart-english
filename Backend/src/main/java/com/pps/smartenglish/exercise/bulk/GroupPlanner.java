@@ -1,5 +1,6 @@
 package com.pps.smartenglish.exercise.bulk;
 
+import com.pps.smartenglish.shared.error.Msg;
 import com.pps.smartenglish.exercise.bulk.PlanModel.Entry;
 import com.pps.smartenglish.exercise.bulk.PlanModel.GroupWork;
 import com.pps.smartenglish.exercise.bulk.PlanModel.Kind;
@@ -67,7 +68,7 @@ class GroupPlanner {
             String prefix = part ? "parts" : "groups";
             String ref = prefix + "[" + i + "]";
             if (item == null) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "import_json", "Mục rỗng tại " + ref);
+                throw ApiException.of(HttpStatus.BAD_REQUEST, "import_json").message("import_null_item", ref);
             }
             if (skipRefs.contains(ref)) {
                 if (item.key() != null) {
@@ -86,7 +87,7 @@ class GroupPlanner {
             }
             PlanSupport.checkKey(e, item.key(), keysRequired, seenKeys);
             if (part && blank(item.part()) != null) {
-                e.error("part", "Phần không nằm trong Phần khác");
+                e.error("part", "import_part_nested");
             }
         }
     }
@@ -102,7 +103,7 @@ class GroupPlanner {
         var linked = videoId == null ? java.util.Optional.<MediaAsset>empty() : library.youtube(videoId);
         if (linked.isPresent()) {
             if (youtube != null && !youtube.isBlank()) {
-                e.error("video", "Nhóm chỉ có một video: bỏ bớt cột Video hoặc cột YouTube");
+                e.error("video", "import_one_video");
             }
             youtube = linked.get().getYoutubeId();
             if (videoSec == null && linked.get().getDurationMs() != null) {
@@ -114,7 +115,7 @@ class GroupPlanner {
         int sortOrder = item.sortOrder() != null ? item.sortOrder() : w.existing != null ? w.existing.getSortOrder() : 0;
         var req = new CreateGroup(item.title(), item.instruction(), item.passageHtml(), sortOrder, audio, item.transcriptHtml(), video,
                 youtube, videoSec, item.layout(), null, item.playLimit());
-        validator.validate(req).forEach(v -> e.error(v.getPropertyPath().toString(), v.getMessage()));
+        validator.validate(req).forEach(v -> e.errors.add(Problem.of(v.getPropertyPath().toString(), v)));
         if (!e.valid()) {
             return;
         }
@@ -125,10 +126,8 @@ class GroupPlanner {
             if (ex.getStatus() != HttpStatus.BAD_REQUEST && ex.getStatus() != HttpStatus.NOT_FOUND) {
                 throw ex;
             }
-            if (ex.getDetails().isEmpty()) { // media_not_ready và các lỗi không gắn trường: gọi tên trường media
-                e.error(audio != null && video == null ? "audio" : video != null && audio == null ? "video" : "group", ex.getMessage());
-            }
-            ex.getDetails().forEach((f, m) -> e.error(f, String.valueOf(m)));
+            // media_not_ready và các lỗi không gắn trường: gọi tên trường media
+            e.errors.addAll(Problem.of(ex, audio != null && video == null ? "audio" : video != null && audio == null ? "video" : "group"));
             w.prepared = null;
         }
     }
@@ -140,7 +139,7 @@ class GroupPlanner {
         }
         Long id = PlanSupport.mediaId(code);
         if (id == null) {
-            e.error(field, "Mã media phải có dạng M{số}, ví dụ M42");
+            e.error(field, "import_media_code", Msg.of("import_media_number"));
         }
         return id;
     }

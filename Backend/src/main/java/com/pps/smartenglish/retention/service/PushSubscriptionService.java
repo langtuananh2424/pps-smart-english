@@ -36,7 +36,7 @@ public class PushSubscriptionService {
     /** Upsert theo endpoint: cùng trình duyệt đăng nhập người khác thì chuyển chủ. Quá 10 cái thì xóa cái cũ nhất. */
     public Long subscribe(long userId, SubscribeRequest req) {
         if (!policy.allows(req.endpoint())) {
-            throw ApiException.validation("endpoint", "Endpoint push không hợp lệ hoặc không thuộc dịch vụ push được hỗ trợ");
+            throw ApiException.invalid("endpoint", "push_endpoint_invalid");
         }
         try {
             return tx.execute(s -> upsert(userId, req));

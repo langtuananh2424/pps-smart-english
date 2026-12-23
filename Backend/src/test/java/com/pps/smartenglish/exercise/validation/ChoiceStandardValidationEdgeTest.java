@@ -122,6 +122,6 @@ class ChoiceStandardValidationEdgeTest {
 
     private String fieldOf(QuestionType type, QuestionDraft d) {
         var e = assertThrows(ApiException.class, () -> all.validate(type, d, Set.of()));
-        return e.getDetails().keySet().iterator().next();
+        return e.getFields().keySet().iterator().next();
     }
 }

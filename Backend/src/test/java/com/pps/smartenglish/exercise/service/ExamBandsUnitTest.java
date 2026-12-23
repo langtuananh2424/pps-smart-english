@@ -98,6 +98,6 @@ class ExamBandsUnitTest {
         assertThatThrownBy(() -> new ExamBandProperties(thresholds)).hasMessageContaining("app.exam-band.writing-default");
         context.withPropertyValues("app.exam-band.writing-default=0,6,6,17,23,28,34,39,45,50,56,62,67,73,78,84,89,95,100")
                 .run(app -> assertThat(app.getStartupFailure()).hasRootCauseMessage(
-                        "app.exam-band.writing-default cần ngưỡng nguyên tăng nghiêm ngặt trong khoảng 0–100%"));
+                        "app.exam-band.writing-default needs strictly increasing whole thresholds within 0-100%"));
     }
 }

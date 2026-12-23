@@ -207,7 +207,7 @@ public class User extends Auditable {
      */
     public void markDeleted(Instant at) {
         if (status == Status.DELETED) {
-            throw new IllegalStateException("Tài khoản đã xóa");
+            throw new IllegalStateException("Account is deleted");
         }
         this.deletedEmail = email;
         this.email = email == null ? null : "deleted-" + id + DELETED_EMAIL_DOMAIN;

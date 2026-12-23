@@ -20,19 +20,19 @@ public final class ProvisionDtos {
     /** Một dòng như đọc từ file hoặc form; ngày sinh để dạng chữ để lỗi định dạng báo đúng dòng. */
     public record StudentRow(
             Integer row,
-            @Size(max = 64, message = "Tên đăng nhập quá dài") String username,
-            @Size(max = 320, message = "Email quá dài") String email,
-            @Size(max = 200, message = "Họ và tên quá dài") String fullName,
-            @Size(max = 40, message = "Ngày sinh không hợp lệ") String dateOfBirth) {}
+            @Size(max = 64, message = "{username_too_long}") String username,
+            @Size(max = 320, message = "{email_input_too_long}") String email,
+            @Size(max = 200, message = "{full_name_input_too_long}") String fullName,
+            @Size(max = 40, message = "{date_of_birth_invalid}") String dateOfBirth) {}
 
     public record Batch(
-            @NotNull(message = "Chọn khóa học") Long courseId,
-            @NotNull(message = "Chọn hạn học") LocalDate accessUntil,
+            @NotNull(message = "{course_required}") Long courseId,
+            @NotNull(message = "{access_until_required}") LocalDate accessUntil,
             Long classId,
             Delivery delivery,
             Mode mode,
             boolean reissuePending,
-            @NotEmpty(message = "Danh sách học viên trống") @Size(max = 500, message = "Tối đa 500 học viên mỗi lần") List<@Valid StudentRow> rows) {
+            @NotEmpty(message = "{student_list_empty}") @Size(max = 500, message = "{students_max}") List<@Valid StudentRow> rows) {
 
         public Delivery deliveryOrDefault() {
             return delivery == null ? Delivery.INVITE : delivery;
@@ -44,7 +44,7 @@ public final class ProvisionDtos {
     }
 
     /** Kết quả đọc file: chưa kiểm theo lô. */
-    public record Preview(List<StudentRow> rows, List<String> warnings) {}
+    public record Preview(List<StudentRow> rows, List<String> warnings, List<String> warningCodes) {}
 
     /**
      * status: NEW (tạo mới), EXISTING (dùng tài khoản có sẵn và có thay đổi), UNCHANGED, ERROR.
@@ -52,15 +52,15 @@ public final class ProvisionDtos {
      * credential: INVITE / TEMP_PASSWORD / NONE. tempPassword chỉ có trong kết quả ghi, đúng một lần.
      */
     public record RowResult(int row, String username, String email, String fullName, String status, String access, String placement,
-                            String credential, String tempPassword, String error) {}
+                            String credential, String tempPassword, String error, String errorCode) {}
 
     public record Summary(int total, int created, int reused, int unchanged, int errors, int placed, int credentials) {}
 
     /** batchError: lỗi cả lô (lớp hết chỗ...), khi có thì không ghi gì. */
-    public record CheckResult(Summary summary, List<RowResult> rows, String batchError, boolean written) {}
+    public record CheckResult(Summary summary, List<RowResult> rows, String batchError, String batchErrorCode, boolean written) {}
 
     /** D-208: giáo vụ cấp lại mật khẩu tạm cho học viên (thường là học viên không có email). */
-    public record PasswordResetRequest(@Size(max = 64, message = "Tên đăng nhập quá dài") String username) {}
+    public record PasswordResetRequest(@Size(max = 64, message = "{username_too_long}") String username) {}
 
     /** tempPassword chỉ trả đúng một lần trong body này. */
     public record PasswordReset(String username, String displayName, String tempPassword, Instant expiresAt) {}

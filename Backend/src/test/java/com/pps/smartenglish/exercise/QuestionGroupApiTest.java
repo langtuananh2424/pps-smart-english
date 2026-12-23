@@ -210,11 +210,11 @@ class QuestionGroupApiTest extends ApiTestBase {
                 .andExpect(jsonPath("$.choices[0].contentHtml").value(not(containsString("data-pos"))));
 
         add.apply("<p>" + tag + "></p>").andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error.details[\"choices[0].content\"]").value("Ảnh cần mô tả"));
+                .andExpect(jsonPath("$.error.detailCodes[\"choices[0].content\"]").value("question_image_alt"));
         add.apply("<p>" + tag + " alt=\"  \"></p>").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.details[\"choices[0].content\"]").exists());
         add.apply("<p>" + tag + " alt=\"a\">" + tag + " alt=\"b\"></p>").andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error.details[\"choices[0].content\"]").value(containsString("Tối đa 1 ảnh")));
+                .andExpect(jsonPath("$.error.detailCodes[\"choices[0].content\"]").value("question_images_max"));
         add.apply("<p> </p>").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.details[\"choices[0].content\"]").exists());
         // chữ kèm ảnh vẫn cần mô tả cho ảnh

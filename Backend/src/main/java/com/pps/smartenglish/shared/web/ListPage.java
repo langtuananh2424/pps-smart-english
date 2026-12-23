@@ -22,10 +22,10 @@ public record ListPage(int page, int size, String cursor) {
         try {
             n = Integer.parseInt(page);
         } catch (NumberFormatException e) {
-            throw ApiException.validation("page", "Phải là số nguyên");
+            throw ApiException.invalid("page", "integer_required");
         }
         if (n < 1 || n > MAX_PAGE) {
-            throw ApiException.validation("page", "Phải từ 1 đến " + MAX_PAGE);
+            throw ApiException.invalid("page", "page_range", MAX_PAGE);
         }
         return new ListPage(n, size, null);
     }

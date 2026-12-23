@@ -33,7 +33,7 @@ final class AfterCommit {
         try {
             task.run();
         } catch (RuntimeException e) {
-            LOG.warn("Gửi thông báo sau commit thất bại (dữ liệu đã lưu): {}", e.toString(), e);
+            LOG.warn("Post-commit notification failed (data already saved): {}", e.toString(), e);
         }
     }
 }

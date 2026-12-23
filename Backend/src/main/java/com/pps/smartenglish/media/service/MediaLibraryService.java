@@ -53,14 +53,14 @@ public class MediaLibraryService {
         if (k != null) {
             String upper = k.toUpperCase(Locale.ROOT);
             if (!KINDS.contains(upper)) {
-                throw ApiException.validation("kind", "Chỉ nhận IMAGE, AUDIO, VIDEO hoặc YOUTUBE");
+                throw ApiException.invalid("kind", "media_kind_values");
             }
             spec = spec.and((root, query, cb) -> cb.equal(root.get("kind"), upper));
         }
         String text = blank(q);
         if (text != null) {
             if (text.length() > MAX_QUERY) {
-                throw ApiException.validation("q", "Từ khóa dài quá " + MAX_QUERY + " ký tự");
+                throw ApiException.invalid("q", "search_too_long", MAX_QUERY);
             }
             String like = "%" + text.toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
             var m = CODE.matcher(text);

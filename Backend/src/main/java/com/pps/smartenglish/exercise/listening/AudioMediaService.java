@@ -46,7 +46,7 @@ public class AudioMediaService {
 
     public UploadPermit createUpload(long userId, String contentType, String fileName) {
         if (!TYPES.contains(contentType)) {
-            throw bad("audio_type_unsupported", "Chỉ nhận audio MP3, M4A, WAV hoặc OGG");
+            throw bad("audio_type_unsupported", "listening_audio_type");
         }
         Instant expires = Instant.now(clock).plus(media.uploadTtl());
         String key = "media/audio/" + UUID.randomUUID();
@@ -58,26 +58,26 @@ public class AudioMediaService {
     /** Idempotent. durationMs do CMS khai (không giải mã được audio trên máy chủ); chỉ dùng để chọn hạn link nghe. */
     public AudioFile complete(long userId, long id, Integer durationMs) {
         var asset = assets.findById(id).filter(a -> a.getUploadedBy() == userId && MediaAsset.AUDIO.equals(a.getKind()))
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "media_not_found", "Không tìm thấy audio"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "media_not_found").message("listening_audio_media_not_found"));
         if (asset.isReady()) {
             return file(asset);
         }
         if (durationMs != null && (durationMs < 1 || durationMs > props.audioMaxDurationMs())) {
-            throw ApiException.validation("durationMs", "Độ dài audio ngoài khoảng cho phép");
+            throw ApiException.invalid("durationMs", "listening_audio_duration_range");
         }
         if (!Instant.now(clock).isBefore(asset.getUploadExpiresAt())) {
-            throw new ApiException(HttpStatus.GONE, "upload_expired", "Đã quá hạn tải lên, hãy xin quyền tải lên lại");
+            throw ApiException.of(HttpStatus.GONE, "upload_expired");
         }
         String key = asset.getUploadKey();
-        var meta = storage.head(key).orElseThrow(() -> bad("audio_missing", "Chưa thấy file audio được tải lên"));
+        var meta = storage.head(key).orElseThrow(() -> bad("audio_missing", "listening_audio_missing"));
         if (meta.size() > asset.getMaxBytes()) {
             storage.delete(key);
-            throw bad("audio_too_large", "Audio vượt dung lượng cho phép");
+            throw bad("audio_too_large", "listening_audio_too_large");
         }
         String mime = sniff(storage.readHead(key, 12));
         if (mime == null) {
             storage.delete(key);
-            throw bad("audio_invalid", "File không phải audio MP3, M4A, WAV hoặc OGG");
+            throw bad("audio_invalid", "listening_audio_format");
         }
         asset.readyAudio(mime, meta.size(), durationMs);
         return file(assets.save(asset));
@@ -85,7 +85,7 @@ public class AudioMediaService {
 
     /** Audio READY theo id; không phải audio hoặc chưa xong thì 400 (dùng khi gắn vào nhóm câu). */
     public MediaAsset requireAudio(long id) {
-        return ready(id).orElseThrow(() -> bad("media_not_ready", "Audio chưa tải xong hoặc không tồn tại: " + id));
+        return ready(id).orElseThrow(() -> bad("media_not_ready", "listening_audio_not_ready", id));
     }
 
     public Optional<MediaAsset> ready(long id) {
@@ -114,7 +114,7 @@ public class AudioMediaService {
         return MediaSniffer.audio(h);
     }
 
-    private static ApiException bad(String code, String message) {
-        return new ApiException(HttpStatus.BAD_REQUEST, code, message);
+    private static ApiException bad(String code, String messageCode, Object... args) {
+        return ApiException.of(HttpStatus.BAD_REQUEST, code).message(messageCode, args);
     }
 }

@@ -3,7 +3,6 @@ package com.pps.smartenglish.exercise.bulk;
 import com.pps.smartenglish.exercise.domain.GrammarElement;
 import com.pps.smartenglish.exercise.domain.QuestionBank;
 import com.pps.smartenglish.exercise.dto.CmsQuestionDtos.CreateQuestion;
-import com.pps.smartenglish.exercise.dto.ImportDtos.RowError;
 import com.pps.smartenglish.exercise.service.CmsQuestionService;
 import com.pps.smartenglish.exercise.service.CmsQuestionService.Prepared;
 import com.pps.smartenglish.shared.error.ApiException;
@@ -22,7 +21,7 @@ import org.springframework.stereotype.Component;
 class RowChecker {
 
     /** prepared null khi có lỗi. */
-    record Checked(Prepared prepared, List<RowError> errors) {}
+    record Checked(Prepared prepared, List<Problem> errors) {}
 
     private final Validator validator;
     private final CmsQuestionService cms;
@@ -39,8 +38,8 @@ class RowChecker {
     /** detached: gói nhập (câu có thể thuộc nhóm chưa lưu nên chưa kiểm nhóm/layout); previousPayload: payload cũ khi cập nhật. */
     Checked check(QuestionBank bank, CreateQuestion req, Map<String, GrammarElement> elements, com.fasterxml.jackson.databind.JsonNode previousPayload,
                   boolean detached) {
-        List<RowError> errors = new ArrayList<>();
-        validator.validate(req).forEach(v -> errors.add(new RowError(v.getPropertyPath().toString(), v.getMessage())));
+        List<Problem> errors = new ArrayList<>();
+        validator.validate(req).forEach(v -> errors.add(Problem.of(v.getPropertyPath().toString(), v)));
         if (!errors.isEmpty()) {
             return new Checked(null, errors);
         }
@@ -50,11 +49,7 @@ class RowChecker {
             if (e.getStatus() != HttpStatus.BAD_REQUEST) {
                 throw e; // 404/409... là lỗi của yêu cầu, không phải của dòng
             }
-            e.getDetails().forEach((field, message) -> errors.add(new RowError(field, String.valueOf(message))));
-            if (errors.isEmpty()) {
-                errors.add(new RowError("question", e.getMessage()));
-            }
-            return new Checked(null, errors);
+            return new Checked(null, Problem.of(e, "question"));
         }
     }
 }

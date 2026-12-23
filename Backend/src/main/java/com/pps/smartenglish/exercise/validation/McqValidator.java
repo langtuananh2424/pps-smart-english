@@ -17,20 +17,20 @@ class McqValidator implements QuestionValidator {
 
     @Override
     public void validate(QuestionDraft d, Set<String> grammarCodes) {
-        JsonRules.requireNone(QuestionValidators.normalize(d.payload()), "payload", "Trắc nghiệm một đáp án không có cấu hình riêng");
-        JsonRules.requireNone(QuestionValidators.normalize(d.answerKey()), "answerKey", "Đáp án trắc nghiệm nằm ở danh sách lựa chọn");
+        JsonRules.requireNone(QuestionValidators.normalize(d.payload()), "payload", "question_mcq_no_payload");
+        JsonRules.requireNone(QuestionValidators.normalize(d.answerKey()), "answerKey", "question_mcq_key_in_choices");
         if (countCorrect(d.choices()) != 1) {
-            throw JsonRules.bad("choices", "Phải có đúng 1 lựa chọn đúng");
+            throw JsonRules.bad("choices", "question_one_correct");
         }
     }
 
     /** Kiểm số lượng, nhãn, nội dung và trả số lựa chọn đúng. */
     static long countCorrect(List<QuestionDraft.ChoiceDraft> choices) {
         if (choices.size() < 2) {
-            throw JsonRules.bad("choices", "Cần ít nhất 2 lựa chọn");
+            throw JsonRules.bad("choices", "question_min_choices");
         }
         if (choices.size() > 10) {
-            throw JsonRules.bad("choices", "Tối đa 10 lựa chọn");
+            throw JsonRules.bad("choices", "question_max_ten_choices");
         }
         Set<String> labels = new HashSet<>();
         long correct = 0;
@@ -38,13 +38,13 @@ class McqValidator implements QuestionValidator {
             var c = choices.get(i);
             String at = "choices[" + i + "]";
             if (c.label() == null || c.label().isBlank() || c.label().length() > 10) {
-                throw JsonRules.bad(at + ".label", "Bắt buộc, tối đa 10 ký tự");
+                throw JsonRules.bad(at + ".label", "question_label");
             }
             if (!labels.add(c.label().strip())) {
-                throw JsonRules.bad(at + ".label", "Nhãn bị lặp");
+                throw JsonRules.bad(at + ".label", "question_label_duplicate");
             }
             if (c.content() == null || c.content().isBlank()) {
-                throw JsonRules.bad(at + ".content", "Bắt buộc");
+                throw JsonRules.bad(at + ".content", "required");
             }
             correct += c.correct() ? 1 : 0;
         }

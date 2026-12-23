@@ -34,17 +34,17 @@ class GapFillValidator implements QuestionValidator {
     public void validate(QuestionDraft d, Set<String> grammarCodes) {
         GapFillVariant variant = null;
         if (d.variant() != null && (variant = GapFillVariant.fromCode(d.variant())) == null) {
-            throw JsonRules.bad("variant", "Biến thể không hợp lệ cho dạng Điền chỗ trống");
+            throw JsonRules.bad("variant", "question_gap_variant");
         }
         if (d.payload() == null || !d.payload().isObject()) {
-            throw JsonRules.bad("payload", "Phải là một object");
+            throw JsonRules.bad("payload", "question_object");
         }
         boolean slotted = d.payload().has("slot");
         if (variant != null && slotted && variant.gapsOnly()) {
-            throw JsonRules.bad("payload.slot", "Biến thể " + variant.label() + " không đặt chỗ trống trong bố cục nhóm");
+            throw JsonRules.bad("payload.slot", "question_gap_slot_forbidden", variant.label());
         }
         if (variant != null && !slotted && variant.slotOnly()) {
-            throw JsonRules.bad("payload.slot", "Biến thể " + variant.label() + " cần chỗ trống trong bố cục nhóm (slot)");
+            throw JsonRules.bad("payload.slot", "question_gap_slot_required", variant.label());
         }
         boolean dropPunct = variant == GapFillVariant.DICTATION;
         if (slotted) {
@@ -63,7 +63,7 @@ class GapFillValidator implements QuestionValidator {
     private static void dictation(JsonNode payload) {
         JsonNode gaps = payload.get("gaps");
         if (gaps.size() != 1 || !"TYPE".equals(gaps.get(0).path("mode").asText())) {
-            throw JsonRules.bad("payload.gaps", "Chép chính tả chỉ có một chỗ trống gõ chữ");
+            throw JsonRules.bad("payload.gaps", "question_dictation_one_gap");
         }
     }
 
@@ -78,7 +78,7 @@ class GapFillValidator implements QuestionValidator {
             JsonNode g = JsonRules.object(gapArr.get(i), at, Set.of("id", "mode", "maxWords", "options", "label"));
             String id = id(g, at);
             if (gaps.put(id, g) != null) {
-                throw JsonRules.bad(at + ".id", "Bị lặp");
+                throw JsonRules.bad(at + ".id", "question_duplicated");
             }
             mode(g, at);
             label(g, at);
@@ -91,7 +91,7 @@ class GapFillValidator implements QuestionValidator {
 
         JsonNode answers = JsonRules.object(d.answerKey(), "answerKey", Set.of("gaps")).get("gaps");
         if (answers == null || !answers.isObject() || !JsonRules.fieldNames(answers).equals(gaps.keySet())) {
-            throw JsonRules.bad("answerKey.gaps", "Phải có đáp án cho đúng từng chỗ trống trong payload.gaps");
+            throw JsonRules.bad("answerKey.gaps", "question_gap_answers");
         }
         Set<String> usedWords = new HashSet<>();
         for (var e : answers.properties()) {
@@ -101,7 +101,7 @@ class GapFillValidator implements QuestionValidator {
             String option = answer(e.getValue(), at, mode, dropPunct, gap.has("maxWords") ? maxWords(gap, "payload.gaps") : Integer.MAX_VALUE,
                     "BANK".equals(mode) ? bankIds : selectIds.get(e.getKey()));
             if ("BANK".equals(mode) && !usedWords.add(option.toLowerCase(Locale.ROOT)) && !reuse) {
-                throw JsonRules.bad(at, "Từ này đã dùng ở chỗ trống khác; bật reuse nếu cho dùng lại");
+                throw JsonRules.bad(at, "question_word_reused");
             }
         }
     }
@@ -110,7 +110,7 @@ class GapFillValidator implements QuestionValidator {
     private static void checkText(JsonNode payload, Set<String> ids) {
         if (!payload.has("text")) {
             if (!ids.equals(Set.of("1"))) {
-                throw JsonRules.bad("payload.gaps", "Không có text thì chỉ có đúng một chỗ trống, id \"1\"");
+                throw JsonRules.bad("payload.gaps", "question_single_gap");
             }
             return;
         }
@@ -120,7 +120,7 @@ class GapFillValidator implements QuestionValidator {
             placeholders.add(m.group(1));
         }
         if (!placeholders.equals(ids)) {
-            throw JsonRules.bad("payload.text", "Mỗi chỗ trống {id} trong text phải có trong gaps và ngược lại");
+            throw JsonRules.bad("payload.text", "question_gap_placeholders");
         }
     }
 
@@ -128,16 +128,16 @@ class GapFillValidator implements QuestionValidator {
     private static Set<String> bank(JsonNode payload, boolean required) {
         if (!payload.has("bank")) {
             if (required) {
-                throw JsonRules.bad("payload.bank", "Chỗ trống chọn từ hộp cần hộp từ");
+                throw JsonRules.bad("payload.bank", "question_bank_required");
             }
             return Set.of();
         }
         if (!required) {
-            throw JsonRules.bad("payload.bank", "Chỉ có hộp từ khi có chỗ trống chọn từ hộp");
+            throw JsonRules.bad("payload.bank", "question_bank_unused");
         }
         JsonNode bank = JsonRules.object(payload.get("bank"), "payload.bank", Set.of("words", "reuse"));
         if (bank.has("reuse") && !bank.get("reuse").isBoolean()) {
-            throw JsonRules.bad("payload.bank.reuse", "Phải là true hoặc false");
+            throw JsonRules.bad("payload.bank.reuse", "question_boolean");
         }
         JsonNode words = JsonRules.boundedArray(bank, "words", "payload.bank", 1);
         Set<String> ids = new HashSet<>();
@@ -148,11 +148,11 @@ class GapFillValidator implements QuestionValidator {
             JsonNode w = JsonRules.object(words.get(i), at, Set.of("id", "text"));
             String id = id(w, at);
             if (!lower.add(id.toLowerCase(Locale.ROOT))) {
-                throw JsonRules.bad(at + ".id", "Bị lặp");
+                throw JsonRules.bad(at + ".id", "question_duplicated");
             }
             ids.add(id);
             if (!texts.add(JsonRules.text(w, "text", at, JsonRules.TEXT_MAX).strip().toLowerCase(Locale.ROOT))) {
-                throw JsonRules.bad(at + ".text", "Từ bị lặp trong hộp từ");
+                throw JsonRules.bad(at + ".text", "question_bank_duplicate");
             }
         }
         return ids;
@@ -165,18 +165,18 @@ class GapFillValidator implements QuestionValidator {
         JsonNode payload = JsonRules.object(d.payload(), "payload", Set.of("slot", "mode", "options", "maxWords", "description"));
         String slot = JsonRules.text(payload, "slot", "payload", 40);
         if (!LayoutIndex.ID.matcher(slot).matches()) {
-            throw JsonRules.bad("payload.slot", "Chỉ gồm chữ, số, gạch ngang, gạch dưới");
+            throw JsonRules.bad("payload.slot", "question_id_chars");
         }
         String mode = mode(payload, "payload");
         if (diagram) {
             JsonRules.text(payload, "description", "payload", JsonRules.TEXT_MAX);
         } else if (payload.has("description")) {
-            throw JsonRules.bad("payload.description", "Chỉ dùng cho biến thể Diagram label completion");
+            throw JsonRules.bad("payload.description", "question_description_diagram");
         }
         int max = payload.has("maxWords") ? maxWords(payload, "payload") : Integer.MAX_VALUE;
         Set<String> optionIds = "SELECT".equals(mode) ? options(payload, "payload") : Set.of();
         if (!"SELECT".equals(mode) && payload.has("options")) {
-            throw JsonRules.bad("payload.options", "Chỉ chỗ trống chọn trong danh sách mới có options");
+            throw JsonRules.bad("payload.options", "question_options_select_only");
         }
         // BANK: id từ nằm ở layout của nhóm, GroupLayoutCheck kiểm khi lưu.
         answer(d.answerKey(), "answerKey", mode, dropPunct, max, optionIds);
@@ -194,7 +194,7 @@ class GapFillValidator implements QuestionValidator {
         JsonNode k = JsonRules.object(key, at, Set.of("option"));
         String option = JsonRules.text(k, "option", at, JsonRules.TEXT_MAX);
         if (!allowed.isEmpty() && !allowed.contains(option)) {
-            throw JsonRules.bad(at + ".option", "Phải là một id trong danh sách lựa chọn");
+            throw JsonRules.bad(at + ".option", "question_option_id");
         }
         return option;
     }
@@ -202,7 +202,7 @@ class GapFillValidator implements QuestionValidator {
     private static String id(JsonNode o, String at) {
         String v = JsonRules.text(o, "id", at, 40);
         if (!LayoutIndex.ID.matcher(v).matches()) {
-            throw JsonRules.bad(at + ".id", "Chỉ gồm chữ, số, gạch ngang, gạch dưới");
+            throw JsonRules.bad(at + ".id", "question_id_chars");
         }
         return v;
     }
@@ -210,11 +210,11 @@ class GapFillValidator implements QuestionValidator {
     private static String mode(JsonNode o, String at) {
         String mode = JsonRules.text(o, "mode", at, 10);
         if (!MODES.contains(mode)) {
-            throw JsonRules.bad(at + ".mode", "Chỉ nhận TYPE, SELECT hoặc BANK");
+            throw JsonRules.bad(at + ".mode", "question_gap_mode");
         }
         boolean wrongTypeField = !"TYPE".equals(mode) && o.has("maxWords");
         if (wrongTypeField) {
-            throw JsonRules.bad(at + ".maxWords", "Chỉ chỗ trống gõ chữ mới có maxWords");
+            throw JsonRules.bad(at + ".maxWords", "question_max_words_typed");
         }
         return mode;
     }
@@ -223,7 +223,7 @@ class GapFillValidator implements QuestionValidator {
         if (g.has("label")) {
             JsonNode l = g.get("label");
             if (!l.isTextual() || l.asText().isBlank() || l.asText().length() > LABEL_MAX) {
-                throw JsonRules.bad(at + ".label", "Tên chỗ trống phải là chữ không rỗng, tối đa " + LABEL_MAX + " ký tự");
+                throw JsonRules.bad(at + ".label", "question_gap_label", LABEL_MAX);
             }
         }
     }
@@ -231,7 +231,7 @@ class GapFillValidator implements QuestionValidator {
     private static int maxWords(JsonNode o, String at) {
         int max = JsonRules.integer(o, "maxWords", at);
         if (max < 1) {
-            throw JsonRules.bad(at + ".maxWords", "Phải từ 1 trở lên");
+            throw JsonRules.bad(at + ".maxWords", "question_min_one_word");
         }
         return max;
     }
@@ -240,13 +240,13 @@ class GapFillValidator implements QuestionValidator {
     private static Set<String> options(JsonNode owner, String at) {
         if (!"SELECT".equals(owner.path("mode").asText())) {
             if (owner.has("options")) {
-                throw JsonRules.bad(at + ".options", "Chỉ chỗ trống chọn trong danh sách mới có options");
+                throw JsonRules.bad(at + ".options", "question_options_select_only");
             }
             return Set.of();
         }
         JsonNode arr = JsonRules.array(owner, "options", at, OPTIONS_MIN);
         if (arr.size() > OPTIONS_MAX) {
-            throw JsonRules.bad(at + ".options", "Tối đa " + OPTIONS_MAX + " lựa chọn");
+            throw JsonRules.bad(at + ".options", "question_options_limit", OPTIONS_MAX);
         }
         Set<String> ids = new HashSet<>();
         Set<String> lower = new HashSet<>();
@@ -255,7 +255,7 @@ class GapFillValidator implements QuestionValidator {
             JsonNode o = JsonRules.object(arr.get(i), ofAt, Set.of("id", "text"));
             String id = id(o, ofAt);
             if (!lower.add(id.toLowerCase(Locale.ROOT))) {
-                throw JsonRules.bad(ofAt + ".id", "Bị lặp");
+                throw JsonRules.bad(ofAt + ".id", "question_duplicated");
             }
             ids.add(id);
             JsonRules.text(o, "text", ofAt, JsonRules.TEXT_MAX);

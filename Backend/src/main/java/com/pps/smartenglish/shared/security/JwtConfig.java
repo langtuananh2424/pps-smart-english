@@ -19,11 +19,11 @@ class JwtConfig {
 
     private static SecretKey key(String secret, String name) {
         if (secret.contains("change-me")) { // giá trị mẫu trong .env.example: chặn lỡ đem lên production
-            throw new IllegalStateException(name + " đang là giá trị mẫu, hãy đặt khóa riêng");
+            throw new IllegalStateException(name + " is still the sample value, set your own key");
         }
         byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
         if (bytes.length < 32) {
-            throw new IllegalStateException(name + " phải dài tối thiểu 32 byte");
+            throw new IllegalStateException(name + " must be at least 32 bytes");
         }
         return new SecretKeySpec(bytes, "HmacSHA256");
     }

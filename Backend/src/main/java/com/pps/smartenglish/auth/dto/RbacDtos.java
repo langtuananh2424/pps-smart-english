@@ -18,17 +18,17 @@ public final class RbacDtos {
 
     // ---- yêu cầu ----
 
-    public record CreateRole(@NotBlank @Pattern(regexp = "[A-Z][A-Z_]{1,49}", message = "Mã role dạng IN_HOA_GACH_DUOI") String code,
-                             @NotBlank @Size(max = 100) String name,
-                             @NotNull List<String> permissions) {}
+    public record CreateRole(@NotBlank(message = "{required}") @Pattern(regexp = "[A-Z][A-Z_]{1,49}", message = "{role_code_format}") String code,
+                             @NotBlank(message = "{required}") @Size(max = 100, message = "{text_max}") String name,
+                             @NotNull(message = "{required}") List<String> permissions) {}
 
     /** email vắng mặt hoặc rỗng = không có email. */
     public record CreateStaff(
-            @NotBlank(message = "Cần nhập họ tên") @Size(max = 100, message = "Họ tên tối đa 100 ký tự") String displayName,
-            @NotNull(message = "Cần nhập tên đăng nhập") @Pattern(regexp = Usernames.REGEX, message = Usernames.RULE) String username,
-            @Email(message = "Email không hợp lệ") @Size(max = 255, message = "Email tối đa 255 ký tự") String email,
-            @NotEmpty(message = "Chọn ít nhất một vai trò") @Size(max = 50) List<@NotNull String> roleCodes,
-            @NotBlank(message = "Cần nhập lý do") @Size(max = 500, message = "Lý do tối đa 500 ký tự") String reason) {
+            @NotBlank(message = "{full_name_required}") @Size(max = 100, message = "{full_name_max}") String displayName,
+            @NotNull(message = "{username_required}") @Pattern(regexp = Usernames.REGEX, message = "{username_invalid}") String username,
+            @Email(message = "{email_invalid}") @Size(max = 255, message = "{email_max}") String email,
+            @NotEmpty(message = "{roles_required}") @Size(max = 50, message = "{items_max}") List<@NotNull(message = "{required}") String> roleCodes,
+            @NotBlank(message = "{reason_required}") @Size(max = 500, message = "{reason_max}") String reason) {
 
         public CreateStaff {
             username = Usernames.normalize(username);
@@ -37,15 +37,15 @@ public final class RbacDtos {
     }
 
     /** Sửa vai trò: trường vắng mặt thì giữ nguyên. */
-    public record UpdateRole(@Size(max = 100) @Pattern(regexp = "(?s).*\\S.*", message = "Không được để trống") String name,
-                             List<@NotNull String> permissions) {}
+    public record UpdateRole(@Size(max = 100, message = "{text_max}") @Pattern(regexp = "(?s).*\\S.*", message = "{not_blank}") String name,
+                             List<@NotNull(message = "{required}") String> permissions) {}
 
-    public record SetRolePermissions(@NotNull List<String> permissions) {}
+    public record SetRolePermissions(@NotNull(message = "{required}") List<String> permissions) {}
 
-    public record AssignRole(@NotBlank String roleCode) {}
+    public record AssignRole(@NotBlank(message = "{required}") String roleCode) {}
 
     /** effect: GRANT hoặc REVOKE. expiresAt null = không hết hạn; nếu có thì phải sau thời điểm hiện tại. */
-    public record SetOverride(@NotBlank @Pattern(regexp = "GRANT|REVOKE", message = "Phải là GRANT hoặc REVOKE") String effect,
+    public record SetOverride(@NotBlank(message = "{required}") @Pattern(regexp = "GRANT|REVOKE", message = "{effect_invalid}") String effect,
                               Instant expiresAt) {}
 
     // ---- phản hồi ----

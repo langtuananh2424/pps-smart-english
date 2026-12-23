@@ -176,7 +176,7 @@ abstract class BaseTemplate implements ImportTemplate {
             for (String value : split(cell, "[,;]")) {
                 TopicTag tag = Arrays.stream(TopicTag.values())
                         .filter(t -> t.name().equalsIgnoreCase(value) || t.label().equalsIgnoreCase(value))
-                        .findFirst().orElseThrow(() -> new RowException(TOPIC_TAGS, "Chỉ nhận Từ nối hoặc Ngữ pháp"));
+                        .findFirst().orElseThrow(() -> new RowException(TOPIC_TAGS, "import_topic_tag_only", "Từ nối", "Ngữ pháp"));
                 if (!tags.contains(tag.name())) {
                     tags.add(tag.name());
                 }
@@ -195,7 +195,7 @@ abstract class BaseTemplate implements ImportTemplate {
         } catch (NumberFormatException ignored) {
             // báo lỗi bên dưới
         }
-        throw new RowException(column, "Phải là số nguyên từ 1 trở lên");
+        throw new RowException(column, "import_integer_min", 1);
     }
 
     /**

@@ -47,7 +47,7 @@ public class StaffAccountService {
         List<String> codes = req.roleCodes().stream().distinct().toList();
         for (String code : codes) {
             if ("STUDENT".equals(code) || !roles.existsByCode(code)) {
-                throw ApiException.validation("roleCodes", "Không phải vai trò nhân sự: " + code);
+                throw ApiException.invalid("roleCodes", "staff_role_invalid", code);
             }
         }
         requireFree(req);
@@ -55,16 +55,16 @@ public class StaffAccountService {
         try {
             return tx.execute(s -> insert(req, codes, pw));
         } catch (DataIntegrityViolationException e) { // hai request cùng tên hoặc email đua nhau
-            throw new ApiException(HttpStatus.CONFLICT, "conflict", "Tên đăng nhập hoặc email đã được sử dụng");
+            throw ApiException.of(HttpStatus.CONFLICT, "conflict");
         }
     }
 
     private void requireFree(CreateStaff req) {
         if (users.existsByUsername(req.username())) {
-            throw AuthService.taken("username", "Tên đăng nhập đã được sử dụng");
+            throw AuthService.taken("username", "username_taken");
         }
         if (req.email() != null && users.existsByEmail(req.email())) {
-            throw AuthService.taken("email", "Email đã được sử dụng");
+            throw AuthService.taken("email", "email_taken");
         }
     }
 

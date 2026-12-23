@@ -1,5 +1,6 @@
 package com.pps.smartenglish.catalog.service;
 
+import com.pps.smartenglish.catalog.api.SectionLayout;
 import com.pps.smartenglish.catalog.domain.Course;
 import com.pps.smartenglish.catalog.domain.CourseLevel;
 import com.pps.smartenglish.catalog.domain.Lesson;
@@ -84,7 +85,7 @@ public class CatalogService {
     @Transactional(readOnly = true)
     public CourseDetail detail(String slug) {
         var course = courses.findBySlugAndStatus(slug, PUBLISHED)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "course_not_found", "Không tìm thấy khóa học"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "course_not_found"));
         // chỉ hiện level, topic, bài PUBLISHED; cha DRAFT thì con không có trong cây dù con đã PUBLISHED
         List<CourseLevel> lvls = levels.findByCourseIdAndStatusOrderBySortOrderAscIdAsc(course.getId(), PUBLISHED);
         List<Topic> tps = lvls.isEmpty() ? List.of()

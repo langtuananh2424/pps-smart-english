@@ -15,13 +15,13 @@ public final class VideoQuizDtos {
     private VideoQuizDtos() {}
 
     /** position tính bằng giây; thời lượng lấy từ máy chủ (mvhd của file hoặc CMS nhập cho YouTube), không nhận từ client. */
-    public record ProgressRequest(@NotNull Long groupId, @NotNull @DecimalMin("0") @DecimalMax("86400") Double position) {}
+    public record ProgressRequest(@NotNull(message = "{required}") Long groupId, @NotNull(message = "{required}") @DecimalMin(value = "0", message = "{question_value_min}") @DecimalMax(value = "86400", message = "{question_value_max}") Double position) {}
 
     public record ProgressResult(Long groupId, double watchedSec, Double durationSec, boolean watched) {}
 
-    public record QuizRequest(@NotNull @Size(min = 1, max = 100) List<@Valid QuizAnswer> answers) {}
+    public record QuizRequest(@NotNull(message = "{required}") @Size(min = 1, max = 100, message = "{question_size_range}") List<@Valid QuizAnswer> answers) {}
 
-    public record QuizAnswer(@NotNull Long questionId, JsonNode answer) {}
+    public record QuizAnswer(@NotNull(message = "{required}") Long questionId, JsonNode answer) {}
 
     /** Đáp án đúng và giải thích chỉ có khi nhóm đã chốt. */
     @JsonInclude(JsonInclude.Include.NON_NULL)

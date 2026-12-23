@@ -30,7 +30,7 @@ public class EmailSender {
             msg.setText(text);
             mail.send(msg);
         } catch (RuntimeException e) {
-            log.warn("Gửi email thất bại: {}", e.toString());
+            log.warn("Sending email failed: {}", e.toString());
         }
     }
 }

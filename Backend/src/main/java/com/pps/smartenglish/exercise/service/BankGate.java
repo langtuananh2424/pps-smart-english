@@ -48,9 +48,9 @@ class BankGate {
 
     private BankInfo check(Long bankId, Long userId, boolean unitOpenedByAssignment) {
         var bank = banks.findInfo(bankId).or(() -> banks.findPracticeSetInfo(bankId))
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "bank_not_found", "Không tìm thấy bộ câu hỏi"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "bank_not_found"));
         if (policies.stream().noneMatch(p -> p.allows(userId, bank))) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "bank_locked", "Bạn chưa có quyền làm bộ câu hỏi này");
+            throw ApiException.of(HttpStatus.FORBIDDEN, "bank_locked");
         }
         // Học tuần tự (FR-LMS-04); bài thi cuối khóa mở theo tỷ lệ học (ExamService), không theo thứ tự unit.
         if (!bank.practiceSet() && courses.findByExamBankId(bankId).isEmpty() && !unitOpenedByAssignment) { // đề luyện tập không học tuần tự
@@ -73,7 +73,7 @@ class BankGate {
         // Giữ mode của bộ: luyện riêng không gắn lượt (có lượt đã đi qua requireFor/inAttempt, D-151)
         // Kiểm mode trước quyền: bộ thi chưa mở sẽ bị bank_locked che mất lý do thật.
         if (banks.findInfo(bankId).filter(b -> QuestionBank.EXAM.equals(b.mode())).isPresent()) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "exam_question_not_practicable", "Câu này thuộc bài thi, không luyện tập riêng được");
+            throw ApiException.of(HttpStatus.FORBIDDEN, "exam_question_not_practicable");
         }
         return require(bankId, userId, inAssignment);
     }

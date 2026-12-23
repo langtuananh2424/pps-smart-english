@@ -28,7 +28,7 @@ public class ClassLookupService {
     @Transactional(readOnly = true)
     public List<StaffCandidate> staffCandidates(String role) {
         if (!ClassStaff.TEACHER.equals(role) && !ClassStaff.ASSISTANT.equals(role)) {
-            throw ApiException.validation("role", "Chỉ nhận TEACHER hoặc ASSISTANT");
+            throw ApiException.invalid("role", "class_staff_role_invalid");
         }
         return classes.staffCandidates(role).stream().map(r -> new StaffCandidate(((Number) r[0]).longValue(), (String) r[1], (String) r[2])).toList();
     }

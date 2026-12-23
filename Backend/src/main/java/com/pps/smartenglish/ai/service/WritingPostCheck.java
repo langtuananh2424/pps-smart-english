@@ -79,7 +79,7 @@ public class WritingPostCheck {
             cursor = at + m.quote().length();
         }
         if (dropped > 0) {
-            log.warn("Bỏ {} mục đánh dấu lỗi không đặt được vào bài gốc", dropped);
+            log.warn("Dropped {} error marks that do not match the original text", dropped);
         }
         placed.sort(Comparator.comparingInt(Span::start));
         StringBuilder sb = new StringBuilder();

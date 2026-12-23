@@ -1,3 +1,5 @@
+import { getLang } from './lang'
+
 // Access token chỉ giữ trong bộ nhớ; refresh token là cookie httpOnly do backend đặt.
 export interface SessionUser {
   id: number
@@ -47,6 +49,7 @@ async function toApiError(res: Response): Promise<ApiError> {
 
 function send(path: string, init: RequestInit = {}) {
   const headers = new Headers(init.headers)
+  headers.set('Accept-Language', getLang()) // backend chọn ngôn ngữ câu lỗi
   if (init.body && !(init.body instanceof FormData)) headers.set('Content-Type', 'application/json') // FormData tự đặt boundary
   if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`)
   return fetch(BASE + path, { ...init, headers, credentials: 'include' })

@@ -23,7 +23,7 @@ class ClassLearningProfileController {
 
     @GetMapping("/api/classes/{classId}/students/{userId}/learning-profile")
     Profile profile(Authentication auth, @PathVariable String classId, @PathVariable String userId) {
-        return profiles.of(CurrentUser.id(auth), PathId.parse(classId, "class_not_found", "Không tìm thấy lớp"),
-                PathId.parse(userId, "class_not_found", "Không tìm thấy lớp"));
+        return profiles.of(CurrentUser.id(auth), PathId.parse(classId, "class_not_found"),
+                PathId.parse(userId, "class_not_found"));
     }
 }

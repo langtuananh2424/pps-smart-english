@@ -59,7 +59,7 @@ class PronounceWordValidatorTest {
     }
 
     private static String details(Runnable r) {
-        return String.valueOf(assertThrows(ApiException.class, r::run).getDetails());
+        return String.valueOf(assertThrows(ApiException.class, r::run).getFields().keySet());
     }
 
     @Test

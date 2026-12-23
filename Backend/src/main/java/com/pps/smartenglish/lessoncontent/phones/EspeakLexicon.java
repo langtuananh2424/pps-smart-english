@@ -32,7 +32,7 @@ public final class EspeakLexicon {
         return new EspeakLexicon(() -> {
             InputStream in = EspeakLexicon.class.getClassLoader().getResourceAsStream(RESOURCE);
             if (in == null) {
-                throw new IllegalStateException("Thiếu tài nguyên " + RESOURCE);
+                throw new IllegalStateException("Missing resource " + RESOURCE);
             }
             return in;
         });
@@ -69,7 +69,7 @@ public final class EspeakLexicon {
                 }
             }
         } catch (IOException e) {
-            throw new UncheckedIOException("Không đọc được từ điển phát âm espeak", e);
+            throw new UncheckedIOException("Cannot read the espeak pronunciation lexicon", e);
         }
         return found;
     }

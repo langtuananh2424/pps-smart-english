@@ -26,8 +26,7 @@ class BankCourses {
     /** Câu của đề luyện tập chỉ chấm trong lượt (khóa trừ lượt lấy từ lượt). */
     void requireAttemptIfPracticeSet(long bankId, Long attemptId) {
         if (attemptId == null && banks.findById(bankId).filter(com.pps.smartenglish.exercise.domain.QuestionBank::isPracticeSet).isPresent()) {
-            throw new com.pps.smartenglish.shared.error.ApiException(org.springframework.http.HttpStatus.CONFLICT, "practice_set_attempt_required",
-                    "Câu này chỉ làm trong lượt của đề luyện tập.");
+            throw com.pps.smartenglish.shared.error.ApiException.of(org.springframework.http.HttpStatus.CONFLICT, "practice_set_attempt_required");
         }
     }
 }

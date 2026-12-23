@@ -44,12 +44,12 @@ class CmsCategoryController {
 
     @PatchMapping("/{id}")
     CategoryView patch(@PathVariable String id, @Valid @RequestBody PatchCategory req) {
-        return service.patch(PathId.parse(id, NOT_FOUND, "Không tìm thấy danh mục"), req);
+        return service.patch(PathId.parse(id, NOT_FOUND), req);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@PathVariable String id) {
-        service.delete(PathId.parse(id, NOT_FOUND, "Không tìm thấy danh mục"));
+        service.delete(PathId.parse(id, NOT_FOUND));
     }
 }

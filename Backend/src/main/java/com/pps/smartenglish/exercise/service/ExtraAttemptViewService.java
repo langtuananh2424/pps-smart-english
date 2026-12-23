@@ -44,7 +44,7 @@ public class ExtraAttemptViewService {
     @Transactional(readOnly = true)
     public BankResponse get(long userId, long attemptId) {
         var a = attempts.findByIdAndUserId(attemptId, userId).filter(x -> x.isExtra())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "attempt_not_found", "Không tìm thấy lượt làm bài"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "attempt_not_found"));
         var set = a.getSubmittedAt() == null ? loader.load(a)
                 : loader.loadForHistory(a, answers.findByAttemptId(a.getId()).stream().map(StudentAnswer::getQuestionId).toList());
         var ids = set.questions().stream().map(Question::getId).toList();

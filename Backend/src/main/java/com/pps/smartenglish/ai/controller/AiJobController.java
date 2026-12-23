@@ -39,6 +39,6 @@ class AiJobController {
     }
 
     private static Long jobId(String raw) {
-        return PathId.parse(raw, "job_not_found", "Không tìm thấy job");
+        return PathId.parse(raw, "job_not_found");
     }
 }

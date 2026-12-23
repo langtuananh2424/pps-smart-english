@@ -1,5 +1,6 @@
 package com.pps.smartenglish.retention.service;
 
+import com.pps.smartenglish.retention.api.StatsReader;
 import com.pps.smartenglish.profile.domain.UserProfile;
 import com.pps.smartenglish.profile.dto.StatsResponse;
 import com.pps.smartenglish.profile.repository.UserProfileRepository;
@@ -14,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** GET /api/me/stats: XP, danh hiệu, streak. Streak hiển thị 0 khi đã đứt, không cần job đặt lại. */
 @Service
-public class StatsService {
+public class StatsService implements StatsReader {
 
     private final UserProfileRepository profiles;
     private final ActivityDayRepository activity;
@@ -29,9 +30,10 @@ public class StatsService {
     }
 
     @Transactional(readOnly = true)
+    @Override
     public StatsResponse stats(long userId) {
         UserProfile p = profiles.findById(userId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "not_found", "Không tìm thấy hồ sơ"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "profile_not_found"));
         LocalDate d = today.date();
         LocalDate last = p.getLastActiveDate();
         LocalDate monday = d.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));

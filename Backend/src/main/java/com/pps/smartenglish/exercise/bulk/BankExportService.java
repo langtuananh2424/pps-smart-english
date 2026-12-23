@@ -105,7 +105,7 @@ public class BankExportService {
     @Transactional
     public Export export(long bankId) {
         if (banks.lockById(bankId).isEmpty()) { // gán khóa tuần tự với lô nhập đang chạy vào cùng bộ
-            throw new ApiException(HttpStatus.NOT_FOUND, "bank_not_found", "Không tìm thấy bộ câu hỏi");
+            throw ApiException.of(HttpStatus.NOT_FOUND, "bank_not_found");
         }
         QuestionBank bank = imports.importableBank(bankId);
         List<QuestionGroup> allGroups = groups.findByBankIdOrderBySortOrderAscIdAsc(bankId);
@@ -219,7 +219,7 @@ public class BankExportService {
         List<Row> rows = new ArrayList<>();
         for (Question q : exported) {
             ImportTemplate t = templates.templateOf(q.getType())
-                    .orElseThrow(() -> new IllegalStateException("Thiếu mẫu nhập cho dạng " + q.getType()));
+                    .orElseThrow(() -> new IllegalStateException("Missing import template for type " + q.getType()));
             QuestionGroup g = q.getGroupId() == null ? null : groupById.get(q.getGroupId());
             List<String> codes = tg.getOrDefault(q.getId(), List.of()).stream().filter(Objects::nonNull).sorted().toList();
             rows.add(new Row(t, new StoredQuestion(q, ch.getOrDefault(q.getId(), List.of()), codes, md.getOrDefault(q.getId(), List.of()),

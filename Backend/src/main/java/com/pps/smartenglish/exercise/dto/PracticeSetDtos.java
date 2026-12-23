@@ -1,5 +1,6 @@
 package com.pps.smartenglish.exercise.dto;
 
+import com.pps.smartenglish.catalog.domain.PracticeSkill;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Min;
@@ -15,20 +16,20 @@ public final class PracticeSetDtos {
 
     private PracticeSetDtos() {}
 
-    public record Create(@NotBlank @Size(max = 200) String title, @Size(max = 500) String description, @NotBlank String skill,
-                         @Pattern(regexp = LEVEL, message = "Trình độ phải là A1, A2, B1, B2, C1 hoặc C2") String level,
-                         @NotEmpty(message = "Chọn ít nhất một khóa học") List<Long> courseIds, List<Long> topicIds,
+    public record Create(@NotBlank(message = "{not_blank}") @Size(max = 200, message = "{text_max}") String title, @Size(max = 500, message = "{text_max}") String description, @NotBlank(message = "{not_blank}") String skill,
+                         @Pattern(regexp = LEVEL, message = "{question_level_invalid}") String level,
+                         @NotEmpty(message = "{question_courses_required}") List<Long> courseIds, List<Long> topicIds,
                          Long thumbnailAssetId, Boolean isTrial,
-                         @Pattern(regexp = MODE, message = "Chế độ phải là PRACTICE hoặc EXAM") String mode,
-                         @Min(value = 1, message = "Phải từ 1 giây trở lên") Integer timeLimitSec) {}
+                         @Pattern(regexp = MODE, message = "{question_mode_invalid}") String mode,
+                         @Min(value = 1, message = "{question_time_limit_min}") Integer timeLimitSec) {}
 
     /** Mọi trường tùy chọn; courseIds/topicIds có mặt thì thay toàn bộ tập cũ. clearX=true xóa trường X (không gửi kèm giá trị). */
-    public record Patch(@Size(max = 200) @Pattern(regexp = ".*\\S.*", message = "Không được để trống") String title,
-                        @Size(max = 500) String description, String skill,
-                        @Pattern(regexp = LEVEL, message = "Trình độ phải là A1, A2, B1, B2, C1 hoặc C2") String level,
+    public record Patch(@Size(max = 200, message = "{text_max}") @Pattern(regexp = ".*\\S.*", message = "{not_blank}") String title,
+                        @Size(max = 500, message = "{text_max}") String description, String skill,
+                        @Pattern(regexp = LEVEL, message = "{question_level_invalid}") String level,
                         List<Long> courseIds, List<Long> topicIds, Long thumbnailAssetId, Boolean clearThumbnail, Boolean isTrial,
-                        @Pattern(regexp = MODE, message = "Chế độ phải là PRACTICE hoặc EXAM") String mode,
-                        @Min(value = 1, message = "Phải từ 1 giây trở lên") Integer timeLimitSec,
+                        @Pattern(regexp = MODE, message = "{question_mode_invalid}") String mode,
+                        @Min(value = 1, message = "{question_time_limit_min}") Integer timeLimitSec,
                         Boolean clearDescription, Boolean clearLevel, Boolean clearTimeLimit) {}
 
     public record CmsItem(Long id, String title, String skill, String level, String status, long questionCount, int courseCount,

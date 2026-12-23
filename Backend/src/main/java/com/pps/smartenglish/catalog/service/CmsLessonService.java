@@ -29,7 +29,7 @@ public class CmsLessonService {
 
     private static final String YOUTUBE = "YOUTUBE";
     private static final String STORAGE = "STORAGE";
-    private static final String CONFLICT = "conflict";
+    private static final String CONFLICT = "lesson_save_conflict";
 
     private final LessonRepository lessons;
     private final TopicRepository topics;
@@ -60,12 +60,12 @@ public class CmsLessonService {
     @Transactional
     public LessonView create(long topicId, CreateLesson req) {
         if (!topics.existsById(topicId)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "topic_not_found", "Không tìm thấy topic");
+            throw ApiException.of(HttpStatus.NOT_FOUND, "topic_not_found");
         }
         var lesson = new Lesson(topicId, req.type(), req.title().strip(), req.durationSec(),
                 req.sortOrder() == null ? layout.nextSortOrder(topicId) : req.sortOrder());
         applyVideo(lesson, req.videoSource(), req.videoRef(), req.videoMediaId());
-        var saved = writes.save(lessons, lesson, CONFLICT, "Không lưu được bài học");
+        var saved = writes.save(lessons, lesson, CONFLICT);
         audit.record("CREATE", "LESSON", saved.getId(), null, view(saved));
         return detail(saved);
     }
@@ -87,7 +87,7 @@ public class CmsLessonService {
             lesson.setSortOrder(req.sortOrder());
         }
         applyVideo(lesson, req.videoSource(), req.videoRef(), req.videoMediaId());
-        var saved = writes.save(lessons, lesson, CONFLICT, "Không lưu được bài học");
+        var saved = writes.save(lessons, lesson, CONFLICT);
         audit.record("UPDATE", "LESSON", id, before, view(saved));
         return detail(saved);
     }
@@ -104,18 +104,18 @@ public class CmsLessonService {
         Lesson lesson = find(id);
         if (published) {
             if (lesson.getVideoRef() == null || lesson.getVideoRef().isBlank()) {
-                throw ApiException.validation("videoRef", "Cần có video trước khi xuất bản");
+                throw ApiException.invalid("videoRef", "video_required");
             }
             if (lesson.getDurationSec() == null || lesson.getDurationSec() <= 0) {
-                throw ApiException.validation("durationSec", "Cần có thời lượng lớn hơn 0 trước khi xuất bản");
+                throw ApiException.invalid("durationSec", "duration_required");
             }
             if (STORAGE.equals(lesson.getVideoSource()) && !video.isReadyVideoKey(lesson.getVideoRef())) {
-                throw ApiException.validation("videoRef", "Video đã tải lên chưa sẵn sàng");
+                throw ApiException.invalid("videoRef", "lesson_video_not_ready");
             }
         }
         var before = view(lesson);
         lesson.setStatus(published ? ContentStatus.PUBLISHED : ContentStatus.DRAFT);
-        var saved = writes.save(lessons, lesson, CONFLICT, "Không lưu được bài học");
+        var saved = writes.save(lessons, lesson, CONFLICT);
         audit.record(published ? "PUBLISH" : "UNPUBLISH", "LESSON", id, before, view(saved));
         return detail(saved);
     }
@@ -128,7 +128,7 @@ public class CmsLessonService {
     private void applyVideo(Lesson lesson, String source, String ref, Long mediaId) {
         if (STORAGE.equals(source)) {
             if (mediaId == null) {
-                throw ApiException.validation("videoMediaId", "Cần videoMediaId khi nguồn là STORAGE");
+                throw ApiException.invalid("videoMediaId", "video_media_id_required");
             }
             var asset = video.requireVideo(mediaId);
             lesson.setVideo(STORAGE, asset.getStorageKey());
@@ -138,10 +138,10 @@ public class CmsLessonService {
             return;
         }
         if (source != null && !YOUTUBE.equals(source)) {
-            throw ApiException.validation("videoSource", "Chỉ nhận YOUTUBE hoặc STORAGE");
+            throw ApiException.invalid("videoSource", "video_source_values");
         }
         if (mediaId != null) {
-            throw ApiException.validation("videoMediaId", "Chỉ dùng khi videoSource là STORAGE");
+            throw ApiException.invalid("videoMediaId", "video_media_id_unused");
         }
         if (ref != null) {
             lesson.setVideo(YOUTUBE, YoutubeRef.normalize(ref));
@@ -156,7 +156,7 @@ public class CmsLessonService {
 
     private Lesson find(long id) {
         return lessons.findById(id)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "lesson_not_found", "Không tìm thấy bài học"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "lesson_not_found"));
     }
 
     /** Link xem thử video STORAGE; ký cục bộ, không gọi mạng. */

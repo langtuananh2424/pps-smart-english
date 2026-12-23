@@ -45,7 +45,7 @@ public class WritingHistoryService {
     @Transactional(readOnly = true)
     public SessionView view(long userId, long sessionId) {
         return toView(sessions.findByIdAndUserId(sessionId, userId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "session_not_found", "Không tìm thấy phiên viết")), true);
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "session_not_found")), true);
     }
 
     /**
@@ -55,7 +55,7 @@ public class WritingHistoryService {
     @Transactional(readOnly = true)
     public SessionView viewForStaff(long sessionId) {
         var s = sessions.findById(sessionId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "session_not_found", "Không tìm thấy phiên viết"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "session_not_found"));
         return toView(s, questions.findForStaff(s.getQuestionId()), false); // giáo viên chỉ xem bài đã nộp, không bị khóa điểm
     }
 

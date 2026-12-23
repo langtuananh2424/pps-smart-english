@@ -38,14 +38,14 @@ public class CmsLevelService {
     @Transactional
     public LevelView create(long courseId, CreateLevel req) {
         if (!courses.existsById(courseId)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "course_not_found", "Không tìm thấy khóa học");
+            throw ApiException.of(HttpStatus.NOT_FOUND, "course_not_found");
         }
         String code = req.code().strip();
         if (levels.existsByCourseIdAndCode(courseId, code)) {
             throw taken();
         }
         var after = view(writes.save(levels, new CourseLevel(courseId, code, req.title().strip(),
-                req.sortOrder() == null ? 0 : req.sortOrder()), CODE_TAKEN, "Mã level đã được dùng trong khóa này"));
+                req.sortOrder() == null ? 0 : req.sortOrder()), CODE_TAKEN));
         audit.record("CREATE", "LEVEL", after.id(), null, after);
         return after;
     }
@@ -67,7 +67,7 @@ public class CmsLevelService {
         if (req.sortOrder() != null) {
             level.setSortOrder(req.sortOrder());
         }
-        var after = view(writes.save(levels, level, CODE_TAKEN, "Mã level đã được dùng trong khóa này"));
+        var after = view(writes.save(levels, level, CODE_TAKEN));
         audit.record("UPDATE", "LEVEL", id, before, after);
         return after;
     }
@@ -84,17 +84,17 @@ public class CmsLevelService {
         CourseLevel level = find(id);
         var before = view(level);
         level.setStatus(published ? ContentStatus.PUBLISHED : ContentStatus.DRAFT);
-        var after = view(writes.save(levels, level, CODE_TAKEN, "Mã level đã được dùng trong khóa này"));
+        var after = view(writes.save(levels, level, CODE_TAKEN));
         audit.record(published ? "PUBLISH" : "UNPUBLISH", "LEVEL", id, before, after);
         return after;
     }
 
     private CourseLevel find(long id) {
-        return levels.findById(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "level_not_found", "Không tìm thấy level"));
+        return levels.findById(id).orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "level_not_found"));
     }
 
     private static ApiException taken() {
-        return new ApiException(HttpStatus.CONFLICT, CODE_TAKEN, "Mã level đã được dùng trong khóa này");
+        return ApiException.of(HttpStatus.CONFLICT, CODE_TAKEN);
     }
 
     static LevelView view(CourseLevel l) {

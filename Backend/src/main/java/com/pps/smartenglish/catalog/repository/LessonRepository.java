@@ -26,4 +26,14 @@ public interface LessonRepository extends JpaRepository<Lesson, Long> {
     @Query("select count(l) > 0 from Lesson l, Topic t, CourseLevel v "
             + "where l.topicId = t.id and t.levelId = v.id and v.courseId = :courseId and l.status = 'PUBLISHED'")
     boolean existsPublishedInCourse(@Param("courseId") long courseId);
+
+    /** [courseId, số bài] học viên thấy được (bài, topic, level đều PUBLISHED). */
+    @Query("""
+            select lv.courseId, count(l)
+            from Lesson l, Topic t, CourseLevel lv
+            where lv.courseId in :courseIds and lv.status = 'PUBLISHED' and t.levelId = lv.id and t.status = 'PUBLISHED'
+              and l.topicId = t.id and l.status = 'PUBLISHED'
+            group by lv.courseId
+            """)
+    List<Object[]> countVisibleByCourse(@Param("courseIds") Collection<Long> courseIds);
 }

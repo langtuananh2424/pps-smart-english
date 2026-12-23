@@ -27,7 +27,7 @@ public record SpeakingProperties(
     /** bandMax là mẫu số quy band thành credit (D-145); sai thì app không khởi động. */
     public SpeakingProperties {
         if (!(bandMax > 0 && bandMax <= 10)) {
-            throw new IllegalArgumentException("app.speaking.band-max phải trong (0, 10], hiện là " + bandMax);
+            throw new IllegalArgumentException("app.speaking.band-max must be in (0, 10], got " + bandMax);
         }
     }
 

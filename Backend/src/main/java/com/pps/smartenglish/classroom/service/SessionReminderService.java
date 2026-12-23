@@ -104,7 +104,7 @@ public class SessionReminderService {
                     sent++;
                 }
             } catch (RuntimeException e) {
-                log.warn("Nhắc buổi {} lỗi, bỏ qua: {}", s.getId(), e.getMessage());
+                log.warn("Reminder for session {} failed, skipped: {}", s.getId(), e.getMessage());
             }
         }
         return sent;

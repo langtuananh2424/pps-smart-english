@@ -1,6 +1,8 @@
 package com.pps.smartenglish.exercise.service;
 
 import com.pps.smartenglish.catalog.repository.CourseRepository;
+import com.pps.smartenglish.commerce.api.EnrolledCourse;
+import com.pps.smartenglish.commerce.api.EnrollmentReader;
 import com.pps.smartenglish.commerce.service.EnrollmentAccess;
 import com.pps.smartenglish.exercise.domain.QuestionBank;
 import com.pps.smartenglish.exercise.dto.PracticeSetDtos.LearnerItem;
@@ -9,8 +11,8 @@ import com.pps.smartenglish.exercise.dto.PracticeSetDtos.TopicTag;
 import com.pps.smartenglish.exercise.repository.PracticeSetRepository;
 import com.pps.smartenglish.exercise.repository.QuestionBankRepository;
 import com.pps.smartenglish.exercise.repository.QuestionRepository;
-import com.pps.smartenglish.home.dto.CourseRow;
-import com.pps.smartenglish.home.repository.HomeReadRepository;
+import com.pps.smartenglish.lms.api.LessonProgressReader;
+import com.pps.smartenglish.lms.api.TrialCourse;
 import com.pps.smartenglish.media.service.MediaService;
 import com.pps.smartenglish.shared.error.ApiException;
 import java.util.ArrayList;
@@ -28,17 +30,20 @@ import org.springframework.transaction.annotation.Transactional;
 public class PracticeSetService {
 
     private final CourseRepository courses;
-    private final HomeReadRepository reads;
+    private final EnrollmentReader myEnrollments;
+    private final LessonProgressReader progress;
     private final EnrollmentAccess enrollments;
     private final PracticeSetRepository sets;
     private final QuestionBankRepository banks;
     private final QuestionRepository questions;
     private final MediaService media;
 
-    PracticeSetService(CourseRepository courses, HomeReadRepository reads, EnrollmentAccess enrollments, PracticeSetRepository sets,
-                       QuestionBankRepository banks, QuestionRepository questions, MediaService media) {
+    PracticeSetService(CourseRepository courses, EnrollmentReader myEnrollments, LessonProgressReader progress,
+                       EnrollmentAccess enrollments, PracticeSetRepository sets, QuestionBankRepository banks,
+                       QuestionRepository questions, MediaService media) {
         this.courses = courses;
-        this.reads = reads;
+        this.myEnrollments = myEnrollments;
+        this.progress = progress;
         this.enrollments = enrollments;
         this.sets = sets;
         this.banks = banks;
@@ -49,12 +54,12 @@ public class PracticeSetService {
     @Transactional(readOnly = true)
     public List<LearnerItem> list(long userId, long courseId, String skill, Long topicId) {
         courses.findById(courseId).filter(c -> "PUBLISHED".equals(c.getStatus()))
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "course_not_found", "Không tìm thấy khóa học"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "course_not_found"));
         // cùng luật xem khóa với ExerciseStatsService: có enrollment (kể cả hết hạn) hoặc đã học thử khóa
-        boolean access = Stream.concat(reads.myCourses(userId).stream(), reads.trialCourses(userId).stream())
-                .map(CourseRow::courseId).anyMatch(id -> id == courseId);
+        boolean access = Stream.concat(myEnrollments.myCourses(userId).stream().map(EnrolledCourse::courseId),
+                progress.trialCourses(userId).stream().map(TrialCourse::courseId)).anyMatch(id -> id == courseId);
         if (!access) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "course_access_denied", "Bạn chưa có quyền với khóa học này");
+            throw ApiException.of(HttpStatus.FORBIDDEN, "course_access_denied");
         }
         var ids = sets.publishedOfCourse(courseId, skill == null || skill.isBlank() ? null : CmsPracticeSetService.parseSkill(skill), topicId);
         if (ids.isEmpty()) {

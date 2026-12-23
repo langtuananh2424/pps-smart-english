@@ -51,7 +51,7 @@ public class RateLimiter {
         try {
             return op.apply(primary, key);
         } catch (RuntimeException e) {
-            log.warn("Redis không dùng được, chuyển sang bộ đếm trong bộ nhớ: {}", e.toString());
+            log.warn("Redis unavailable, falling back to in-memory counters: {}", e.toString());
             return op.apply(fallback, fallbackKey);
         }
     }

@@ -10,13 +10,13 @@ import java.time.LocalDate;
 
 /** D-80: band 4.0–8.0 bước 0.5 (như Q&A D-55); ngày mục tiêu tùy chọn, kiểm "sau hôm nay" ở service. */
 public record UpdateIeltsGoalRequest(
-        @NotNull(message = "Band mục tiêu là bắt buộc")
-        @DecimalMin(value = "4.0", message = "Band mục tiêu từ 4.0 đến 8.0")
-        @DecimalMax(value = "8.0", message = "Band mục tiêu từ 4.0 đến 8.0") BigDecimal targetBand,
+        @NotNull(message = "{target_band_required}")
+        @DecimalMin(value = "4.0", message = "{target_band_range}")
+        @DecimalMax(value = "8.0", message = "{target_band_range}") BigDecimal targetBand,
         LocalDate targetDate) {
 
     @JsonIgnore
-    @AssertTrue(message = "Band mục tiêu theo bước 0.5")
+    @AssertTrue(message = "{target_band_step}")
     public boolean isTargetBandStepValid() {
         return targetBand == null || targetBand.multiply(BigDecimal.TWO).stripTrailingZeros().scale() <= 0;
     }

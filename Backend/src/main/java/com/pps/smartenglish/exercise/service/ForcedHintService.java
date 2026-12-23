@@ -49,7 +49,7 @@ public class ForcedHintService {
     @Transactional(readOnly = true)
     public ForcedHints of(long userId, long attemptId) {
         var a = attempts.findByIdAndUserId(attemptId, userId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "attempt_not_found", "Không tìm thấy lượt làm bài"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "attempt_not_found"));
         if (a.getSubmittedAt() != null || !a.isCountOnly() || QuestionBank.EXAM.equals(modes.of(a))) {
             return EMPTY;
         }

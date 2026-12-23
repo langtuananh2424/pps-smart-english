@@ -50,11 +50,11 @@ public class ClassStaffService {
         LocalDate from = req.from() == null ? today : req.from();
         requireRoleAndRange(req, ClassStaff.TEACHER, from, today);
         if (from.isAfter(today)) {
-            throw ApiException.validation("from", "Giáo viên chính phải bắt đầu phụ trách từ hôm nay trở về trước");
+            throw ApiException.invalid("from", "teacher_start_future");
         }
         staff.revokeTeachers(classId, classes.now());
         var row = writes.save(staff, new ClassStaff(classId, req.userId(), ClassStaff.TEACHER, from, req.to()),
-                "staff_conflict", "Không lưu được phân công");
+                "staff_conflict");
         var view = view(row, today);
         audit.record("CLASS_TEACHER_ASSIGN", "CLASS", classId, null, view);
         return view;
@@ -68,10 +68,10 @@ public class ClassStaffService {
         LocalDate from = req.from() == null ? today : req.from();
         requireRoleAndRange(req, ClassStaff.ASSISTANT, from, today);
         if (staff.existsLive(classId, req.userId(), ClassStaff.ASSISTANT, today)) {
-            throw new ApiException(HttpStatus.CONFLICT, "already_assigned", "Người này đã là trợ giảng của lớp");
+            throw ApiException.of(HttpStatus.CONFLICT, "already_assigned");
         }
         var row = writes.save(staff, new ClassStaff(classId, req.userId(), ClassStaff.ASSISTANT, from, req.to()),
-                "staff_conflict", "Không lưu được phân công");
+                "staff_conflict");
         var view = view(row, today);
         audit.record("CLASS_ASSISTANT_ASSIGN", "CLASS", classId, null, view);
         return view;
@@ -82,9 +82,9 @@ public class ClassStaffService {
     public StaffView revoke(long classId, long assignmentId) {
         ClassService.requireOpen(classes.lock(classId));
         ClassStaff row = staff.findByIdAndClassId(assignmentId, classId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "assignment_not_found", "Không tìm thấy phân công"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "staff_assignment_not_found"));
         if (ClassStaff.TEACHER.equals(row.getRole())) {
-            throw new ApiException(HttpStatus.CONFLICT, "teacher_required", "Hãy gán giáo viên chính mới để thay người cũ");
+            throw ApiException.of(HttpStatus.CONFLICT, "teacher_required");
         }
         var before = view(row, classes.today());
         row.revoke(classes.now());
@@ -103,10 +103,10 @@ public class ClassStaffService {
 
     private void requireRoleAndRange(AssignStaff req, String role, LocalDate from, LocalDate today) {
         if (!permissions.roleCodes(req.userId()).contains(role)) {
-            throw ApiException.validation("userId", "Người này không có vai trò " + (ClassStaff.TEACHER.equals(role) ? "Giáo viên" : "Trợ giảng"));
+            throw ApiException.invalid("userId", "not_role_teacher").field("userId", ClassStaff.TEACHER.equals(role) ? "not_role_teacher" : "not_role_assistant");
         }
         if (req.to() != null && (req.to().isBefore(from) || req.to().isBefore(today))) {
-            throw ApiException.validation("to", "Ngày kết thúc phụ trách phải từ ngày bắt đầu và từ hôm nay trở đi");
+            throw ApiException.invalid("to", "staff_end_invalid");
         }
     }
 

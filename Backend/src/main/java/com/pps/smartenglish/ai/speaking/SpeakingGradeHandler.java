@@ -82,7 +82,7 @@ class SpeakingGradeHandler implements AiJobHandler {
         AiUsage engineUsage = new AiUsage("speaking-engine", "whisper", 0, 0, 0, 0, duration);
         if (unclear.isPresent() && autoRetry.applies(job)) {
             // D-147: lượt đã nộp thì chấm lại một lần trước khi hoàn lượt; finisher.fail đưa job về hàng đợi
-            throw new AiCallException(false, "Bản ghi không rõ: " + unclear.get(), engineUsage, null);
+            throw new AiCallException(false, "Unclear recording: " + unclear.get(), engineUsage, null);
         }
         if (unclear.isPresent()) {
             var result = SpeakingResult.unclear(unclear.get());
@@ -91,7 +91,7 @@ class SpeakingGradeHandler implements AiJobHandler {
                 attempts.lockAttempt(j.getAttemptId()); // lượt trước, quota sau
                 if (autoRetry.applies(j)) {
                     // lượt vừa được nộp trong lúc chấm: đọc lại sau khi khóa; bỏ giao dịch này để job vào đường chấm lại
-                    throw new IllegalStateException("Lượt vừa nộp trong lúc chấm, chấm lại bản ghi không rõ");
+                    throw new IllegalStateException("Attempt submitted during grading, regrading the unclear recording");
                 }
                 finish(submissionId, result); // UNCLEAR không có band: câu tính 0 kèm lý do (D-147)
                 if (j.isCharged()) { // bài giao (D-130) chưa trừ nên không có gì để hoàn

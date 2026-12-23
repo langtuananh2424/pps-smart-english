@@ -24,17 +24,17 @@ final class PlanSupport {
     static boolean checkKey(Entry e, String key, boolean required, Map<String, String> seen) {
         if (key == null || key.isBlank()) {
             if (required) {
-                e.error("key", "Bắt buộc có khóa (key)");
+                e.error("key", "import_key_required");
             }
             return false;
         }
         if (!KEY.matcher(key).matches()) {
-            e.error("key", "Khóa chỉ gồm chữ, số, . _ - và tối đa 64 ký tự");
+            e.error("key", "import_key_format");
             return false;
         }
         String first = seen.putIfAbsent(key, e.ref);
         if (first != null) {
-            e.error("key", "Khóa trùng với " + first);
+            e.error("key", "import_key_duplicate", first);
             return false;
         }
         return true;

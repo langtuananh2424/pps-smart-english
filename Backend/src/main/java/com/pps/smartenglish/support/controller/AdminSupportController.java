@@ -29,7 +29,6 @@ import org.springframework.web.bind.annotation.RestController;
 class AdminSupportController {
 
     private static final String NOT_FOUND = "student_not_found";
-    private static final String NOT_FOUND_MSG = "Không tìm thấy học viên";
 
     private final SupportService service;
     private final PermissionService permissions;
@@ -40,31 +39,31 @@ class AdminSupportController {
     }
 
     @GetMapping("/students")
-    List<StudentRow> search(@RequestParam(required = false) String q) {
-        return service.search(q);
+    List<StudentRow> search(Authentication auth, @RequestParam(required = false) String q) {
+        return service.search(q, permissions.seesMaskedStudentEmail(CurrentUser.id(auth)));
     }
 
     @GetMapping("/students/{id}")
     StudentDetail detail(Authentication auth, @PathVariable String id) {
         boolean includeOrders = permissions.hasAny(CurrentUser.id(auth), "order.view", "student.support");
-        return service.detail(PathId.parse(id, NOT_FOUND, NOT_FOUND_MSG), includeOrders);
+        return service.detail(PathId.parse(id, NOT_FOUND), includeOrders, permissions.seesMaskedStudentEmail(CurrentUser.id(auth)));
     }
 
     @PostMapping("/students/{id}/unlock")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void unlock(@PathVariable String id, @Valid @RequestBody ReasonRequest req) {
-        service.unlock(PathId.parse(id, NOT_FOUND, NOT_FOUND_MSG), req.reason().strip());
+        service.unlock(PathId.parse(id, NOT_FOUND), req.reason().strip());
     }
 
     @PostMapping("/students/{id}/bonus-quota")
     BonusResult bonus(@PathVariable String id, @Valid @RequestBody BonusRequest req) {
-        return service.bonus(PathId.parse(id, NOT_FOUND, NOT_FOUND_MSG), req.amount(), req.reason().strip());
+        return service.bonus(PathId.parse(id, NOT_FOUND), req.amount(), req.reason().strip());
     }
 
     @PostMapping("/students/{id}/resend-verification")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void resendVerification(@PathVariable String id) {
-        service.resendVerification(PathId.parse(id, NOT_FOUND, NOT_FOUND_MSG));
+        service.resendVerification(PathId.parse(id, NOT_FOUND));
     }
 
     @PostMapping("/orders/{code}/activate")

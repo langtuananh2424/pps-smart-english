@@ -80,4 +80,15 @@ public interface StudentAnswerRepository extends JpaRepository<StudentAnswer, Lo
             + "where a.attemptId = :attemptId and a.correct is null and a.questionId in (select q.id from Question q where q.type in :types)")
     int applyAiRewriteFailure(@Param("attemptId") Long attemptId, @Param("reason") String reason, @Param("refunded") boolean refunded,
                               @Param("types") java.util.Collection<String> types);
+
+    /** D-62: [đã nộp, đúng] theo (khóa, dạng) trong bộ PRACTICE của khóa. */
+    @Query("""
+            select new com.pps.smartenglish.exercise.api.TypeCount(lv.courseId, q.type, q.variant, count(a), count(case when a.correct = true then 1 end))
+            from StudentAnswer a, StudentAttempt t, Question q, QuestionBank b, Topic tp, CourseLevel lv
+            where t.id = a.attemptId and t.userId = :userId and t.submittedAt is not null and q.id = a.questionId
+              and b.id = q.bankId and b.mode = 'PRACTICE' and b.purpose = 'COURSE' and tp.id = b.topicId
+              and lv.id = tp.levelId and lv.courseId in :courseIds
+            group by lv.courseId, q.type, q.variant
+            """)
+    List<com.pps.smartenglish.exercise.api.TypeCount> typeCounts(@Param("userId") Long userId, @Param("courseIds") java.util.Collection<Long> courseIds);
 }

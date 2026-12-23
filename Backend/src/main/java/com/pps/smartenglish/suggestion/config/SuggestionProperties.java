@@ -17,11 +17,11 @@ public record SuggestionProperties(Map<SelfLevel, BigDecimal> selfLevelBand, @De
     public SuggestionProperties {
         for (SelfLevel level : SelfLevel.values()) {
             if (selfLevelBand == null || selfLevelBand.get(level) == null) {
-                throw new IllegalStateException("Thiếu app.suggestion.self-level-band." + level);
+                throw new IllegalStateException("Missing app.suggestion.self-level-band." + level);
             }
         }
         if (weakSkillGap == null || weakSkillGap.signum() <= 0) {
-            throw new IllegalStateException("app.suggestion.weak-skill-gap phải lớn hơn 0");
+            throw new IllegalStateException("app.suggestion.weak-skill-gap must be greater than 0");
         }
     }
 

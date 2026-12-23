@@ -1,5 +1,6 @@
 package com.pps.smartenglish.exercise.bulk;
 
+import com.pps.smartenglish.shared.error.Msg;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.StreamReadConstraints;
 import com.fasterxml.jackson.databind.DeserializationFeature;
@@ -37,16 +38,16 @@ class PackageJson {
         try {
             pkg = mapper.readValue(data, BankPackage.class);
         } catch (UnrecognizedPropertyException e) {
-            throw bad("Trường không có trong gói: " + abbreviate(e.getPropertyName()) + at(e));
+            throw bad("import_unknown_field", abbreviate(e.getPropertyName()), at(e));
         } catch (JsonMappingException e) {
-            throw bad("Sai kiểu dữ liệu" + at(e));
+            throw bad("import_wrong_type", at(e));
         } catch (JsonProcessingException e) {
-            throw bad("File JSON không đọc được (sai cú pháp hoặc quá sâu, quá dài)");
+            throw bad("import_json_unreadable");
         } catch (IOException e) {
-            throw bad("Không đọc được file JSON");
+            throw bad("import_json_io");
         }
         if (pkg == null) {
-            throw bad("File JSON rỗng");
+            throw bad("import_json_empty");
         }
         requireFormat(pkg);
         return pkg;
@@ -59,21 +60,21 @@ class PackageJson {
 
     static void requireFormat(BankPackage pkg) {
         if (!BankPackage.FORMAT.equals(pkg.format())) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "import_format", "Định dạng gói phải là \"" + BankPackage.FORMAT + "\"");
+            throw ApiException.of(HttpStatus.BAD_REQUEST, "import_format", BankPackage.FORMAT);
         }
     }
 
-    private static String at(JsonMappingException e) {
+    private static Object at(JsonMappingException e) {
         String path = e.getPath().stream().map(r -> r.getFieldName() != null ? "." + r.getFieldName() : "[" + r.getIndex() + "]")
                 .reduce("", String::concat);
-        return path.isEmpty() ? "" : " (tại " + path.substring(path.startsWith(".") ? 1 : 0) + ")";
+        return path.isEmpty() ? "" : Msg.of("import_json_at", path.substring(path.startsWith(".") ? 1 : 0));
     }
 
     private static String abbreviate(String s) {
         return s.length() <= 60 ? s : s.substring(0, 60) + "…";
     }
 
-    private static ApiException bad(String message) {
-        return new ApiException(HttpStatus.BAD_REQUEST, "import_json", message);
+    private static ApiException bad(String messageCode, Object... args) {
+        return ApiException.of(HttpStatus.BAD_REQUEST, "import_json").message(messageCode, args);
     }
 }

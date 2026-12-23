@@ -21,7 +21,7 @@ public class FakePhoneGopClient implements PhoneGopClient {
         if (override != null) {
             PhoneGop r = override.apply(wav, phones);
             if (r == null) {
-                throw new PhoneGopException("Engine giả lỗi", false, null);
+                throw new PhoneGopException("Fake engine failure", false, null);
             }
             return r;
         }

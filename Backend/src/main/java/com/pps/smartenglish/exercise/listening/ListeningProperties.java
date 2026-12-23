@@ -34,7 +34,7 @@ public record ListeningProperties(
                 && between(wrongThreshold, 1, maxWrongThreshold) && audioMaxBytes > 0 && audioMaxDurationMs > 0
                 && !urlTtl.isNegative() && !urlTtl.isZero() && maxUrlTtl.compareTo(urlTtl) >= 0 && !urlMargin.isNegative();
         if (!ok) {
-            throw new IllegalArgumentException("app.listening: giá trị ngoài khoảng cho phép (xem ListeningProperties)");
+            throw new IllegalArgumentException("app.listening: value out of the allowed range (see ListeningProperties)");
         }
     }
 

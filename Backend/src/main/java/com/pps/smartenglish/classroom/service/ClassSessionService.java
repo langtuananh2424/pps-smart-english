@@ -75,20 +75,20 @@ public class ClassSessionService {
         ClassService.requireOpen(room);
         long teacher = req.taughtBy() == null ? callerId : req.taughtBy();
         if (!staff.isStaff(classId, teacher, classes.today())) {
-            throw ApiException.validation("taughtBy", "Người dạy phải đang phụ trách lớp");
+            throw ApiException.invalid("taughtBy", "teacher_not_staff");
         }
         String url = meetingUrl(req.mode(), req.meetingUrl());
         LocalDate first = day(req.startsAt());
         LocalDate until = req.repeatUntil() == null ? first : req.repeatUntil();
         if (req.repeatUntil() != null && (until.isBefore(first) || until.isAfter(room.getEndsOn()))) {
-            throw ApiException.validation("repeatUntil", "Ngày kết thúc lặp phải từ buổi đầu đến hết ngày của lớp");
+            throw ApiException.invalid("repeatUntil", "repeat_until_range");
         }
         var created = new ArrayList<ClassSession>();
         Instant s = req.startsAt();
         Instant e = req.endsAt();
         while (!day(s).isAfter(until)) {
             if (created.size() >= MAX_OCCURRENCES) {
-                throw ApiException.validation("repeatUntil", "Tạo tối đa " + MAX_OCCURRENCES + " buổi một lần");
+                throw ApiException.invalid("repeatUntil", "sessions_max", MAX_OCCURRENCES);
             }
             requireTimes(room, s, e);
             overlap.check(callerId, teacher, null, classId, s, e, 0); // cả đợt bị từ chối nếu một buổi lặp trùng giờ
@@ -107,16 +107,16 @@ public class ClassSessionService {
         ClassRoom room = access.requireStaff(callerId, classId);
         ClassService.requireOpen(room);
         if (!members.existsByClassIdAndUserIdAndStatus(classId, req.studentId(), ClassMember.ACTIVE)) {
-            throw ApiException.validation("studentId", "Học viên không đang học lớp này");
+            throw ApiException.invalid("studentId", "member_not_found");
         }
         if (!staff.existsLive(classId, req.assistantId(), ClassStaff.ASSISTANT, classes.today())) {
-            throw ApiException.validation("assistantId", "Người này không phải trợ giảng của lớp");
+            throw ApiException.invalid("assistantId", "not_class_assistant");
         }
         requireTimes(room, req.startsAt(), req.endsAt());
         overlap.check(callerId, req.assistantId(), req.studentId(), null, req.startsAt(), req.endsAt(), 0);
         var s = writes.save(sessions, new ClassSession(classId, ClassSession.TUTORING, req.studentId(), req.mode(), req.startsAt(),
                 req.endsAt(), meetingUrl(req.mode(), req.meetingUrl()), req.assistantId(), callerId, note(req.note())),
-                "session_conflict", "Không lưu được buổi học");
+                "session_conflict");
         var view = views.build(List.of(s), 0).get(0);
         audit.record("SESSION_CREATE", "CLASS", classId, null, view);
         return view;
@@ -164,7 +164,7 @@ public class ClassSessionService {
         LocalDate f = from == null ? today.minusDays(DEFAULT_PAST_DAYS) : from;
         LocalDate t = to == null ? f.plusDays(DEFAULT_PAST_DAYS + DEFAULT_AHEAD_DAYS) : to;
         if (t.isBefore(f) || ChronoUnit.DAYS.between(f, t) > MAX_RANGE_DAYS) {
-            throw ApiException.validation("to", "Khoảng ngày phải từ ngày bắt đầu và tối đa " + MAX_RANGE_DAYS + " ngày");
+            throw ApiException.invalid("to", "date_range_max", MAX_RANGE_DAYS);
         }
         boolean student = relation == ClassAccess.Relation.STUDENT;
         var rows = sessions.range(classId, f.atStartOfDay(ClassService.VN).toInstant(), t.plusDays(1).atStartOfDay(ClassService.VN).toInstant(),
@@ -175,7 +175,7 @@ public class ClassSessionService {
     /** Buổi thuộc lớp; sai lớp hoặc không có thì 404 (không lộ buổi của lớp khác). */
     ClassSession require(long classId, long sessionId) {
         return sessions.findByIdAndClassId(sessionId, classId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "session_not_found", "Không tìm thấy buổi học"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "class_session_not_found"));
     }
 
     /** Người tham gia buổi: nhóm = học viên đang học lớp; kèm 1-1 = đúng học viên của buổi. */
@@ -190,10 +190,10 @@ public class ClassSessionService {
         ClassService.requireOpen(room);
         ClassSession s = require(room.getId(), sessionId);
         if (s.isCancelled()) {
-            throw new ApiException(HttpStatus.CONFLICT, "session_cancelled", "Buổi học đã hủy");
+            throw ApiException.of(HttpStatus.CONFLICT, "session_cancelled");
         }
         if (attendance.existsBySessionId(s.getId())) {
-            throw new ApiException(HttpStatus.CONFLICT, "session_attended", "Buổi đã điểm danh, không đổi hoặc hủy được");
+            throw ApiException.of(HttpStatus.CONFLICT, "session_attended");
         }
         return s;
     }
@@ -206,12 +206,12 @@ public class ClassSessionService {
     /** Giờ kết thúc sau giờ bắt đầu; cả hai nằm trong ngày của lớp (giờ Việt Nam). */
     private static void requireTimes(ClassRoom room, Instant start, Instant end) {
         if (!end.isAfter(start)) {
-            throw ApiException.validation("endsAt", "Giờ kết thúc phải sau giờ bắt đầu");
+            throw ApiException.invalid("endsAt", "ends_at_before_start");
         }
         LocalDate d1 = day(start);
         LocalDate d2 = day(end);
         if (d1.isBefore(room.getStartsOn()) || d2.isAfter(room.getEndsOn())) {
-            throw ApiException.validation("startsAt", "Buổi học nằm ngoài ngày của lớp");
+            throw ApiException.invalid("startsAt", "session_outside_class");
         }
     }
 
@@ -221,7 +221,7 @@ public class ClassSessionService {
             return null;
         }
         if (raw == null || raw.isBlank()) {
-            throw ApiException.validation("meetingUrl", "Buổi online cần link Meet hoặc Zoom");
+            throw ApiException.invalid("meetingUrl", "meeting_url_required");
         }
         String url = raw.strip();
         try {
@@ -230,7 +230,7 @@ public class ClassSessionService {
                 throw new IllegalArgumentException();
             }
         } catch (Exception e) {
-            throw ApiException.validation("meetingUrl", "Link phải bắt đầu bằng http:// hoặc https://");
+            throw ApiException.invalid("meetingUrl", "meeting_url_scheme");
         }
         return url;
     }

@@ -61,11 +61,11 @@ public class CmsPlacementService {
         QuestionBank bank = placementBank(id);
         List<Question> qs = questions.findByBankIdOrderBySortOrderAscIdAsc(id);
         if (qs.isEmpty()) {
-            throw ApiException.validation("questions", "Cần ít nhất 1 câu hỏi trước khi xuất bản");
+            throw ApiException.invalid("questions", "publish_questions_required");
         }
         for (String skill : qs.stream().map(Question::getSkill).collect(Collectors.toCollection(TreeSet::new))) {
             if (!rules.existsBySkill(skill)) {
-                throw ApiException.validation("bandRules", "Thiếu bảng quy đổi band cho kỹ năng " + skill);
+                throw ApiException.invalid("bandRules", "placement_band_rules_missing", skill);
             }
         }
         for (QuestionBank other : banks.findByPurposeAndStatusOrderByIdDesc(QuestionBank.PLACEMENT, QuestionBank.PUBLISHED)) {
@@ -73,7 +73,7 @@ public class CmsPlacementService {
                 var before = CmsBankService.view(other, questions.countByBankId(other.getId()));
                 other.setStatus(QuestionBank.DRAFT);
                 audit.record("UNPUBLISH", "BANK", other.getId(), before,
-                        CmsBankService.view(writes.save(banks, other, "conflict", "Không lưu được bộ câu hỏi"), before.questionCount()));
+                        CmsBankService.view(writes.save(banks, other, "bank_save_conflict"), before.questionCount()));
             }
         }
         return setStatus(bank, QuestionBank.PUBLISHED, "PUBLISH", qs.size());
@@ -111,10 +111,10 @@ public class CmsPlacementService {
         Set<String> seen = new HashSet<>();
         for (BandRuleInput r : input) {
             if (r.band().multiply(TWO).stripTrailingZeros().scale() > 0) {
-                throw ApiException.validation("band", "Band tính theo bước 0.5");
+                throw ApiException.invalid("band", "band_half_step");
             }
             if (!seen.add(r.skill() + ":" + r.minPercent())) {
-                throw ApiException.validation("rules", "Trùng (kỹ năng, minPercent): " + r.skill() + " " + r.minPercent());
+                throw ApiException.invalid("rules", "placement_rule_duplicate", r.skill(), r.minPercent());
             }
         }
         var before = bandRules();
@@ -130,7 +130,7 @@ public class CmsPlacementService {
     private BankView setStatus(QuestionBank bank, String status, String action, long count) {
         var before = CmsBankService.view(bank, count);
         bank.setStatus(status);
-        var after = CmsBankService.view(writes.save(banks, bank, "conflict", "Không lưu được bộ câu hỏi"), count);
+        var after = CmsBankService.view(writes.save(banks, bank, "bank_save_conflict"), count);
         audit.record(action, "BANK", bank.getId(), before, after);
         return after;
     }
@@ -138,7 +138,8 @@ public class CmsPlacementService {
     /** Bộ không phải đề đầu vào coi như không tồn tại ở đường này. */
     private QuestionBank placementBank(long id) {
         return banks.findById(id).filter(QuestionBank::isPlacement)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "bank_not_found", "Không tìm thấy đề kiểm tra đầu vào"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "bank_not_found")
+                    .message("placement_bank_not_found"));
     }
 
     private PlacementConfig current() {

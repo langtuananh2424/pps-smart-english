@@ -24,7 +24,7 @@ class AiJobWorker {
         try {
             runner.tick();
         } catch (RuntimeException e) {
-            log.warn("Vòng poll hàng đợi AI lỗi: {}", e.toString());
+            log.warn("AI queue poll failed: {}", e.toString());
         }
     }
 }

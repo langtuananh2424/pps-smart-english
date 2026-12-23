@@ -70,7 +70,7 @@ class SpeakingReflexValidatorTest {
 
     @Test
     void audioThatIsNotReadyIsRejected() {
-        when(audio.requireAudio(anyLong())).thenThrow(ApiException.validation("audio", "chưa sẵn sàng"));
+        when(audio.requireAudio(anyLong())).thenThrow(ApiException.invalid("audio", "listening_audio_not_ready"));
         bad("{'prompt':'x','audioAssetId':9}", null);
     }
 }

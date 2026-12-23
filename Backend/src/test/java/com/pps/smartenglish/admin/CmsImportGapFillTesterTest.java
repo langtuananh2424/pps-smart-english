@@ -127,7 +127,7 @@ class CmsImportGapFillTesterTest extends ApiTestBase {
         var rows = p.get("rows");
         assertEquals(5, rows.size());
         for (int i = 0; i < 3; i++) {
-            assertTrue(rows.get(i).at("/errors/0/message").asText().contains("phiên bản"), rows.get(i).toString());
+            assertEquals("import_marker_invalid", rows.get(i).at("/errors/0/code").asText(), rows.get(i).toString());
         }
         assertFill(rows.get(3).get("question"));
         assertWords(rows.get(4).get("question"));

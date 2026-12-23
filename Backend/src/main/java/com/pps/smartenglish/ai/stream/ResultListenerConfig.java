@@ -34,7 +34,7 @@ class ResultListenerConfig {
             try {
                 streams.onNotify(Long.parseLong(channel.substring(ResultNotifier.CHANNEL_PREFIX.length())));
             } catch (RuntimeException e) {
-                log.warn("Bỏ qua tin Redis không hợp lệ trên kênh {}", channel);
+                log.warn("Ignoring an invalid Redis message on channel {}", channel);
             }
         }, new PatternTopic(ResultNotifier.CHANNEL_PREFIX + "*"));
         return container;

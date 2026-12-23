@@ -18,19 +18,19 @@ final class JsonRules {
 
     private JsonRules() {}
 
-    static ApiException bad(String field, String message) {
-        return ApiException.validation(field, message);
+    static ApiException bad(String field, String code, Object... args) {
+        return ApiException.invalid(field, code, args);
     }
 
     /** Phải là object và chỉ có các trường cho phép: trường lạ là 400 (whitelist, không blacklist). */
     static JsonNode object(JsonNode n, String field, Set<String> allowed) {
         if (n == null || !n.isObject()) {
-            throw bad(field, "Phải là một object");
+            throw bad(field, "question_object");
         }
         for (Iterator<String> it = n.fieldNames(); it.hasNext();) {
             String name = it.next();
             if (!allowed.contains(name)) {
-                throw bad(field + "." + name, "Trường không được phép cho dạng này");
+                throw bad(field + "." + name, "question_field_not_allowed");
             }
         }
         return n;
@@ -39,7 +39,7 @@ final class JsonRules {
     static String text(JsonNode obj, String name, String field) {
         JsonNode v = obj.get(name);
         if (v == null || !v.isTextual() || v.asText().isBlank()) {
-            throw bad(field + "." + name, "Bắt buộc, là chuỗi không rỗng");
+            throw bad(field + "." + name, "question_string_required");
         }
         return v.asText();
     }
@@ -48,7 +48,7 @@ final class JsonRules {
     static String text(JsonNode obj, String name, String field, int maxLen) {
         String t = text(obj, name, field);
         if (t.length() > maxLen) {
-            throw bad(field + "." + name, "Tối đa " + maxLen + " ký tự");
+            throw bad(field + "." + name, "text_too_long", maxLen);
         }
         return t;
     }
@@ -56,7 +56,7 @@ final class JsonRules {
     static JsonNode array(JsonNode obj, String name, String field, int min) {
         JsonNode v = obj.get(name);
         if (v == null || !v.isArray() || v.size() < min) {
-            throw bad(field + "." + name, min <= 1 ? "Bắt buộc, là mảng không rỗng" : "Bắt buộc, là mảng từ " + min + " phần tử");
+            throw bad(field + "." + name, min <= 1 ? "question_array_required" : "question_array_min", min);
         }
         return v;
     }
@@ -65,7 +65,7 @@ final class JsonRules {
     static JsonNode boundedArray(JsonNode obj, String name, String field, int min) {
         JsonNode v = array(obj, name, field, min);
         if (v.size() > LIST_MAX) {
-            throw bad(field + "." + name, "Tối đa " + LIST_MAX + " phần tử");
+            throw bad(field + "." + name, "question_items_limit", LIST_MAX);
         }
         return v;
     }
@@ -73,7 +73,7 @@ final class JsonRules {
     static int integer(JsonNode obj, String name, String field) {
         JsonNode v = obj.get(name);
         if (v == null || !v.isIntegralNumber() || !v.canConvertToInt()) {
-            throw bad(field + "." + name, "Bắt buộc, là số nguyên");
+            throw bad(field + "." + name, "question_integer_required");
         }
         return v.asInt();
     }
@@ -84,13 +84,13 @@ final class JsonRules {
         for (int i = 0; i < arr.size(); i++) {
             JsonNode t = arr.get(i);
             if (!t.isTextual() || t.asText().isBlank()) {
-                throw bad(field + "[" + i + "]", "Phải là chuỗi không rỗng");
+                throw bad(field + "[" + i + "]", "question_string_nonblank");
             }
             if (t.asText().length() > TEXT_MAX) {
-                throw bad(field + "[" + i + "]", "Tối đa " + TEXT_MAX + " ký tự");
+                throw bad(field + "[" + i + "]", "text_too_long", TEXT_MAX);
             }
             if (!out.add(t.asText()) && unique) {
-                throw bad(field + "[" + i + "]", "Bị lặp");
+                throw bad(field + "[" + i + "]", "question_duplicated");
             }
         }
         return out;
@@ -104,10 +104,10 @@ final class JsonRules {
         for (String answer : texts(arr, field, false)) {
             String normalized = TextMatch.normalize(answer, dropPunct);
             if (normalized.isEmpty()) {
-                throw bad(field, "Đáp án \"" + answer + "\" rỗng sau khi bỏ khoảng trắng và dấu câu");
+                throw bad(field, "question_answer_blank", answer);
             }
             if (TextMatch.wordCount(normalized) > maxWords) {
-                throw bad(field, "Đáp án \"" + answer + "\" vượt giới hạn " + maxWords + " từ");
+                throw bad(field, "question_answer_words", answer, maxWords);
             }
         }
     }
@@ -120,7 +120,7 @@ final class JsonRules {
             String at = field + "." + name + "[" + i + "]";
             JsonNode item = object(arr.get(i), at, Set.of("id", "text"));
             if (!ids.add(text(item, "id", at, TEXT_MAX))) {
-                throw bad(at + ".id", "Bị lặp");
+                throw bad(at + ".id", "question_duplicated");
             }
             text(item, "text", at, TEXT_MAX);
         }
@@ -130,13 +130,13 @@ final class JsonRules {
     /** payload.scoring tùy chọn: chỉ PARTIAL hoặc ALL (D-140). */
     static void scoring(JsonNode payload) {
         if (payload.has("scoring") && !Set.of("PARTIAL", "ALL").contains(payload.get("scoring").asText())) {
-            throw bad("payload.scoring", "Chỉ nhận PARTIAL hoặc ALL");
+            throw bad("payload.scoring", "question_scoring");
         }
     }
 
-    static void requireNone(JsonNode n, String field, String message) {
+    static void requireNone(JsonNode n, String field, String code) {
         if (n != null) {
-            throw bad(field, message);
+            throw bad(field, code);
         }
     }
 

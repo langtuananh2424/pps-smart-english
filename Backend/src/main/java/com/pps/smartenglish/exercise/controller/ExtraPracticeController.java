@@ -50,10 +50,10 @@ class ExtraPracticeController {
     /** Đề của lượt Luyện thêm theo dạng "bộ" (không đáp án). */
     @GetMapping("/extra-practice/attempts/{id}")
     BankResponse attempt(@PathVariable String id, Authentication auth) {
-        return view.get(CurrentUser.id(auth), PathId.parse(id, "attempt_not_found", "Không tìm thấy lượt làm bài"));
+        return view.get(CurrentUser.id(auth), PathId.parse(id, "attempt_not_found"));
     }
 
     private static long course(String raw) {
-        return PathId.parse(raw, "course_not_found", "Không tìm thấy khóa học");
+        return PathId.parse(raw, "course_not_found");
     }
 }

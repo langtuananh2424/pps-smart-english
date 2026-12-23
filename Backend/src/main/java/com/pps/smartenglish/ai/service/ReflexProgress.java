@@ -58,7 +58,7 @@ public class ReflexProgress {
         attempts.requireOwned(userId, attemptId);
         SpeakingQuestion q = questions.find(questionId, userId, false, attemptId);
         if (q.maxRecordings() == 0) {
-            throw ApiException.validation("questionId", "Không phải câu Video phản xạ");
+            throw ApiException.invalid("questionId", "not_video_reflex_question");
         }
         var w = writeState(attemptId, questionId);
         int used = recordings(attemptId, questionId);
@@ -71,7 +71,7 @@ public class ReflexProgress {
     @Transactional(readOnly = true)
     public void requireSpeakable(long attemptId, SpeakingQuestion q) {
         if (q.writingFirst() && !speakOpen(q, writeState(attemptId, q.id()))) {
-            throw new ApiException(HttpStatus.CONFLICT, "writing_step_required", "Hãy hoàn thành bước Viết trước khi nói");
+            throw ApiException.of(HttpStatus.CONFLICT, "writing_step_required");
         }
         requireRecordingSlot(attemptId, q);
     }
@@ -86,7 +86,7 @@ public class ReflexProgress {
     @Transactional(readOnly = true)
     public void requireRecordingSlot(long attemptId, SpeakingQuestion q) {
         if (q.maxRecordings() > 0 && recordings(attemptId, q.id()) >= q.maxRecordings()) {
-            throw new ApiException(HttpStatus.CONFLICT, "recording_limit_reached", "Đã dùng hết " + q.maxRecordings() + " lần ghi âm của câu này");
+            throw ApiException.of(HttpStatus.CONFLICT, "recording_limit_reached", q.maxRecordings());
         }
     }
 
@@ -94,7 +94,7 @@ public class ReflexProgress {
     @Transactional(readOnly = true)
     public void requireWriteSlot(long attemptId, long questionId, int maxSubmits) {
         if (maxSubmits > 0 && writeState(attemptId, questionId).used >= maxSubmits) {
-            throw new ApiException(HttpStatus.CONFLICT, "writing_limit_reached", "Đã dùng hết " + maxSubmits + " lần nộp bài viết của câu này");
+            throw ApiException.of(HttpStatus.CONFLICT, "writing_limit_reached", maxSubmits);
         }
     }
 

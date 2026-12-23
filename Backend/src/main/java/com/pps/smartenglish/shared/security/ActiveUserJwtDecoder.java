@@ -41,7 +41,7 @@ class ActiveUserJwtDecoder implements JwtDecoder {
         try {
             id = Long.parseLong(jwt.getSubject());
         } catch (NumberFormatException e) {
-            throw new BadJwtException("sub không hợp lệ");
+            throw new BadJwtException("Invalid sub claim");
         }
         var status = jdbc.queryForList("select status from users where id = ?", String.class, id);
         if (!status.isEmpty() && "DELETED".equals(status.get(0))) {

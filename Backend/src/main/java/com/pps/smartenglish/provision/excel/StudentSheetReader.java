@@ -4,6 +4,8 @@ import com.pps.smartenglish.exercise.bulk.ImportProperties;
 import com.pps.smartenglish.provision.dto.ProvisionDtos.Preview;
 import com.pps.smartenglish.provision.dto.ProvisionDtos.StudentRow;
 import com.pps.smartenglish.shared.error.ApiException;
+import com.pps.smartenglish.shared.error.ErrorMessages;
+import com.pps.smartenglish.shared.error.Msg;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.text.Normalizer;
@@ -42,9 +44,11 @@ public class StudentSheetReader {
     private static final int MAX_COLUMNS = 20;
 
     private final ImportProperties props;
+    private final ErrorMessages messages;
 
-    StudentSheetReader(ImportProperties props) {
+    StudentSheetReader(ImportProperties props, ErrorMessages messages) {
         this.props = props;
+        this.messages = messages;
     }
 
     public long maxFileBytes() {
@@ -79,22 +83,20 @@ public class StudentSheetReader {
             throw e;
         } catch (Exception e) {
             if (causedBy(e, TooManyRows.class)) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "import_too_many_rows", "Tối đa " + props.maxRows() + " học viên mỗi lần nhập");
+                throw ApiException.of(HttpStatus.BAD_REQUEST, "import_too_many_rows").message("students_import_too_many", props.maxRows());
             }
             // Không đưa thông điệp của thư viện ra ngoài: có thể lộ chi tiết nội bộ.
-            throw new ApiException(HttpStatus.BAD_REQUEST, "import_file_invalid",
-                    "Không đọc được file: cần file Excel .xlsx đúng định dạng và không bị hỏng");
+            throw ApiException.of(HttpStatus.BAD_REQUEST, "import_file_invalid").message("students_import_unreadable");
         }
         throw noUsernameColumn();
     }
 
     private static ApiException noUsernameColumn() {
-        return new ApiException(HttpStatus.BAD_REQUEST, "import_no_username_column",
-                "Không thấy cột \"" + USERNAME + "\" ở dòng đầu. Hãy tải file mẫu mới và giữ nguyên dòng tiêu đề");
+        return ApiException.of(HttpStatus.BAD_REQUEST, "import_no_username_column", USERNAME);
     }
 
     /** null nếu sheet không có cột Tên đăng nhập hay Email ở dòng đầu (sheet Hướng dẫn...). */
-    private static Preview toRows(List<Raw> raws) {
+    private Preview toRows(List<Raw> raws) {
         if (raws.isEmpty()) {
             return null;
         }
@@ -118,9 +120,9 @@ public class StudentSheetReader {
             }
             return null;
         }
-        List<String> warnings = new ArrayList<>();
+        List<Msg> warnings = new ArrayList<>();
         if (name == null) {
-            warnings.add("Thiếu cột \"" + NAME + "\": tài khoản mới sẽ báo lỗi thiếu họ tên");
+            warnings.add(Msg.of("students_name_column_missing", NAME));
         }
         List<StudentRow> rows = new ArrayList<>();
         for (Raw r : raws.subList(1, raws.size())) {
@@ -128,9 +130,9 @@ public class StudentSheetReader {
                     dob == null ? null : r.cells().get(dob)));
         }
         if (rows.isEmpty()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "import_empty", "File chưa có học viên nào dưới dòng tiêu đề");
+            throw ApiException.of(HttpStatus.BAD_REQUEST, "import_empty").message("students_import_empty");
         }
-        return new Preview(rows, warnings);
+        return new Preview(rows, warnings.stream().map(messages::text).toList(), warnings.stream().map(Msg::code).toList());
     }
 
     /** Bỏ dấu, chữ thường: "Họ và tên", "HO VA TEN" đều khớp. */
@@ -140,7 +142,7 @@ public class StudentSheetReader {
     }
 
     static ApiException tooLarge(long max) {
-        return new ApiException(HttpStatus.BAD_REQUEST, "import_file_too_large", "File quá lớn (tối đa " + max / 1024 + " KB)");
+        return ApiException.of(HttpStatus.BAD_REQUEST, "import_file_too_large").message("import_file_too_large_kb", max / 1024);
     }
 
     private static boolean causedBy(Throwable e, Class<? extends Throwable> type) {

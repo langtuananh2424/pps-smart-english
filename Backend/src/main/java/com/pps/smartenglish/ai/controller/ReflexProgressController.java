@@ -23,7 +23,7 @@ class ReflexProgressController {
 
     @GetMapping("/api/attempts/{id}/video-reflex/{questionId}")
     View view(Authentication auth, @PathVariable String id, @PathVariable String questionId) {
-        return progress.view(CurrentUser.id(auth), PathId.parse(id, "attempt_not_found", "Không tìm thấy lượt làm bài"),
-                PathId.parse(questionId, "question_not_found", "Không tìm thấy câu hỏi"));
+        return progress.view(CurrentUser.id(auth), PathId.parse(id, "attempt_not_found"),
+                PathId.parse(questionId, "question_not_found"));
     }
 }

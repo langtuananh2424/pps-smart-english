@@ -28,7 +28,7 @@ public final class RowCells {
     public String need(String column) {
         String v = get(column);
         if (v == null) {
-            throw new RowException(column, "Không được để trống");
+            throw new RowException(column, "not_blank");
         }
         return v;
     }

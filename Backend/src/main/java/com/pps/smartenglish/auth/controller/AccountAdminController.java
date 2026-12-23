@@ -49,6 +49,11 @@ class AccountAdminController {
         return accounts.unlock(userId(id));
     }
 
+    @GetMapping("/api/admin/users/{id}/account")
+    AccountView detail(@PathVariable String id) {
+        return editor.detail(userId(id));
+    }
+
     @PatchMapping("/api/admin/users/{id}/account")
     AccountView update(@PathVariable String id, @Valid @RequestBody UpdateAccountRequest req) {
         return editor.update(userId(id), req);
@@ -61,6 +66,6 @@ class AccountAdminController {
     }
 
     private static long userId(String raw) {
-        return PathId.parse(raw, "user_not_found", "Không tìm thấy tài khoản");
+        return PathId.parse(raw, "user_not_found");
     }
 }

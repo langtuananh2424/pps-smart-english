@@ -23,7 +23,7 @@ public class PracticeOnlyRule {
     /** Thêm hoặc đổi câu sang dạng chỉ dùng ở bộ luyện tập. */
     public void requireAllowed(QuestionBank bank, QuestionType type) {
         if (type.practiceOnly() && (bank.isPlacement() || QuestionBank.EXAM.equals(bank.getMode()))) {
-            throw ApiException.validation("type", "Dạng «" + type.label() + "» chỉ dùng trong bộ luyện tập, không dùng trong bộ chế độ thi hay đề đầu vào");
+            throw ApiException.invalid("type", "practice_only_type", QuestionLabels.of(type));
         }
     }
 
@@ -36,7 +36,7 @@ public class PracticeOnlyRule {
                 .filter(t -> questions.countByBankIdAndType(bankId, t.name()) > 0)
                 .findFirst()
                 .ifPresent(t -> {
-                    throw ApiException.validation("mode", "Bộ có câu «" + t.label() + "» nên không chuyển sang chế độ thi được");
+                    throw ApiException.invalid("mode", "practice_only_blocks_exam", QuestionLabels.of(t));
                 });
     }
 }

@@ -54,7 +54,7 @@ public class TeacherRosterService {
             return List.of(ClassStaff.TEACHER, ClassStaff.ASSISTANT);
         }
         if (!ClassStaff.TEACHER.equals(r) && !ClassStaff.ASSISTANT.equals(r)) {
-            throw ApiException.validation("role", "Chỉ nhận TEACHER hoặc ASSISTANT");
+            throw ApiException.invalid("role", "class_staff_role_invalid");
         }
         return List.of(r);
     }

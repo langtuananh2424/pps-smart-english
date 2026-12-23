@@ -30,7 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class CmsBankService {
 
-    private static final String CONFLICT = "conflict";
+    private static final String CONFLICT = "bank_save_conflict";
 
     private final QuestionBankRepository banks;
     private final QuestionRepository questions;
@@ -85,8 +85,7 @@ public class CmsBankService {
 
     @Transactional
     public BankView createPlacement(CreatePlacementBank req) {
-        var after = full(writes.save(banks, QuestionBank.placement(req.title().strip(), req.timeLimitSec()), CONFLICT,
-                "Không lưu được bộ câu hỏi"), 0);
+        var after = full(writes.save(banks, QuestionBank.placement(req.title().strip(), req.timeLimitSec()), CONFLICT), 0);
         audit.record("CREATE", "BANK", after.id(), null, after);
         return after;
     }
@@ -103,7 +102,7 @@ public class CmsBankService {
         }
         applyPlayback(bank, req.playbackMode(), req.playLimit());
         applyPassPct(bank, req.passPct());
-        var after = full(writes.save(banks, bank, CONFLICT, "Không lưu được bộ câu hỏi"), 0);
+        var after = full(writes.save(banks, bank, CONFLICT), 0);
         audit.record("CREATE", "BANK", after.id(), null, after);
         return after;
     }
@@ -129,13 +128,13 @@ public class CmsBankService {
             bank.setTitle(req.title().strip());
         }
         if (bank.isPlacement() && (req.lessonId() != null || Boolean.TRUE.equals(req.clearLesson()) || req.mode() != null)) {
-            throw ApiException.validation("mode", "Đề kiểm tra đầu vào không gắn bài học và luôn ở chế độ EXAM");
+            throw ApiException.invalid("mode", "placement_bank_mode_fixed");
         }
         if (bank.isPracticeSet() && req.lessonId() != null) {
-            throw ApiException.validation("lessonId", "Đề luyện tập không gắn bài học");
+            throw ApiException.invalid("lessonId", "practice_set_not_placement");
         }
         if (Boolean.TRUE.equals(req.clearLesson()) && req.lessonId() != null) {
-            throw ApiException.validation("lessonId", "Không gửi cùng lúc lessonId và clearLesson");
+            throw ApiException.invalid("lessonId", "fields_exclusive", "lessonId", "clearLesson");
         }
         if (Boolean.TRUE.equals(req.clearLesson())) {
             bank.setLessonId(null);
@@ -155,7 +154,7 @@ public class CmsBankService {
         }
         applyPlayback(bank, req.playbackMode(), req.playLimit());
         applyPassPct(bank, req.passPct());
-        var after = full(writes.save(banks, bank, CONFLICT, "Không lưu được bộ câu hỏi"), questions.countByBankId(id));
+        var after = full(writes.save(banks, bank, CONFLICT), questions.countByBankId(id));
         audit.record("UPDATE", "BANK", id, before, after);
         return after;
     }
@@ -166,7 +165,7 @@ public class CmsBankService {
             return;
         }
         if (bank.isPlacement()) {
-            throw ApiException.validation("passPct", "Đề kiểm tra đầu vào không có ngưỡng đạt");
+            throw ApiException.invalid("passPct", "placement_no_pass_pct");
         }
         bank.setPassPct(passPct);
     }
@@ -175,13 +174,13 @@ public class CmsBankService {
     private void applyPlayback(QuestionBank bank, String playbackMode, Integer playLimit) {
         if (playbackMode != null) {
             if (bank.isPlacement() && !QuestionBank.FREE.equals(playbackMode)) {
-                throw ApiException.validation("playbackMode", "Đề kiểm tra đầu vào chỉ dùng chế độ phát FREE");
+                throw ApiException.invalid("playbackMode", "placement_playback_free");
             }
             bank.setPlaybackMode(playbackMode);
         }
         if (playLimit != null) {
             if (playLimit > listening.maxPlayLimit()) {
-                throw ApiException.validation("playLimit", "Tối đa " + listening.maxPlayLimit());
+                throw ApiException.invalid("playLimit", "value_at_most", listening.maxPlayLimit());
             }
             bank.setPlayLimit(playLimit);
         }
@@ -200,13 +199,13 @@ public class CmsBankService {
         QuestionBank bank = find(id);
         long count = questions.countByBankId(id);
         if (published && bank.isPlacement()) {
-            throw ApiException.validation("status", "Đề kiểm tra đầu vào xuất bản qua /placement/banks/{id}/publish");
+            throw ApiException.invalid("status", "placement_publish_route");
         }
         if (published && count == 0) {
-            throw ApiException.validation("questions", "Cần ít nhất 1 câu hỏi trước khi xuất bản");
+            throw ApiException.invalid("questions", "publish_questions_required");
         }
         if (published && bank.isPracticeSet() && practiceSets.courseIds(id).isEmpty()) {
-            throw ApiException.validation("courseIds", "Đề luyện tập cần gắn ít nhất một khóa học trước khi xuất bản");
+            throw ApiException.invalid("courseIds", "publish_courses_required");
         }
         if (published) {
             reflexRules.requirePublishable(id);
@@ -214,7 +213,7 @@ public class CmsBankService {
         }
         var before = full(bank, count);
         bank.setStatus(published ? QuestionBank.PUBLISHED : QuestionBank.DRAFT);
-        var after = full(writes.save(banks, bank, CONFLICT, "Không lưu được bộ câu hỏi"), count);
+        var after = full(writes.save(banks, bank, CONFLICT), count);
         audit.record(published ? "PUBLISH" : "UNPUBLISH", "BANK", id, before, after);
         return after;
     }
@@ -238,20 +237,20 @@ public class CmsBankService {
 
     private void requireTopic(long topicId) {
         if (!catalog.topicExists(topicId)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "topic_not_found", "Không tìm thấy topic");
+            throw ApiException.of(HttpStatus.NOT_FOUND, "topic_not_found");
         }
     }
 
     /** lessonId null = không gắn bài. Bài phải thuộc đúng topic của bộ. */
     private void requireLessonInTopic(Long lessonId, long topicId) {
         if (lessonId != null && !catalog.lessonBelongsToTopic(lessonId, topicId)) {
-            throw ApiException.validation("lessonId", "Bài học không tồn tại hoặc không thuộc topic này");
+            throw ApiException.invalid("lessonId", "lesson_not_in_topic");
         }
     }
 
     private QuestionBank find(long id) {
         return banks.findById(id).filter(b -> !b.isExtra()) // D-152: bộ neo Luyện thêm không có trong CMS
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "bank_not_found", "Không tìm thấy bộ câu hỏi"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "bank_not_found"));
     }
 
     /** Bộ kèm kỹ năng và cờ IELTS của khóa chứa nó (D-161); đề đầu vào không thuộc khóa nên false. */

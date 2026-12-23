@@ -51,7 +51,7 @@ public class AiCostEstimator {
             task = q.isReflexClip() ? AiTask.REFLEX_CLIP_SPEAK : perSet ? AiTask.REFLEX_SET : AiTask.SPEAKING_PART;
             courseId = q.courseId();
         } else {
-            throw ApiException.validation("kind", "Chỉ nhận WRITING hoặc SPEAKING");
+            throw ApiException.invalid("kind", "estimate_kind_values");
         }
         boolean free = inAssignment || attemptLinks.isAssigned(attemptId);
         return new Estimate(task.name(), weights.of(task), quota.available(userId, courseId), free, perSet);

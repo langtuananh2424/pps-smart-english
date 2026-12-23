@@ -16,9 +16,9 @@ import com.pps.smartenglish.auth.dto.RbacDtos.UserAccess;
 import com.pps.smartenglish.auth.service.PermissionService;
 import com.pps.smartenglish.auth.service.RbacService;
 import com.pps.smartenglish.auth.service.StaffAccountService;
-import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.security.CurrentUser;
 import com.pps.smartenglish.shared.web.CursorPage;
+import com.pps.smartenglish.shared.web.PathId;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.CacheControl;
@@ -129,18 +129,9 @@ class RbacController {
     }
 
     private static long roleId(String raw) {
-        return numericId(raw, "role_not_found", "Không tìm thấy role");
+        return PathId.parse(raw, "role_not_found");
     }
 
     private static long userId(String raw) {
-        return numericId(raw, "user_not_found", "Không tìm thấy tài khoản");
-    }
-
-    private static long numericId(String raw, String code, String message) {
-        try {
-            return Long.parseLong(raw);
-        } catch (NumberFormatException e) {
-            throw new ApiException(HttpStatus.NOT_FOUND, code, message);
-        }
-    }
-}
+        return PathId.parse(raw, "user_not_found");
+    }}

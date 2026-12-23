@@ -98,10 +98,10 @@ public class VideoQuizService {
         var questions = groupQuestions(requireGroup(groupId), set);
         var p = rows.findByAttemptIdAndGroupId(attemptId, groupId).orElse(null);
         if (p == null || !p.watched(props.watchPct())) {
-            throw new ApiException(HttpStatus.CONFLICT, "video_not_watched", "Hãy xem hết video trước khi làm quiz");
+            throw ApiException.of(HttpStatus.CONFLICT, "video_not_watched");
         }
         if (p.isFinalized()) {
-            throw new ApiException(HttpStatus.CONFLICT, "video_quiz_finalized", "Quiz của video này đã chốt");
+            throw ApiException.of(HttpStatus.CONFLICT, "video_quiz_finalized");
         }
         Map<Long, JsonNode> given = indexAnswers(answers, questions);
         List<Long> wrong = new ArrayList<>();
@@ -121,7 +121,7 @@ public class VideoQuizService {
     @Transactional(readOnly = true)
     public State state(long userId, long attemptId) {
         var a = attempts.findByIdAndUserId(attemptId, userId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "attempt_not_found", "Không tìm thấy lượt làm bài"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "attempt_not_found"));
         var set = loader.load(a);
         Map<Long, List<Question>> byGroup = videoQuestions(set.questions());
         Map<Long, VideoProgress> saved = rows.findByAttemptId(attemptId).stream().collect(Collectors.toMap(VideoProgress::getGroupId, p -> p));
@@ -199,13 +199,13 @@ public class VideoQuizService {
     /** Lượt của chính học viên, đang mở, còn hạn; khóa dòng lượt để hai lần nộp quiz song song không vượt số lần. */
     private StudentAttempt openAttempt(long userId, long attemptId) {
         var a = attempts.lockById(attemptId).filter(x -> x.getUserId() == userId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "attempt_not_found", "Không tìm thấy lượt làm bài"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "attempt_not_found"));
         if (a.getSubmittedAt() != null) {
-            throw new ApiException(HttpStatus.CONFLICT, "attempt_already_submitted", "Lượt làm bài này đã được nộp");
+            throw ApiException.of(HttpStatus.CONFLICT, "attempt_already_submitted");
         }
         assigned.requireActive(a.getAssignmentId()); // D-153
         if (a.expired(Instant.now(clock))) {
-            throw new ApiException(HttpStatus.CONFLICT, "attempt_time_up", "Đã hết giờ làm bài");
+            throw ApiException.of(HttpStatus.CONFLICT, "attempt_time_up");
         }
         return a;
     }
@@ -214,7 +214,7 @@ public class VideoQuizService {
     private double durationOf(QuestionGroup g) {
         Integer sec = g.getVideoAssetId() != null ? videos.durationSec(g.getVideoAssetId()).orElse(null) : g.getVideoDurationSec();
         if (sec == null || sec < 1) {
-            throw new ApiException(HttpStatus.CONFLICT, "video_duration_missing", "Video chưa có thời lượng, hãy báo người soạn đề");
+            throw ApiException.of(HttpStatus.CONFLICT, "video_duration_missing");
         }
         return sec;
     }
@@ -232,7 +232,8 @@ public class VideoQuizService {
     }
 
     private static ApiException groupNotFound() {
-        return new ApiException(HttpStatus.NOT_FOUND, "group_not_found", "Không tìm thấy nhóm video trong lượt này");
+        return ApiException.of(HttpStatus.NOT_FOUND, "group_not_found")
+                    .message("video_group_not_found");
     }
 
     /** Câu video còn hiệu lực theo nhóm, giữ thứ tự bộ. */
@@ -263,17 +264,17 @@ public class VideoQuizService {
             String field = "answers[" + i + "]";
             var type = types.get(in.questionId());
             if (type == null) {
-                throw ApiException.validation(field + ".questionId", "Câu hỏi không thuộc nhóm video này");
+                throw ApiException.invalid(field + ".questionId", "question_not_in_video_group");
             }
             if (in.answer() == null || !hasChoice(type, in.answer())) {
-                throw ApiException.validation(field + ".answer", "Hãy chọn ít nhất một đáp án");
+                throw ApiException.invalid(field + ".answer", "answer_choice_required");
             }
             if (out.put(in.questionId(), in.answer()) != null) {
-                throw ApiException.validation(field + ".questionId", "Câu hỏi bị lặp");
+                throw ApiException.invalid(field + ".questionId", "question_repeated");
             }
         }
         if (out.size() != types.size()) {
-            throw ApiException.validation("answers", "Cần trả lời hết các câu của video");
+            throw ApiException.invalid("answers", "video_answers_incomplete");
         }
         return out;
     }

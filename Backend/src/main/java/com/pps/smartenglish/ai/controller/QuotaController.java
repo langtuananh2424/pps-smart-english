@@ -37,7 +37,7 @@ class QuotaController {
     @GetMapping("/estimate")
     Estimate estimate(Authentication auth, @RequestParam String kind, @RequestParam String questionId,
                       @RequestParam(required = false) String attemptId, @RequestParam(required = false) String assignmentId) {
-        return estimator.estimate(CurrentUser.id(auth), kind, PathId.parse(questionId, "question_not_found", "Không tìm thấy câu hỏi"),
+        return estimator.estimate(CurrentUser.id(auth), kind, PathId.parse(questionId, "question_not_found"),
                 optionalId(attemptId, "attemptId"), optionalId(assignmentId, "assignmentId"));
     }
 
@@ -53,7 +53,7 @@ class QuotaController {
         } catch (NumberFormatException ignored) {
             // rơi xuống lỗi chung bên dưới
         }
-        throw ApiException.validation(field, "Mã không hợp lệ");
+        throw ApiException.invalid(field, "quota_id_invalid");
     }
 
     /** Lịch sử cộng/trừ lượt của chính mình, mới nhất trước, phân trang con trỏ. */

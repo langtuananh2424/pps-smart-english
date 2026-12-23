@@ -50,7 +50,7 @@ public class GroupLayoutCheck {
         }
         QuestionGroup g = groupId == null ? null : groups.findById(groupId).orElse(null);
         if (g == null) {
-            throw ApiException.validation("groupId", "Dạng " + type.label(variant) + " phải thuộc một nhóm câu hỏi");
+            throw ApiException.invalid("groupId", "question_needs_group", QuestionLabels.of(type, variant));
         }
         Set<String> taken = new HashSet<>();
         for (Question q : questions.findByGroupIdAndArchivedAtIsNull(groupId)) {
@@ -77,12 +77,12 @@ public class GroupLayoutCheck {
     private void requireClipMark(QuestionGroup g, double at, Long selfId) {
         Integer duration = g.getVideoAssetId() != null ? videos.durationSec(g.getVideoAssetId()).orElse(null) : g.getVideoDurationSec();
         if (duration != null && at >= duration) {
-            throw ApiException.validation("payload.at", "Mốc dừng phải nhỏ hơn thời lượng video (" + duration + " giây)");
+            throw ApiException.invalid("payload.at", "clip_mark_after_video", duration);
         }
         for (Question q : questions.findByGroupIdAndArchivedAtIsNull(g.getId())) {
             if (q.getType() == QuestionType.REFLEX_CLIP && !q.getId().equals(selfId) && q.getPayload() != null
                     && Math.abs(q.getPayload().path("at").asDouble() - at) < 0.05) {
-                throw ApiException.validation("payload.at", "Mốc dừng trùng với một câu khác của clip");
+                throw ApiException.invalid("payload.at", "clip_mark_duplicate");
             }
         }
     }
@@ -162,10 +162,10 @@ public class GroupLayoutCheck {
         for (Mark m : marks) {
             String field = m.self() ? "payload.at" : "groupId";
             if (m.at() <= prev) {
-                throw ApiException.validation(field, "Mốc dừng phải tăng dần theo thứ tự câu trong nhóm");
+                throw ApiException.invalid(field, "reflex_marks_not_increasing");
             }
             if (duration != null && m.at() >= duration) {
-                throw ApiException.validation(field, "Mốc dừng phải nhỏ hơn thời lượng video (" + duration + " giây)");
+                throw ApiException.invalid(field, "clip_mark_after_video", duration);
             }
             prev = m.at();
         }
@@ -173,17 +173,17 @@ public class GroupLayoutCheck {
 
     private static void checkVideo(QuestionType type, String variant, QuestionGroup g) {
         if (type.needsGroupVideo(variant) && !g.hasVideo()) {
-            throw ApiException.validation("groupId", "Dạng " + type.label(variant) + " cần nhóm có video");
+            throw ApiException.invalid("groupId", "group_video_required", QuestionLabels.of(type, variant));
         }
         if ((type.needsGroupVideo(variant) || g.isVideoQuiz(type)) && g.getVideoYoutubeId() != null && g.getVideoDurationSec() == null) {
-            throw ApiException.validation("videoDurationSec", "Video YouTube của nhóm có câu " + type.label(variant) + " cần nhập thời lượng (giây)");
+            throw ApiException.invalid("videoDurationSec", "youtube_duration_required", QuestionLabels.of(type, variant));
         }
     }
 
     private static void one(QuestionType type, String variant, JsonNode payload, JsonNode key, QuestionGroup g, boolean hasAudio,
                             Set<String> taken) {
         if (type.needsAudio(variant) && !hasAudio) {
-            throw ApiException.validation("groupId", "Dạng " + type.label(variant) + " cần nhóm có audio");
+            throw ApiException.invalid("groupId", "group_audio_required", QuestionLabels.of(type, variant));
         }
         checkVideo(type, variant, g);
         LayoutKind kind = type.layoutKind(payload, variant);
@@ -191,25 +191,25 @@ public class GroupLayoutCheck {
             return;
         }
         if (g.getLayout() == null) {
-            throw ApiException.validation("groupId", "Dạng " + type.label() + " cần nhóm có layout " + kind);
+            throw ApiException.invalid("groupId", "group_layout_required", QuestionLabels.of(type), kind);
         }
         LayoutIndex idx = LayoutIndex.of(g.getLayout());
         if (idx.kind() != kind) {
-            throw ApiException.validation("groupId", "Dạng " + type.label() + " cần layout " + kind + ", nhóm đang là " + idx.kind());
+            throw ApiException.invalid("groupId", "group_layout_mismatch", QuestionLabels.of(type), kind, idx.kind());
         }
         if (kind.slotBased()) {
             String slot = payload.path("slot").asText();
             if (!idx.slots().contains(slot)) {
-                throw ApiException.validation("payload.slot", "Chỗ trống \"" + slot + "\" không có trong layout của nhóm");
+                throw ApiException.invalid("payload.slot", "layout_slot_missing", slot);
             }
             if (!taken.add(slot)) {
-                throw ApiException.validation("payload.slot", "Chỗ trống \"" + slot + "\" đã có câu khác");
+                throw ApiException.invalid("payload.slot", "layout_slot_taken", slot);
             }
         }
         // OPTIONS, MAP và chỗ trống chọn từ hộp (BANK) lấy đáp án là id có trong layout; chỗ trống gõ chữ hoặc SELECT thì không.
         boolean fromLayout = !kind.slotBased() || "BANK".equals(payload.path("mode").asText());
         if (fromLayout && !idx.ids().contains(key.path("option").asText())) {
-            throw ApiException.validation("answerKey.option", "Phải là id có trong layout của nhóm");
+            throw ApiException.invalid("answerKey.option", "layout_option_missing");
         }
     }
 }

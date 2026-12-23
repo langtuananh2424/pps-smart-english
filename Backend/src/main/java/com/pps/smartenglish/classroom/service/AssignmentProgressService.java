@@ -182,21 +182,21 @@ public class AssignmentProgressService {
         access.requireStaff(callerId, classId);
         Assignment a = assignmentService.require(classId, assignmentId);
         if (!a.isActive()) { // D-169: bài đã hủy chỉ đọc
-            throw new ApiException(HttpStatus.CONFLICT, "assignment_cancelled", "Bài này đã được giáo viên hủy");
+            throw ApiException.of(HttpStatus.CONFLICT, "assignment_cancelled");
         }
         if (!a.isAiQuestion() && assignments.resultModeOf(attemptId).contains("COUNT_ONLY")) { // D-142: lượt Nghe ép không có điểm để sửa
-            throw new ApiException(HttpStatus.CONFLICT, "grade_not_supported", "Bài giao Luyện ép không có điểm nên không sửa điểm được");
+            throw ApiException.of(HttpStatus.CONFLICT, "grade_not_supported");
         }
         String comment = req.comment() == null || req.comment().isBlank() ? null : req.comment().strip();
         if (req.score() == null && comment == null) {
-            throw ApiException.validation("score", "Cần điểm hoặc nhận xét");
+            throw ApiException.invalid("score", "grade_score_or_comment");
         }
         AssignmentSubmission sub = submission(a, attemptId).orElseThrow(AssignmentProgressService::attemptNotFound);
         if (req.score() != null && sub.max() != null && req.score().compareTo(BigDecimal.valueOf(sub.max())) > 0) {
-            throw ApiException.validation("score", "Điểm vượt điểm tối đa của bài");
+            throw ApiException.invalid("score", "score_over_max");
         }
         if (req.score() != null && Assignment.SPEAKING.equals(a.getQuestionType()) && !isBand(req.score())) { // D-170
-            throw ApiException.validation("score", "Điểm Nói phải từ 0 đến 9, bước 0,5");
+            throw ApiException.invalid("score", "speaking_score_range");
         }
         var row = overrides.saveAndFlush(GradeOverride.of(a.getQuestionType(), attemptId, req.score(), comment, callerId, classes.now()));
         if (req.score() != null && !a.isAiQuestion()) { // D-166: điểm sửa thành điểm của lượt, Đạt/Chưa tính lại lúc đọc
@@ -213,7 +213,7 @@ public class AssignmentProgressService {
     }
 
     private static ApiException attemptNotFound() {
-        return new ApiException(HttpStatus.NOT_FOUND, "attempt_not_found", "Không tìm thấy lượt đã nộp của bài này");
+        return ApiException.of(HttpStatus.NOT_FOUND, "attempt_not_found").message("assignment_attempt_not_found");
     }
 
     @Transactional(readOnly = true)

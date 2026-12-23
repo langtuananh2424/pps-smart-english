@@ -27,7 +27,7 @@ public class DictionaryService {
     public List<DictionarySuggestion> suggest(String q) {
         String key = q == null ? "" : q.strip().toLowerCase(Locale.ROOT);
         if (key.isEmpty() || key.length() > MAX_QUERY) {
-            throw ApiException.validation("q", "Từ khóa từ 1 đến " + MAX_QUERY + " ký tự");
+            throw ApiException.invalid("q", "dictionary_query_length", MAX_QUERY);
         }
         var found = new ArrayList<>(dictionary.findByWordKeyOrderByIdAsc(key, PageRequest.of(0, LIMIT)));
         if (found.size() < LIMIT) {

@@ -17,13 +17,13 @@ public final class WritingDtos {
 
     /** assignmentId: làm trong ngữ cảnh bài giáo viên giao (FR-ASG-02, D-130). */
     /** attemptId: mở từ trong lượt làm bài đang mở của bộ có câu này, điểm AI sẽ cộng vào lượt (D-145). */
-    public record CreateSessionRequest(@NotNull(message = "Bắt buộc") Long questionId, Long assignmentId, Long attemptId) {}
+    public record CreateSessionRequest(@NotNull(message = "{required}") Long questionId, Long assignmentId, Long attemptId) {}
 
     public record AnswerRequest(
-            @NotBlank(message = "Không được để trống") @Size(max = MAX_CHARS, message = "Tối đa 5000 ký tự") String text) {}
+            @NotBlank(message = "{not_blank}") @Size(max = MAX_CHARS, message = "{text_max}") String text) {}
 
     public record SubmitRequest(
-            @NotBlank(message = "Không được để trống") @Size(max = MAX_CHARS, message = "Tối đa 5000 ký tự") String finalText) {}
+            @NotBlank(message = "{not_blank}") @Size(max = MAX_CHARS, message = "{text_max}") String finalText) {}
 
     public record RootQuestion(Long id, String prompt, JsonNode payload) {}
 

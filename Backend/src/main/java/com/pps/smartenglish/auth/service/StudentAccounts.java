@@ -119,7 +119,7 @@ public class StudentAccounts {
     public void sendInvite(long userId) {
         User u = users.findById(userId).orElseThrow();
         if (!u.hasEmail()) {
-            throw new IllegalStateException("Tài khoản " + userId + " không có email để gửi thư mời");
+            throw new IllegalStateException("Account " + userId + " has no email for the invitation");
         }
         tokens.retireUnused(userId, Purpose.INVITE, clock.instant());
         if (u.getTempPasswordExpiresAt() != null) {
@@ -138,12 +138,12 @@ public class StudentAccounts {
      */
     public Reset resetToTempPassword(String username, TempPassword password) {
         User u = users.findByUsername(username).filter(x -> !x.isDeleted())
-                .orElseThrow(() -> ApiException.validation("username", "Không tìm thấy học viên có tên đăng nhập này"));
+                .orElseThrow(() -> ApiException.invalid("username", "student_username_not_found"));
         if (access.roleCodesOf(u.getId()).stream().anyMatch(r -> !"STUDENT".equals(r))) {
-            throw ApiException.validation("username", "Đây là tài khoản nhân sự, không cấp lại mật khẩu ở đây được");
+            throw ApiException.invalid("username", "staff_password_reset_forbidden");
         }
         if (u.getStatus() == User.Status.LOCKED) {
-            throw ApiException.validation("username", "Tài khoản này đang bị khóa");
+            throw ApiException.invalid("username", "account_is_locked");
         }
         return applyReset(u, password, true);
     }

@@ -24,7 +24,7 @@ public class CourseProgressService {
     @Transactional(readOnly = true)
     public CourseProgress of(long userId, long courseId) {
         if (!courses.existsById(courseId)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "course_not_found", "Không tìm thấy khóa học");
+            throw ApiException.of(HttpStatus.NOT_FOUND, "course_not_found");
         }
         return compute(userId, courseId);
     }

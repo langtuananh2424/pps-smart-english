@@ -32,13 +32,13 @@ public class MediaRenameService {
     public LibraryItem rename(long id, String raw) {
         String name = raw == null ? "" : raw.strip();
         if (name.isEmpty() || name.codePointCount(0, name.length()) > MAX_NAME) {
-            throw ApiException.validation("name", "Tên phải từ 1 đến " + MAX_NAME + " ký tự");
+            throw ApiException.invalid("name", "media_name_length", MAX_NAME);
         }
         if (CONTROL.matcher(name).find()) {
-            throw ApiException.validation("name", "Tên chứa ký tự điều khiển");
+            throw ApiException.invalid("name", "media_name_control_chars");
         }
         var asset = assets.findById(id).filter(MediaAsset::isReady)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "media_not_found", "Không tìm thấy media"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "media_not_found"));
         String old = asset.getOriginalName();
         asset.rename(name);
         audit.record("UPDATE", "MEDIA", id, Map.of("name", old == null ? "" : old), Map.of("name", name));

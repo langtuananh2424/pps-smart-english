@@ -2,7 +2,7 @@ package com.pps.smartenglish.exercise.service;
 
 import com.pps.smartenglish.catalog.domain.Course;
 import com.pps.smartenglish.catalog.repository.CourseRepository;
-import com.pps.smartenglish.exercise.domain.PracticeSkill;
+import com.pps.smartenglish.catalog.domain.PracticeSkill;
 import com.pps.smartenglish.exercise.domain.QuestionBank;
 import com.pps.smartenglish.exercise.dto.PracticeSetDtos.CmsItem;
 import com.pps.smartenglish.exercise.dto.PracticeSetDtos.Create;
@@ -39,7 +39,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class CmsPracticeSetService {
 
-    private static final String CONFLICT = "conflict";
+    private static final String CONFLICT = "practice_set_save_conflict";
     private static final int DEFAULT_LIMIT = 20;
     private static final int MAX_LIMIT = 100;
 
@@ -71,7 +71,7 @@ public class CmsPracticeSetService {
     public CursorPage<CmsItem> list(String q, String skill, Long courseId, String status, String page, String limit, String cursor) {
         var at = ListPage.of(page, limit, cursor, DEFAULT_LIMIT, MAX_LIMIT);
         if (status != null && !QuestionBank.DRAFT.equals(status) && !QuestionBank.PUBLISHED.equals(status)) {
-            throw ApiException.validation("status", "Phải là DRAFT hoặc PUBLISHED");
+            throw ApiException.invalid("status", "practice_set_status_invalid");
         }
         String key = LikePattern.contains(q);
         String skillCode = skill == null || skill.isBlank() ? null : parseSkill(skill);
@@ -107,7 +107,7 @@ public class CmsPracticeSetService {
         var courseIds = requireCourses(req.courseIds());
         var topicIds = requireTopics(req.topicIds(), courseIds);
         applyThumbnail(bank, req.thumbnailAssetId(), false);
-        var saved = writes.save(banks, bank, CONFLICT, "Không lưu được đề luyện tập");
+        var saved = writes.save(banks, bank, CONFLICT);
         courseIds.forEach(c -> sets.addCourse(saved.getId(), c));
         topicIds.forEach(t -> sets.addTopic(saved.getId(), t));
         var after = detail(saved);
@@ -159,7 +159,7 @@ public class CmsPracticeSetService {
         if (req.courseIds() != null || req.topicIds() != null) {
             replaceLinks(bank, req);
         }
-        var saved = writes.save(banks, bank, CONFLICT, "Không lưu được đề luyện tập");
+        var saved = writes.save(banks, bank, CONFLICT);
         var after = detail(saved);
         audit.record("UPDATE", "BANK", id, before, after);
         return after;
@@ -169,7 +169,7 @@ public class CmsPracticeSetService {
     @Transactional
     public void delete(long id) {
         if (!QuestionBank.DRAFT.equals(find(id).getStatus())) {
-            throw new ApiException(HttpStatus.CONFLICT, "practice_set_published", "Hãy hạ đề về bản nháp trước khi xóa");
+            throw ApiException.of(HttpStatus.CONFLICT, "practice_set_published");
         }
         bankService.delete(id);
     }
@@ -192,10 +192,10 @@ public class CmsPracticeSetService {
     private List<Long> requireCourses(List<Long> raw) {
         var ids = raw == null ? List.<Long>of() : raw.stream().filter(Objects::nonNull).distinct().toList();
         if (ids.isEmpty()) {
-            throw ApiException.validation("courseIds", "Chọn ít nhất một khóa học");
+            throw ApiException.invalid("courseIds", "practice_set_courses_required");
         }
         if (courses.findAllById(ids).size() != ids.size()) {
-            throw ApiException.validation("courseIds", "Có khóa học không tồn tại");
+            throw ApiException.invalid("courseIds", "practice_set_course_unknown");
         }
         return ids;
     }
@@ -203,7 +203,7 @@ public class CmsPracticeSetService {
     private List<Long> requireTopics(List<Long> raw, List<Long> courseIds) {
         var ids = raw == null ? List.<Long>of() : raw.stream().filter(Objects::nonNull).distinct().toList();
         if (!ids.isEmpty() && sets.topicsInCourses(ids, courseIds).size() != ids.size()) {
-            throw ApiException.validation("topicIds", "Topic không tồn tại hoặc không thuộc các khóa đã chọn");
+            throw ApiException.invalid("topicIds", "practice_set_topic_invalid");
         }
         return ids;
     }
@@ -214,14 +214,14 @@ public class CmsPracticeSetService {
             return false;
         }
         if (value != null) {
-            throw ApiException.validation(field, "Không gửi cùng lúc " + field + " và " + flagName);
+            throw ApiException.invalid(field, "fields_exclusive", field, flagName);
         }
         return true;
     }
 
     private void applyThumbnail(QuestionBank bank, Long assetId, boolean clear) {
         if (clear && assetId != null) {
-            throw ApiException.validation("thumbnailAssetId", "Không gửi cùng lúc thumbnailAssetId và clearThumbnail");
+            throw ApiException.invalid("thumbnailAssetId", "fields_exclusive", "thumbnailAssetId", "clearThumbnail");
         }
         if (clear) {
             bank.setThumbnailAssetId(null);
@@ -246,7 +246,7 @@ public class CmsPracticeSetService {
 
     private QuestionBank find(long id) {
         return banks.findById(id).filter(QuestionBank::isPracticeSet)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "practice_set_not_found", "Không tìm thấy đề luyện tập"));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "practice_set_not_found"));
     }
 
     /** Kỹ năng phải thuộc PracticeSkill; lưu dạng tên enum. */
@@ -254,7 +254,7 @@ public class CmsPracticeSetService {
         try {
             return PracticeSkill.valueOf(raw.strip().toUpperCase()).name();
         } catch (IllegalArgumentException e) {
-            throw ApiException.validation("skill", "Kỹ năng không hợp lệ");
+            throw ApiException.invalid("skill", "practice_skill_invalid");
         }
     }
 

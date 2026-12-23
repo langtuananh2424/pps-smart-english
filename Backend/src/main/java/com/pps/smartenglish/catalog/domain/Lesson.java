@@ -1,5 +1,6 @@
 package com.pps.smartenglish.catalog.domain;
 
+import com.pps.smartenglish.catalog.api.SectionLayout;
 import com.pps.smartenglish.shared.domain.Auditable;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -17,7 +18,7 @@ import org.hibernate.annotations.DynamicUpdate;
 @Entity
 @DynamicUpdate
 @Table(name = "lessons")
-public class Lesson extends Auditable {
+public class Lesson extends Auditable implements SectionLayout.Item {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

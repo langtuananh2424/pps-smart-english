@@ -21,7 +21,7 @@ public record MediaProperties(@DefaultValue Image image,
     public record Video(@DefaultValue("104857600") long maxBytes) {
         public Video {
             if (maxBytes <= 0) {
-                throw new IllegalArgumentException("app.media.video.max-bytes phải dương");
+                throw new IllegalArgumentException("app.media.video.max-bytes must be positive");
             }
         }
     }
@@ -30,7 +30,7 @@ public record MediaProperties(@DefaultValue Image image,
     public record LessonVideo(@DefaultValue("314572800") long maxBytes) {
         public LessonVideo {
             if (maxBytes <= 0) {
-                throw new IllegalArgumentException("app.media.lesson-video.max-bytes phải dương");
+                throw new IllegalArgumentException("app.media.lesson-video.max-bytes must be positive");
             }
         }
     }
@@ -47,7 +47,7 @@ public record MediaProperties(@DefaultValue Image image,
         public External {
             if (maxBytes <= 0 || maxRedirects < 0 || connectTimeout.isNegative() || connectTimeout.isZero() || readTimeout.isNegative()
                     || readTimeout.isZero() || totalTimeout.isNegative() || totalTimeout.isZero()) {
-                throw new IllegalArgumentException("app.media.external.* phải dương");
+                throw new IllegalArgumentException("app.media.external.* must be positive");
             }
         }
     }

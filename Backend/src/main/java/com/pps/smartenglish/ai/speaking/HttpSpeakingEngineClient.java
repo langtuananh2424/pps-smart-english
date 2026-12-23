@@ -96,33 +96,33 @@ class HttpSpeakingEngineClient implements SpeakingEngineClient {
 
     private JsonNode post(String path, LinkedMultiValueMap<String, Object> form) throws SpeakingEngineException {
         if (baseUrl.isEmpty()) {
-            throw new SpeakingEngineException(false, "Chưa cấu hình ENGINE_URL", null);
+            throw new SpeakingEngineException(false, "ENGINE_URL is not configured", null);
         }
         boolean acquired;
         try {
             acquired = slots.tryAcquire(waitForSlot.toSeconds(), TimeUnit.SECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new SpeakingEngineException(true, "Bị ngắt khi chờ engine", e);
+            throw new SpeakingEngineException(true, "Interrupted while waiting for the engine", e);
         }
         if (!acquired) {
-            throw new SpeakingEngineException(true, "Engine đang bận", null);
+            throw new SpeakingEngineException(true, "Engine is busy", null);
         }
         try {
             JsonNode body = http.post().uri(baseUrl + path).header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                     .contentType(MediaType.MULTIPART_FORM_DATA).body(form).retrieve().body(JsonNode.class);
             if (body == null) {
-                throw new SpeakingEngineException(true, "Engine trả phản hồi rỗng", null);
+                throw new SpeakingEngineException(true, "Engine returned an empty response", null);
             }
             return body;
         } catch (RestClientResponseException e) {
             int s = e.getStatusCode().value();
-            throw new SpeakingEngineException(s == 429 || s >= 500, "Engine trả lỗi " + s, e);
+            throw new SpeakingEngineException(s == 429 || s >= 500, "Engine returned error " + s, e);
         } catch (ResourceAccessException e) {
-            throw new SpeakingEngineException(true, "Không kết nối được engine hoặc quá thời gian chờ", e);
+            throw new SpeakingEngineException(true, "Cannot reach the engine or timed out", e);
         } catch (RuntimeException e) {
             // phản hồi không đọc được thành JSON
-            throw new SpeakingEngineException(true, "Phản hồi engine không đọc được", e);
+            throw new SpeakingEngineException(true, "Unreadable engine response", e);
         } finally {
             slots.release();
         }

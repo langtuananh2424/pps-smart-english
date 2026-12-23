@@ -43,16 +43,16 @@ public class CmsHintService {
     @Transactional
     public HintView create(long questionId, HintInput req) {
         if (questions.lockById(questionId).isEmpty()) { // khóa dòng cha: đếm + chèn không vượt giới hạn khi đồng thời
-            throw new ApiException(HttpStatus.NOT_FOUND, "question_not_found", "Không tìm thấy câu hỏi");
+            throw ApiException.of(HttpStatus.NOT_FOUND, "question_not_found");
         }
         String content = PlainText.required("content", req.content(), CONTENT_MAX);
         String detail = blankToNull(PlainText.clean("detail", req.detail(), DETAIL_MAX));
         long count = hints.countByQuestionId(questionId);
         if (count >= MAX_PER_QUESTION) {
-            throw ApiException.validation("hints", "Tối đa " + MAX_PER_QUESTION + " gợi ý mỗi câu hỏi");
+            throw ApiException.invalid("hints", "hints_max", MAX_PER_QUESTION);
         }
         var saved = writes.save(hints, new QuestionHint(questionId, req.sortOrder() == null ? (int) count : req.sortOrder(),
-                content, detail), "conflict", "Không lưu được gợi ý");
+                content, detail), "hint_save_conflict");
         audit.record("CREATE", "QUESTION_HINT", saved.getId(), null, view(saved));
         return view(saved);
     }
@@ -70,7 +70,7 @@ public class CmsHintService {
         if (req.sortOrder() != null) {
             h.setSortOrder(req.sortOrder());
         }
-        var after = view(writes.save(hints, h, "conflict", "Không lưu được gợi ý"));
+        var after = view(writes.save(hints, h, "hint_save_conflict"));
         audit.record("UPDATE", "QUESTION_HINT", id, before, after);
         return after;
     }
@@ -83,12 +83,12 @@ public class CmsHintService {
     }
 
     private QuestionHint find(long id) {
-        return hints.findById(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "hint_not_found", "Không tìm thấy gợi ý"));
+        return hints.findById(id).orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "hint_not_found"));
     }
 
     private void requireQuestion(long questionId) {
         if (!questions.existsById(questionId)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "question_not_found", "Không tìm thấy câu hỏi");
+            throw ApiException.of(HttpStatus.NOT_FOUND, "question_not_found");
         }
     }
 

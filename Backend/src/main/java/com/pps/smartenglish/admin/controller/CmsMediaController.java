@@ -65,7 +65,7 @@ class CmsMediaController {
     /** FR-ADM-02: đổi tên hiển thị của media trong thư viện (1..200 ký tự); ghi nhật ký tên cũ và mới. */
     @PatchMapping("/{id}")
     LibraryItem rename(@PathVariable String id, @Valid @RequestBody RenameRequest req) {
-        return rename.rename(PathId.parse(id, "media_not_found", "Không tìm thấy media"), req.name());
+        return rename.rename(PathId.parse(id, "media_not_found"), req.name());
     }
 
     /** PR 7d (D-204 Q1): dán link YouTube (lưu link) hoặc link https ảnh/audio (máy chủ tải về một lần), nhận mã M{id}. */
@@ -91,7 +91,7 @@ class CmsMediaController {
 
     @PostMapping("/{id}/complete-video")
     VideoFile completeVideo(Authentication auth, @PathVariable String id) {
-        return video.complete(CurrentUser.id(auth), PathId.parse(id, "media_not_found", "Không tìm thấy video"));
+        return video.complete(CurrentUser.id(auth), PathId.parse(id, "media_not_found"));
     }
 
     /** D-135: audio của part. Luồng như ảnh: xin quyền tải lên, tải thẳng lên kho, gọi complete-audio (kèm độ dài nếu biết). */
@@ -103,7 +103,7 @@ class CmsMediaController {
 
     @PostMapping("/{id}/complete-audio")
     AudioFile completeAudio(Authentication auth, @PathVariable String id, @RequestBody(required = false) AudioComplete req) {
-        return audio.complete(CurrentUser.id(auth), PathId.parse(id, "media_not_found", "Không tìm thấy audio"),
+        return audio.complete(CurrentUser.id(auth), PathId.parse(id, "media_not_found"),
                 req == null ? null : req.durationMs());
     }
 
@@ -115,6 +115,6 @@ class CmsMediaController {
 
     @PostMapping("/{id}/complete")
     MediaFile complete(Authentication auth, @PathVariable String id) {
-        return media.complete(CurrentUser.id(auth), PathId.parse(id, "media_not_found", "Không tìm thấy ảnh"));
+        return media.complete(CurrentUser.id(auth), PathId.parse(id, "media_not_found"));
     }
 }

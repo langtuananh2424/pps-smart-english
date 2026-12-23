@@ -1,5 +1,6 @@
 package com.pps.smartenglish.exercise.bulk;
 
+import com.pps.smartenglish.shared.error.Msg;
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
@@ -74,7 +75,7 @@ final class ExcelRows {
                     item.answerKey(), item.explanation(), item.tags(), item.topicTags(), item.skill(), item.instruction(), item.transcriptExcerpt(),
                     media, origin);
         } catch (RowException e) { // giữ khóa để người soạn thấy câu nào lỗi
-            QuestionItem b = blank(new Origin(sr.sheet(), sr.line(), e.field(), e.getMessage()));
+            QuestionItem b = blank(new Origin(sr.sheet(), sr.line(), e.field(), e.msg()));
             return key == null ? b : new QuestionItem(key, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
                     null, b.origin());
         }
@@ -86,13 +87,12 @@ final class ExcelRows {
         try {
             d = DATA_MAPPER.readValue(json, DataCell.class);
         } catch (UnrecognizedPropertyException e) {
-            throw new RowException(ExcelColumns.DATA, "Trường không nhận: " + e.getPropertyName()
-                    + " (chỉ payload, answerKey, choices, instruction, transcriptExcerpt)");
+            throw new RowException(ExcelColumns.DATA, "import_data_unknown_field", e.getPropertyName());
         } catch (JsonProcessingException e) {
-            throw new RowException(ExcelColumns.DATA, "JSON sai cú pháp hoặc sai kiểu dữ liệu");
+            throw new RowException(ExcelColumns.DATA, "import_data_invalid");
         }
         if (d == null) {
-            throw new RowException(ExcelColumns.DATA, "Cần một đối tượng JSON");
+            throw new RowException(ExcelColumns.DATA, "import_data_object");
         }
         String prompt = cells.need(ExcelColumns.PROMPT);
         boolean html = BaseTemplate.HTML_TAG.matcher(prompt).find();
@@ -125,7 +125,7 @@ final class ExcelRows {
     /** Request CMS thành mục gói (1-1). groupId gửi thẳng ở bước xác nhận là dòng lỗi: nhóm chỉ trỏ bằng khóa. */
     static QuestionItem item(CreateQuestion r, Origin o) {
         if (r.groupId() != null) {
-            return blank(new Origin(o.sheet(), o.line(), "groupId", "Nhóm không tồn tại hoặc thuộc bộ câu hỏi khác"));
+            return blank(new Origin(o.sheet(), o.line(), "groupId", Msg.of("import_group_foreign")));
         }
         List<ChoiceItem> choices = r.choices() == null ? null : r.choices().stream()
                 .map(c -> c == null ? null : new ChoiceItem(c.label(), c.content(), c.contentHtml(), null, c.isCorrect(), c.explanation())).toList();
@@ -144,7 +144,7 @@ final class ExcelRows {
         String key = cells.get(ExcelColumns.G_KEY);
         try {
             if (key == null) {
-                throw new RowException(ExcelColumns.G_KEY, "Không được để trống");
+                throw new RowException(ExcelColumns.G_KEY, "not_blank");
             }
             JsonNode layout = null;
             String layoutCell = cells.get(ExcelColumns.LAYOUT);
@@ -152,7 +152,7 @@ final class ExcelRows {
                 try {
                     layout = DATA_MAPPER.readTree(layoutCell);
                 } catch (JsonProcessingException e) {
-                    throw new RowException(ExcelColumns.LAYOUT, "JSON sai cú pháp");
+                    throw new RowException(ExcelColumns.LAYOUT, "import_json_syntax");
                 }
             }
             return new GroupItem(key, part ? null : cells.get(ExcelColumns.G_PART), cells.get(ExcelColumns.TITLE), cells.get(ExcelColumns.INSTRUCTION),
@@ -161,7 +161,7 @@ final class ExcelRows {
                     number(cells, ExcelColumns.G_ORDER, 0), new Origin(sr.sheet(), sr.line(), null, null));
         } catch (RowException e) {
             return new GroupItem(key, null, null, null, null, null, null, null, null, null, null, null, null,
-                    new Origin(sr.sheet(), sr.line(), e.field(), e.getMessage()));
+                    new Origin(sr.sheet(), sr.line(), e.field(), e.msg()));
         }
     }
 
@@ -171,10 +171,10 @@ final class ExcelRows {
     static Image image(String column, String cell) {
         List<String> f = fields(cell, 4);
         if (f.get(0).isEmpty()) {
-            throw new RowException(column, "Viết dạng mã|mô tả|cỡ|vị trí, vd M57|Xe buýt|MD|center");
+            throw new RowException(column, "import_image_format");
         }
         if (f.size() < 2 || f.get(1).isEmpty()) {
-            throw new RowException(column, "Ảnh cần mô tả: mã|mô tả, vd M57|Xe buýt");
+            throw new RowException(column, "import_image_needs_alt");
         }
         return new Image(f.get(0).toUpperCase(Locale.ROOT), f.get(1), upper(f, 2), f.size() > 3 && !f.get(3).isEmpty() ? f.get(3).toLowerCase(Locale.ROOT) : null);
     }
@@ -196,7 +196,7 @@ final class ExcelRows {
             List<String> f = fields(line, 4);
             String role = upper(f, 1);
             if (f.get(0).isEmpty() || (role != null && !ROLES.contains(role))) {
-                throw new RowException(ExcelColumns.MEDIA, "Mỗi dòng viết mã|vai trò|cỡ|mô tả, vd M58|DIAGRAM|MD|Sơ đồ (vai trò INLINE hoặc DIAGRAM)");
+                throw new RowException(ExcelColumns.MEDIA, "import_media_line");
             }
             out.add(new MediaItem(f.get(0).toUpperCase(Locale.ROOT), role == null ? "INLINE" : role, upper(f, 2), f.size() > 3 ? blankToNull(f.get(3)) : null));
         }
@@ -229,7 +229,7 @@ final class ExcelRows {
         } catch (NumberFormatException ignored) {
             // báo lỗi bên dưới
         }
-        throw new RowException(column, "Phải là số nguyên từ " + min + " trở lên");
+        throw new RowException(column, "import_integer_min", min);
     }
 
     private static List<String> fields(String cell, int limit) {

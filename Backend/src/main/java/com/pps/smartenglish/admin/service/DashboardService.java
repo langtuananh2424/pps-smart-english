@@ -54,10 +54,10 @@ public class DashboardService {
             from = to.minusDays(DEFAULT_DAYS - 1);
         }
         if (from.isAfter(to)) {
-            throw ApiException.validation("from", "from phải trước hoặc bằng to");
+            throw ApiException.invalid("from", "from_after_to");
         }
         if (ChronoUnit.DAYS.between(from, to) + 1 > MAX_DAYS) {
-            throw ApiException.validation("to", "Khoảng thời gian tối đa " + MAX_DAYS + " ngày");
+            throw ApiException.invalid("to", "period_max_days", MAX_DAYS);
         }
 
         String key = "report:dashboard:" + from + ":" + to;
@@ -100,7 +100,7 @@ public class DashboardService {
         try {
             return LocalDate.parse(raw.trim());
         } catch (DateTimeParseException e) {
-            throw ApiException.validation(field, "Ngày phải có dạng YYYY-MM-DD");
+            throw ApiException.invalid(field, "day_format_ymd");
         }
     }
 }

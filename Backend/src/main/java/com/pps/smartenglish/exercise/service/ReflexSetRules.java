@@ -34,10 +34,10 @@ class ReflexSetRules {
             return;
         }
         if (reflex != questions.countByBankId(bankId)) {
-            throw ApiException.validation("questions", "Bộ phản xạ nói chỉ gồm câu phản xạ nói, không trộn dạng khác");
+            throw ApiException.invalid("questions", "reflex_speaking_only");
         }
         if (reflex < props.minQuestions() || reflex > props.maxQuestions()) {
-            throw ApiException.validation("questions", "Bộ phản xạ nói cần từ " + props.minQuestions() + " đến " + props.maxQuestions() + " câu");
+            throw ApiException.invalid("questions", "reflex_question_count", props.minQuestions(), props.maxQuestions());
         }
     }
 
@@ -48,14 +48,14 @@ class ReflexSetRules {
             return;
         }
         if (n != questions.countByBankId(bankId)) {
-            throw ApiException.validation("questions", "Bộ Clip phản xạ chỉ gồm câu Clip phản xạ, không trộn dạng khác");
+            throw ApiException.invalid("questions", "reflex_clip_only");
         }
         if (n > clip.maxQuestions()) {
-            throw ApiException.validation("questions", "Một clip tối đa " + clip.maxQuestions() + " câu");
+            throw ApiException.invalid("questions", "reflex_clip_max", clip.maxQuestions());
         }
         long groupsUsed = questions.findActiveByBankId(bankId).stream().map(q -> q.getGroupId() == null ? -1L : q.getGroupId()).distinct().count();
         if (groupsUsed != 1) {
-            throw ApiException.validation("questions", "Mọi câu của bộ Clip phản xạ phải thuộc cùng một bài (một video)");
+            throw ApiException.invalid("questions", "reflex_clip_one_video");
         }
     }
 

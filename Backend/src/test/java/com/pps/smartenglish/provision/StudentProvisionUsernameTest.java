@@ -46,18 +46,20 @@ class StudentProvisionUsernameTest extends ProvisionTestBase {
                 row(6, usernameFor(existing.email()), newEmail(), "Em", null),    // email khác email của tài khoản
                 row(7, usernameFor(existing.email()).toUpperCase(), "", "Em", null)); // trùng tên đăng nhập dòng 6
         var res = body(postJson(BASE + "/check", batch(c, null, "INVITE", null, rows), mgr.accessToken()).andExpect(status().isOk()));
-        assertThat(res.at("/rows/0/error").asText()).contains("cần email");
-        assertThat(res.at("/rows/1/error").asText()).contains("Thiếu tên đăng nhập");
-        assertThat(res.at("/rows/2/error").asText()).contains("3–30 ký tự");
-        assertThat(res.at("/rows/3/error").asText()).contains("tài khoản khác").contains(usernameFor(other.email()));
-        assertThat(res.at("/rows/4/error").asText()).contains("Email khác");
-        assertThat(res.at("/rows/5/error").asText()).contains("Tên đăng nhập trùng với dòng 6");
+        assertThat(res.at("/rows/0/errorCode").asText()).isEqualTo("row_invite_needs_email");
+        assertThat(res.at("/rows/1/errorCode").asText()).isEqualTo("row_username_missing");
+        assertThat(res.at("/rows/2/errorCode").asText()).isEqualTo("username_invalid");
+        assertThat(res.at("/rows/3/errorCode").asText()).isEqualTo("row_email_owned");
+        assertThat(res.at("/rows/3/error").asText()).contains(usernameFor(other.email()));
+        assertThat(res.at("/rows/4/errorCode").asText()).isEqualTo("row_email_mismatch");
+        assertThat(res.at("/rows/5/errorCode").asText()).isEqualTo("row_username_duplicate");
+        assertThat(res.at("/rows/5/error").asText()).contains("row 6");
 
         // cùng tên đăng nhập, để trống email: dùng tài khoản có sẵn
         var reuse = body(postJson(BASE + "/check", batch(c, null, "INVITE", null, List.of(row(2, usernameFor(existing.email()), null, null, null))),
                 mgr.accessToken()));
         assertThat(reuse.at("/rows/0/status").asText()).isEqualTo("EXISTING");
-        assertThat(reuse.at("/rows/0/email").asText()).isEqualTo(existing.email());
+        assertThat(reuse.at("/rows/0/email").asText()).isEqualTo(com.pps.smartenglish.shared.web.EmailMask.mask(existing.email()));
     }
 
     @Test

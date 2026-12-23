@@ -71,7 +71,7 @@ class ClassReassignCompletedTest extends ClassTestBase {
         var done = graduate(course, oldCls);
         call(HttpMethod.POST, "/api/admin/classes/" + cls + "/members", mgr.accessToken(), Map.of("userId", done.id()))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("not_waiting"))
-                .andExpect(jsonPath("$.error.message").value("Không còn trong danh sách chờ xếp lớp"));
+                .andExpect(jsonPath("$.error.message").value("No longer on the class waiting list"));
         var gone = student(course);
         jdbc.update("update users set status = 'DELETED' where id = ?", gone.id());
         call(HttpMethod.POST, "/api/admin/classes/" + cls + "/members", mgr.accessToken(), Map.of("userId", gone.id()))

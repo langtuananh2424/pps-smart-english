@@ -33,10 +33,10 @@ class PracticeSetStartCheck {
         var bankCourses = sets.courseIds(bank.id());
         if (courseId != null) {
             if (!bankCourses.contains(courseId)) {
-                throw ApiException.validation("courseId", "Khóa học không thuộc đề luyện tập này");
+                throw ApiException.invalid("courseId", "practice_set_course_mismatch");
             }
             if (!allowed(userId, bank, courseId)) {
-                throw new ApiException(HttpStatus.FORBIDDEN, "bank_locked", "Bạn chưa có quyền làm bộ câu hỏi này");
+                throw ApiException.of(HttpStatus.FORBIDDEN, "bank_locked");
             }
             return courseId;
         }
@@ -48,7 +48,7 @@ class PracticeSetStartCheck {
         if (usable.size() == 1) {
             return usable.get(0);
         }
-        throw new ApiException(HttpStatus.BAD_REQUEST, "practice_set_course_required", "Hãy mở đề từ trang Luyện tập của khóa học để bắt đầu.");
+        throw ApiException.of(HttpStatus.BAD_REQUEST, "practice_set_course_required");
     }
 
     private boolean allowed(long userId, BankInfo bank, long courseId) {

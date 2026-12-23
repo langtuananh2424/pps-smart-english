@@ -1,5 +1,6 @@
 package com.pps.smartenglish.exercise.bulk;
 
+import com.pps.smartenglish.shared.error.Msg;
 import com.pps.smartenglish.exercise.bulk.PlanModel.Action;
 import com.pps.smartenglish.exercise.bulk.PlanModel.Entry;
 import com.pps.smartenglish.exercise.bulk.PlanModel.Plan;
@@ -46,7 +47,7 @@ import org.springframework.stereotype.Component;
 @Component
 class QuestionPlanner {
 
-    static final String USED_MESSAGE = "Câu đã có học viên làm, sửa trong CMS";
+    static final String USED_CODE = "import_question_used";
     /** Nhóm đích khác nhóm đang lưu: truyền vào CmsQuestionService.differs thay cho id nhóm (không id nào bằng -1). Kiểu Long để câu không nhóm (null) không bị unbox. */
     private static final Long OTHER_GROUP = -1L;
 
@@ -79,7 +80,7 @@ class QuestionPlanner {
             var o = item == null ? null : item.origin();
             String ref = o != null && !source.positional ? (o.sheet() == null ? "" : o.sheet() + ":") + o.line() : "questions[" + i + "]";
             if (item == null) {
-                throw new ApiException(org.springframework.http.HttpStatus.BAD_REQUEST, "import_json", "Mục rỗng tại " + ref);
+                throw ApiException.of(org.springframework.http.HttpStatus.BAD_REQUEST, "import_json").message("import_null_item", ref);
             }
             if (skipRefs.contains(ref)) {
                 continue;
@@ -117,17 +118,17 @@ class QuestionPlanner {
         e.request = req;
         e.summary = PlanSupport.abbreviate(req.prompt() != null ? req.prompt() : String.valueOf(req.promptHtml()));
         if ("SPEAKING_REFLEX".equals(item.type())) {
-            e.error("type", "Bộ phản xạ nói soạn trong CMS");
+            e.error("type", "import_reflex_cms");
         }
         if ("REFLEX_CLIP".equals(item.type())) {
-            e.error("type", "Clip phản xạ soạn trong CMS"); // D-248: đợt đầu chưa nhập hàng loạt
+            e.error("type", "import_reflex_clip_cms"); // D-248: đợt đầu chưa nhập hàng loạt
         }
         if (!e.errors.isEmpty() && e.errors.stream().anyMatch(x -> !"key".equals(x.field()))) {
             return; // lỗi ở bước dựng (mã media, ảnh): chưa đủ dữ liệu để kiểm tiếp
         }
         var checked = checker.check(bank, req, elements, existing == null ? null : existing.question().getPayload(), true);
         if (checked.prepared() == null) {
-            checked.errors().forEach(x -> e.error(x.field(), x.message()));
+            e.errors.addAll(checked.errors());
             return;
         }
         w.prepared = checked.prepared();
@@ -148,7 +149,7 @@ class QuestionPlanner {
         if (!changed) { // câu bị ẩn do hoàn tác lô trước: nhập lại đúng nội dung thì hiện lại, không đụng dữ liệu học viên
             w.entry.action = q.getArchivedAt() == null ? Action.SKIP : Action.UPDATE;
         } else if (s.used()) {
-            w.entry.error("key", USED_MESSAGE);
+            w.entry.error("key", USED_CODE);
         } else {
             w.entry.action = Action.UPDATE;
         }
@@ -204,20 +205,20 @@ class QuestionPlanner {
                 String at = "choices[" + i + "].image";
                 Long id = PlanSupport.mediaId(c.image().media());
                 if (id == null) {
-                    e.error(at + ".media", "Mã media phải có dạng M{số}, ví dụ M42");
+                    e.error(at + ".media", "import_media_code", Msg.of("import_media_number"));
                 } else {
                     imageAt.put(id, i);
                 }
                 if (c.image().alt() == null || c.image().alt().isBlank()) {
-                    e.error(at + ".alt", "Ảnh cần mô tả");
+                    e.error(at + ".alt", "import_image_alt");
                 }
                 String size = c.image().size() == null ? "MD" : c.image().size();
                 String pos = c.image().pos() == null ? "center" : c.image().pos();
                 if (!Set.of("SM", "MD", "LG").contains(size)) {
-                    e.error(at + ".size", "Chỉ nhận SM, MD hoặc LG");
+                    e.error(at + ".size", "import_image_size");
                 }
                 if (!Set.of("center", "top", "bottom", "left", "right").contains(pos)) {
-                    e.error(at + ".pos", "Chỉ nhận center, top, bottom, left hoặc right");
+                    e.error(at + ".pos", "import_image_pos");
                 }
                 if (id != null && c.image().alt() != null) {
                     String text = html != null ? html : content == null ? "" : Entities.escape(content);
@@ -231,7 +232,7 @@ class QuestionPlanner {
         var found = imageAt.isEmpty() ? Map.of() : media.files(imageAt.keySet());
         imageAt.forEach((id, i) -> {
             if (!found.containsKey(id)) {
-                e.error("choices[" + i + "].image.media", "Ảnh M" + id + " không tồn tại hoặc chưa sẵn sàng");
+                e.error("choices[" + i + "].image.media", "import_image_unavailable", id);
             }
         });
         return out;
@@ -244,20 +245,20 @@ class QuestionPlanner {
             MediaItem m = list.get(j);
             Long id = m == null ? null : PlanSupport.mediaId(m.media());
             if (id == null) {
-                e.error("media[" + j + "].media", "Mã media phải có dạng M{số}, ví dụ M42");
+                e.error("media[" + j + "].media", "import_media_code", Msg.of("import_media_number"));
                 continue;
             }
             var in = new MediaInput(id, m.role(), m.size() == null ? "MD" : m.size(), m.alt());
             int at = j;
-            validator.validate(in).forEach(v -> e.error("media[" + at + "]." + (v.getPropertyPath().toString().equals("displaySize") ? "size"
-                    : v.getPropertyPath().toString().equals("altText") ? "alt" : v.getPropertyPath().toString()), v.getMessage()));
+            validator.validate(in).forEach(v -> e.errors.add(Problem.of("media[" + at + "]." + (v.getPropertyPath().toString().equals("displaySize") ? "size"
+                    : v.getPropertyPath().toString().equals("altText") ? "alt" : v.getPropertyPath().toString()), v)));
             out.add(in);
         }
         if (e.errors.stream().noneMatch(x -> x.field().startsWith("media["))) {
             try {
                 questionMedia.check(out);
             } catch (ApiException ex) {
-                e.error("media", ex.getMessage());
+                e.errors.addAll(Problem.of(ex, "media"));
             }
         }
         return out;

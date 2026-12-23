@@ -62,26 +62,26 @@ public class ExtraStartService {
     @Transactional
     public AttemptStarted start(long userId, long courseId, StartRequest req) {
         if (req == null) {
-            throw ApiException.validation("scope", "Thiếu nội dung yêu cầu");
+            throw ApiException.invalid("scope", "extra_scope_required");
         }
         String scope = req.scope();
         if (!REVIEW.equals(scope) && !CHALLENGE.equals(scope)) {
-            throw ApiException.validation("scope", "Chỉ nhận REVIEW hoặc CHALLENGE");
+            throw ApiException.invalid("scope", "extra_scope_invalid");
         }
         if (CHALLENGE.equals(scope) && req.topicId() == null) {
-            throw ApiException.validation("topicId", "Thử thách cần chọn Topic");
+            throw ApiException.invalid("topicId", "extra_topic_required");
         }
         var kind = ExtraKind.parse(req.kind());
         var course = ExtraOverviewService.requireCourse(courses, courseId);
         var anchor = banks.findByPurposeOrderByIdAsc(QuestionBank.EXTRA).stream().findFirst()
-                .orElseThrow(() -> new IllegalStateException("Thiếu bộ neo Luyện thêm (V44)"));
+                .orElseThrow(() -> new IllegalStateException("Missing extra practice anchor bank (V44)"));
         attemptService.requireNoOpenAttempt(userId, anchor.getId()); // khóa dòng user, một lượt Luyện thêm mở mỗi lần
 
         var wanted = CHALLENGE.equals(scope) ? ExtraTopics.OPEN : ExtraTopics.COMPLETED;
         var eligible = topics.of(userId, course).stream()
                 .filter(s -> s.state().equals(wanted) && (req.topicId() == null || s.row().topicId() == req.topicId())).toList();
         if (req.topicId() != null && eligible.isEmpty()) { // chưa mua, khóa tuần tự, chưa hoàn thành hoặc không thuộc khóa
-            throw new ApiException(HttpStatus.FORBIDDEN, "extra_topic_not_available", "Bạn chưa thể luyện thêm Topic này");
+            throw ApiException.of(HttpStatus.FORBIDDEN, "extra_topic_not_available");
         }
         var access = ExtraTopics.accessByTopic(eligible);
         var topicIds = eligible.stream().map(s -> s.row().topicId()).toList();
@@ -96,7 +96,7 @@ public class ExtraStartService {
         var candidates = pool.candidates(userId, courseId, topicIds, kind == null ? ExtraKind.allTypes() : kind.types(), props.poolLimit())
                 .stream().filter(c -> ExtraTopics.allows(access.get(c.topicId()), ExtraKind.of(QuestionType.valueOf(c.type())))).toList();
         if (candidates.isEmpty()) {
-            throw new ApiException(HttpStatus.CONFLICT, "extra_no_questions", "Chưa có câu phù hợp để luyện thêm");
+            throw ApiException.of(HttpStatus.CONFLICT, "extra_no_questions");
         }
         int size = props.capped(CHALLENGE.equals(scope) ? props.challengeSize() : props.reviewSize(), total);
         List<Long> ids = candidates.stream().map(Candidate::questionId).toList();

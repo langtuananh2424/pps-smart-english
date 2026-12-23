@@ -59,7 +59,7 @@ public class PronunciationService {
         limiter.requireHit("rl:pronunciation:" + userId, props.attemptsPerMinute(), RATE_WINDOW, "pronunciation:" + userId);
         long glossaryId = req.glossaryId();
         if (requireViewable(userId, glossaryId).phones() == null) {
-            throw new ApiException(HttpStatus.CONFLICT, "pronunciation_unavailable", "Từ này chưa có cách phát âm để luyện");
+            throw ApiException.of(HttpStatus.CONFLICT, "pronunciation_unavailable");
         }
         Saved saved;
         try {
@@ -87,7 +87,7 @@ public class PronunciationService {
     }
 
     private static ApiException notFound() {
-        return new ApiException(HttpStatus.NOT_FOUND, "glossary_not_found", "Không tìm thấy mục glossary");
+        return ApiException.of(HttpStatus.NOT_FOUND, "glossary_not_found");
     }
 
     private record Saved(long attemptId, WordProgress progress) {}

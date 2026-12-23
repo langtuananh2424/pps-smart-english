@@ -21,7 +21,7 @@ public final class Cursors {
         try {
             return Long.parseLong(new String(Base64.getUrlDecoder().decode(cursor), StandardCharsets.UTF_8));
         } catch (IllegalArgumentException e) { // NumberFormatException cũng là IllegalArgumentException
-            throw ApiException.validation("cursor", "Con trỏ không hợp lệ");
+            throw ApiException.invalid("cursor", "cursor_invalid");
         }
     }
 
@@ -34,10 +34,10 @@ public final class Cursors {
         try {
             n = Integer.parseInt(raw);
         } catch (NumberFormatException e) {
-            throw ApiException.validation("limit", "Phải là số nguyên");
+            throw ApiException.invalid("limit", "integer_required");
         }
         if (n < 1) {
-            throw ApiException.validation("limit", "Phải từ 1 trở lên");
+            throw ApiException.invalid("limit", "min_one");
         }
         return Math.min(n, maxSize);
     }

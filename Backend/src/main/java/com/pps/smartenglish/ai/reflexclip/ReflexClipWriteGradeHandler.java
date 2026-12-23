@@ -59,7 +59,7 @@ class ReflexClipWriteGradeHandler implements AiJobHandler {
             }
         }
         if (byId.size() != expected.size()) {
-            throw new AiCallException(true, "Kết quả chấm vòng viết thiếu hoặc sai id so với đầu vào", result.usage(), null);
+            throw new AiCallException(true, "Writing round grading result has missing or wrong ids", result.usage(), null);
         }
         return new Completion(result.data(), result.usage(), j -> {
             for (ReflexClipAnswer a : answers.findByJobId(j.getId())) {

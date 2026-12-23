@@ -39,7 +39,7 @@ public final class YoutubeRef {
         String s = raw == null ? "" : raw.strip();
         String id = ID.matcher(s).matches() ? s : fromUrl(s);
         if (id == null || !ID.matcher(id).matches()) {
-            throw ApiException.validation(field, "Phải là mã video YouTube 11 ký tự hoặc URL YouTube hợp lệ");
+            throw ApiException.invalid(field, "youtube_ref_invalid");
         }
         return id;
     }

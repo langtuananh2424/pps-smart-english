@@ -43,7 +43,7 @@ class WebPushSender implements PushSender {
             Thread.currentThread().interrupt();
             return Result.FAILED;
         } catch (Exception e) { // gồm timeout, lỗi kết nối, khóa người nhận sai định dạng
-            log.warn("Gửi push lỗi: {}", e.getClass().getSimpleName()); // endpoint là bí mật của người dùng nên không log
+            log.warn("Push send failed: {}", e.getClass().getSimpleName()); // endpoint là bí mật của người dùng nên không log
             return Result.FAILED;
         }
     }

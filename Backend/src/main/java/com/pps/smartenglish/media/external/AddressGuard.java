@@ -84,7 +84,7 @@ public final class AddressGuard {
     /** Địa chỉ một máy chủ ngoài bị từ chối; là UnknownHostException để đi xuyên qua thư viện HTTP như lỗi DNS. */
     public static final class BlockedAddressException extends UnknownHostException {
         public BlockedAddressException(String host) {
-            super("Địa chỉ nội bộ hoặc dành riêng: " + host);
+            super("Internal or reserved address: " + host);
         }
     }
 }

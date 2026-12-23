@@ -110,7 +110,7 @@ public class AiJobService {
     @Transactional(readOnly = true)
     public JobView view(long userId, long jobId) {
         return toView(jobs.findByIdAndUserId(jobId, userId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "job_not_found", "Không tìm thấy job")));
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "job_not_found")));
     }
 
     /** D-147: job của phiên gắn lượt chưa chốt điểm thì không trả kết quả (điểm, bản sửa), cả đường poll lẫn SSE. */

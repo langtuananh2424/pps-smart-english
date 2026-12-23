@@ -12,7 +12,7 @@ public final class MediaDtos {
     private MediaDtos() {}
 
     /** fileName (tùy chọn, PR 7d): tên file gốc để tìm trong thư viện media; máy chủ bỏ đường dẫn và cắt còn 255 ký tự. */
-    public record UploadRequest(@NotBlank String contentType, @Size(max = 1000) String fileName) {}
+    public record UploadRequest(@NotBlank(message = "{not_blank}") String contentType, @Size(max = 1000, message = "{text_max}") String fileName) {}
 
     /** Quyền tải lên: POST multipart tới url với các fields đặt trước field `file`; xong gọi complete. */
     public record UploadPermit(Long assetId, String url, Map<String, String> fields, long maxBytes, String contentType,
@@ -29,9 +29,9 @@ public final class MediaDtos {
                               Integer height, Integer durationMs, String youtubeId, String sourceUrl, Instant createdAt, String url) {}
 
     /** url: link YouTube, hoặc link https tới ảnh/audio để máy chủ tải về một lần. durationSec: độ dài video YouTube (D-159). */
-    public record ExternalRequest(@NotBlank @Size(max = 2000) String url, @Size(max = 1000) String name,
-                                  @Min(1) @Max(86400) Integer durationSec) {}
+    public record ExternalRequest(@NotBlank(message = "{not_blank}") @Size(max = 2000, message = "{text_max}") String url, @Size(max = 1000, message = "{text_max}") String name,
+                                  @Min(value = 1, message = "{number_min}") @Max(value = 86400, message = "{number_max}") Integer durationSec) {}
 
     /** Đổi tên hiển thị trong thư viện; máy chủ cắt khoảng trắng hai đầu rồi kiểm 1..200 ký tự (size ở đây chỉ chặn body quá lớn). */
-    public record RenameRequest(@NotBlank @Size(max = 1000) String name) {}
+    public record RenameRequest(@NotBlank(message = "{not_blank}") @Size(max = 1000, message = "{text_max}") String name) {}
 }

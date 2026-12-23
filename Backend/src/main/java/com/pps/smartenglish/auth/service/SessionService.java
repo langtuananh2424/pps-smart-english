@@ -77,7 +77,7 @@ public class SessionService {
             }
             User user = users.findById(row.getUserId()).filter(u -> !u.isDeleted()).orElseThrow(ApiException::unauthenticated);
             if (user.getStatus() == User.Status.LOCKED) {
-                throw new ApiException(HttpStatus.FORBIDDEN, "account_locked", "Tài khoản đã bị khóa");
+                throw ApiException.of(HttpStatus.FORBIDDEN, "account_locked");
             }
             return open(user, deviceLabel);
         });
@@ -114,7 +114,7 @@ public class SessionService {
 
     public void revoke(long userId, long sessionId) {
         if (tokens.revokeOwned(sessionId, userId, clock.instant()) == 0) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "not_found", "Không tìm thấy phiên đăng nhập");
+            throw ApiException.of(HttpStatus.NOT_FOUND, "login_session_not_found");
         }
     }
 
