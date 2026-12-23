@@ -8,7 +8,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const { user } = useAuth()
   return (
     <div className="min-h-dvh bg-page px-4 pb-10">
-      <header className="mx-auto flex h-[68px] max-w-[900px] items-center">
+      <header className="mx-auto flex h-[68px] max-w-[900px] items-center justify-center">
         <Link to={user ? '/' : '/khoa-hoc'} aria-label="PPS Smart English">
           <img src={logo} alt="PPS Smart English" className="h-[26px] w-auto md:h-[29px]" />
         </Link>
