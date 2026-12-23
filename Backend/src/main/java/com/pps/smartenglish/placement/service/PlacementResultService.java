@@ -2,7 +2,6 @@ package com.pps.smartenglish.placement.service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.pps.smartenglish.catalog.domain.Course;
 import com.pps.smartenglish.exercise.api.BankReader;
 import com.pps.smartenglish.exercise.api.BankReader.PlacementBank;
 import com.pps.smartenglish.placement.domain.PlacementAttempt;
@@ -12,9 +11,11 @@ import com.pps.smartenglish.placement.dto.PlacementDtos.Recommendation;
 import com.pps.smartenglish.placement.dto.PlacementDtos.Result;
 import com.pps.smartenglish.placement.dto.PlacementDtos.SkillResult;
 import com.pps.smartenglish.placement.repository.PlacementAttemptRepository;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,25 +28,26 @@ public class PlacementResultService {
     private final PlacementAttemptRepository attempts;
     private final BankReader banks;
     private final CourseRecommender recommender;
+    private final PlacementScales scales;
     private final ObjectMapper mapper;
 
-    PlacementResultService(PlacementAttemptRepository attempts, BankReader banks, CourseRecommender recommender, ObjectMapper mapper) {
+    PlacementResultService(PlacementAttemptRepository attempts, BankReader banks, CourseRecommender recommender, PlacementScales scales, ObjectMapper mapper) {
         this.attempts = attempts;
         this.banks = banks;
         this.recommender = recommender;
+        this.scales = scales;
         this.mapper = mapper;
     }
 
     /** Lượt phải đã nộp. */
     Result of(PlacementAttempt a) {
         var bank = banks.placementBanks(List.of(a.getBankId())).get(a.getBankId());
-        var band = a.getOverallBand();
-        return of(a, bank, band == null ? null : recommender.recommend(band).orElse(null));
+        return of(a, bank, scales.require(bank.kind()).recommend(List.of(a)).get(a.getId()));
     }
 
     private Result of(PlacementAttempt a, PlacementBank bank, CourseRef course) {
         return new Result(a.getId(), bank.id(), bank.title(), bank.kind(), a.getSubmittedAt(), mapper.convertValue(a.getSkillResults(), SKILLS),
-                a.getOverallBand(), course);
+                a.getOverallBand(), a.getOverallLevel(), course);
     }
 
     @Transactional(readOnly = true)
@@ -55,9 +57,10 @@ public class PlacementResultService {
             return new MyPlacement(null, List.of());
         }
         var byBank = banks.placementBanks(latest.stream().map(PlacementAttempt::getBankId).toList());
-        var ranged = latest.stream().anyMatch(a -> a.getOverallBand() != null) ? recommender.ranged() : List.<Course>of();
-        var results = latest.stream().map(a -> of(a, byBank.get(a.getBankId()),
-                a.getOverallBand() == null ? null : CourseRecommender.recommend(ranged, a.getOverallBand()).orElse(null))).toList();
+        var recommendations = new HashMap<Long, CourseRef>();
+        latest.stream().collect(Collectors.groupingBy(a -> byBank.get(a.getBankId()).kind()))
+                .forEach((kind, group) -> recommendations.putAll(scales.require(kind).recommend(group)));
+        var results = latest.stream().map(a -> of(a, byBank.get(a.getBankId()), recommendations.get(a.getId()))).toList();
         return new MyPlacement(results.getFirst(), results);
     }
 

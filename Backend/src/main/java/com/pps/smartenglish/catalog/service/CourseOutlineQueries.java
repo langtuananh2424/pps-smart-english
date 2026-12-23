@@ -35,6 +35,17 @@ class CourseOutlineQueries implements CourseOutlineReader {
     }
 
     @Override
+    public Map<Long, CourseSummary> summaries(Collection<Long> courseIds) {
+        return courses.findAllById(courseIds).stream().collect(Collectors.toMap(
+                c -> c.getId(), c -> new CourseSummary(c.getId(), c.getSlug(), c.getTitle(), c.getStatus())));
+    }
+
+    @Override
+    public boolean lockPublished(long courseId) {
+        return courses.lockById(courseId).filter(c -> PUBLISHED.equals(c.getStatus())).isPresent();
+    }
+
+    @Override
     public Optional<CourseHead> published(long courseId) {
         return courses.findById(courseId).filter(c -> PUBLISHED.equals(c.getStatus()))
                 .map(c -> new CourseHead(c.getId(), c.isSequential()));

@@ -3,6 +3,8 @@ package com.pps.smartenglish.placement.domain;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -54,13 +56,17 @@ public class PlacementAttempt {
     @Column(name = "submitted_at")
     private Instant submittedAt;
 
-    /** {SKILL: {correct, total, percent, band}}; không có đáp án đúng của từng câu. */
+    /** {SKILL: {correct, total, percent, band, level}}; không có đáp án đúng của từng câu. */
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "skill_results")
     private JsonNode skillResults;
 
     @Column(name = "overall_band")
     private BigDecimal overallBand;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "overall_level", length = 8)
+    private CefrLevel overallLevel;
 
     @Column(name = "claimed_at")
     private Instant claimedAt;
@@ -87,6 +93,7 @@ public class PlacementAttempt {
     public Instant getSubmittedAt() { return submittedAt; }
     public JsonNode getSkillResults() { return skillResults; }
     public BigDecimal getOverallBand() { return overallBand; }
+    public CefrLevel getOverallLevel() { return overallLevel; }
 
     public boolean submitted() {
         return submittedAt != null;
@@ -96,11 +103,12 @@ public class PlacementAttempt {
         this.draftAnswers = answers;
     }
 
-    public void submit(Instant now, JsonNode answers, JsonNode skillResults, BigDecimal overallBand) {
+    public void submit(Instant now, JsonNode answers, JsonNode skillResults, BigDecimal overallBand, CefrLevel overallLevel) {
         this.submittedAt = now;
         this.answers = answers;
         this.skillResults = skillResults;
         this.overallBand = overallBand;
+        this.overallLevel = overallLevel;
     }
 
     public void claim(long userId, Instant now) {
