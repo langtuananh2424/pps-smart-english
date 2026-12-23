@@ -63,6 +63,18 @@ class MobileRefreshTest extends ApiTestBase {
         assertThat(mobile("/api/auth/refresh", Map.of("refreshToken", token)).getStatus()).isEqualTo(401);
     }
 
+    /** Script chèn vào trang web gắn X-Client: mobile vẫn không lấy được refresh token từ cookie httpOnly. */
+    @Test
+    void mobileHeaderCannotTurnTheWebCookieIntoABodyToken() throws Exception {
+        Account a = register(newEmail(), PASSWORD);
+        var cookie = post("/api/auth/login", Map.of("identifier", a.email(), "password", PASSWORD), newIp())
+                .andExpect(status().isOk()).andReturn().getResponse().getCookie("refresh_token");
+        var res = mvc.perform(MockMvcRequestBuilders.post("/api/auth/refresh").cookie(cookie).header("X-Client", "mobile"))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        assertThat(json.readTree(res.getContentAsString()).has("refreshToken")).isFalse();
+        assertThat(res.getCookie("refresh_token")).isNotNull();
+    }
+
     @Test
     void webResponseHasNoRefreshTokenInBody() throws Exception {
         Account a = register(newEmail(), PASSWORD);
