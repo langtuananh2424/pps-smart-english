@@ -13,6 +13,7 @@ interface Props {
   disabled?: boolean
   partNo?: number // nhãn "Part n" (IELTS, Figma 283:3438); bỏ trống thì không in
   sticky?: boolean // mobile: dính dưới PlayHeader khi cuộn
+  src?: string // chỉ FREE: link có sẵn trong đề (kiểm tra đầu vào), không xin lượt nghe
 }
 
 const OUT = 'Đã hết lượt nghe'
@@ -20,7 +21,7 @@ const BLOCKED = 'Trình duyệt chặn tự phát, bấm để nghe.'
 const RATES = [0.75, 1, 1.25]
 
 // Thanh audio gọn của một nhóm (D-135). FREE: tự do phát/tua; EXAM/LOCKED: không tua, máy chủ đếm lượt.
-export function GroupAudio({ attemptId, group, mode, defaultLimit, disabled, partNo, sticky }: Props) {
+export function GroupAudio({ attemptId, group, mode, defaultLimit, disabled, partNo, sticky, src }: Props) {
   const free = mode === 'FREE'
   const audio = useRef<HTMLAudioElement | null>(null)
   const started = useRef(false)
@@ -98,7 +99,7 @@ export function GroupAudio({ attemptId, group, mode, defaultLimit, disabled, par
     setError(null)
     setNote(null)
     try {
-      const g = await playGroup(attemptId, group.id)
+      const g = src ? { url: src, remaining: undefined } : await playGroup(attemptId, group.id)
       if (g.remaining != null) setRemaining(g.remaining)
       if (!alive.current) return
       const a = el()

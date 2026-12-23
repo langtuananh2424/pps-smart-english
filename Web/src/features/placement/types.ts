@@ -1,9 +1,10 @@
-import type { Answers, Question } from '../practice/types'
+import type { Answers, BankGroup, Question } from '../practice/types'
 
 // Khớp PlacementDtos của backend (FR-TEST-01/02). Đề không kèm đáp án đúng.
 export interface PlacementQuestion extends Question {
   skill: string
 }
+export type PlacementGroup = BankGroup & { audioUrl?: string }
 export interface PlacementPreview {
   questionCount: number
   timeLimitSec: number
@@ -19,6 +20,7 @@ export interface Started {
   remainingSec: number
   draftAnswers?: { questionId: number; answer: Record<string, unknown> }[]
   questions: PlacementQuestion[]
+  groups?: PlacementGroup[] // vắng ở lượt lưu trên máy trước khi có phần Nghe
 }
 export interface SkillResult { correct: number; total: number; percent: number; band: number }
 export interface CourseRef { courseId: number; slug: string; title: string }
