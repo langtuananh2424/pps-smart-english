@@ -4,14 +4,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.pps.smartenglish.shared.web.EmailMask;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 
 /** D-250: danh sách chỉ trả email đã che, trang chi tiết trả đủ, giáo viên và trợ giảng không bao giờ thấy đủ. */
 class EmailMaskApiTest extends ClassTestBase {
+
+    private final List<String> addedRoles = new ArrayList<>();
 
     private String get(Account by, String url) throws Exception {
         return ok(HttpMethod.GET, by, url, null);
@@ -95,8 +99,19 @@ class EmailMaskApiTest extends ClassTestBase {
         assertThat(get(locker, "/api/admin/users/" + s.id() + "/account")).contains(s.email());
     }
 
+    /** Các lớp test dùng chung DB: role tạm còn lại làm sai test đếm role theo quyền (AccountAdminTest). */
+    @AfterEach
+    void removeRoles() {
+        for (String code : addedRoles) {
+            jdbc.update("delete from user_roles where role_id = (select id from roles where code = ?)", code);
+            jdbc.update("delete from role_permissions where role_id = (select id from roles where code = ?)", code);
+            jdbc.update("delete from roles where code = ?", code);
+        }
+    }
+
     private void addRole(Account a, String permission) {
         String code = "T_" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        addedRoles.add(code);
         jdbc.update("insert into roles (code, name) values (?, ?)", code, code);
         jdbc.update("insert into role_permissions (role_id, permission_id) select r.id, p.id from roles r, permissions p "
                 + "where r.code = ? and p.code = ?", code, permission);
