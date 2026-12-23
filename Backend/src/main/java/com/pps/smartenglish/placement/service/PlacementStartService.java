@@ -5,7 +5,7 @@ import com.pps.smartenglish.exercise.content.RichText;
 import com.pps.smartenglish.exercise.domain.QuestionBank;
 import com.pps.smartenglish.exercise.domain.QuestionChoice;
 import com.pps.smartenglish.exercise.dto.BankResponse.QuestionView;
-import com.pps.smartenglish.exercise.dto.QuestionSkillCount;
+import com.pps.smartenglish.exercise.dto.QuestionBankSkillCount;
 import com.pps.smartenglish.exercise.repository.QuestionBankRepository;
 import com.pps.smartenglish.exercise.repository.QuestionRepository;
 import com.pps.smartenglish.exercise.service.BankService;
@@ -13,9 +13,9 @@ import com.pps.smartenglish.exercise.service.QuestionLoader;
 import com.pps.smartenglish.exercise.service.QuestionMediaService;
 import com.pps.smartenglish.placement.domain.PlacementAttempt;
 import com.pps.smartenglish.placement.domain.PlacementConfig;
-import com.pps.smartenglish.placement.dto.PlacementDtos.Preview;
 import com.pps.smartenglish.placement.dto.PlacementDtos.QuestionOut;
 import com.pps.smartenglish.placement.dto.PlacementDtos.Started;
+import com.pps.smartenglish.placement.dto.PlacementDtos.TestSummary;
 import com.pps.smartenglish.placement.repository.PlacementAttemptRepository;
 import com.pps.smartenglish.placement.repository.PlacementConfigRepository;
 import com.pps.smartenglish.shared.error.ApiException;
@@ -79,51 +79,66 @@ public class PlacementStartService {
         this.globalLimit = globalLimit;
     }
 
-    private QuestionBank publishedBank() {
-        return banks.findFirstByPurposeAndStatusOrderByIdDesc(QuestionBank.PLACEMENT, QuestionBank.PUBLISHED)
+    private QuestionBank placementBank(long testId) {
+        return banks.findById(testId).filter(QuestionBank::isPlacement)
                 .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "placement_unavailable"));
     }
 
+    private QuestionBank publishedBank(long testId) {
+        QuestionBank bank = placementBank(testId);
+        if (!QuestionBank.PUBLISHED.equals(bank.getStatus())) {
+            throw ApiException.of(HttpStatus.NOT_FOUND, "placement_unavailable");
+        }
+        return bank;
+    }
+
     @Transactional(readOnly = true)
-    public Preview preview(Long userId, String ip) {
+    public List<TestSummary> tests(Long userId, String ip) {
         if (userId == null) {
             limitGuestIp("placement:preview", ip, previewIpLimit);
         }
-        QuestionBank bank = publishedBank();
-        return summarize(bank.getTimeLimitSec(), questions.countActiveBySkill(bank.getId()));
+        var published = banks.findAllByPurposeAndStatusOrderByIdAsc(QuestionBank.PLACEMENT, QuestionBank.PUBLISHED);
+        if (published.isEmpty()) {
+            return List.of();
+        }
+        var counts = questions.countActiveByBankAndSkill(published.stream().map(QuestionBank::getId).toList()).stream()
+                .collect(Collectors.groupingBy(QuestionBankSkillCount::bankId));
+        return published.stream().map(bank -> summarize(bank, counts.getOrDefault(bank.getId(), List.of()))).toList();
     }
 
-    static Preview summarize(int timeLimitSec, List<QuestionSkillCount> counts) {
-        long total = counts.stream().mapToLong(QuestionSkillCount::count).sum();
+    static TestSummary summarize(QuestionBank bank, List<QuestionBankSkillCount> counts) {
+        long total = counts.stream().mapToLong(QuestionBankSkillCount::count).sum();
         var bySkill = counts.stream()
                 .filter(count -> count.skill() != null)
-                .collect(Collectors.toUnmodifiableMap(QuestionSkillCount::skill, QuestionSkillCount::count));
-        return new Preview(total, timeLimitSec, bySkill);
+                .collect(Collectors.toUnmodifiableMap(QuestionBankSkillCount::skill, QuestionBankSkillCount::count));
+        return new TestSummary(bank.getId(), bank.getPlacementKind(), bank.getTitle(), total, bank.getTimeLimitSec(), bySkill);
     }
 
     @Transactional
-    public Started start(Long userId, String ip) {
-        QuestionBank bank = publishedBank();
+    public Started start(Long userId, String ip, long testId) {
         Instant now = Instant.now(clock);
         if (userId == null) {
+            QuestionBank bank = publishedBank(testId);
             limitGuest(ip);
             String token = PlacementTokens.generate();
             var a = attempts.save(new PlacementAttempt(bank.getId(), null, PlacementTokens.hash(token), now, bank.getTimeLimitSec()));
             return view(a, bank, token, now);
         }
         attempts.lockUser(userId);
-        var open = attempts.findFirstByUserIdAndSubmittedAtIsNullOrderByIdDesc(userId);
+        var open = attempts.findFirstByUserIdAndBankIdAndSubmittedAtIsNullOrderByIdDesc(userId, testId);
         if (open.isPresent()) {
             var a = open.get();
             if (!PlacementSubmitService.pastGrace(a, now)) {
-                return view(a, banks.findById(a.getBankId()).orElseThrow(), null, now);
+                return view(a, placementBank(testId), null, now);
             }
             submits.autoSubmit(a.getId()); // lượt quá hạn tính là đã dùng một lần
         }
-        long used = attempts.countByUserIdAndSubmittedAtIsNotNull(userId);
+        QuestionBank bank = publishedBank(testId);
+        long used = attempts.countByUserIdAndBankIdAndSubmittedAtIsNotNull(userId, testId);
         int allowed = config.findById(PlacementConfig.ID).orElseThrow().allowedAttempts();
         if (used >= allowed) {
-            throw ApiException.of(HttpStatus.CONFLICT, "placement_retakes_exhausted").details(Map.of("used", used, "allowed", allowed));
+            throw ApiException.of(HttpStatus.CONFLICT, "placement_retakes_exhausted")
+                    .details(Map.of("used", used, "allowed", allowed, "testId", testId));
         }
         var a = attempts.save(new PlacementAttempt(bank.getId(), userId, null, now, bank.getTimeLimitSec()));
         return view(a, bank, null, now);

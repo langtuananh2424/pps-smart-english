@@ -14,6 +14,10 @@ public interface BankReader {
         @Override public int getSortOrder() { return sortOrder; }
     }
 
+    record PlacementBank(Long id, String title, String kind) {}
+
+    Map<Long, PlacementBank> placementBanks(Collection<Long> bankIds);
+
     /** Bộ PUBLISHED của khóa học (mọi mode) theo topic, theo id. */
     List<Bank> publishedCourseBanks(Collection<Long> topicIds);
 

@@ -44,7 +44,8 @@ public final class CmsQuestionDtos {
                              @com.fasterxml.jackson.databind.annotation.JsonDeserialize(using = StrictIntDeserializer.class) Integer passPct) {}
 
     public record CreatePlacementBank(@NotBlank(message = "{not_blank}") @Size(max = 200, message = "{text_max}") String title,
-                                      @NotNull(message = "{required}") @Min(value = 1, message = "{question_time_limit_min}") Integer timeLimitSec) {}
+                                      @NotNull(message = "{required}") @Min(value = 1, message = "{question_time_limit_min}") Integer timeLimitSec,
+                                      @Pattern(regexp = "IELTS|CEFR", message = "{placement_kind_invalid}") String kind) {}
 
     /** content hoặc contentHtml phải có ít nhất một (service kiểm); có contentHtml thì content do server suy ra từ HTML. */
     public record ChoiceInput(@NotBlank(message = "{not_blank}") @Size(max = 10, message = "{text_max}") String label, String content, @Size(max = 5000, message = "{text_max}") String contentHtml,
@@ -90,7 +91,7 @@ public final class CmsQuestionDtos {
 
     public record BankView(Long id, Long topicId, Long lessonId, String title, boolean isTrial, String status, long questionCount,
                            Integer timeLimitSec, String mode, String purpose, String playbackMode, Integer playLimit,
-                           int passPct, com.pps.smartenglish.catalog.domain.TopicSkill skill, boolean ielts) {}
+                           int passPct, com.pps.smartenglish.catalog.domain.TopicSkill skill, boolean ielts, String placementKind) {}
 
     public record ChoiceView(Long id, String label, String content, String contentHtml, boolean isCorrect, String explanation) {}
 
