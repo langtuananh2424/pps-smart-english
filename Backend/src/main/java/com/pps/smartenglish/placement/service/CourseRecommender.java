@@ -32,7 +32,11 @@ public class CourseRecommender {
 
     @Transactional(readOnly = true)
     public Optional<CourseRef> recommend(BigDecimal band) {
-        return plan(band, null).map(p -> new CourseRef(p.primary().getId(), p.primary().getSlug(), p.primary().getTitle()));
+        return recommend(ranged(), band);
+    }
+
+    static Optional<CourseRef> recommend(List<Course> ranged, BigDecimal band) {
+        return plan(ranged, band, null).map(p -> new CourseRef(p.primary().getId(), p.primary().getSlug(), p.primary().getTitle()));
     }
 
     /** targetBand null hoặc đã nằm trong dải của primary thì path rỗng. */

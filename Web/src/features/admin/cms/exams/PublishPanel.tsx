@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import cam from '../../../../assets/cam-chao.png'
 import { Button, Card, KeyValue, Status } from '../../../../components/staff'
-import { examApi, isPlacement, SKILL_LABEL, useBandRules, useExamWrite, usePlacementBanks, type BankDetail } from './api'
+import { examApi, isPlacement, SKILL_LABEL, useBandRules, useExamWrite, type BankDetail } from './api'
 import { publishBlockers } from './rules'
 import { ErrorText } from './ui'
 
@@ -30,20 +30,18 @@ function ConfirmCard({ title, lines, confirm, busy, onConfirm, onCancel }: { tit
 export function PublishPanel({ detail }: { detail: BankDetail }) {
   const { bank, questions } = detail
   const placement = isPlacement(bank)
-  const rules = useBandRules()
-  const others = usePlacementBanks()
+  const needsBand = placement && bank.placementKind === 'IELTS'
+  const rules = useBandRules(needsBand)
   const write = useExamWrite(({ published }: { published: boolean }) => examApi.setPublished(bank, published))
-  const [confirm, setConfirm] = useState<'publish' | 'unpublish' | null>(null)
+  const [confirm, setConfirm] = useState(false)
 
   const published = bank.status === 'PUBLISHED'
   const bySkill = new Map<string, number>()
   questions.forEach((q) => bySkill.set(q.skill, (bySkill.get(q.skill) ?? 0) + 1))
-  const blockers = publishBlockers(bank.questionCount, placement, questions, rules.data ?? [])
-  // Chỉ một đề đầu vào hoạt động: xuất bản đề này sẽ hạ các đề đang xuất bản khác xuống nháp.
-  const replaced = placement ? (others.data ?? []).filter((b) => b.id !== bank.id && b.status === 'PUBLISHED') : []
-  const run = (p: boolean) => write.mutate({ published: p }, { onSettled: () => setConfirm(null) })
+  const blockers = publishBlockers(bank.questionCount, needsBand, questions, rules.data ?? [])
+  const run = (p: boolean) => write.mutate({ published: p }, { onSettled: () => setConfirm(false) })
 
-  if (confirm === 'unpublish') {
+  if (confirm) {
     return (
       <ConfirmCard
         title="Xác nhận ngừng xuất bản"
@@ -51,19 +49,7 @@ export function PublishPanel({ detail }: { detail: BankDetail }) {
         confirm="Xác nhận ngừng xuất bản"
         busy={write.isPending}
         onConfirm={() => run(false)}
-        onCancel={() => setConfirm(null)}
-      />
-    )
-  }
-  if (confirm === 'publish') {
-    return (
-      <ConfirmCard
-        title="Xuất bản đề này?"
-        lines={[`Đề đầu vào đang xuất bản (${replaced.map((b) => b.title).join(', ')}) sẽ chuyển về bản nháp.`]}
-        confirm="Xác nhận xuất bản"
-        busy={write.isPending}
-        onConfirm={() => run(true)}
-        onCancel={() => setConfirm(null)}
+        onCancel={() => setConfirm(false)}
       />
     )
   }
@@ -73,7 +59,7 @@ export function PublishPanel({ detail }: { detail: BankDetail }) {
       <div className="flex flex-col gap-3">
         <KeyValue
           items={[
-            { label: 'Loại đề', value: placement ? 'Kiểm tra đầu vào' : 'Đề thi trong khóa' },
+            { label: 'Loại đề', value: placement ? `Đầu vào · ${bank.placementKind}` : 'Đề thi trong khóa' },
             { label: 'Số câu', value: bank.questionCount },
             { label: 'Kỹ năng', value: [...bySkill].map(([s, n]) => `${SKILL_LABEL[s] ?? s}: ${n}`).join(', ') || 'Chưa có' },
             { label: 'Thời gian', value: bank.timeLimitSec ? `${Math.round((bank.timeLimitSec / 60) * 10) / 10} phút` : 'Không giới hạn' },
@@ -91,9 +77,9 @@ export function PublishPanel({ detail }: { detail: BankDetail }) {
         <ErrorText error={write.error} />
         <div className="flex flex-wrap gap-3">
           {published ? (
-            <Button onClick={() => setConfirm('unpublish')}>Ngừng xuất bản</Button>
+            <Button onClick={() => setConfirm(true)}>Ngừng xuất bản</Button>
           ) : (
-            <Button variant="primary" disabled={blockers.length > 0 || write.isPending} onClick={() => (replaced.length ? setConfirm('publish') : run(true))}>
+            <Button variant="primary" disabled={blockers.length > 0 || write.isPending} onClick={() => run(true)}>
               Xuất bản
             </Button>
           )}

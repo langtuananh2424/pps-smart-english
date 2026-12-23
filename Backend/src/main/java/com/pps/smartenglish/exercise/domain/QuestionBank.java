@@ -20,6 +20,8 @@ public class QuestionBank extends Auditable {
     /** Bộ của khóa học (có topic) hoặc đề kiểm tra đầu vào (FR-TEST-01, không topic, luôn EXAM, bắt buộc time_limit_sec). */
     public static final String COURSE = "COURSE";
     public static final String PLACEMENT = "PLACEMENT";
+    public static final String IELTS = "IELTS";
+    public static final String CEFR = "CEFR";
     /** D-152: bộ neo của các lượt Luyện thêm (không topic, không hiển thị). */
     public static final String EXTRA = "EXTRA";
     /** D-187: đề luyện tập gắn khóa/topic qua bảng practice_set_*, không topic cha. */
@@ -57,6 +59,9 @@ public class QuestionBank extends Auditable {
     @Column(updatable = false)
     private String purpose = COURSE;
 
+    @Column(name = "placement_kind", length = 10, updatable = false)
+    private String placementKind;
+
     @Column(name = "playback_mode")
     private String playbackMode = FREE;
 
@@ -86,11 +91,12 @@ public class QuestionBank extends Auditable {
     protected QuestionBank() {}
 
     /** Đề kiểm tra đầu vào: không topic, chế độ EXAM, có giới hạn thời gian. */
-    public static QuestionBank placement(String title, int timeLimitSec) {
+    public static QuestionBank placement(String title, int timeLimitSec, String kind) {
         var bank = new QuestionBank(null, null, title, false);
         bank.purpose = PLACEMENT;
         bank.mode = EXAM;
         bank.timeLimitSec = timeLimitSec;
+        bank.placementKind = kind == null ? IELTS : kind;
         return bank;
     }
 
@@ -116,6 +122,7 @@ public class QuestionBank extends Auditable {
     public Integer getTimeLimitSec() { return timeLimitSec; }
     public String getMode() { return mode; }
     public String getPurpose() { return purpose; }
+    public String getPlacementKind() { return isPlacement() ? (placementKind == null ? IELTS : placementKind) : null; }
     public String getPlaybackMode() { return playbackMode; }
     public Integer getPlayLimit() { return playLimit; }
     public int getPassPct() { return passPct; }

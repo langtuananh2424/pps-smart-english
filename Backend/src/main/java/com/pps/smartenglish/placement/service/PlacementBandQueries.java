@@ -16,8 +16,7 @@ class PlacementBandQueries implements PlacementBandReader {
 
     @Override
     public Optional<PlacementBand> latestBand(long userId) {
-        return placements.findFirstByUserIdAndSubmittedAtIsNotNullOrderBySubmittedAtDescIdDesc(userId)
-                .filter(a -> a.getOverallBand() != null)
+        return placements.findFirstByUserIdAndSubmittedAtIsNotNullAndOverallBandIsNotNullOrderBySubmittedAtDescIdDesc(userId)
                 .map(a -> new PlacementBand(a.getOverallBand(), a.getSubmittedAt()));
     }
 }

@@ -3,12 +3,13 @@ package com.pps.smartenglish.placement.controller;
 import com.pps.smartenglish.shared.security.LearnerApi;
 import com.pps.smartenglish.exercise.dto.SubmitRequest;
 import com.pps.smartenglish.placement.dto.PlacementDtos.MyPlacement;
-import com.pps.smartenglish.placement.dto.PlacementDtos.Preview;
 import com.pps.smartenglish.placement.dto.PlacementDtos.Progress;
 import com.pps.smartenglish.placement.dto.PlacementDtos.Recommendation;
 import com.pps.smartenglish.placement.dto.PlacementDtos.Result;
+import com.pps.smartenglish.placement.dto.PlacementDtos.StartRequest;
 import com.pps.smartenglish.placement.dto.PlacementDtos.Started;
 import com.pps.smartenglish.placement.dto.PlacementDtos.Submitted;
+import com.pps.smartenglish.placement.dto.PlacementDtos.TestSummary;
 import com.pps.smartenglish.placement.service.PlacementResultService;
 import com.pps.smartenglish.placement.service.PlacementStartService;
 import com.pps.smartenglish.placement.service.PlacementSubmitService;
@@ -18,6 +19,7 @@ import com.pps.smartenglish.shared.web.ClientIp;
 import com.pps.smartenglish.shared.web.PathId;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -48,15 +50,15 @@ class PlacementController {
         this.results = results;
     }
 
-    @GetMapping("/api/placement/preview")
-    Preview preview(Authentication auth, HttpServletRequest req) {
-        return start.preview(CurrentUser.idOrNull(auth), ClientIp.of(req));
+    @GetMapping("/api/placement/tests")
+    List<TestSummary> tests(Authentication auth, HttpServletRequest req) {
+        return start.tests(CurrentUser.idOrNull(auth), ClientIp.of(req));
     }
 
     @PostMapping("/api/placement/attempts")
     @ResponseStatus(HttpStatus.CREATED)
-    Started start(Authentication auth, HttpServletRequest req) {
-        return start.start(CurrentUser.idOrNull(auth), ClientIp.of(req));
+    Started start(Authentication auth, HttpServletRequest req, @Valid @RequestBody StartRequest body) {
+        return start.start(CurrentUser.idOrNull(auth), ClientIp.of(req), body.testId());
     }
 
     @PutMapping("/api/placement/attempts/{id}/draft")

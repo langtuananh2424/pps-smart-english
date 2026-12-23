@@ -17,7 +17,7 @@ const renderAt = (path: string) => {
     </QueryClientProvider>,
   )
 }
-const bank = (over: object = {}) => ({ id: 1, topicId: null, lessonId: null, title: 'Đầu vào A', status: 'DRAFT', questionCount: 2, timeLimitSec: 1800, mode: 'EXAM', purpose: 'PLACEMENT', ...over })
+const bank = (over: object = {}) => ({ id: 1, topicId: null, lessonId: null, title: 'Đầu vào A', status: 'DRAFT', questionCount: 2, timeLimitSec: 1800, mode: 'EXAM', purpose: 'PLACEMENT', placementKind: 'IELTS', ...over })
 const q = (id: number, skill: string) => ({ id, type: 'CHOICE_ONE', prompt: `Câu ${id}`, skill, sortOrder: id })
 const method = (init?: RequestInit) => init?.method ?? 'GET'
 
@@ -34,11 +34,37 @@ describe('logic thuần', () => {
     expect(validateRules([row('LISTENING', '50', '5'), row('READING', '50', '6')]).errors).toEqual([])
   })
 
-  test('điều kiện xuất bản: cần câu hỏi, đề đầu vào cần bảng quy đổi từng kỹ năng', () => {
+  test('điều kiện xuất bản: cần câu hỏi, đề đầu vào IELTS cần bảng quy đổi từng kỹ năng', () => {
     const rules = [{ skill: 'READING', minPercent: 0, band: 1 }]
     expect(publishBlockers(0, false, [], [])).toHaveLength(1)
     expect(publishBlockers(2, false, [q(1, 'LISTENING')], [])).toEqual([])
     expect(publishBlockers(2, true, [q(1, 'READING'), q(2, 'LISTENING')], rules)).toEqual(['Thiếu bảng quy đổi band cho kỹ năng LISTENING.'])
+  })
+})
+
+describe('tạo đề đầu vào', () => {
+  test.each(['IELTS', 'CEFR'])('tạo đề gửi đúng dạng %s', async (kind) => {
+    const posts: unknown[] = []
+    mockApi({
+      [`${B}/placement/banks`]: (body, init) => {
+        if (method(init) === 'POST') {
+          posts.push(body)
+          return json(200, bank({ placementKind: kind }))
+        }
+        return json(200, [bank(), bank({ id: 2, title: 'Đầu vào B', placementKind: 'CEFR' })])
+      },
+      [`${B}/courses?limit=100`]: () => json(200, { data: [] }),
+    })
+    renderAt('/de-thi')
+    const user = userEvent.setup()
+    expect(await screen.findByText('Đầu vào · IELTS')).toBeInTheDocument()
+    expect(screen.getByText('Đầu vào · CEFR')).toBeInTheDocument()
+    expect(screen.getByLabelText('Dạng đề')).toHaveValue('IELTS')
+    await user.selectOptions(screen.getByLabelText('Dạng đề'), kind)
+    await user.type(screen.getByLabelText('Tên đề'), 'Đề mới')
+    await user.type(screen.getByLabelText('Thời gian làm bài (phút)'), '30')
+    await user.click(screen.getByRole('button', { name: 'Tạo đề' }))
+    await waitFor(() => expect(posts).toEqual([{ title: 'Đề mới', timeLimitSec: 1800, kind }]))
   })
 })
 
@@ -85,10 +111,10 @@ describe('bảng quy đổi điểm', () => {
 })
 
 describe('xuất bản đề', () => {
-  const setup = (opts: { rules: unknown[]; published?: unknown[]; publish?: () => Response }) => {
+  const setup = (opts: { rules: unknown[]; placementKind?: 'IELTS' | 'CEFR'; published?: unknown[]; publish?: () => Response }) => {
     const posts: string[] = []
     mockApi({
-      [`${B}/banks/1`]: () => json(200, { bank: bank(), questions: [q(1, 'READING'), q(2, 'LISTENING')], groups: [] }),
+      [`${B}/banks/1`]: () => json(200, { bank: bank({ placementKind: opts.placementKind ?? 'IELTS' }), questions: [q(1, 'READING'), q(2, 'LISTENING')], groups: [] }),
       [`${B}/placement/band-rules`]: () => json(200, opts.rules),
       [`${B}/placement/banks`]: () => json(200, [bank(), ...(opts.published ?? [])]),
       [`${B}/placement/config`]: () => json(200, { maxRetakes: null }),
@@ -109,15 +135,24 @@ describe('xuất bản đề', () => {
     expect(posts).toEqual([])
   })
 
-  test('đề đầu vào khác đang xuất bản: phải xác nhận trước khi gọi xuất bản', async () => {
+  test('đề đầu vào khác đang xuất bản: có thể xuất bản ngay', async () => {
     const posts = setup({ rules: both, published: [bank({ id: 9, title: 'Đề cũ', status: 'PUBLISHED' })] })
     renderAt('/de-thi/1')
     const user = userEvent.setup()
     await waitFor(() => expect(screen.getByRole('button', { name: 'Xuất bản' })).toBeEnabled())
     await user.click(screen.getByRole('button', { name: 'Xuất bản' }))
-    expect(screen.getByRole('alertdialog')).toHaveTextContent('Đề cũ')
-    expect(posts).toEqual([])
-    await user.click(screen.getByRole('button', { name: 'Xác nhận xuất bản' }))
+    await waitFor(() => expect(posts).toEqual(['publish']))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
+  test('đề CEFR có thể xuất bản khi chưa có bảng band', async () => {
+    const posts = setup({ rules: [], placementKind: 'CEFR' })
+    renderAt('/de-thi/1')
+    const user = userEvent.setup()
+    expect(await screen.findByText('Đầu vào · CEFR · 2 câu')).toBeInTheDocument()
+    expect(screen.queryByText(/Thiếu bảng quy đổi/)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Dạng đề')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Xuất bản' }))
     await waitFor(() => expect(posts).toEqual(['publish']))
   })
 
@@ -135,7 +170,7 @@ describe('gắn đề vào khóa', () => {
   test('gắn đề thi cuối khóa gửi examBankId và cấu hình', async () => {
     const patches: unknown[] = []
     mockApi({
-      [`${B}/banks/5`]: () => json(200, { bank: bank({ id: 5, topicId: 7, purpose: 'COURSE', title: 'Thi khóa' }), questions: [q(1, 'READING')], groups: [] }),
+      [`${B}/banks/5`]: () => json(200, { bank: bank({ id: 5, topicId: 7, purpose: 'COURSE', placementKind: null, title: 'Thi khóa' }), questions: [q(1, 'READING')], groups: [] }),
       [`${B}/courses?limit=100`]: () => json(200, { data: [{ id: 3, title: 'IELTS 6.0', examBankId: null, examUnlockPercent: 80, examRetakes: 1 }], nextCursor: null }),
       [`${B}/courses/3`]: (body, init) => {
         if (method(init) === 'PATCH') {

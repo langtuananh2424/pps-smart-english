@@ -37,7 +37,7 @@ class ExamBandsUnitTest {
             .withUserConfiguration(ExamBandConfig.class);
 
     private static Stream<QuestionBank> banksOutsideDefaultScope() {
-        return Stream.of(new QuestionBank(1L, 1L, "Bài luyện", false), QuestionBank.placement("Đầu vào", 600));
+        return Stream.of(new QuestionBank(1L, 1L, "Bài luyện", false), QuestionBank.placement("Đầu vào", 600, QuestionBank.IELTS));
     }
 
     @ParameterizedTest

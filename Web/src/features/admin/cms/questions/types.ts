@@ -41,6 +41,8 @@ export interface CourseTree {
   levels: { level: { id: number; title: string }; topics: { topic: { id: number; title: string; skill?: TopicSkill | null }; lessons: LessonView[] }[] }[]
 }
 
+export type PlacementKind = 'IELTS' | 'CEFR'
+
 export interface BankView {
   id: number
   topicId: number
@@ -52,6 +54,7 @@ export interface BankView {
   timeLimitSec: number | null
   mode: 'PRACTICE' | 'EXAM'
   purpose: 'COURSE' | 'PLACEMENT' | 'PRACTICE_SET'
+  placementKind: PlacementKind | null
   playbackMode: 'FREE' | 'EXAM' | 'LOCKED'
   playLimit: number | null
   // Ngưỡng đạt % của bộ bài (D-145); backend có thể chưa trả.

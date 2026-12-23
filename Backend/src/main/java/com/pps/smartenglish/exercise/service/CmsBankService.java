@@ -85,7 +85,7 @@ public class CmsBankService {
 
     @Transactional
     public BankView createPlacement(CreatePlacementBank req) {
-        var after = full(writes.save(banks, QuestionBank.placement(req.title().strip(), req.timeLimitSec()), CONFLICT), 0);
+        var after = full(writes.save(banks, QuestionBank.placement(req.title().strip(), req.timeLimitSec(), req.kind()), CONFLICT), 0);
         audit.record("CREATE", "BANK", after.id(), null, after);
         return after;
     }
@@ -262,11 +262,12 @@ public class CmsBankService {
     private static BankView with(BankView v, Object[] info) {
         return info == null ? v : new BankView(v.id(), v.topicId(), v.lessonId(), v.title(), v.isTrial(), v.status(), v.questionCount(),
                 v.timeLimitSec(), v.mode(), v.purpose(), v.playbackMode(), v.playLimit(), v.passPct(),
-                (com.pps.smartenglish.catalog.domain.TopicSkill) info[1], Boolean.TRUE.equals(info[2]));
+                (com.pps.smartenglish.catalog.domain.TopicSkill) info[1], Boolean.TRUE.equals(info[2]), v.placementKind());
     }
 
     public static BankView view(QuestionBank b, long questionCount) {
         return new BankView(b.getId(), b.getTopicId(), b.getLessonId(), b.getTitle(), b.isTrial(), b.getStatus(), questionCount,
-                b.getTimeLimitSec(), b.getMode(), b.getPurpose(), b.getPlaybackMode(), b.getPlayLimit(), b.getPassPct(), null, false);
+                b.getTimeLimitSec(), b.getMode(), b.getPurpose(), b.getPlaybackMode(), b.getPlayLimit(), b.getPassPct(), null, false,
+                b.getPlacementKind());
     }
 }

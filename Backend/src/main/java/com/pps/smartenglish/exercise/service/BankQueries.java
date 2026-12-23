@@ -23,6 +23,12 @@ class BankQueries implements BankReader {
     }
 
     @Override
+    public Map<Long, PlacementBank> placementBanks(Collection<Long> bankIds) {
+        return banks.findAllById(bankIds).stream().filter(b -> QuestionBank.PLACEMENT.equals(b.getPurpose()))
+                .collect(Collectors.toMap(QuestionBank::getId, b -> new PlacementBank(b.getId(), b.getTitle(), b.getPlacementKind())));
+    }
+
+    @Override
     public List<Bank> publishedCourseBanks(Collection<Long> topicIds) {
         return banks.findByTopicIdInAndStatusAndPurposeOrderByIdAsc(topicIds, QuestionBank.PUBLISHED, QuestionBank.COURSE).stream()
                 .map(b -> new Bank(b.getId(), b.getTopicId(), b.getLessonId(), b.getSectionId(), b.getSortOrder(), b.getTitle(),

@@ -89,7 +89,7 @@ export function ExamEditPage() {
         breadcrumb={[{ label: 'Đề thi', to: '/quan-tri/cms/de-thi' }, { label: bank.title }]}
         title={bank.title}
         status={<Status tone={bank.status === 'PUBLISHED' ? 'success' : 'neutral'}>{bank.status === 'PUBLISHED' ? 'Xuất bản' : 'Nháp'}</Status>}
-        subtitle={`${isPlacement(bank) ? 'Đề đầu vào' : 'Đề trong khóa'} · ${bank.questionCount} câu`}
+        subtitle={`${isPlacement(bank) ? `Đầu vào · ${bank.placementKind}` : 'Đề trong khóa'} · ${bank.questionCount} câu`}
         actions={
           <Button icon={staffIcon.edit} onClick={() => modal.open(1)}>
             Soạn câu hỏi

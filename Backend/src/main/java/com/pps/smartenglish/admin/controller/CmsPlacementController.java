@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * FR-ADM-06, FR-TEST-01: cấu hình kiểm tra đầu vào. Đề là một bộ câu hỏi PLACEMENT: xem, sửa, thêm câu hỏi dùng chung
- * /banks/{id} và /banks/{id}/questions của CmsQuestionController; riêng xuất bản đi qua đây (chỉ một đề hoạt động).
+ * /banks/{id} và /banks/{id}/questions của CmsQuestionController; riêng xuất bản đi qua đây.
  */
 @RestController
 @RequestMapping("/api/admin/cms/placement")

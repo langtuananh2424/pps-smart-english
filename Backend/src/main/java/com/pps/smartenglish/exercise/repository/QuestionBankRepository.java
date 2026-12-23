@@ -29,10 +29,7 @@ public interface QuestionBankRepository extends JpaRepository<QuestionBank, Long
     /** CMS: mọi bộ khóa học (kể cả bản nháp) của nhiều topic để dựng cây nội dung trong một truy vấn. */
     List<QuestionBank> findByTopicIdInAndPurposeOrderByIdAsc(Collection<Long> topicIds, String purpose);
 
-    /** Đề kiểm tra đầu vào đang hoạt động: PLACEMENT + PUBLISHED, mới nhất trước. */
-    List<QuestionBank> findByPurposeAndStatusOrderByIdDesc(String purpose, String status);
-
-    Optional<QuestionBank> findFirstByPurposeAndStatusOrderByIdDesc(String purpose, String status);
+    List<QuestionBank> findAllByPurposeAndStatusOrderByIdAsc(String purpose, String status);
 
     @Query("""
             select new com.pps.smartenglish.exercise.dto.BankInfo(b.id, b.title, b.lessonId, b.trial, t.freeTrial, lv.id,

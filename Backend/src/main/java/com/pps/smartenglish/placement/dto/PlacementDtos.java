@@ -1,7 +1,12 @@
 package com.pps.smartenglish.placement.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.core.JsonToken;
+import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.JsonDeserializer;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.pps.smartenglish.exercise.dto.BankResponse.ChoiceView;
 import com.pps.smartenglish.exercise.dto.QuestionMediaDtos.QuestionMediaView;
 import jakarta.validation.Valid;
@@ -12,6 +17,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -24,7 +30,22 @@ public final class PlacementDtos {
 
     // ---- người làm bài ----
 
-    public record Preview(long questionCount, int timeLimitSec, Map<String, Long> questionsBySkill) {}
+    public record TestSummary(Long id, String kind, String title, long questionCount, int timeLimitSec,
+                              Map<String, Long> questionsBySkill) {}
+
+    public record StartRequest(@NotNull(message = "{required}")
+                               @JsonDeserialize(using = TestIdDeserializer.class) Long testId) {}
+
+    // Tránh Jackson tự cắt số thực hoặc chuyển chuỗi thành id đề khác.
+    public static class TestIdDeserializer extends JsonDeserializer<Long> {
+        @Override
+        public Long deserialize(JsonParser p, DeserializationContext ctx) throws IOException {
+            if (p.currentToken() != JsonToken.VALUE_NUMBER_INT) {
+                return (Long) ctx.handleUnexpectedToken(Long.class, p);
+            }
+            return p.getLongValue();
+        }
+    }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record QuestionOut(Long id, String skill, String type, String instruction, String prompt, String promptHtml, JsonNode payload,
@@ -47,7 +68,8 @@ public final class PlacementDtos {
 
     public record CourseRef(Long courseId, String slug, String title) {}
 
-    public record Result(Long attemptId, Instant submittedAt, Map<String, SkillResult> skills, BigDecimal overallBand,
+    public record Result(Long attemptId, Long testId, String testTitle, String kind, Instant submittedAt,
+                         Map<String, SkillResult> skills, BigDecimal overallBand,
                          CourseRef recommendedCourse) {}
 
     /** Khách: requiresLogin = true và không có result (phải đăng ký/đăng nhập rồi claim mới xem được). */
@@ -55,7 +77,7 @@ public final class PlacementDtos {
     public record Submitted(boolean submitted, boolean requiresLogin, Result result) {}
 
     /** result null = chưa làm bài, giao diện mời làm. */
-    public record MyPlacement(Result result) {}
+    public record MyPlacement(Result result, List<Result> results) {}
 
     /** reason: null khi có khóa; NO_PLACEMENT chưa làm bài; NO_MATCHING_COURSE không khóa nào hợp dải band. */
     public record Recommendation(CourseRef course, String reason, BigDecimal band) {}
