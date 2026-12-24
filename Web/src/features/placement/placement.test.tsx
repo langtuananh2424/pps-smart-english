@@ -477,6 +477,32 @@ describe('màn Kiểm tra đầu vào', () => {
     vi.restoreAllMocks()
   })
 
+  test('phím tắt: chọn đáp án, đổi câu, phát audio; Enter ở câu cuối mở hộp nộp bài và phím bị khóa khi hộp mở', async () => {
+    const u = userEvent.setup()
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+    const group = { id: 5, title: 'Section 1', instruction: null, passageHtml: null, sortOrder: 1, hasAudio: true, audioDurationMs: 61_000, audioUrl: 'http://audio.test/a.mp3' }
+    mockApi({ ...list, '/api/placement/attempts': () => json(200, started({ questions: [{ ...question, id: 10, groupId: 5 }, question], groups: [group] })) })
+    renderAt(INTRO)
+    await u.click(await screen.findByRole('button', { name: 'Bắt đầu' }))
+    await screen.findByRole('article', { name: 'Câu 1' })
+    await u.keyboard('b')
+    expect(screen.getByRole('radio', { name: /Beta/ })).toHaveAttribute('aria-checked', 'true')
+    await u.keyboard('1')
+    expect(screen.getByRole('radio', { name: /Alpha/ })).toHaveAttribute('aria-checked', 'true')
+    await u.keyboard(' ')
+    await waitFor(() => expect(play).toHaveBeenCalled())
+    await u.keyboard('{Enter}')
+    expect(screen.getByRole('article', { name: 'Câu 2' })).toBeInTheDocument()
+    await u.keyboard('{ArrowLeft}')
+    expect(screen.getByRole('article', { name: 'Câu 1' })).toBeInTheDocument()
+    await u.keyboard('{ArrowRight}{Enter}')
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+    await u.keyboard('{ArrowLeft}')
+    expect(screen.getByRole('article', { name: 'Câu 2' })).toBeInTheDocument()
+    vi.restoreAllMocks()
+  })
+
   test('nộp khi mất mạng: chờ có mạng rồi gửi, kèm thông báo', async () => {
     const u = userEvent.setup()
     saveLocal(saved())
