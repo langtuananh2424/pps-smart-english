@@ -1,8 +1,8 @@
 import { Link } from 'react-router'
-import type { RoadmapBank, RoadmapTopic, SectionItem } from '../home/types'
+import type { RoadmapBank, RoadmapFlashcard, RoadmapTopic, SectionItem } from '../home/types'
 import type { CourseDetail } from '../courses/types'
 import { skillLabel as sectionSkillLabel } from '../exercises/practiceSets/skills'
-import { isSectioned, unitGroups, unitItems, type UnitGroup, type UnitSource } from './unitItems'
+import { flashcardHref, isSectioned, unitGroups, unitItems, type UnitGroup, type UnitSource } from './unitItems'
 import { formatClock, lessonStatus, percentOf, remainingSec, statusLabel, type LessonStatus } from './status'
 
 export interface SideLesson {
@@ -18,6 +18,9 @@ export interface TopicView {
   title: string
   lessons: SideLesson[]
   banks: RoadmapBank[]
+  flashcards?: RoadmapFlashcard[]
+  topicId?: number
+  courseId?: number
   sectioned: boolean // unit có phần học: xếp mục theo groups thay vì bài giảng rồi bài tập
   groups: UnitGroup[]
   items: SectionItem[] // dãy phẳng, để tìm mục kế tiếp
@@ -25,10 +28,13 @@ export interface TopicView {
 
 const unitView = (t: UnitSource) => ({ sectioned: isSectioned(t), groups: unitGroups(t), items: unitItems(t) })
 
-export function fromRoadmap(t: RoadmapTopic): TopicView {
+export function fromRoadmap(t: RoadmapTopic, courseId?: number): TopicView {
   return {
     title: t.title,
     banks: t.banks,
+    flashcards: t.flashcards,
+    topicId: t.id,
+    courseId,
     ...unitView(t),
     lessons: t.lessons.map((l) => ({
       id: l.id,
@@ -86,7 +92,9 @@ export function LessonSidebar({
   const withLive = topic.lessons.map((l) => (l.id === currentId && currentStatus ? { ...l, status: currentStatus } : l))
   const guest = withLive.every((l) => l.status == null)
   const done = withLive.filter((l) => l.status === 'DONE').length
-  const totalItems = withLive.length + topic.banks.length
+  const sets = topic.flashcards ?? []
+  const totalItems = withLive.length + topic.banks.length + sets.length
+  const doneItems = done + sets.filter((s) => s.completed).length
   const pct = percentOf(done, withLive.length)
 
   const renderLesson = (l: SideLesson) => {
@@ -193,6 +201,25 @@ export function LessonSidebar({
       const l = lessonById.get(it.id)
       return l && renderLesson(l)
     }
+    if (it.kind === 'FLASHCARD') {
+      const f = sets.find((s) => s.id === it.id)
+      return f && (
+        <li key={`set-${f.id}`}>
+          <Link
+            to={flashcardHref(f.id, topic.courseId ?? 0, topic.topicId ?? 0)}
+            className="flex min-h-14 items-center gap-3 rounded-[14px] border border-line-subtle bg-surface p-2.5 hover:bg-page"
+          >
+            <span className={`grid size-8 shrink-0 place-items-center rounded-full text-xs font-extrabold ${f.completed ? 'bg-success-bg text-success-fg' : 'bg-subtle text-brand-strong'}`}>
+              {f.completed ? '✓' : 'TT'}
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="truncate text-sm font-extrabold text-ink">{f.title}</span>
+              <span className="text-xs font-semibold text-ink-muted">Thẻ từ · {f.cardCount} thẻ</span>
+            </span>
+          </Link>
+        </li>
+      )
+    }
     const idx = bankIdx.get(it.id)
     return idx != null && renderBank(topic.banks[idx], idx)
   }
@@ -211,7 +238,7 @@ export function LessonSidebar({
         {!guest && (
           <div className="flex items-center gap-2.5">
             <span className="rounded-full bg-surface px-2.5 py-0.5 text-[11px] font-extrabold text-brand-strong">
-              {done}/{totalItems} mục
+              {doneItems}/{totalItems} mục
             </span>
             <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface">
               <div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />

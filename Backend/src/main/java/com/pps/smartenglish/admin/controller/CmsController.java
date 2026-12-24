@@ -17,6 +17,7 @@ import com.pps.smartenglish.catalog.dto.SectionDtos.DuplicateSection;
 import com.pps.smartenglish.catalog.dto.SectionDtos.SaveLayout;
 import com.pps.smartenglish.catalog.dto.SectionDtos.TopicLayout;
 import com.pps.smartenglish.catalog.service.CmsCourseService;
+import com.pps.smartenglish.catalog.service.CmsFlashcardService;
 import com.pps.smartenglish.catalog.service.CmsLessonService;
 import com.pps.smartenglish.catalog.service.CmsLevelService;
 import com.pps.smartenglish.catalog.service.CmsTopicLayoutService;
@@ -52,9 +53,11 @@ class CmsController {
     private final CmsTopicService topics;
     private final CmsLessonService lessons;
     private final CmsTopicLayoutService layouts;
+    private final CmsFlashcardService flashcards;
 
     CmsController(CmsCourseService courses, CmsLevelService levels, CmsTopicService topics, CmsLessonService lessons,
-                  CmsTopicLayoutService layouts) {
+                  CmsTopicLayoutService layouts, CmsFlashcardService flashcards) {
+        this.flashcards = flashcards;
         this.layouts = layouts;
         this.courses = courses;
         this.levels = levels;
@@ -185,6 +188,7 @@ class CmsController {
             case "levels" -> levels.setPublished(id(rawId, "level_not_found"), published);
             case "topics" -> topics.setPublished(id(rawId, "topic_not_found"), published);
             case "lessons" -> lessons.setPublished(id(rawId, "lesson_not_found"), published);
+            case "flashcard-sets" -> flashcards.setPublished(id(rawId, "flashcard_set_not_found"), published);
             default -> throw ApiException.of(HttpStatus.NOT_FOUND, "cms_kind_not_found");
         };
     }

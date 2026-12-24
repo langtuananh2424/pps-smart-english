@@ -43,6 +43,7 @@ public class ContentTreeDeleter {
             "delete from practice_set_courses where bank_id in (:banks)",
             "delete from practice_set_topics where bank_id in (:banks)",
             "delete from question_banks where id in (:banks)",
+            "delete from flashcard_sets where id in (:flashcards)",
             "delete from lessons where id in (:lessons)",
             "delete from topic_sections where topic_id in (:topics)",
             "delete from unlock_overrides where topic_id in (:topics)",
@@ -120,12 +121,18 @@ public class ContentTreeDeleter {
         // gồm bộ đã "Gỡ khỏi bài" (lesson_id null nhưng topic_id còn)
         var banks = root == ContentRoot.BANK ? one : ids("select id from question_banks where topic_id in (:ids) or lesson_id in (:lids)",
                 new MapSqlParameterSource().addValue("ids", sentinel(topics)).addValue("lids", sentinel(lessons)));
-        return new ContentBranch(courses, levels, topics, lessons, banks);
+        var flashcards = switch (root) {
+            case COURSE, LEVEL, TOPIC -> ids("select id from flashcard_sets where topic_id in (:ids)", topics);
+            case FLASHCARD -> one;
+            default -> none;
+        };
+        return new ContentBranch(courses, levels, topics, lessons, banks, flashcards);
     }
 
     private Counts counts(ContentBranch b) {
         Long questions = jdbc.queryForObject("select count(*) from questions where bank_id in (:banks)", b.params(), Long.class);
-        return new Counts(b.levels().size(), b.topics().size(), b.lessons().size(), b.banks().size(), questions == null ? 0 : questions);
+        return new Counts(b.levels().size(), b.topics().size(), b.lessons().size(), b.banks().size(), questions == null ? 0 : questions,
+                b.flashcards().size());
     }
 
     private List<Long> ids(String sql, long id) {

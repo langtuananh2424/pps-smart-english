@@ -95,6 +95,13 @@ public class SectionContentCopier {
         t.add(table("forced_listening_group_thresholds", "forced_listening_group_thresholds s" + mapJoin("mr", "R", "s.rule_id", false)
                 + mapJoin("mg", "G", "s.group_id", false), Set.of("id"),
                 Map.of("rule_id", "mr.new_id", "group_id", "mg.new_id"), "pass_pct"));
+        t.add(table("flashcard_sets", "flashcard_sets s" + mapJoin("m", "F", "s.id", false), Set.of(),
+                Map.of("id", "m.new_id", "status", "'DRAFT'", "section_id", String.valueOf(dst), "created_at", NOW, "updated_at", NOW),
+                "topic_id", "sort_order", "title"));
+        // id thẻ tự cấp: không bảng nào chép theo nó (tiến độ học viên không chép, D-232)
+        t.add(table("flashcards", "flashcards s" + mapJoin("m", "F", "s.set_id", false), Set.of("id"),
+                Map.of("set_id", "m.new_id"),
+                "word", "part_of_speech", "pronunciation", "audio_asset_id", "meaning", "example", "image_asset_id", "sort_order"));
         return t;
     }
 
@@ -103,6 +110,7 @@ public class SectionContentCopier {
             {"L", "lessons", "lessons_id_seq", "from lessons x where x.topic_id = %d and x.section_id = %d"},
             {"B", "question_banks", "question_banks_id_seq", "from question_banks x where x.topic_id = %d and x.section_id = %d"
                     + " and x.purpose = 'COURSE' and x.mode = 'PRACTICE'"},
+            {"F", "flashcard_sets", "flashcard_sets_id_seq", "from flashcard_sets x where x.topic_id = %d and x.section_id = %d"},
             {"G", "question_groups", "question_groups_id_seq", "from question_groups x" + " join " + MAP + " b on b.kind = 'B' and b.old_id = x.bank_id"},
             {"Q", "questions", "questions_id_seq", "from questions x join " + MAP + " b on b.kind = 'B' and b.old_id = x.bank_id"
                     + " where x.archived_at is null"},

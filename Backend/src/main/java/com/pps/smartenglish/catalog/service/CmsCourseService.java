@@ -15,12 +15,14 @@ import com.pps.smartenglish.catalog.dto.CmsDtos.LessonBankSummary;
 import com.pps.smartenglish.catalog.dto.CmsDtos.LevelNode;
 import com.pps.smartenglish.catalog.dto.CmsDtos.PatchCourse;
 import com.pps.smartenglish.catalog.dto.CmsDtos.TopicNode;
+import com.pps.smartenglish.catalog.dto.FlashcardDtos;
 import com.pps.smartenglish.catalog.dto.SectionDtos.TopicLayout;
 import com.pps.smartenglish.catalog.port.TopicBanks;
 import com.pps.smartenglish.catalog.port.TopicBanks.TopicBank;
 import com.pps.smartenglish.catalog.repository.CourseCategoryRepository;
 import com.pps.smartenglish.catalog.repository.CourseLevelRepository;
 import com.pps.smartenglish.catalog.repository.CourseRepository;
+import com.pps.smartenglish.catalog.repository.FlashcardRepository;
 import com.pps.smartenglish.catalog.repository.LessonRepository;
 import com.pps.smartenglish.catalog.repository.TopicRepository;
 import com.pps.smartenglish.catalog.repository.TopicSectionRepository;
@@ -69,12 +71,15 @@ public class CmsCourseService {
     private final ContentTreeDeleter deleter;
     private final CmsCategoryService categoryRules;
     private final CourseCategoryRepository categories;
+    private final FlashcardRepository flashcards;
 
     CmsCourseService(CourseRepository courses, CourseLevelRepository levels, TopicRepository topics, LessonRepository lessons,
                      TopicBanks banks, CmsWrites writes, ClassRepository classRooms,
                      AuditRecorder audit, LessonSubtitleService subtitles, ObjectStorage storage, MediaProperties media,
                      MediaService images, ContentTreeDeleter deleter, TopicSectionRepository sections,
-                     CmsCategoryService categoryRules, CourseCategoryRepository categories) {
+                     CmsCategoryService categoryRules, CourseCategoryRepository categories,
+                     FlashcardRepository flashcards) {
+        this.flashcards = flashcards;
         this.categoryRules = categoryRules;
         this.categories = categories;
         this.sections = sections;
@@ -152,8 +157,10 @@ public class CmsCourseService {
                         Collectors.mapping(l -> CmsLessonService.view(l, subs.getOrDefault(l.getId(), List.of()),
                                 CmsLessonService.videoUrl(l, storage, media),
                                 banksByLesson.getOrDefault(l.getId(), List.of())), Collectors.toList())));
+        Map<Long, List<FlashcardDtos.Summary>> setsByTopic = flashcards.byTopics(tps.stream().map(Topic::getId).toList(), false)
+                .stream().collect(Collectors.groupingBy(FlashcardDtos.Summary::topicId));
         Map<Long, List<TopicNode>> topicsByLevel = tps.stream().collect(Collectors.groupingBy(Topic::getLevelId,
-                Collectors.mapping(t -> topicNode(t, lessonsByTopic, rawLessonsByTopic, sectionsByTopic, itemBanksByTopic),
+                Collectors.mapping(t -> topicNode(t, lessonsByTopic, rawLessonsByTopic, sectionsByTopic, itemBanksByTopic, setsByTopic),
                         Collectors.toList())));
         return new CourseTree(view(course), lvls.stream()
                 .map(l -> new LevelNode(CmsLevelService.view(l), topicsByLevel.getOrDefault(l.getId(), List.of()))).toList());
@@ -161,13 +168,15 @@ public class CmsCourseService {
 
     private static TopicNode topicNode(Topic t, Map<Long, List<com.pps.smartenglish.catalog.dto.CmsDtos.LessonView>> lessonViews,
                                        Map<Long, List<Lesson>> lessonsByTopic, Map<Long, List<TopicSection>> sectionsByTopic,
-                                       Map<Long, List<TopicBank>> itemBanksByTopic) {
+                                       Map<Long, List<TopicBank>> itemBanksByTopic,
+                                       Map<Long, List<FlashcardDtos.Summary>> setsByTopic) {
         List<TopicBank> items = itemBanksByTopic.getOrDefault(t.getId(), List.of());
+        var sets = setsByTopic.getOrDefault(t.getId(), List.of());
         var grouped = SectionLayout.group(sectionsByTopic.getOrDefault(t.getId(), List.of()),
-                lessonsByTopic.getOrDefault(t.getId(), List.of()), items);
+                lessonsByTopic.getOrDefault(t.getId(), List.of()), items, sets);
         return new TopicNode(CmsTopicService.view(t), lessonViews.getOrDefault(t.getId(), List.of()),
                 new TopicLayout(t.getLayoutVersion(), grouped.sections(), grouped.unsectioned()),
-                items.stream().map(b -> new LessonBankSummary(b.id(), b.title(), b.status(), b.mode())).toList());
+                items.stream().map(b -> new LessonBankSummary(b.id(), b.title(), b.status(), b.mode())).toList(), sets);
     }
 
     /** Trường vắng mặt (null) giữ nguyên. */

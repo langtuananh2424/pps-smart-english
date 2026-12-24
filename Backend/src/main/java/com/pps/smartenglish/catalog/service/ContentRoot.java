@@ -6,7 +6,8 @@ public enum ContentRoot {
     LEVEL("course_levels", "LEVEL", "level_not_found"),
     TOPIC("topics", "TOPIC", "topic_not_found"),
     LESSON("lessons", "LESSON", "lesson_not_found"),
-    BANK("question_banks", "BANK", "bank_not_found");
+    BANK("question_banks", "BANK", "bank_not_found"),
+    FLASHCARD("flashcard_sets", "FLASHCARD_SET", "flashcard_set_not_found");
 
     public final String table;
     public final String auditType;
@@ -18,7 +19,7 @@ public enum ContentRoot {
         this.notFoundCode = notFoundCode;
     }
 
-    /** Đường dẫn trong URL xem trước: courses, levels, topics, lessons, banks. */
+    /** Đường dẫn trong URL xem trước: courses, levels, topics, lessons, banks, flashcard-sets. */
     public static ContentRoot ofPath(String kind) {
         return switch (kind) {
             case "courses" -> COURSE;
@@ -26,6 +27,7 @@ public enum ContentRoot {
             case "topics" -> TOPIC;
             case "lessons" -> LESSON;
             case "banks" -> BANK;
+            case "flashcard-sets" -> FLASHCARD;
             default -> null;
         };
     }

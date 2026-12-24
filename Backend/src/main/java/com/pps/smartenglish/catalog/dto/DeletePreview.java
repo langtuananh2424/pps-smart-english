@@ -6,6 +6,6 @@ import java.util.List;
 public record DeletePreview(Counts counts, List<String> blockers) {
 
     /** Số mục theo loại, gồm cả mục gốc. */
-    public record Counts(long levels, long topics, long lessons, long banks, long questions) {
+    public record Counts(long levels, long topics, long lessons, long banks, long questions, long flashcardSets) {
     }
 }

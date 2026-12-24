@@ -31,7 +31,10 @@ public final class HomeDtos {
      */
     public record TopicNode(Long id, String title, boolean isFreeTrial, TopicSkill skill, boolean locked, int completedLessons, int totalLessons,
                             long xpEarned, String status, List<LessonNode> lessons, List<BankNode> banks, String lockReason,
-                            List<SectionNode> sections) {}
+                            List<SectionNode> sections, List<FlashcardNode> flashcards) {}
+
+    /** FR-LMS-07: bộ thẻ đang hiện; completed = đã lật hết. */
+    public record FlashcardNode(Long id, String title, int cardCount, boolean completed) {}
 
     /** order: thứ tự 1-based trong topic. lastWatchedAt null khi chưa có tiến độ (D-59). */
     public record LessonNode(Long id, String title, String type, Integer durationSec, int order, boolean completed,

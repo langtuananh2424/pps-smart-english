@@ -1,12 +1,12 @@
 import { Button } from '../../../components/staff'
 import { useDeletePreview, type DeleteKind, type DeletePreview } from './api'
 
-const PARTS = [['levels', 'cấp độ'], ['topics', 'chủ đề'], ['lessons', 'bài giảng'], ['banks', 'bộ câu hỏi'], ['questions', 'câu hỏi']] as const
-const SELF: Partial<Record<DeleteKind, keyof DeletePreview['counts']>> = { levels: 'levels', topics: 'topics', lessons: 'lessons', banks: 'banks' }
+const PARTS = [['levels', 'cấp độ'], ['topics', 'chủ đề'], ['lessons', 'bài giảng'], ['banks', 'bộ câu hỏi'], ['questions', 'câu hỏi'], ['flashcardSets', 'bộ thẻ']] as const
+const SELF: Partial<Record<DeleteKind, keyof DeletePreview['counts']>> = { levels: 'levels', topics: 'topics', lessons: 'lessons', banks: 'banks', 'flashcard-sets': 'flashcardSets' }
 
 // "Xóa luôn 2 bài giảng, 1 bộ câu hỏi, 12 câu hỏi." Số của chính mục đang xóa không tính vào.
 export function insideText(kind: DeleteKind, c: DeletePreview['counts']) {
-  const parts = PARTS.map(([k, label]) => [c[k] - (SELF[kind] === k ? 1 : 0), label] as const).filter(([n]) => n > 0)
+  const parts = PARTS.map(([k, label]) => [(c[k] ?? 0) - (SELF[kind] === k ? 1 : 0), label] as const).filter(([n]) => n > 0)
   return parts.length ? `Xóa luôn ${parts.map(([n, label]) => `${n} ${label}`).join(', ')}.` : ''
 }
 

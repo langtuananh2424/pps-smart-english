@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Dữ liệu học viên hoặc thứ ngoài nhánh đang dùng nhánh nội dung: có thì không xóa (SRS FR-ADM-02, FR-ADM-06,
- * lịch sử học viên không bao giờ mất). Mỗi dòng: khóa, mã câu dịch, truy vấn đếm theo :courses :levels :topics :lessons :banks.
+ * lịch sử học viên không bao giờ mất). Mỗi dòng: khóa, mã câu dịch, truy vấn đếm theo :courses :levels :topics :lessons :banks :flashcards.
  */
 @Component
 class ContentBlockers {
@@ -36,6 +36,7 @@ class ContentBlockers {
         // FR-AI-05: lịch sử luyện phát âm từ trong glossary của bài (chủ dự án chốt chặn xóa 2026-12-19)
         rule("pronunciation", "blocker_pronunciation", "select count(*) from word_pronunciation_attempts a join lesson_glossary g"
                 + " on g.id = a.glossary_id where g.lesson_id in (:lessons)");
+        rule("flashcardProgress", "blocker_flashcard_progress", "select count(*) from flashcard_set_progress where set_id in (:flashcards)");
         rule("aiPeriodUsage", "blocker_ai_period_usage", "select count(*) from ai_period_usage where course_id in (:courses)");
         rule("classes", "blocker_classes", "select count(*) from classes where course_id in (:courses)");
         rule("classMembers", "blocker_class_members", "select count(*) from class_members where course_id in (:courses)");
