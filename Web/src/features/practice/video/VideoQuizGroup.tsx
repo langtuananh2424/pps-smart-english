@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { ApiError } from '../../../lib/api'
 import { QuestionStem } from '../QuestionStem'
+import { ChoiceList } from '../questions/ChoiceList'
 import { ChoicePickHint } from '../questions/ChoiceMulti'
 import { choiceHtml, option, optionCode, pillNeutral, pillPrimary } from '../questions/ui'
 import type { Answer, BankGroup, Question } from '../types'
@@ -118,8 +119,7 @@ export function VideoQuizGroup({ attemptId, group, questions, answers, onChange,
             return (
               <li key={q.id} aria-label={`Câu quiz ${i + 1}`} className="flex flex-col gap-3">
                 <QuestionStem question={q} className="text-base font-black leading-6 text-ink" />
-                <div role={multi ? 'group' : 'radiogroup'} aria-label="Các lựa chọn" className="flex flex-col gap-3">
-                  {multi && <ChoicePickHint pick={q.payload?.pick} />}
+                <ChoiceList role={multi ? 'group' : 'radiogroup'} choices={q.choices ?? []} hint={multi && <ChoicePickHint pick={q.payload?.pick} />}>
                   {(q.choices ?? []).map((c) => {
                     const tone = g.finalized && right.includes(c.id) ? RIGHT : o && !o.correct && mine.includes(c.id) ? WRONG : ''
                     return (
@@ -129,7 +129,7 @@ export function VideoQuizGroup({ attemptId, group, questions, answers, onChange,
                       </button>
                     )
                   })}
-                </div>
+                </ChoiceList>
                 {g.finalized && o?.explanation && (
                   <p className="rounded-md bg-subtle px-4 py-3 text-sm font-semibold text-ink-secondary"><b className="text-brand-strong">Cam · </b>{o.explanation}</p>
                 )}

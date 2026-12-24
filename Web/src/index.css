@@ -653,3 +653,25 @@
 }
 /* Đã kiểm tra: màu đúng/sai thay quầng chờ */
 [data-check-result] .focus-halo-pulse { animation: none; box-shadow: none; }
+
+/* Lựa chọn bằng hình: đo theo bề rộng khung câu hỏi (bài có đoạn đọc chỉ còn nửa màn hình), đủ chỗ thì xếp ngang. */
+.choice-images {
+  container-type: inline-size;
+}
+@container (min-width: 30rem) {
+  .choice-images > div {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .choice-images > div > button {
+    flex-direction: column;
+    padding: 0.5rem;
+  }
+  .choice-images > div > button > span:last-child {
+    width: 100%;
+  }
+  .choice-images img {
+    width: 100% !important; /* cỡ SM/MD/LG chỉ dùng khi xếp dọc */
+  }
+}

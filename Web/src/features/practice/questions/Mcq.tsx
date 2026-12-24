@@ -1,6 +1,7 @@
 import { popBounce } from '../motionFx'
 import { useSfx } from '../sfx'
 import type { Answer, QuestionProps } from '../types'
+import { ChoiceList } from './ChoiceList'
 import { choiceHtml, option, optionCode } from './ui'
 
 export const mcqAnswered = (v: Answer | undefined) => v?.choiceId != null
@@ -8,7 +9,7 @@ export const mcqAnswered = (v: Answer | undefined) => v?.choiceId != null
 export function Mcq({ question, value, onChange, disabled }: QuestionProps) {
   const sfx = useSfx()
   return (
-    <div role="radiogroup" aria-label="Các lựa chọn" className="flex flex-col gap-3">
+    <ChoiceList role="radiogroup" choices={question.choices ?? []}>
       {(question.choices ?? []).map((c) => {
         const active = value?.choiceId === c.id
         return (
@@ -31,6 +32,6 @@ export function Mcq({ question, value, onChange, disabled }: QuestionProps) {
           </button>
         )
       })}
-    </div>
+    </ChoiceList>
   )
 }
