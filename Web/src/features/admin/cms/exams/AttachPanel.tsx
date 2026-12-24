@@ -19,7 +19,7 @@ function FinalExam({ course, bank }: { course: Course; bank: Bank }) {
     <div className="flex flex-col gap-3">
       <h3 className="text-[13px] font-extrabold text-ink">Đề thi cuối khóa</h3>
       <p className="text-[13px] text-ink-secondary">{attached ? 'Đề này đang là đề thi cuối khóa.' : course.examBankId ? 'Khóa đã có đề thi cuối khóa khác; gắn đề này sẽ thay thế.' : 'Khóa chưa có đề thi cuối khóa.'}</p>
-      <div className="flex flex-col gap-3 md:flex-row">
+      <div className="flex flex-col gap-3 md:flex-row lg:flex-col">
         <Field label="% bài học hoàn thành để mở đề" type="number" min={0} max={100} value={unlock} onChange={(e) => setUnlock(e.target.value)} />
         <Field label="Số lần thi lại" type="number" min={0} max={1000} value={retakes} onChange={(e) => setRetakes(e.target.value)} />
       </div>

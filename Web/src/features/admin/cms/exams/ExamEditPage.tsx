@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
-import { Button, Card, PageHeader, Status, staffIcon } from '../../../../components/staff'
+import { Button, Card, DataTable, PageHeader, Pager, Status, staffIcon, usePageSize } from '../../../../components/staff'
 import { Loading, RetryError } from '../../ui'
+import { typeLabel } from '../questions/types'
 import { BankEditorModal, useBankModal } from '../questions/BankEditorModal'
 import { AttachPanel } from './AttachPanel'
-import { examApi, isPlacement, SKILL_LABEL, useBankDetail, useExamWrite, usePlacementConfig, type Bank } from './api'
+import { examApi, isPlacement, SKILL_LABEL, useBankDetail, useExamWrite, usePlacementConfig, type Bank, type BankQuestion } from './api'
 import { BankBandRules } from './BankBandRules'
 import { LevelRules } from './LevelRules'
 import { PublishPanel } from './PublishPanel'
@@ -34,7 +35,7 @@ function PropsForm({ bank }: { bank: Bank }) {
           </Button>
         }
       >
-        <div className="mb-3 flex flex-col gap-3 md:flex-row">
+        <div className="flex flex-col gap-3 md:flex-row lg:flex-col">
           <Field label="Tên đề" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
           <Field
             label="Thời gian làm bài (phút)"
@@ -68,6 +69,35 @@ function RetakeSummary() {
   )
 }
 
+function QuestionsCard({ questions }: { questions: BankQuestion[] }) {
+  const [page, setPage] = useState(1)
+  const size = usePageSize()
+  const start = (page - 1) * size
+  const rows = questions.slice(start, start + size).map((q, i) => ({ ...q, no: start + i + 1 }))
+  return (
+    <Card title={`Câu hỏi (${questions.length})`} flush>
+      <DataTable
+        bare
+        caption="Câu hỏi của đề"
+        rows={rows}
+        rowKey={(q) => q.id}
+        columns={[
+          { key: 'no', header: 'STT', width: 'w-14', render: (q) => q.no },
+          { key: 'prompt', header: 'Câu hỏi', render: (q) => <span className="line-clamp-2 min-w-0 break-words text-right md:my-1.5 md:text-left">{q.prompt}</span> },
+          { key: 'skill', header: 'Kỹ năng', width: 'w-24', render: (q) => SKILL_LABEL[q.skill] ?? q.skill },
+          { key: 'type', header: 'Dạng câu', width: 'w-52', render: (q) => typeLabel(q.type) },
+        ]}
+        empty={<p className="p-4 text-[13px] text-ink-secondary">Đề chưa có câu hỏi.</p>}
+      />
+      {questions.length > 0 && (
+        <div className="border-t border-line p-3">
+          <Pager page={page} total={questions.length} onPage={setPage} />
+        </div>
+      )}
+    </Card>
+  )
+}
+
 // FR-ADM-06 (Figma 482:17010): soạn thuộc tính, xem câu, gắn vào khóa, xuất bản.
 export function ExamEditPage() {
   const { bankId = '' } = useParams()
@@ -97,28 +127,17 @@ export function ExamEditPage() {
           </Button>
         }
       />
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <PropsForm key={`${bank.id}-${bank.title}-${bank.timeLimitSec}`} bank={bank} />
-        <Card title={`Câu hỏi (${questions.length})`}>
-          {questions.length === 0 ? (
-            <p className="text-[13px] text-ink-secondary">Đề chưa có câu hỏi.</p>
-          ) : (
-            <ol className="list-decimal pl-6">
-              {questions.map((c) => (
-                <li key={c.id} className="py-1 text-[13px] text-ink">
-                  <span className="break-words">{c.prompt}</span>{' '}
-                  <span className="text-xs text-ink-muted">
-                    ({SKILL_LABEL[c.skill] ?? c.skill} · {c.type})
-                  </span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </Card>
-        {isPlacement(bank) ? <RetakeSummary /> : <AttachPanel bank={bank} />}
-        {!isPlacement(bank) && <BankBandRules bankId={bank.id} />}
-        {isPlacement(bank) && bank.placementKind === 'CEFR' && <LevelRules bankId={bank.id} skills={[...new Set(questions.map((q) => q.skill))]} />}
-        <PublishPanel detail={q.data} />
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="flex min-w-0 flex-col gap-4 lg:order-last">
+          <PropsForm key={`${bank.id}-${bank.title}-${bank.timeLimitSec}`} bank={bank} />
+          <PublishPanel detail={q.data} />
+          {isPlacement(bank) ? <RetakeSummary /> : <AttachPanel bank={bank} />}
+        </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          <QuestionsCard questions={questions} />
+          {!isPlacement(bank) && <BankBandRules bankId={bank.id} />}
+          {isPlacement(bank) && bank.placementKind === 'CEFR' && <LevelRules bankId={bank.id} skills={[...new Set(questions.map((q) => q.skill))]} />}
+        </div>
       </div>
       {open && <BankEditorModal bankId={String(bank.id)} onClose={modal.close} />}
     </div>

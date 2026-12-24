@@ -60,6 +60,7 @@ export function PublishPanel({ detail }: { detail: BankDetail }) {
     <Card title="Xem trước và xuất bản">
       <div className="flex flex-col gap-3">
         <KeyValue
+          columns={2}
           items={[
             { label: 'Loại đề', value: placement ? `Đầu vào · ${bank.placementKind}` : 'Đề thi trong khóa' },
             { label: 'Số câu', value: bank.questionCount },
