@@ -7,7 +7,7 @@ import { auth, json, mockApi, renderAt } from '../../../testUtils'
 import { WriteError } from '../ui'
 import { NodeRow } from './NodeRow'
 
-const base = { '/api/auth/refresh': () => json(200, auth), '/api/me/permissions': () => json(200, { permissions: ['cms.content'] }) }
+const base = { '/api/auth/refresh': () => json(200, auth), '/api/me/permissions': () => json(200, { permissions: ['cms.content', 'cms.manage'] }) }
 const err = (message: string, details?: unknown) => json(400, { error: { code: 'validation', message, details } })
 
 const course = {
@@ -103,14 +103,14 @@ describe('Thêm bài giảng và lỗi xuất bản (FR-ADM-01)', () => {
   })
 
   test('lỗi xuất bản cũ trên dòng bài biến mất khi trạng thái bài đổi', async () => {
-    mockApi({ '/api/admin/cms/lessons/30/publish': () => err('Dữ liệu không hợp lệ', { durationSec: 'Cần có thời lượng' }) })
+    mockApi({ ...base, '/api/admin/cms/lessons/30/publish': () => err('Dữ liệu không hợp lệ', { durationSec: 'Cần có thời lượng' }) })
     const ui = (status: 'DRAFT' | 'PUBLISHED') => (
       <QueryClientProvider client={makeQueryClient()}>
         <NodeRow kind="lessons" id={30} depth="lesson" title="Bài 1" status={status} />
       </QueryClientProvider>
     )
     const { rerender } = render(ui('DRAFT'))
-    await userEvent.click(screen.getByRole('button', { name: 'Thao tác Bài 1' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Thao tác Bài 1' }))
     await userEvent.click(screen.getByRole('menuitem', { name: 'Xuất bản' }))
     expect(await screen.findByText('Cần có thời lượng')).toBeInTheDocument()
     rerender(ui('PUBLISHED'))

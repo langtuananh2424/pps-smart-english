@@ -47,7 +47,7 @@ const PAGES: [string, string, string][] = [
   ['/quan-tri/tai-khoan', 'rbac.manage', 'Quản lý tài khoản'],
   ['/quan-tri/nhat-ky', 'audit.view', 'Nhật ký thao tác'],
 ]
-const COMBOS = [[], ['audit.view'], ['rbac.manage'], ['cms.content'], ['report.view', 'product.manage'], ['activation.manage', 'audit.view']]
+const COMBOS = [[], ['audit.view'], ['rbac.manage'], ['cms.content', 'cms.manage'], ['report.view', 'product.manage'], ['activation.manage', 'audit.view']]
 
 describe('route guard: gõ thẳng URL với từng tổ hợp quyền', () => {
   const cases = COMBOS.flatMap((c) => PAGES.map(([path, need, heading]) => ({ c, path, need, heading })))
@@ -78,7 +78,7 @@ describe('menu theo quyền', () => {
   })
 
   test('chỉ cms.content: index chuyển tới CMS, không có mục Thiết lập', async () => {
-    mockAdmin(['cms.content'])
+    mockAdmin(['cms.content', 'cms.manage'])
     const router = renderAt('/quan-tri')
     expect(await screen.findByRole('heading', { name: 'Khóa học' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/quan-tri/cms/khoa-hoc')

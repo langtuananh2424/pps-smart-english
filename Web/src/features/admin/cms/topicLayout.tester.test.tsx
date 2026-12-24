@@ -31,7 +31,7 @@ afterEach(() => vi.unstubAllGlobals())
 const api = (tree_: () => Response, put: () => Response = () => json(404)) =>
   mockApi({
     '/api/auth/refresh': () => json(200, auth),
-    '/api/me/permissions': () => json(200, { permissions: ['cms.content'] }),
+    '/api/me/permissions': () => json(200, { permissions: ['cms.content', 'cms.manage'] }),
     '/api/admin/cms/courses/7': tree_,
     '/api/admin/cms/topics/20/layout': put,
   })
@@ -69,7 +69,7 @@ test('tên phần dạng HTML hiện nguyên chữ, không thành thẻ', async 
   evil.levels[0].topics[0].layout.sections[0].title = html
   mockApi({
     '/api/auth/refresh': () => json(200, auth),
-    '/api/me/permissions': () => json(200, { permissions: ['cms.content'] }),
+    '/api/me/permissions': () => json(200, { permissions: ['cms.content', 'cms.manage'] }),
     '/api/admin/cms/courses/7': () => json(200, evil),
   })
   renderAt('/quan-tri/cms/khoa-hoc/7')

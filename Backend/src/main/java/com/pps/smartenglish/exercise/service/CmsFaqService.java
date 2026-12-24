@@ -4,7 +4,6 @@ import com.pps.smartenglish.exercise.domain.BankFaq;
 import com.pps.smartenglish.exercise.dto.CamDtos.FaqInput;
 import com.pps.smartenglish.exercise.dto.CamDtos.FaqView;
 import com.pps.smartenglish.exercise.repository.BankFaqRepository;
-import com.pps.smartenglish.exercise.repository.QuestionBankRepository;
 import com.pps.smartenglish.exercise.validation.PlainText;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
@@ -23,28 +22,27 @@ public class CmsFaqService {
     private static final int ANSWER_MAX = 5000;
 
     private final BankFaqRepository faqs;
-    private final QuestionBankRepository banks;
     private final CmsWrites writes;
     private final AuditRecorder audit;
 
-    CmsFaqService(BankFaqRepository faqs, QuestionBankRepository banks, CmsWrites writes, AuditRecorder audit) {
+    private final CmsBankAccess access;
+
+    CmsFaqService(BankFaqRepository faqs, CmsWrites writes, AuditRecorder audit, CmsBankAccess access) {
+        this.access = access;
         this.faqs = faqs;
-        this.banks = banks;
         this.writes = writes;
         this.audit = audit;
     }
 
     @Transactional(readOnly = true)
     public List<FaqView> list(long bankId) {
-        requireBank(bankId);
+        access.bank(bankId);
         return faqs.findByBankIdOrderBySortOrderAscIdAsc(bankId).stream().map(CmsFaqService::view).toList();
     }
 
     @Transactional
     public FaqView create(long bankId, FaqInput req) {
-        if (banks.lockById(bankId).isEmpty()) { // khóa dòng cha: đếm + chèn không vượt giới hạn khi đồng thời
-            throw ApiException.of(HttpStatus.NOT_FOUND, "bank_not_found");
-        }
+        access.lockBank(bankId, "bank_not_found");
         String question = PlainText.required("question", req.question(), QUESTION_MAX);
         String answer = PlainText.required("answer", req.answer(), ANSWER_MAX);
         long count = faqs.countByBankId(bankId);
@@ -83,14 +81,10 @@ public class CmsFaqService {
     }
 
     private BankFaq find(long id) {
-        return faqs.findById(id)
+        var faq = faqs.findById(id)
                 .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "faq_not_found"));
-    }
-
-    private void requireBank(long bankId) {
-        if (!banks.existsById(bankId)) {
-            throw ApiException.of(HttpStatus.NOT_FOUND, "bank_not_found");
-        }
+        access.lockBank(faq.getBankId(), "faq_not_found");
+        return faq;
     }
 
     private static FaqView view(BankFaq f) {

@@ -44,11 +44,14 @@ public class CmsGroupService {
     private final com.pps.smartenglish.exercise.config.VideoQuizProperties videoProps;
     private final com.pps.smartenglish.exercise.repository.StudentAnswerRepository answers;
 
+    private final CmsBankAccess access;
+
     CmsGroupService(QuestionGroupRepository groups, com.pps.smartenglish.exercise.listening.GroupThresholdRepository thresholds, QuestionBankRepository banks, QuestionRepository questions, RichText rich,
                     CmsWrites writes, AuditRecorder audit, AudioMediaService audio, VideoMediaService video,
                     LayoutValidator layoutValidator, GroupLayoutCheck layoutCheck, LayoutRenderer layoutRenderer,
                     com.pps.smartenglish.exercise.config.VideoQuizProperties videoProps,
-                    com.pps.smartenglish.exercise.repository.StudentAnswerRepository answers) {
+                    com.pps.smartenglish.exercise.repository.StudentAnswerRepository answers, CmsBankAccess access) {
+        this.access = access;
         this.answers = answers;
         this.videoProps = videoProps;
         this.layoutValidator = layoutValidator;
@@ -108,9 +111,7 @@ public class CmsGroupService {
 
     @Transactional
     public GroupView create(long bankId, CreateGroup req) {
-        if (!banks.existsById(bankId)) {
-            throw ApiException.of(HttpStatus.NOT_FOUND, "bank_not_found");
-        }
+        access.lockBank(bankId, "bank_not_found");
         var p = prepare(req);
         var group = new QuestionGroup(bankId, 0, null, null, null);
         p.fill(group);
@@ -367,8 +368,10 @@ public class CmsGroupService {
     }
 
     private QuestionGroup find(long id) {
-        return groups.findById(id)
+        var group = groups.findById(id)
                 .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "group_not_found"));
+        access.lockBank(group.getBankId(), "group_not_found");
+        return group;
     }
 
     private static String blankToNull(String s) {

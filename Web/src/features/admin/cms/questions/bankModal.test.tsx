@@ -15,7 +15,7 @@ const detail = (over: object = {}) => ({ bank: view(over), questions: [], groups
 
 const routes = () => ({
   '/api/auth/refresh': () => json(200, auth),
-  '/api/me/permissions': () => json(200, { permissions: ['cms.content'] }),
+  '/api/me/permissions': () => json(200, { permissions: ['cms.content', 'cms.manage'] }),
   '/api/admin/cms/courses/7': () => json(200, tree),
   '/api/admin/cms/lessons/30/glossary': () => json(200, []),
   '/api/admin/cms/topics/20/banks': () => json(200, [view()]),

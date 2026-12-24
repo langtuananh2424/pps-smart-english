@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { Icon } from '../../../components/Icon'
 import { buttonClass, RowMenu, staffIcon, type RowMenuItem } from '../../../components/staff'
 import { WriteError } from '../ui'
+import { useMyPermissions } from '../api'
 import { cmsWrites, useCmsWrite, type Kind, type Status } from './api'
 import { DeleteConfirm } from './DeleteConfirm'
 import { StatusPill } from './ui'
@@ -38,6 +39,9 @@ interface Props {
 
 // Một nút cây (level/topic/lesson): hàng 40/40/36px, thao tác nằm trong menu ⋯. Xóa hai bước; lỗi ghi hiện ngay dưới hàng.
 export function NodeRow({ kind, id, depth, lead, title, meta, typeLabel, exercises, status, menu = [], editor, children }: Props) {
+  const permissions = useMyPermissions().data
+  const canManage = permissions?.has('cms.manage')
+  const canEdit = kind === 'levels' ? canManage : permissions?.has('cms.content')
   const [editing, setEditing] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const tree = useContext(TreeOpen)
@@ -52,7 +56,8 @@ export function NodeRow({ kind, id, depth, lead, title, meta, typeLabel, exercis
   useEffect(() => resetPublish(), [status, resetPublish])
   const published = status === 'PUBLISHED'
 
-  const items: RowMenuItem[] = [
+  const canDelete = canEdit && (canManage || !published)
+  const items: RowMenuItem[] = canEdit ? [
     ...(editor ? [{ label: 'Sửa', icon: staffIcon.edit, onSelect: () => setEditing((e) => !e) }] : []),
     ...menu,
     {
@@ -61,8 +66,8 @@ export function NodeRow({ kind, id, depth, lead, title, meta, typeLabel, exercis
       disabled: publish.isPending,
       onSelect: () => !publish.isPending && publish.mutate(!published),
     },
-    { label: 'Xóa', icon: staffIcon.delete, danger: true, onSelect: () => setConfirming(true) },
-  ]
+    ...(canDelete ? [{ label: 'Xóa', icon: staffIcon.delete, danger: true, onSelect: () => setConfirming(true) }] : []),
+  ] : []
   const textCls = depth === 'level' ? 'text-[14px] font-extrabold' : depth === 'topic' ? 'text-[13px] font-bold' : 'text-[13px]'
 
   return (
@@ -96,10 +101,10 @@ export function NodeRow({ kind, id, depth, lead, title, meta, typeLabel, exercis
           <StatusPill status={status} />
         </span>
         <div className="pr-1">
-          <RowMenu label={`Thao tác ${title}`} items={items} />
+          {items.length > 0 && <RowMenu label={`Thao tác ${title}`} items={items} />}
         </div>
       </div>
-      {confirming && (
+      {canDelete && confirming && (
         <DeleteConfirm kind={kind} id={id} title={title} published={published} pending={remove.isPending} className={`py-2 pr-3 ${INDENT[depth]}`}
           onConfirm={() => remove.mutate(undefined)} onCancel={() => setConfirming(false)} />
       )}
@@ -108,7 +113,7 @@ export function NodeRow({ kind, id, depth, lead, title, meta, typeLabel, exercis
           <WriteError error={failed.error} onRetry={() => failed.reset()} />
         </div>
       )}
-      {editing && <div className={`py-2 pr-3 ${INDENT[depth]}`}>{editor?.(() => setEditing(false))}</div>}
+      {canEdit && editing && <div className={`py-2 pr-3 ${INDENT[depth]}`}>{editor?.(() => setEditing(false))}</div>}
       {open && children}
     </div>
   )

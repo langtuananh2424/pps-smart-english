@@ -29,8 +29,11 @@ public class QuestionMediaService {
     private final MediaProperties props;
     private final AuditRecorder audit;
 
+    private final CmsBankAccess access;
+
     QuestionMediaService(QuestionMediaRepository links, QuestionRepository questions, MediaService media, MediaProperties props,
-                         AuditRecorder audit) {
+                         AuditRecorder audit, CmsBankAccess access) {
+        this.access = access;
         this.links = links;
         this.questions = questions;
         this.media = media;
@@ -40,9 +43,9 @@ public class QuestionMediaService {
 
     @Transactional
     public List<QuestionMediaView> replace(long questionId, List<MediaInput> items) {
-        if (!questions.existsById(questionId)) {
-            throw ApiException.of(HttpStatus.NOT_FOUND, "question_not_found");
-        }
+        var question = questions.findById(questionId)
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "question_not_found"));
+        access.lockBank(question.getBankId(), "question_not_found");
         var ids = check(items);
         var before = forQuestions(List.of(questionId)).getOrDefault(questionId, List.of());
         set(questionId, items);

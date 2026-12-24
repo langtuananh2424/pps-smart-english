@@ -220,6 +220,7 @@ describe('danh sách bộ câu hỏi', () => {
   test('chọn khóa và topic rồi tạo bộ; bỏ trống ngưỡng đạt thì không gửi', async () => {
     let created: Record<string, unknown> | undefined
     mockApi({
+      '/api/me/permissions': () => json(200, { permissions: ['cms.content', 'cms.manage'] }),
       [`${C}/courses?limit=100`]: () => json(200, { data: [{ id: 1, title: 'IELTS' }], nextCursor: null }),
       [`${C}/courses/1`]: () => json(200, tree),
       [`${C}/banks?limit=20&page=1`]: () => json(200, { data: [], nextCursor: null }),

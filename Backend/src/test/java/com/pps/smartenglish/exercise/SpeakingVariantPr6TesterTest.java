@@ -154,7 +154,7 @@ class SpeakingVariantPr6TesterTest extends ListeningTestSupport {
     @Test
     void studentsAndTeachersCannotUseTheCms() throws Exception {
         var w = world("FREE", null);
-        for (Account who : java.util.List.of(student(1), withRole("TEACHER"))) {
+        for (Account who : java.util.List.of(student(1), withRole("ASSISTANT"))) {
             create(who, w.bank(), "SPEAKING", "AFTER_AUDIO", w.g1(), Map.of("prompt", "x")).andExpect(status().isForbidden());
         }
         assertEquals(0, count("select count(*) from questions where bank_id = ? and type = 'SPEAKING'", w.bank()));

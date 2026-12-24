@@ -2,6 +2,7 @@ package com.pps.smartenglish.catalog.service;
 
 import com.pps.smartenglish.catalog.dto.DeletePreview;
 import com.pps.smartenglish.catalog.dto.DeletePreview.Counts;
+import com.pps.smartenglish.exercise.service.CmsBankAccess;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.error.ErrorMessages;
@@ -56,7 +57,11 @@ public class ContentTreeDeleter {
     private final AuditRecorder audit;
     private final ErrorMessages messages;
 
-    ContentTreeDeleter(NamedParameterJdbcTemplate jdbc, ContentBlockers blockers, AuditRecorder audit, ErrorMessages messages) {
+    private final CmsBankAccess access;
+
+    ContentTreeDeleter(NamedParameterJdbcTemplate jdbc, ContentBlockers blockers, AuditRecorder audit, ErrorMessages messages,
+                       CmsBankAccess access) {
+        this.access = access;
         this.messages = messages;
         this.jdbc = jdbc;
         this.blockers = blockers;
@@ -66,15 +71,36 @@ public class ContentTreeDeleter {
     @Transactional(readOnly = true)
     public DeletePreview preview(ContentRoot root, long id) {
         requireExists(root, id);
-        var branch = collect(root, id);
-        return new DeletePreview(counts(branch), blockers.find(branch).values().stream().map(messages::text).toList());
+        if (root == ContentRoot.BANK) {
+            access.bank(id);
+        }
+        var full = collect(root, id);
+        var manage = access.scope().manage();
+        var branch = manage ? full : visible(full);
+        var found = blockers.find(branch);
+        if (!manage) {
+            blockers.addAuthoringBlockers(branch, branch.banks().size() != full.banks().size(), found);
+        }
+        return new DeletePreview(counts(branch), found.values().stream().map(messages::text).toList());
     }
 
     /** before: view của mục gốc, ghi vào nhật ký cùng số lượng đã xóa theo loại. 409 has_dependents nếu bị chặn. */
     @Transactional
     public void delete(ContentRoot root, long id, Object before) {
-        var branch = collect(root, id);
+        boolean manage = access.scope().manage();
+        if (!manage) {
+            lock(root.table, List.of(id));
+        }
+        var full = collect(root, id);
+        if (!manage) {
+            lock("lessons", full.lessons());
+            lock("question_banks", full.banks());
+        }
+        var branch = manage ? full : visible(full);
         var found = blockers.find(branch);
+        if (!manage) {
+            blockers.addAuthoringBlockers(branch, branch.banks().size() != full.banks().size(), found);
+        }
         if (!found.isEmpty()) {
             var details = new LinkedHashMap<String, String>();
             found.forEach((key, blocker) -> details.put(key, messages.text(blocker)));
@@ -89,6 +115,18 @@ public class ContentTreeDeleter {
             throw CmsWrites.inUse();
         }
         audit.record("DELETE", root.auditType, id, Map.of("item", before, "deleted", counts), null);
+    }
+
+    private void lock(String table, List<Long> ids) {
+        if (!ids.isEmpty()) {
+            jdbc.queryForList("select id from " + table + " where id in (:ids) order by id for update",
+                    Map.of("ids", ids), Long.class);
+        }
+    }
+
+    private ContentBranch visible(ContentBranch branch) {
+        return new ContentBranch(branch.courses(), branch.levels(), branch.topics(), branch.lessons(),
+                access.visibleIds(branch.banks()));
     }
 
     private void requireExists(ContentRoot root, long id) {

@@ -21,7 +21,7 @@ public interface BankSearchRepository extends Repository<QuestionBank, Long> {
               and (cast(:status as varchar) is null or b.status = cast(:status as varchar))
               and (cast(:mode as varchar) is null or b.mode = cast(:mode as varchar))
               and (cast(:trial as boolean) is null or b.is_trial = cast(:trial as boolean))
-            """;
+            """ + QuestionBankRepository.CMS_SCOPE;
 
     /**
      * Cùng tập bộ với danh sách theo topic (bộ có topic, thuộc khóa); đề luyện tập/đề đầu vào không có topic nên không vào đây.
@@ -35,11 +35,12 @@ public interface BankSearchRepository extends Repository<QuestionBank, Long> {
             """ + MATCHING + " and b.id < :before order by b.id desc limit :size offset :skip", nativeQuery = true)
     List<Object[]> search(@Param("q") String q, @Param("courseId") Long courseId, @Param("topicId") Long topicId,
                           @Param("status") String status, @Param("mode") String mode, @Param("trial") Boolean trial,
-                          @Param("before") long before, @Param("size") int size, @Param("skip") int skip);
+                          @Param("content") boolean content, @Param("manage") boolean manage, @Param("before") long before, @Param("size") int size, @Param("skip") int skip);
 
     @Query(value = "select count(*)" + MATCHING, nativeQuery = true)
     long countSearch(@Param("q") String q, @Param("courseId") Long courseId, @Param("topicId") Long topicId,
-                     @Param("status") String status, @Param("mode") String mode, @Param("trial") Boolean trial);
+                     @Param("status") String status, @Param("mode") String mode, @Param("trial") Boolean trial,
+                     @Param("content") boolean content, @Param("manage") boolean manage);
 
     /** Số bộ theo topic (cùng phạm vi với search: bộ có topic, thuộc khóa). Cột: course id, topic id, tổng, số bộ nháp. */
     @Query(value = """
@@ -48,7 +49,7 @@ public interface BankSearchRepository extends Repository<QuestionBank, Long> {
             join topics t on t.id = b.topic_id
             join course_levels lv on lv.id = t.level_id
             join courses c on c.id = lv.course_id
-            group by c.id, t.id
-            """, nativeQuery = true)
-    List<Object[]> countByTopic();
+            where 1 = 1
+            """ + QuestionBankRepository.CMS_SCOPE + " group by c.id, t.id", nativeQuery = true)
+    List<Object[]> countByTopic(@Param("content") boolean content, @Param("manage") boolean manage);
 }

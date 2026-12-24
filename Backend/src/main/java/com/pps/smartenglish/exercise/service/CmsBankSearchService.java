@@ -27,7 +27,10 @@ public class CmsBankSearchService {
 
     private final BankSearchRepository repo;
 
-    CmsBankSearchService(BankSearchRepository repo) {
+    private final CmsBankAccess access;
+
+    CmsBankSearchService(BankSearchRepository repo, CmsBankAccess access) {
+        this.access = access;
         this.repo = repo;
     }
 
@@ -38,9 +41,10 @@ public class CmsBankSearchService {
         String st = oneOf("status", status, QuestionBank.DRAFT, QuestionBank.PUBLISHED);
         String md = oneOf("mode", mode, QuestionBank.PRACTICE, QuestionBank.EXAM);
         String like = pattern(q);
-        var rows = repo.search(like, courseId, topicId, st, md, trial, Cursors.decode(at.cursor()), at.fetch(), at.offset()).stream()
+        var scope = access.scope();
+        var rows = repo.search(like, courseId, topicId, st, md, trial, scope.content(), scope.manage(), Cursors.decode(at.cursor()), at.fetch(), at.offset()).stream()
                 .map(CmsBankSearchService::item).toList();
-        return at.result(rows, b -> Cursors.encode(b.id()), () -> repo.countSearch(like, courseId, topicId, st, md, trial), Function.identity());
+        return at.result(rows, b -> Cursors.encode(b.id()), () -> repo.countSearch(like, courseId, topicId, st, md, trial, scope.content(), scope.manage()), Function.identity());
     }
 
     /** Rỗng = không lọc (null). */
@@ -54,7 +58,8 @@ public class CmsBankSearchService {
 
     @Transactional(readOnly = true)
     public List<BankTopicCount> countByTopic() {
-        return repo.countByTopic().stream().map(r -> new BankTopicCount(num(r[0]), num(r[1]), num(r[2]), num(r[3]))).toList();
+        var scope = access.scope();
+        return repo.countByTopic(scope.content(), scope.manage()).stream().map(r -> new BankTopicCount(num(r[0]), num(r[1]), num(r[2]), num(r[3]))).toList();
     }
 
     /** Chứa chuỗi q (không phân biệt hoa thường); % _ ! trong q được thoát để chỉ khớp đúng ký tự đó. */

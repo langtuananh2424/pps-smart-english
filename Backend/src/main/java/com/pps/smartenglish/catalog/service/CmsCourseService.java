@@ -18,6 +18,7 @@ import com.pps.smartenglish.catalog.dto.CmsDtos.TopicNode;
 import com.pps.smartenglish.catalog.dto.SectionDtos.TopicLayout;
 import com.pps.smartenglish.catalog.port.TopicBanks;
 import com.pps.smartenglish.catalog.port.TopicBanks.TopicBank;
+import com.pps.smartenglish.exercise.service.CmsBankAccess;
 import com.pps.smartenglish.catalog.repository.CourseCategoryRepository;
 import com.pps.smartenglish.catalog.repository.CourseLevelRepository;
 import com.pps.smartenglish.catalog.repository.CourseRepository;
@@ -69,12 +70,14 @@ public class CmsCourseService {
     private final ContentTreeDeleter deleter;
     private final CmsCategoryService categoryRules;
     private final CourseCategoryRepository categories;
+    private final CmsBankAccess access;
 
     CmsCourseService(CourseRepository courses, CourseLevelRepository levels, TopicRepository topics, LessonRepository lessons,
                      TopicBanks banks, CmsWrites writes, ClassRepository classRooms,
                      AuditRecorder audit, LessonSubtitleService subtitles, ObjectStorage storage, MediaProperties media,
                      MediaService images, ContentTreeDeleter deleter, TopicSectionRepository sections,
-                     CmsCategoryService categoryRules, CourseCategoryRepository categories) {
+                     CmsCategoryService categoryRules, CourseCategoryRepository categories, CmsBankAccess access) {
+        this.access = access;
         this.categoryRules = categoryRules;
         this.categories = categories;
         this.sections = sections;
@@ -104,7 +107,8 @@ public class CmsCourseService {
     private List<CourseView> listViews(List<Course> page) {
         var thumbs = images.files(page.stream().map(Course::getThumbnailAssetId).filter(java.util.Objects::nonNull).toList());
         var names = categoryNames();
-        return page.stream().map(c -> view(c, thumbs, names)).toList();
+        boolean showExam = access.scope().manage();
+        return page.stream().map(c -> view(c, thumbs, names, showExam)).toList();
     }
 
     @Transactional
@@ -126,6 +130,7 @@ public class CmsCourseService {
     /** Cây đầy đủ kể cả DRAFT, dựng bằng 6 truy vấn cố định (gồm phụ đề của các bài; ký URL xem thử là tính cục bộ). */
     @Transactional(readOnly = true)
     public CourseTree tree(long id) {
+        boolean showExam = access.scope().manage();
         Course course = find(id);
         List<CourseLevel> lvls = levels.findByCourseIdOrderBySortOrderAscIdAsc(id);
         List<Topic> tps = lvls.isEmpty() ? List.of()
@@ -153,19 +158,19 @@ public class CmsCourseService {
                                 CmsLessonService.videoUrl(l, storage, media),
                                 banksByLesson.getOrDefault(l.getId(), List.of())), Collectors.toList())));
         Map<Long, List<TopicNode>> topicsByLevel = tps.stream().collect(Collectors.groupingBy(Topic::getLevelId,
-                Collectors.mapping(t -> topicNode(t, lessonsByTopic, rawLessonsByTopic, sectionsByTopic, itemBanksByTopic),
+                Collectors.mapping(t -> topicNode(t, lessonsByTopic, rawLessonsByTopic, sectionsByTopic, itemBanksByTopic, showExam),
                         Collectors.toList())));
-        return new CourseTree(view(course), lvls.stream()
+        return new CourseTree(view(course, showExam), lvls.stream()
                 .map(l -> new LevelNode(CmsLevelService.view(l), topicsByLevel.getOrDefault(l.getId(), List.of()))).toList());
     }
 
     private static TopicNode topicNode(Topic t, Map<Long, List<com.pps.smartenglish.catalog.dto.CmsDtos.LessonView>> lessonViews,
                                        Map<Long, List<Lesson>> lessonsByTopic, Map<Long, List<TopicSection>> sectionsByTopic,
-                                       Map<Long, List<TopicBank>> itemBanksByTopic) {
+                                       Map<Long, List<TopicBank>> itemBanksByTopic, boolean showExam) {
         List<TopicBank> items = itemBanksByTopic.getOrDefault(t.getId(), List.of());
         var grouped = SectionLayout.group(sectionsByTopic.getOrDefault(t.getId(), List.of()),
                 lessonsByTopic.getOrDefault(t.getId(), List.of()), items);
-        return new TopicNode(CmsTopicService.view(t), lessonViews.getOrDefault(t.getId(), List.of()),
+        return new TopicNode(CmsTopicService.view(t, showExam), lessonViews.getOrDefault(t.getId(), List.of()),
                 new TopicLayout(t.getLayoutVersion(), grouped.sections(), grouped.unsectioned()),
                 items.stream().map(b -> new LessonBankSummary(b.id(), b.title(), b.status(), b.mode())).toList());
     }
@@ -313,9 +318,13 @@ public class CmsCourseService {
     }
 
     private CourseView view(Course c) {
+        return view(c, true);
+    }
+
+    private CourseView view(Course c, boolean showExam) {
         var thumbs = c.getThumbnailAssetId() == null ? Map.<Long, com.pps.smartenglish.media.dto.MediaDtos.MediaFile>of()
                 : images.files(List.of(c.getThumbnailAssetId()));
-        return view(c, thumbs, categoryNames());
+        return view(c, thumbs, categoryNames(), showExam);
     }
 
     /** Danh mục ít (tối đa CmsCategoryService.MAX_CATEGORIES) nên đọc hết một lần. */
@@ -324,10 +333,11 @@ public class CmsCourseService {
     }
 
     private static CourseView view(Course c, Map<Long, com.pps.smartenglish.media.dto.MediaDtos.MediaFile> thumbs,
-                                   Map<Long, String> categoryNames) {
+                                   Map<Long, String> categoryNames, boolean showExam) {
         var thumb = c.getThumbnailAssetId() == null ? null : thumbs.get(c.getThumbnailAssetId());
         return new CourseView(c.getId(), c.getSlug(), c.getTitle(), c.getDescription(), c.getTargetType(), c.getStatus(),
-                c.getAiPeriod(), c.getAiPeriodQuota(), c.getExamBankId(), c.getExamUnlockPercent(), c.getExamRetakes(),
+                c.getAiPeriod(), c.getAiPeriodQuota(), showExam ? c.getExamBankId() : null,
+                showExam ? c.getExamUnlockPercent() : 0, showExam ? c.getExamRetakes() : 0,
                 c.getBandFrom(), c.getBandTo(), c.isSequential(), c.getLessonCompletePercent(),
                 c.getDeliveryMode(), c.isIelts(), c.getThumbnailAssetId(), thumb == null ? null : thumb.url(),
                 c.getCategoryId(), c.getCategoryId() == null ? null : categoryNames.get(c.getCategoryId()),

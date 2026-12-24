@@ -14,7 +14,7 @@ const detail = (over: object = {}) => ({
 })
 const env = (extra: Record<string, (b: unknown) => Response> = {}) =>
   mockApi({
-    ...base(['cms.content']),
+    ...base(['cms.content', 'cms.manage']),
     [`${C}/courses?limit=100`]: () => json(200, { data: [course(7, 'IELTS A'), course(8, 'IELTS B')], nextCursor: null }),
     [`${C}/courses/7`]: () => json(200, tree(7, 20, 'Chào hỏi')),
     [`${C}/courses/8`]: () => json(200, tree(8, 30, 'Du lịch')),
@@ -33,7 +33,7 @@ afterEach(() => vi.unstubAllGlobals())
 describe('CMS đề luyện tập', () => {
   test('menu chỉ hiện mục Luyện tập khi có quyền cms.content', () => {
     const items = (p: string[]) => staffGroups(new Set(p)).flatMap((g) => g.items.map((i) => i.to))
-    expect(items(['cms.content'])).toContain('/quan-tri/cms/luyen-tap')
+    expect(items(['cms.content', 'cms.manage'])).toContain('/quan-tri/cms/luyen-tap')
     expect(items(['order.view'])).not.toContain('/quan-tri/cms/luyen-tap')
   })
 
