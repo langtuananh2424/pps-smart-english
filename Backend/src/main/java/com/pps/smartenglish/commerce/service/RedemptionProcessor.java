@@ -11,6 +11,7 @@ import com.pps.smartenglish.shared.event.ActivationLinkRedeemed;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -54,7 +55,7 @@ public class RedemptionProcessor {
                     : invalid();
         }
         var product = products.findWithLevels(List.of(link.getProductId())).get(0);
-        var granted = granter.grant(userId, null, List.of(product), now);
+        var granted = granter.grant(userId, null, List.of(product), Map.of(), now);
         events.publishEvent(new ActivationLinkRedeemed(redemption.getId(), userId, granted.aiQuota()));
         return new Redeemed(product.getName(), granted.accessUntil());
     }

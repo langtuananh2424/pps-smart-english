@@ -27,9 +27,9 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
             + "and e.userId = :userId and e.status = 'ACTIVE' and (e.expiresAt is null or e.expiresAt > :now)")
     boolean existsActive(@Param("userId") Long userId, @Param("levelId") Long levelId, @Param("now") Instant now);
 
-    /** FR-COM-06: người dùng đã có quyền học vô thời hạn một khóa chứa một trong các level này. */
+    /** FR-COM-06: đã mua/được cấp vô thời hạn (mở kèm vô thời hạn vẫn mua riêng được để thi). */
     @Query("select count(e) > 0 from Enrollment e, CourseLevel cl where cl.id in :levelIds and e.courseId = cl.courseId "
-            + "and e.userId = :userId and e.status = 'ACTIVE' and e.expiresAt is null")
+            + "and e.userId = :userId and e.status = 'ACTIVE' and e.expiresAt is null and e.direct = true and e.directExpiresAt is null")
     boolean existsUnlimited(@Param("userId") Long userId, @Param("levelIds") java.util.Collection<Long> levelIds);
 
     @Query("select count(e) > 0 from Enrollment e where e.courseId = :courseId and e.userId = :userId "
@@ -44,7 +44,7 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
     List<Long> lockUser(@Param("userId") Long userId);
 
     @Query("""
-            select new com.pps.smartenglish.commerce.api.EnrolledCourse(c.id, c.slug, c.title, c.targetType, e.status, e.expiresAt)
+            select new com.pps.smartenglish.commerce.api.EnrolledCourse(c.id, c.slug, c.title, c.targetType, e.status, e.expiresAt, e.direct, e.directExpiresAt)
             from Enrollment e, Course c
             where e.userId = :userId and c.id = e.courseId and c.status = 'PUBLISHED'
             order by c.id
@@ -52,7 +52,7 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
     List<com.pps.smartenglish.commerce.api.EnrolledCourse> coursesOfUser(@Param("userId") Long userId);
 
     @Query("""
-            select new com.pps.smartenglish.commerce.api.EnrolledCourse(c.id, c.slug, c.title, c.targetType, e.status, e.expiresAt)
+            select new com.pps.smartenglish.commerce.api.EnrolledCourse(c.id, c.slug, c.title, c.targetType, e.status, e.expiresAt, e.direct, e.directExpiresAt)
             from Enrollment e, Course c
             where e.userId = :userId and c.id = e.courseId and c.status = 'PUBLISHED' and e.status = 'ACTIVE'
               and e.expiresAt > :now and e.expiresAt <= :until

@@ -8,6 +8,9 @@ import com.pps.smartenglish.commerce.repository.EnrollmentRepository;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
@@ -26,13 +29,18 @@ class EntitlementGranter {
     private final EnrollmentRepository enrollments;
     private final CourseLevelRepository courseLevels;
 
-    EntitlementGranter(EnrollmentRepository enrollments, CourseLevelRepository courseLevels) {
+    private final BonusCourses bonus;
+
+    EntitlementGranter(EnrollmentRepository enrollments, CourseLevelRepository courseLevels, BonusCourses bonus) {
+        this.bonus = bonus;
         this.enrollments = enrollments;
         this.courseLevels = courseLevels;
     }
 
-    /** orderId null khi cấp bằng link kích hoạt (không có đơn). */
-    Granted grant(long userId, Long orderId, Collection<Product> products, Instant now) {
+    /** orderId null, bonusByProduct rỗng khi cấp bằng link kích hoạt; bonusByProduct là bản chụp khóa mở kèm của đơn (FR-COM-08). */
+    Granted grant(long userId, Long orderId, Collection<Product> products, Map<Long, Set<Long>> bonusByProduct, Instant now) {
+        Map<Long, Instant> mainExpiry = new HashMap<>(); // giá trị null = không giới hạn
+        Map<Long, Set<Long>> bonusByMain = new TreeMap<>();
         enrollments.lockUser(userId);
         int aiQuota = 0;
         Instant latest = null;
@@ -44,6 +52,8 @@ class EntitlementGranter {
             }
             for (Long courseId : courseIdsOf(p.getLevelIds())) {
                 Instant expiresAt = grantCourse(userId, courseId, orderId, p.getAccessDays(), now);
+                mainExpiry.put(courseId, expiresAt);
+                bonusByMain.computeIfAbsent(courseId, k -> new TreeSet<>()).addAll(bonusByProduct.getOrDefault(p.getId(), Set.of()));
                 if (expiresAt == null) {
                     unlimited = true;
                 } else if (latest == null || expiresAt.isAfter(latest)) {
@@ -51,6 +61,11 @@ class EntitlementGranter {
                 }
             }
         }
+        // Sau mọi quyền trực tiếp: mở kèm chỉ lấy hạn muộn hơn, không cộng vào hạn vừa mua
+        bonusByMain.forEach((main, courseIds) -> {
+            bonus.extend(userId, main, orderId, mainExpiry.get(main), now);
+            bonus.open(userId, main, courseIds.stream().filter(c -> !c.equals(main)).toList(), orderId, mainExpiry.get(main), now);
+        });
         return new Granted(aiQuota, unlimited ? null : latest);
     }
 

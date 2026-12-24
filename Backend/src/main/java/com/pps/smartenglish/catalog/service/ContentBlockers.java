@@ -44,6 +44,8 @@ class ContentBlockers {
         rule("practiceSets", "blocker_practice_sets", "select count(distinct bank_id) from (select bank_id from practice_set_courses where course_id in (:courses)"
                 + " union all select bank_id from practice_set_topics where topic_id in (:topics)) p where bank_id not in (:banks)");
         rule("products", "blocker_products", "select count(distinct product_id) from product_levels where level_id in (:levels)");
+        rule("bonusCourses", "blocker_bonus_courses", "select count(*) from (select product_id from product_bonus_courses where course_id in (:courses)"
+                + " union all select order_item_id from order_item_bonus_courses where course_id in (:courses)) b");
     }
 
     private final NamedParameterJdbcTemplate jdbc;

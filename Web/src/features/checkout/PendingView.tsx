@@ -3,6 +3,7 @@ import QRCode from 'qrcode'
 import { Link } from 'react-router'
 import { ApiError } from '../../lib/api'
 import { useSimulatePay, type OrderView } from './api'
+import { BonusField } from './OrderResults'
 import { formatCountdown, formatVnd } from './format'
 import { btnOutline, card, Field, PageHead, Pill } from './ui'
 
@@ -103,6 +104,7 @@ export function PendingView({ order }: { order: OrderView }) {
               <CopyField label="Số tiền" display={formatVnd(order.totalVnd)} copyValue={String(order.totalVnd)} />
               <CopyField label="Nội dung chuyển khoản" display={order.transferContent} copyValue={order.transferContent} />
               <CopyField label="Mã đơn" display={order.code} copyValue={order.code} />
+              <BonusField order={order} />
             </dl>
             <p className="text-[15px] font-semibold text-ink-secondary">
               Giữ nguyên số tiền và nội dung. Quyền học sẽ mở sau khi giao dịch được xác nhận.

@@ -34,6 +34,8 @@ const expired = { ...pending(), status: 'EXPIRED', payment: undefined, transferC
 const base = {
   '/api/auth/refresh': () => json(200, auth),
   '/api/me': () => json(200, me),
+  '/api/products': () => json(200, []),
+  '/api/me/courses': () => json(200, []),
   '/api/catalog/courses/ielts': () => json(200, detail),
 }
 

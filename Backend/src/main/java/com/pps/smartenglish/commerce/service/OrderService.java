@@ -27,7 +27,9 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.TreeMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -55,12 +57,13 @@ public class OrderService {
     private final IdempotencyService idempotency;
     private final OrderCodeGenerator codes;
     private final EnrollmentRepository enrollments;
+    private final BonusSelection bonuses;
     private final Clock clock;
     private final Duration ttl;
 
     OrderService(ProductRepository products, OrderRepository orders, OrderItemRepository items,
                  PaymentGatewayRegistry gateways, IdempotencyService idempotency, OrderCodeGenerator codes,
-                 EnrollmentRepository enrollments, Clock clock,
+                 EnrollmentRepository enrollments, BonusSelection bonuses, Clock clock,
                  @Value("${app.commerce.order-ttl-minutes:30}") long ttlMinutes) {
         this.products = products;
         this.orders = orders;
@@ -69,6 +72,7 @@ public class OrderService {
         this.idempotency = idempotency;
         this.codes = codes;
         this.enrollments = enrollments;
+        this.bonuses = bonuses;
         this.clock = clock;
         this.ttl = Duration.ofMinutes(ttlMinutes);
     }
@@ -82,9 +86,19 @@ public class OrderService {
             throw ApiException.invalid("productIds", "product_duplicated_in_order");
         }
         // Băm theo tập sản phẩm đã sắp xếp: [1,2] và [2,1] là cùng một yêu cầu
-        String hash = IdempotencyService.sha256(ids.stream().map(String::valueOf).collect(Collectors.joining(",")));
+        // Lựa chọn khóa tặng nằm trong yêu cầu; không chọn thì băm như cũ
+        Map<Long, List<Long>> choices = new TreeMap<>();
+        if (req.bonusChoices() != null) {
+            req.bonusChoices().forEach((product, courses) -> {
+                if (!courses.isEmpty()) {
+                    choices.put(product, courses.stream().sorted().toList());
+                }
+            });
+        }
+        String hash = IdempotencyService.sha256(ids.stream().map(String::valueOf).collect(Collectors.joining(","))
+                + (choices.isEmpty() ? "" : ";" + choices));
         var outcome = idempotency.executeDeferred(userId, idempotencyKey, hash, HttpStatus.CREATED.value(), OrderCreated.class,
-                () -> place(userId, ids, gateway), prepared -> finish(prepared, gateway));
+                () -> place(userId, ids, choices, gateway), prepared -> finish(prepared, gateway));
         if (outcome == null) {
             throw paymentUnavailable();
         }
@@ -104,7 +118,7 @@ public class OrderService {
     }
 
     // Khóa dòng user để các key khác nhau vẫn dùng chung một đơn chờ (D-77).
-    private Preparation place(long userId, List<Long> ids, PaymentGateway gateway) {
+    private Preparation place(long userId, List<Long> ids, Map<Long, List<Long>> choices, PaymentGateway gateway) {
         enrollments.lockUser(userId);
         List<Product> chosen = products.findWithLevels(ids);
         if (chosen.size() != ids.size() || chosen.stream().anyMatch(p -> !p.isActive())) {
@@ -115,8 +129,9 @@ public class OrderService {
         if (!levelIds.isEmpty() && enrollments.existsUnlimited(userId, levelIds)) {
             throw ApiException.of(HttpStatus.CONFLICT, "course_unlimited");
         }
+        var bonus = bonuses.resolve(userId, chosen, choices, Instant.now(clock));
         // Dùng lại đơn chờ sau khi kiểm: đơn tạo trước khi có quyền vô thời hạn không được trả lại
-        var reusable = findReusable(userId, new HashSet<>(ids));
+        var reusable = findReusable(userId, bonus);
         if (reusable != null) {
             return new Preparation(reusable.getCode(), false);
         }
@@ -134,7 +149,7 @@ public class OrderService {
             order.attachPayment(gateway.providerCode(), link.qrContent(), link.paymentLinkId(), link.transferContent());
         }
         orders.save(order);
-        items.saveAll(chosen.stream().map(p -> new OrderItem(order.getId(), p.getId(), p.getPriceVnd())).toList());
+        items.saveAll(chosen.stream().map(p -> new OrderItem(order.getId(), p.getId(), p.getPriceVnd(), bonus.get(p.getId()))).toList());
         return new Preparation(order.getCode(), reservation != null);
     }
 
@@ -187,9 +202,11 @@ public class OrderService {
         return new PaymentInfo(order.getQrContent(), order.getExpiresAt(), gateways.simulatable(order.getProvider()));
     }
 
-    private ShopOrder findReusable(long userId, Set<Long> productIds) {
+    /** Cùng gói và cùng bản chụp khóa mở kèm mới là cùng một đơn (D-77, FR-COM-08). */
+    private ShopOrder findReusable(long userId, Map<Long, Set<Long>> wanted) {
         for (var o : orders.findLivePending(userId, Instant.now(clock))) {
-            if (items.findByOrderId(o.getId()).stream().map(OrderItem::getProductId).collect(Collectors.toSet()).equals(productIds)) {
+            if (items.findByOrderId(o.getId()).stream()
+                    .collect(Collectors.toMap(OrderItem::getProductId, i -> Set.copyOf(i.getBonusCourseIds()))).equals(wanted)) {
                 return o;
             }
         }
@@ -215,7 +232,7 @@ public class OrderService {
         String status = order.effectiveStatus(Instant.now(clock));
         boolean pending = ShopOrder.PENDING.equals(status);
         return new OrderView(order.getCode(), status, order.getTotalVnd(), order.getPaidAt(), order.getExpiresAt(),
-                withCourses(items.findViews(order.getId())),
+                withBonus(order.getId(), withCourses(items.findViews(order.getId()))),
                 pending && order.getQrContent() != null ? paymentInfo(order) : null,
                 pending ? transferContent(order) : null);
     }
@@ -225,6 +242,14 @@ public class OrderService {
             return fakeTransferContent(order.getCode());
         }
         return order.getTransferContent();
+    }
+
+    private List<ItemView> withBonus(long orderId, List<ItemView> views) {
+        Map<Long, List<CourseRef>> byProduct = new HashMap<>();
+        for (Object[] r : items.findBonusCourses(orderId)) {
+            byProduct.computeIfAbsent((Long) r[0], k -> new ArrayList<>()).add(new CourseRef((Long) r[1], (String) r[2], (String) r[3]));
+        }
+        return views.stream().map(v -> v.withBonus(byProduct.getOrDefault(v.productId(), List.of()))).toList();
     }
 
     /** Gắn khóa học của từng gói (product, level, course); gói lượt AI không có khóa. */

@@ -5,6 +5,7 @@ import com.pps.smartenglish.catalog.domain.CourseLevel;
 import com.pps.smartenglish.catalog.repository.CourseLevelRepository;
 import com.pps.smartenglish.catalog.repository.CourseRepository;
 import com.pps.smartenglish.commerce.domain.Product;
+import com.pps.smartenglish.commerce.dto.ProductAdminDtos.Bonus;
 import com.pps.smartenglish.commerce.dto.ProductAdminDtos.Create;
 import com.pps.smartenglish.commerce.dto.ProductAdminDtos.LevelOption;
 import com.pps.smartenglish.commerce.dto.ProductAdminDtos.Patch;
@@ -15,6 +16,7 @@ import com.pps.smartenglish.commerce.repository.ProductRepository;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.persistence.CmsWrites;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -72,7 +74,7 @@ public class ProductAdminService {
                 .map(l -> {
                     Course c = byId.get(l.getCourseId());
                     return new LevelOption(l.getId(), l.getTitle(), l.getStatus(), c.getId(), c.getTitle(), c.getStatus(),
-                            c.getAiPeriod(), c.getAiPeriodQuota());
+                            c.getAiPeriod(), c.getAiPeriodQuota(), c.getDeliveryMode());
                 })
                 .toList();
     }
@@ -133,6 +135,38 @@ public class ProductAdminService {
         return after;
     }
 
+    /** FR-COM-08: sửa được kể cả khi gói đã có đơn vì đơn đã chụp lại danh sách. */
+    @Transactional
+    public View setBonus(long id, Bonus req) {
+        Product product = products.findWithLevels(List.of(id)).stream().findFirst()
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "product_not_found"));
+        if (!Product.LEVEL.equals(product.getType())) {
+            throw ApiException.invalid("includedCourseIds", "bonus_level_product_only");
+        }
+        var all = new ArrayList<>(req.includedCourseIds());
+        all.addAll(req.choiceCourseIds());
+        var unique = new HashSet<>(all);
+        if (unique.size() != all.size()) {
+            throw ApiException.invalid("choiceCourseIds", "bonus_course_duplicated");
+        }
+        var found = courses.findAllById(unique);
+        var mains = levels.findAllById(product.getLevelIds()).stream().map(CourseLevel::getCourseId).collect(Collectors.toSet());
+        if (found.size() != unique.size() || unique.stream().anyMatch(mains::contains)
+                || found.stream().anyMatch(c -> Course.CLASS_BASED.equals(c.getDeliveryMode()))) {
+            throw ApiException.invalid("includedCourseIds", "bonus_course_invalid");
+        }
+        int choices = req.choiceCourseIds().size();
+        if (choices == 0 ? req.choiceMax() != 0 : req.choiceMax() < 1 || req.choiceMax() > choices) {
+            throw ApiException.invalid("choiceMax", "bonus_choice_max_invalid");
+        }
+        boolean inUse = inUse(id);
+        var before = view(product, inUse);
+        product.setBonus(req.includedCourseIds(), req.choiceCourseIds(), req.choiceMax());
+        var after = view(writes.save(products, product, "product_conflict"), inUse);
+        audit.record("UPDATE", "PRODUCT", id, before, after);
+        return after;
+    }
+
     private boolean inUse(long id) {
         return orderItems.existsByProductId(id) || links.existsByProductId(id);
     }
@@ -177,6 +211,7 @@ public class ProductAdminService {
 
     private static View view(Product p, boolean inUse) {
         return new View(p.getId(), p.getType(), p.getName(), p.getPriceVnd(), p.getAccessDays(), p.getAiQuota(), p.getStatus(),
-                List.copyOf(p.getLevelIds()), inUse);
+                List.copyOf(p.getLevelIds()), inUse,
+                p.bonusCourseIds(Product.INCLUDED), p.bonusCourseIds(Product.CHOICE), p.getBonusChoiceMax());
     }
 }

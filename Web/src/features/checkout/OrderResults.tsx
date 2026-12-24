@@ -6,6 +6,7 @@ import { ResendVerification } from '../../auth/ResendVerification'
 import { ApiError } from '../../lib/api'
 import { useMe } from '../profile/api'
 import { isApiError, useCreateOrder, type OrderView } from './api'
+import { titles, useOffer } from './bonus'
 import { formatVnd } from './format'
 import { btnOutline, btnPrimary, card, Field, PageHead, StatusBadge } from './ui'
 
@@ -32,6 +33,7 @@ export function PaidView({ order }: { order: OrderView }) {
           <Field label="Tổng thanh toán">{formatVnd(order.totalVnd)}</Field>
           <Field label="Phương thức">Chuyển khoản QR</Field>
           <Field label="Quyền học">Đã mở khóa</Field>
+          <BonusField order={order} />
         </dl>
         <div className="flex flex-wrap gap-2">
           {course && <Link to={`/bai-giang/khoa/${course.id}`} className={btnPrimary}>Vào bài giảng</Link>}
@@ -48,16 +50,26 @@ export function PaidView({ order }: { order: OrderView }) {
   )
 }
 
+export function BonusField({ order }: { order: OrderView }) {
+  const bonus = order.items.flatMap((i) => i.bonusCourses ?? [])
+  return bonus.length ? <Field label="Khóa mở kèm">{titles(bonus)}</Field> : null
+}
+
 // Hết hạn: tạo đơn mới cùng gói (đơn cũ không dùng lại được). Một key cho cả lần xác nhận, bấm lại sau lỗi mạng giữ nguyên.
 export function ExpiredView({ order }: { order: OrderView }) {
   const navigate = useNavigate()
   const create = useCreateOrder()
   const key = useRef(crypto.randomUUID())
+  // Đơn mới giữ khóa tặng đã chọn: phần trùng với danh sách chọn hiện tại của gói (đơn web chỉ có một gói).
+  const item = order.items[0]
+  const offer = useOffer(item?.bonusCourses?.length ? item.productId : undefined)
+  const chosen = item?.bonusCourses?.filter((c) => offer.data?.choices?.some((o) => o.id === c.id)).map((c) => c.id) ?? []
+  const waiting = !!item?.bonusCourses?.length && !offer.isSuccess
   const [error, setError] = useState<unknown>(null)
   const retry = () => {
     setError(null)
     create.mutate(
-      { productIds: order.items.map((i) => i.productId), key: key.current },
+      { productIds: order.items.map((i) => i.productId), bonusChoices: chosen.length ? { [item.productId]: chosen } : undefined, key: key.current },
       { onSuccess: (o) => navigate(`/don-hang/${o.code}`), onError: setError },
     )
   }
@@ -70,11 +82,19 @@ export function ExpiredView({ order }: { order: OrderView }) {
         <p className="text-[15px] font-semibold text-ink-secondary">Đơn chưa được xác nhận thanh toán.</p>
         {error != null && <p role="alert" className="text-sm font-bold text-danger">{error instanceof ApiError ? error.message : NETWORK_ERROR}</p>}
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={retry} disabled={create.isPending} className={btnPrimary}>
+          <button type="button" onClick={retry} disabled={create.isPending || waiting} className={btnPrimary}>
             {create.isPending ? 'Đang tạo đơn...' : isApiError(error, 503, 'payment_unavailable') ? 'Thử lại' : 'Tạo đơn mới'}
           </button>
           <Link to="/don-hang" className={btnOutline}>Về đơn hàng</Link>
         </div>
+        {waiting && offer.isError && (
+          <p role="alert" className="text-sm font-bold text-danger">
+            Không tải được khóa mở kèm.{' '}
+            <button type="button" onClick={() => void offer.refetch()} className="underline">
+              Tải lại
+            </button>
+          </p>
+        )}
         <dl><Field label="Mã đơn">{order.code}</Field></dl>
       </section>
     </div>

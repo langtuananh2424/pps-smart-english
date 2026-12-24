@@ -1,5 +1,6 @@
 package com.pps.smartenglish.commerce.controller;
 
+import com.pps.smartenglish.commerce.dto.ProductAdminDtos.Bonus;
 import com.pps.smartenglish.commerce.dto.ProductAdminDtos.Create;
 import com.pps.smartenglish.commerce.dto.ProductAdminDtos.LevelOption;
 import com.pps.smartenglish.commerce.dto.ProductAdminDtos.Patch;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -43,6 +45,11 @@ class AdminProductController {
     @ResponseStatus(HttpStatus.CREATED)
     View create(@Valid @RequestBody Create req) {
         return service.create(req);
+    }
+
+    @PutMapping("/{id}/bonus")
+    View setBonus(@PathVariable String id, @Valid @RequestBody Bonus req) {
+        return service.setBonus(PathId.parse(id, "product_not_found"), req);
     }
 
     @PatchMapping("/{id}")

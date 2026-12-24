@@ -7,6 +7,7 @@ import { Skeleton } from '../home/BlockState'
 import { useCatalogDetail } from '../lectures/api'
 import { useMe } from '../profile/api'
 import { isApiError, simulatePay, useCreateOrder } from './api'
+import { BonusConfirm, BonusPicker, useBonusChoice } from './bonus'
 import { formatDays, formatVnd } from './format'
 import { btnOutline, btnPrimary, card, Field, Notice, PageHead, Pill } from './ui'
 
@@ -19,9 +20,14 @@ export function ConfirmPage() {
   const me = useMe()
   const create = useCreateOrder()
   const [picked, setPicked] = useState<number | null>(Number(params.get('goi')) || null) // gói chọn sẵn từ trang chi tiết khóa
-  const key = useRef<{ id: number; key: string } | null>(null)
+  const key = useRef<{ id: string; key: string } | null>(null)
+  const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const [paying, setPaying] = useState(false)
+
+  const sorted = [...(detail.data?.products ?? [])].sort((a, b) => a.accessDays - b.accessDays) // mặc định gói ngắn nhất
+  const product = sorted.find((p) => p.id === picked) ?? sorted[0]
+  const bonus = useBonusChoice(product?.id)
 
   if (!slug) return <Notice title="Chưa chọn khóa học" body="Hãy chọn khóa học để mua."><Link to="/khoa-hoc" className={btnPrimary}>Xem khóa học</Link></Notice>
   if (detail.isPending || me.isPending) return <Skeleton className="h-72 w-full" />
@@ -34,17 +40,17 @@ export function ConfirmPage() {
 
   const course = detail.data
   const back = <Link to={`/khoa-hoc/${slug}`} className={btnOutline}>Quay lại khóa học</Link>
-  const products = [...course.products].sort((a, b) => a.accessDays - b.accessDays) // mặc định gói ngắn nhất
-  if (products.length === 0) return <Notice title="Khóa học chưa mở bán" body="Khóa này chưa có gói học để mua.">{back}</Notice>
-
-  const product = products.find((p) => p.id === picked) ?? products[0]
-  const paymentUnavailable = key.current?.id === product.id && isApiError(error, 503, 'payment_unavailable')
+  if (!product) return <Notice title="Khóa học chưa mở bán" body="Khóa này chưa có gói học để mua.">{back}</Notice>
+  const products = sorted
+  const order = `${product.id}:${bonus.picked.join(',')}` // khác lựa chọn là đơn khác, phải đổi key
+  const paymentUnavailable = key.current?.id === order && isApiError(error, 503, 'payment_unavailable')
   const submit = async () => {
-    if (key.current?.id !== product.id) key.current = { id: product.id, key: crypto.randomUUID() }
+    if (key.current?.id !== order) key.current = { id: order, key: crypto.randomUUID() }
+    setConfirming(false)
     setError(null)
     setPaying(true)
     try {
-      const o = await create.mutateAsync({ productIds: [product.id], key: key.current.key })
+      const o = await create.mutateAsync({ productIds: [product.id], bonusChoices: bonus.body, key: key.current.key })
       // Cổng giả (dev/staging): mở quyền học ngay; lỗi thì trang đơn còn nút giả lập.
       if (o.payment.simulatable) await simulatePay(o.code).catch(() => undefined)
       navigate(`/don-hang/${o.code}`)
@@ -76,6 +82,7 @@ export function ConfirmPage() {
           ) : (
             <p className="text-[15px] font-semibold text-ink-secondary">{formatDays(product.accessDays)}</p>
           )}
+          <BonusPicker bonus={bonus} />
           <hr className="border-line" />
           <dl><Field label="Tài khoản nhận quyền học">{me.data?.email ?? '—'}</Field></dl>
           {me.data?.emailVerified === false && (
@@ -93,7 +100,8 @@ export function ConfirmPage() {
             <Field label="Phương thức">Chuyển khoản QR</Field>
           </dl>
           <ErrorNote error={error} />
-          <button type="button" onClick={submit} disabled={paying} className={btnPrimary}>
+          {confirming && bonus.missing > 0 && <BonusConfirm bonus={bonus} onPay={() => void submit()} onBack={() => setConfirming(false)} />}
+          <button type="button" onClick={() => (bonus.missing > 0 ? setConfirming(true) : void submit())} disabled={paying || !bonus.ready} className={btnPrimary}>
             {paying ? 'Đang tạo đơn...' : paymentUnavailable ? 'Thử lại' : 'Tạo đơn và thanh toán'}
           </button>
           {back}

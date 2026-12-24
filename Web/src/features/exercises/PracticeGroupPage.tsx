@@ -5,7 +5,7 @@ import aiQuota from '../../assets/exercises/ai-quota.svg'
 import searchIcon from '../../assets/lectures/search.svg'
 import { fold } from '../courses/format'
 import { BlockError, Skeleton } from '../home/BlockState'
-import { useMyCourses, useQuota } from '../home/api'
+import { useMyCourses, useQuota, walletOf } from '../home/api'
 import { btnNeutral } from '../lectures/ui'
 import { quotaPeriod } from './format'
 import { usePracticeSets } from './practiceSets/api'
@@ -42,7 +42,7 @@ export function PracticeGroupPage() {
     )
   }
 
-  const q = quota.data?.courses.find((c) => c.courseId === courseId)
+  const q = walletOf(quota.data, courseId)
   const kw = fold(query.trim())
   const ofSkill = (sets.data ?? []).filter((s) => s.skill === skill)
   const items = ofSkill.filter((s) => {

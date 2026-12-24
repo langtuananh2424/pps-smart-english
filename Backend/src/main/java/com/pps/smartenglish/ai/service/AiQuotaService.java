@@ -10,6 +10,7 @@ import com.pps.smartenglish.ai.repository.AiQuotaLedgerRepository;
 import com.pps.smartenglish.ai.repository.UserAiQuotaRepository;
 import com.pps.smartenglish.catalog.domain.Course;
 import com.pps.smartenglish.catalog.repository.CourseRepository;
+import com.pps.smartenglish.commerce.repository.BonusGrantRepository;
 import com.pps.smartenglish.commerce.repository.EnrollmentRepository;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.event.ActivationLinkRedeemed;
@@ -18,6 +19,7 @@ import com.pps.smartenglish.shared.event.UserCreated;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -39,24 +41,28 @@ public class AiQuotaService {
 
     public record CourseQuota(long courseId, String courseTitle, String period, int quota, int used, int remaining, Instant resetsAt) {}
 
-    public record Overview(int pool, List<CourseQuota> courses) {}
+    /** bonusWallets: khóa chỉ mở kèm -> khóa chính trả lượt (FR-COM-08). */
+    public record Overview(int pool, List<CourseQuota> courses, Map<Long, Long> bonusWallets) {}
 
     private final UserAiQuotaRepository quotas;
     private final AiQuotaLedgerRepository ledger;
     private final AddonCatalog addons;
     private final EnrollmentRepository enrollments;
     private final CourseRepository courses;
+    private final BonusGrantRepository grants;
     private final PeriodicQuota periodic;
     private final AiTaskWeights weights;
     private final Clock clock;
 
     AiQuotaService(UserAiQuotaRepository quotas, AiQuotaLedgerRepository ledger, AddonCatalog addons,
-                   EnrollmentRepository enrollments, CourseRepository courses, PeriodicQuota periodic, AiTaskWeights weights, Clock clock) {
+                   EnrollmentRepository enrollments, CourseRepository courses,
+                   BonusGrantRepository grants, PeriodicQuota periodic, AiTaskWeights weights, Clock clock) {
         this.quotas = quotas;
         this.ledger = ledger;
         this.addons = addons;
         this.enrollments = enrollments;
         this.courses = courses;
+        this.grants = grants;
         this.periodic = periodic;
         this.weights = weights;
         this.clock = clock;
@@ -71,7 +77,7 @@ public class AiQuotaService {
     /** Tổng lượt dùng được cho tác vụ trong khóa này: định kỳ còn lại + pool. */
     @Transactional(readOnly = true)
     public int available(long userId, Long courseId) {
-        return activeCourse(userId, courseId).map(c -> periodic.remaining(userId, c)).orElse(0) + pool(userId);
+        return walletCourse(userId, courseId).map(c -> periodic.remaining(userId, c)).orElse(0) + pool(userId);
     }
 
     /** Chặn trước khi mở phiên (kể cả bước không trừ lượt): phải còn đủ lượt cho trọng số tác vụ (Q-15). */
@@ -90,7 +96,8 @@ public class AiQuotaService {
     public Optional<Charge> charge(long userId, long jobId, Long courseId, AiTask task) {
         int weight = weights.of(task);
         enrollments.lockUser(userId);
-        Optional<Course> course = activeCourse(userId, courseId);
+        Optional<Course> course = walletCourse(userId, courseId);
+        Long wallet = course.map(Course::getId).orElse(null);
         int fromPeriodic = course.map(c -> Math.min(periodic.remaining(userId, c), weight)).orElse(0);
         int fromPool = weight - fromPeriodic;
         if (fromPool > pool(userId)) {
@@ -101,7 +108,7 @@ public class AiQuotaService {
             if (!periodic.take(userId, course.get(), start, fromPeriodic)) {
                 throw new IllegalStateException("Periodic quota changed while the user was locked");
             }
-            ledger.save(new AiQuotaLedgerEntry(userId, -fromPeriodic, Reason.GRADING, jobId, Source.PERIODIC, courseId));
+            ledger.save(new AiQuotaLedgerEntry(userId, -fromPeriodic, Reason.GRADING, jobId, Source.PERIODIC, wallet));
         }
         if (fromPool > 0) {
             if (quotas.debit(userId, fromPool) == 0) {
@@ -109,7 +116,7 @@ public class AiQuotaService {
             }
             ledger.save(new AiQuotaLedgerEntry(userId, -fromPool, Reason.GRADING, jobId, Source.POOL, courseId));
         }
-        return Optional.of(new Charge(course.map(Course::getId).orElse(null), start, fromPeriodic, fromPool));
+        return Optional.of(new Charge(wallet, start, fromPeriodic, fromPool));
     }
 
     /**
@@ -137,7 +144,7 @@ public class AiQuotaService {
     @Transactional(readOnly = true)
     public Overview overview(long userId) {
         Instant now = Instant.now(clock);
-        var activeCourses = courses.findActiveCourses(userId, now);
+        var activeCourses = courses.findDirectCourses(userId, now);
         var rows = periodic.currentUsages(userId, activeCourses, now).stream()
                 .map(quota -> {
                     Course course = quota.course();
@@ -145,7 +152,12 @@ public class AiQuotaService {
                             quota.used(), quota.remaining(), quota.resetsAt());
                 })
                 .toList();
-        return new Overview(pool(userId), rows);
+        Map<Long, Long> bonusWallets = new HashMap<>();
+        for (Long courseId : grants.activeCourseIds(userId, now)) {
+            walletCourse(userId, courseId).map(Course::getId).filter(w -> !w.equals(courseId))
+                    .ifPresent(w -> bonusWallets.put(courseId, w));
+        }
+        return new Overview(pool(userId), rows, bonusWallets);
     }
 
     /** 402 kèm các gói AI_ADDON mở được (system-design 6.1). */
@@ -195,7 +207,13 @@ public class AiQuotaService {
         ledger.save(new AiQuotaLedgerEntry(userId, amount, reason, refId, Source.POOL, courseId));
     }
 
-    private Optional<Course> activeCourse(long userId, Long courseId) {
-        return courseId == null ? Optional.empty() : courses.findActive(userId, courseId, Instant.now(clock));
+    /** Chỗ duy nhất quyết định khóa trả lượt: quyền trực tiếp thì chính nó, chỉ mở kèm thì khóa chính (FR-AI-04, FR-COM-08). */
+    private Optional<Course> walletCourse(long userId, Long courseId) {
+        if (courseId == null) {
+            return Optional.empty();
+        }
+        Instant now = Instant.now(clock);
+        return courses.findDirect(userId, courseId, now)
+                .or(() -> courses.findBonusMains(userId, courseId, now).stream().findFirst());
     }
 }

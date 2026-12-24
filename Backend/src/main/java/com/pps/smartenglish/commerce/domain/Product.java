@@ -9,8 +9,13 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.MapKeyColumn;
 import jakarta.persistence.Table;
 import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import org.hibernate.annotations.BatchSize;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -50,6 +55,20 @@ public class Product extends Auditable {
     @Column(name = "level_id")
     private Set<Long> levelIds = new TreeSet<>();
 
+    public static final String INCLUDED = "INCLUDED";
+    public static final String CHOICE = "CHOICE";
+
+    /** FR-COM-08: khóa mở kèm, courseId -> INCLUDED (mở sẵn) hoặc CHOICE (học viên chọn). */
+    @ElementCollection
+    @CollectionTable(name = "product_bonus_courses", joinColumns = @JoinColumn(name = "product_id"))
+    @MapKeyColumn(name = "course_id")
+    @Column(name = "kind")
+    @BatchSize(size = 100)
+    private Map<Long, String> bonusCourses = new TreeMap<>();
+
+    @Column(name = "bonus_choice_max")
+    private int bonusChoiceMax;
+
     protected Product() {}
 
     public Product(String type, String name, long priceVnd, Integer accessDays, Integer aiQuota, Collection<Long> levelIds) {
@@ -59,6 +78,19 @@ public class Product extends Auditable {
         this.accessDays = accessDays;
         this.aiQuota = aiQuota;
         this.levelIds.addAll(levelIds);
+    }
+
+    public List<Long> bonusCourseIds(String kind) {
+        return bonusCourses.entrySet().stream().filter(e -> e.getValue().equals(kind)).map(Map.Entry::getKey).sorted().toList();
+    }
+
+    public int getBonusChoiceMax() { return bonusChoiceMax; }
+
+    public void setBonus(Collection<Long> included, Collection<Long> choices, int choiceMax) {
+        bonusCourses.clear();
+        included.forEach(c -> bonusCourses.put(c, INCLUDED));
+        choices.forEach(c -> bonusCourses.put(c, CHOICE));
+        bonusChoiceMax = choiceMax;
     }
 
     public Long getId() { return id; }

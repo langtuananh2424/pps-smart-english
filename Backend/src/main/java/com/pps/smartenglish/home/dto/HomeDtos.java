@@ -16,10 +16,11 @@ public final class HomeDtos {
     /**
      * status: ACTIVE, EXPIRED (theo expiresAt) hoặc TRIAL (chưa mua, có tiến độ ở topic học thử, D-61).
      * lastActivityAt null khi chưa học gì. completedLessons/totalLessons: bài PUBLISHED của khóa (D-46).
+     * bonus: chỉ có quyền mở kèm, chưa được thi (FR-COM-08).
      */
     public record MyCourse(Long courseId, String slug, String title, String targetType, String status, Instant expiresAt,
                            Instant lastActivityAt, int completedLessons, int totalLessons,
-                           int answeredQuestions, int correctQuestions) {}
+                           int answeredQuestions, int correctQuestions, boolean bonus) {}
 
     public record Roadmap(List<LevelNode> levels, Resume resume) {}
 

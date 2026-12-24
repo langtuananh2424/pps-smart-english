@@ -44,8 +44,24 @@ public interface CourseRepository extends JpaRepository<Course, Long> {
             + "and e.userId = :userId and e.status = 'ACTIVE' and (e.expiresAt is null or e.expiresAt > :now))")
     Optional<Course> findActive(@Param("userId") Long userId, @Param("courseId") Long courseId, @Param("now") Instant now);
 
-    /** Mọi khóa còn hạn của học viên, cho /api/me/quota. */
+    /** Khóa còn quyền mua/cấp trực tiếp: được thi và có ví riêng (FR-COM-08); cùng luật với Enrollment.hasDirectAt. */
+    @Query("select c from Course c where c.id = :courseId and exists (select 1 from Enrollment e where e.courseId = c.id "
+            + "and e.userId = :userId and e.status = 'ACTIVE' and (e.expiresAt is null or e.expiresAt > :now) "
+            + "and e.direct = true and (e.directExpiresAt is null or e.directExpiresAt > :now))")
+    Optional<Course> findDirect(@Param("userId") Long userId, @Param("courseId") Long courseId, @Param("now") Instant now);
+
+    /** Mọi khóa có ví riêng của học viên, cho /api/me/quota. */
     @Query("select c from Course c where exists (select 1 from Enrollment e where e.courseId = c.id "
-            + "and e.userId = :userId and e.status = 'ACTIVE' and (e.expiresAt is null or e.expiresAt > :now)) order by c.id")
-    List<Course> findActiveCourses(@Param("userId") Long userId, @Param("now") Instant now);
+            + "and e.userId = :userId and e.status = 'ACTIVE' and (e.expiresAt is null or e.expiresAt > :now) "
+            + "and e.direct = true and (e.directExpiresAt is null or e.directExpiresAt > :now)) order by c.id")
+    List<Course> findDirectCourses(@Param("userId") Long userId, @Param("now") Instant now);
+
+    /** Khóa chính đang mở kèm courseId: hạn trực tiếp dài nhất trước (vô thời hạn đầu), hòa thì id nhỏ. */
+    @Query("select m from Course m, BonusGrant g, Enrollment e where g.userId = :userId and g.courseId = :courseId "
+            + "and (g.expiresAt is null or g.expiresAt > :now) and m.id = g.mainCourseId and e.courseId = m.id "
+            + "and e.userId = :userId and e.status = 'ACTIVE' and (e.expiresAt is null or e.expiresAt > :now) "
+            + "and e.direct = true and (e.directExpiresAt is null or e.directExpiresAt > :now) "
+            + "order by case when coalesce(e.directExpiresAt, e.expiresAt) is null then 0 else 1 end, "
+            + "coalesce(e.directExpiresAt, e.expiresAt) desc, m.id")
+    List<Course> findBonusMains(@Param("userId") Long userId, @Param("courseId") Long courseId, @Param("now") Instant now);
 }

@@ -27,6 +27,11 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
             + "join CourseLevel cl on cl.id = lid join Course c on c.id = cl.courseId where p.id in :productIds order by p.id, lid")
     List<Object[]> findCourses(@Param("productIds") Collection<Long> productIds);
 
+    /** [productId, courseId, slug, title] khóa mở kèm của đơn. */
+    @Query("select i.productId, c.id, c.slug, c.title from OrderItem i join i.bonusCourseIds b, Course c "
+            + "where i.orderId = :orderId and c.id = b order by i.id, c.id")
+    List<Object[]> findBonusCourses(@Param("orderId") Long orderId);
+
     @Query("select new com.pps.smartenglish.commerce.dto.OrderView$ItemView(p.id, p.name, i.priceVnd) "
             + "from OrderItem i, Product p where i.orderId = :orderId and p.id = i.productId order by i.id")
     List<ItemView> findViews(@Param("orderId") Long orderId);

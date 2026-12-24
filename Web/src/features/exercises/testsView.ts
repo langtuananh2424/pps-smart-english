@@ -18,6 +18,7 @@ export function statusLines(t: CourseTest, requiredPercent: number | null): stri
   if (t.inProgressAttemptId != null) lines.push('Đang làm')
   else if (t.lastResult) lines.push('Đã làm · Xem điểm')
   if (t.lastResult?.score != null) lines.push(`Điểm ${t.lastResult.score}${t.lastResult.maxScore != null ? `/${t.lastResult.maxScore}` : ''}`)
+  if (t.reason === 'PURCHASE_REQUIRED') lines.push('Cần mua khóa để thi')
   if (t.reason === 'UNIT_LOCKED') lines.push('Hoàn thành Unit trước')
   if (t.reason === 'PROGRESS') lines.push(requiredPercent != null ? `Khóa · Cần hoàn thành ${requiredPercent}% khóa` : 'Khóa · Chưa đủ tiến độ khóa')
   if (t.reason === 'ATTEMPTS_EXHAUSTED') lines.push('Hết lượt làm lại')
@@ -26,7 +27,9 @@ export function statusLines(t: CourseTest, requiredPercent: number | null): stri
 
 // Chưa mua: chỉ có CTA mua, không dẫn vào màn làm bài.
 export function actionsOf(t: CourseTest, courseId: number, slug: string | undefined): TestAction[] {
-  if (t.reason === 'ENROLLMENT_REQUIRED') return [{ label: 'Mua khóa', to: slug ? `/thanh-toan?khoa=${slug}` : '/khoa-hoc' }]
+  const buy = slug ? `/thanh-toan?khoa=${slug}` : '/khoa-hoc'
+  if (t.reason === 'ENROLLMENT_REQUIRED') return [{ label: 'Mua khóa', to: buy }]
+  if (t.reason === 'PURCHASE_REQUIRED') return [{ label: 'Mua khóa để thi', to: buy }]
   if (t.reason === 'UNIT_LOCKED' && t.topicId != null) return [{ label: 'Xem điều kiện', to: `/bai-giang/khoa/${courseId}/unit/${t.topicId}` }]
   if (t.bankId == null) return []
   const bank = `/bai-tap/${t.bankId}?khoa=${courseId}`

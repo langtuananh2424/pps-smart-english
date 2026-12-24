@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import cam from '../../assets/cam-chao.png'
+import { titles, useOffer } from '../checkout/bonus'
 import { formatDays, formatVnd } from '../checkout/format'
 import { chip, chipTone } from '../lectures/ui'
 import { bandRange } from './format'
@@ -138,10 +139,17 @@ export function PackagePicker({ products, pickedId, onPick }: PackageProps) {
 }
 
 export function PackageInfo({ product, classBased }: { product: CourseDetail['products'][number]; classBased: boolean }) {
+  const offer = useOffer(product.id)
   return (
     <section className={cardCls}>
       <h2 className="text-lg font-black text-ink">Thông tin gói</h2>
       <p className="text-2xl font-black text-brand-strong">{formatVnd(product.priceVnd)}</p>
+      {offer.data?.included?.length ? <p className="text-sm font-bold text-ink">Mở sẵn: {titles(offer.data.included)}</p> : null}
+      {offer.data?.choiceMax ? (
+        <p className="text-sm font-bold text-ink">
+          Tặng {offer.data.choiceMax} khóa, chọn khi mua: {titles(offer.data.choices ?? [])}
+        </p>
+      ) : null}
       {classBased && <p className="text-sm font-semibold text-ink-secondary">Giá và lượt chấm tuần theo gói đã chọn.</p>}
     </section>
   )
