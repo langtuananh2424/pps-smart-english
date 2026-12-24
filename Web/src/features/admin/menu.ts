@@ -57,7 +57,7 @@ export const adminMenu: AdminItem[] = [
   { label: 'Ticket', icon: ticket, to: '/quan-tri/ticket', any: ['ticket.manage'] },
   { label: 'Học viên', icon: students, to: '/quan-tri/hoc-vien', any: ['student.view'] },
   { label: 'Buổi dạy', icon: teaching, to: '/quan-tri/buoi-day', any: ['report.teaching'] },
-  { label: 'CMS', icon: cms, to: '/quan-tri/cms/khoa-hoc', any: ['cms.content'] },
+  { label: 'CMS', icon: cms, to: '/quan-tri/cms/khoa-hoc', any: ['cms.content', 'cms.manage'] },
   { label: 'Thiết lập', icon: I.settings, to: '/quan-tri/tai-khoan', any: STAFF_TABS.map((t) => t.perm), tabs: STAFF_TABS },
 ]
 
@@ -102,13 +102,13 @@ const ALL_STAFF_GROUPS: StaffGroup[] = [
     icon: cms,
     match: (p) => p.startsWith('/quan-tri/cms'),
     items: [
-      { to: '/quan-tri/cms/khoa-hoc', icon: I.courses, label: 'Khóa học', desc: 'Soạn khóa, cấp độ, chủ đề và bài giảng', perm: 'cms.content' },
-      { to: '/quan-tri/cms/danh-muc-khoa', icon: I.list, label: 'Danh mục khóa', desc: 'Nhóm khóa để học viên lọc: Toàn diện, Theo kỹ năng, Bổ trợ', perm: 'cms.content' },
+      { to: '/quan-tri/cms/khoa-hoc', icon: I.courses, label: 'Khóa học', desc: 'Soạn khóa, cấp độ, chủ đề và bài giảng', perm: 'cms.content', or: ['cms.manage'] },
+      { to: '/quan-tri/cms/danh-muc-khoa', icon: I.list, label: 'Danh mục khóa', desc: 'Nhóm khóa để học viên lọc: Toàn diện, Theo kỹ năng, Bổ trợ', perm: 'cms.manage' },
       { to: '/quan-tri/cms/ngan-hang', icon: I.exercises, label: 'Ngân hàng câu hỏi', desc: 'Quản lý câu hỏi và nhập hàng loạt', perm: 'cms.content' },
-      { to: '/quan-tri/cms/de-thi', icon: I.fileCheck, label: 'Đề thi & Quy đổi', desc: 'Đề đầu vào, đề khóa và thang Band', perm: 'cms.content' },
+      { to: '/quan-tri/cms/de-thi', icon: I.fileCheck, label: 'Đề thi & Quy đổi', desc: 'Đề đầu vào, đề khóa và thang Band', perm: 'cms.manage' },
       { to: '/quan-tri/cms/luyen-tap', icon: I.quiz, label: 'Luyện tập', desc: 'Đề luyện tập theo kỹ năng, biên soạn riêng', perm: 'cms.content' },
       { to: '/quan-tri/cms/thu-vien-media', icon: I.image, label: 'Thư viện media', desc: 'Tải ảnh, audio, video và chép mã M{số}', perm: 'cms.content' },
-      { to: '/quan-tri/cms/hoi-dap-goi-y', icon: I.chat, label: 'Bộ Q&A gợi ý khóa', desc: 'Chữ câu hỏi, lựa chọn và quy đổi trình độ sang band', perm: 'cms.content' },
+      { to: '/quan-tri/cms/hoi-dap-goi-y', icon: I.chat, label: 'Bộ Q&A gợi ý khóa', desc: 'Chữ câu hỏi, lựa chọn và quy đổi trình độ sang band', perm: 'cms.manage' },
     ],
   },
   {
@@ -151,8 +151,8 @@ const ALL_STAFF_GROUPS: StaffGroup[] = [
   },
 ]
 
-const CORE_ADMIN_PERMS = ['order.view', 'ticket.manage', 'student.support', 'cms.content', 'rbac.manage', 'user.lock', 'audit.view', 'report.view', 'product.manage', 'activation.manage']
-export const ADMIN_PERMS = [...CORE_ADMIN_PERMS, 'student.view', 'report.teaching']
+const CORE_ADMIN_PERMS = ['order.view', 'ticket.manage', 'student.support', 'cms.manage', 'rbac.manage', 'user.lock', 'audit.view', 'report.view', 'product.manage', 'activation.manage']
+export const ADMIN_PERMS = [...CORE_ADMIN_PERMS, 'cms.content', 'student.view', 'report.teaching']
 
 export const hasAdminAccess = (perms?: Set<string>) => !!perms && hasAny(perms, ADMIN_PERMS)
 

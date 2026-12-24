@@ -12,7 +12,7 @@ const item = (id: number, over: object = {}) => ({
 })
 
 interface Call { url: string; method: string; body: unknown }
-function mock(list: (url: URL) => Response, post: Record<string, (body: unknown) => Response> = {}, perms = ['cms.content']) {
+function mock(list: (url: URL) => Response, post: Record<string, (body: unknown) => Response> = {}, perms = ['cms.content', 'cms.manage']) {
   const calls: Call[] = []
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET'

@@ -1,6 +1,7 @@
 import { DropdownSelect } from '../../../../components/DropdownSelect'
 import { useState } from 'react'
 import { WriteError } from '../../ui'
+import { useMyPermissions } from '../../api'
 import { btnOutline, btnPrimary, Block } from '../staffForm'
 import { bankWrites, useCmsWrite } from './api'
 import { useDirtyReport } from './dirty'
@@ -21,6 +22,8 @@ interface Props {
 
 // Thuộc tính bộ câu hỏi. timeLimitSec để trống thì không gửi (backend chưa có cách xóa giờ đã đặt).
 export function BankForm({ bank, topicId, lessons, onDone, onCancel, hideTitle }: Props) {
+  const permissions = useMyPermissions().data
+  const canChooseMode = !!permissions?.has('cms.content') && !!permissions?.has('cms.manage')
   const [title, setTitle] = useState(bank?.title ?? '')
   const [lessonId, setLessonId] = useState(bank?.lessonId ? String(bank.lessonId) : '')
   const [isTrial, setIsTrial] = useState(bank?.isTrial ?? false)
@@ -36,7 +39,7 @@ export function BankForm({ bank, topicId, lessons, onDone, onCancel, hideTitle }
     const body = {
       title,
       isTrial,
-      mode,
+      ...(canChooseMode && !placement ? { mode } : {}),
       playbackMode,
       // Khi đang sửa và có danh sách bài giảng, chọn "Không gắn bài giảng" cần gửi clearLesson để gỡ liên kết cũ.
       ...(lessonId ? { lessonId: Number(lessonId) } : bank && lessons && bank.lessonId != null ? { clearLesson: true } : {}),
@@ -95,9 +98,9 @@ export function BankForm({ bank, topicId, lessons, onDone, onCancel, hideTitle }
             htmlFor="b-mode"
             hint={lessonId && mode === 'EXAM' ? 'Lưu ý: Bài tập gắn bài giảng nên dùng Luyện tập; chế độ Thi dùng cho đề kiểm tra.' : undefined}
           >
-            <DropdownSelect id="b-mode" value={mode} onChange={(e) => setMode(e.target.value as BankView['mode'])} className={smInput}>
+            <DropdownSelect id="b-mode" value={mode} disabled={!canChooseMode || placement} onChange={(e) => setMode(e.target.value as BankView['mode'])} className={smInput}>
               <option value="PRACTICE">Luyện tập (được tạm dừng)</option>
-              <option value="EXAM">Thi (không tạm dừng)</option>
+              {(canChooseMode || mode === 'EXAM') && <option value="EXAM">Thi (không tạm dừng)</option>}
             </DropdownSelect>
             <Err list={errAt(errors, 'mode')} />
           </Labeled>

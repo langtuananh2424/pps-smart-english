@@ -80,7 +80,7 @@ class D175LessonContentTesterTest extends ApiTestBase {
         var editor = withRole("EDITOR");
         long ls = lesson(true, "PUBLISHED");
         long gid = glossary(editor, ls, "however");
-        for (Account who : new Account[] {register(newEmail(), PASSWORD), withRole("TEACHER"), withRole("SUPPORT"), null}) {
+        for (Account who : new Account[] {register(newEmail(), PASSWORD), withRole("ASSISTANT"), withRole("SUPPORT"), null}) {
             int expected = who == null ? 401 : 403;
             upload(who, ls, "en", "WEBVTT\n\n00:00.000 --> 00:01.000\nx\n").andExpect(status().is(expected));
             List<MockHttpServletRequestBuilder> reqs = List.of(

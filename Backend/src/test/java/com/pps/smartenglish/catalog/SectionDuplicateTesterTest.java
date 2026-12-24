@@ -275,7 +275,7 @@ class SectionDuplicateTesterTest extends AiTestSupport {
     // ---- 4. phân quyền và đầu vào ----
 
     @ParameterizedTest
-    @ValueSource(strings = {"STUDENT", "TEACHER", "ASSISTANT", "TRAINING_MANAGER", "SUPPORT", "ACCOUNTANT", "DIRECTOR"})
+    @ValueSource(strings = {"STUDENT", "ASSISTANT", "SUPPORT", "ACCOUNTANT", "DIRECTOR"})
     void rolesWithoutCmsContentCannotDuplicate(String role) throws Exception {
         dup(withRole(role), topic, section, 0).andExpect(status().isForbidden());
         assertEquals(1, sections());

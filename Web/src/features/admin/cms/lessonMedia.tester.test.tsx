@@ -19,7 +19,7 @@ function mock(state: { lesson: L }, handlers: Record<string, (body: unknown) => 
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
     if (url === '/api/auth/refresh') return json(200, auth)
-    if (url === '/api/me/permissions') return json(200, { permissions: ['cms.content'] })
+    if (url === '/api/me/permissions') return json(200, { permissions: ['cms.content', 'cms.manage'] })
     const body = init?.body instanceof FormData ? init.body : init?.body ? JSON.parse(String(init.body)) : undefined
     calls.push({ url, method, body })
     if (url === '/api/admin/cms/courses/7') return json(200, tree(state.lesson)) // cây thật: videoUrl luôn null

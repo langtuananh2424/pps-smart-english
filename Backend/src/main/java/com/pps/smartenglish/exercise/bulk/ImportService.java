@@ -1,5 +1,6 @@
 package com.pps.smartenglish.exercise.bulk;
 
+import com.pps.smartenglish.exercise.service.CmsBankAccess;
 import com.pps.smartenglish.exercise.bulk.DuplicateFinder.Candidate;
 import com.pps.smartenglish.exercise.bulk.PlanModel.Action;
 import com.pps.smartenglish.exercise.bulk.PlanModel.Entry;
@@ -63,10 +64,13 @@ public class ImportService {
     private final PayloadPreparers preparers;
     private final ErrorMessages messages;
 
+    private final CmsBankAccess access;
+
     ImportService(QuestionBankRepository banks, ImportBatchRepository batches, CmsQuestionService cms,
                   PackagePlanner planner, PackageWriter writer, PackageJson packageJson, DuplicateFinder duplicates,
                   TemplateRegistry templates, ImportProperties props, AuditRecorder audit, Clock clock,
-                  PayloadPreparers preparers, ErrorMessages messages) {
+                  PayloadPreparers preparers, ErrorMessages messages, CmsBankAccess access) {
+        this.access = access;
         this.messages = messages;
         this.preparers = preparers;
         this.banks = banks;
@@ -91,7 +95,7 @@ public class ImportService {
     }
 
     /** Không ghi gì vào CSDL (kể cả dấu vân tay của câu cũ, xem DuplicateFinder). */
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public PreviewResult preview(long bankId, ImportSource source) {
         QuestionBank bank = importableBank(bankId);
         var parsed = source.read();
@@ -110,7 +114,7 @@ public class ImportService {
     }
 
     /** File JSON theo gói pps-bank/1; khóa bắt buộc. Trả lại cả gói để giao diện gửi lại khi xác nhận. */
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public PreviewResult previewJson(long bankId, byte[] data) {
         QuestionBank bank = importableBank(bankId);
         return preview(bank, "JSON", packageJson.read(data), Source.JSON, List.of());
@@ -205,9 +209,7 @@ public class ImportService {
 
     @Transactional(readOnly = true)
     public List<BatchView> history(long bankId) {
-        if (!banks.existsById(bankId)) {
-            throw ApiException.of(HttpStatus.NOT_FOUND, "bank_not_found");
-        }
+        access.bank(bankId);
         return batches.findTop50ByBankIdOrderByIdDesc(bankId).stream().map(ImportService::view).toList();
     }
 
@@ -218,8 +220,7 @@ public class ImportService {
 
     /** Đề kiểm tra đầu vào bắt buộc skill và chỉ nhận dạng chấm tự động nên chưa nằm trong nhập hàng loạt. */
     QuestionBank importableBank(long bankId) {
-        QuestionBank bank = banks.findById(bankId).filter(b -> !b.isExtra())
-                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "bank_not_found"));
+        QuestionBank bank = access.bank(bankId);
         if (bank.isPlacement()) {
             throw ApiException.invalid("bank", "import_placement_unsupported");
         }

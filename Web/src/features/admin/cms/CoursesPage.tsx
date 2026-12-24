@@ -1,6 +1,7 @@
 import { ButtonLink, DataTable, FilterBar, PageHeader, Pager, SearchInput, staffIcon, Status, useListParams } from '../../../components/staff'
 import { useState } from 'react'
 import { Loading, RetryError, WriteError } from '../ui'
+import { useMyPermissions } from '../api'
 import { cmsWrites, useCmsWrite, useCourses, type CourseView } from './api'
 import { CourseEditDialog } from './CourseEditDialog'
 import { DeleteConfirm } from './DeleteConfirm'
@@ -8,6 +9,7 @@ import { CMS, courseUrl, StatusPill } from './ui'
 
 // FR-ADM-01: danh sách khóa học (cả bản nháp), mỗi khóa một dòng, bấm vào mở cây nội dung.
 export function CoursesPage() {
+  const canManage = useMyPermissions().data?.has('cms.manage')
   const f = useListParams({ q: '' })
   const q = useCourses(f.params.q, f.page)
   const courses = q.data?.data ?? []
@@ -21,7 +23,7 @@ export function CoursesPage() {
         title="Khóa học"
         status={<span role="status">{saved && <Status tone="success">Đã lưu khóa “{saved}”.</Status>}</span>}
         subtitle={q.isSuccess ? `${q.data.total ?? courses.length} khóa` : 'Soạn và xuất bản nội dung học tập.'}
-        actions={
+        actions={canManage && (
           <>
             <ButtonLink to={`${CMS}/danh-muc-khoa`} icon={staffIcon.list}>
               Danh mục khóa
@@ -30,7 +32,7 @@ export function CoursesPage() {
               Tạo khóa học
             </ButtonLink>
           </>
-        }
+        )}
       />
       <FilterBar>
         <SearchInput aria-label="Tìm theo tên khóa học" placeholder="Tìm theo tên khóa học" value={f.text} onChange={(e) => f.setText(e.target.value)} className="w-full sm:w-[280px]" />
@@ -50,7 +52,7 @@ export function CoursesPage() {
           rowKey={(c) => c.id}
           rowHref={(c) => courseUrl(c.id)}
           rowMenuLabel={(c) => `Thao tác khóa ${c.title}`}
-          rowMenu={(c) => [
+          rowMenu={canManage ? (c) => [
             {
               label: 'Sửa thông tin',
               icon: staffIcon.edit,
@@ -60,7 +62,7 @@ export function CoursesPage() {
               },
             },
             { label: 'Xóa', icon: staffIcon.delete, danger: true, disabled: remove.isPending, onSelect: () => !remove.isPending && setDeleting(c) },
-          ]}
+          ] : undefined}
           columns={[
             { key: 'title', header: 'Khóa học', render: (c) => c.title },
             { key: 'desc', header: 'Mô tả', render: (c) => <span className="text-ink-secondary">{c.description || c.slug}</span> },

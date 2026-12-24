@@ -1,5 +1,6 @@
 package com.pps.smartenglish.exercise.listening;
 
+import com.pps.smartenglish.exercise.service.CmsBankAccess;
 import com.pps.smartenglish.exercise.domain.QuestionBank;
 import com.pps.smartenglish.exercise.domain.QuestionGroup;
 import com.pps.smartenglish.exercise.domain.StudentAttempt;
@@ -38,8 +39,11 @@ public class ForcedRules {
     private final CmsWrites writes;
     private final AuditRecorder audit;
 
+    private final CmsBankAccess access;
+
     ForcedRules(ForcedRuleRepository rules, GroupThresholdRepository thresholds, QuestionBankRepository banks,
-                QuestionGroupRepository groups, ListeningProperties props, CmsWrites writes, AuditRecorder audit) {
+                QuestionGroupRepository groups, ListeningProperties props, CmsWrites writes, AuditRecorder audit, CmsBankAccess access) {
+        this.access = access;
         this.rules = rules;
         this.thresholds = thresholds;
         this.banks = banks;
@@ -58,9 +62,7 @@ public class ForcedRules {
     /** CMS đọc: bộ không tồn tại là 404 thay vì trả mặc định. */
     @Transactional(readOnly = true)
     public RuleView cmsView(long bankId) {
-        if (!banks.existsById(bankId)) {
-            throw ApiException.of(HttpStatus.NOT_FOUND, "bank_not_found");
-        }
+        access.bank(bankId);
         return forBank(bankId);
     }
 
@@ -95,7 +97,7 @@ public class ForcedRules {
     /** CMS: đặt luật của bộ. Chỉ bộ đang ở chế độ LOCKED. Trường null giữ giá trị hiện có. */
     @Transactional
     public RuleView upsertBank(long bankId, RuleInput in) {
-        QuestionBank bank = requireLocked(bankId);
+        QuestionBank bank = requireLocked(access.lockBank(bankId, "bank_not_found"));
         var before = forBank(bankId);
         requireOneThresholdKind(in);
         Values values = merge(before, in);
@@ -126,6 +128,10 @@ public class ForcedRules {
     private QuestionBank requireLocked(long bankId) {
         var bank = banks.findById(bankId)
                 .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "bank_not_found"));
+        return requireLocked(bank);
+    }
+
+    private QuestionBank requireLocked(QuestionBank bank) {
         if (!QuestionBank.LOCKED.equals(bank.getPlaybackMode())) {
             throw ApiException.of(HttpStatus.CONFLICT, "forced_listening_off");
         }

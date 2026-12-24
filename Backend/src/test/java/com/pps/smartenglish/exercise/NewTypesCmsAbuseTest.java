@@ -61,7 +61,7 @@ class NewTypesCmsAbuseTest extends AiTestSupport {
     void nonEditorsCannotCreateNewTypes() throws Exception {
         long bank = bank(true);
         postJson(CMS + "/banks/" + bank + "/questions", student(0), fill(List.of("x"))).andExpect(status().isForbidden());
-        postJson(CMS + "/banks/" + bank + "/questions", withRole("TEACHER"), fill(List.of("x"))).andExpect(status().isForbidden());
+        postJson(CMS + "/banks/" + bank + "/questions", withRole("ASSISTANT"), fill(List.of("x"))).andExpect(status().isForbidden());
     }
 
     @Test

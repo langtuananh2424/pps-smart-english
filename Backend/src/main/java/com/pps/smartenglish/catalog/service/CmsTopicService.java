@@ -11,6 +11,7 @@ import com.pps.smartenglish.catalog.repository.CourseLevelRepository;
 import com.pps.smartenglish.catalog.repository.CourseRepository;
 import com.pps.smartenglish.catalog.repository.LessonRepository;
 import com.pps.smartenglish.catalog.repository.TopicRepository;
+import com.pps.smartenglish.exercise.service.CmsBankAccess;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.persistence.CmsWrites;
@@ -32,10 +33,12 @@ public class CmsTopicService {
     private final CmsWrites writes;
     private final AuditRecorder audit;
     private final ContentTreeDeleter deleter;
+    private final CmsBankAccess access;
 
     CmsTopicService(TopicRepository topics, CourseLevelRepository levels, CourseRepository courses, LessonRepository lessons,
                     TopicBanks banks, CmsWrites writes, AuditRecorder audit,
-                    ContentTreeDeleter deleter) {
+                    ContentTreeDeleter deleter, CmsBankAccess access) {
+        this.access = access;
         this.deleter = deleter;
         this.banks = banks;
         this.courses = courses;
@@ -65,6 +68,14 @@ public class CmsTopicService {
 
     @Transactional
     public TopicView patch(long id, PatchTopic req) {
+        var scope = access.scope();
+        boolean chapterTest = req.chapterTestBankId() != null || Boolean.TRUE.equals(req.clearChapterTest())
+                || req.chapterTestRetakes() != null;
+        boolean content = req.title() != null || req.sortOrder() != null || req.isFreeTrial() != null
+                || req.skill() != null || Boolean.TRUE.equals(req.clearSkill());
+        if ((chapterTest && !scope.manage()) || (content && !scope.content())) {
+            throw ApiException.of(HttpStatus.FORBIDDEN, "forbidden");
+        }
         Topic topic = find(id);
         var before = view(topic);
         if (req.title() != null) {
@@ -87,7 +98,7 @@ public class CmsTopicService {
         }
         var after = view(writes.save(topics, topic, CONFLICT));
         audit.record("UPDATE", "TOPIC", id, before, after);
-        return after;
+        return view(topic, scope.manage());
     }
 
     /** Xóa cả nhánh (bài, bộ câu hỏi kể cả bộ đã gỡ khỏi bài); 409 has_dependents nếu có dữ liệu học viên. */
@@ -104,7 +115,7 @@ public class CmsTopicService {
         topic.setStatus(published ? ContentStatus.PUBLISHED : ContentStatus.DRAFT);
         var after = view(writes.save(topics, topic, CONFLICT));
         audit.record(published ? "PUBLISH" : "UNPUBLISH", "TOPIC", id, before, after);
-        return after;
+        return view(topic, access.scope().manage());
     }
 
     /**
@@ -162,7 +173,11 @@ public class CmsTopicService {
     }
 
     static TopicView view(Topic t) {
+        return view(t, true);
+    }
+
+    static TopicView view(Topic t, boolean showExam) {
         return new TopicView(t.getId(), t.getLevelId(), t.getTitle(), t.getSortOrder(), t.isFreeTrial(), t.getSkill(), t.getStatus(),
-                t.getChapterTestBankId(), t.getChapterTestRetakes());
+                showExam ? t.getChapterTestBankId() : null, showExam ? t.getChapterTestRetakes() : 0);
     }
 }

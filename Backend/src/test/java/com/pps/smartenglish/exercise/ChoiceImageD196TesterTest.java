@@ -171,7 +171,7 @@ class ChoiceImageD196TesterTest extends ApiTestBase {
         var editor = withRole("EDITOR");
         long bank = newBank(editor);
         long a = readyImage(editor);
-        for (var who : List.of(student(), withRole("TEACHER"))) {
+        for (var who : List.of(student(), withRole("ASSISTANT"))) {
             call(post(CMS + "/media/images"), who, Map.of("contentType", "image/webp")).andExpect(status().isForbidden());
             call(post(CMS + "/banks/" + bank + "/questions"), who, mcq(img(a, "x"))).andExpect(status().isForbidden());
         }

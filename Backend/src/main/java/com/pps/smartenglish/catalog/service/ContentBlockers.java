@@ -55,6 +55,28 @@ class ContentBlockers {
         this.banks = banks;
     }
 
+    void addAuthoringBlockers(ContentBranch branch, boolean protectedBanks, Map<String, Msg> found) {
+        if (protectedBanks) {
+            found.put("protectedContent", Msg.of("blocker_protected_content"));
+        }
+        // Nhật ký bất biến giữ được lần xuất bản kể cả sau khi nội dung trở về bản nháp.
+        var published = jdbc.queryForObject("""
+                select exists (
+                    select 1 from topics t where t.id in (:topics) and (t.status = 'PUBLISHED' or exists (
+                        select 1 from audit_logs a where a.target_type = 'TOPIC' and a.target_id = cast(t.id as varchar) and a.action = 'PUBLISH'))
+                    union all
+                    select 1 from lessons l where l.id in (:lessons) and (l.status = 'PUBLISHED' or exists (
+                        select 1 from audit_logs a where a.target_type = 'LESSON' and a.target_id = cast(l.id as varchar) and a.action = 'PUBLISH'))
+                    union all
+                    select 1 from question_banks b where b.id in (:banks) and (b.status = 'PUBLISHED' or exists (
+                        select 1 from audit_logs a where a.target_type = 'BANK' and a.target_id = cast(b.id as varchar) and a.action = 'PUBLISH'))
+                )
+                """, branch.params(), Boolean.class);
+        if (Boolean.TRUE.equals(published)) {
+            found.put("publishedContent", Msg.of("blocker_published_content"));
+        }
+    }
+
     /** Khóa blocker -> câu chưa dịch kèm số lượng; rỗng khi xóa được. */
     @SuppressWarnings("unchecked")
     Map<String, Msg> find(ContentBranch branch) {

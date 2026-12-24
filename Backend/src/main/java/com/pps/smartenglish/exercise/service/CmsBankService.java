@@ -32,6 +32,7 @@ public class CmsBankService {
 
     private static final String CONFLICT = "bank_save_conflict";
 
+    private final CmsBankAccess access;
     private final QuestionBankRepository banks;
     private final QuestionRepository questions;
     private final GrammarElementRepository grammar;
@@ -52,7 +53,8 @@ public class CmsBankService {
                    CatalogReferences catalog, QuestionDetails details, CmsWrites writes, AuditRecorder audit, CmsGroupService groups,
                    ListeningProperties listening, CmsExamBandService bands, PracticeSetRepository practiceSets,
                    ContentTreeDeleter deleter, ReflexSetRules reflexRules, CmsTopicLayoutService layout,
-                   PracticeOnlyRule practiceOnly) {
+                   PracticeOnlyRule practiceOnly, CmsBankAccess access) {
+        this.access = access;
         this.practiceOnly = practiceOnly;
         this.layout = layout;
         this.reflexRules = reflexRules;
@@ -74,7 +76,8 @@ public class CmsBankService {
     public List<BankView> list(long topicId) {
         requireTopic(topicId);
         List<QuestionBank> rows = banks.findByTopicIdOrderByIdAsc(topicId);
-        return views(rows);
+        var visible = java.util.Set.copyOf(access.visibleIds(rows.stream().map(QuestionBank::getId).toList()));
+        return views(rows.stream().filter(b -> visible.contains(b.getId())).toList());
     }
 
     /** FR-TEST-01: đề kiểm tra đầu vào, mọi trạng thái; các thao tác còn lại dùng chung /banks/{id}. */
@@ -92,6 +95,7 @@ public class CmsBankService {
 
     @Transactional
     public BankView create(long topicId, CreateBank req) {
+        access.requireMode(req.mode());
         requireTopic(topicId);
         requireLessonInTopic(req.lessonId(), topicId);
         var bank = new QuestionBank(topicId, req.lessonId(), req.title().strip(), Boolean.TRUE.equals(req.isTrial()));
@@ -108,7 +112,7 @@ public class CmsBankService {
     }
 
     /** Bộ kèm câu hỏi đầy đủ gồm answerKey, isCorrect và thẻ, theo sortOrder. */
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public BankDetail get(long id) {
         QuestionBank bank = find(id);
         var rows = questions.findActiveByBankId(id);
@@ -119,10 +123,7 @@ public class CmsBankService {
 
     @Transactional
     public BankView patch(long id, PatchBank req) {
-        if (req.mode() != null) {
-            banks.lockById(id); // D-240: tuần tự với lần thêm câu chỉ dùng ở bộ luyện tập
-        }
-        QuestionBank bank = find(id);
+        QuestionBank bank = access.lockBank(id, "bank_not_found");
         var before = full(bank, questions.countByBankId(id));
         if (req.title() != null) {
             bank.setTitle(req.title().strip());
@@ -149,6 +150,12 @@ public class CmsBankService {
             bank.setTimeLimitSec(req.timeLimitSec());
         }
         if (req.mode() != null) {
+            if (!bank.isPracticeSet() && !req.mode().equals(bank.getMode())) {
+                var scope = access.scope();
+                if (!scope.manage() || !scope.content()) {
+                    throw ApiException.of(HttpStatus.FORBIDDEN, "forbidden");
+                }
+            }
             practiceOnly.requireModeAllowed(id, req.mode()); // D-240
             bank.setMode(req.mode());
         }
@@ -189,14 +196,14 @@ public class CmsBankService {
     /** Xóa cả bộ cùng câu hỏi; 409 has_dependents nếu có lượt làm bài hoặc bài giao. */
     @Transactional
     public void delete(long id) {
-        QuestionBank bank = find(id);
+        QuestionBank bank = access.lockBank(id, "bank_not_found");
         deleter.delete(ContentRoot.BANK, id, full(bank, questions.countByBankId(id)));
     }
 
     /** Idempotent. Xuất bản cần ít nhất 1 câu; hạ xuống DRAFT thì luôn được. */
     @Transactional
     public BankView setPublished(long id, boolean published) {
-        QuestionBank bank = find(id);
+        QuestionBank bank = access.lockBank(id, "bank_not_found");
         long count = questions.countByBankId(id);
         if (published && bank.isPlacement()) {
             throw ApiException.invalid("status", "placement_publish_route");
@@ -249,8 +256,7 @@ public class CmsBankService {
     }
 
     private QuestionBank find(long id) {
-        return banks.findById(id).filter(b -> !b.isExtra()) // D-152: bộ neo Luyện thêm không có trong CMS
-                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "bank_not_found"));
+        return access.bank(id);
     }
 
     /** Bộ kèm kỹ năng và cờ IELTS của khóa chứa nó (D-161); đề đầu vào không thuộc khóa nên false. */

@@ -179,7 +179,7 @@ class PracticeSetApiTest extends AiTestSupport {
     void cmsRequiresContentPermission() throws Exception {
         var a = course();
         long id = create(withRole("EDITOR"), Map.of("courseIds", List.of(a.id())));
-        for (Account u : new Account[] {student(0), withRole("TEACHER")}) {
+        for (Account u : new Account[] {student(0), withRole("ASSISTANT")}) {
             call(HttpMethod.GET, CMS + "/practice-sets", u, null).andExpect(status().isForbidden());
             call(HttpMethod.POST, CMS + "/practice-sets", u, body("title", "x", "skill", "GRAMMAR", "courseIds", List.of(a.id()))).andExpect(status().isForbidden());
             call(HttpMethod.PATCH, CMS + "/practice-sets/" + id, u, Map.of("title", "y")).andExpect(status().isForbidden());

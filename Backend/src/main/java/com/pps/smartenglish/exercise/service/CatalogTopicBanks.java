@@ -22,26 +22,33 @@ class CatalogTopicBanks implements TopicBanks {
     private final QuestionBankRepository banks;
     private final NamedParameterJdbcTemplate jdbc;
 
-    CatalogTopicBanks(QuestionBankRepository banks, NamedParameterJdbcTemplate jdbc) {
+    private final CmsBankAccess access;
+
+    CatalogTopicBanks(QuestionBankRepository banks, NamedParameterJdbcTemplate jdbc, CmsBankAccess access) {
+        this.access = access;
         this.banks = banks;
         this.jdbc = jdbc;
     }
 
     @Override
     public List<TopicBank> courseBanks(Collection<Long> topicIds) {
-        return banks.findByTopicIdInAndPurposeOrderByIdAsc(topicIds, QuestionBank.COURSE).stream()
+        var rows = banks.findByTopicIdInAndPurposeOrderByIdAsc(topicIds, QuestionBank.COURSE);
+        var visible = java.util.Set.copyOf(access.visibleIds(rows.stream().map(QuestionBank::getId).toList()));
+        return rows.stream().filter(b -> visible.contains(b.getId()))
                 .map(b -> new TopicBank(b.getId(), b.getTopicId(), b.getLessonId(), b.getSectionId(), b.getSortOrder(),
                         b.getTitle(), b.getStatus(), b.getMode(), QuestionBank.PRACTICE.equals(b.getMode()))).toList();
     }
 
     @Override
     public boolean isTopicExam(long topicId, long bankId) {
+        banks.lockById(bankId);
         return banks.findById(bankId).filter(b -> Long.valueOf(topicId).equals(b.getTopicId())
                 && QuestionBank.EXAM.equals(b.getMode()) && QuestionBank.COURSE.equals(b.getPurpose())).isPresent();
     }
 
     @Override
     public boolean isCourseExam(long courseId, long bankId) {
+        banks.lockById(bankId);
         return banks.findById(bankId).filter(b -> QuestionBank.EXAM.equals(b.getMode())).isPresent()
                 && banks.findCourseId(bankId).filter(c -> c == courseId).isPresent();
     }
