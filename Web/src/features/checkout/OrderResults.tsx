@@ -5,7 +5,7 @@ import { NETWORK_ERROR } from '../../auth/formErrors'
 import { ResendVerification } from '../../auth/ResendVerification'
 import { ApiError } from '../../lib/api'
 import { useMe } from '../profile/api'
-import { useCreateOrder, type OrderView } from './api'
+import { isApiError, useCreateOrder, type OrderView } from './api'
 import { formatVnd } from './format'
 import { btnOutline, btnPrimary, card, Field, PageHead, StatusBadge } from './ui'
 
@@ -53,12 +53,12 @@ export function ExpiredView({ order }: { order: OrderView }) {
   const navigate = useNavigate()
   const create = useCreateOrder()
   const key = useRef(crypto.randomUUID())
-  const [error, setError] = useState('')
+  const [error, setError] = useState<unknown>(null)
   const retry = () => {
-    setError('')
+    setError(null)
     create.mutate(
       { productIds: order.items.map((i) => i.productId), key: key.current },
-      { onSuccess: (o) => navigate(`/don-hang/${o.code}`), onError: (e) => setError(e instanceof ApiError ? e.message : NETWORK_ERROR) },
+      { onSuccess: (o) => navigate(`/don-hang/${o.code}`), onError: setError },
     )
   }
   return (
@@ -68,10 +68,10 @@ export function ExpiredView({ order }: { order: OrderView }) {
         <StatusBadge status="EXPIRED" />
         <p className="text-[17px] font-extrabold text-ink">Tạo đơn mới để nhận mã thanh toán mới.</p>
         <p className="text-[15px] font-semibold text-ink-secondary">Đơn chưa được xác nhận thanh toán.</p>
-        {error && <p role="alert" className="text-sm font-bold text-danger">{error}</p>}
+        {error != null && <p role="alert" className="text-sm font-bold text-danger">{error instanceof ApiError ? error.message : NETWORK_ERROR}</p>}
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={retry} disabled={create.isPending} className={btnPrimary}>
-            {create.isPending ? 'Đang tạo đơn...' : 'Tạo đơn mới'}
+            {create.isPending ? 'Đang tạo đơn...' : isApiError(error, 503, 'payment_unavailable') ? 'Thử lại' : 'Tạo đơn mới'}
           </button>
           <Link to="/don-hang" className={btnOutline}>Về đơn hàng</Link>
         </div>

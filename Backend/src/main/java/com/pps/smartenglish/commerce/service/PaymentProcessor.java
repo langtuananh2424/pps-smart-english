@@ -47,7 +47,14 @@ public class PaymentProcessor {
             return ProcessOutcome.DUPLICATE;
         }
         Instant now = Instant.now(clock);
-        var order = orders.findByCode(paid.orderCode()).orElse(null);
+        var order = paid.providerOrderCode() == null
+                ? orders.findByCode(paid.orderCode()).filter(o -> provider.equals(o.getProvider())).orElse(null)
+                : orders.findByProviderAndProviderOrderCode(provider, paid.providerOrderCode()).orElse(null);
+        if (order == null && paid.providerOrderCode() != null) {
+            // Không lưu (payOS gửi gói thử khi khai báo webhook) nhưng để lại dấu vết nếu là tiền thật.
+            log.warn("Webhook {} ref {}: unknown provider order code {}", provider, paid.reference(), paid.providerOrderCode());
+            return ProcessOutcome.ORDER_NOT_FOUND;
+        }
         if (order == null) {
             log.warn("Webhook {} ref {}: order {} not found", provider, paid.reference(), paid.orderCode());
             return record(null, provider, paid, Status.ORDER_NOT_FOUND, raw, now, ProcessOutcome.ORDER_NOT_FOUND);

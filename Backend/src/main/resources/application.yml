@@ -1,6 +1,10 @@
 spring:
   application:
     name: pps-smart-english
+  task:
+    scheduling:
+      pool:
+        size: 4 # job đối soát gọi cổng thanh toán có thể chậm, không được chặn các job khác
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/pps}
     username: ${DB_USER:pps}
@@ -62,9 +66,24 @@ app:
     secret-key: ${MINIO_SECRET_KEY}
     bucket: ${MINIO_BUCKET:pps-media}
   payment:
-    # cổng giả để dev/test luồng mua; production để false cho tới khi có cổng thật
+    # Cổng giả dùng cho dev/staging.
     fake-enabled: ${PAYMENT_FAKE_ENABLED:false}
     fake-secret: ${PAYMENT_FAKE_SECRET:}
+    provider: ${PAYMENT_PROVIDER:}
+    payos:
+      enabled: ${PAYOS_ENABLED:false}
+      client-id: ${PAYOS_CLIENT_ID:}
+      api-key: ${PAYOS_API_KEY:}
+      checksum-key: ${PAYOS_CHECKSUM_KEY:}
+      return-url: ${PAYOS_RETURN_URL:}
+      cancel-url: ${PAYOS_CANCEL_URL:}
+      base-url: ${PAYOS_BASE_URL:https://api-merchant.payos.vn}
+      connect-timeout: ${PAYOS_CONNECT_TIMEOUT:PT5S}
+      request-timeout: ${PAYOS_REQUEST_TIMEOUT:PT10S}
+      reconciliation:
+        interval: ${PAYOS_RECONCILIATION_INTERVAL:PT1M}
+        lookback: ${PAYOS_RECONCILIATION_LOOKBACK:PT24H}
+        batch-size: ${PAYOS_RECONCILIATION_BATCH_SIZE:10}
   commerce:
     order-ttl-minutes: ${ORDER_TTL_MINUTES:30}
   reports:

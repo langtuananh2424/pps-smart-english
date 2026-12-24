@@ -9,6 +9,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.HexFormat;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -26,6 +27,9 @@ public class IdempotencyService {
     private static final int MAX_KEY_LENGTH = 100;
 
     public record Outcome<T>(int status, T body) {}
+    public record Preparation(String resourceCode, boolean owner) {}
+
+    private record Staged(IdempotencyRecord record, boolean owner) {}
 
     private final IdempotencyRepository keys;
     private final TransactionTemplate tx;
@@ -45,9 +49,7 @@ public class IdempotencyService {
      * cả dòng giữ chỗ nên client gửi lại được.
      */
     public <T> Outcome<T> execute(long userId, String key, String requestHash, int status, Class<T> type, Supplier<T> action) {
-        if (key == null || key.isBlank() || key.length() > MAX_KEY_LENGTH) {
-            throw ApiException.invalid(HEADER, "idempotency_key_invalid", MAX_KEY_LENGTH);
-        }
+        validateKey(key);
         var existing = keys.find(userId, key);
         if (existing.isPresent()) {
             return replay(existing.get(), requestHash, type);
@@ -65,6 +67,50 @@ public class IdempotencyService {
         }
     }
 
+    /** Giữ mã đơn đã commit để các request cùng key chờ được cùng kết quả mà không giữ transaction khi gọi cổng. */
+    public <T> Outcome<T> executeDeferred(long userId, String key, String hash, int status, Class<T> type,
+                                         Supplier<Preparation> prepare, Function<Preparation, T> finish) {
+        validateKey(key);
+        var staged = stage(userId, key, hash, prepare);
+        var record = staged.record();
+        checkHash(record, hash);
+        if (record.getResponseStatus() != 0) {
+            return replay(record, hash, type);
+        }
+        T result = finish.apply(new Preparation(record.getResponseBody(), staged.owner()));
+        if (result == null) {
+            keys.discardPending(record.getId());
+            return null;
+        }
+        if (keys.completePending(record.getId(), status, write(result)) != 0) {
+            return new Outcome<>(status, result);
+        }
+        return replay(keys.findById(record.getId()).orElseThrow(), hash, type);
+    }
+
+    private Staged stage(long userId, String key, String hash, Supplier<Preparation> prepare) {
+        var existing = keys.find(userId, key);
+        if (existing.isPresent()) {
+            return new Staged(existing.get(), false);
+        }
+        try {
+            return tx.execute(s -> {
+                var record = keys.saveAndFlush(new IdempotencyRecord(userId, key, hash, Instant.now(clock)));
+                var prepared = prepare.get();
+                record.pendingResource(prepared.resourceCode());
+                return new Staged(record, prepared.owner());
+            });
+        } catch (DataIntegrityViolationException e) {
+            return new Staged(keys.find(userId, key).orElseThrow(() -> e), false);
+        }
+    }
+
+    private static void validateKey(String key) {
+        if (key == null || key.isBlank() || key.length() > MAX_KEY_LENGTH) {
+            throw ApiException.invalid(HEADER, "idempotency_key_invalid", MAX_KEY_LENGTH);
+        }
+    }
+
     public static String sha256(String text) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8)));
@@ -74,13 +120,20 @@ public class IdempotencyService {
     }
 
     private <T> Outcome<T> replay(IdempotencyRecord record, String requestHash, Class<T> type) {
-        if (!record.getRequestHash().equals(requestHash)) {
+        checkHash(record, requestHash);
+        if (record.getResponseStatus() == 0) {
             throw ApiException.of(HttpStatus.CONFLICT, "idempotency_key_reused");
         }
         try {
             return new Outcome<>(record.getResponseStatus(), mapper.readValue(record.getResponseBody(), type));
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Cannot read the stored response", e);
+        }
+    }
+
+    private static void checkHash(IdempotencyRecord record, String hash) {
+        if (!record.getRequestHash().equals(hash)) {
+            throw ApiException.of(HttpStatus.CONFLICT, "idempotency_key_reused");
         }
     }
 

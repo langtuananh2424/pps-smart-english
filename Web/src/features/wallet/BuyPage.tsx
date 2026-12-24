@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { EmptyState, LoadError, LoadingState } from '../../components/states'
 import { formatVnd } from '../checkout/format'
-import { useCreateOrder } from '../checkout/api'
+import { isApiError, useCreateOrder } from '../checkout/api'
 import { pillPrimary } from '../practice/questions/ui'
 import { useAddons } from './api'
 
@@ -17,6 +17,7 @@ export function BuyPage() {
   if (addons.isError) return <LoadError error={addons.error} onRetry={() => void addons.refetch()} />
   if (addons.data.length === 0) return <EmptyState title="Chưa có gói lượt để mua" hint="Vui lòng quay lại sau." />
   const sel = addons.data.find((p) => p.id === picked)
+  const paymentUnavailable = key.current?.id === sel?.id && isApiError(create.error, 503, 'payment_unavailable')
   const submit = () => {
     if (!sel) return
     if (key.current?.id !== sel.id) key.current = { id: sel.id, key: crypto.randomUUID() }
@@ -40,7 +41,7 @@ export function BuyPage() {
       {create.isError && <p role="alert" className="font-bold text-danger">Không tạo được đơn. Vui lòng thử lại.</p>}
       <div className="flex flex-wrap gap-3">
         <button type="button" disabled={!sel || create.isPending} onClick={submit} className={pillPrimary}>
-          {create.isPending ? 'Đang tạo đơn...' : 'Tiếp tục thanh toán'}
+          {create.isPending ? 'Đang tạo đơn...' : paymentUnavailable ? 'Thử lại' : 'Tiếp tục thanh toán'}
         </button>
         <Link to="/vi-luot" className="inline-flex min-h-12 items-center px-4 font-black text-ink">Quay lại</Link>
       </div>

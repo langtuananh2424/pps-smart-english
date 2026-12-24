@@ -46,6 +46,10 @@ class IdempotencyRecord {
         this.createdAt = createdAt;
     }
 
+    void pendingResource(String code) {
+        this.responseBody = code;
+    }
+
     Long getId() { return id; }
     String getRequestHash() { return requestHash; }
     int getResponseStatus() { return responseStatus; }

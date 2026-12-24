@@ -138,11 +138,25 @@ describe('xác nhận đơn hàng', () => {
     expect(screen.queryByText(/Email chưa được xác minh/)).not.toBeInTheDocument()
   })
 
-  test('503 payment_unavailable: báo tạm thời không thanh toán được', async () => {
-    mockApi({ ...base, '/api/orders': () => json(503, { error: { code: 'payment_unavailable', message: 'x' } }) })
-    renderAt('/thanh-toan?khoa=ielts')
+  test('503 payment_unavailable: thử lại với cùng Idempotency-Key', async () => {
+    const keys: (string | null)[] = []
+    mockApi({
+      ...base,
+      '/api/orders': (_body, init) => {
+        keys.push(new Headers(init?.headers).get('Idempotency-Key'))
+        return keys.length === 1
+          ? json(503, { error: { code: 'payment_unavailable', message: 'x' } })
+          : json(201, pending())
+      },
+      '/api/orders/ORD-ABC123': () => json(200, pending()),
+    })
+    const router = renderAt('/thanh-toan?khoa=ielts')
     await userEvent.click(await screen.findByRole('button', { name: 'Tạo đơn và thanh toán' }))
     expect(await screen.findByText(/tạm thời chưa thanh toán được/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Thử lại' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/don-hang/ORD-ABC123'))
+    expect(keys[0]).toBeTruthy()
+    expect(keys).toEqual([keys[0], keys[0]])
   })
 
   test('nhãn thời hạn quy đổi từ accessDays, không lặp tên gói', async () => {
@@ -170,6 +184,17 @@ describe('xác nhận đơn hàng', () => {
 })
 
 describe('chi tiết đơn', () => {
+  test('hiển thị đúng nội dung chuyển khoản payOS và số tiền', async () => {
+    mockApi({
+      ...base,
+      '/api/orders/ORD-ABC123': () => json(200, pending({ transferContent: 'VQR PPS123456', payment: { qrContent: 'QR-payos', expiresAt: future(), simulatable: false } })),
+    })
+    renderAt('/don-hang/ORD-ABC123')
+    expect(await screen.findByText('VQR PPS123456')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sao chép số tiền' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Giả lập đã thanh toán' })).not.toBeInTheDocument()
+  })
+
   test('PENDING: vẽ QR từ qrContent, nội dung chuyển khoản, đếm ngược, khung giả lập → PAID', async () => {
     let calls = 0
     mockApi({

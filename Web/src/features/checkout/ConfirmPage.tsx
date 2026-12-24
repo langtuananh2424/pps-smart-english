@@ -38,6 +38,7 @@ export function ConfirmPage() {
   if (products.length === 0) return <Notice title="Khóa học chưa mở bán" body="Khóa này chưa có gói học để mua.">{back}</Notice>
 
   const product = products.find((p) => p.id === picked) ?? products[0]
+  const paymentUnavailable = key.current?.id === product.id && isApiError(error, 503, 'payment_unavailable')
   const submit = async () => {
     if (key.current?.id !== product.id) key.current = { id: product.id, key: crypto.randomUUID() }
     setError(null)
@@ -93,7 +94,7 @@ export function ConfirmPage() {
           </dl>
           <ErrorNote error={error} />
           <button type="button" onClick={submit} disabled={paying} className={btnPrimary}>
-            {paying ? 'Đang tạo đơn...' : 'Tạo đơn và thanh toán'}
+            {paying ? 'Đang tạo đơn...' : paymentUnavailable ? 'Thử lại' : 'Tạo đơn và thanh toán'}
           </button>
           {back}
         </section>

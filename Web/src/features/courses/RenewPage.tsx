@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { ApiError } from '../../lib/api'
 import { Link, useNavigate, useParams } from 'react-router'
 import { LoadError, LoadingState, StateCard } from '../../components/states'
-import { useCreateOrder } from '../checkout/api'
+import { isApiError, useCreateOrder } from '../checkout/api'
 import { formatDays, formatVnd } from '../checkout/format'
 import { useMyCourses } from '../home/api'
 import { useCatalogDetail } from '../lectures/api'
@@ -46,6 +46,7 @@ export function RenewPage() {
       </div>
     )
   const product = products.find((p) => p.id === picked) ?? products[0]
+  const paymentUnavailable = key.current?.id === product.id && isApiError(create.error, 503, 'payment_unavailable')
   const submit = () => {
     if (key.current?.id !== product.id) key.current = { id: product.id, key: crypto.randomUUID() }
     create.mutate({ productIds: [product.id], key: key.current.key }, { onSuccess: (o) => navigate(`/don-hang/${o.code}`) })
@@ -71,7 +72,7 @@ export function RenewPage() {
         </fieldset>
         {create.isError && <p role="alert" className="font-bold text-danger">Không tạo được đơn. Vui lòng thử lại.</p>}
         <button type="button" disabled={create.isPending} onClick={submit} className={pillPrimary}>
-          {create.isPending ? 'Đang tạo đơn...' : 'Tiếp tục thanh toán'}
+          {create.isPending ? 'Đang tạo đơn...' : paymentUnavailable ? 'Thử lại' : 'Tiếp tục thanh toán'}
         </button>
       </section>
     </div>
