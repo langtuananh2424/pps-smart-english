@@ -1,6 +1,7 @@
 import { popBounce } from '../motionFx'
 import { useSfx } from '../sfx'
 import type { Answer, QuestionProps } from '../types'
+import { ChoiceList } from './ChoiceList'
 import { choiceHtml, option, optionCode } from './ui'
 
 const idsOf = (v: Answer | undefined): number[] => Array.isArray(v?.choiceIds) ? v.choiceIds : []
@@ -24,8 +25,7 @@ export function ChoiceMulti({ question, value, onChange, disabled }: QuestionPro
     onChange(next.length ? { choiceIds: next } : undefined)
   }
   return (
-    <div role="group" aria-label="Các lựa chọn" className="flex flex-col gap-3">
-      <ChoicePickHint pick={question.payload?.pick} />
+    <ChoiceList role="group" choices={question.choices ?? []} hint={<ChoicePickHint pick={question.payload?.pick} />}>
       {(question.choices ?? []).map((c) => {
         const active = ids.includes(c.id)
         return (
@@ -36,6 +36,6 @@ export function ChoiceMulti({ question, value, onChange, disabled }: QuestionPro
           </button>
         )
       })}
-    </div>
+    </ChoiceList>
   )
 }

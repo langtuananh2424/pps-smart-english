@@ -13,6 +13,7 @@ import { isAnswerable, isAnswered, rendererOf } from '../practice/questions/regi
 import { pillNeutral, pillPrimary } from '../practice/questions/ui'
 import type { Answer } from '../practice/types'
 import { useCountdown } from '../practice/useCountdown'
+import { useQuizKeys } from '../practice/useQuizKeys'
 import { isNetworkError, submitPlacement } from './api'
 import { inlineMessage } from './errors'
 import { SKILL_LABEL } from './labels'
@@ -48,6 +49,7 @@ export function Session({ saved, onDone }: Props) {
   const [busy, setBusy] = useState(false)
   const [waiting, setWaiting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const article = useRef<HTMLElement>(null)
   const submitting = useRef(false)
   const alive = useRef(true)
   useEffect(() => {
@@ -89,6 +91,7 @@ export function Session({ saved, onDone }: Props) {
   const secondsLeft = useCountdown(initialLeft, false, sync.deadlineMs, () => void submit())
 
   const qs = started.questions
+  useQuizKeys({ article, enabled: !busy && !confirm && !confirmExit, index, count: qs.length, onGo: setIndex })
   const question = qs[index]
   const groupById = (id?: number | null) => (id == null ? undefined : started.groups?.find((g) => g.id === id))
   const group = groupById(question.groupId)
@@ -113,7 +116,7 @@ export function Session({ saved, onDone }: Props) {
         {passage && <GroupPassage group={shared} />}
         <div className="flex min-w-0 flex-col gap-3">
         {shared?.audioUrl && <GroupAudio key={shared.id} attemptId={saved.attemptId} group={shared} mode="FREE" src={shared.audioUrl} disabled={busy} sticky />}
-        <article aria-label={`Câu ${index + 1}`} className="flex flex-col gap-3 rounded-lg border-[1.5px] border-line bg-surface p-4 md:p-6">
+        <article ref={article} aria-label={`Câu ${index + 1}`} className="flex flex-col gap-3 rounded-lg border-[1.5px] border-line bg-surface p-4 md:p-6">
           <p className="text-[13px] font-extrabold leading-[18px] text-brand-strong">
             Câu {index + 1}/{qs.length} · {SKILL_LABEL[question.skill] ?? question.skill} · {question.instruction ?? labelOf(question.type)}
           </p>
