@@ -106,12 +106,12 @@ describe('nhập hàng loạt', () => {
   })
 
   test('hoàn tác lô trong lịch sử báo số xóa và ẩn', async () => {
-    stub([{ id: 2, bankId: 5, userId: 1, source: 'EXCEL', status: 'DONE', questionCount: 5, updatedCount: 2, createdAt: '2026-11-20T01:00:00Z', undoneAt: null }])
+    stub([{ id: 2, bankId: 5, userId: 1, source: 'WORD', status: 'DONE', questionCount: 5, updatedCount: 2, createdAt: '2026-11-20T01:00:00Z', undoneAt: null }])
     mount()
     await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác lần nhập 2' }))
     await waitFor(() => expect(screen.getByText(/xóa 4 câu, ẩn 1 câu.*khôi phục 3 câu/)).toBeInTheDocument())
     expect(screen.getByText(/2 câu đã có học viên làm nên giữ bản đã nhập/)).toBeInTheDocument()
-    expect(screen.getByText(/3 tạo, 2 cập nhật/)).toBeInTheDocument()
+    expect(screen.getByText(/Word · 3 tạo, 2 cập nhật/)).toBeInTheDocument()
   })
 
   test('tab JSON: chọn file .json, bảng hiện Loại, Khóa, Hành động và banner tạo/cập nhật/lỗi', async () => {
@@ -153,21 +153,35 @@ describe('nhập hàng loạt', () => {
     })
   })
 
-  test('Excel xác nhận gửi lại gói như JSON, kèm ref mục đã bỏ', async () => {
-    const writes = stubJson({ ...jsonPreview, source: 'EXCEL', rows: jsonPreview.rows.map((r) => ({ ...r, sheet: 'Nhóm' })) })
+  test.each([['EXCEL', 'bo.xlsx'], ['WORD', 'bo.docx']])('%s tải lên và xác nhận theo gói', async (source, filename) => {
+    const writes = stubJson({ ...jsonPreview, source, rows: jsonPreview.rows.map((r) => ({ ...r, sheet: 'Nhóm' })) })
     mount()
-    await userEvent.click(await screen.findByRole('button', { name: 'Excel' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Excel / Word' }))
     expect(screen.getByText('Chưa chọn file')).toBeInTheDocument()
-    await userEvent.upload(screen.getByLabelText('Chọn file .xlsx'), new File(['x'], 'bo.xlsx'))
-    expect(screen.getByText('bo.xlsx')).toBeInTheDocument()
+    await userEvent.upload(screen.getByLabelText('Chọn file .xlsx hoặc .docx'), new File(['x'], filename))
+    expect(screen.getByText(filename)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Kiểm tra dữ liệu' }))
     await screen.findByText(/1 tạo, 1 cập nhật, 1 lỗi/)
+    expect(((writes[0].body as FormData).get('file') as File).name).toBe(filename)
     await userEvent.click(screen.getByRole('button', { name: 'Bỏ dòng 3' }))
     await userEvent.click(screen.getByRole('button', { name: 'Nhập 2 mục' }))
     await screen.findByText('Đã tạo 1 câu, cập nhật 1 câu.')
     expect(writes.find((w) => w.url === `${BASE}/imports`)!.body).toEqual({
-      source: 'EXCEL', mode: 'ALL_OR_NOTHING', pkg: jsonPkg, skip: ['questions[2]'],
+      source, mode: 'ALL_OR_NOTHING', pkg: jsonPkg, skip: ['questions[2]'],
     })
+  })
+
+  test('tải mẫu Word cạnh mẫu Excel', async () => {
+    const gets: string[] = []
+    stubJson(jsonPreview, gets)
+    const save = vi.fn(() => 'blob:x')
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: save, revokeObjectURL: vi.fn() }))
+    mount()
+    await userEvent.click(await screen.findByRole('button', { name: 'Excel / Word' }))
+    expect(screen.getByRole('button', { name: 'Tải mẫu Excel' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Tải mẫu Word' }))
+    await waitFor(() => expect(save).toHaveBeenCalled())
+    expect(gets).toContain('/api/admin/cms/import/templates.docx')
   })
 
   test('nút xuất bộ tải file Excel của bộ', async () => {
@@ -176,7 +190,7 @@ describe('nhập hàng loạt', () => {
     const save = vi.fn(() => 'blob:x')
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: save, revokeObjectURL: vi.fn() }))
     mount()
-    await userEvent.click(await screen.findByRole('button', { name: 'Excel' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Excel / Word' }))
     await userEvent.click(screen.getByRole('button', { name: 'Xuất bộ ra Excel' }))
     await waitFor(() => expect(save).toHaveBeenCalled())
     expect(gets).toContain(`${BASE}/export.xlsx`)
@@ -202,6 +216,7 @@ function stubJson(result: unknown = jsonPreview, gets: string[] = []) {
     else gets.push(url)
     if (url === `${BASE}/imports` && method === 'GET') return json(200, [])
     if (url === `${BASE}/export.xlsx`) return new Response(new Blob(['xlsx']))
+    if (url === '/api/admin/cms/import/templates.docx') return new Response(new Blob(['docx']))
     if (url === `${BASE}/imports/preview`) return json(200, result)
     if (url === `${BASE}/imports`) return json(201, { batchId: 4, imported: 2, created: 1, updated: 1, unchanged: 1, skipped: [] })
     return json(404)

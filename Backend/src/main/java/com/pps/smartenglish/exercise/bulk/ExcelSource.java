@@ -3,7 +3,6 @@ package com.pps.smartenglish.exercise.bulk;
 import com.pps.smartenglish.shared.error.Msg;
 import com.pps.smartenglish.exercise.bulk.ImportSource.SourceRow;
 import com.pps.smartenglish.shared.error.ApiException;
-import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -13,7 +12,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 import org.apache.poi.openxml4j.opc.OPCPackage;
-import org.apache.poi.openxml4j.util.ZipSecureFile;
 import org.apache.poi.ss.usermodel.DataFormatter;
 import org.apache.poi.ss.util.CellReference;
 import org.apache.poi.util.XMLHelper;
@@ -35,12 +33,12 @@ final class ExcelSource implements ImportSource {
     /** Số cột tối đa đọc mỗi dòng: vượt là file bất thường, bỏ phần thừa. */
     private static final int MAX_COLUMNS = 80;
 
-    private final byte[] data;
+    private final OPCPackage pkg;
     private final TemplateRegistry templates;
     private final ImportProperties props;
 
-    ExcelSource(byte[] data, TemplateRegistry templates, ImportProperties props) {
-        this.data = data;
+    ExcelSource(OPCPackage pkg, TemplateRegistry templates, ImportProperties props) {
+        this.pkg = pkg;
         this.templates = templates;
         this.props = props;
     }
@@ -52,15 +50,9 @@ final class ExcelSource implements ImportSource {
 
     @Override
     public Parsed read() {
-        if (data.length > props.maxFileBytes()) {
-            throw ApiException.of(HttpStatus.BAD_REQUEST, "import_file_too_large").message("import_file_too_large_kb", props.maxFileBytes() / 1024);
-        }
-        // Cấu hình tĩnh của POI; đặt lại mỗi lần để không phụ thuộc thứ tự khởi động.
-        ZipSecureFile.setMinInflateRatio(props.minInflateRatio());
-        ZipSecureFile.setMaxEntrySize(props.maxEntryBytes());
         List<SourceRow> rows = new ArrayList<>();
         List<Msg> warnings = new ArrayList<>();
-        try (OPCPackage pkg = OPCPackage.open(new ByteArrayInputStream(data))) {
+        try {
             XSSFReader reader = new XSSFReader(pkg);
             var strings = new ReadOnlySharedStringsTable(pkg);
             var styles = reader.getStylesTable();

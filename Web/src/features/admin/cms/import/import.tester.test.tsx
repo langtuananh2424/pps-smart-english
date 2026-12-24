@@ -26,8 +26,8 @@ test('chọn file Excel: Tab tới được điều khiển chọn file', async 
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
-  await userEvent.click(await screen.findByRole('button', { name: 'Excel' }))
-  const input = screen.getByLabelText('Chọn file .xlsx')
+  await userEvent.click(await screen.findByRole('button', { name: 'Excel / Word' }))
+  const input = screen.getByLabelText('Chọn file .xlsx hoặc .docx')
   let reached = false
   for (let i = 0; i < 40 && !reached; i++) {
     await userEvent.tab()

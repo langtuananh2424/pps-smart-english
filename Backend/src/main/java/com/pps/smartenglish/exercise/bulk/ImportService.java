@@ -90,14 +90,20 @@ public class ImportService {
         return new PasteSource(text, templates, props);
     }
 
-    public ImportSource excelSource(byte[] data) {
-        return new ExcelSource(data, templates, props);
+    @Transactional(readOnly = true)
+    public PreviewResult previewOffice(long bankId, byte[] data) {
+        QuestionBank bank = importableBank(bankId);
+        return OfficeImportFile.read(data, props, (pkg, word) -> previewRows(bank,
+                word ? new WordSource(pkg, templates, props) : new ExcelSource(pkg, templates, props)));
     }
 
     /** Không ghi gì vào CSDL (kể cả dấu vân tay của câu cũ, xem DuplicateFinder). */
     @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public PreviewResult preview(long bankId, ImportSource source) {
-        QuestionBank bank = importableBank(bankId);
+        return previewRows(importableBank(bankId), source);
+    }
+
+    private PreviewResult previewRows(QuestionBank bank, ImportSource source) {
         var parsed = source.read();
         if (parsed.rows().isEmpty()) {
             // Mọi sheet bị bỏ qua thường là file theo mẫu cũ: nói rõ để người soạn tải mẫu mới.
@@ -108,9 +114,9 @@ public class ImportService {
             throw error.message("import_empty_outdated",
                     String.join("; ", parsed.warnings().stream().limit(5).map(messages::text).toList()));
         }
-        // Excel có Phần, Nhóm, khóa câu: trả cả gói (vị trí theo gói) để xác nhận gửi lại; Dán nhanh chỉ có câu.
-        Source mode = "EXCEL".equals(source.name()) ? Source.EXCEL : Source.ROWS;
-        return preview(bank, source.name(), ExcelRows.build(parsed.rows()), mode, parsed.warnings());
+        String name = source.name();
+        Source mode = "PASTE".equals(name) ? Source.ROWS : Source.EXCEL;
+        return preview(bank, name, ExcelRows.build(parsed.rows()), mode, parsed.warnings());
     }
 
     /** File JSON theo gói pps-bank/1; khóa bắt buộc. Trả lại cả gói để giao diện gửi lại khi xác nhận. */
@@ -202,6 +208,12 @@ public class ImportService {
                     throw ApiException.invalid("rows", "import_paste_needs_rows");
                 }
                 yield Source.ROWS;
+            }
+            case "WORD" -> {
+                if (!hasPkg) {
+                    throw ApiException.invalid("pkg", "import_word_needs_pkg");
+                }
+                yield Source.EXCEL;
             }
             default -> hasPkg ? Source.EXCEL : Source.ROWS;
         };

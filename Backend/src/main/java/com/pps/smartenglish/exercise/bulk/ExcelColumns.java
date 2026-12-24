@@ -82,4 +82,8 @@ final class ExcelColumns {
     /** Ảnh của lựa chọn đặt ở cột "Ảnh A" cạnh "Lựa chọn A": mã|mô tả|cỡ|vị trí (D-196). */
     static final String IMAGE = "Ảnh";
     static final String CHOICE = "Lựa chọn";
+
+    static boolean supportsRichText(String column) {
+        return PROMPT.equals(column) || PASSAGE.equals(column) || TRANSCRIPT.equals(column) || column.startsWith(CHOICE + " ");
+    }
 }

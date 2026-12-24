@@ -31,7 +31,7 @@ export interface PreviewRow {
   ref: string
 }
 export interface PreviewResult {
-  source: 'PASTE' | 'EXCEL' | 'JSON'
+  source: 'PASTE' | 'EXCEL' | 'WORD' | 'JSON'
   total: number
   valid: number
   invalid: number
@@ -40,7 +40,7 @@ export interface PreviewResult {
   created: number
   updated: number
   skipped: number
-  // Gói pps-bank/1: có với nguồn JSON và Excel; gửi lại nguyên khi xác nhận.
+  // Gói pps-bank/1: gửi lại nguyên khi xác nhận nhập file.
   pkg: unknown
 }
 export interface SkippedRow {
@@ -76,10 +76,10 @@ export interface UndoResult {
 }
 export type ImportMode = 'ALL_OR_NOTHING' | 'SKIP_INVALID'
 export type ImportInput = { kind: 'PASTE'; text: string } | { kind: 'EXCEL'; file: File } | { kind: 'JSON'; file: File }
-// Dán nhanh gửi lại từng câu; JSON và Excel gửi lại cả gói kèm ref các mục người dùng bỏ.
+// Dán nhanh gửi lại từng câu; nhập file gửi lại cả gói kèm ref các mục người dùng bỏ.
 export type ConfirmBody =
   | { source: string; mode: ImportMode; rows: { line: number; question: unknown }[] }
-  | { source: 'JSON' | 'EXCEL'; mode: ImportMode; pkg: unknown; skip: string[] }
+  | { source: Exclude<PreviewResult['source'], 'PASTE'>; mode: ImportMode; pkg: unknown; skip: string[] }
 
 export const MAX_FILE_BYTES = 2 * 1024 * 1024
 const base = (bankId: string) => `/admin/cms/banks/${bankId}`
@@ -138,9 +138,9 @@ export const TEMPLATE_TYPES: { type: string; label: string }[] = [
   ...importTemplateTypes().map((t) => ({ type: t.code, label: t.label })),
 ]
 
-export async function downloadTemplate(type: string) {
-  const res = await rawGet(`/admin/cms/import/templates.xlsx${type ? `?type=${type}` : ''}`)
-  saveBlob(await res.blob(), `mau-nhap-${type ? type.toLowerCase() : 'tat-ca'}.xlsx`)
+export async function downloadTemplate(type: string, format: 'xlsx' | 'docx') {
+  const res = await rawGet(`/admin/cms/import/templates.${format}${type ? `?type=${type}` : ''}`)
+  saveBlob(await res.blob(), `mau-nhap-${type ? type.toLowerCase() : 'tat-ca'}.${format}`)
 }
 
 // Xuất cả bộ theo mẫu Excel mới; BE tự gán mã Q{id} cho câu chưa có khóa để nhập lại cập nhật được.

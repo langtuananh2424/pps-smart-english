@@ -36,6 +36,15 @@ public class TemplateWorkbook {
      * khi có câu ví dụ trỏ tới G1, để file một dạng không tạo nhóm rỗng.
      */
     public byte[] build(List<ImportTemplate> templates) {
+        List<Sheet> sheets = sampleSheets(templates);
+        List<String> extra = new ArrayList<>(List.of("Mỗi dạng có 2–3 dòng ví dụ (khóa VD-…) nhập được ngay; xóa hoặc sửa trước khi nhập thật."));
+        if (!sheets.getFirst().rows().isEmpty()) {
+            extra.add("Sheet Phần có Phần P1, sheet Nhóm có Nhóm G1 thuộc P1; hai câu ví dụ trắc nghiệm một đáp án nằm trong G1.");
+        }
+        return write(guide(templates, extra), sheets);
+    }
+
+    static List<Sheet> sampleSheets(List<ImportTemplate> templates) {
         List<Sheet> typeSheets = new ArrayList<>();
         boolean grouped = false;
         for (ImportTemplate t : templates) {
@@ -64,11 +73,7 @@ public class TemplateWorkbook {
         sheets.add(groupSheet(grouped ? List.of(Map.of(ExcelColumns.G_KEY, "G1", ExcelColumns.G_PART, "P1", ExcelColumns.TITLE, "Questions 1-2",
                 ExcelColumns.INSTRUCTION, "Choose the correct answer.", ExcelColumns.G_ORDER, "1")) : List.of()));
         sheets.addAll(typeSheets);
-        List<String> extra = new ArrayList<>(List.of("Mỗi dạng có 2–3 dòng ví dụ (khóa VD-…) nhập được ngay; xóa hoặc sửa trước khi nhập thật."));
-        if (grouped) {
-            extra.add("Sheet Phần có Phần P1, sheet Nhóm có Nhóm G1 thuộc P1; hai câu ví dụ trắc nghiệm một đáp án nằm trong G1.");
-        }
-        return write(guide(templates, extra), sheets);
+        return sheets;
     }
 
     static Sheet questionSheet(ImportTemplate t, List<Map<String, String>> rows) {
