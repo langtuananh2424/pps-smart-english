@@ -2,7 +2,7 @@ import { fmtTime, Loading, RetryError, WriteError } from '../../ui'
 import { Block, btnOutline } from '../staffForm'
 import { useImportHistory, useUndoImport } from './api'
 
-const SOURCE: Record<string, string> = { EXCEL: 'Excel', PASTE: 'Dán nhanh', JSON: 'JSON' }
+const SOURCE: Record<string, string> = { EXCEL: 'Excel', WORD: 'Word', PASTE: 'Dán nhanh', JSON: 'JSON' }
 
 // Lịch sử nhập của bộ + hoàn tác theo lô (câu chưa có lượt làm bị xóa, đã có thì ẩn).
 export function HistoryPanel({ bankId }: { bankId: string }) {

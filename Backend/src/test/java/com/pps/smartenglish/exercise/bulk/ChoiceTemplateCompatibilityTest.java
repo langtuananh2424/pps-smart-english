@@ -29,7 +29,7 @@ class ChoiceTemplateCompatibilityTest {
             sheet(workbook, "Đổi tên TFNG", "pps:type=IELTS_TFNG;v=2", List.of("Đề", "Đáp án"), List.of("The city is old.", "NG"));
             workbook.write(output);
 
-            var parsed = new ExcelSource(output.toByteArray(), registry, PROPS).read();
+            var parsed = read(output.toByteArray());
             assertEquals(2, parsed.warnings().size()); // hai sheet không mã bị bỏ qua
             assertEquals(3, parsed.rows().size());
             for (var row : parsed.rows()) {
@@ -60,11 +60,15 @@ class ChoiceTemplateCompatibilityTest {
         try (var workbook = new XSSFWorkbook(); var output = new ByteArrayOutputStream()) {
             sheet(workbook, "Trắc nghiệm một đáp án", "pps:type=CHOICE_ONE;v=5", ONE_HEADER, ONE_ROW);
             workbook.write(output);
-            var row = new ExcelSource(output.toByteArray(), registry, PROPS).read().rows().getFirst();
+            var row = read(output.toByteArray()).rows().getFirst();
             assertEquals(2, row.line());
             assertNull(row.template());
             assertEquals("import_marker_invalid", row.error().code());
         }
+    }
+
+    private ImportSource.Parsed read(byte[] data) {
+        return OfficeImportFile.read(data, PROPS, (pkg, word) -> new ExcelSource(pkg, registry, PROPS).read());
     }
 
     private static void sheet(XSSFWorkbook workbook, String name, String marker, List<String> header, List<String> data) {

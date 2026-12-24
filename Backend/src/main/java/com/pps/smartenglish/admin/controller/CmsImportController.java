@@ -7,6 +7,7 @@ import com.pps.smartenglish.exercise.bulk.ImportService;
 import com.pps.smartenglish.exercise.bulk.ImportTemplate;
 import com.pps.smartenglish.exercise.bulk.ImportUndoService;
 import com.pps.smartenglish.exercise.bulk.TemplateRegistry;
+import com.pps.smartenglish.exercise.bulk.TemplateWord;
 import com.pps.smartenglish.exercise.bulk.TemplateWorkbook;
 import com.pps.smartenglish.exercise.dto.ImportDtos.BatchView;
 import com.pps.smartenglish.exercise.dto.ImportDtos.ConfirmImport;
@@ -21,6 +22,7 @@ import jakarta.validation.Valid;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -46,27 +48,30 @@ import org.springframework.web.multipart.MultipartFile;
 class CmsImportController {
 
     private static final MediaType XLSX = MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    private static final MediaType DOCX = MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
 
     private final ImportService imports;
     private final ImportUndoService undoer;
     private final TemplateRegistry templates;
     private final TemplateWorkbook workbook;
+    private final TemplateWord word;
     private final ImportGuide guide;
     private final ImportProperties props;
     private final BankExportService exporter;
 
-    CmsImportController(ImportService imports, ImportUndoService undoer, TemplateRegistry templates, TemplateWorkbook workbook,
+    CmsImportController(ImportService imports, ImportUndoService undoer, TemplateRegistry templates, TemplateWorkbook workbook, TemplateWord word,
                         ImportGuide guide, ImportProperties props, BankExportService exporter) {
         this.imports = imports;
         this.undoer = undoer;
         this.templates = templates;
         this.workbook = workbook;
+        this.word = word;
         this.guide = guide;
         this.props = props;
         this.exporter = exporter;
     }
 
-    /** Gửi đúng một trong hai: text (dán nhanh) hoặc file (.xlsx, hoặc .json theo gói pps-bank/1). Chưa ghi gì. */
+    /** Gửi đúng một trong hai: text (dán nhanh) hoặc file (.xlsx, .docx, .json). Chưa ghi gì. */
     @PostMapping("/banks/{id}/imports/preview")
     PreviewResult preview(@PathVariable String id, @RequestParam(required = false) String text,
                           @RequestParam(required = false) MultipartFile file) throws IOException {
@@ -82,10 +87,10 @@ class CmsImportController {
                     .message("import_file_too_large_kb", props.maxFileBytes() / 1024);
         }
         String name = file.getOriginalFilename();
-        if (name != null && name.toLowerCase(java.util.Locale.ROOT).endsWith(".json")) {
+        if (name != null && name.toLowerCase(Locale.ROOT).endsWith(".json")) {
             return imports.previewJson(bankId, file.getBytes());
         }
-        return imports.preview(bankId, imports.excelSource(file.getBytes()));
+        return imports.previewOffice(bankId, file.getBytes());
     }
 
     @PostMapping("/banks/{id}/imports")
@@ -112,11 +117,23 @@ class CmsImportController {
     /** type để trống = đủ mọi dạng, mỗi dạng một sheet. */
     @GetMapping("/import/templates.xlsx")
     ResponseEntity<byte[]> templateFile(@RequestParam(required = false) String type) {
-        List<ImportTemplate> chosen = type == null ? templates.all()
+        return attachment(XLSX, type, ".xlsx", workbook.build(chosenTemplates(type)));
+    }
+
+    @GetMapping("/import/templates.docx")
+    ResponseEntity<byte[]> wordTemplateFile(@RequestParam(required = false) String type) {
+        return attachment(DOCX, type, ".docx", word.build(chosenTemplates(type)));
+    }
+
+    private List<ImportTemplate> chosenTemplates(String type) {
+        return type == null ? templates.all()
                 : List.of(templates.byType(type).orElseThrow(() -> ApiException.invalid("type", "question_type_invalid")));
-        return ResponseEntity.ok().contentType(XLSX)
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"mau-nhap-" + (type == null ? "tat-ca" : type.toLowerCase()) + ".xlsx\"")
-                .body(workbook.build(chosen));
+    }
+
+    private static ResponseEntity<byte[]> attachment(MediaType mediaType, String type, String extension, byte[] content) {
+        String name = "mau-nhap-" + (type == null ? "tat-ca" : type.toLowerCase(Locale.ROOT)) + extension;
+        return ResponseEntity.ok().contentType(mediaType)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + name + "\"").body(content);
     }
 
     /** Xuất bộ theo đúng định dạng nhập (bulk-import-spec 9); gán khóa cho câu, Phần, Nhóm chưa có khóa nên là GET có ghi (audit EXPORT_BANK). */

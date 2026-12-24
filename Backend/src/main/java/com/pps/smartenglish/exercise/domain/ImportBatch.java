@@ -26,7 +26,7 @@ public class ImportBatch {
     @Column(name = "user_id", updatable = false)
     private Long userId;
 
-    /** PASTE, EXCEL hoặc JSON. */
+    /** PASTE, EXCEL, WORD hoặc JSON. */
     @Column(updatable = false)
     private String source;
 
