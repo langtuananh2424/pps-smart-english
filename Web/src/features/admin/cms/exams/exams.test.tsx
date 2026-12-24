@@ -336,3 +336,20 @@ describe('khóa gợi ý CEFR', () => {
     expect(await screen.findByText('Khóa chưa xuất bản')).toBeInTheDocument()
   })
 })
+
+test('sửa đề: câu hỏi chia trang, số thứ tự nối tiếp', async () => {
+  const questions = Array.from({ length: 25 }, (_, i) => q(i + 1, 'READING'))
+  mockApi({
+    [`${B}/banks/1`]: () => json(200, { bank: bank({ questionCount: 25 }), questions }),
+    [`${B}/placement/config`]: () => json(200, { maxRetakes: 2 }),
+    [`${B}/placement/band-rules`]: () => json(200, []),
+  })
+  renderAt('/de-thi/1')
+  const table = await screen.findByRole('table', { name: 'Câu hỏi của đề' })
+  expect(within(table).getAllByRole('row')).toHaveLength(21)
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Trang 2' }))
+  expect(within(table).getAllByRole('row')).toHaveLength(6)
+  expect(within(table).getByText('Câu 21')).toBeInTheDocument()
+  expect(within(table).getByRole('cell', { name: '21' })).toBeInTheDocument()
+  expect(within(table).queryByText('Câu 20')).toBeNull()
+})
