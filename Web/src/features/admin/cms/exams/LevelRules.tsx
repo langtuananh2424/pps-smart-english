@@ -36,7 +36,7 @@ function Editor({ bankId, skills, initial }: { bankId: number; skills: string[];
           <div key={skill} className="flex flex-col gap-2">
             <h3 className={labelCls}>{label}</h3>
             {flat.filter((r) => r.skill === skill).map((r, i) => (
-              <div key={i} className="flex flex-wrap items-end gap-2">
+              <div key={i} className="flex max-w-lg flex-wrap items-end gap-2">
                 <Field label="Đúng từ %" aria-label={`${label} dòng ${i + 1} đúng từ %`} type="number" min={0} max={100} step={1} value={r.minPercent} onChange={(e) => patch(r, { minPercent: e.target.value })} />
                 <label className="flex min-w-28 flex-1 flex-col gap-1.5">
                   <span className={labelCls}>Trình độ</span>
