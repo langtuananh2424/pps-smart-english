@@ -56,7 +56,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/lessons/*/steps").permitAll() // FR-LMS-05, cùng cổng học thử
                         .requestMatchers(HttpMethod.POST, "/api/lessons/*/steps/*/check").permitAll()
                         // FR-TEST-01: khách làm kiểm tra đầu vào; quyền theo token của lượt được kiểm trong PlacementAccess
-                        .requestMatchers(HttpMethod.GET, "/api/placement/tests").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/placement/tests", "/api/placement/attempts/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/placement/attempts", "/api/placement/attempts/*/submit").permitAll()
                         .requestMatchers(HttpMethod.PUT, "/api/placement/attempts/*/draft").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/catalog/course-suggestions").permitAll() // khách làm Q&A
@@ -108,6 +108,7 @@ public class SecurityConfig {
                         .access(guard.require("user.lock")) // FR-ADM-07: trước luật users/** của rbac.manage
                         .requestMatchers("/api/admin/roles/**", "/api/admin/permissions", "/api/admin/users/**")
                         .access(guard.require("rbac.manage"))
+                        .requestMatchers(HttpMethod.GET, "/api/admin/placement/**").access(guard.requireAny("student.view", "placement.grade"))
                         .requestMatchers("/api/admin/**").denyAll()
                         .requestMatchers("/api/teaching/**").access(guard.requireAny("class.teach", "class.manage"))
                         // Khu Học viên (learn.access) kiểm bằng @LearnerApi trong LearnerApiInterceptor

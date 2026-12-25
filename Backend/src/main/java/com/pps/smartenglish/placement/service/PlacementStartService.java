@@ -14,6 +14,7 @@ import com.pps.smartenglish.exercise.service.QuestionMediaService;
 import com.pps.smartenglish.placement.domain.PlacementAttempt;
 import com.pps.smartenglish.placement.domain.PlacementConfig;
 import com.pps.smartenglish.placement.dto.PlacementDtos.QuestionOut;
+import com.pps.smartenglish.placement.dto.PlacementDtos.StartRequest;
 import com.pps.smartenglish.placement.dto.PlacementDtos.Started;
 import com.pps.smartenglish.placement.dto.PlacementDtos.TestSummary;
 import com.pps.smartenglish.placement.repository.PlacementAttemptRepository;
@@ -60,9 +61,9 @@ public class PlacementStartService {
     PlacementStartService(PlacementAttemptRepository attempts, QuestionBankRepository banks, QuestionRepository questions,
                           PlacementConfigRepository config,
                           QuestionLoader loader, QuestionMediaService media, RichText rich, PlacementGroups groups, PlacementSubmitService submits, RateLimiter limiter, Clock clock,
-                          @Value("${app.placement.guest-ip-limit:5}") int ipLimit,
-                          @Value("${app.placement.preview-ip-limit:60}") int previewIpLimit,
-                          @Value("${app.placement.guest-global-limit:500}") int globalLimit) {
+                          @Value("${app.placement.guest-ip-limit:100}") int ipLimit,
+                          @Value("${app.placement.preview-ip-limit:600}") int previewIpLimit,
+                          @Value("${app.placement.guest-global-limit:2000}") int globalLimit) {
         this.attempts = attempts;
         this.banks = banks;
         this.questions = questions;
@@ -115,13 +116,15 @@ public class PlacementStartService {
     }
 
     @Transactional
-    public Started start(Long userId, String ip, long testId) {
+    public Started start(Long userId, String ip, StartRequest req) {
+        var contact = PlacementContact.of(req.fullName(), req.phone()); // trước khi đếm hạn mức
+        long testId = req.testId();
         Instant now = Instant.now(clock);
         if (userId == null) {
             QuestionBank bank = publishedBank(testId);
             limitGuest(ip);
             String token = PlacementTokens.generate();
-            var a = attempts.save(new PlacementAttempt(bank.getId(), null, PlacementTokens.hash(token), now, bank.getTimeLimitSec()));
+            var a = newAttempt(bank, null, PlacementTokens.hash(token), now, contact);
             return view(a, bank, token, now);
         }
         attempts.lockUser(userId);
@@ -129,6 +132,8 @@ public class PlacementStartService {
         if (open.isPresent()) {
             var a = open.get();
             if (!PlacementSubmitService.pastGrace(a, now)) {
+                a.contact(contact.fullName(), contact.phone());
+                attempts.save(a);
                 return view(a, placementBank(testId), null, now);
             }
             submits.autoSubmit(a.getId()); // lượt quá hạn tính là đã dùng một lần
@@ -140,8 +145,14 @@ public class PlacementStartService {
             throw ApiException.of(HttpStatus.CONFLICT, "placement_retakes_exhausted")
                     .details(Map.of("used", used, "allowed", allowed, "testId", testId));
         }
-        var a = attempts.save(new PlacementAttempt(bank.getId(), userId, null, now, bank.getTimeLimitSec()));
+        var a = newAttempt(bank, userId, null, now, contact);
         return view(a, bank, null, now);
+    }
+
+    private PlacementAttempt newAttempt(QuestionBank bank, Long userId, String tokenHash, Instant now, PlacementContact contact) {
+        var a = new PlacementAttempt(bank.getId(), userId, tokenHash, now, bank.getTimeLimitSec());
+        a.contact(contact.fullName(), contact.phone());
+        return attempts.save(a);
     }
 
     /** Hai cửa sổ cố định theo giờ: theo IP, rồi toàn hệ thống (chặn xoay IP làm đầy bảng lượt). */

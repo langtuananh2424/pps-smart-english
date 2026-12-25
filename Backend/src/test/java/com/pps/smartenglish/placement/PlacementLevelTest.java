@@ -193,21 +193,20 @@ class PlacementLevelTest extends ApiTestBase {
     }
 
     @Test
-    void guestClaimUsesLevelStoredAtSubmit() throws Exception {
+    void guestResultKeepsLevelStoredAtSubmitAndHasNoCourse() throws Exception {
         long bank = bank("CEFR", "READING");
         replaceRules(bank, List.of(rule("READING", 50, "B2"))).andExpect(status().isOk());
         publish(bank).andExpect(status().isOk());
         long course = course("PUBLISHED", "Khóa B2");
         replaceCourses(List.of(mapping("B2", course))).andExpect(status().isOk());
         var guest = start(bank, null);
-        submit(guest, null, Set.of("READING")).andExpect(status().isOk()).andExpect(jsonPath("$.requiresLogin").value(true))
-                .andExpect(jsonPath("$.result").doesNotExist());
+        submit(guest, null, Set.of("READING")).andExpect(status().isOk()).andExpect(jsonPath("$.result.overallLevel").value("B2"))
+                .andExpect(jsonPath("$.result.recommendedCourse").value((Object) null));
         replaceRules(bank, List.of()).andExpect(status().isOk());
-        var u = student();
-        call(MockMvcRequestBuilders.post(ATTEMPTS + "/" + guest.get("attemptId").asLong() + "/claim").header("X-Placement-Token", guest.get("guestToken").asText()), u, null)
-                .andExpect(status().isOk()).andExpect(jsonPath("$.overallLevel").value("B2"))
-                .andExpect(jsonPath("$.skills.READING.level").value("B2"))
-                .andExpect(jsonPath("$.recommendedCourse.courseId").value(course));
+        call(MockMvcRequestBuilders.get(ATTEMPTS + "/" + guest.get("attemptId").asLong()).header("X-Placement-Token", guest.get("guestToken").asText()), null, null)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.result.overallLevel").value("B2"))
+                .andExpect(jsonPath("$.result.skills.READING.level").value("B2"))
+                .andExpect(jsonPath("$.result.recommendedCourse").value((Object) null));
     }
 
     @Test
@@ -290,7 +289,7 @@ class PlacementLevelTest extends ApiTestBase {
     }
 
     private JsonNode start(long bank, Account u) throws Exception {
-        return body(call(MockMvcRequestBuilders.post(ATTEMPTS).header("X-Real-IP", newIp()), u, Map.of("testId", bank)).andExpect(status().isCreated()));
+        return body(call(MockMvcRequestBuilders.post(ATTEMPTS).header("X-Real-IP", newIp()), u, PlacementStartBody.of(bank)).andExpect(status().isCreated()));
     }
 
     private ResultActions submit(JsonNode started, Account u, Set<String> correct) throws Exception {

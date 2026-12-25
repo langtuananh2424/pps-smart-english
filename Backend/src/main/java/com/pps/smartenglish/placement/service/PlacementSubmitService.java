@@ -10,18 +10,15 @@ import com.pps.smartenglish.exercise.dto.SubmitRequest.AnswerInput;
 import com.pps.smartenglish.exercise.service.QuestionLoader;
 import com.pps.smartenglish.exercise.service.SubmissionService;
 import com.pps.smartenglish.placement.domain.PlacementAttempt;
-import com.pps.smartenglish.placement.domain.PlacementConfig;
+import com.pps.smartenglish.placement.dto.PlacementDtos.AttemptState;
 import com.pps.smartenglish.placement.dto.PlacementDtos.Progress;
-import com.pps.smartenglish.placement.dto.PlacementDtos.Result;
 import com.pps.smartenglish.placement.dto.PlacementDtos.Submitted;
 import com.pps.smartenglish.placement.repository.PlacementAttemptRepository;
-import com.pps.smartenglish.placement.repository.PlacementConfigRepository;
 import com.pps.smartenglish.shared.error.ApiException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
@@ -29,7 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Lưu nháp, nộp, tự nộp và claim (FR-TEST-01/02). Mọi thao tác khóa dòng lượt nên nộp hai lần hay nộp đồng thời với job
+ * Lưu nháp, nộp, tự nộp và đọc trạng thái lượt (FR-TEST-01/02). Mọi thao tác khóa dòng lượt nên nộp hai lần hay nộp đồng thời với job
  * chỉ một bên có hiệu lực. Quá deadline + ân hạn thì bỏ đáp án gửi lên, chấm theo nháp (giờ theo máy chủ).
  */
 @Service
@@ -39,7 +36,6 @@ public class PlacementSubmitService {
     public static final Duration GRACE = Duration.ofSeconds(30);
 
     private final PlacementAttemptRepository attempts;
-    private final PlacementConfigRepository config;
     private final PlacementAccess access;
     private final BankReader banks;
     private final QuestionLoader loader;
@@ -48,11 +44,10 @@ public class PlacementSubmitService {
     private final ObjectMapper mapper;
     private final Clock clock;
 
-    PlacementSubmitService(PlacementAttemptRepository attempts, PlacementConfigRepository config, PlacementAccess access, BankReader banks,
+    PlacementSubmitService(PlacementAttemptRepository attempts, PlacementAccess access, BankReader banks,
                            QuestionLoader loader, PlacementScorer scorer, PlacementResultService results, ObjectMapper mapper,
                            Clock clock) {
         this.attempts = attempts;
-        this.config = config;
         this.access = access;
         this.banks = banks;
         this.loader = loader;
@@ -76,14 +71,26 @@ public class PlacementSubmitService {
         return new Progress(remainingSec(a, now));
     }
 
-    /** req null (không gửi gì) = nộp theo nháp. Khách chỉ nhận {submitted, requiresLogin}: band chỉ có sau khi claim. */
+    /** req null (không gửi gì) = nộp theo nháp. */
     @Transactional
     public Submitted submit(long id, Long userId, String token, SubmitRequest req) {
         var a = access.lock(id, userId, token);
         requireOpen(a);
         Instant now = Instant.now(clock);
         finish(a, now, req == null || pastGrace(a, now) ? null : req);
-        return a.getUserId() == null ? new Submitted(true, true, null) : new Submitted(true, false, results.of(a));
+        return new Submitted(true, results.of(a));
+    }
+
+    /** Quá hạn cộng ân hạn mà job chưa chạy thì nộp theo nháp ngay tại đây. */
+    @Transactional
+    public AttemptState state(long id, Long userId, String token) {
+        var a = access.lock(id, userId, token);
+        Instant now = Instant.now(clock);
+        if (!a.submitted() && pastGrace(a, now)) {
+            finish(a, now, null);
+        }
+        return a.submitted() ? new AttemptState("SUBMITTED", 0, results.of(a))
+                : new AttemptState("IN_PROGRESS", remainingSec(a, now), null);
     }
 
     /** Job tự nộp: bỏ qua nếu lượt đã được nộp ở nơi khác. */
@@ -93,32 +100,6 @@ public class PlacementSubmitService {
         if (a != null && !a.submitted()) {
             finish(a, Instant.now(clock), null);
         }
-    }
-
-    /**
-     * Gắn lượt đã nộp của khách vào học viên đang đăng nhập rồi trả kết quả. Vượt số lượt thì 409 và không gắn.
-     * Gọi lại với chính học viên đó là idempotent.
-     */
-    @Transactional
-    public Result claim(long id, long userId, String token) {
-        attempts.lockUser(userId);
-        var a = attempts.lockById(id).orElseThrow(PlacementAccess::notFound);
-        if (a.getUserId() != null) {
-            if (!a.getUserId().equals(userId)) {
-                throw PlacementAccess.notFound();
-            }
-            return results.of(requireSubmitted(a));
-        }
-        PlacementAccess.requireToken(a, token);
-        requireSubmitted(a);
-        long used = attempts.countByUserIdAndBankIdAndSubmittedAtIsNotNull(userId, a.getBankId());
-        int allowed = config.findById(PlacementConfig.ID).orElseThrow().allowedAttempts();
-        if (used >= allowed) {
-            throw ApiException.of(HttpStatus.CONFLICT, "placement_retakes_exhausted").details(Map.of("used", used, "allowed", allowed, "testId", a.getBankId()));
-        }
-        a.claim(userId, Instant.now(clock));
-        attempts.save(a);
-        return results.of(a);
     }
 
     /** req null = chấm theo nháp (bỏ câu không còn trong đề). */
@@ -138,13 +119,6 @@ public class PlacementSubmitService {
         }
         return mapper.convertValue(draft, new TypeReference<List<AnswerInput>>() {}).stream()
                 .filter(i -> validIds.contains(i.questionId())).toList();
-    }
-
-    private static PlacementAttempt requireSubmitted(PlacementAttempt a) {
-        if (!a.submitted()) {
-            throw ApiException.of(HttpStatus.CONFLICT, "attempt_not_submitted");
-        }
-        return a;
     }
 
     private static void requireOpen(PlacementAttempt a) {

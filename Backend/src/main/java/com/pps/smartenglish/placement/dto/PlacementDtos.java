@@ -34,8 +34,15 @@ public final class PlacementDtos {
     public record TestSummary(Long id, String kind, String title, long questionCount, int timeLimitSec,
                               Map<String, Long> questionsBySkill) {}
 
+    /** fullName, phone do PlacementContact kiểm. */
     public record StartRequest(@NotNull(message = "{required}")
-                               @JsonDeserialize(using = TestIdDeserializer.class) Long testId) {}
+                               @JsonDeserialize(using = TestIdDeserializer.class) Long testId,
+                               String fullName, String phone) {
+        @Override
+        public String toString() {
+            return "StartRequest[testId=" + testId + "]"; // không để số điện thoại vào log
+        }
+    }
 
     // Tránh Jackson tự cắt số thực hoặc chuyển chuỗi thành id đề khác.
     public static class TestIdDeserializer extends JsonDeserializer<Long> {
@@ -73,9 +80,11 @@ public final class PlacementDtos {
                          Map<String, SkillResult> skills, BigDecimal overallBand, CefrLevel overallLevel,
                          CourseRef recommendedCourse) {}
 
-    /** Khách: requiresLogin = true và không có result (phải đăng ký/đăng nhập rồi claim mới xem được). */
+    public record Submitted(boolean submitted, Result result) {}
+
+    /** status: IN_PROGRESS hoặc SUBMITTED; result chỉ có khi đã nộp. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record Submitted(boolean submitted, boolean requiresLogin, Result result) {}
+    public record AttemptState(String status, long remainingSec, Result result) {}
 
     /** result null = chưa làm bài, giao diện mời làm. */
     public record MyPlacement(Result result, List<Result> results) {}

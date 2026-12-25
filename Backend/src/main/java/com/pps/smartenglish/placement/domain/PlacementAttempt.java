@@ -16,8 +16,8 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 /**
- * Lượt kiểm tra đầu vào. Khách chưa có user: xác thực bằng hash token; claim gắn user và xóa hash. Mọi thay đổi chạy
- * dưới khóa dòng (PlacementAttemptRepository.lockById) nên nộp hai lần hay claim song song chỉ một bên thắng.
+ * Lượt kiểm tra đầu vào. Khách không có user: xác thực bằng hash token. Mọi thay đổi chạy
+ * dưới khóa dòng (PlacementAttemptRepository.lockById) nên nộp hai lần song song chỉ một bên thắng.
  */
 @Entity
 @Table(name = "placement_attempts")
@@ -36,6 +36,12 @@ public class PlacementAttempt {
 
     @Column(name = "guest_token_hash")
     private String guestTokenHash;
+
+    @Column(name = "full_name", length = 100)
+    private String fullName;
+
+    @Column(length = 15)
+    private String phone;
 
     @Column(name = "started_at", nullable = false, updatable = false)
     private Instant startedAt;
@@ -67,9 +73,6 @@ public class PlacementAttempt {
     @Enumerated(EnumType.STRING)
     @Column(name = "overall_level", length = 8)
     private CefrLevel overallLevel;
-
-    @Column(name = "claimed_at")
-    private Instant claimedAt;
 
     protected PlacementAttempt() {}
 
@@ -111,9 +114,8 @@ public class PlacementAttempt {
         this.overallLevel = overallLevel;
     }
 
-    public void claim(long userId, Instant now) {
-        this.userId = userId;
-        this.guestTokenHash = null;
-        this.claimedAt = now;
+    public void contact(String fullName, String phone) {
+        this.fullName = fullName;
+        this.phone = phone;
     }
 }

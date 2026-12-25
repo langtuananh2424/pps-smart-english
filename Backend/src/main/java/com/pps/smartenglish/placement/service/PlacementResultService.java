@@ -39,10 +39,11 @@ public class PlacementResultService {
         this.mapper = mapper;
     }
 
-    /** Lượt phải đã nộp. */
+    /** Lượt phải đã nộp. Khách không được gợi ý khóa (D-262). */
     Result of(PlacementAttempt a) {
         var bank = banks.placementBanks(List.of(a.getBankId())).get(a.getBankId());
-        return of(a, bank, scales.require(bank.kind()).recommend(List.of(a)).get(a.getId()));
+        var course = a.getUserId() == null ? null : scales.require(bank.kind()).recommend(List.of(a)).get(a.getId());
+        return of(a, bank, course);
     }
 
     private Result of(PlacementAttempt a, PlacementBank bank, CourseRef course) {

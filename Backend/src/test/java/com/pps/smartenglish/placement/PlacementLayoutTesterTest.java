@@ -102,7 +102,7 @@ class PlacementLayoutTesterTest extends ApiTestBase {
     private static final String CARD = "{\"kind\":\"CARD\",\"style\":\"AD\",\"title\":\"Sale\",\"html\":\"<p>Table</p>\"}";
 
     private JsonNode start(long bank, Account a) throws Exception {
-        return body(call(MockMvcRequestBuilders.post(PL).header("X-Real-IP", newIp()), a, Map.of("testId", bank)).andExpect(status().isCreated()));
+        return body(call(MockMvcRequestBuilders.post(PL).header("X-Real-IP", newIp()), a, PlacementStartBody.of(bank)).andExpect(status().isCreated()));
     }
 
     private ResultActions newGroup(long bank, Object layout) throws Exception {
