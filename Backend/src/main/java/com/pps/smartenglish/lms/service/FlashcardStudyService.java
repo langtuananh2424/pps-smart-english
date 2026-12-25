@@ -7,7 +7,9 @@ import com.pps.smartenglish.catalog.dto.FlashcardDtos.Progress;
 import com.pps.smartenglish.catalog.dto.FlashcardDtos.StudyView;
 import com.pps.smartenglish.lms.dto.PlayableLesson;
 import com.pps.smartenglish.shared.error.ApiException;
+import com.pps.smartenglish.shared.event.FlashcardSetCompleted;
 import java.util.List;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,8 +21,11 @@ public class FlashcardStudyService {
     private final FlashcardReader flashcards;
     private final List<LessonAccessPolicy> policies;
     private final UnitUnlockService unitUnlock;
+    private final ApplicationEventPublisher events;
 
-    FlashcardStudyService(FlashcardReader flashcards, List<LessonAccessPolicy> policies, UnitUnlockService unitUnlock) {
+    FlashcardStudyService(FlashcardReader flashcards, List<LessonAccessPolicy> policies, UnitUnlockService unitUnlock,
+                          ApplicationEventPublisher events) {
+        this.events = events;
         this.flashcards = flashcards;
         this.policies = policies;
         this.unitUnlock = unitUnlock;
@@ -44,7 +49,11 @@ public class FlashcardStudyService {
             throw ApiException.of(HttpStatus.NOT_FOUND, "flashcard_not_found");
         }
         flashcards.record(setId, userId, cardId, flipped, action.remembered());
-        return flashcards.progress(setId, userId);
+        var progress = flashcards.progress(setId, userId);
+        if (progress.completedAt() != null) {
+            events.publishEvent(new FlashcardSetCompleted(userId, setId)); // lms nghe sau commit
+        }
+        return progress;
     }
 
     private Place require(long userId, long setId, boolean lock) {
