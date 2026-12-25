@@ -101,8 +101,11 @@ Quay lại bản trước (rollback):
    ```bash
    cd /opt/pps-smart-english/staging
    docker compose stop backend web
-   docker compose exec -T db pg_restore -U pps -d pps --clean --if-exists --no-owner < backups/pre-....dump
+   docker compose exec -T db sh -c 'dropdb -U pps --force pps && createdb -U pps pps'
+   docker compose exec -T db pg_restore -U pps -d pps --no-owner --exit-on-error < backups/pre-....dump
    ```
+   Phải tạo lại database trống: `pg_restore --clean` chỉ xóa bảng có trong bản dump, bảng của bản mới còn sót sẽ làm lần deploy sau lỗi migration.
+   Dữ liệu ghi sau thời điểm sao lưu sẽ mất.
 
 **Quay lui về bản trước V96** (bản chưa tách `cms.manage`): bản cũ hiểu `cms.content` rộng hơn, mà V96 đã cấp quyền này cho
 `TEACHER` và `TRAINING_MANAGER`. Gỡ trước khi rollback image:
@@ -154,8 +157,11 @@ Chuẩn bị máy chủ (dùng chung với pps-education, không có IP tĩnh n�
    (đặt hostname này vào `MINIO_PUBLIC_URL`; trình duyệt tải video và upload ghi âm thẳng lên đó).
 4. Backend vào mạng Docker của `speaking-engine` (mặc định `speaking-engine-net`, đổi bằng `ENGINE_NETWORK`) và gọi `http://speaking-engine:8100`.
    Mỗi môi trường cần token riêng trong `ENGINE_TOKENS` của engine (xem `docs/speaking-engine-local.md` mục Thêm token mới), đặt vào `ENGINE_TOKEN`.
-5. Tạo GitHub Environment `staging` và `production`, rồi đặt repository variable `DEPLOY_ENABLED=true`.
-6. Admin đầu tiên: đặt `ADMIN_USERNAME` (tên đăng nhập, 3–30 ký tự: chữ không dấu, số, dấu chấm, gạch dưới), `ADMIN_PASSWORD`
+5. Production: đặt dữ liệu lên vùng mã hóa **trước lần deploy đầu**, theo mục "Dựng mới" ở `docs/disk-encryption.md`.
+   `deploy.sh` từ chối chạy bản `prod-*` khi `.env` còn giá trị mẫu, `APP_ENV` không phải `production`, URL không phải https,
+   thiếu `MAIL_HOST`, hoặc bật cổng thanh toán, AI, engine giả. Không chép `.env` của staging sang.
+6. Tạo GitHub Environment `staging` và `production`, rồi đặt repository variable `DEPLOY_ENABLED=true`.
+7. Admin đầu tiên: đặt `ADMIN_USERNAME` (tên đăng nhập, 3–30 ký tự: chữ không dấu, số, dấu chấm, gạch dưới), `ADMIN_PASSWORD`
    (tối thiểu 12 ký tự), tùy chọn `ADMIN_EMAIL` và `ADMIN_DISPLAY_NAME` trong `.env` của môi trường.
    Lần khởi động sau đó backend tạo tài khoản role ADMIN; có `ADMIN_EMAIL` thì email coi như đã xác thực nên không cần SMTP
    (kiểm tra: `docker compose logs backend | grep -i admin` có dòng "Đã tạo tài khoản admin", rồi đăng nhập trên web bằng tên đăng nhập).
@@ -181,7 +187,16 @@ Cài đặt (một lần, trên máy chủ):
 
 Theo dõi: `check.sh` trả mã 1 khi quá 26 giờ chưa có bản mới (kênh cảnh báo chờ Q-23; hiện chỉ có exit code và `/var/log/pps-backup.log`). R2: bản tải lên không tự xóa; đặt quy tắc vòng đời cho bucket (ví dụ xóa sau 35 ngày) trong Cloudflare.
 
-Khôi phục: `age -d -i key.txt pps-....dump.age | docker compose exec -T db pg_restore -U pps -d pps --clean --if-exists --no-owner` (dừng backend trước).
+Khôi phục (dừng backend trước, tạo lại database trống như mục Quay lại bản trước):
+
+```bash
+docker compose stop backend web
+docker compose exec -T db sh -c 'dropdb -U pps --force pps && createdb -U pps pps'
+age -d -i key.txt pps-....dump.age | docker compose exec -T db pg_restore -U pps -d pps --no-owner --exit-on-error
+docker compose up -d
+```
+
+Script này chỉ sao lưu database. Ảnh, audio, video và ghi âm trong MinIO **chưa có bản sao lưu nào**.
 
 Thử khôi phục hằng tháng: đưa tạm `key.txt` lên máy, chạy `BACKUP_AGE_IDENTITY=/path/key.txt ops/backup/restore-test.sh` (dựng PostgreSQL 17 tạm, nạp bản mới nhất, in số bản ghi các bảng chính, xóa container), rồi xóa `key.txt`.
 
