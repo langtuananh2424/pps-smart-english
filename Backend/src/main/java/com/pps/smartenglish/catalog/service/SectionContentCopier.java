@@ -49,9 +49,15 @@ public class SectionContentCopier {
     /** Các bảng chép, theo thứ tự chạy (cha trước con). dst: id phần mới. */
     public static List<Table> tables(long dst) {
         List<Table> t = new ArrayList<>();
-        t.add(table("lessons", "lessons s" + mapJoin("m", "L", "s.id", false), Set.of(),
+        t.add(table("lessons", "lessons s" + mapJoin("m", "L", "s.id", false), Set.of("steps_version"),
                 Map.of("id", "m.new_id", "status", "'DRAFT'", "section_id", String.valueOf(dst), "created_at", NOW, "updated_at", NOW),
-                "topic_id", "principle_id", "type", "title", "video_source", "video_ref", "duration_sec", "sort_order"));
+                "topic_id", "principle_id", "type", "title", "video_source", "video_ref", "duration_sec", "sort_order",
+                "presentation", "estimated_minutes", "learning_objective"));
+        t.add(table("lesson_steps", "lesson_steps s" + mapJoin("m", "S", "s.id", false)
+                + mapJoin("ml", "L", "s.lesson_id", false), Set.of("content_version"),
+                Map.of("id", "m.new_id", "lesson_id", "ml.new_id"), "type", "sort_order", "content"));
+        t.add(table("lesson_step_media", "lesson_step_media s" + mapJoin("m", "S", "s.step_id", false), Set.of(),
+                Map.of("step_id", "m.new_id"), "media_id"));
         t.add(table("lesson_subtitles", "lesson_subtitles s" + mapJoin("m", "L", "s.lesson_id", false), Set.of("id"),
                 Map.of("lesson_id", "m.new_id", "updated_at", NOW), "lang", "content", "cue_count"));
         t.add(table("lesson_glossary", "lesson_glossary s" + mapJoin("m", "L", "s.lesson_id", false), Set.of("id"),
@@ -101,6 +107,8 @@ public class SectionContentCopier {
     /** Ánh xạ: (loại, câu lấy id cũ). Id mới lấy từ sequence của bảng tương ứng. */
     private static final String[][] MAPPINGS = {
             {"L", "lessons", "lessons_id_seq", "from lessons x where x.topic_id = %d and x.section_id = %d"},
+            {"S", "lesson_steps", "lesson_steps_id_seq", "from lesson_steps x join " + MAP
+                    + " l on l.kind = 'L' and l.old_id = x.lesson_id"},
             {"B", "question_banks", "question_banks_id_seq", "from question_banks x where x.topic_id = %d and x.section_id = %d"
                     + " and x.purpose = 'COURSE' and x.mode = 'PRACTICE'"},
             {"G", "question_groups", "question_groups_id_seq", "from question_groups x" + " join " + MAP + " b on b.kind = 'B' and b.old_id = x.bank_id"},

@@ -35,7 +35,7 @@ public final class HomeDtos {
 
     /** order: thứ tự 1-based trong topic. lastWatchedAt null khi chưa có tiến độ (D-59). */
     public record LessonNode(Long id, String title, String type, Integer durationSec, int order, boolean completed,
-                             int watchedSec, int maxPositionSec, Instant lastWatchedAt) {}
+                             int watchedSec, int maxPositionSec, Instant lastWatchedAt, boolean steps) {}
 
     /** lessonId null: bộ gắn với cả topic. */
     public record BankNode(Long id, String title, Long lessonId, long questionCount) {}
@@ -57,7 +57,7 @@ public final class HomeDtos {
     /** source: EXAM (band tổng bài thi khóa gần nhất) hoặc PLACEMENT (kiểm tra đầu vào, khi chưa có band thi khóa). */
     public record Band(BigDecimal value, String source, Instant at) {}
 
-    public enum TaskKind { VIDEO, EXERCISE, WRITING }
+    public enum TaskKind { VIDEO, STEPS, EXERCISE, WRITING }
 
     public record TodayTask(TaskKind kind, String title, String subtitle, Long lessonId, Long bankId, Long questionId,
                             Integer remainingSec, Long questionCount, boolean doneToday) {}

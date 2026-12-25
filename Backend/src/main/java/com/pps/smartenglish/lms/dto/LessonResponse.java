@@ -13,7 +13,7 @@ import java.util.Map;
  */
 public record LessonResponse(Long id, String title, String type, Integer durationSec, VideoInfo video, Long courseId,
                              String courseSlug, String courseTitle, Long topicId, String topicTitle, Long levelId, Map<String, List<Cue>> subtitles,
-                             List<GlossaryTerm> glossary) {
+                             List<GlossaryTerm> glossary, String presentation) {
 
     /** STORAGE: url + expiresAt; YOUTUBE: ref. */
     @JsonInclude(JsonInclude.Include.NON_NULL)

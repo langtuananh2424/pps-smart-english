@@ -19,7 +19,7 @@ public interface UnitGateRepository extends Repository<Topic, Long> {
 
     /** [vị trí xem xa nhất, thời lượng] của bài chưa hoàn thành đầu tiên theo thứ tự; rỗng nếu không còn bài nào. */
     @Query(nativeQuery = true, value = """
-            SELECT p.max_position_sec, l.duration_sec
+            SELECT p.max_position_sec, CASE WHEN l.presentation = 'VIDEO' THEN l.duration_sec END
             FROM lessons l LEFT JOIN lesson_progress p ON p.lesson_id = l.id AND p.user_id = :userId
             WHERE l.topic_id = :topicId AND l.status = 'PUBLISHED' AND p.completed_at IS NULL
             ORDER BY l.sort_order, l.id LIMIT 1

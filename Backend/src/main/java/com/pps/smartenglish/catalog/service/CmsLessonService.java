@@ -8,6 +8,7 @@ import com.pps.smartenglish.catalog.dto.CmsDtos.LessonView;
 import com.pps.smartenglish.catalog.dto.CmsDtos.PatchLesson;
 import com.pps.smartenglish.catalog.repository.LessonRepository;
 import com.pps.smartenglish.catalog.repository.TopicRepository;
+import com.pps.smartenglish.catalog.steps.CmsLessonSteps;
 import com.pps.smartenglish.lessoncontent.LessonContentDtos.SubtitleInfo;
 import com.pps.smartenglish.lessoncontent.LessonSubtitleService;
 import com.pps.smartenglish.media.config.MediaProperties;
@@ -41,10 +42,12 @@ public class CmsLessonService {
     private final LessonSubtitleService subtitles;
     private final ContentTreeDeleter deleter;
     private final CmsTopicLayoutService layout;
+    private final CmsLessonSteps steps;
 
     CmsLessonService(LessonRepository lessons, TopicRepository topics, CmsWrites writes, AuditRecorder audit,
                      VideoMediaService video, ObjectStorage storage, MediaProperties media, LessonSubtitleService subtitles,
-                     ContentTreeDeleter deleter, CmsTopicLayoutService layout) {
+                     ContentTreeDeleter deleter, CmsTopicLayoutService layout, CmsLessonSteps steps) {
+        this.steps = steps;
         this.layout = layout;
         this.deleter = deleter;
         this.video = video;
@@ -65,6 +68,11 @@ public class CmsLessonService {
         var lesson = new Lesson(topicId, req.type(), req.title().strip(), req.durationSec(),
                 req.sortOrder() == null ? layout.nextSortOrder(topicId) : req.sortOrder());
         applyVideo(lesson, req.videoSource(), req.videoRef(), req.videoMediaId());
+        if (req.presentation() != null) {
+            lesson.setPresentation(req.presentation());
+        }
+        lesson.setEstimatedMinutes(req.estimatedMinutes());
+        lesson.setLearningObjective(req.learningObjective());
         var saved = writes.save(lessons, lesson, CONFLICT);
         audit.record("CREATE", "LESSON", saved.getId(), null, view(saved));
         return detail(saved);
@@ -87,6 +95,21 @@ public class CmsLessonService {
             lesson.setSortOrder(req.sortOrder());
         }
         applyVideo(lesson, req.videoSource(), req.videoRef(), req.videoMediaId());
+        if (req.presentation() != null && !req.presentation().equals(lesson.getPresentation())) {
+            if (ContentStatus.PUBLISHED.equals(lesson.getStatus())) {
+                throw ApiException.invalid("presentation", "lesson_presentation_draft_only");
+            }
+            lesson.setPresentation(req.presentation()); // dữ liệu của cách cũ được giữ, chỉ không dùng
+        }
+        if (req.estimatedMinutes() != null) {
+            lesson.setEstimatedMinutes(req.estimatedMinutes());
+        }
+        if (req.learningObjective() != null) {
+            lesson.setLearningObjective(req.learningObjective().strip());
+        }
+        if (lesson.isSteps() && ContentStatus.PUBLISHED.equals(lesson.getStatus())) {
+            steps.requirePublishable(lesson);
+        }
         var saved = writes.save(lessons, lesson, CONFLICT);
         audit.record("UPDATE", "LESSON", id, before, view(saved));
         return detail(saved);
@@ -98,11 +121,13 @@ public class CmsLessonService {
         deleter.delete(ContentRoot.LESSON, id, view(find(id)));
     }
 
-    /** Idempotent. Xuất bản cần có video và thời lượng; hạ xuống DRAFT thì luôn được. */
+    /** Idempotent. Xuất bản cần có video và thời lượng (hoặc đủ nội dung bước); hạ xuống DRAFT thì luôn được. */
     @Transactional
     public LessonView setPublished(long id, boolean published) {
         Lesson lesson = find(id);
-        if (published) {
+        if (published && lesson.isSteps()) {
+            steps.requirePublishable(lesson);
+        } else if (published) {
             if (lesson.getVideoRef() == null || lesson.getVideoRef().isBlank()) {
                 throw ApiException.invalid("videoRef", "video_required");
             }
@@ -174,6 +199,7 @@ public class CmsLessonService {
 
     static LessonView view(Lesson l, List<SubtitleInfo> subs, String videoUrl, List<LessonBankSummary> banks) {
         return new LessonView(l.getId(), l.getTopicId(), l.getType(), l.getTitle(), l.getDurationSec(), l.getSortOrder(), l.getStatus(),
-                l.getVideoSource(), l.getVideoRef(), videoUrl, subs, banks);
+                l.getVideoSource(), l.getVideoRef(), videoUrl, subs, banks, l.getPresentation(), l.getEstimatedMinutes(),
+                l.getLearningObjective());
     }
 }

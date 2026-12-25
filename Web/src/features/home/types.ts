@@ -40,6 +40,7 @@ export interface RoadmapLesson {
   watchedSec: number
   maxPositionSec: number | null
   lastWatchedAt: string | null
+  steps?: boolean // bài học theo bước (FR-LMS-05)
 }
 
 export interface RoadmapBank {
@@ -106,7 +107,7 @@ export interface Roadmap {
 }
 
 export interface TodayTask {
-  kind: 'VIDEO' | 'EXERCISE' | 'WRITING'
+  kind: 'VIDEO' | 'STEPS' | 'EXERCISE' | 'WRITING'
   title: string
   subtitle: string | null
   lessonId: number | null

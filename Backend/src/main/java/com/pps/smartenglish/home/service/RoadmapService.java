@@ -112,7 +112,7 @@ public class RoadmapService {
 
     private static boolean allowed(List<Predicate<PlayableLesson>> accessChecks, boolean freeTrial, Long levelId,
                                    long courseId) {
-        var probe = new PlayableLesson(null, null, null, null, null, null, freeTrial, levelId, courseId, null, null, null, null);
+        var probe = new PlayableLesson(null, null, null, null, null, null, freeTrial, levelId, courseId, null, null, null, null, null);
         return accessChecks.stream().anyMatch(check -> check.test(probe));
     }
 
@@ -123,7 +123,7 @@ public class RoadmapService {
             Progress p = done.get(l.id());
             nodes.add(new LessonNode(l.id(), l.title(), l.type(), l.durationSec(), order++,
                     p != null && p.completed(), p == null ? 0 : p.watchedSec(),
-                    p == null ? 0 : p.maxPositionSec(), p == null ? null : p.updatedAt()));
+                    p == null ? 0 : p.maxPositionSec(), p == null ? null : p.updatedAt(), l.steps()));
         }
         return nodes;
     }
@@ -162,7 +162,7 @@ public class RoadmapService {
         if (!nodes.isEmpty() && completed == nodes.size()) {
             return "DONE";
         }
-        boolean started = completed > 0 || nodes.stream().anyMatch(n -> n.watchedSec() > 0);
+        boolean started = completed > 0 || nodes.stream().anyMatch(n -> n.watchedSec() > 0 || n.steps() && n.lastWatchedAt() != null);
         return started ? "IN_PROGRESS" : "NOT_STARTED";
     }
 

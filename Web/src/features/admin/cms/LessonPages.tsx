@@ -7,6 +7,8 @@ import { LessonBanksCard } from './LessonBanksCard'
 import { LessonVideoCard } from './LessonVideoCard'
 import { cmsWrites, LESSON_TYPE_HINT, LESSON_TYPE_OPTIONS, lessonTypeLabel, useCmsWrite, useCourseTree, type CourseTree, type LessonView } from './api'
 import { NodeForm, type FieldDef } from './NodeForm'
+import { PresentationField } from './steps/PresentationField'
+import { StepsCard } from './steps/StepsCard'
 import { BankEditorModal, useBankModal } from './questions/BankEditorModal'
 import { COURSES, courseUrl, StatusPill } from './ui'
 
@@ -14,6 +16,12 @@ const infoFields: FieldDef[] = [
   { name: 'title', label: 'Tiêu đề', required: true },
   { name: 'type', label: 'Loại bài', kind: 'select', options: LESSON_TYPE_OPTIONS, required: true, half: true, hint: LESSON_TYPE_HINT },
   { name: 'durationSec', label: 'Thời lượng (giây)', kind: 'number', half: true },
+]
+
+const stepInfoFields: FieldDef[] = [
+  ...infoFields.slice(0, 2),
+  { name: 'estimatedMinutes', label: 'Số phút dự kiến', kind: 'number', half: true },
+  { name: 'learningObjective', label: 'Mục tiêu bài' },
 ]
 
 // Tìm bài giảng trong cây kèm topicId và tên chủ đề cho breadcrumb.
@@ -61,7 +69,8 @@ export function LessonEditorPanel({
   }
 
   const count = lesson.banks?.length ?? 0
-  const subtitle = [lessonTypeLabel(lesson.type), lesson.durationSec != null ? fmtDuration(lesson.durationSec) : null, `${count} bài tập`].filter(Boolean).join(' · ')
+  const steps = lesson.presentation === 'STEPS'
+  const subtitle = [lessonTypeLabel(lesson.type), steps ? 'Theo bước' : lesson.durationSec != null ? fmtDuration(lesson.durationSec) : null, `${count} bài tập`].filter(Boolean).join(' · ')
   // Trong popup, breadcrumb chỉ là chữ để không rời màn đang mở.
   const crumbs = onClose
     ? [{ label: 'Khóa học' }, { label: tree.course.title }, { label: found.topicTitle }]
@@ -100,23 +109,33 @@ export function LessonEditorPanel({
 
       {publish.isError && <WriteError error={publish.error} onRetry={() => publish.reset()} />}
 
+      <PresentationField lesson={lesson} />
+
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
         <Card title="Nội dung">
           <NodeForm
-            key={`i${lesson.id}`}
-            fields={infoFields}
-            initial={{ title: lesson.title, type: lesson.type, durationSec: lesson.durationSec == null ? '' : String(lesson.durationSec) }}
+            key={`i${lesson.id}${steps}`}
+            fields={steps ? stepInfoFields : infoFields}
+            initial={steps
+              ? { title: lesson.title, type: lesson.type, estimatedMinutes: String(lesson.estimatedMinutes ?? ''), learningObjective: lesson.learningObjective ?? '' }
+              : { title: lesson.title, type: lesson.type, durationSec: lesson.durationSec == null ? '' : String(lesson.durationSec) }}
             submitLabel="Lưu bài giảng"
             onSubmit={(b) => patch.mutateAsync(b)}
           />
         </Card>
-        <LessonVideoCard lesson={lesson} />
+        {steps ? (
+          <div className="min-w-0 lg:col-span-2">
+            <StepsCard key={lesson.id} lesson={lesson} />
+          </div>
+        ) : <LessonVideoCard lesson={lesson} />}
         <div className="lg:col-span-2">
           <LessonBanksCard lesson={lesson} topicId={found.topicId} />
         </div>
-        <div className="lg:col-span-2">
-          <GlossaryCard lessonId={lesson.id} />
-        </div>
+        {!steps && (
+          <div className="lg:col-span-2">
+            <GlossaryCard lessonId={lesson.id} />
+          </div>
+        )}
       </div>
     </div>
   )

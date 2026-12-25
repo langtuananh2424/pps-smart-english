@@ -1,5 +1,6 @@
 package com.pps.smartenglish.lms.service;
 
+import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.lms.dto.ProgressRequest;
 import com.pps.smartenglish.lms.dto.ProgressResponse;
 import com.pps.smartenglish.lms.repository.LessonProgressRepository;
@@ -43,17 +44,45 @@ public class LessonProgressService {
     @Transactional
     public ProgressResponse record(long userId, Long lessonId, ProgressRequest req) {
         var lesson = gate.require(lessonId, userId);
-        int duration = lesson.durationSec() == null ? 0 : lesson.durationSec();
-        try {
-            progress.createIfAbsent(userId, lessonId);
-        } catch (DataIntegrityViolationException ignored) {
-            // request đồng thời đã tạo dòng trước; chỉ cần cộng dồn
+        if (lesson.steps()) {
+            throw ApiException.invalid("positionSec", "lesson_is_steps");
         }
+        int duration = lesson.durationSec() == null ? 0 : lesson.durationSec();
+        ensureRow(userId, lessonId);
         Instant now = Instant.now(clock);
         progress.addProgress(userId, lessonId, Math.min(req.watchedDeltaSec(), MAX_DELTA_SEC), req.positionSec(), now);
         if (progress.markCompleted(userId, lessonId, lesson.courseId(), duration, now) == 1) {
             events.publishEvent(new LessonCompleted(userId, lessonId)); // retention nghe sau commit
         }
+        return current(userId, lessonId);
+    }
+
+    /** Bài theo bước vừa có hoạt động: cập nhật "học tiếp" như khi xem video. Người gọi đã qua cổng quyền. */
+    @Transactional
+    public void touch(long userId, long lessonId) {
+        ensureRow(userId, lessonId);
+        progress.addProgress(userId, lessonId, 0, 0, Instant.now(clock));
+    }
+
+    /** Cùng đường ghi hoàn thành và sự kiện như video. Người gọi đã kiểm đủ các bước. */
+    @Transactional
+    public ProgressResponse completeSteps(long userId, long lessonId) {
+        ensureRow(userId, lessonId);
+        if (progress.markStepsCompleted(userId, lessonId, Instant.now(clock)) == 1) {
+            events.publishEvent(new LessonCompleted(userId, lessonId));
+        }
+        return current(userId, lessonId);
+    }
+
+    private void ensureRow(long userId, long lessonId) {
+        try {
+            progress.createIfAbsent(userId, lessonId);
+        } catch (DataIntegrityViolationException ignored) {
+            // request đồng thời đã tạo dòng trước
+        }
+    }
+
+    private ProgressResponse current(long userId, long lessonId) {
         var p = progress.findByUserIdAndLessonId(userId, lessonId).orElseThrow();
         return new ProgressResponse(lessonId, p.getWatchedSec(), p.getMaxPositionSec(), p.getCompletedAt() != null,
                 p.getCompletedAt());

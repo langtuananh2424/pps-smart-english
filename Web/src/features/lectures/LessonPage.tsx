@@ -7,6 +7,7 @@ import { useRoadmap } from '../home/api'
 import type { SectionItem } from '../home/types'
 import { LessonXp } from '../gamification/LessonXp'
 import { PracticeSession } from '../practice/PracticePage'
+import { StepsLesson } from '../lessonSteps/StepsLesson'
 import { useCatalogDetail, useLesson, useLessonProgress, type GlossaryEntry, type LessonDetail, type LessonProgress } from './api'
 import { FinishedCard } from './FinishedCard'
 import { LessonError } from './LessonStates'
@@ -129,6 +130,17 @@ function Watch({ lesson, progress, topic, bankId, reload }: { lesson: LessonDeta
             <UnitNextContext.Provider value={sectioned ? <NextItemButton next={next} go={goNext} listHref={listHref} className="px-5 max-lg:hidden" /> : null}>
               <PracticeSession key={activeBankId} bankId={activeBankId} embedded onExit={() => setSearchParams({})} unitSearch={sectioned ? unitQuery(lesson.courseId, lesson.topicId) : ''} />
             </UnitNextContext.Provider>
+          ) : lesson.presentation === 'STEPS' ? (
+            <>
+              <h1 className="text-2xl font-black leading-[30px] text-ink lg:text-[30px] lg:leading-[38px]">{heading}</h1>
+              <StepsLesson
+                lessonId={lesson.id}
+                next={sectioned ? <NextItemButton next={next} go={goNext} listHref={listHref} className="px-5" />
+                  : bankId != null && user ? <button type="button" onClick={() => selectBank(bankId)} className={`${btnPrimary} px-5`}>Làm bài tập tiếp theo →</button>
+                    : nextLesson ? <button type="button" onClick={() => selectLesson(nextLesson.id)} className={`${btnPrimary} px-5`}>Bài tiếp theo →</button>
+                      : <Link to={listHref} className={`${btnPrimary} px-5`}>Hoàn tất chủ đề →</Link>}
+              />
+            </>
           ) : (
             <>
               <VideoPlayer
