@@ -1,5 +1,6 @@
 package com.pps.smartenglish.placement;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -12,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.JsonNode;
 import com.pps.smartenglish.support.ApiTestBase;
 import com.pps.smartenglish.support.FakeStorageConfig.FakeStorage;
+import java.nio.charset.StandardCharsets;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
@@ -183,6 +185,22 @@ class PlacementLayoutTest extends ApiTestBase {
         long g = create(CMS + "/banks/" + bank + "/groups", Map.of("title", "Clip", "videoYoutube", "dQw4w9WgXcQ", "videoDurationSec", 60));
         choice(bank, g, "LISTENING", Map.of());
         publish(bank).andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.details.groups", containsString("Clip")));
+    }
+
+    @Test
+    void unboundSlotCannotBePublished() throws Exception {
+        long bank = bank(1800);
+        long form = group(bank, "Good Moves", "{\"kind\":\"FORM\",\"rows\":[{\"label\":\"Name\",\"slot\":\"q1\"},"
+                + "{\"label\":\"Near\",\"value\":\"close to {q2}\"}]}", null);
+        slot(bank, form, "FORM", "q1", "LISTENING", "a");
+        String error = publish(bank).andExpect(status().isBadRequest()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(error).contains("Good Moves: q2").doesNotContain("q1");
+
+        long q2 = slot(bank, form, "FORM", "q2", "LISTENING", "b");
+        publish(bank).andExpect(status().isOk());
+
+        jdbc.update("update questions set archived_at = now() where id = ?", q2); // câu lưu trữ không tính là đã gắn
+        publish(bank).andExpect(status().isBadRequest());
     }
 
     @Test

@@ -74,7 +74,7 @@ Không đổi bảng, không cần migration.
 
 1. **API bắt đầu lượt** (`POST` tạo lượt, `Started.groups[]`): thêm `layout` (có thể vắng). Dựng bằng `LayoutRenderer` như bộ bài thường; bố cục không chứa đáp án. `QuestionGroupReader.Group` thêm trường tương ứng, module đầu vào vẫn chỉ đọc qua interface (D-251).
 2. **Bỏ chặn bố cục khi xuất bản**, chỉ còn chặn video: đổi `withVideoOrLayout` thành kiểm video, sửa hai câu báo của `placement_group_unsupported`.
-3. **Chặn thêm khi xuất bản:** một Part có câu thuộc nhiều kỹ năng thì báo tên Part. Đề đang xuất bản không bị hạ; hiển thị theo 3.1.
+3. **Chặn thêm khi xuất bản:** một Part có câu thuộc nhiều kỹ năng thì báo tên Part. Ô trống trong bố cục chưa có câu còn hiệu lực gắn vào thì cũng chặn, báo rõ nhóm và tên ô (chủ dự án chọn 2026-12-25: "Chặn xuất bản"). Đề đang xuất bản không bị hạ; hiển thị theo 3.1.
 4. **Kiểu bố cục mới `CARD`** cho đoạn ngắn: `{ kind: "CARD", style: "AD" | "MESSAGE" | "SIGN" | "PLAIN", title?, html }`. Không có chỗ trống, không gắn slot; `html` qua cùng bộ lọc với bài đọc, tối đa như `TEXT`. Mỗi Text là một nhóm con của Part, nên không phải nới luật "nhóm con không mang bài đọc" (D-182). Nhập JSON dùng chung luật.
 5. **Phiếu nhiều ô trên một dòng:** `value` của dòng `FORM` được chứa `{slot}`, ví dụ `Wants to be close to {q6}`. Vẫn cấm có cả `slot` và `value`. `LayoutIndex` đọc thêm chỗ trống trong `value`. Dữ liệu cũ không đổi.
 6. **Ô bảng:** máy chủ đã giữ ký tự xuống dòng, chỉ sửa cách hiển thị và ô nhập ở CMS.

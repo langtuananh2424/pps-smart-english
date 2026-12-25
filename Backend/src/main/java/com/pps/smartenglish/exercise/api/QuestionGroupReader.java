@@ -15,4 +15,7 @@ public interface QuestionGroupReader {
 
     /** Tên (hoặc #id) các nhóm có video, thứ mà màn làm bài đầu vào không phát được. */
     List<String> withVideo(long bankId);
+
+    /** Ô trống trong bố cục chưa có câu còn hiệu lực gắn vào, dạng "Tên nhóm: q2, q3"; rỗng khi đủ. */
+    List<String> unboundSlots(long bankId);
 }

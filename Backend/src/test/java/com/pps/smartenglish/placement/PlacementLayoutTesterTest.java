@@ -121,8 +121,8 @@ class PlacementLayoutTesterTest extends ApiTestBase {
         long gone = slot(bank, table, "TABLE", "q2", "READING", "DAPAN2");
         long inCard = choice(bank, card, "READING", Map.of());
         long loose = choice(bank, null, "GRAMMAR", Map.of());
-        jdbc.update("update questions set archived_at = now() where id = ?", gone);
         publish(bank).andExpect(status().isOk());
+        jdbc.update("update questions set archived_at = now() where id = ?", gone); // lưu trữ sau khi xuất bản: ô trống thiếu câu chỉ bị chặn lúc xuất bản
 
         var started = start(bank, null);
         String raw = started.toString();

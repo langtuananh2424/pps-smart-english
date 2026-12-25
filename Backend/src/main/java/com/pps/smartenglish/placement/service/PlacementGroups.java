@@ -38,11 +38,15 @@ class PlacementGroups {
                         g.audioDurationMs(), g.audioUrl(), g.partId(), g.layout())).toList();
     }
 
-    /** Lúc xuất bản: màn đầu vào không phát video, và mỗi Part (nhóm gốc cùng nhóm con) chỉ thuộc một kỹ năng (D-261). */
+    /** Lúc xuất bản: màn đầu vào không phát video, ô trống nào cũng phải có câu, và mỗi Part (nhóm gốc cùng nhóm con) chỉ thuộc một kỹ năng (D-261). */
     void requirePlayable(long bankId, List<Question> questions) {
         var video = groups.withVideo(bankId);
         if (!video.isEmpty()) {
             throw ApiException.invalid("groups", "placement_group_unsupported", String.join(", ", video));
+        }
+        var unbound = groups.unboundSlots(bankId);
+        if (!unbound.isEmpty()) {
+            throw ApiException.invalid("groups", "placement_slots_unbound", String.join("; ", unbound));
         }
         var byId = groups.ofBank(bankId, LINK_SLACK).stream().collect(Collectors.toMap(Group::id, g -> g));
         Map<Long, Set<String>> skills = new LinkedHashMap<>();
