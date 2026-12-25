@@ -5,37 +5,47 @@ import { useAuth } from '../../auth/AuthContext'
 import { ApiError } from '../../lib/api'
 import { fromItems } from '../practice/api'
 import { pillNeutral, pillPrimary } from '../practice/questions/ui'
-import { claimPlacement, fetchMine, isNetworkError, startPlacement, useMyPlacement, usePlacementTests } from './api'
+import { fetchAttempt, fetchMine, isNetworkError, startPlacement, useMyPlacement, usePlacementTests } from './api'
 import { inlineMessage, startFailure } from './errors'
-import { GuestGate } from './GuestGate'
 import { Picker } from './Picker'
 import { ResultCard } from './ResultCard'
 import { Session } from './Session'
 import { panelCard, Shell } from './Shell'
-import { clearLocal, clearUi, loadLocal, saveLocal } from './store'
-import type { PlacementResult, Saved, Started, Submitted } from './types'
+import { clearLocal, clearResultRef, loadLocal, loadResultRef, saveLocal, saveResultRef } from './store'
+import type { AttemptRef, Contact, PlacementResult, Saved, Started, Submitted } from './types'
 
 type Playable = Saved & { started: Started }
 type View =
   | { k: 'intro' }
   | { k: 'play'; saved: Playable }
-  | { k: 'gate' }
   | { k: 'busy' }
-  | { k: 'claimError'; saved: Saved; text: string }
-  | { k: 'result'; result: PlacementResult | null; notice?: string; retryTestId?: number }
+  | { k: 'loadError'; ref: AttemptRef; text: string }
+  | { k: 'result'; result: PlacementResult | null; guest?: boolean; notice?: string; retryTestId?: number }
 
-const CLAIM_EXHAUSTED = 'Bạn đã hết lượt làm đề này nên bài vừa làm không được ghi nhận.'
 const START_EXHAUSTED = 'Bạn đã hết lượt làm lại đề này.'
+const GONE = 'Lượt làm bài này không còn hiệu lực (có thể đã quá hạn lưu). Bạn có thể làm bài mới.'
+const FIELDS = ['fullName', 'phone']
 
 function exhaustedTestId(e: unknown) {
   if (e instanceof ApiError && e.details && typeof e.details === 'object' && 'testId' in e.details && typeof e.details.testId === 'number') return e.details.testId
 }
 
-// /kiem-tra-dau-vao (FR-TEST-01/02, FR-GOAL-03). Công khai: khách làm được, đăng ký/đăng nhập mới xem kết quả (D-39).
+const isFieldError = (e: unknown): e is ApiError =>
+  e instanceof ApiError && e.status === 400 && !!e.details && typeof e.details === 'object' && FIELDS.some((f) => f in (e.details as object))
+
+// Lượt cần đọc lại kết quả khi mở trang: bản lưu "đã nộp" của phiên bản trước, hoặc kết quả khách vừa làm trong tab này.
+function pendingResult(): AttemptRef | null {
+  const saved = loadLocal()
+  if (saved) return saved.submitted ? saved : null
+  return loadResultRef()
+}
+
+// /kiem-tra-dau-vao (FR-TEST-01/02, FR-GOAL-03). Công khai: khách nhập họ tên, số điện thoại rồi làm và xem kết quả ngay (D-262).
 export function PlacementPage() {
   const { user, loading } = useAuth()
   const qc = useQueryClient()
-  const [view, setView] = useState<View>({ k: 'intro' })
+  const [pending] = useState(pendingResult)
+  const [view, setView] = useState<View>({ k: pending ? 'busy' : 'intro' })
   const [local, setLocal] = useState(() => {
     const saved = loadLocal()
     return saved && !saved.submitted ? saved : null
@@ -43,9 +53,11 @@ export function PlacementPage() {
   const [starting, setStarting] = useState(false)
   const [failure, setFailure] = useState<{ text: string; search?: string } | null>(null)
   const booted = useRef(false)
+  // Chỉ giữ trong bộ nhớ khi chưa bắt đầu được (đề ngừng mở); bắt đầu rồi thì bỏ, máy dùng chung không lộ số của người trước.
+  const contact = useRef<Contact | null>(null)
   const mine = useMyPlacement(!!user)
   const [params, setParams] = useSearchParams()
-  const tests = usePlacementTests(!loading && view.k === 'intro' && !local?.started)
+  const tests = usePlacementTests(!loading && ((view.k === 'intro' && !local?.started) || view.k === 'result'))
 
   const showExhausted = useCallback(async (testId: number | undefined, notice: string) => {
     setView({ k: 'busy' })
@@ -55,47 +67,46 @@ export function PlacementPage() {
   }, [])
 
   // Kết quả đã chốt: dọn localStorage, làm mới các màn dùng band (trang chủ, thống kê bài tập, gợi ý khóa).
-  const finish = useCallback((attemptId: number, result: PlacementResult) => {
-    clearLocal(attemptId)
+  const finish = useCallback((ref: AttemptRef, result: PlacementResult) => {
+    clearLocal(ref.attemptId)
     setLocal(null)
-    void qc.invalidateQueries({ queryKey: ['me'] })
-    setView({ k: 'result', result })
+    if (ref.guestToken) saveResultRef(ref)
+    else void qc.invalidateQueries({ queryKey: ['me'] })
+    setView({ k: 'result', result, guest: !!ref.guestToken })
   }, [qc])
 
-  const claim = useCallback(async (s: Saved) => {
+  const readResult = useCallback(async (ref: AttemptRef) => {
     setView({ k: 'busy' })
     try {
-      finish(s.attemptId, await claimPlacement(s.attemptId, s.guestToken))
+      const { result } = await fetchAttempt(ref.attemptId, ref.guestToken)
+      if (result) finish(ref, result)
+      else setView({ k: 'intro' })
     } catch (e) {
-      if (e instanceof ApiError && e.code === 'placement_retakes_exhausted') {
-        clearLocal(s.attemptId)
+      if (e instanceof ApiError && (e.status === 404 || e.status === 403)) {
+        clearLocal(ref.attemptId)
+        clearResultRef()
         setLocal(null)
-        await showExhausted(exhaustedTestId(e), CLAIM_EXHAUSTED)
-      } else if (e instanceof ApiError && (e.status === 404 || e.status === 403)) {
-        clearLocal(s.attemptId)
-        setFailure({ text: 'Lượt làm bài này không còn hiệu lực (có thể đã quá hạn lưu). Bạn có thể làm bài mới.' })
+        setFailure({ text: GONE })
         setView({ k: 'intro' })
-      } else {
-        setView({ k: 'claimError', saved: s, text: isNetworkError(e) ? 'Mất kết nối, kiểm tra mạng rồi thử lại.' : inlineMessage(e) })
-      }
+      } else setView({ k: 'loadError', ref, text: isNetworkError(e) ? 'Mất kết nối, kiểm tra mạng rồi thử lại.' : inlineMessage(e) })
     }
-  }, [finish, showExhausted])
+  }, [finish])
 
-  // Lượt đã nộp cần biết trạng thái đăng nhập để claim hoặc chờ đăng nhập.
+  // Chờ biết phiên đăng nhập để lượt của học viên đi kèm Bearer.
   useEffect(() => {
     if (loading || booted.current) return
     booted.current = true
-    const s = loadLocal()
-    if (!s?.submitted) return
-    if (user) void claim(s)
-    else setView({ k: 'gate' })
-  }, [loading, user, claim])
+    if (pending) void readResult(pending)
+  }, [loading, pending, readResult])
 
-  const start = async (testId: number) => {
+  const start = async (testId: number, who: Contact) => {
+    contact.current = who
     setStarting(true)
     setFailure(null)
     try {
-      const st = await startPlacement(testId)
+      const st = await startPlacement(testId, who)
+      contact.current = null
+      clearResultRef()
       const prev = loadLocal()
       if (prev && prev.attemptId !== st.attemptId) clearLocal(prev.attemptId)
       // Cùng một lượt thì bản trên máy mới hơn nháp server (mỗi thay đổi lưu ngay).
@@ -106,6 +117,7 @@ export function PlacementPage() {
       setLocal(saved)
       setView({ k: 'play', saved })
     } catch (e) {
+      if (isFieldError(e)) return e // form đưa lỗi về đúng ô
       const f = startFailure(e)
       if (f === 'exhausted') await showExhausted(exhaustedTestId(e), START_EXHAUSTED)
       else if (f === 'unavailable') {
@@ -120,19 +132,9 @@ export function PlacementPage() {
     }
   }
 
-  const done = async (s: Saved, r: Submitted) => {
-    if (r.result) return finish(s.attemptId, r.result)
-    if (r.requiresLogin) {
-      saveLocal({ attemptId: s.attemptId, guestToken: s.guestToken, submitted: true, answers: {}, deadlineMs: 0 })
-      clearUi(s.attemptId)
-      setLocal(null)
-      return setView({ k: 'gate' })
-    }
-    // Học viên: lượt đã được nộp ở nơi khác, lấy kết quả có sẵn.
-    const old = await fetchMine().catch(() => null)
-    const result = old?.results.find((r) => r.attemptId === s.attemptId)
-    if (result) finish(s.attemptId, result)
-    else setView({ k: 'intro' })
+  const done = (s: Saved, r: Submitted) => {
+    if (r.result) return finish(s, r.result)
+    return readResult(s) // lượt đã được nộp ở nơi khác (tab khác, máy chủ tự nộp)
   }
 
   if (loading) return <p role="status" className="grid min-h-dvh place-items-center bg-page font-bold text-ink-secondary">Đang tải…</p>
@@ -140,22 +142,21 @@ export function PlacementPage() {
 
   const failureText = failure && (failure.search === undefined || failure.search === params.toString()) ? failure.text : null
   return (
-    <Shell account={view.k !== 'gate'}>
+    <Shell>
       {view.k === 'busy' && <p role="status" className="py-10 text-center font-bold text-ink-secondary">Đang lấy kết quả…</p>}
-      {view.k === 'gate' && <GuestGate />}
-      {view.k === 'claimError' && (
+      {view.k === 'loadError' && (
         <section role="alert" className={panelCard}>
           <h1 className="text-2xl font-black text-ink">Chưa lấy được kết quả</h1>
           <p className="font-semibold text-ink-secondary">{view.text}</p>
-          <button type="button" onClick={() => void claim(view.saved)} className={pillNeutral}>Thử lại</button>
+          <button type="button" onClick={() => void readResult(view.ref)} className={pillNeutral}>Thử lại</button>
         </section>
       )}
       {view.k === 'result' && (
         <div className="flex flex-col gap-4">
-          {view.result ? <ResultCard result={view.result} notice={view.notice} celebrate={!view.notice} /> : <p role="status" className={panelCard}>{view.notice}</p>}
+          {view.result ? <ResultCard result={view.result} guest={view.guest} notice={view.notice} celebrate={!view.notice} /> : <p role="status" className={panelCard}>{view.notice}</p>}
           {view.retryTestId !== undefined && <button type="button" onClick={() => void showExhausted(view.retryTestId, view.notice ?? START_EXHAUSTED)} className={`${pillNeutral} self-center`}>Thử lại</button>}
           {!view.result && <Link to="/khoa-hoc" className={`${pillNeutral} self-center`}>Xem các khóa học</Link>}
-          <Link to="/kiem-tra-dau-vao" onClick={() => { setFailure(null); setView({ k: 'intro' }) }} className={`${pillNeutral} self-center`}>Chọn đề khác</Link>
+          <Link to="/kiem-tra-dau-vao" onClick={() => { clearResultRef(); setFailure(null); setView({ k: 'intro' }) }} className={`${pillNeutral} self-center`}>{tests.data?.length === 1 ? 'Làm lại' : 'Chọn đề khác'}</Link>
         </div>
       )}
       {view.k === 'intro' && (local?.started ? (
@@ -172,7 +173,7 @@ export function PlacementPage() {
           <button type="button" onClick={() => void tests.refetch()} disabled={tests.isFetching} className={pillNeutral}>Thử lại</button>
         </section>
       ) : tests.isSuccess ? (
-        <Picker tests={tests.data} results={user ? mine.data?.results ?? [] : []} isGuest={!user} starting={starting} error={failureText} onStart={(id) => void start(id)} />
+        <Picker tests={tests.data} results={user ? mine.data?.results ?? [] : []} isGuest={!user} contact={contact.current ?? { fullName: user?.displayName ?? '', phone: '' }} starting={starting} error={failureText} onStart={start} />
       ) : <p role="status" className="py-10 text-center font-bold text-ink-secondary">Đang tải…</p>)}
     </Shell>
   )

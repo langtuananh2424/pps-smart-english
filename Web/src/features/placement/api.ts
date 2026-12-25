@@ -2,12 +2,13 @@ import { useQuery } from '@tanstack/react-query'
 import { api, ApiError, postJson } from '../../lib/api'
 import { toItems } from '../practice/api'
 import type { Answers } from '../practice/types'
-import type { MyPlacement, PlacementResult, PlacementTest, Started, Submitted } from './types'
+import type { Attempt, Contact, MyPlacement, PlacementTest, Started, Submitted } from './types'
 
 // Khách xác thực lượt bằng header này (token chỉ nhận một lần lúc bắt đầu); học viên dùng Bearer.
 const withToken = (token?: string): RequestInit => ({ headers: token ? { 'X-Placement-Token': token } : {} })
 
-export const startPlacement = (testId: number) => postJson<Started>('/placement/attempts', { testId })
+export const startPlacement = (testId: number, contact: Contact) => postJson<Started>('/placement/attempts', { testId, ...contact })
+export const fetchAttempt = (id: number, token?: string) => api<Attempt>(`/placement/attempts/${id}`, withToken(token))
 // Nạp một lần mỗi phiên trang: khách bị giới hạn số lần xem theo IP.
 export const usePlacementTests = (enabled: boolean) =>
   useQuery({
@@ -34,9 +35,6 @@ export const submitPlacement = (id: number, answers: Answers, token?: string) =>
     method: 'POST',
     body: JSON.stringify({ answers: toItems(answers) }),
   })
-
-export const claimPlacement = (id: number, token?: string) =>
-  api<PlacementResult>(`/placement/attempts/${id}/claim`, { ...withToken(token), method: 'POST' })
 
 // Lỗi mạng (fetch ném TypeError) khác lỗi do server trả: chỉ lỗi mạng mới chờ có mạng rồi gửi lại.
 export const isNetworkError = (e: unknown) => !(e instanceof ApiError)

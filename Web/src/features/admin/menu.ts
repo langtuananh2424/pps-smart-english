@@ -56,6 +56,7 @@ export const adminMenu: AdminItem[] = [
   { label: 'Đơn hàng', icon: orders, to: '/quan-tri/don-hang', any: ['order.view'] },
   { label: 'Ticket', icon: ticket, to: '/quan-tri/ticket', any: ['ticket.manage'] },
   { label: 'Học viên', icon: students, to: '/quan-tri/hoc-vien', any: ['student.view'] },
+  { label: 'Kết quả đầu vào', icon: cms, to: '/quan-tri/dau-vao/ket-qua', any: ['student.view', 'placement.grade'] },
   { label: 'Buổi dạy', icon: teaching, to: '/quan-tri/buoi-day', any: ['report.teaching'] },
   { label: 'CMS', icon: cms, to: '/quan-tri/cms/khoa-hoc', any: ['cms.content', 'cms.manage'] },
   { label: 'Thiết lập', icon: I.settings, to: '/quan-tri/tai-khoan', any: STAFF_TABS.map((t) => t.perm), tabs: STAFF_TABS },
@@ -141,18 +142,19 @@ const ALL_STAFF_GROUPS: StaffGroup[] = [
     id: 'ops',
     label: 'Vận hành',
     icon: orders,
-    match: (p) => p.startsWith('/quan-tri/don-hang') || p.startsWith('/quan-tri/ticket') || p.startsWith('/quan-tri/hoc-vien'),
+    match: (p) => p.startsWith('/quan-tri/don-hang') || p.startsWith('/quan-tri/ticket') || p.startsWith('/quan-tri/hoc-vien') || p.startsWith('/quan-tri/dau-vao'),
     items: [
       { to: '/quan-tri/don-hang', icon: I.receipt, label: 'Đơn hàng', desc: 'Theo dõi thanh toán và kích hoạt đơn', perm: 'order.view' },
       { to: '/quan-tri/ticket', icon: I.chat, label: 'Ticket hỗ trợ', desc: 'Tiếp nhận và xử lý yêu cầu học viên', perm: 'ticket.manage', match: (p) => p.startsWith('/quan-tri/ticket') && !p.startsWith(SUPPORT_SETTINGS) },
       { to: SUPPORT_SETTINGS, icon: I.settings, label: 'Cài đặt hỗ trợ', desc: 'Giờ trực, thời gian phản hồi, Zalo và hotline', perm: 'ticket.manage' },
       { to: '/quan-tri/hoc-vien', icon: I.user, label: 'Học viên', desc: 'Tra cứu hồ sơ và hỗ trợ học viên', perm: 'student.view' },
+      { to: '/quan-tri/dau-vao/ket-qua', icon: I.fileCheck, label: 'Kết quả đầu vào', desc: 'Người làm kiểm tra đầu vào và điểm', perm: 'student.view', or: ['placement.grade'] },
     ],
   },
 ]
 
 const CORE_ADMIN_PERMS = ['order.view', 'ticket.manage', 'student.support', 'cms.manage', 'rbac.manage', 'user.lock', 'audit.view', 'report.view', 'product.manage', 'activation.manage']
-export const ADMIN_PERMS = [...CORE_ADMIN_PERMS, 'cms.content', 'student.view', 'report.teaching']
+export const ADMIN_PERMS = [...CORE_ADMIN_PERMS, 'cms.content', 'student.view', 'report.teaching', 'placement.grade']
 
 export const hasAdminAccess = (perms?: Set<string>) => !!perms && hasAny(perms, ADMIN_PERMS)
 

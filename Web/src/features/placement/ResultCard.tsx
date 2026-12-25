@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { CamMascot } from '../gamification/cam/CamMascot'
 import { allowsMotion } from '../practice/QuestionFeedback'
@@ -14,9 +14,39 @@ import { useCountUp } from './useCountUp'
 const TITLE = 'Bạn đã hoàn thành bài kiểm tra!'
 const STEP_MS = 60
 
+// Khối khóa tách riêng để khách không gọi API khóa của tôi (D-262).
+function CourseSuggestion({ course, cefr, scoreLabel, className, style }: { course: PlacementResult['recommendedCourse']; cefr: boolean; scoreLabel: string; className: string; style?: CSSProperties }) {
+  // Đã có khóa này ở trạng thái ACTIVE thì vào học, không bán lại; TRIAL/EXPIRED giữ nút mua.
+  const owned = useMyCourses().data?.some((c) => c.courseId === course?.courseId && c.status === 'ACTIVE')
+  return (
+    <div style={style} className={`flex flex-col gap-3 rounded-lg border border-line-brand bg-surface p-5 ${className}`}>
+      <p className="text-[13px] font-extrabold text-brand-strong">KHÓA GỢI Ý</p>
+      {course ? (
+        <>
+          <h2 className="text-xl font-black leading-6 text-ink">{course.title}</h2>
+          <p className="text-sm font-semibold text-ink-secondary">Phù hợp với {scoreLabel} của bạn.</p>
+          <div className="flex flex-wrap gap-3">
+            {owned ? (
+              <Link to={`/bai-giang/khoa/${course.courseId}`} className={pillPrimary}>Vào học</Link>
+            ) : (
+              <Link to={`/thanh-toan?khoa=${course.slug}`} className={pillPrimary}>Mua gói học</Link>
+            )}
+            <Link to="/khoa-hoc" className={pillNeutral}>Xem các khóa</Link>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="font-semibold text-ink-secondary">{cefr ? 'Chưa có khóa gợi ý cho' : 'Chưa có khóa nào khớp'} {scoreLabel}. Hãy xem toàn bộ khóa học.</p>
+          <Link to="/khoa-hoc" className={`${pillNeutral} self-start`}>Xem các khóa</Link>
+        </>
+      )}
+    </div>
+  )
+}
+
 // D-90: band tổng, từng kỹ năng (đúng/tổng, %, band) và khóa gợi ý; không hiện đáp án từng câu.
 // celebrate: vừa nộp xong thì bắn pháo giấy; xem lại kết quả cũ thì không.
-export function ResultCard({ result, notice, celebrate = false }: { result: PlacementResult; notice?: string; celebrate?: boolean }) {
+export function ResultCard({ result, notice, celebrate = false, guest = false }: { result: PlacementResult; notice?: string; celebrate?: boolean; guest?: boolean }) {
   const [lively] = useState(allowsMotion)
   const band = useCountUp(result.overallBand ?? 0, lively)
   const scores = Object.values(result.skills)
@@ -30,11 +60,8 @@ export function ResultCard({ result, notice, celebrate = false }: { result: Plac
       void confetti({ particleCount: 70, spread: 75, origin: { y: 0.4 }, disableForReducedMotion: true })
     }).catch(() => {})
   }, [celebrate, lively])
-  const course = result.recommendedCourse
   const level = result.overallLevel == null ? null : levelLabel(result.overallLevel)
   const scoreLabel = result.overallBand != null ? `band ${formatBand(result.overallBand)}` : level != null ? `trình độ ${level}` : null
-  // Đã có khóa này ở trạng thái ACTIVE thì vào học, không bán lại; TRIAL/EXPIRED giữ nút mua.
-  const owned = useMyCourses().data?.some((c) => c.courseId === course?.courseId && c.status === 'ACTIVE')
   return (
     <section aria-label="Kết quả kiểm tra đầu vào" className="mx-auto flex w-full max-w-2xl flex-col gap-4">
       {notice && <p role="status" className="rounded-md bg-subtle px-4 py-3 text-sm font-bold text-brand-ink">{notice}</p>}
@@ -67,7 +94,7 @@ export function ResultCard({ result, notice, celebrate = false }: { result: Plac
               <p className="font-semibold text-ink-secondary">Trình độ CEFR sẽ được bổ sung sau.</p>
             </>
           )}
-          <p className="font-semibold text-ink-secondary">Đây là điểm xuất phát của bạn. Cam sẽ học cùng bạn từ đây!</p>
+          <p className="font-semibold text-ink-secondary">{guest ? 'Đây là kết quả bài làm của bạn.' : 'Đây là điểm xuất phát của bạn. Cam sẽ học cùng bạn từ đây!'}</p>
         </div>
       </div>
       <ul className="grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">
@@ -85,28 +112,9 @@ export function ResultCard({ result, notice, celebrate = false }: { result: Plac
           </li>
         ))}
       </ul>
-      {scoreLabel != null && <div style={delay(900)} className={`flex flex-col gap-3 rounded-lg border border-line-brand bg-surface p-5 ${riseClass}`}>
-        <p className="text-[13px] font-extrabold text-brand-strong">KHÓA GỢI Ý</p>
-        {course ? (
-          <>
-            <h2 className="text-xl font-black leading-6 text-ink">{course.title}</h2>
-            <p className="text-sm font-semibold text-ink-secondary">Phù hợp với {scoreLabel} của bạn.</p>
-            <div className="flex flex-wrap gap-3">
-              {owned ? (
-                <Link to={`/bai-giang/khoa/${course.courseId}`} className={pillPrimary}>Vào học</Link>
-              ) : (
-                <Link to={`/thanh-toan?khoa=${course.slug}`} className={pillPrimary}>Mua gói học</Link>
-              )}
-              <Link to="/khoa-hoc" className={pillNeutral}>Xem các khóa</Link>
-            </div>
-          </>
-        ) : (
-          <>
-            <p className="font-semibold text-ink-secondary">{level != null ? 'Chưa có khóa gợi ý cho' : 'Chưa có khóa nào khớp'} {scoreLabel}. Hãy xem toàn bộ khóa học.</p>
-            <Link to="/khoa-hoc" className={`${pillNeutral} self-start`}>Xem các khóa</Link>
-          </>
-        )}
-      </div>}
+      {scoreLabel != null && !guest && (
+        <CourseSuggestion course={result.recommendedCourse} cefr={level != null} scoreLabel={scoreLabel} className={riseClass} style={delay(900)} />
+      )}
     </section>
   )
 }

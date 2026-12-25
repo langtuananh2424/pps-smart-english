@@ -42,10 +42,14 @@ export interface PlacementResult {
   recommendedCourse: CourseRef | null
 }
 export interface MyPlacement { result: PlacementResult | null; results: PlacementResult[] }
-export interface Submitted { submitted: boolean; requiresLogin: boolean; result?: PlacementResult }
+export interface Submitted { submitted: boolean; result?: PlacementResult }
+export interface Attempt { status: 'IN_PROGRESS' | 'SUBMITTED'; remainingSec: number; result?: PlacementResult }
+export interface Contact { fullName: string; phone: string }
+// Đủ để đọc lại một lượt: khách dùng token, học viên dùng Bearer.
+export type AttemptRef = Pick<Saved, 'attemptId' | 'guestToken'>
 
 // Bản lưu trong localStorage (D-89). Khách giữ guestToken để tiếp tục lượt khi tải lại trang.
-// Đã nộp thì chỉ còn attemptId + guestToken (chờ claim sau khi đăng nhập).
+// submitted: true chỉ còn ở bản lưu của phiên bản trước (khách chờ đăng nhập), nay đọc kết quả bằng token.
 export interface Saved {
   attemptId: number
   guestToken?: string

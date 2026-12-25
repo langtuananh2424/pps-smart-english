@@ -79,7 +79,7 @@ export function Session({ saved, onDone }: Props) {
         return onDone(await submitPlacement(saved.attemptId, getAnswers(), saved.guestToken))
       } catch (e) {
         // Lượt đã được nộp (hết giờ tự nộp hoặc tab khác): trang cha lấy kết quả có sẵn.
-        if (e instanceof ApiError && e.code === 'attempt_already_submitted') return onDone({ submitted: true, requiresLogin: !!saved.guestToken })
+        if (e instanceof ApiError && e.code === 'attempt_already_submitted') return onDone({ submitted: true })
         if (!isNetworkError(e)) {
           submitting.current = false
           setBusy(false)

@@ -9,6 +9,8 @@ import { AuditPage } from './AuditPage'
 import { DashboardPage } from './DashboardPage'
 import { OrderDetailPage } from './OrderDetailPage'
 import { OrdersPage } from './OrdersPage'
+import { PlacementResultDetailPage } from './placement/PlacementResultDetailPage'
+import { PlacementResultsPage } from './placement/PlacementResultsPage'
 import { ProductsPage } from './ProductsPage'
 import { bankEditorRoute, bankListRoute } from './cms/questions/routes'
 import { examRoutes } from './cms/exams/routes'
@@ -53,6 +55,14 @@ export const adminRoutes: RouteObject = {
       { path: 'hoc-vien', element: <StudentsPage /> },
       { path: 'hoc-vien/:id', element: <StudentProfilePage /> },
     ]),
+    // Kết quả đầu vào (FR-ADM-06, D-262).
+    {
+      element: <RequirePermission any={['student.view', 'placement.grade']} />,
+      children: [
+        { path: 'dau-vao/ket-qua', element: <PlacementResultsPage /> },
+        { path: 'dau-vao/ket-qua/:id', element: <PlacementResultDetailPage /> },
+      ],
+    },
     // Hộp thư ticket (#30, FR-SUP-02).
     guarded('ticket.manage', [
       { path: 'ticket', element: <TicketInboxPage /> },

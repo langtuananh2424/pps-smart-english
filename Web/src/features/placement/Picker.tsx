@@ -3,7 +3,8 @@ import { pillNeutral } from '../practice/questions/ui'
 import { Intro, PlacementUnavailable, timeLabel } from './Intro'
 import { ResultCard } from './ResultCard'
 import { panelCard } from './Shell'
-import type { PlacementKind, PlacementResult, PlacementTest } from './types'
+import type { ApiError } from '../../lib/api'
+import type { Contact, PlacementKind, PlacementResult, PlacementTest } from './types'
 
 const PATH = '/kiem-tra-dau-vao'
 const kinds: PlacementKind[] = ['CEFR', 'IELTS']
@@ -15,18 +16,34 @@ interface Props {
   tests: PlacementTest[]
   results: PlacementResult[]
   isGuest: boolean
+  contact: Contact // điền sẵn vào form
   starting: boolean
   error: string | null
-  onStart: (id: number) => void
+  onStart: (id: number, contact: Contact) => Promise<ApiError | void>
 }
 
-export function Picker({ tests, results, isGuest, starting, error, onStart }: Props) {
+export function Picker({ tests, results, isGuest, contact, starting, error, onStart }: Props) {
   const [params] = useSearchParams()
   const rawKind = params.get('dang')
   const rawId = params.get('de')
   const kind = kinds.find((item) => item.toLowerCase() === rawKind)
   const choices = tests.filter((test) => test.kind === kind)
   const selected = choices.find((test) => String(test.id) === rawId)
+
+  const intro = (test: PlacementTest, retake: boolean) => (
+    <Intro key={test.id} test={test} isGuest={isGuest} contact={contact} retake={retake} starting={starting} error={error} onStart={(who) => onStart(test.id, who)} />
+  )
+  // Chỉ một đề đang mở thì vào thẳng, không qua bước chọn (D-262).
+  if (tests.length === 1) {
+    const own = results.find((result) => result.testId === tests[0].id)
+    const previous = own ?? results[0]
+    return (
+      <div className="flex flex-col gap-4">
+        {previous && <ResultCard result={previous} />}
+        {intro(tests[0], !!own)}
+      </div>
+    )
+  }
 
   if (!kind && (rawKind !== null || rawId !== null)) return <Navigate replace to={PATH} />
   if (kind && choices.length === 0) return <Navigate replace to={PATH} />
@@ -43,7 +60,7 @@ export function Picker({ tests, results, isGuest, starting, error, onStart }: Pr
           <Link to={kindPath(selected.kind)} className={pillNeutral}>Quay lại</Link>
         </div>
         {previous && <ResultCard result={previous} />}
-        <Intro test={selected} isGuest={isGuest} retake={!!previous} starting={starting} error={error} onStart={() => onStart(selected.id)} />
+        {intro(selected, !!previous)}
       </div>
     )
   }
