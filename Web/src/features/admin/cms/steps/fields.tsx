@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { createContext, useContext, useId, useState } from 'react'
 import { writeMessage } from '../ui'
 import { uploadAudio } from '../questions/upload'
 import type { Option } from '../../../lessonSteps/types'
@@ -43,12 +43,17 @@ export function toOptions(texts: string[], old: Option[] = []): Option[] {
   })
 }
 
+// Báo màn soạn khóa lại khi đang tải: onChange lúc tải xong giữ nội dung cũ, chữ gõ thêm sẽ mất.
+export const UploadingContext = createContext<(busy: boolean) => void>(() => undefined)
+
 export function AudioField({ audioId, url, onChange }: { audioId?: number | null; url?: string; onChange: (id: number | null, url?: string) => void }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const setUploading = useContext(UploadingContext)
   const pick = async (file?: File) => {
     if (!file) return
     setBusy(true)
+    setUploading(true)
     setError('')
     try {
       const saved = await uploadAudio(file)
@@ -57,6 +62,7 @@ export function AudioField({ audioId, url, onChange }: { audioId?: number | null
       setError(writeMessage(e))
     } finally {
       setBusy(false)
+      setUploading(false)
     }
   }
   return (

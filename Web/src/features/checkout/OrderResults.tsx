@@ -18,7 +18,7 @@ export function PaidView({ order }: { order: OrderView }) {
     <div className="flex flex-col gap-4 lg:gap-6">
       <PageHead title="Thanh toán thành công" sub={order.code} />
       <section aria-label="Kết quả thanh toán" className="flex items-center gap-3 rounded-[18px] border border-line bg-success-bg p-5">
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5 break-words">
           <h2 className="text-[22px] font-black leading-[30px] text-success-fg">Khóa học đã được mở</h2>
           <p className="text-[15px] font-semibold text-ink">
             {course ? `Bạn có thể bắt đầu học ${course.title}.` : 'Quyền lợi đã được cộng vào tài khoản.'}

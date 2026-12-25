@@ -150,7 +150,9 @@ export function LessonSteps({ data, gateway, owner, next, onCompleted, embedded 
   return (
     <section aria-labelledby="step-title" className="flex min-w-0 flex-col gap-3">
       <div className="flex items-center gap-3">
-        <progress aria-label="Tiến độ bài học" max={total} value={at + 1} className="h-2.5 min-w-0 flex-1 accent-brand" />
+        <div role="progressbar" aria-label="Tiến độ bài học" aria-valuemin={0} aria-valuemax={total} aria-valuenow={at + 1} className="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
+          <div className="h-full rounded-full bg-brand" style={{ width: `${((at + 1) / total) * 100}%` }} />
+        </div>
         <span className="shrink-0 text-sm font-extrabold text-ink-secondary">{at + 1}/{total}</span>
       </div>
       <h2 id="step-title" ref={heading} tabIndex={-1} className="break-words text-xl font-black text-ink">
@@ -163,10 +165,6 @@ export function LessonSteps({ data, gateway, owner, next, onCompleted, embedded 
       {questions.filter((q) => !inTable.has(q.id)).map((q) => card(q))}
       {essay && <p aria-label="Đoạn văn của bạn" className="whitespace-pre-line break-words rounded-2xl bg-brand-soft p-3 font-semibold text-ink">{essay}</p>}
       {retries.map((q) => card(q, true))}
-      <div className="flex justify-between gap-2">
-        <button type="button" className={btnNeutral} onClick={() => { setFeedback(null); setAt(at - 1) }}>← Trước</button>
-        <button type="button" className={btnPrimary} onClick={() => leave(step)}>{open ? 'Bỏ qua bước' : 'Tiếp tục'}</button>
-      </div>
       {/* D-150, D-163: gợi ý, báo sai, giải thích chỉ nằm trong bong bóng Cam. */}
       <CamHint
         embedded={embedded}
@@ -181,7 +179,12 @@ export function LessonSteps({ data, gateway, owner, next, onCompleted, embedded 
         )}
         mood={fb?.state.correct === false ? 'oops' : 'idle'}
         showMascot
+        inline
       />
+      <div className="flex justify-between gap-2">
+        <button type="button" className={btnNeutral} onClick={() => { setFeedback(null); setAt(at - 1) }}>← Trước</button>
+        <button type="button" className={btnPrimary} onClick={() => leave(step)}>{open ? 'Bỏ qua bước' : 'Tiếp tục'}</button>
+      </div>
     </section>
   )
 }

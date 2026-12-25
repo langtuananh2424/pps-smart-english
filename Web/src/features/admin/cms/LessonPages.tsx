@@ -1,6 +1,7 @@
-import { useEffect } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { Button, ButtonLink, Card, PageHeader, staffIcon } from '../../../components/staff'
+import { confirmDiscard } from '../AdminDialog'
 import { Loading, RetryError, WriteError } from '../ui'
 import { GlossaryCard } from './GlossaryCard'
 import { LessonBanksCard } from './LessonBanksCard'
@@ -10,6 +11,7 @@ import { NodeForm, type FieldDef } from './NodeForm'
 import { PresentationField } from './steps/PresentationField'
 import { StepsCard } from './steps/StepsCard'
 import { BankEditorModal, useBankModal } from './questions/BankEditorModal'
+import { DirtyContext } from './questions/dirty'
 import { COURSES, courseUrl, StatusPill } from './ui'
 
 const infoFields: FieldDef[] = [
@@ -152,18 +154,22 @@ export function LessonEditModal({
   lessonId: string
   onClose: () => void
 }) {
+  // Các bước chưa lưu thì hỏi trước khi đóng.
+  const dirty = useRef(false)
+  const report = useCallback((_: string, isDirty: boolean) => { dirty.current = isDirty }, [])
+  const close = useCallback(() => confirmDiscard(dirty.current) && onClose(), [onClose])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') close()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [close])
 
   return (
     <div
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose()
+        if (e.target === e.currentTarget) close()
       }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-2 backdrop-blur-[2px] md:p-5"
     >
@@ -173,7 +179,9 @@ export function LessonEditModal({
         aria-label="Chỉnh sửa bài giảng"
         className="max-h-[92dvh] w-full max-w-[96vw] overflow-y-auto rounded-[12px] border border-line bg-surface p-4 shadow-2xl md:p-6 xl:max-w-7xl"
       >
-        <LessonEditorPanel tree={tree} courseId={courseId} lessonId={lessonId} onClose={onClose} />
+        <DirtyContext.Provider value={report}>
+          <LessonEditorPanel tree={tree} courseId={courseId} lessonId={lessonId} onClose={close} />
+        </DirtyContext.Provider>
       </div>
     </div>
   )

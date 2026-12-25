@@ -67,7 +67,7 @@ export function BonusPicker({ bonus }: { bonus: ReturnType<typeof useBonusChoice
     <>
       {included.length > 0 && <p className="text-sm font-bold text-ink">Mở sẵn: {titles(included)}</p>}
       {bonus.max > 0 && (
-        <fieldset className="flex flex-col gap-2">
+        <fieldset className="flex min-w-0 flex-col gap-2">
           <legend className="text-sm font-extrabold text-ink">
             Chọn khóa tặng ({bonus.picked.length}/{bonus.max})
           </legend>
@@ -77,7 +77,7 @@ export function BonusPicker({ bonus }: { bonus: ReturnType<typeof useBonusChoice
             return (
               <label key={c.id} className="flex min-h-12 items-center gap-3 rounded-sm border border-line px-3 py-2">
                 <input type="checkbox" checked={on} disabled={owned || (!on && bonus.picked.length >= bonus.max)} onChange={() => bonus.toggle(c.id)} className="size-4 accent-brand" />
-                <span className="flex-1 font-extrabold text-ink">{c.title}</span>
+                <span className="min-w-0 flex-1 font-extrabold text-ink">{c.title}</span>
                 {owned && <span className="text-xs font-bold text-ink-secondary">Đã có</span>}
               </label>
             )

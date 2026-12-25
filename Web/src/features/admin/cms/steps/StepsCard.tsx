@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button, Card } from '../../../../components/staff'
 import { api, ApiError } from '../../../../lib/api'
+import { LeaveGuard } from '../../../practice/LeaveGuard'
 import { LessonSteps } from '../../../lessonSteps/LessonSteps'
 import { STEP_TYPES, stepLabel, type Content, type StepType } from '../../../lessonSteps/types'
 import { Loading, RetryError, WriteError } from '../../ui'
 import { useCmsWrite, type LessonView } from '../api'
+import { useDirtyReport } from '../questions/dirty'
 import { duplicateStep, newId, newStep, previewData, previewGateway, type DraftStep } from './draft'
-import { input, small } from './fields'
+import { input, small, UploadingContext } from './fields'
 import { StepEditor } from './StepEditor'
 
 interface StepsView {
@@ -25,9 +27,11 @@ function Editor({ lesson, view, reload }: { lesson: LessonView; view: StepsView;
   const [openKey, setOpenKey] = useState<string | null>(null)
   const [type, setType] = useState<StepType>('SCENARIO')
   const [dirty, setDirty] = useState(false)
+  const [uploading, setUploading] = useState(false)
   const [preview, setPreview] = useState<{ steps: DraftStep[]; n: number } | null>(null)
   const save = useCmsWrite((body: object) => api<StepsView>(path(lesson.id), { method: 'PUT', body: JSON.stringify(body) }))
   const conflict = save.error instanceof ApiError && save.error.status === 409
+  useDirtyReport('steps', dirty) // popup bài giảng hỏi lại khi đóng
 
   const change = (next: DraftStep[]) => {
     setSteps(next)
@@ -57,6 +61,13 @@ function Editor({ lesson, view, reload }: { lesson: LessonView; view: StepsView;
 
   return (
     <div className="flex flex-col gap-3">
+      {/* z-[60]: hộp hỏi phải nằm trên popup bài giảng (z-50). */}
+      <div className="relative z-[60] empty:hidden">
+        <LeaveGuard active={dirty} title="Rời trang khi chưa lưu?" note="Các bước chưa lưu sẽ mất." />
+      </div>
+      {/* Khóa khi đang lưu hoặc tải âm thanh: kết quả về ghi đè bản nháp nên chữ gõ thêm sẽ mất. */}
+      <UploadingContext.Provider value={setUploading}>
+      <fieldset disabled={save.isPending || uploading} className="contents">
       <ol className="flex flex-col gap-2">
         {steps.map((s, i) => {
           const name = `bước ${i + 1}`
@@ -95,6 +106,8 @@ function Editor({ lesson, view, reload }: { lesson: LessonView; view: StepsView;
         <Button disabled={!steps.length} onClick={() => setPreview((p) => ({ steps, n: (p?.n ?? 0) + 1 }))}>Xem trước</Button>
         {dirty && <span role="status" className="text-xs font-bold text-ink-secondary">Chưa lưu</span>}
       </div>
+      </fieldset>
+      </UploadingContext.Provider>
       {save.isError && <WriteError error={save.error} onRetry={() => save.reset()} />}
       {conflict && <Button className="self-start" onClick={reload}>Tải lại các bước</Button>}
       {preview && (

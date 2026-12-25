@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { setAccessToken } from '../../../../lib/api'
 import { auth, json, renderAt } from '../../../../testUtils'
+import * as upload from '../questions/upload'
 
 const course = { id: 7, slug: 'ielts', title: 'IELTS', status: 'DRAFT', sequential: true, ielts: false, deliveryMode: 'SELF_PACED' }
 const lesson = { id: 30, topicId: 20, type: 'GRAMMAR', title: 'Bài bước', durationSec: null, sortOrder: 0, status: 'DRAFT', presentation: 'STEPS', estimatedMinutes: 10, learningObjective: 'Hiểu thì' }
@@ -25,7 +26,10 @@ function mock() {
 }
 
 beforeEach(() => setAccessToken(null))
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
 
 test('CMS: thêm, sắp thứ tự, xem trước và lưu; 409 thì mời tải lại', async () => {
   const puts = mock()
@@ -44,4 +48,22 @@ test('CMS: thêm, sắp thứ tự, xem trước và lưu; 409 thì mời tải 
   expect(puts[0].version).toBe(1)
   expect(puts[0].steps.map((s) => s.type)).toEqual(['REAL_USE', 'RECAP'])
   expect(await screen.findByRole('button', { name: 'Tải lại các bước' })).toBeInTheDocument()
+})
+
+test('CMS: đang tải âm thanh thì khóa ô soạn, tải xong giữ chữ đã gõ', async () => {
+  mock()
+  let done!: (a: upload.UploadedAudio) => void
+  vi.spyOn(upload, 'uploadAudio').mockReturnValue(new Promise((r) => { done = r }))
+  renderAt('/quan-tri/cms/khoa-hoc/7/bai-giang/30')
+  await screen.findByRole('button', { name: /1\. Ghi nhớ/ })
+  await userEvent.selectOptions(screen.getByLabelText('Loại bước'), 'REAL_USE')
+  await userEvent.click(screen.getByRole('button', { name: 'Thêm bước' }))
+  await userEvent.type(screen.getByLabelText('Câu hỏi'), 'Bạn ở đâu?')
+  await userEvent.upload(screen.getByLabelText('Âm thanh (nếu có)'), new File(['x'], 'a.mp3', { type: 'audio/mpeg' }))
+  expect(screen.getByLabelText('Câu hỏi')).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Lưu các bước' })).toBeDisabled()
+  done({ id: 5 } as upload.UploadedAudio)
+  await screen.findByText('Âm thanh M5')
+  expect(screen.getByLabelText('Câu hỏi')).toBeEnabled()
+  expect(screen.getByLabelText('Câu hỏi')).toHaveValue('Bạn ở đâu?')
 })

@@ -302,6 +302,38 @@ describe('CMS khóa học', () => {
     await waitFor(() => expect(sent).toEqual([{ title: 'Chào hỏi', isFreeTrial: false, clearSkill: true }]))
   })
 
+  test.each([
+    [['cms.content'], false],
+    [['cms.content', 'cms.manage'], true],
+  ])('D-260: quyền %j thì ô học thử hiện = %s, nhãn học thử luôn hiện', async (perms, allowed) => {
+    const sent: unknown[] = []
+    const topic = { ...tree.levels[0].topics[0].topic, isFreeTrial: true }
+    const save = (body: unknown) => {
+      sent.push(body)
+      return json(200, topic)
+    }
+    mockApi({
+      ...base(perms),
+      '/api/admin/cms/courses/7': () => json(200, { ...tree, levels: [{ ...tree.levels[0], topics: [{ ...tree.levels[0].topics[0], topic }] }] }),
+      '/api/admin/cms/topics/20': save,
+      '/api/admin/cms/levels/10/topics': save,
+    })
+    renderAt('/quan-tri/cms/khoa-hoc/7')
+    await screen.findByText('Chào hỏi')
+    expect(screen.getByText(/Học thử · 2 bài/)).toBeInTheDocument()
+    await pick('Chào hỏi', 'Sửa')
+    expect(!!screen.queryByLabelText('Học thử miễn phí')).toBe(allowed)
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu chủ đề' }))
+    await waitFor(() => expect(sent).toHaveLength(1))
+    await userEvent.click(screen.getByRole('button', { name: 'Thêm chủ đề' }))
+    const name = screen.getAllByLabelText('Tên chủ đề').at(-1)!
+    await userEvent.type(name, 'Mới')
+    expect(!!within(name.closest('form')!).queryByLabelText('Học thử miễn phí')).toBe(allowed)
+    await userEvent.click(within(name.closest('form')!).getByRole('button', { name: 'Thêm chủ đề' }))
+    await waitFor(() => expect(sent).toHaveLength(2))
+    for (const body of sent) expect(Object.keys(body as object).includes('isFreeTrial')).toBe(allowed)
+  })
+
   test('cây nội dung cho ẩn/hiện bài tập dưới từng bài giảng và lọc theo loại bài giảng', async () => {
     mockApi({
       ...base(['cms.content', 'cms.manage']),

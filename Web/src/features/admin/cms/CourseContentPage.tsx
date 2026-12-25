@@ -53,6 +53,12 @@ interface Filter { q: string; type: string; status: string }
 const matches = (l: LessonView, f: Filter) =>
   (!f.q || l.title.toLowerCase().includes(f.q.toLowerCase())) && (!f.type || l.type === f.type) && (!f.status || l.status === f.status)
 
+// D-260: chỉ cms.manage bật/tắt học thử; thiếu quyền thì ẩn ô và không gửi isFreeTrial.
+function useTopicFields() {
+  const canManage = useMyPermissions().data?.has('cms.manage')
+  return canManage ? topicFields : topicFields.filter((f) => f.name !== 'isFreeTrial')
+}
+
 // Nút "Thêm ..." mở form tạo; lỗi 400/409 hiện trong form.
 function AddBox({ label, fields, create }: { label: string; fields: FieldDef[]; create: (b: object) => Promise<unknown> }) {
   const [open, setOpen] = useState(false)
@@ -100,6 +106,7 @@ function LessonLine({ l, topicId, onEdit }: { l: LessonView; topicId: number; on
 
 function TopicBlock({ n, lessons, filtering, onEditLesson }: { n: TopicNode; lessons: LessonView[]; filtering: boolean; onEditLesson: (lessonId: number) => void }) {
   const t = n.topic
+  const fields = useTopicFields()
   const canAuthor = useMyPermissions().data?.has('cms.content')
   const { courseId = '' } = useParams()
   const [layoutOpen, setLayoutOpen] = useState(false)
@@ -127,7 +134,7 @@ function TopicBlock({ n, lessons, filtering, onEditLesson }: { n: TopicNode; les
       menu={[{ label: 'Sắp xếp nội dung', icon: staffIcon.list, onSelect: () => setLayoutOpen(true) }]}
       editor={(close) => (
         <NodeForm
-          fields={topicFields}
+          fields={fields}
           initial={initial}
           submitLabel="Lưu chủ đề"
           onSubmit={async (b) => {
@@ -154,6 +161,7 @@ function TopicBlock({ n, lessons, filtering, onEditLesson }: { n: TopicNode; les
 
 function LevelBlock({ n, topics, filtering, onEditLesson }: { n: LevelNode; topics: { n: TopicNode; lessons: LessonView[] }[]; filtering: boolean; onEditLesson: (lessonId: number) => void }) {
   const lv = n.level
+  const newTopicFields = useTopicFields()
   const patch = useCmsWrite((b: object) => cmsWrites.patch('levels', lv.id, b))
   const canAuthor = useMyPermissions().data?.has('cms.content')
   const add = useCmsWrite((b: object) => cmsWrites.create(`levels/${lv.id}`, 'topics', b))
@@ -184,7 +192,7 @@ function LevelBlock({ n, topics, filtering, onEditLesson }: { n: LevelNode; topi
       ))}
       {canAuthor && (
         <div className="py-1 pl-11 pr-3">
-          <AddBox label="Thêm chủ đề" fields={topicFields} create={add.mutateAsync} />
+          <AddBox label="Thêm chủ đề" fields={newTopicFields} create={add.mutateAsync} />
         </div>
       )}
     </NodeRow>
