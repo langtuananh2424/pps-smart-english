@@ -23,7 +23,7 @@ public class PaymentReconciliationRepository {
                     SELECT id FROM orders
                     WHERE provider = 'payos' AND status <> 'PAID' AND provider_order_code IS NOT NULL
                         AND expires_at > :cutoff AND next_payment_check_at <= :now
-                    ORDER BY expires_at, id
+                    ORDER BY next_payment_check_at NULLS FIRST, expires_at, id -- đơn chờ lâu nhất trước, không bỏ đói đơn mới
                     LIMIT 1 FOR UPDATE SKIP LOCKED
                 )
                 UPDATE orders o SET payment_check_attempts = LEAST(o.payment_check_attempts + 1, 5),

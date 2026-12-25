@@ -4,7 +4,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.pps.smartenglish.shared.error.ApiException;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -40,6 +42,7 @@ public class PayosGateway implements PaymentGateway {
     private static final String REQUESTS = "/v2/payment-requests";
     private static final String ALGORITHM = "HmacSHA256";
     private static final SecureRandom RANDOM = new SecureRandom();
+    private static final int MAX_RESPONSE_BYTES = 1_048_576;
 
     private final ObjectMapper json;
     private final HttpClient http;
@@ -201,13 +204,20 @@ public class PayosGateway implements PaymentGateway {
                 .header("x-client-id", clientId).header("x-api-key", apiKey);
         var request = body == null ? builder.GET().build() : builder.header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
-        var pending = http.sendAsync(request, HttpResponse.BodyHandlers.ofString());
+        // Ném lỗi trong consumer làm HttpClient hủy phản hồi; future chỉ xong khi đọc hết thân nên timeout tổng vẫn áp dụng.
+        var received = new ByteArrayOutputStream();
+        var pending = http.sendAsync(request, HttpResponse.BodyHandlers.ofByteArrayConsumer(chunk -> chunk.ifPresent(bytes -> {
+            if (received.size() + bytes.length > MAX_RESPONSE_BYTES) {
+                throw new UncheckedIOException(new IOException("payOS response too large"));
+            }
+            received.writeBytes(bytes);
+        })));
         try {
             var response = pending.get(requestTimeout.toMillis(), TimeUnit.MILLISECONDS);
             if (response.statusCode() != 200) {
                 throw unavailable();
             }
-            var result = json.readTree(response.body());
+            var result = json.readTree(received.toByteArray());
             if (result == null || !"00".equals(result.path("code").asText()) || !result.path("data").isObject()) {
                 throw unavailable();
             }

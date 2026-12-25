@@ -10,5 +10,5 @@ CREATE UNIQUE INDEX uq_orders_provider_order_code
     ON orders (provider, provider_order_code) WHERE provider_order_code IS NOT NULL;
 
 CREATE INDEX idx_orders_due_payment_check
-    ON orders (expires_at, id)
+    ON orders (next_payment_check_at NULLS FIRST, expires_at, id)
     WHERE provider = 'payos' AND status <> 'PAID' AND provider_order_code IS NOT NULL;
