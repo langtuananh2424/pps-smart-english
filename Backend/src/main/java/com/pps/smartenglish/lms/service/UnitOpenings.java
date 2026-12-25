@@ -6,8 +6,6 @@ import java.util.List;
 import java.util.Set;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
@@ -19,8 +17,11 @@ class UnitOpenings {
 
     private final JdbcTemplate jdbc;
 
-    UnitOpenings(JdbcTemplate jdbc) {
+    private final UnitTasks tasks;
+
+    UnitOpenings(JdbcTemplate jdbc, UnitTasks tasks) {
         this.jdbc = jdbc;
+        this.tasks = tasks;
     }
 
     Set<Long> openedTopics(long userId, long courseId) {
@@ -30,12 +31,11 @@ class UnitOpenings {
                 """, Long.class, userId, courseId));
     }
 
-    /** Ghi sau commit, transaction riêng: nơi phát hiện unit vừa mở thường là luồng đọc (readOnly). Chỉ phát khi có unit chưa ghi. */
+    /** Ghi sau commit, ở luồng nền: nơi phát hiện unit vừa mở thường là luồng đọc (readOnly). Chỉ phát khi có unit chưa ghi. */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void onOpened(UnitsOpened e) {
         Collection<Long> ids = e.topicIds();
-        jdbc.batchUpdate("INSERT INTO unit_openings (user_id, topic_id) VALUES (?, ?) ON CONFLICT DO NOTHING",
-                ids.stream().map(id -> new Object[] {e.userId(), id}).toList());
+        tasks.submit(() -> jdbc.batchUpdate("INSERT INTO unit_openings (user_id, topic_id) VALUES (?, ?) ON CONFLICT DO NOTHING",
+                ids.stream().map(id -> new Object[] {e.userId(), id}).toList()));
     }
 }

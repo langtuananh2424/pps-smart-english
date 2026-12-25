@@ -43,6 +43,21 @@ public abstract class ApiTestBase {
     @MockitoBean protected StringRedisTemplate redis;
     @MockitoBean protected EmailSender sender;
 
+    @Autowired private org.springframework.context.ApplicationContext context;
+
+    /** Unit mở được ghi ở luồng nền: chờ (có hạn) cho mọi việc đã giao chạy xong. */
+    protected void awaitUnitOpenings() {
+        var pool = (java.util.concurrent.ThreadPoolExecutor) org.springframework.test.util.ReflectionTestUtils
+                .getField(context.getBean("unitTasks"), "executor");
+        long deadline = System.nanoTime() + java.time.Duration.ofSeconds(10).toNanos();
+        while (pool.getCompletedTaskCount() < pool.getTaskCount()) {
+            if (System.nanoTime() > deadline) {
+                throw new AssertionError("Ghi unit mở chưa xong sau 10 giây");
+            }
+            java.util.concurrent.locks.LockSupport.parkNanos(5_000_000);
+        }
+    }
+
     @BeforeEach
     void redisDown() {
         when(redis.opsForValue()).thenThrow(new RedisConnectionFailureException("down"));

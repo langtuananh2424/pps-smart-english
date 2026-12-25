@@ -153,6 +153,7 @@ class FlashcardTest extends AiTestSupport {
         assertFalse(locked(s));
         assertFalse(call("GET", gate, s, null, 200).get("locked").asBoolean());
 
+        awaitUnitOpenings();
         addCard(set, "c", "3");
         assertFalse(locked(s), "thêm thẻ sau khi hoàn thành vẫn giữ");
         var view = call("GET", "/api/me/flashcard-sets/" + set, s, null, 200);

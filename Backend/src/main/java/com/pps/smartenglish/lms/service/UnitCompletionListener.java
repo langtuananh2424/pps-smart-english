@@ -3,12 +3,9 @@ package com.pps.smartenglish.lms.service;
 import com.pps.smartenglish.shared.event.ExerciseScored;
 import com.pps.smartenglish.shared.event.FlashcardSetCompleted;
 import com.pps.smartenglish.shared.event.LessonCompleted;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -17,17 +14,16 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Component
 class UnitCompletionListener {
 
-    private static final Logger log = LoggerFactory.getLogger(UnitCompletionListener.class);
-
     private final JdbcTemplate jdbc;
     private final UnitUnlockService unlock;
     private final TransactionTemplate tx;
+    private final UnitTasks tasks;
 
-    UnitCompletionListener(JdbcTemplate jdbc, UnitUnlockService unlock, PlatformTransactionManager manager) {
+    UnitCompletionListener(JdbcTemplate jdbc, UnitUnlockService unlock, PlatformTransactionManager manager, UnitTasks tasks) {
         this.jdbc = jdbc;
         this.unlock = unlock;
         this.tx = new TransactionTemplate(manager);
-        tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        this.tasks = tasks;
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
@@ -50,13 +46,9 @@ class UnitCompletionListener {
     }
 
     private void refresh(long userId, String topic, Object... args) {
-        try {
-            tx.executeWithoutResult(status -> jdbc.queryForList("SELECT DISTINCT c.id FROM topics t "
-                            + "JOIN course_levels lv ON lv.id = t.level_id JOIN courses c ON c.id = lv.course_id "
-                            + "WHERE c.sequential AND " + topic, Long.class, args)
-                    .forEach(courseId -> unlock.lockedTopicIds(userId, courseId, true))); // tự ghi unit vừa mở
-        } catch (RuntimeException e) {
-            log.warn("Recording opened units failed, skipped: {}", e.getClass().getSimpleName()); // việc nộp bài đã commit
-        }
+        tasks.submit(() -> tx.executeWithoutResult(status -> jdbc.queryForList("SELECT DISTINCT c.id FROM topics t "
+                        + "JOIN course_levels lv ON lv.id = t.level_id JOIN courses c ON c.id = lv.course_id "
+                        + "WHERE c.sequential AND " + topic, Long.class, args)
+                .forEach(courseId -> unlock.lockedTopicIds(userId, courseId, true)))); // tự ghi unit vừa mở
     }
 }

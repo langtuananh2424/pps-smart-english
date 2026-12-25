@@ -77,9 +77,11 @@ class Batch1224TesterTest extends AiTestSupport {
         assertEquals(0, count(opened, s.id(), second));
         long attempt = body(call("POST", "/api/banks/" + bank + "/attempts", s, Map.of())).get("id").asLong();
         assertEquals(200, call("POST", "/api/attempts/" + attempt + "/submit", s, Map.of("answers", List.of())).getStatus());
+        awaitUnitOpenings();
         assertEquals(1, count(opened, s.id(), second)); // nộp bộ bài tập
         assertEquals(0, count(opened, s.id(), third));
         watch(s, lesson2);
+        awaitUnitOpenings();
         assertEquals(1, count(opened, s.id(), third)); // xong bài video
     }
 
@@ -103,6 +105,7 @@ class Batch1224TesterTest extends AiTestSupport {
         done(s, lesson1);
         long card = jdbc.queryForObject("select id from flashcards where set_id = ?", Long.class, set);
         assertEquals(200, call("PUT", "/api/me/flashcard-sets/" + set + "/cards/" + card, s, Map.of("flipped", true)).getStatus());
+        awaitUnitOpenings();
         publishedSet(first);
         assertEquals(200, call("GET", "/api/lessons/" + lesson2, s, null).getStatus());
     }

@@ -146,6 +146,7 @@ class SequentialLearningTest extends ApiTestBase {
         assertEquals(false, topicNode(viaRoadmap, c, c.topicB()).get("locked").asBoolean());
         send(get("/api/lessons/" + c.lessonB()), viaLesson.accessToken()).andExpect(status().isOk());
 
+        awaitUnitOpenings();
         lesson(c.topicA(), "Bài A thêm sau");
 
         for (var s : java.util.List.of(viaRoadmap, viaLesson)) {
