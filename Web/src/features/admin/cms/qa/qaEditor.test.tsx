@@ -24,7 +24,7 @@ const config = (over = {}) => ({
   updatedAt: null,
   ...over,
 })
-const base = (perms = ['cms.content']) => ({ '/api/auth/refresh': () => json(200, auth), '/api/me/permissions': () => json(200, { permissions: perms }) })
+const base = (perms = ['cms.content', 'cms.manage']) => ({ '/api/auth/refresh': () => json(200, auth), '/api/me/permissions': () => json(200, { permissions: perms }) })
 
 beforeEach(() => setAccessToken(null))
 afterEach(() => vi.unstubAllGlobals())

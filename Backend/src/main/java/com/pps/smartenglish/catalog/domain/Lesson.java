@@ -45,6 +45,15 @@ public class Lesson extends Auditable implements SectionLayout.Item {
 
     private String status = ContentStatus.DRAFT;
 
+    @Column(nullable = false)
+    private String presentation = "VIDEO";
+
+    private Integer estimatedMinutes;
+    private String learningObjective;
+    /** Chỉ tăng bằng SQL (LessonStepStore), để sửa bài không đè lại version cũ. */
+    @Column(updatable = false)
+    private long stepsVersion;
+
     /** FR-LMS-06: chỉ đổi bằng SQL khi lưu bố cục, không ghi từ entity (tránh đè lại giá trị cũ). */
     @Column(name = "section_id", insertable = false, updatable = false)
     private Long sectionId;
@@ -69,12 +78,20 @@ public class Lesson extends Auditable implements SectionLayout.Item {
     public int getSortOrder() { return sortOrder; }
     public String getStatus() { return status; }
     public Long getSectionId() { return sectionId; }
+    public String getPresentation() { return presentation; }
+    public boolean isSteps() { return "STEPS".equals(presentation); }
+    public Integer getEstimatedMinutes() { return estimatedMinutes; }
+    public String getLearningObjective() { return learningObjective; }
+    public long getStepsVersion() { return stepsVersion; }
 
     public void setType(String type) { this.type = type; }
     public void setTitle(String title) { this.title = title; }
     public void setDurationSec(Integer durationSec) { this.durationSec = durationSec; }
     public void setSortOrder(int sortOrder) { this.sortOrder = sortOrder; }
     public void setStatus(String status) { this.status = status; }
+    public void setPresentation(String presentation) { this.presentation = presentation; }
+    public void setEstimatedMinutes(Integer estimatedMinutes) { this.estimatedMinutes = estimatedMinutes; }
+    public void setLearningObjective(String learningObjective) { this.learningObjective = learningObjective; }
 
     public void setVideo(String source, String ref) {
         this.videoSource = source;

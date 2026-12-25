@@ -97,7 +97,7 @@ public class TodayService {
     private static TodayTask video(Slot s, boolean done) {
         LessonNode l = s.lesson();
         Integer remaining = l.durationSec() == null ? null : Math.max(0, l.durationSec() - l.watchedSec());
-        return new TodayTask(TaskKind.VIDEO, l.title(), s.topic().title(), l.id(), null, null, done ? Integer.valueOf(0) : remaining,
+        return new TodayTask(l.steps() ? TaskKind.STEPS : TaskKind.VIDEO, l.title(), s.topic().title(), l.id(), null, null, done ? Integer.valueOf(0) : remaining,
                 null, done);
     }
 

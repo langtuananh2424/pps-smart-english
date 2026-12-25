@@ -67,7 +67,7 @@ class D186LearnAccessTesterTest extends ApiTestBase {
         long cls = insert("classes", Map.of("course_id", c, "name", "Lớp " + UUID.randomUUID().toString().substring(0, 4),
                 "starts_on", LocalDate.now(ClassService.VN).minusDays(10), "ends_on", LocalDate.now(ClassService.VN).plusDays(60),
                 "mode", "ONLINE", "capacity", 20));
-        var teacher = onlyRole("TEACHER");
+        var teacher = onlyRole("ASSISTANT");
         jdbc.update("insert into class_staff (class_id, user_id, role, assigned_from) values (?, ?, 'TEACHER', ?)", cls, teacher.id(),
                 LocalDate.now(ClassService.VN).minusDays(10));
         var s = register(newEmail(), PASSWORD);
@@ -131,7 +131,7 @@ class D186LearnAccessTesterTest extends ApiTestBase {
     // Override GRANT/REVOKE learn.access có hiệu lực ngay với token đang dùng.
     @Test
     void grantAndRevokeLearnAccessTakeEffectWithSameToken() throws Exception {
-        var teacher = onlyRole("TEACHER");
+        var teacher = onlyRole("ASSISTANT");
         var admin = admin();
         call(HttpMethod.GET, "/api/me/orders", teacher, null).andExpect(status().isForbidden());
         override(admin, teacher.id(), "learn.access", "GRANT");
@@ -145,7 +145,7 @@ class D186LearnAccessTesterTest extends ApiTestBase {
     // Lỗi 403 của interceptor dùng chung envelope, không lộ tên lớp/stack.
     @Test
     void learnerZoneDenialUsesStandardEnvelope() throws Exception {
-        var teacher = onlyRole("TEACHER");
+        var teacher = onlyRole("ASSISTANT");
         call(HttpMethod.GET, "/api/me/courses", teacher, null).andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error.code").value("forbidden"))
                 .andExpect(jsonPath("$.trace").doesNotExist());
@@ -195,7 +195,7 @@ class D186LearnAccessTesterTest extends ApiTestBase {
 
         // học viên và giáo viên không đọc được cây CMS
         call(HttpMethod.GET, "/api/admin/cms/courses/" + c, register(newEmail(), PASSWORD), null).andExpect(status().isForbidden());
-        call(HttpMethod.GET, "/api/admin/cms/courses/" + c, onlyRole("TEACHER"), null).andExpect(status().isForbidden());
+        call(HttpMethod.GET, "/api/admin/cms/courses/" + c, onlyRole("ASSISTANT"), null).andExpect(status().isForbidden());
     }
 
     // D-185: không gắn được bộ vào bài giảng của topic khác; đề đầu vào không nhận clearLesson; người không có cms.content bị 403.
@@ -219,7 +219,7 @@ class D186LearnAccessTesterTest extends ApiTestBase {
                 + "values ('Đầu vào', 'DRAFT', 'EXAM', 'PLACEMENT', false, 600) returning id", Long.class);
         call(HttpMethod.PATCH, "/api/admin/cms/banks/" + placement, editor, Map.of("clearLesson", true)).andExpect(status().isBadRequest());
 
-        call(HttpMethod.PATCH, "/api/admin/cms/banks/" + bank, onlyRole("TEACHER"), Map.of("clearLesson", true))
+        call(HttpMethod.PATCH, "/api/admin/cms/banks/" + bank, onlyRole("ASSISTANT"), Map.of("clearLesson", true))
                 .andExpect(status().isForbidden());
         call(HttpMethod.PATCH, "/api/admin/cms/banks/" + bank, register(newEmail(), PASSWORD), Map.of("clearLesson", true))
                 .andExpect(status().isForbidden());

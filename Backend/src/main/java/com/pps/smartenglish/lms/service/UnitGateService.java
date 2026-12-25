@@ -6,6 +6,7 @@ import com.pps.smartenglish.catalog.repository.TopicRepository;
 import com.pps.smartenglish.lms.dto.UnitGate;
 import com.pps.smartenglish.lms.dto.UnitGate.ChapterTest;
 import com.pps.smartenglish.lms.dto.UnitGate.Exercises;
+import com.pps.smartenglish.lms.dto.UnitGate.Flashcards;
 import com.pps.smartenglish.lms.dto.UnitGate.Lectures;
 import com.pps.smartenglish.lms.repository.UnitGateRepository;
 import com.pps.smartenglish.lms.repository.UnitProgressRepository;
@@ -51,12 +52,12 @@ public class UnitGateService {
         Optional<Long> blocker = unlock.blockingTopic(userId, topicId);
         if (blocker.isEmpty()) {
             boolean early = course.isSequential() && openedEarly(userId, courseId, ordered, index);
-            return new UnitGate(topicId, false, early, null, null, null, null, null);
+            return new UnitGate(topicId, false, early, null, null, null, null, null, null);
         }
         long id = blocker.get();
         String title = topics.findById(id).map(Topic::getTitle).orElse(null);
         return new UnitGate(topicId, true, false, id, title, lectures(userId, id, course.getLessonCompletePercent()),
-                exercises(userId, id), chapterTest(userId, id));
+                exercises(userId, id), chapterTest(userId, id), flashcards(userId, id));
     }
 
     /** Lẽ ra khóa (không phải unit đầu, không học thử, có unit trước chưa xong) nhưng giáo viên đã mở sớm. */
@@ -87,6 +88,11 @@ public class UnitGateService {
     private Exercises exercises(long userId, long topicId) {
         Object[] c = gate.exerciseCounts(topicId, userId).get(0);
         return num(c[0]) == 0 ? null : new Exercises(num(c[1]), num(c[0]));
+    }
+
+    private Flashcards flashcards(long userId, long topicId) {
+        Object[] c = gate.flashcardCounts(topicId, userId).get(0);
+        return num(c[0]) == 0 ? null : new Flashcards(num(c[1]), num(c[0]));
     }
 
     private ChapterTest chapterTest(long userId, long topicId) {

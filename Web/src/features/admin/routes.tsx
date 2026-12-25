@@ -10,10 +10,10 @@ import { DashboardPage } from './DashboardPage'
 import { OrderDetailPage } from './OrderDetailPage'
 import { OrdersPage } from './OrdersPage'
 import { ProductsPage } from './ProductsPage'
-import { bankRoutes } from './cms/questions/routes'
+import { bankEditorRoute, bankListRoute } from './cms/questions/routes'
 import { examRoutes } from './cms/exams/routes'
 import { importRoutes } from './cms/import/routes'
-import { cmsRoutes } from './cms/routes'
+import { cmsContentRoutes, cmsManageRoutes, cmsSharedRoutes } from './cms/routes'
 import { RequirePermission } from './guards'
 import { ADMIN_PERMS, STAFF_TABS } from './menu'
 import { StaffSecurityPage } from '../security/StaffSecurityPage'
@@ -63,11 +63,16 @@ export const adminRoutes: RouteObject = {
     // Báo cáo số buổi dạy (#62, D-176).
     guarded('report.teaching', [{ path: 'buoi-day', element: <TeachingReportPage /> }]),
     // Bỏ trang Tổng quan CMS: sidebar đã liệt kê mọi trang CMS; link cũ /quan-tri/cms chuyển sang Khóa học.
-    guarded('cms.content', [{ path: 'cms', element: <Navigate to="/quan-tri/cms/khoa-hoc" replace /> }]),
-    // Khóa học, bài giảng, học tuần tự (#17, #63): /quan-tri/cms/khoa-hoc.
-    guarded('cms.content', cmsRoutes),
-    // Ngân hàng câu hỏi, nhập hàng loạt, đề thi (#18, #70, #24): path con của /quan-tri/cms.
-    guarded('cms.content', [{ path: 'cms', children: [...bankRoutes, ...importRoutes, ...examRoutes] }]),
+    {
+      element: <RequirePermission any={['cms.content', 'cms.manage']} />,
+      children: [
+        { path: 'cms', element: <Navigate to="/quan-tri/cms/khoa-hoc" replace /> },
+        ...cmsSharedRoutes,
+        { path: 'cms', children: [bankEditorRoute, ...importRoutes] },
+      ],
+    },
+    guarded('cms.content', [...cmsContentRoutes, { path: 'cms', children: [bankListRoute] }]),
+    guarded('cms.manage', [...cmsManageRoutes, { path: 'cms', children: examRoutes }]),
     {
       element: <RequirePermission any={STAFF_TABS.map((t) => t.perm)} />,
       children: [

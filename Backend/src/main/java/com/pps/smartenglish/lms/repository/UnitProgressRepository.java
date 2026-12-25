@@ -28,7 +28,7 @@ public interface UnitProgressRepository extends Repository<Topic, Long> {
 
     /**
      * Topic CHƯA xong của học viên (D-122): còn bài giảng chưa hoàn thành, hoặc còn bộ bài tập (có câu hỏi) chưa nộp lần nào (bộ video từ nối: chưa đủ lượt đạt, D-159),
-     * hoặc chưa nộp kiểm tra chương. Kiểm tra chương chỉ cần nộp, không cần đạt.
+     * hoặc còn bộ thẻ từ (PUBLISHED, có thẻ) chưa lật hết (FR-LMS-07), hoặc chưa nộp kiểm tra chương. Kiểm tra chương chỉ cần nộp, không cần đạt.
      * Trả [mã học viên, mã topic] cho cả danh sách học viên (một truy vấn, không N+1).
      */
     @Query(nativeQuery = true, value = """
@@ -59,6 +59,10 @@ public interface UnitProgressRepository extends Repository<Topic, Long> {
                                                      WHERE v.attempt_id = a.id AND v.group_id = vq.group_id AND v.passed)))
                             >= :#{@videoPassRequirement.required()})
                 ))
+                OR EXISTS (SELECT 1 FROM flashcard_sets f WHERE f.topic_id = t.id AND f.status = 'PUBLISHED'
+                           AND EXISTS (SELECT 1 FROM flashcards c WHERE c.set_id = f.id)
+                           AND NOT EXISTS (SELECT 1 FROM flashcard_set_progress fp
+                                           WHERE fp.set_id = f.id AND fp.user_id = u.id AND fp.completed_at IS NOT NULL))
                 OR (t.chapter_test_bank_id IS NOT NULL
                     AND NOT EXISTS (SELECT 1 FROM student_exercise_attempts a
                                     WHERE a.bank_id = t.chapter_test_bank_id AND a.user_id = u.id AND a.submitted_at IS NOT NULL AND a.completes_bank)))

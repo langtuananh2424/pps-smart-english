@@ -8,10 +8,11 @@ public final class SectionDtos {
 
     public static final String LESSON = "LESSON";
     public static final String BANK = "BANK";
+    public static final String FLASHCARD = "FLASHCARD";
 
     private SectionDtos() {}
 
-    /** kind: LESSON (bài giảng) hoặc BANK (bộ bài tập). */
+    /** kind: LESSON (bài giảng), BANK (bộ bài tập) hoặc FLASHCARD (bộ thẻ từ). */
     public record ItemRef(String kind, Long id) {}
 
     /** id, title, skill null ở nhóm cuối của học viên: các mục chưa xếp phần. */

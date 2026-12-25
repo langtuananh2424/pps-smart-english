@@ -11,13 +11,16 @@ import {
   type Draft, type DraftSection, type Template,
 } from './layoutDraft'
 import { StatusPill } from './ui'
+import { flashcardWrites } from './flashcardApi'
+import { FlashcardSetDialog } from './FlashcardSetDialog'
 
-type Meta = { title: string; status: Status; bank: boolean }
+type Meta = { title: string; status: Status; bank: boolean; open?: () => void }
 
-function metaOf(node: TopicNode) {
+function metaOf(node: TopicNode, openSet?: (id: number) => void) {
   const m = new Map<string, Meta>()
   node.lessons.forEach((l) => m.set(`LESSON:${l.id}`, { title: l.title, status: l.status, bank: false }))
   node.banks?.forEach((b) => m.set(`BANK:${b.id}`, { title: b.title, status: b.status, bank: true }))
+  node.flashcardSets?.forEach((f) => m.set(`FLASHCARD:${f.id}`, { title: f.title, status: f.status, bank: false, open: openSet && (() => openSet(f.id)) }))
   return m
 }
 
@@ -31,6 +34,11 @@ function ItemRow({ item, meta, draft, setDraft }: { item: LayoutItem; meta?: Met
       <Icon src={meta?.bank ? staffIcon.exercises : staffIcon.typeTheory} size={16} className="shrink-0 text-ink-secondary" />
       <span className="min-w-0 flex-1 break-words text-[13px] text-ink">{title}</span>
       {meta && <StatusPill status={meta.status} />}
+      {item.kind === 'FLASHCARD' && meta?.open && (
+        <Button variant="ghost" aria-label={`Soạn ${title}`} onClick={meta.open}>
+          Soạn
+        </Button>
+      )}
       <IconButton aria-label={`Đưa ${title} lên`} icon={staffIcon.chevronUp} disabled={i <= 0} onClick={() => setDraft(shiftItem(draft, item, -1))} />
       <IconButton aria-label={`Đưa ${title} xuống`} icon={staffIcon.chevronDown} disabled={i < 0 || i >= list.length - 1} onClick={() => setDraft(shiftItem(draft, item, 1))} />
       <Select aria-label={`Phần của ${title}`} value={at ?? ''} onChange={(e) => setDraft(moveItem(draft, item, e.target.value || null))} className="w-40">
@@ -45,9 +53,9 @@ function ItemRow({ item, meta, draft, setDraft }: { item: LayoutItem; meta?: Met
   )
 }
 
-type CardProps = { s: DraftSection; idx: number; draft: Draft; setDraft: (d: Draft) => void; metas: Map<string, Meta>; error?: string; lockDuplicate: boolean; onDuplicate: () => void }
+type CardProps = { s: DraftSection; idx: number; draft: Draft; setDraft: (d: Draft) => void; metas: Map<string, Meta>; error?: string; lockDuplicate: boolean; onDuplicate: () => void; onAddSet: () => void }
 
-function SectionCard({ s, idx, draft, setDraft, metas, error, lockDuplicate, onDuplicate }: CardProps) {
+function SectionCard({ s, idx, draft, setDraft, metas, error, lockDuplicate, onDuplicate, onAddSet }: CardProps) {
   const label = s.title.trim() || `phần ${idx + 1}`
   const hidden = s.items.length > 0 && !s.items.some((i) => metas.get(itemKey(i))?.status === 'PUBLISHED')
   return (
@@ -77,6 +85,11 @@ function SectionCard({ s, idx, draft, setDraft, metas, error, lockDuplicate, onD
       {error && <p role="alert" className="text-xs font-bold text-danger-fg">{error}</p>}
       {s.items.length > 0 && <p className="text-xs text-ink-muted">Chuyển hết mục trước khi xóa</p>}
       {hidden && <p className="text-xs text-ink-muted">Học viên chưa thấy</p>}
+      <div>
+        <Button variant="ghost" icon={staffIcon.plus} aria-label={`Thêm bộ thẻ vào ${label}`} disabled={lockDuplicate || s.id == null} onClick={onAddSet}>
+          Thêm bộ thẻ
+        </Button>
+      </div>
       {s.items.length > 0 && (
         <ul className="flex flex-col divide-y divide-line">
           {s.items.map((it) => (
@@ -110,19 +123,22 @@ function Templates({ draft, setDraft }: { draft: Draft; setDraft: (d: Draft) => 
 
 const DUPLICATED = 'Đã nhân bản. Bản sao đang ở dạng nháp.'
 
-function Editor({ node, notice, onClose, onReload }: { node: TopicNode; notice?: string; onClose: () => void; onReload: (notice?: string) => Promise<void> }) {
+function Editor({ node, notice, onClose, onReload, onOpenSet }: { node: TopicNode; notice?: string; onClose: () => void; onReload: (notice?: string) => Promise<void>; onOpenSet: (id: number) => void }) {
   const [draft, setDraft] = useState(() => fromLayout(node.layout))
   const [reloading, setReloading] = useState(false)
   const [reloadError, setReloadError] = useState<unknown>(null)
   const version = node.layout?.version ?? 0
   const save = useCmsWrite((b: ReturnType<typeof toBody>) => cmsWrites.putLayout(node.topic.id, b))
   const duplicate = useCmsWrite((sectionId: number) => cmsWrites.duplicateSection(node.topic.id, sectionId, version))
-  const metas = metaOf(node)
   const errors = titleErrors(draft)
   const dirty = isDirty(draft, node.layout)
-  const writeError = duplicate.error ?? save.error
+  // mở màn soạn thẻ rồi đóng sẽ đọc lại cây, nên chỉ cho mở khi không còn thay đổi chưa lưu
+  const metas = metaOf(node, dirty ? undefined : onOpenSet)
+  const addSet = useCmsWrite((sectionId: number) => flashcardWrites.create(node.topic.id, 'Thẻ từ', sectionId))
+  const createSet = (sectionId: number) => addSet.mutate(sectionId, { onSuccess: (v) => void reload().then(() => onOpenSet(v.set.id)) })
+  const writeError = duplicate.error ?? addSet.error ?? save.error
   const stale = writeError instanceof ApiError && writeError.status === 409 && writeError.code === 'layout_changed'
-  const busy = save.isPending || duplicate.isPending || reloading
+  const busy = save.isPending || duplicate.isPending || addSet.isPending || reloading
 
   const submit = () => {
     duplicate.reset() // lỗi nhân bản cũ không được che lỗi lưu (409 cần nút Tải lại)
@@ -149,7 +165,7 @@ function Editor({ node, notice, onClose, onReload }: { node: TopicNode; notice?:
         {draft.sections.length === 0 && <Templates draft={draft} setDraft={setDraft} />}
         {draft.sections.map((s, i) => (
           <SectionCard key={s.key} s={s} idx={i} draft={draft} setDraft={setDraft} metas={metas} error={errors[s.key]}
-            lockDuplicate={busy || dirty} onDuplicate={() => s.id != null && copySection(s.id)} />
+            lockDuplicate={busy || dirty} onDuplicate={() => s.id != null && copySection(s.id)} onAddSet={() => s.id != null && createSet(s.id)} />
         ))}
         <div>
           <Button variant="ghost" icon={staffIcon.plus} onClick={() => setDraft(addSection(draft))}>
@@ -180,7 +196,7 @@ function Editor({ node, notice, onClose, onReload }: { node: TopicNode; notice?:
               {reloadError != null && <WriteError error={reloadError} onRetry={() => void reload()} />}
             </div>
           ) : (
-            <WriteError error={writeError} onRetry={() => { save.reset(); duplicate.reset() }} />
+            <WriteError error={writeError} onRetry={() => { save.reset(); duplicate.reset(); addSet.reset() }} />
           ))}
         {!stale && reloadError != null && <WriteError error={reloadError} onRetry={() => void reload()} />}
         <div className="flex justify-end gap-2">
@@ -205,5 +221,20 @@ export function TopicLayoutDialog({ courseId, node, onClose }: { courseId: strin
     const fresh = (await tree.refetch({ throwOnError: true })).data?.levels.flatMap((l) => l.topics).find((t) => t.topic.id === node.topic.id)
     if (fresh) setSeed((s) => ({ node: fresh, epoch: s.epoch + 1, notice }))
   }
-  return <Editor key={seed.epoch} node={seed.node} notice={seed.notice} onClose={onClose} onReload={reload} />
+  const [openSet, setOpenSet] = useState<number | null>(null)
+  return (
+    <>
+      <Editor key={seed.epoch} node={seed.node} notice={seed.notice} onClose={onClose} onReload={reload} onOpenSet={setOpenSet} />
+      {openSet != null && (
+        <FlashcardSetDialog
+          setId={openSet}
+          lessons={seed.node.lessons}
+          onClose={() => {
+            setOpenSet(null)
+            void reload()
+          }}
+        />
+      )}
+    </>
+  )
 }

@@ -27,6 +27,7 @@ export interface LessonDetail {
   type: string
   durationSec: number | null
   video: LessonVideo | null // null: bài chưa tải video lên
+  presentation?: 'VIDEO' | 'STEPS' // FR-LMS-05
   subtitles?: { en: Cue[]; vi: Cue[] } // D-172; chỉ có khi qua cùng cổng với video
   glossary?: GlossaryEntry[] // D-173
   courseId: number
@@ -84,6 +85,7 @@ export interface UnitGate {
   lectures: { completed: number; total: number; requiredPercent: number; currentPercent: number } | null
   exercises: { completed: number; total: number } | null
   chapterTest: { submitted: boolean } | null
+  flashcards?: { completed: number; total: number } | null
 }
 
 export const useUnitGate = (courseId: number, topicId: number) =>

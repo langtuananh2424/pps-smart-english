@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button, Card, DataTable, FilterBar, PageHeader, SearchInput, Select, Status, staffIcon, type Column, type RowMenuItem } from '../../components/staff'
 import { formatDays, formatVnd } from '../checkout/format'
+import { BonusDialog } from './BonusDialog'
 import { commerceWrites, useCommerceWrite, useLevelOptions, useProducts, type AdminProduct, type LevelOption } from './commerceApi'
 import { periodLabel, ProductFormDialog } from './ProductFormDialog'
 import { ReasonConfirmDialog } from './ReasonConfirmDialog'
@@ -19,6 +20,7 @@ export function ProductsPage() {
   const [status, setStatus] = useState('')
   const [editing, setEditing] = useState<Editing>(null)
   const [toggling, setToggling] = useState<AdminProduct | null>(null)
+  const [bonusOf, setBonusOf] = useState<AdminProduct | null>(null)
   const [notice, setNotice] = useState('')
   const toggle = useCommerceWrite<AdminProduct>()
 
@@ -61,6 +63,7 @@ export function ProductsPage() {
 
   const menu = (p: AdminProduct): RowMenuItem[] => [
     { label: 'Sửa', icon: staffIcon.edit, onSelect: () => setEditing({ product: p }) },
+    ...(p.type === 'LEVEL' ? [{ label: 'Khóa mở kèm', icon: staffIcon.plus, onSelect: () => setBonusOf(p) }] : []),
     p.status === 'ACTIVE'
       ? { label: 'Ngừng bán', icon: staffIcon.unpublish, danger: true, onSelect: () => setToggling(p) }
       : { label: 'Mở bán lại', icon: staffIcon.check, onSelect: () => setToggling(p) },
@@ -213,6 +216,17 @@ export function ProductsPage() {
           onSaved={(p, created) => {
             setEditing(null)
             setNotice(created ? `Đã tạo gói "${p.name}".` : `Đã lưu gói "${p.name}".`)
+          }}
+        />
+      )}
+      {bonusOf && (
+        <BonusDialog
+          product={bonusOf}
+          levels={levels.data}
+          onClose={() => setBonusOf(null)}
+          onSaved={(p) => {
+            setBonusOf(null)
+            setNotice(`Đã lưu khóa mở kèm của gói "${p.name}".`)
           }}
         />
       )}

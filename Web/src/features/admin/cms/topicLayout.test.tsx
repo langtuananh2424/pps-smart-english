@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { setAccessToken } from '../../../lib/api'
 import { auth, json, mockApi, renderAt } from '../../../testUtils'
 
-const base = { '/api/auth/refresh': () => json(200, auth), '/api/me/permissions': () => json(200, { permissions: ['cms.content'] }) }
+const base = { '/api/auth/refresh': () => json(200, auth), '/api/me/permissions': () => json(200, { permissions: ['cms.content', 'cms.manage'] }) }
 const course = { id: 7, slug: 'ielts', title: 'IELTS cơ bản', description: null, targetType: null, status: 'DRAFT', sequential: true, lessonCompletePercent: 80, examUnlockPercent: 70, examRetakes: 2, deliveryMode: 'SELF_PACED' }
 const lesson = (id: number, title: string, status = 'PUBLISHED') => ({ id, topicId: 20, type: 'VOCABULARY', title, durationSec: 60, sortOrder: id, status, videoSource: null, videoRef: null, banks: [] })
 const topicView = { id: 20, levelId: 10, title: 'Chào hỏi', sortOrder: 0, isFreeTrial: false, skill: null, status: 'PUBLISHED' }

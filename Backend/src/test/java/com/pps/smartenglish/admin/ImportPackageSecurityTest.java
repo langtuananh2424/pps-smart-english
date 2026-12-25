@@ -160,7 +160,7 @@ class ImportPackageSecurityTest extends ImportPackageSupport {
         long batch = body(confirmJson(admin, bank, pkgOf(choiceOne("Q1", "Câu"))).andExpect(status().isCreated())).get("batchId").asLong();
         var pkg = pkgOf(choiceOne("Q2", "Câu"));
 
-        for (String role : List.of("STUDENT", "TEACHER", "SUPPORT")) {
+        for (String role : List.of("STUDENT", "ASSISTANT", "SUPPORT")) {
             var a = withRole(role);
             previewJson(a, bank, pkg).andExpect(status().isForbidden());
             confirmJson(a, bank, pkg).andExpect(status().isForbidden());

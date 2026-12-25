@@ -24,6 +24,17 @@ interface IdempotencyRepository extends JpaRepository<IdempotencyRecord, Long> {
 
     @Transactional
     @Modifying
+    @Query("update IdempotencyRecord r set r.responseStatus = :status, r.responseBody = :body "
+            + "where r.id = :id and r.responseStatus = 0")
+    int completePending(long id, int status, String body);
+
+    @Transactional
+    @Modifying
+    @Query("delete from IdempotencyRecord r where r.id = :id and r.responseStatus = 0")
+    int discardPending(long id);
+
+    @Transactional
+    @Modifying
     @Query("delete from IdempotencyRecord r where r.createdAt < :cutoff")
     int deleteOlderThan(@Param("cutoff") Instant cutoff);
 }

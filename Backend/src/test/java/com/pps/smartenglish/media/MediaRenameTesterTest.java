@@ -76,7 +76,7 @@ class MediaRenameTesterTest extends ApiTestBase {
     @Test
     void staffWithoutCmsContentIs403() throws Exception {
         long id = media(withRole("EDITOR"), "READY");
-        for (String role : new String[] {"TEACHER", "SUPPORT", "ACCOUNTANT", "ASSISTANT"}) {
+        for (String role : new String[] {"SUPPORT", "ACCOUNTANT", "ASSISTANT"}) {
             patch(withRole(role), id, "{\"name\":\"hack\"}").andExpect(status().isForbidden());
         }
         assertEquals("goc.png", jdbc.queryForObject("select original_name from media_assets where id = ?", String.class, id));

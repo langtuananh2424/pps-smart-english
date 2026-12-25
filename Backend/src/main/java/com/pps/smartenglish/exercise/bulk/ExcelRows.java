@@ -24,7 +24,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Dòng Excel/Dán nhanh thành gói pps-bank/1 (bulk-import-spec 6.1), và chiều ngược lại cho các ô ghép (ảnh lựa chọn, media) khi xuất.
+ * Dòng từ file/Dán nhanh thành gói pps-bank/1, và chiều ngược lại cho các ô ghép (ảnh lựa chọn, media) khi xuất.
  * Lỗi của chính dòng (ô sai cú pháp) gắn vào Origin để bộ kiểm báo đúng sheet, dòng, cột thay vì dừng cả file.
  */
 final class ExcelRows {
@@ -143,6 +143,9 @@ final class ExcelRows {
         var cells = cells(sr);
         String key = cells.get(ExcelColumns.G_KEY);
         try {
+            if (sr.error() != null) {
+                throw new RowException("row", sr.error().code(), sr.error().args());
+            }
             if (key == null) {
                 throw new RowException(ExcelColumns.G_KEY, "not_blank");
             }

@@ -10,7 +10,7 @@ export const CamNoticeContext = createContext<(msg: string | null) => void>(() =
 export const useCamNotice = () => useContext(CamNoticeContext)
 
 // Cam nổi góc dưới (Figma 10.01); mobile có slot thì nằm trên thanh đầu bài để không che nút làm bài; phụ trách gợi ý, thông báo lỗi, giải thích kết quả và động viên.
-export function CamHint({ hints, notice, openKey, closeKey, faqBankId, reveal, mood = 'idle', praise, showMascot = false, embedded = false, slot }: {
+export function CamHint({ hints, notice, openKey, closeKey, faqBankId, reveal, mood = 'idle', praise, showMascot = false, embedded = false, inline = false, slot }: {
   hints: Hint[]
   notice?: string | null
   openKey?: number
@@ -21,6 +21,7 @@ export function CamHint({ hints, notice, openKey, closeKey, faqBankId, reveal, m
   praise?: string | null
   showMascot?: boolean
   embedded?: boolean
+  inline?: boolean // mobile nằm trong luồng trang, không nổi đè lên nút
   slot?: HTMLElement | null // chỗ trên PlayHeader cho Cam ở mobile
 }) {
   const [open, setOpen] = useState(false)
@@ -93,7 +94,7 @@ export function CamHint({ hints, notice, openKey, closeKey, faqBankId, reveal, m
     <>
     {/* Chừa chỗ để Cam nổi không đè đáp án cuối khi cuộn tới đáy (mobile) */}
     {!embedded && <div aria-hidden="true" className="h-20 shrink-0 md:hidden" />}
-    <div className={`fixed z-30 flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2 ${embedded ? 'bottom-[calc(var(--tab-h,0px)+1rem)] right-4 md:bottom-5 md:right-6' : 'bottom-[calc(var(--bar-h,180px)+1rem)] right-3 md:bottom-[calc(var(--bar-h,180px)+1.5rem)] md:right-7'}`}>
+    <div className={`z-30 flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2 ${inline ? 'self-end md:fixed md:bottom-5 md:right-6' : embedded ? 'fixed bottom-[calc(var(--tab-h,0px)+1rem)] right-4 md:bottom-5 md:right-6' : 'fixed bottom-[calc(var(--bar-h,180px)+1rem)] right-3 md:bottom-[calc(var(--bar-h,180px)+1.5rem)] md:right-7'}`}>
       {popups}
       {button}
     </div>

@@ -6,6 +6,7 @@ import com.pps.smartenglish.catalog.domain.Topic;
 import com.pps.smartenglish.catalog.dto.CmsDtos.CreateTopic;
 import com.pps.smartenglish.catalog.dto.CmsDtos.PatchTopic;
 import com.pps.smartenglish.catalog.dto.CmsDtos.TopicView;
+import com.pps.smartenglish.catalog.port.BankAccess;
 import com.pps.smartenglish.catalog.port.TopicBanks;
 import com.pps.smartenglish.catalog.repository.CourseLevelRepository;
 import com.pps.smartenglish.catalog.repository.CourseRepository;
@@ -32,10 +33,12 @@ public class CmsTopicService {
     private final CmsWrites writes;
     private final AuditRecorder audit;
     private final ContentTreeDeleter deleter;
+    private final BankAccess access;
 
     CmsTopicService(TopicRepository topics, CourseLevelRepository levels, CourseRepository courses, LessonRepository lessons,
                     TopicBanks banks, CmsWrites writes, AuditRecorder audit,
-                    ContentTreeDeleter deleter) {
+                    ContentTreeDeleter deleter, BankAccess access) {
+        this.access = access;
         this.deleter = deleter;
         this.banks = banks;
         this.courses = courses;
@@ -51,7 +54,11 @@ public class CmsTopicService {
         var level = levels.findById(levelId)
                 .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "level_not_found"));
         // không nói rõ isFreeTrial: topic đầu của level đầu mà khóa chưa có học thử thì mặc định học thử (D-57)
-        boolean free = req.isFreeTrial() != null ? req.isFreeTrial() : isFirstTopicOfFirstLevel(level);
+        boolean manage = access.scope().manage();
+        if (Boolean.TRUE.equals(req.isFreeTrial()) && !manage) {
+            throw ApiException.of(HttpStatus.FORBIDDEN, "forbidden"); // D-260
+        }
+        boolean free = req.isFreeTrial() != null ? req.isFreeTrial() : manage && isFirstTopicOfFirstLevel(level);
         var topic = new Topic(levelId, req.title().strip(), req.sortOrder() == null ? 0 : req.sortOrder(), free);
         topic.setSkill(req.skill());
         var saved = writes.save(topics, topic, CONFLICT);
@@ -65,7 +72,20 @@ public class CmsTopicService {
 
     @Transactional
     public TopicView patch(long id, PatchTopic req) {
+        var scope = access.scope();
+        boolean chapterTest = req.chapterTestBankId() != null || Boolean.TRUE.equals(req.clearChapterTest())
+                || req.chapterTestRetakes() != null;
+        boolean content = req.title() != null || req.sortOrder() != null
+                || req.skill() != null || Boolean.TRUE.equals(req.clearSkill());
+        if ((chapterTest && !scope.manage()) || (content && !scope.content())) {
+            throw ApiException.of(HttpStatus.FORBIDDEN, "forbidden");
+        }
         Topic topic = find(id);
+        // D-260: chỉ cms.manage đổi cờ học thử; form gửi lại đúng giá trị đang có thì vẫn cho
+        boolean trialChanged = req.isFreeTrial() != null && req.isFreeTrial() != topic.isFreeTrial();
+        if (trialChanged && !scope.manage()) {
+            throw ApiException.of(HttpStatus.FORBIDDEN, "forbidden");
+        }
         var before = view(topic);
         if (req.title() != null) {
             topic.setTitle(req.title().strip());
@@ -79,7 +99,7 @@ public class CmsTopicService {
             topic.setSkill(null);
         }
         applyChapterTest(topic, req);
-        if (req.isFreeTrial() != null) {
+        if (trialChanged) {
             topic.setFreeTrial(req.isFreeTrial());
             if (req.isFreeTrial()) {
                 keepSingleFreeTrial(topic);
@@ -87,7 +107,7 @@ public class CmsTopicService {
         }
         var after = view(writes.save(topics, topic, CONFLICT));
         audit.record("UPDATE", "TOPIC", id, before, after);
-        return after;
+        return view(topic, scope.manage());
     }
 
     /** Xóa cả nhánh (bài, bộ câu hỏi kể cả bộ đã gỡ khỏi bài); 409 has_dependents nếu có dữ liệu học viên. */
@@ -104,7 +124,7 @@ public class CmsTopicService {
         topic.setStatus(published ? ContentStatus.PUBLISHED : ContentStatus.DRAFT);
         var after = view(writes.save(topics, topic, CONFLICT));
         audit.record(published ? "PUBLISH" : "UNPUBLISH", "TOPIC", id, before, after);
-        return after;
+        return view(topic, access.scope().manage());
     }
 
     /**
@@ -162,7 +182,11 @@ public class CmsTopicService {
     }
 
     static TopicView view(Topic t) {
+        return view(t, true);
+    }
+
+    static TopicView view(Topic t, boolean showExam) {
         return new TopicView(t.getId(), t.getLevelId(), t.getTitle(), t.getSortOrder(), t.isFreeTrial(), t.getSkill(), t.getStatus(),
-                t.getChapterTestBankId(), t.getChapterTestRetakes());
+                showExam ? t.getChapterTestBankId() : null, showExam ? t.getChapterTestRetakes() : 0);
     }
 }

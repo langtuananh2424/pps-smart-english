@@ -3,6 +3,7 @@ import QRCode from 'qrcode'
 import { Link } from 'react-router'
 import { ApiError } from '../../lib/api'
 import { useSimulatePay, type OrderView } from './api'
+import { BonusField } from './OrderResults'
 import { formatCountdown, formatVnd } from './format'
 import { btnOutline, card, Field, PageHead, Pill } from './ui'
 
@@ -81,13 +82,14 @@ export function PendingView({ order }: { order: OrderView }) {
   const left = useCountdown(order.expiresAt)
   const pay = useSimulatePay(order.code)
   const payment = order.payment
+  if (!payment && left > 0) return <PageHead title="Đang tạo mã thanh toán" />
   return (
     <div className="flex flex-col gap-4 lg:gap-6">
       <PageHead title="Thanh toán đơn hàng" sub="Quét mã bằng ứng dụng ngân hàng để thanh toán." />
       <div className="grid gap-4 lg:grid-cols-2">
         <section aria-label="Mã QR" className={`${card} items-center`}>
           <Pill className="bg-reward-bg text-ink">Đang chờ thanh toán</Pill>
-          {payment && <Qr content={payment.qrContent} />}
+          {payment && left > 0 && <Qr content={payment.qrContent} />}
           <p role="timer" className="self-start text-sm font-semibold text-ink-secondary">
             {left > 0 ? (
               <>Mã hết hạn sau <b className="font-extrabold text-ink">{formatCountdown(left)}</b></>
@@ -102,6 +104,7 @@ export function PendingView({ order }: { order: OrderView }) {
               <CopyField label="Số tiền" display={formatVnd(order.totalVnd)} copyValue={String(order.totalVnd)} />
               <CopyField label="Nội dung chuyển khoản" display={order.transferContent} copyValue={order.transferContent} />
               <CopyField label="Mã đơn" display={order.code} copyValue={order.code} />
+              <BonusField order={order} />
             </dl>
             <p className="text-[15px] font-semibold text-ink-secondary">
               Giữ nguyên số tiền và nội dung. Quyền học sẽ mở sau khi giao dịch được xác nhận.

@@ -34,7 +34,7 @@ public final class ImportDtos {
      * mode: ALL_OR_NOTHING (mặc định, có dòng sai thì không ghi gì) hoặc SKIP_INVALID. Gửi đúng một trong hai: rows (Dán nhanh, Excel kiểu cũ)
      * hoặc pkg (JSON, Excel); skip là danh sách ref của mục người dùng bỏ qua (chỉ dùng với pkg).
      */
-    public record ConfirmImport(@NotNull(message = "{required}") @Pattern(regexp = "PASTE|EXCEL|JSON", message = "{import_source_invalid}") String source,
+    public record ConfirmImport(@NotNull(message = "{required}") @Pattern(regexp = "PASTE|EXCEL|WORD|JSON", message = "{import_source_invalid}") String source,
                                 @Pattern(regexp = "ALL_OR_NOTHING|SKIP_INVALID", message = "{import_mode_invalid}")
                                 String mode,
                                 @Size(min = 1, max = 5000, message = "{question_size_range}") List<ConfirmRow> rows, BankPackage pkg,

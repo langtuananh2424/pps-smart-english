@@ -3,7 +3,7 @@ import aiBadge from '../../assets/icons/ai-badge.svg'
 import arrow from '../../assets/icons/arrow-right-sm.svg'
 import { Icon } from '../../components/Icon'
 import { currentCourse } from './format'
-import { useMyCourses, useQuota, useRoadmap, useToday } from './api'
+import { useMyCourses, useQuota, useRoadmap, useToday, walletOf } from './api'
 import { BlockError } from './BlockState'
 
 // Còn dưới 20% hạn mức thì gợi ý mua thêm lượt.
@@ -21,7 +21,7 @@ export function AiSuggestCard() {
   const topic = roadmap.data?.resume?.topicTitle
   const writing = today.data?.tasks.find((t) => t.kind === 'WRITING' && t.questionId != null)
   const to = writing ? `/viet/${writing.questionId}` : '/tro-ly-cam'
-  const q = quota.data?.courses.find((c) => c.courseId === courseId)
+  const q = walletOf(quota.data, courseId)
   const pool = quota.data?.pool ?? 0
 
   return (

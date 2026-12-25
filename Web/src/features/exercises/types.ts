@@ -49,7 +49,7 @@ export interface ExamStatus {
   progressPercent: number
   requiredPercent: number
   unlocked: boolean
-  reason: 'ENROLLMENT_REQUIRED' | 'PROGRESS' | 'ATTEMPTS_EXHAUSTED' | 'NOT_CONFIGURED' | null
+  reason: 'ENROLLMENT_REQUIRED' | 'PURCHASE_REQUIRED' | 'PROGRESS' | 'ATTEMPTS_EXHAUSTED' | 'NOT_CONFIGURED' | null
   attemptsUsed: number
   attemptsAllowed: number
   inProgressAttemptId: number | null
@@ -57,7 +57,7 @@ export interface ExamStatus {
 }
 
 // D-118: một bài kiểm tra của khóa (chương hoặc cuối khóa).
-export type TestReason = 'ENROLLMENT_REQUIRED' | 'UNIT_LOCKED' | 'PROGRESS' | 'ATTEMPTS_EXHAUSTED' | 'NOT_CONFIGURED'
+export type TestReason = 'ENROLLMENT_REQUIRED' | 'PURCHASE_REQUIRED' | 'UNIT_LOCKED' | 'PROGRESS' | 'ATTEMPTS_EXHAUSTED' | 'NOT_CONFIGURED'
 export interface CourseTest {
   kind: 'CHAPTER' | 'FINAL'
   topicId: number | null

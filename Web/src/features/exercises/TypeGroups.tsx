@@ -1,3 +1,4 @@
+import { walletOf } from '../home/api'
 import { useState } from 'react'
 import aiQuota from '../../assets/exercises/ai-quota.svg'
 import { chip } from '../lectures/ui'
@@ -68,7 +69,7 @@ export function TypeGroups({ stats, query, quota, courseId }: { stats: ExerciseS
   const [family, setFamily] = useState<Family | null>(null)
   const present = familiesIn(stats.byType)
   const groups = groupTypes(stats.byType, family, query)
-  const q = quota?.courses.find((c) => c.courseId === courseId)
+  const q = walletOf(quota, courseId)
   if (!present.length) return null
 
   return (

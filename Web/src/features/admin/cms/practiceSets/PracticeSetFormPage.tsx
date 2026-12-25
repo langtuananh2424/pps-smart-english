@@ -8,6 +8,7 @@ import { ApiError } from '../../../../lib/api'
 import { PRACTICE_LEVELS, PRACTICE_SKILLS, type PracticeSkill } from '../../../exercises/practiceSets/skills'
 import type { PracticeSetDetail } from '../../../exercises/practiceSets/types'
 import { Button, Card, PageHeader, Select, Status, Textarea } from '../../../../components/staff'
+import { useMyPermissions } from '../../api'
 import { FieldText, Loading, RetryError, WriteError } from '../../ui'
 import { inputCls, labelCls } from '../staffForm'
 import { bankWrites, useCmsWrite, useCourses } from '../questions/api'
@@ -43,6 +44,7 @@ const remap = (e: unknown) =>
 function SetForm({ detail }: { detail?: PracticeSetDetail }) {
   const navigate = useNavigate()
   const edit = !!detail
+  const canTrial = !!useMyPermissions().data?.has('cms.manage') // D-260
   const courses = useCourses().data?.data ?? []
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -102,7 +104,7 @@ function SetForm({ detail }: { detail?: PracticeSetDetail }) {
       courseIds: v.courseIds,
       topicIds: v.topicIds,
       mode: v.mode,
-      isTrial: v.isTrial,
+      ...(canTrial ? { isTrial: v.isTrial } : {}),
       ...(timeLimitSec ? { timeLimitSec } : edit && detail.timeLimitSec ? { clearTimeLimit: true } : {}),
       ...(cover.assetId ? { thumbnailAssetId: cover.assetId } : edit && !cover.url && detail.thumbnailUrl ? { clearThumbnail: true } : {}),
     }
@@ -211,10 +213,12 @@ function SetForm({ detail }: { detail?: PracticeSetDetail }) {
                 {errors.mode && <p role="alert" className={errCls}>{errors.mode.message}</p>}
               </div>
               <FieldText id="ps-time" label="Thời gian làm bài (phút, tùy chọn)" reg={form.register('timeLimitMin')} error={errors.timeLimitMin} placeholder="Không giới hạn" />
-              <label className="flex min-h-11 items-center gap-2 self-end text-[13px] font-bold text-ink md:min-h-9">
-                <input type="checkbox" className="size-4" {...form.register('isTrial')} />
-                Cho học thử
-              </label>
+              {canTrial && (
+                <label className="flex min-h-11 items-center gap-2 self-end text-[13px] font-bold text-ink md:min-h-9">
+                  <input type="checkbox" className="size-4" {...form.register('isTrial')} />
+                  Cho học thử
+                </label>
+              )}
             </div>
           </Card>
         </div>

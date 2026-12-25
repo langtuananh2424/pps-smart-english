@@ -19,7 +19,7 @@ public interface UnitGateRepository extends Repository<Topic, Long> {
 
     /** [vị trí xem xa nhất, thời lượng] của bài chưa hoàn thành đầu tiên theo thứ tự; rỗng nếu không còn bài nào. */
     @Query(nativeQuery = true, value = """
-            SELECT p.max_position_sec, l.duration_sec
+            SELECT p.max_position_sec, CASE WHEN l.presentation = 'VIDEO' THEN l.duration_sec END
             FROM lessons l LEFT JOIN lesson_progress p ON p.lesson_id = l.id AND p.user_id = :userId
             WHERE l.topic_id = :topicId AND l.status = 'PUBLISHED' AND p.completed_at IS NULL
             ORDER BY l.sort_order, l.id LIMIT 1
@@ -52,6 +52,14 @@ public interface UnitGateRepository extends Repository<Topic, Long> {
               AND EXISTS (SELECT 1 FROM questions q WHERE q.bank_id = b.id)
             """)
     List<Object[]> exerciseCounts(@Param("topicId") long topicId, @Param("userId") long userId);
+
+    /** Một dòng [tổng bộ thẻ PUBLISHED có thẻ, số bộ đã hoàn thành]. */
+    @Query(nativeQuery = true, value = """
+            SELECT COUNT(*), COUNT(p.completed_at)
+            FROM flashcard_sets f LEFT JOIN flashcard_set_progress p ON p.set_id = f.id AND p.user_id = :userId
+            WHERE f.topic_id = :topicId AND f.status = 'PUBLISHED' AND EXISTS (SELECT 1 FROM flashcards c WHERE c.set_id = f.id)
+            """)
+    List<Object[]> flashcardCounts(@Param("topicId") long topicId, @Param("userId") long userId);
 
     /** Một dòng [mã bộ kiểm tra chương (null nếu chưa gắn), đã nộp 1/0]. */
     @Query(nativeQuery = true, value = """

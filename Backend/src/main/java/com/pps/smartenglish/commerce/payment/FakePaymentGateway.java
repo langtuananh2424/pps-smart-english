@@ -43,7 +43,7 @@ public class FakePaymentGateway implements PaymentGateway {
 
     @Override
     public Link createPaymentLink(LinkRequest r) {
-        return new Link("FAKE-" + r.orderCode(), "FAKEQR|" + r.orderCode() + "|" + r.amountVnd());
+        return new Link("FAKE-" + r.orderCode(), "FAKEQR|" + r.orderCode() + "|" + r.amountVnd(), r.description());
     }
 
     @Override

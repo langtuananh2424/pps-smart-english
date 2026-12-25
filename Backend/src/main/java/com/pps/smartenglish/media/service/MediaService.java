@@ -99,6 +99,15 @@ public class MediaService {
                 .collect(Collectors.toMap(MediaAsset::getId, this::file));
     }
 
+    /** Link nghe của các audio READY theo id; id lạ hoặc không phải audio thì không có trong kết quả. */
+    public Map<Long, String> audioUrls(Collection<Long> ids) {
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return assets.findAllById(ids).stream().filter(a -> a.isReady() && MediaAsset.AUDIO.equals(a.getKind()))
+                .collect(Collectors.toMap(MediaAsset::getId, a -> storage.presignGet(a.getStorageKey(), props.urlTtl())));
+    }
+
     /** Dùng khi gắn vào câu hỏi: mọi id phải là ảnh READY, nếu không thì 400 kèm id lỗi. */
     public Map<Long, MediaFile> requireImages(Collection<Long> ids) {
         var found = files(ids);

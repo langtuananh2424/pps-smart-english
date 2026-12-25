@@ -13,6 +13,20 @@ import org.springframework.data.repository.query.Param;
 
 public interface QuestionBankRepository extends JpaRepository<QuestionBank, Long> {
 
+    String PROTECTED_EXAM = """
+            (b.purpose = 'PLACEMENT' or (b.purpose = 'COURSE' and b.mode = 'EXAM')
+              or exists (select 1 from courses ex where ex.exam_bank_id = b.id)
+              or exists (select 1 from topics ex where ex.chapter_test_bank_id = b.id))
+            """;
+    String CMS_SCOPE = " and b.purpose <> 'EXTRA' and ((:manage and " + PROTECTED_EXAM
+            + ") or (:content and not " + PROTECTED_EXAM + "))";
+
+    @Query(value = "select b.* from question_banks b where b.id = :id" + CMS_SCOPE, nativeQuery = true)
+    Optional<QuestionBank> findCmsBank(@Param("id") long id, @Param("content") boolean content, @Param("manage") boolean manage);
+
+    @Query(value = "select b.id from question_banks b where b.id in (:ids)" + CMS_SCOPE, nativeQuery = true)
+    List<Long> findCmsIds(@Param("ids") Collection<Long> ids, @Param("content") boolean content, @Param("manage") boolean manage);
+
     /** Khóa dòng bộ câu hỏi để đếm + chèn hỏi đáp của cùng một bộ chạy tuần tự. Rỗng nếu không có bộ. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select b.id from QuestionBank b where b.id = :id")

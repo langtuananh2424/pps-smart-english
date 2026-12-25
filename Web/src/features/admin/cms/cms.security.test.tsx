@@ -72,13 +72,13 @@ describe('route guard cms.content: gõ thẳng URL mọi màn CMS', () => {
   })
 
   test('có cms.content → vào được màn cấu hình', async () => {
-    mock(['cms.content'], { '/api/admin/cms/courses/7': () => json(200, tree()) })
+    mock(['cms.content', 'cms.manage'], { '/api/admin/cms/courses/7': () => json(200, tree()) })
     renderAt('/quan-tri/cms/khoa-hoc/7/cau-hinh')
     expect(await screen.findByRole('heading', { name: 'Cấu hình học và kiểm tra' })).toBeInTheDocument()
   })
 
   test('GET cây trả 403 (quyền bị thu hồi giữa chừng) → báo không có quyền, không lộ nội dung', async () => {
-    mock(['cms.content'], { '/api/admin/cms/courses/7': () => err(403, 'forbidden', 'secret internal') })
+    mock(['cms.content', 'cms.manage'], { '/api/admin/cms/courses/7': () => err(403, 'forbidden', 'secret internal') })
     renderAt('/quan-tri/cms/khoa-hoc/7')
     expect(await screen.findByText('Bạn không có quyền xem nội dung này.')).toBeInTheDocument()
     expect(screen.queryByText('secret internal')).toBeNull()
@@ -89,7 +89,7 @@ describe('XSS và link nguy hiểm', () => {
   const XSS = '<img src=x onerror="window.__pwned=1">'
   test('tiêu đề/mô tả/slug chứa HTML được hiện dạng chữ, không tạo phần tử', async () => {
     const evil = { ...course, title: `T${XSS}`, description: `<script>window.__pwned=1</script>` }
-    mock(['cms.content'], { '/api/admin/cms/courses?limit=20&page=1': () => json(200, { data: [evil], nextCursor: null }) })
+    mock(['cms.content', 'cms.manage'], { '/api/admin/cms/courses?limit=20&page=1': () => json(200, { data: [evil], nextCursor: null }) })
     renderAt('/quan-tri/cms/khoa-hoc')
     expect(await screen.findByText(`T${XSS}`)).toBeInTheDocument()
     expect(screen.getByText('<script>window.__pwned=1</script>')).toBeInTheDocument()
@@ -99,7 +99,7 @@ describe('XSS và link nguy hiểm', () => {
 
   test('cây và màn sửa bài: tiêu đề HTML + videoRef javascript: không thành link/phần tử', async () => {
     const t = { course: { ...course, title: XSS }, levels: [{ level: { ...level, title: XSS }, topics: [{ topic: { ...topic, title: XSS }, lessons: [{ ...lesson, title: XSS, videoRef: 'javascript:alert(1)' }] }] }] }
-    mock(['cms.content'], { '/api/admin/cms/courses/7': () => json(200, t) })
+    mock(['cms.content', 'cms.manage'], { '/api/admin/cms/courses/7': () => json(200, t) })
     renderAt('/quan-tri/cms/khoa-hoc/7')
     expect(await screen.findByRole('heading', { name: XSS })).toBeInTheDocument()
     expect(document.querySelector('img[src="x"]')).toBeNull()
@@ -108,7 +108,7 @@ describe('XSS và link nguy hiểm', () => {
 
   test('màn sửa bài: videoRef javascript: chỉ nằm trong ô nhập, không thành link/iframe', async () => {
     const t = { course, levels: [{ level, topics: [{ topic, lessons: [{ ...lesson, title: XSS, videoRef: 'javascript:alert(1)' }] }] }] }
-    mock(['cms.content'], { '/api/admin/cms/courses/7': () => json(200, t) })
+    mock(['cms.content', 'cms.manage'], { '/api/admin/cms/courses/7': () => json(200, t) })
     renderAt('/quan-tri/cms/khoa-hoc/7/bai-giang/30')
     expect(await screen.findByDisplayValue('javascript:alert(1)')).toBeInTheDocument()
     expect(document.querySelector('img[src="x"], iframe')).toBeNull()
@@ -128,7 +128,7 @@ describe('tạo khóa: biên và lỗi', () => {
     ['ielts--a', 'Chỉ gồm chữ thường, số và dấu gạch ngang'],
     ['ielts_a', 'Chỉ gồm chữ thường, số và dấu gạch ngang'],
   ])('slug %s bị chặn phía trước', async (slug, msg) => {
-    const calls = mock(['cms.content'])
+    const calls = mock(['cms.content', 'cms.manage'])
     renderAt('/quan-tri/cms/khoa-hoc/moi')
     await fill('IELTS', slug)
     await userEvent.click(screen.getByRole('button', { name: 'Tạo bản nháp' }))
@@ -137,7 +137,7 @@ describe('tạo khóa: biên và lỗi', () => {
   })
 
   test('targetType 31 ký tự bị chặn, 30 ký tự gửi được; tên chỉ có khoảng trắng bị chặn', async () => {
-    const calls = mock(['cms.content'], { 'POST /api/admin/cms/courses': () => json(201, course) })
+    const calls = mock(['cms.content', 'cms.manage'], { 'POST /api/admin/cms/courses': () => json(201, course) })
     renderAt('/quan-tri/cms/khoa-hoc/moi')
     await fill('   ', 'ielts', 'x'.repeat(31))
     await userEvent.click(screen.getByRole('button', { name: 'Tạo bản nháp' }))
@@ -156,7 +156,7 @@ describe('tạo khóa: biên và lỗi', () => {
     [403, NO_PERM],
     [500, 'Lỗi máy chủ'],
   ])('lỗi %i khi tạo hiện thông báo dưới form, không chuyển màn', async (status, msg) => {
-    mock(['cms.content'], { 'POST /api/admin/cms/courses': () => err(status, 'x', status === 403 ? 'chi tiết nội bộ' : 'Lỗi máy chủ') })
+    mock(['cms.content', 'cms.manage'], { 'POST /api/admin/cms/courses': () => err(status, 'x', status === 403 ? 'chi tiết nội bộ' : 'Lỗi máy chủ') })
     renderAt('/quan-tri/cms/khoa-hoc/moi')
     await fill('IELTS', 'ielts')
     await userEvent.click(screen.getByRole('button', { name: 'Tạo bản nháp' }))
@@ -165,7 +165,7 @@ describe('tạo khóa: biên và lỗi', () => {
   })
 
   test('lỗi mạng khi tạo hiện thông báo kết nối', async () => {
-    mock(['cms.content'], { 'POST /api/admin/cms/courses': () => Promise.reject(new TypeError('network')) })
+    mock(['cms.content', 'cms.manage'], { 'POST /api/admin/cms/courses': () => Promise.reject(new TypeError('network')) })
     renderAt('/quan-tri/cms/khoa-hoc/moi')
     await fill('IELTS', 'ielts')
     await userEvent.click(screen.getByRole('button', { name: 'Tạo bản nháp' }))
@@ -174,7 +174,7 @@ describe('tạo khóa: biên và lỗi', () => {
 
   test('bấm Tạo bản nháp hai lần liên tiếp chỉ gửi một POST', async () => {
     let release!: () => void
-    const calls = mock(['cms.content'], { 'POST /api/admin/cms/courses': () => new Promise((r) => (release = () => r(json(201, course)))) })
+    const calls = mock(['cms.content', 'cms.manage'], { 'POST /api/admin/cms/courses': () => new Promise((r) => (release = () => r(json(201, course)))) })
     renderAt('/quan-tri/cms/khoa-hoc/moi')
     await fill('IELTS', 'ielts')
     const btn = screen.getByRole('button', { name: 'Tạo bản nháp' })
@@ -190,7 +190,7 @@ describe('tạo khóa: biên và lỗi', () => {
 
 describe('cây nội dung: 3 cấp', () => {
   test('publish/unpublish đúng endpoint cho cấp độ, chủ đề, bài giảng và khóa', async () => {
-    const calls = mock(['cms.content'], {
+    const calls = mock(['cms.content', 'cms.manage'], {
       '/api/admin/cms/courses/7': () => json(200, tree()),
       'POST /api/admin/cms/levels/10/unpublish': () => json(200, {}),
       'POST /api/admin/cms/topics/20/publish': () => json(200, {}),
@@ -218,7 +218,7 @@ describe('cây nội dung: 3 cấp', () => {
   })
 
   test('sửa chủ đề gửi PATCH (bỏ chọn học thử → false), thêm bài giảng gửi POST, xóa cấp độ cần xác nhận', async () => {
-    const calls = mock(['cms.content'], {
+    const calls = mock(['cms.content', 'cms.manage'], {
       '/api/admin/cms/courses/7': () => json(200, tree()),
       'PATCH /api/admin/cms/topics/20': () => json(200, topic),
       'POST /api/admin/cms/topics/20/lessons': () => json(201, lesson),
@@ -248,7 +248,7 @@ describe('cây nội dung: 3 cấp', () => {
 
   test('thêm cấp độ: 400 có details hiện tại ô, 409 hiện dưới form, form vẫn mở', async () => {
     let n = 0
-    mock(['cms.content'], {
+    mock(['cms.content', 'cms.manage'], {
       '/api/admin/cms/courses/7': () => json(200, tree()),
       'POST /api/admin/cms/courses/7/levels': () =>
         n++ === 0 ? err(400, 'validation', 'Dữ liệu không hợp lệ', { code: 'Tối đa 20 ký tự' }) : err(409, 'conflict', 'Mã cấp độ đã tồn tại'),
@@ -265,7 +265,7 @@ describe('cây nội dung: 3 cấp', () => {
   })
 
   test('thiếu trường bắt buộc khi thêm chủ đề không gửi API', async () => {
-    const calls = mock(['cms.content'], { '/api/admin/cms/courses/7': () => json(200, tree()) })
+    const calls = mock(['cms.content', 'cms.manage'], { '/api/admin/cms/courses/7': () => json(200, tree()) })
     renderAt('/quan-tri/cms/khoa-hoc/7')
     await userEvent.click(await screen.findByRole('button', { name: 'Thêm chủ đề' }))
     await userEvent.click(screen.getAllByRole('button', { name: 'Thêm chủ đề' }).at(-1)!)
@@ -274,7 +274,7 @@ describe('cây nội dung: 3 cấp', () => {
   })
 
   test('lỗi mạng khi xuất bản bài có nút Thử lại', async () => {
-    mock(['cms.content'], {
+    mock(['cms.content', 'cms.manage'], {
       '/api/admin/cms/courses/7': () => json(200, tree()),
       'POST /api/admin/cms/lessons/30/publish': () => Promise.reject(new TypeError('network')),
     })
@@ -286,7 +286,7 @@ describe('cây nội dung: 3 cấp', () => {
 
   test('bấm Xuất bản / Xác nhận xóa hai lần liên tiếp chỉ gửi một lệnh', async () => {
     const pending = () => new Promise<Response>(() => {})
-    const calls = mock(['cms.content'], {
+    const calls = mock(['cms.content', 'cms.manage'], {
       '/api/admin/cms/courses/7': () => json(200, tree()),
       'POST /api/admin/cms/lessons/30/publish': pending,
       'DELETE /api/admin/cms/topics/21': pending,
@@ -311,7 +311,7 @@ describe('cây nội dung: 3 cấp', () => {
   })
 
   test('bấm nút gửi form thêm cấp độ hai lần liên tiếp chỉ gửi một POST', async () => {
-    const calls = mock(['cms.content'], {
+    const calls = mock(['cms.content', 'cms.manage'], {
       '/api/admin/cms/courses/7': () => json(200, tree()),
       'POST /api/admin/cms/courses/7/levels': () => new Promise<Response>(() => {}),
     })
@@ -328,7 +328,7 @@ describe('cây nội dung: 3 cấp', () => {
   })
 
   test('hai form "Thêm bài giảng" mở cùng lúc: nhãn mỗi form trỏ đúng ô của nó (id không trùng)', async () => {
-    mock(['cms.content'], { '/api/admin/cms/courses/7': () => json(200, tree()) })
+    mock(['cms.content', 'cms.manage'], { '/api/admin/cms/courses/7': () => json(200, tree()) })
     renderAt('/quan-tri/cms/khoa-hoc/7')
     await screen.findByText('Gia đình')
     for (const b of screen.getAllByRole('button', { name: 'Thêm bài giảng' })) await userEvent.click(b)
@@ -341,7 +341,7 @@ describe('cây nội dung: 3 cấp', () => {
 
 describe('sửa bài giảng và màn đã xuất bản', () => {
   test('bài không thuộc khóa trong URL → không tìm thấy, không có nút ghi', async () => {
-    const calls = mock(['cms.content'], { '/api/admin/cms/courses/7': () => json(200, tree()) })
+    const calls = mock(['cms.content', 'cms.manage'], { '/api/admin/cms/courses/7': () => json(200, tree()) })
     renderAt('/quan-tri/cms/khoa-hoc/7/bai-giang/999')
     expect(await screen.findByText('Không tìm thấy bài giảng.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Lưu|Xuất bản/ })).toBeNull()
@@ -349,7 +349,7 @@ describe('sửa bài giảng và màn đã xuất bản', () => {
   })
 
   test('xuất bản bị 400 (chưa có video) → hiện lỗi, không chuyển sang màn đã xuất bản', async () => {
-    mock(['cms.content'], {
+    mock(['cms.content', 'cms.manage'], {
       '/api/admin/cms/courses/7': () => json(200, tree({ videoRef: null as never })),
       'POST /api/admin/cms/lessons/30/publish': () => err(400, 'validation', 'Cần có video trước khi xuất bản', { videoRef: 'Cần có video trước khi xuất bản' }),
     })
@@ -360,7 +360,7 @@ describe('sửa bài giảng và màn đã xuất bản', () => {
   })
 
   test('hủy xuất bản bài đã xuất bản: gọi unpublish, không chuyển sang màn kết quả', async () => {
-    const calls = mock(['cms.content'], {
+    const calls = mock(['cms.content', 'cms.manage'], {
       '/api/admin/cms/courses/7': () => json(200, tree({ status: 'PUBLISHED' })),
       'POST /api/admin/cms/lessons/30/unpublish': () => json(200, {}),
     })
@@ -371,7 +371,7 @@ describe('sửa bài giảng và màn đã xuất bản', () => {
   })
 
   test('videoRef sai định dạng: 400 của máy chủ hiện tại ô video', async () => {
-    mock(['cms.content'], {
+    mock(['cms.content', 'cms.manage'], {
       '/api/admin/cms/courses/7': () => json(200, tree()),
       'PATCH /api/admin/cms/lessons/30': () => err(400, 'validation', 'Dữ liệu không hợp lệ', { videoRef: 'Phải là mã video YouTube 11 ký tự hoặc URL YouTube hợp lệ' }),
     })
@@ -384,7 +384,7 @@ describe('sửa bài giảng và màn đã xuất bản', () => {
   })
 
   test('thời lượng không phải số không được gửi thành null âm thầm', async () => {
-    const calls = mock(['cms.content'], {
+    const calls = mock(['cms.content', 'cms.manage'], {
       '/api/admin/cms/courses/7': () => json(200, tree()),
       'PATCH /api/admin/cms/lessons/30': () => json(200, lesson),
     })
@@ -399,7 +399,7 @@ describe('sửa bài giảng và màn đã xuất bản', () => {
   })
 
   test('gõ thẳng URL màn "đã xuất bản" của bài còn bản nháp không được báo đã xuất bản', async () => {
-    mock(['cms.content'], { '/api/admin/cms/courses/7': () => json(200, tree()) })
+    mock(['cms.content', 'cms.manage'], { '/api/admin/cms/courses/7': () => json(200, tree()) })
     renderAt('/quan-tri/cms/khoa-hoc/7/bai-giang/30/da-xuat-ban')
     await waitFor(() => expect(screen.queryByText('Đang tải...')).toBeNull())
     await screen.findByText(/Bài 1|Không tìm thấy/)
@@ -409,7 +409,7 @@ describe('sửa bài giảng và màn đã xuất bản', () => {
 
 describe('cấu hình học tuần tự và kiểm tra', () => {
   const open = async (handlers: Record<string, Handler> = {}) => {
-    const calls = mock(['cms.content'], { 'GET /api/admin/cms/courses/7': () => json(200, tree()), ...handlers })
+    const calls = mock(['cms.content', 'cms.manage'], { 'GET /api/admin/cms/courses/7': () => json(200, tree()), ...handlers })
     renderAt('/quan-tri/cms/khoa-hoc/7/cau-hinh')
     await screen.findByLabelText('Tỷ lệ xem bài giảng để mở Unit')
     return calls
@@ -513,7 +513,7 @@ describe('cấu hình học tuần tự và kiểm tra', () => {
     let refreshed = 0
     vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
       if (url === '/api/auth/refresh') return refreshed++ === 0 ? json(200, auth) : err(401, 'expired', 'Phiên hết hạn')
-      if (url === '/api/me/permissions') return json(200, { permissions: ['cms.content'] })
+      if (url === '/api/me/permissions') return json(200, { permissions: ['cms.content', 'cms.manage'] })
       if (init?.method === 'PATCH') return err(401, 'unauthorized', 'Unauthorized')
       return json(200, tree())
     })

@@ -72,7 +72,7 @@ test('khách bấm Mua khóa: đăng nhập kèm next giữ cả khoa và goi', 
 describe('thanh toán ?goi', () => {
   const order = () => {
     let body: unknown
-    mockApi({ ...logged, '/api/orders': (b) => ((body = b), json(201, { code: 'ORD-1', status: 'PENDING', items: [] })) })
+    mockApi({ ...logged, '/api/products': () => json(200, []), '/api/me/courses': () => json(200, []), '/api/orders': (b) => ((body = b), json(201, { code: 'ORD-1', status: 'PENDING', items: [] })) })
     return () => body
   }
 

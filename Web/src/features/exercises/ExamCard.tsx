@@ -9,7 +9,7 @@ import { examView } from './format'
 import type { ExamStatus } from './types'
 
 // Bài thi khóa (FR-EXAM-02). Ẩn khi không có đề; khóa thì nút vô hiệu kèm lý do.
-export function ExamCard({ status, courseId }: { status: ExamStatus | null | undefined; courseId: number }) {
+export function ExamCard({ status, courseId, slug }: { status: ExamStatus | null | undefined; courseId: number; slug?: string }) {
   const view = examView(status)
   const here = useFromHere()
   if (view.kind === 'hidden') return null
@@ -27,6 +27,10 @@ export function ExamCard({ status, courseId }: { status: ExamStatus | null | und
         <Link to={`/bai-tap/${view.bankId}?khoa=${courseId}`} state={here} aria-label={view.label} className={`${btnPrimary} ${btn} relative bg-brand-strong shadow-edge-primary`}>
           <span className="hidden lg:inline">{view.label}</span>
           <Icon src={arrow} size={18} />
+        </Link>
+      ) : view.kind === 'buy' ? (
+        <Link to={slug ? `/thanh-toan?khoa=${slug}` : '/khoa-hoc'} className={`${btnPrimary} relative bg-brand-strong px-3 text-sm shadow-edge-primary`}>
+          Mua khóa để thi
         </Link>
       ) : (
         <button type="button" disabled aria-label="Bài thi khóa chưa mở" className={`${btn} relative inline-flex cursor-not-allowed items-center justify-center rounded-md bg-muted px-5 py-3 text-lg font-black text-ink-muted`}>

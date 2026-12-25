@@ -15,7 +15,7 @@ const tree = {
     topics: [{ topic: { id: 20, levelId: 10, title: 'Chào hỏi', sortOrder: 0, isFreeTrial: false, skill: 'LISTENING', status: 'DRAFT' }, lessons: [lesson] }],
   }],
 }
-const base = { '/api/auth/refresh': () => json(200, auth), '/api/me/permissions': () => json(200, { permissions: ['cms.content'] }), '/api/admin/cms/courses/7': () => json(200, tree) }
+const base = { '/api/auth/refresh': () => json(200, auth), '/api/me/permissions': () => json(200, { permissions: ['cms.content', 'cms.manage'] }), '/api/admin/cms/courses/7': () => json(200, tree) }
 const pick = async (row: string, item: string) => {
   await userEvent.click(screen.getByRole('button', { name: `Thao tác ${row}` }))
   await userEvent.click(screen.getByRole('menuitem', { name: item }))

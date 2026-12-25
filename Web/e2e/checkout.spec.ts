@@ -51,6 +51,7 @@ async function mockShop(page: Page, seed: Order[] = []) {
     if (pathname === '/api/auth/refresh') return route.fulfill(ok({ accessToken: 't', expiresIn: 900, user: { id: 1, displayName: 'Minh Anh', role: 'STUDENT' } }))
     if (pathname === '/api/me') return route.fulfill(ok(me))
     if (pathname === '/api/me/courses') return route.fulfill(ok([]))
+    if (pathname === '/api/products') return route.fulfill(ok(detail.products))
     if (pathname === `/api/catalog/courses/${course.slug}`) return route.fulfill(ok(detail))
     if (pathname === '/api/me/orders') return route.fulfill(ok({ data: [...orders.values()].reverse().map((o) => ({ ...o, paidAt: null })), nextCursor: null }))
     if (pathname === '/api/orders' && m === 'POST') {

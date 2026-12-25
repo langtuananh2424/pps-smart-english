@@ -5,6 +5,8 @@ import com.pps.smartenglish.commerce.repository.OrderItemRepository;
 import com.pps.smartenglish.commerce.repository.ProductRepository;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 /** FR-COM-03: cấp quyền theo các sản phẩm của đơn. Phải gọi trong transaction của PaymentProcessor. */
@@ -23,7 +25,8 @@ class ActivationService {
 
     /** Trả tổng lượt AI của các sản phẩm trong đơn. */
     int activate(long orderId, long userId, Instant now) {
-        List<Long> productIds = items.findByOrderId(orderId).stream().map(OrderItem::getProductId).toList();
-        return granter.grant(userId, orderId, products.findWithLevels(productIds), now).aiQuota();
+        var bonus = items.findByOrderId(orderId).stream()
+                .collect(Collectors.toMap(OrderItem::getProductId, i -> Set.copyOf(i.getBonusCourseIds())));
+        return granter.grant(userId, orderId, products.findWithLevels(List.copyOf(bonus.keySet())), bonus, now).aiQuota();
     }
 }

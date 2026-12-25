@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Dữ liệu học viên hoặc thứ ngoài nhánh đang dùng nhánh nội dung: có thì không xóa (SRS FR-ADM-02, FR-ADM-06,
- * lịch sử học viên không bao giờ mất). Mỗi dòng: khóa, mã câu dịch, truy vấn đếm theo :courses :levels :topics :lessons :banks.
+ * lịch sử học viên không bao giờ mất). Mỗi dòng: khóa, mã câu dịch, truy vấn đếm theo :courses :levels :topics :lessons :banks :flashcards.
  */
 @Component
 class ContentBlockers {
@@ -36,6 +36,7 @@ class ContentBlockers {
         // FR-AI-05: lịch sử luyện phát âm từ trong glossary của bài (chủ dự án chốt chặn xóa 2026-12-19)
         rule("pronunciation", "blocker_pronunciation", "select count(*) from word_pronunciation_attempts a join lesson_glossary g"
                 + " on g.id = a.glossary_id where g.lesson_id in (:lessons)");
+        rule("flashcardProgress", "blocker_flashcard_progress", "select count(*) from flashcard_set_progress where set_id in (:flashcards)");
         rule("aiPeriodUsage", "blocker_ai_period_usage", "select count(*) from ai_period_usage where course_id in (:courses)");
         rule("classes", "blocker_classes", "select count(*) from classes where course_id in (:courses)");
         rule("classMembers", "blocker_class_members", "select count(*) from class_members where course_id in (:courses)");
@@ -44,6 +45,8 @@ class ContentBlockers {
         rule("practiceSets", "blocker_practice_sets", "select count(distinct bank_id) from (select bank_id from practice_set_courses where course_id in (:courses)"
                 + " union all select bank_id from practice_set_topics where topic_id in (:topics)) p where bank_id not in (:banks)");
         rule("products", "blocker_products", "select count(distinct product_id) from product_levels where level_id in (:levels)");
+        rule("bonusCourses", "blocker_bonus_courses", "select count(*) from (select product_id from product_bonus_courses where course_id in (:courses)"
+                + " union all select order_item_id from order_item_bonus_courses where course_id in (:courses)) b");
     }
 
     private final NamedParameterJdbcTemplate jdbc;
@@ -53,6 +56,31 @@ class ContentBlockers {
     ContentBlockers(NamedParameterJdbcTemplate jdbc, TopicBanks banks) {
         this.jdbc = jdbc;
         this.banks = banks;
+    }
+
+    void addAuthoringBlockers(ContentBranch branch, boolean protectedBanks, Map<String, Msg> found) {
+        if (protectedBanks) {
+            found.put("protectedContent", Msg.of("blocker_protected_content"));
+        }
+        // Nhật ký bất biến giữ được lần xuất bản kể cả sau khi nội dung trở về bản nháp.
+        var published = jdbc.queryForObject("""
+                select exists (
+                    select 1 from topics t where t.id in (:topics) and (t.status = 'PUBLISHED' or exists (
+                        select 1 from audit_logs a where a.target_type = 'TOPIC' and a.target_id = cast(t.id as varchar) and a.action = 'PUBLISH'))
+                    union all
+                    select 1 from lessons l where l.id in (:lessons) and (l.status = 'PUBLISHED' or exists (
+                        select 1 from audit_logs a where a.target_type = 'LESSON' and a.target_id = cast(l.id as varchar) and a.action = 'PUBLISH'))
+                    union all
+                    select 1 from question_banks b where b.id in (:banks) and (b.status = 'PUBLISHED' or exists (
+                        select 1 from audit_logs a where a.target_type = 'BANK' and a.target_id = cast(b.id as varchar) and a.action = 'PUBLISH'))
+                    union all
+                    select 1 from flashcard_sets f where f.id in (:flashcards) and (f.status = 'PUBLISHED' or exists (
+                        select 1 from audit_logs a where a.target_type = 'FLASHCARD_SET' and a.target_id = cast(f.id as varchar) and a.action = 'PUBLISH'))
+                )
+                """, branch.params(), Boolean.class);
+        if (Boolean.TRUE.equals(published)) {
+            found.put("publishedContent", Msg.of("blocker_published_content"));
+        }
     }
 
     /** Khóa blocker -> câu chưa dịch kèm số lượng; rỗng khi xóa được. */

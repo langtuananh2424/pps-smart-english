@@ -52,10 +52,12 @@ public class CmsPracticeSetService {
     private final AuditRecorder audit;
     private final CmsBankService bankService;
     private final PracticeOnlyRule practiceOnly;
+    private final CmsBankAccess access;
 
     CmsPracticeSetService(QuestionBankRepository banks, PracticeSetRepository sets, QuestionRepository questions,
                           CourseRepository courses, MediaService media, CmsWrites writes, AuditRecorder audit, CmsBankService bankService,
-                          PracticeOnlyRule practiceOnly) {
+                          PracticeOnlyRule practiceOnly, CmsBankAccess access) {
+        this.access = access;
         this.practiceOnly = practiceOnly;
         this.banks = banks;
         this.sets = sets;
@@ -95,6 +97,7 @@ public class CmsPracticeSetService {
 
     @Transactional
     public Detail create(Create req) {
+        access.requireTrialChange(req.isTrial(), false);
         var bank = QuestionBank.practiceSet(req.title().strip());
         bank.setDescription(blankToNull(req.description()));
         bank.setSkill(parseSkill(req.skill()));
@@ -126,6 +129,7 @@ public class CmsPracticeSetService {
             banks.lockById(id); // D-240: tuần tự với lần thêm câu chỉ dùng ở bộ luyện tập
         }
         var bank = find(id);
+        access.requireTrialChange(req.isTrial(), bank.isTrial());
         var before = detail(bank);
         if (req.title() != null) {
             bank.setTitle(req.title().strip());

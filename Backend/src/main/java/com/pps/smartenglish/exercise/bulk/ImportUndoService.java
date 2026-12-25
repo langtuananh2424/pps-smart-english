@@ -1,11 +1,11 @@
 package com.pps.smartenglish.exercise.bulk;
 
+import com.pps.smartenglish.exercise.service.CmsBankAccess;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.pps.smartenglish.exercise.domain.Question;
 import com.pps.smartenglish.exercise.domain.QuestionGroup;
 import com.pps.smartenglish.exercise.dto.ImportDtos.UndoResult;
 import com.pps.smartenglish.exercise.repository.ImportBatchRepository;
-import com.pps.smartenglish.exercise.repository.QuestionBankRepository;
 import com.pps.smartenglish.exercise.repository.QuestionChoiceRepository;
 import com.pps.smartenglish.exercise.repository.QuestionGroupRepository;
 import com.pps.smartenglish.exercise.repository.QuestionRepository;
@@ -37,7 +37,6 @@ public class ImportUndoService {
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy").withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
 
     private final ImportBatchRepository batches;
-    private final QuestionBankRepository banks;
     private final QuestionRepository questions;
     private final QuestionGroupRepository groups;
     private final QuestionChoiceRepository choices;
@@ -46,11 +45,13 @@ public class ImportUndoService {
     private final AuditRecorder audit;
     private final Clock clock;
 
-    ImportUndoService(ImportBatchRepository batches, QuestionBankRepository banks, QuestionRepository questions, QuestionGroupRepository groups,
+    private final CmsBankAccess access;
+
+    ImportUndoService(ImportBatchRepository batches, QuestionRepository questions, QuestionGroupRepository groups,
                       QuestionChoiceRepository choices, QuestionTagRepository tags, ImportSnapshots snapshots, AuditRecorder audit,
-                      Clock clock) {
+                      Clock clock, CmsBankAccess access) {
+        this.access = access;
         this.batches = batches;
-        this.banks = banks;
         this.questions = questions;
         this.groups = groups;
         this.choices = choices;
@@ -64,10 +65,10 @@ public class ImportUndoService {
     public UndoResult undo(long batchId) {
         var batch = batches.lockById(batchId)
                 .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "import_batch_not_found"));
+        access.lockBank(batch.getBankId(), "import_batch_not_found");
         if ("UNDONE".equals(batch.getStatus())) {
             throw ApiException.of(HttpStatus.CONFLICT, "import_already_undone");
         }
-        banks.lockById(batch.getBankId()); // tuần tự với lô nhập đang ghi vào cùng bộ, để không sót lô sau
         batches.findNewestDependent(batch.getBankId(), batchId).ifPresent(later -> {
             throw ApiException.of(HttpStatus.CONFLICT, "import_undo_order", TIME.format(later.getCreatedAt()));
         });

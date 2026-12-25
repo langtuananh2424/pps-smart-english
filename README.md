@@ -104,6 +104,24 @@ Quay lại bản trước (rollback):
    docker compose exec -T db pg_restore -U pps -d pps --clean --if-exists --no-owner < backups/pre-....dump
    ```
 
+**Quay lui về bản trước V96** (bản chưa tách `cms.manage`): bản cũ hiểu `cms.content` rộng hơn, mà V96 đã cấp quyền này cho
+`TEACHER` và `TRAINING_MANAGER`. Gỡ trước khi rollback image:
+
+```sql
+DELETE FROM role_permissions WHERE permission_id = (SELECT id FROM permissions WHERE code = 'cms.content')
+  AND role_id IN (SELECT id FROM roles WHERE code IN ('TEACHER', 'TRAINING_MANAGER'));
+```
+
+Deploy lại bản có V96 thì migration không chạy lại, cấp lại bằng tay:
+
+```sql
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT r.id, p.id FROM roles r CROSS JOIN permissions p
+WHERE r.code IN ('TEACHER', 'TRAINING_MANAGER') AND p.code = 'cms.content' ON CONFLICT DO NOTHING;
+```
+
+Chạy bằng `docker compose exec -T db psql -U pps -d pps` trong thư mục môi trường.
+
 Bật lại staging bằng tay (ví dụ sau khi khởi động lại máy chủ mà container chưa lên):
 
 ```bash

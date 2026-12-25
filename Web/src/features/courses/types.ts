@@ -38,7 +38,7 @@ export interface CourseDetail extends CourseSummary {
       title: string
       skill: Skill | null
       isFreeTrial: boolean
-      lessons: { id: number; title: string; type: string; durationSec: number | null }[]
+      lessons: { id: number; title: string; type: string; durationSec: number | null; steps?: boolean }[]
       sections?: RoadmapSection[] // chỉ có mục LESSON
     }[]
   }[]

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, Card, Field, RowMenu, Select, staffIcon } from '../../../components/staff'
+import { useMyPermissions } from '../api'
 import { Loading, RetryError, WriteError } from '../ui'
 import type { LessonView } from './api'
 import { bankWrites, useBanks, useCmsWrite } from './questions/api'
@@ -53,6 +54,7 @@ function CreateBankDialog({ lesson, topicId, onClose, onCreated }: { lesson: Les
   const ref = useRef<HTMLFormElement>(null)
   const [title, setTitle] = useState(`Bài tập: ${lesson.title}`)
   const [isTrial, setIsTrial] = useState(false)
+  const canTrial = !!useMyPermissions().data?.has('cms.manage') // D-260
   const [clientErr, setClientErr] = useState('')
   const create = useCmsWrite((body: object) => bankWrites.create(topicId, body))
 
@@ -76,7 +78,7 @@ function CreateBankDialog({ lesson, topicId, onClose, onCreated }: { lesson: Les
       return
     }
     setClientErr('')
-    const created = await create.mutateAsync({ title: clean, lessonId: lesson.id, mode: 'PRACTICE', playbackMode: 'FREE', isTrial }).catch(() => null)
+    const created = await create.mutateAsync({ title: clean, lessonId: lesson.id, mode: 'PRACTICE', playbackMode: 'FREE', ...(canTrial ? { isTrial } : {}) }).catch(() => null)
     if (created) onCreated(created.id)
   }
 
@@ -110,10 +112,12 @@ function CreateBankDialog({ lesson, topicId, onClose, onCreated }: { lesson: Les
             </p>
           )}
         </div>
-        <label className="flex min-h-11 md:min-h-10 items-center gap-2 text-[13px] font-bold text-ink">
-          <input type="checkbox" checked={isTrial} onChange={(e) => setIsTrial(e.target.checked)} />
-          Cho học thử
-        </label>
+        {canTrial && (
+          <label className="flex min-h-11 md:min-h-10 items-center gap-2 text-[13px] font-bold text-ink">
+            <input type="checkbox" checked={isTrial} onChange={(e) => setIsTrial(e.target.checked)} />
+            Cho học thử
+          </label>
+        )}
         {create.isError && <WriteError error={create.error} />}
         <div className="flex justify-end gap-3">
           <Button onClick={onClose}>Hủy</Button>

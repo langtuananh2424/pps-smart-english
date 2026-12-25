@@ -2,6 +2,7 @@ package com.pps.smartenglish.shared.error;
 
 import jakarta.servlet.ServletException;
 import jakarta.validation.ConstraintViolation;
+import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -121,8 +122,21 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<ApiError> unexpected(Exception e) {
+        if (unstorableText(e)) {
+            return build(HttpStatus.BAD_REQUEST, "malformed_request", Map.of(), Map.of());
+        }
         log.error("Unhandled error", e);
         return build(HttpStatus.INTERNAL_SERVER_ERROR, "internal_error", Map.of(), Map.of());
+    }
+
+    /** PostgreSQL không lưu được ký tự NUL (22021 với text, 22P05 với jsonb): lỗi của dữ liệu gửi lên, không phải của máy chủ. */
+    private static boolean unstorableText(Throwable e) {
+        for (; e != null; e = e.getCause()) {
+            if (e instanceof SQLException sql && ("22021".equals(sql.getSQLState()) || "22P05".equals(sql.getSQLState()))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private ResponseEntity<ApiError> invalidValue(String code, String field) {

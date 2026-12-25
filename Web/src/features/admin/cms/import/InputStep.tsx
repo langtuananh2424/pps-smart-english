@@ -36,7 +36,7 @@ export function InputStep({ bankId, text, onText, onPreview }: Props) {
   const [tplType, setTplType] = useState('')
 
   const guide = useQuery({ queryKey: ['admin', 'cms', 'import-guide'], queryFn: fetchGuide, enabled: showGuide })
-  const tpl = useMutation({ mutationFn: downloadTemplate })
+  const tpl = useMutation({ mutationFn: (format: 'xlsx' | 'docx') => downloadTemplate(tplType, format) })
   const exp = useMutation({ mutationFn: () => exportBank(bankId) })
   const preview = useMutation({
     mutationFn: (input: ImportInput) => previewImport(bankId, input),
@@ -50,8 +50,10 @@ export function InputStep({ bankId, text, onText, onPreview }: Props) {
   }
   const pick = (f: File | null) => {
     setFileErr('')
-    const ext = mode === 'JSON' ? '.json' : '.xlsx'
-    if (f && !f.name.toLowerCase().endsWith(ext)) return setFileErr(`Chỉ nhận file ${ext}.`)
+    setFile(null)
+    const name = f?.name.toLowerCase() ?? ''
+    if (f && mode === 'JSON' && !name.endsWith('.json')) return setFileErr('Chỉ nhận file .json.')
+    if (f && mode === 'EXCEL' && !name.endsWith('.xlsx') && !name.endsWith('.docx')) return setFileErr('Chỉ nhận file .xlsx hoặc .docx.')
     if (f && f.size > MAX_FILE_BYTES) return setFileErr('File quá lớn (tối đa 2 MB).')
     setFile(f)
   }
@@ -64,7 +66,7 @@ export function InputStep({ bankId, text, onText, onPreview }: Props) {
           Dán nhanh
         </button>
         <button type="button" aria-pressed={mode === 'EXCEL'} onClick={() => switchTo('EXCEL')} className={tab(mode === 'EXCEL')}>
-          Excel
+          Excel / Word
         </button>
         <button type="button" aria-pressed={mode === 'JSON'} onClick={() => switchTo('JSON')} className={tab(mode === 'JSON')}>
           JSON
@@ -110,9 +112,9 @@ export function InputStep({ bankId, text, onText, onPreview }: Props) {
           )}
         </Block>
       ) : (
-        <Block title="Tải file Excel">
+        <Block title="Tải file Excel hoặc Word">
           <p className="text-[13px] text-ink-secondary">
-            File .xlsx, tối đa 2 MB. Sheet Hướng dẫn giải thích các cột; sheet Phần và Nhóm khai báo phần, nhóm câu; mỗi dạng một sheet đúng mẫu. Câu có Khóa câu trùng câu đã có thì được cập nhật.
+            File .xlsx hoặc .docx, tối đa 2 MB. Soạn theo mẫu và giữ nguyên tên cột.
           </p>
           <div className="flex flex-wrap items-end gap-2">
             <div className="flex flex-col gap-2">
@@ -127,8 +129,11 @@ export function InputStep({ bankId, text, onText, onPreview }: Props) {
                 ))}
               </DropdownSelect>
             </div>
-            <button type="button" className={btnOutline} disabled={tpl.isPending} onClick={() => tpl.mutate(tplType)}>
-              Tải mẫu
+            <button type="button" className={btnOutline} disabled={tpl.isPending} onClick={() => tpl.mutate('xlsx')}>
+              Tải mẫu Excel
+            </button>
+            <button type="button" className={btnOutline} disabled={tpl.isPending} onClick={() => tpl.mutate('docx')}>
+              Tải mẫu Word
             </button>
             <button type="button" className={btnOutline} disabled={exp.isPending} onClick={() => exp.mutate()}>
               {exp.isPending ? 'Đang xuất...' : 'Xuất bộ ra Excel'}
@@ -139,9 +144,9 @@ export function InputStep({ bankId, text, onText, onPreview }: Props) {
           {exp.isError && <WriteError error={exp.error} />}
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className={btnOutline} onClick={() => fileRef.current?.click()}>
-              Chọn file .xlsx
+              Chọn file .xlsx hoặc .docx
             </button>
-            <input ref={fileRef} type="file" hidden aria-label="Chọn file .xlsx" accept=".xlsx" onChange={(e) => pick(e.target.files?.[0] ?? null)} />
+            <input ref={fileRef} type="file" hidden aria-label="Chọn file .xlsx hoặc .docx" accept=".xlsx,.docx" onChange={(e) => pick(e.target.files?.[0] ?? null)} />
             <span className="font-semibold text-ink-secondary">{file ? file.name : 'Chưa chọn file'}</span>
           </div>
           {fileErr && (
