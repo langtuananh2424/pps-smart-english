@@ -6,7 +6,7 @@ import { staffGroups, staffHomePath } from '../menu'
 
 // FR-ADM-06 (D-262): màn Kết quả đầu vào.
 const LIST = '/quan-tri/dau-vao/ket-qua'
-const row = { id: 9, fullName: 'Nguyễn An', phoneMasked: '090***4567', testId: 1, testTitle: 'IELTS 1', kind: 'IELTS', guest: true, status: 'SUBMITTED', startedAt: '2026-12-25T01:00:00Z', submittedAt: '2026-12-25T01:30:00Z', overallBand: 4.5, overallLevel: null }
+const row = { id: 9, fullName: 'Nguyễn An', phoneMasked: '090***4567', testId: 1, testTitle: 'IELTS 1', kind: 'IELTS', guest: true, status: 'DONE', startedAt: '2026-12-25T01:00:00Z', submittedAt: '2026-12-25T01:30:00Z', overallBand: 4.5, overallLevel: null }
 const old = { ...row, id: 8, fullName: null, phoneMasked: null, guest: false, status: 'IN_PROGRESS', overallBand: null }
 const base = (perms: string[]) => ({
   '/api/auth/refresh': () => json(200, { ...auth, user: { ...auth.user, role: 'TEACHER' } }),
@@ -18,6 +18,7 @@ function mockList(perms: string[]) {
   const urls: string[] = []
   const handlers: Record<string, () => Response> = base(perms)
   vi.stubGlobal('fetch', async (url: string) => {
+    if (url.startsWith('/api/admin/placement/sessions?')) return json(200, { data: [], nextCursor: null, total: 0 })
     if (url.startsWith('/api/admin/placement/results?')) {
       urls.push(url)
       return json(200, { data: [row, old], nextCursor: null, total: 2 })
@@ -47,11 +48,11 @@ test('tìm và lọc gửi đúng tham số', async () => {
   renderAt(LIST)
   await screen.findByRole('option', { name: 'IELTS 1' })
   await u.selectOptions(screen.getByRole('combobox', { name: 'Đề' }), '1')
-  await u.selectOptions(screen.getByRole('combobox', { name: 'Trạng thái' }), 'SUBMITTED')
+  await u.selectOptions(screen.getByRole('combobox', { name: 'Trạng thái' }), 'GRADING')
   await u.type(screen.getByRole('searchbox', { name: 'Tìm người làm' }), '0901')
   await waitFor(() => {
     const q = new URL(urls.at(-1)!, 'http://x').searchParams
-    expect([q.get('testId'), q.get('status'), q.get('q'), q.get('page')]).toEqual(['1', 'SUBMITTED', '0901', '1'])
+    expect([q.get('testId'), q.get('status'), q.get('q'), q.get('page')]).toEqual(['1', 'GRADING', '0901', '1'])
   })
 })
 
@@ -90,6 +91,6 @@ test('thiếu quyền thì chặn, không gọi API kết quả', async () => {
 
 test('menu: giáo viên thấy mục ở Vận hành và vẫn về /giang-day', () => {
   const perms = new Set(['class.teach', 'placement.grade'])
-  expect(staffGroups(perms).find((g) => g.id === 'ops')?.items.map((i) => i.label)).toEqual(['Kết quả đầu vào'])
+  expect(staffGroups(perms).find((g) => g.id === 'ops')?.items.map((i) => i.label)).toEqual(['Chấm đầu vào', 'Kết quả đầu vào'])
   expect(staffHomePath(perms)).toBe('/giang-day')
 })

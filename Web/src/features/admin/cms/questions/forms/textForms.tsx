@@ -38,7 +38,7 @@ export function RewriteEditor({ draft, patch, elements }: EditorProps) {
   )
 }
 
-export function WritingEditor({ draft, patch }: EditorProps) {
+export function WritingEditor({ draft, patch, placement }: EditorProps) {
   const p = draft.payload
   const set = (o: Obj) => patch({ payload: { ...p, ...o } })
   return (
@@ -61,12 +61,12 @@ export function WritingEditor({ draft, patch }: EditorProps) {
             }}
           >
             <option value="">Không</option>
-            <option value="TASK1">Task 1 (trừ 2 lượt)</option>
-            <option value="TASK2">Task 2 (trừ 3 lượt)</option>
+            <option value="TASK1">{placement ? 'Task 1' : 'Task 1 (trừ 2 lượt)'}</option>
+            <option value="TASK2">{placement ? 'Task 2' : 'Task 2 (trừ 3 lượt)'}</option>
           </DropdownSelect>
         </Labeled>
       </div>
-      <p className="text-sm font-semibold text-ink-secondary">Cam chấm và trừ lượt của học viên.</p>
+      <p className="text-sm font-semibold text-ink-secondary">{placement ? 'Giáo viên chấm.' : 'Cam chấm và trừ lượt của học viên.'}</p>
     </div>
   )
 }

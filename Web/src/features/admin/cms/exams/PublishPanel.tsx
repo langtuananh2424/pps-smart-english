@@ -41,6 +41,8 @@ export function PublishPanel({ detail }: { detail: BankDetail }) {
   const bySkill = new Map<string, number>()
   questions.forEach((q) => bySkill.set(q.skill, (bySkill.get(q.skill) ?? 0) + 1))
   const blockers = publishBlockers(bank.questionCount, needsBand, questions, rules.data ?? [], cefr ? levelRules.data : undefined)
+  // D-262: đề đầu vào phải có ít nhất một câu tự chấm.
+  if (placement && questions.length > 0 && questions.every((q) => q.skill === 'WRITING')) blockers.push('Cần ít nhất 1 câu tự chấm.')
   const run = (p: boolean) => write.mutate({ published: p }, { onSettled: () => setConfirm(false) })
 
   if (confirm) {

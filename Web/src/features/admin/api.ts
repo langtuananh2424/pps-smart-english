@@ -112,12 +112,13 @@ export function useCursorList<T>(key: string, path: string, params: Record<strin
 }
 
 // Danh sách có số trang; giữ trang cũ trên màn trong lúc tải trang mới để bảng không nhấp nháy.
-export function usePagedList<T>(key: string | string[], path: string, params: Record<string, string>, page: number) {
+export function usePagedList<T>(key: string | string[], path: string, params: Record<string, string>, page: number, options: { enabled?: boolean; refetchInterval?: number } = {}) {
   const size = usePageSize()
   return useQuery({
     queryKey: ['admin', ...[key].flat(), params, size, page],
     queryFn: () => api<Page<T>>(`${path}?${query({ ...params, limit: String(size), page: String(page) })}`),
     placeholderData: keepPreviousData,
+    ...options,
   })
 }
 

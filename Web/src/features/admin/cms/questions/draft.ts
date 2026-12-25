@@ -60,7 +60,13 @@ export function toRequest(d: Draft, bank: BankView) {
       : [],
     grammarElementCodes: d.grammarCodes,
     // Kỹ năng dùng cho đề đầu vào và bộ thi khóa (D-164); bộ luyện tập bị backend từ chối.
-    skill: (bank.purpose === 'PLACEMENT' || bank.mode === 'EXAM') && takesSkill(d.type) && d.skill ? d.skill : undefined,
+    // D-262: câu Viết của đề đầu vào luôn là kỹ năng Viết.
+    skill:
+      bank.purpose === 'PLACEMENT' && d.type === 'WRITING'
+        ? 'WRITING'
+        : (bank.purpose === 'PLACEMENT' || bank.mode === 'EXAM') && takesSkill(d.type) && d.skill
+          ? d.skill
+          : undefined,
     transcriptExcerpt: d.transcriptExcerpt,
   }
 }

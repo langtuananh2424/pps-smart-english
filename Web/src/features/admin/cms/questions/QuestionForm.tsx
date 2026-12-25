@@ -114,7 +114,9 @@ export function QuestionForm({ bank, question, groups, elements, questions, defa
               // D-161: nhóm IELTS chỉ ở bộ của khóa IELTS.
               .filter((f) => f.code !== 'IELTS' || bank.ielts)
               // D-240: Đọc to từ chấm trên máy học viên nên chỉ có ở bộ luyện tập.
-              .map((f) => ({ f, types: TYPES.filter((t) => t.family === f.code && (t.code !== 'PRONOUNCE_WORD' || practiceBank || draft.type === t.code)) }))
+              .map((f) => ({ f, types: TYPES.filter((t) => t.family === f.code && (t.code !== 'PRONOUNCE_WORD' || practiceBank || draft.type === t.code)
+                // D-262: đề đầu vào CEFR không có Viết tự luận.
+                && (t.code !== 'WRITING' || !(placement && bank.placementKind === 'CEFR') || draft.type === t.code)) }))
               .filter(({ types }) => types.length > 0)
               .map(({ f, types }) => (
                 <optgroup key={f.code} label={f.label}>

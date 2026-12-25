@@ -1,20 +1,44 @@
-import { useParams } from 'react-router'
-import { Card, DataTable, KeyValue, PageHeader } from '../../../components/staff'
+import { useState } from 'react'
+import { Link, useParams } from 'react-router'
+import { Button, Card, DataTable, KeyValue, PageHeader } from '../../../components/staff'
 import { ApiError } from '../../../lib/api'
 import { percent } from '../../exercises/format'
-import { SKILL_LABEL } from '../../placement/labels'
+import { formatBand } from '../../courses/format'
 import { formatScore } from '../../practice/ResultView'
+import { useMyPermissions } from '../api'
+import { SKILL_LABEL } from '../cms/exams/api'
 import { fmtTime, Loading, RetryError } from '../ui'
-import { usePlacementDetail } from './api'
-import { AttemptStatus, NO_NAME, scoreText } from './cells'
+import { placementWrites, usePlacementDetail, usePlacementWrite, type PlacementDetail } from './api'
+import { AttemptStatus, linkName, NO_NAME, scoreText } from './cells'
+import { ConfirmDialog } from './ConfirmDialog'
+import { sessionLabel } from './vnTime'
 
 const LIST_CRUMB = { label: 'Kết quả đầu vào', to: '/quan-tri/dau-vao/ket-qua' }
+
+function RemoveSeat({ detail: d, onClose }: { detail: PlacementDetail; onClose: () => void }) {
+  const write = usePlacementWrite()
+  return (
+    <ConfirmDialog
+      title="Gỡ khỏi ca?"
+      subtitle={`${d.fullName || NO_NAME} · ${sessionLabel(d.session!)}`}
+      confirmLabel="Gỡ chỗ"
+      busy={write.isPending}
+      error={write.error}
+      onClose={onClose}
+      onConfirm={() => write.mutate(() => placementWrites.removeFromSession(d.session!.id, d.id), { onSuccess: onClose })}
+    >
+      Người này phải chọn ca khác. Hãy gọi báo cho họ.
+    </ConfirmDialog>
+  )
+}
 
 // FR-ADM-06 (D-262): chi tiết một lượt, hiện đủ số điện thoại; không có câu trả lời.
 export function PlacementResultDetailPage() {
   const { id = '' } = useParams()
   const q = usePlacementDetail(id)
   const r = q.data
+  const canManage = useMyPermissions().data?.has('cms.manage')
+  const [removing, setRemoving] = useState(false)
 
   if (q.isPending) return <Loading text="Đang tải kết quả…" />
   if (q.error instanceof ApiError && q.error.status === 404) {
@@ -30,7 +54,13 @@ export function PlacementResultDetailPage() {
 
   return (
     <>
-      <PageHeader breadcrumb={[LIST_CRUMB, { label: name }]} title={name} status={<AttemptStatus status={r.status} />} />
+      <PageHeader
+        breadcrumb={[LIST_CRUMB, { label: name }]}
+        title={name}
+        status={<AttemptStatus status={r.status} />}
+        // BOOKED: đã chọn ca và chưa bắt đầu Viết.
+        actions={canManage && r.status === 'BOOKED' && r.session && <Button variant="danger" onClick={() => setRemoving(true)}>Gỡ chỗ</Button>}
+      />
       <Card title="Thông tin">
         <KeyValue
           items={[
@@ -40,6 +70,19 @@ export function PlacementResultDetailPage() {
             { label: 'Bắt đầu', value: fmtTime(r.startedAt) },
             { label: 'Nộp lúc', value: fmtTime(r.submittedAt) },
             { label: 'Kết quả chung', value: scoreText(r.overallBand, r.overallLevel) },
+            ...(r.link
+              ? [{
+                  label: 'Link',
+                  value: canManage ? (
+                    <Link to={`/quan-tri/dau-vao/link/${r.link.id}`} className="break-words text-brand-strong underline">{linkName(r.link)}</Link>
+                  ) : (
+                    <span className="break-words">{linkName(r.link)}</span>
+                  ),
+                }]
+              : []),
+            ...(r.session ? [{ label: 'Ca', value: sessionLabel(r.session) }] : []),
+            ...(r.pendingSkills?.length ? [{ label: 'Chờ điểm', value: r.pendingSkills.map((k) => SKILL_LABEL[k] ?? k).join(', ') }] : []),
+            ...(r.examCode ? [{ label: 'Mã dự thi', value: <span className="font-mono tracking-wider">{r.examCode}</span> }] : []),
           ]}
         />
       </Card>
@@ -58,6 +101,13 @@ export function PlacementResultDetailPage() {
           ]}
         />
       </Card>
+      {Object.entries(r.manualSkills ?? {}).map(([skill, m]) => (
+        <Card key={skill} title={`Điểm ${SKILL_LABEL[skill] ?? skill}`}>
+          <p className="text-[15px] font-bold text-ink">{m?.band != null ? `Band ${formatBand(m.band)}` : 'Chưa có điểm.'}</p>
+          {m?.comment && <p className="mt-2 whitespace-pre-wrap break-words text-[14px] text-ink">{m.comment}</p>}
+        </Card>
+      ))}
+      {removing && <RemoveSeat detail={r} onClose={() => setRemoving(false)} />}
     </>
   )
 }
