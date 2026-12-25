@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
 record PlacementContact(String fullName, String phone) {
 
     private static final Pattern SPACES = Pattern.compile("(?U)\\s+");
-    private static final Pattern FORBIDDEN = Pattern.compile("[\\p{Cc}\\p{Cs}]");
+    private static final Pattern FORBIDDEN = Pattern.compile("[\\p{Cc}\\p{Cf}\\p{Cs}]");
 
     /** Sai thì 400 validation_failed, báo cả hai ô cùng lúc. */
     static PlacementContact of(String rawName, String rawPhone) {
