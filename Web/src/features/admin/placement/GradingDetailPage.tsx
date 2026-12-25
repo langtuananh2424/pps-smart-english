@@ -26,6 +26,7 @@ function Answer({ q, group, no }: { q: WritingQuestion; group?: BankGroup; no: n
         <section aria-label={`Đề bài ${no}`} className="flex min-w-0 flex-col gap-2 text-[14px] text-ink">
           {group?.instruction && <p className="whitespace-pre-wrap break-words">{group.instruction}</p>}
           {group?.passageHtml && <GroupPassage group={group} />}
+          {!q.prompt && !q.promptHtml && !q.payload && <p className="text-ink-muted">Câu này đã bị gỡ khỏi đề.</p>}
           <PromptText question={q} />
           {q.payload?.task && <p className="whitespace-pre-wrap break-words">{q.payload.task}</p>}
           <QuestionMediaList question={q} />
