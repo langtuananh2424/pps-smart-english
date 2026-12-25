@@ -19,7 +19,7 @@ const started: Started = {
 const saved = (over: Partial<Saved> = {}): Saved => ({ attemptId: 7, guestToken: 'tok', submitted: false, started, answers: {}, deadlineMs: Date.now() + 900_000, ...over })
 const handlers = {
   '/api/placement/attempts/7/draft': () => json(200, { remainingSec: 800 }),
-  '/api/placement/attempts/7/submit': () => json(200, { submitted: true, requiresLogin: true }),
+  '/api/placement/attempts/7/submit': () => json(200, { submitted: true, result: { attemptId: 7, testId: 1, testTitle: 'Đề mẫu', kind: 'IELTS', submittedAt: 'x', overallBand: 4.5, overallLevel: null, skills: {}, recommendedCourse: null } }),
 }
 
 async function resume(u: ReturnType<typeof userEvent.setup>) {
@@ -123,7 +123,7 @@ test.each([
   expect(screen.getByRole(opener === 'Nộp bài' ? 'alertdialog' : 'dialog')).toBeInTheDocument()
   await act(() => vi.advanceTimersByTimeAsync(61_000))
   await waitFor(() => expect(submit).toHaveBeenCalledTimes(1))
-  expect(await screen.findByRole('heading', { name: 'Đăng ký hoặc đăng nhập để xem kết quả' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Bạn đã hoàn thành bài kiểm tra!' })).toBeInTheDocument()
   expect(localStorage.getItem('pps.placement.7.ui')).toBeNull()
   vi.useRealTimers()
 })

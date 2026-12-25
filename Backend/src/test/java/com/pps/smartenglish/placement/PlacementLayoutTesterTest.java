@@ -102,7 +102,7 @@ class PlacementLayoutTesterTest extends ApiTestBase {
     private static final String CARD = "{\"kind\":\"CARD\",\"style\":\"AD\",\"title\":\"Sale\",\"html\":\"<p>Table</p>\"}";
 
     private JsonNode start(long bank, Account a) throws Exception {
-        return body(call(MockMvcRequestBuilders.post(PL).header("X-Real-IP", newIp()), a, Map.of("testId", bank)).andExpect(status().isCreated()));
+        return body(call(MockMvcRequestBuilders.post(PL).header("X-Real-IP", newIp()), a, PlacementStartBody.of(bank)).andExpect(status().isCreated()));
     }
 
     private ResultActions newGroup(long bank, Object layout) throws Exception {
@@ -134,7 +134,8 @@ class PlacementLayoutTesterTest extends ApiTestBase {
         assertEquals(part, groups.get(card).get("partId").asLong());
         assertEquals("AD", groups.get(card).at("/layout/style").asText());
         assertEquals("Sale", groups.get(card).at("/layout/title").asText());
-        assertFalse(groups.get(empty).has("layout")); // vắng hẳn, không phải null
+        assertFalse(groups.get(part).has("layout")); // vắng hẳn, không phải null
+        assertFalse(groups.containsKey(empty)); // D-262: nhóm không có câu tự chấm có thể là nhóm của phần Viết
         for (String secret : List.of("DAPAN1", "DAPAN2", "BÍ MẬT", "LỜI KÍN", "accepted", "isCorrect")) {
             assertFalse(raw.contains(secret), secret);
         }

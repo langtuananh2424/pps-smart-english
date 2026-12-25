@@ -7,14 +7,14 @@ import java.time.Instant;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * D-50: xóa lượt kiểm tra đầu vào của khách bỏ dở (chưa nộp, chưa gắn tài khoản) sau guest-abandoned-ttl.
- * Lượt đã nộp hoặc đã gắn user không bao giờ bị xóa. Tắt chung cờ với PlacementTimeoutJob.
+ * D-50, D-262: xóa lượt kiểm tra đầu vào của khách không có câu trả lời nào (kèm họ tên, số điện thoại) sau
+ * guest-abandoned-ttl, kể cả lượt đã tự nộp. Lượt có câu trả lời hoặc của học viên không bị xóa. Tắt chung cờ với
+ * PlacementTimeoutJob.
  */
 @Component
 public class PlacementGuestCleanupJob {
@@ -52,8 +52,8 @@ public class PlacementGuestCleanupJob {
         try {
             while (true) {
                 int n = tx.execute(s -> {
-                    var ids = attempts.findGuestAbandonedIds(cutoff, PageRequest.of(0, BATCH));
-                    return ids.isEmpty() ? 0 : attempts.deleteGuestAbandoned(ids);
+                    var ids = attempts.findGuestEmptyIds(cutoff, BATCH);
+                    return ids.isEmpty() ? 0 : attempts.deleteGuestEmpty(ids);
                 });
                 if (n == 0) {
                     break;
@@ -64,7 +64,7 @@ public class PlacementGuestCleanupJob {
             log.warn("Guest placement attempt cleanup failed: {}", e.toString());
         }
         if (deleted > 0) {
-            log.info("Deleted {} abandoned guest placement attempts", deleted);
+            log.info("Deleted {} empty guest placement attempts", deleted);
         }
         return deleted;
     }

@@ -9,7 +9,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-/** D-50, FR-TEST-01: chỉ lượt của khách chưa nộp quá 3 ngày bị xóa. */
+/** D-50, D-262: chỉ lượt trống của khách quá 3 ngày bị xóa, kể cả đã nộp. */
 class PlacementGuestCleanupTest extends ApiTestBase {
 
     @Autowired PlacementGuestCleanupJob job;
@@ -32,21 +32,34 @@ class PlacementGuestCleanupTest extends ApiTestBase {
         return count("select count(*) from placement_attempts where id = ?", id) == 1;
     }
 
+    private void answers(long id, String column, String json) {
+        jdbc.update("update placement_attempts set " + column + " = cast(? as jsonb) where id = ?", json, id);
+    }
+
     @Test
-    void deletesOnlyAbandonedGuestAttemptsOlderThanTtl() throws Exception {
+    void deletesOnlyEmptyGuestAttemptsOlderThanTtl() throws Exception {
         long bank = bank();
         var user = register(newEmail(), "Password123!");
         long stale = attempt(bank, null, 4, false);
+        long staleSubmitted = attempt(bank, null, 4, true);
+        long emptyArrays = attempt(bank, null, 4, true);
+        answers(emptyArrays, "draft_answers", "[]");
+        answers(emptyArrays, "answers", "[]");
         long fresh = attempt(bank, null, 2, false);
-        long submittedGuest = attempt(bank, null, 4, true);
-        long ofUser = attempt(bank, user.id(), 4, false);
+        long drafted = attempt(bank, null, 4, false);
+        answers(drafted, "draft_answers", "[{\"questionId\":1}]");
+        long answered = attempt(bank, null, 4, true);
+        answers(answered, "answers", "[{\"questionId\":1}]");
+        long ofUser = attempt(bank, user.id(), 4, true);
 
         job.tick();
 
-        assertEquals(false, exists(stale));
-        assertEquals(true, exists(fresh));
-        assertEquals(true, exists(submittedGuest));
-        assertEquals(true, exists(ofUser));
+        for (long id : new long[] {stale, staleSubmitted, emptyArrays}) {
+            assertEquals(false, exists(id));
+        }
+        for (long id : new long[] {fresh, drafted, answered, ofUser}) {
+            assertEquals(true, exists(id));
+        }
         assertEquals(0, job.tick()); // chạy lại không còn gì để xóa
     }
 }

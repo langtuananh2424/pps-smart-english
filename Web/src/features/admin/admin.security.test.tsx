@@ -82,7 +82,7 @@ describe('menu theo quyền', () => {
     const router = renderAt('/quan-tri')
     expect(await screen.findByRole('heading', { name: 'Khóa học' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/quan-tri/cms/khoa-hoc')
-    await waitFor(() => expect(menuGroups()).toEqual(['CMS']))
+    await waitFor(() => expect(menuGroups()).toEqual(['CMS', 'Vận hành'])) // D-262: cms.manage có Link đầu vào, Ca thi
   })
 
   test('quyền lạ không mở thêm menu nào', async () => {

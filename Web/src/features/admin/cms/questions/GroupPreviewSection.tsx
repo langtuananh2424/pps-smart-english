@@ -12,6 +12,7 @@ import { QuestionBody } from './QuestionBody'
 import type { GrammarElement, GroupView, QuestionDetail } from './types'
 
 export interface PreviewCtx {
+  placement?: boolean // đề đầu vào: Viết do giáo viên chấm
   nums: Map<number, number>
   reveal: boolean
   elements: GrammarElement[]
@@ -99,7 +100,7 @@ export function QuestionBlock({ group, questions, ctx }: { group: GroupView; que
             <QuestionMediaList question={q} />
             {!q.prompt && !q.promptHtml && <p className="text-sm font-semibold text-ink-secondary">{q.instruction ?? labelOf(q.type)}</p>}
             {FORM_ONLY.has(q.type) ? (
-              <div className="flex flex-col gap-2"><QuestionBody d={fromDetail(d)} elements={ctx.elements} /></div>
+              <div className="flex flex-col gap-2"><QuestionBody d={fromDetail(d)} elements={ctx.elements} placement={ctx.placement} /></div>
             ) : (
               <Component question={q} layout={layout} value={undefined} onChange={noop} disabled />
             )}

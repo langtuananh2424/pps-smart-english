@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { setAccessToken } from '../../lib/api'
 import { json, mockApi, renderAt } from '../../testUtils'
 import { buildSkillParts } from './sections'
-import { saveLocal } from './store'
+import { saveLocal, saveResultRef } from './store'
 import type { Saved, Started } from './types'
 
 // Tester D-261: điểm ghép API thật ↔ màn làm bài, luồng lỗi, tiếp cận. JSON dưới giữ đúng dạng máy chủ trả (khóa vắng, không null).
@@ -22,8 +22,10 @@ const started = {
 } as unknown as Started
 const saved = (over: Partial<Saved> = {}): Saved => ({ attemptId: 7, guestToken: 'tok', submitted: false, started, answers: {}, deadlineMs: Date.now() + 900_000, ...over })
 const SUBMIT = '/api/placement/attempts/7/submit'
-const handlers = { '/api/placement/attempts/7/draft': () => json(200, { remainingSec: 800 }), [SUBMIT]: () => json(200, { submitted: true, requiresLogin: true }) }
-const GATE = 'Đăng ký hoặc đăng nhập để xem kết quả'
+const result = { attemptId: 7, testId: 1, testTitle: 'Đề mẫu', kind: 'IELTS', submittedAt: 'x', overallBand: 4.5, overallLevel: null, skills: {}, recommendedCourse: null }
+const done = () => json(200, { submitted: true, result })
+const DONE = 'Bạn đã hoàn thành bài kiểm tra!'
+const handlers = { '/api/placement/attempts/7/draft': () => json(200, { remainingSec: 800 }), [SUBMIT]: done }
 
 async function resume(u: ReturnType<typeof userEvent.setup>) {
   renderAt('/kiem-tra-dau-vao')
@@ -33,6 +35,7 @@ async function resume(u: ReturnType<typeof userEvent.setup>) {
 beforeEach(() => {
   setAccessToken(null)
   localStorage.clear()
+  sessionStorage.clear()
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -87,7 +90,7 @@ describe('luồng lỗi', () => {
     await resume(u)
     await u.click(screen.getByRole('button', { name: /Rời bài kiểm tra/ }))
     await act(() => vi.advanceTimersByTimeAsync(61_000))
-    expect(await screen.findByRole('heading', { name: GATE })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: DONE })).toBeInTheDocument()
     expect(submit).toHaveBeenCalledTimes(1)
   })
 
@@ -97,7 +100,7 @@ describe('luồng lỗi', () => {
     let down = true
     const submit = vi.fn(() => {
       if (down) throw new TypeError('Failed to fetch')
-      return json(200, { submitted: true, requiresLogin: true })
+      return done()
     })
     mockApi({ ...handlers, [SUBMIT]: submit })
     await resume(u)
@@ -108,7 +111,7 @@ describe('luồng lỗi', () => {
     expect(screen.getByRole('alertdialog')).toBeInTheDocument()
     down = false
     fireEvent(window, new Event('online'))
-    expect(await screen.findByRole('heading', { name: GATE })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: DONE })).toBeInTheDocument()
     expect(submit).toHaveBeenCalledTimes(2)
   })
 
@@ -116,11 +119,11 @@ describe('luồng lỗi', () => {
     const u = userEvent.setup()
     saveLocal(saved())
     const closed = () => json(409, { error: { code: 'attempt_already_submitted', message: 'x' } })
-    mockApi({ '/api/placement/attempts/7/draft': closed, [SUBMIT]: closed })
+    mockApi({ '/api/placement/attempts/7/draft': closed, [SUBMIT]: closed, '/api/placement/attempts/7': () => json(200, { status: 'SUBMITTED', remainingSec: 0, result }) })
     await resume(u)
     await u.click(screen.getByRole('button', { name: 'Đánh dấu' }))
     await u.click(screen.getByRole('radio', { name: /Beta/ }))
-    expect(await screen.findByRole('heading', { name: GATE }, { timeout: 4000 })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: DONE }, { timeout: 4000 })).toBeInTheDocument()
     expect(localStorage.getItem('pps.placement.7.ui')).toBeNull()
   })
 
@@ -128,14 +131,27 @@ describe('luồng lỗi', () => {
     const u = userEvent.setup()
     saveLocal(saved())
     let n = 0
-    mockApi({ ...handlers, [SUBMIT]: () => (n++ ? json(200, { submitted: true, requiresLogin: true }) : json(500, { error: { code: 'internal', message: 'x' } })) })
+    mockApi({ ...handlers, [SUBMIT]: () => (n++ ? done() : json(500, { error: { code: 'internal', message: 'x' } })) })
     await resume(u)
     await u.click(screen.getByRole('button', { name: 'Nộp bài' }))
     const box = within(screen.getByRole('alertdialog'))
     await u.click(box.getByRole('button', { name: 'Vẫn nộp' }))
     expect(await box.findByRole('alert')).toBeInTheDocument()
     await u.click(box.getByRole('button', { name: 'Vẫn nộp' }))
-    expect(await screen.findByRole('heading', { name: GATE })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: DONE })).toBeInTheDocument()
+  })
+})
+
+describe('quá giờ', () => {
+  test('tiếp tục bài đã quá giờ thì tự nộp và ra kết quả', async () => {
+    const u = userEvent.setup()
+    saveLocal(saved({ deadlineMs: Date.now() - 60_000 }))
+    saveResultRef({ attemptId: 7, guestToken: 'tok' }) // cùng tab với lúc làm bài
+    const submit = vi.fn(done)
+    mockApi({ ...handlers, [SUBMIT]: submit })
+    await resume(u)
+    expect(await screen.findByRole('heading', { name: DONE })).toBeInTheDocument()
+    expect(submit).toHaveBeenCalledTimes(1)
   })
 })
 

@@ -38,6 +38,11 @@ class BankQueries implements BankReader {
     }
 
     @Override
+    public boolean isPublishedPlacement(long bankId) {
+        return banks.findById(bankId).filter(b -> b.isPlacement() && QuestionBank.PUBLISHED.equals(b.getStatus())).isPresent();
+    }
+
+    @Override
     public List<Bank> publishedCourseBanks(Collection<Long> topicIds) {
         return banks.findByTopicIdInAndStatusAndPurposeOrderByIdAsc(topicIds, QuestionBank.PUBLISHED, QuestionBank.COURSE).stream()
                 .map(b -> new Bank(b.getId(), b.getTopicId(), b.getLessonId(), b.getSectionId(), b.getSortOrder(), b.getTitle(),

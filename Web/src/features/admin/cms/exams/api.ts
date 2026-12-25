@@ -11,6 +11,7 @@ export interface Bank {
   status: 'DRAFT' | 'PUBLISHED'
   questionCount: number
   timeLimitSec: number | null
+  writingTimeLimitSec?: number | null // D-262: trống = mặc định 60 phút
   mode: string
   purpose: string
   placementKind: PlacementKind | null
@@ -102,7 +103,7 @@ export function useTopicBanks(topicIds: number[]) {
 
 export const examApi = {
   createPlacement: (b: { title: string; timeLimitSec: number; kind: PlacementKind }) => call<Bank>('POST', '/placement/banks', b),
-  patchBank: (id: number, b: { title?: string; timeLimitSec?: number }) => call<Bank>('PATCH', `/banks/${id}`, b),
+  patchBank: (id: number, b: { title?: string; timeLimitSec?: number; writingTimeLimitSec?: number }) => call<Bank>('PATCH', `/banks/${id}`, b),
   setPublished: (bank: Bank, published: boolean) =>
     call<Bank>('POST', `${isPlacement(bank) ? '/placement' : ''}/banks/${bank.id}/${published ? 'publish' : 'unpublish'}`),
   patchCourse: (id: number, b: Record<string, unknown>) => call<Course>('PATCH', `/courses/${id}`, b),

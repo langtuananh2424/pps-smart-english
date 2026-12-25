@@ -38,7 +38,7 @@ class RbacDefaultMatrixTest extends ApiTestBase {
         assertEquals(Set.of("report.view", "order.view", "report.teaching"), permissionsOf("ACCOUNTANT"));
         assertEquals(Set.of("student.view", "order.view", "activation.manage", "student.support", "ticket.manage"), permissionsOf("SUPPORT"));
         assertEquals(Set.of("cms.content", "cms.manage", "regrade.manage"), permissionsOf("EDITOR"));
-        assertEquals(Set.of("regrade.manage", "student.view", "class.teach", "cms.content"), permissionsOf("TEACHER"));
+        assertEquals(Set.of("regrade.manage", "student.view", "class.teach", "cms.content", "placement.grade"), permissionsOf("TEACHER"));
         // D-99, D-109: trợ giảng và quản lý đào tạo
         assertEquals(Set.of("class.teach", "student.view"), permissionsOf("ASSISTANT"));
         // D-206: quản lý đào tạo cấp tài khoản học viên trường liên kết

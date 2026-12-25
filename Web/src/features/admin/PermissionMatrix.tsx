@@ -16,6 +16,7 @@ const MODULE_NAME: Record<string, string> = {
   user: 'Tài khoản',
   audit: 'Nhật ký',
   learn: 'Khu học viên',
+  placement: 'Kiểm tra đầu vào',
 }
 
 // Chọn quyền theo module: mỗi nhóm một khung (checkbox nhóm + n/m), mỗi quyền một hàng.
