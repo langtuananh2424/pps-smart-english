@@ -56,6 +56,7 @@ public class CmsQuestionService {
     /** Giới hạn cột chữ thuần: questions.prompt (DTO cũng 5000) và question_choices.content varchar(500). */
     private static final int QUESTION_TEXT_MAX = 5000;
     private static final int CHOICE_TEXT_MAX = 500;
+    private static final String WRITING = "WRITING";
 
     private final QuestionRepository questions;
     private final QuestionBankRepository banks;
@@ -176,7 +177,7 @@ public class CmsQuestionService {
         var req = p.req();
         var entity = new Question(bank.getId(), p.type(), p.prompt(), p.draft().payload(), p.draft().answerKey(), req.explanation(),
                 sortOrder);
-        entity.setSkill(req.skill());
+        entity.setSkill(skillOf(bank, p.type(), req.skill()));
         entity.setVariant(p.draft().variant());
         if (p.draft().topicTags() != null) {
             entity.setTopicTags(p.draft().topicTags());
@@ -251,10 +252,11 @@ public class CmsQuestionService {
     public QuestionDetail patch(long id, PatchQuestion req) {
         Question q = find(id);
         var before = one(q);
-        String skill = req.skill() != null ? req.skill() : q.getSkill();
         banks.lockById(q.getBankId()); // D-240: như create
         var bank = banks.findById(q.getBankId()).orElseThrow();
         var newType = req.type() != null ? parseType(req.type()) : q.getType();
+        // Đổi sang câu Viết đầu vào không cần gửi skill: skill cũ không được mang theo.
+        String skill = req.skill() != null || placementWriting(bank, newType) ? skillOf(bank, newType, req.skill()) : q.getSkill();
         requireSkillRules(bank, newType, skill);
         if (newType != q.getType()) {
             requireIeltsBank(bank, newType, null); // câu biến thể IELTS đã có trong bộ thường được giữ nguyên
@@ -369,6 +371,18 @@ public class CmsQuestionService {
      * bắt buộc ở bước lưu bảng band/xuất bản (CmsExamBandService). Viết/Nói tự suy skill từ dạng câu (D-167). Bộ luyện tập: không có skill.
      */
     private void requireSkillRules(QuestionBank bank, QuestionType type, String skill) {
+        if (placementWriting(bank, type)) { // D-262: câu Viết đầu vào chỉ ở đề IELTS, skill do hệ thống đặt
+            if (!QuestionBank.IELTS.equals(bank.getPlacementKind())) {
+                throw ApiException.invalid("type", "placement_writing_ielts_only");
+            }
+            if (skill != null && !WRITING.equals(skill)) {
+                throw ApiException.invalid("skill", "placement_writing_skill");
+            }
+            return;
+        }
+        if (WRITING.equals(skill)) {
+            throw ApiException.invalid("skill", bank.isPlacement() ? "placement_writing_skill" : "question_skill_invalid");
+        }
         if (!bank.isPlacement()) {
             if (skill != null && !QuestionBank.EXAM.equals(bank.getMode())) {
                 throw ApiException.invalid("skill", "skill_only_exam_bank");
@@ -389,6 +403,14 @@ public class CmsQuestionService {
         if (!graders.isAutoGraded(type)) {
             throw ApiException.invalid("type", "placement_auto_graded_only");
         }
+    }
+
+    private static boolean placementWriting(QuestionBank bank, QuestionType type) {
+        return bank.isPlacement() && type == QuestionType.WRITING;
+    }
+
+    private static String skillOf(QuestionBank bank, QuestionType type, String requested) {
+        return placementWriting(bank, type) ? WRITING : requested;
     }
 
     private QuestionDetail one(Question q) {

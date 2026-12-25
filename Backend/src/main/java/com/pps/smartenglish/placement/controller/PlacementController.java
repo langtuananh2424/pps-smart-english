@@ -10,7 +10,19 @@ import com.pps.smartenglish.placement.dto.PlacementDtos.StartRequest;
 import com.pps.smartenglish.placement.dto.PlacementDtos.Started;
 import com.pps.smartenglish.placement.dto.PlacementDtos.Submitted;
 import com.pps.smartenglish.placement.dto.PlacementDtos.TestSummary;
+import com.pps.smartenglish.placement.dto.PlacementLiveDtos.ChooseSession;
+import com.pps.smartenglish.placement.dto.PlacementLiveDtos.LinkTest;
+import com.pps.smartenglish.placement.dto.PlacementLiveDtos.MyLive;
+import com.pps.smartenglish.placement.dto.PlacementLiveDtos.ResolveRequest;
+import com.pps.smartenglish.placement.dto.PlacementLiveDtos.ResumeRequest;
+import com.pps.smartenglish.placement.dto.PlacementLiveDtos.Resumed;
+import com.pps.smartenglish.placement.dto.PlacementLiveDtos.SessionOption;
+import com.pps.smartenglish.placement.dto.PlacementLiveDtos.WritingAnswers;
+import com.pps.smartenglish.placement.dto.PlacementLiveDtos.WritingStarted;
 import com.pps.smartenglish.placement.service.PlacementResultService;
+import com.pps.smartenglish.placement.service.PlacementResumeService;
+import com.pps.smartenglish.placement.service.PlacementSessionService;
+import com.pps.smartenglish.placement.service.PlacementWritingService;
 import com.pps.smartenglish.placement.service.PlacementStartService;
 import com.pps.smartenglish.placement.service.PlacementSubmitService;
 import com.pps.smartenglish.shared.security.CurrentUser;
@@ -42,8 +54,15 @@ class PlacementController {
     private final PlacementStartService start;
     private final PlacementSubmitService submits;
     private final PlacementResultService results;
+    private final PlacementSessionService sessions;
+    private final PlacementWritingService writing;
+    private final PlacementResumeService resumes;
 
-    PlacementController(PlacementStartService start, PlacementSubmitService submits, PlacementResultService results) {
+    PlacementController(PlacementStartService start, PlacementSubmitService submits, PlacementResultService results,
+                        PlacementSessionService sessions, PlacementWritingService writing, PlacementResumeService resumes) {
+        this.sessions = sessions;
+        this.writing = writing;
+        this.resumes = resumes;
         this.start = start;
         this.submits = submits;
         this.results = results;
@@ -76,6 +95,52 @@ class PlacementController {
     Submitted submit(@PathVariable String id, Authentication auth, @RequestHeader(value = TOKEN, required = false) String token,
                      @Valid @RequestBody(required = false) SubmitRequest body) {
         return submits.submit(attemptId(id), CurrentUser.idOrNull(auth), token, body);
+    }
+
+    @PostMapping("/api/placement/links/resolve")
+    LinkTest resolve(Authentication auth, HttpServletRequest req, @Valid @RequestBody ResolveRequest body) {
+        return start.resolve(CurrentUser.idOrNull(auth), ClientIp.of(req), body.token());
+    }
+
+    @PostMapping("/api/placement/resume")
+    Resumed resume(HttpServletRequest req, @Valid @RequestBody ResumeRequest body) {
+        return resumes.resume(ClientIp.of(req), body.phone(), body.code());
+    }
+
+    @LearnerApi
+    @GetMapping("/api/placement/my-live")
+    MyLive myLive(Authentication auth) {
+        return new MyLive(results.unfinishedLink(CurrentUser.id(auth)));
+    }
+
+    @GetMapping("/api/placement/attempts/{id}/sessions")
+    List<SessionOption> sessions(@PathVariable String id, Authentication auth, @RequestHeader(value = TOKEN, required = false) String token) {
+        return sessions.available(attemptId(id), CurrentUser.idOrNull(auth), token);
+    }
+
+    @PutMapping("/api/placement/attempts/{id}/session")
+    AttemptState chooseSession(@PathVariable String id, Authentication auth,
+                               @RequestHeader(value = TOKEN, required = false) String token, @Valid @RequestBody ChooseSession body) {
+        return sessions.choose(attemptId(id), CurrentUser.idOrNull(auth), token, body.sessionId());
+    }
+
+    @PostMapping("/api/placement/attempts/{id}/writing/start")
+    WritingStarted startWriting(@PathVariable String id, Authentication auth,
+                                @RequestHeader(value = TOKEN, required = false) String token) {
+        return writing.start(attemptId(id), CurrentUser.idOrNull(auth), token);
+    }
+
+    @PutMapping("/api/placement/attempts/{id}/writing/draft")
+    Progress writingDraft(@PathVariable String id, Authentication auth, @RequestHeader(value = TOKEN, required = false) String token,
+                          @Valid @RequestBody WritingAnswers body) {
+        return writing.saveDraft(attemptId(id), CurrentUser.idOrNull(auth), token, body);
+    }
+
+    /** Không gửi body = nộp theo nháp. */
+    @PostMapping("/api/placement/attempts/{id}/writing/submit")
+    AttemptState submitWriting(@PathVariable String id, Authentication auth, @RequestHeader(value = TOKEN, required = false) String token,
+                               @Valid @RequestBody(required = false) WritingAnswers body) {
+        return writing.submit(attemptId(id), CurrentUser.idOrNull(auth), token, body);
     }
 
     @LearnerApi

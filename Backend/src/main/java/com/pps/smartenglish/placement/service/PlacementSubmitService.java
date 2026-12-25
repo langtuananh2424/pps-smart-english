@@ -41,12 +41,16 @@ public class PlacementSubmitService {
     private final QuestionLoader loader;
     private final PlacementScorer scorer;
     private final PlacementResultService results;
+    private final PlacementStates states;
+    private final PlacementWritingService writing;
     private final ObjectMapper mapper;
     private final Clock clock;
 
     PlacementSubmitService(PlacementAttemptRepository attempts, PlacementAccess access, BankReader banks,
-                           QuestionLoader loader, PlacementScorer scorer, PlacementResultService results, ObjectMapper mapper,
-                           Clock clock) {
+                           QuestionLoader loader, PlacementScorer scorer, PlacementResultService results, PlacementStates states,
+                           PlacementWritingService writing, ObjectMapper mapper, Clock clock) {
+        this.states = states;
+        this.writing = writing;
         this.attempts = attempts;
         this.access = access;
         this.banks = banks;
@@ -65,7 +69,7 @@ public class PlacementSubmitService {
         if (pastGrace(a, now)) {
             throw ApiException.of(HttpStatus.CONFLICT, "attempt_time_up");
         }
-        SubmissionService.indexAnswers(req.answers(), loader.load(a.getBankId()).questions());
+        SubmissionService.indexAnswers(req.answers(), PlacementParts.auto(loader.load(a.getBankId())).questions());
         a.saveDraft(mapper.valueToTree(req.answers()));
         attempts.save(a);
         return new Progress(remainingSec(a, now));
@@ -89,8 +93,8 @@ public class PlacementSubmitService {
         if (!a.submitted() && pastGrace(a, now)) {
             finish(a, now, null);
         }
-        return a.submitted() ? new AttemptState("SUBMITTED", 0, results.of(a))
-                : new AttemptState("IN_PROGRESS", remainingSec(a, now), null);
+        writing.closeIfOverdue(a, now);
+        return states.of(a, now);
     }
 
     /** Job tự nộp: bỏ qua nếu lượt đã được nộp ở nơi khác. */
@@ -104,11 +108,13 @@ public class PlacementSubmitService {
 
     /** req null = chấm theo nháp (bỏ câu không còn trong đề). */
     private void finish(PlacementAttempt a, Instant now, SubmitRequest req) {
-        var set = loader.load(a.getBankId());
+        var set = PlacementParts.auto(loader.load(a.getBankId()));
         List<AnswerInput> inputs = req != null ? req.answers() : draftOf(a, set.questions().stream().map(Question::getId).collect(Collectors.toSet()));
         var bank = banks.placementBanks(List.of(a.getBankId())).get(a.getBankId());
         var scored = scorer.score(set, SubmissionService.indexAnswers(inputs, set.questions()), a.getBankId(), bank.kind());
-        a.submit(now, mapper.valueToTree(inputs), mapper.valueToTree(scored.skills()), scored.overallBand(), scored.overallLevel());
+        // còn phần Viết thì chưa có band tổng
+        a.submit(now, mapper.valueToTree(inputs), mapper.valueToTree(scored.skills()), a.hasWriting() ? null : scored.overallBand(),
+                a.hasWriting() ? null : scored.overallLevel());
         attempts.save(a);
     }
 

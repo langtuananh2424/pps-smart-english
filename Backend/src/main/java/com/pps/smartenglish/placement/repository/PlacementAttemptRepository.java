@@ -23,9 +23,31 @@ public interface PlacementAttemptRepository extends JpaRepository<PlacementAttem
     @Query(value = "select id from users where id = :userId for update", nativeQuery = true)
     List<Long> lockUser(@Param("userId") Long userId);
 
-    Optional<PlacementAttempt> findFirstByUserIdAndBankIdAndSubmittedAtIsNullOrderByIdDesc(Long userId, Long bankId);
+    /** Lượt dở của đường mặc định và của link không lẫn nhau; số lần làm lại chỉ đếm lượt không qua link (D-262). */
+    Optional<PlacementAttempt> findFirstByUserIdAndBankIdAndLinkIdIsNullAndSubmittedAtIsNullOrderByIdDesc(Long userId, Long bankId);
 
-    long countByUserIdAndBankIdAndSubmittedAtIsNotNull(Long userId, Long bankId);
+    Optional<PlacementAttempt> findFirstByUserIdAndLinkIdAndSubmittedAtIsNullOrderByIdDesc(Long userId, Long linkId);
+
+    long countByUserIdAndBankIdAndLinkIdIsNullAndSubmittedAtIsNotNull(Long userId, Long bankId);
+
+    /** Lượt qua link mới nhất chưa xong (cùng điều kiện DONE của PlacementStage). */
+    @Query("select a.id from PlacementAttempt a where a.userId = :userId and a.linkId is not null"
+            + " and (a.submittedAt is null or (a.writingTimeLimitSec is not null and a.overallBand is null)) order by a.id desc")
+    List<Long> findUnfinishedLinkIds(@Param("userId") Long userId, Pageable page);
+
+    @Query("select a.id from PlacementAttempt a where a.examCode = :code")
+    Optional<Long> findIdByExamCode(@Param("code") String code);
+
+    boolean existsByExamCode(String examCode);
+
+    long countBySessionId(Long sessionId);
+
+    @Query("select a.sessionId, count(a) from PlacementAttempt a where a.sessionId in :ids group by a.sessionId")
+    List<Object[]> countBySessionIds(@Param("ids") List<Long> ids);
+
+    @Query("select a.id from PlacementAttempt a where a.writingStartedAt is not null and a.writingSubmittedAt is null"
+            + " and a.writingDeadlineAt < :cutoff order by a.id")
+    List<Long> findOverdueWritingIds(@Param("cutoff") Instant cutoff, Pageable page);
 
     Optional<PlacementAttempt> findFirstByUserIdAndSubmittedAtIsNotNullAndOverallBandIsNotNullOrderBySubmittedAtDescIdDesc(Long userId);
 
@@ -43,8 +65,8 @@ public interface PlacementAttemptRepository extends JpaRepository<PlacementAttem
     @Query("select a.id from PlacementAttempt a where a.submittedAt is null and a.deadlineAt < :cutoff order by a.id")
     List<Long> findOverdueIds(@Param("cutoff") Instant cutoff, Pageable page);
 
-    /** Không có câu trả lời ở cả nháp lẫn bài nộp (D-262). */
-    String NO_ANSWERS = " (case when jsonb_typeof(draft_answers) = 'array' then jsonb_array_length(draft_answers) else 0 end) = 0"
+    /** Không có câu trả lời ở cả nháp lẫn bài nộp, chưa giữ ca, chưa viết (D-262). */
+    String NO_ANSWERS = " session_id is null and writing_started_at is null and (case when jsonb_typeof(draft_answers) = 'array' then jsonb_array_length(draft_answers) else 0 end) = 0"
             + " and (case when jsonb_typeof(answers) = 'array' then jsonb_array_length(answers) else 0 end) = 0";
 
     /** Lượt trống của khách bắt đầu trước mốc cutoff, kể cả đã tự nộp. */
@@ -52,7 +74,7 @@ public interface PlacementAttemptRepository extends JpaRepository<PlacementAttem
             + " order by id limit :size", nativeQuery = true)
     List<Long> findGuestEmptyIds(@Param("cutoff") Instant cutoff, @Param("size") int size);
 
-    /** Xóa kèm lại điều kiện: nháp vừa được lưu giữa lúc chọn và xóa thì giữ nguyên. Bảng không có dữ liệu con. */
+    /** Xóa kèm lại điều kiện: nháp vừa được lưu giữa lúc chọn và xóa thì giữ nguyên. Điểm chấm tay chỉ có ở lượt đã viết. */
     @Modifying
     @Query(value = "delete from placement_attempts where id in (:ids) and user_id is null and" + NO_ANSWERS, nativeQuery = true)
     int deleteGuestEmpty(@Param("ids") List<Long> ids);

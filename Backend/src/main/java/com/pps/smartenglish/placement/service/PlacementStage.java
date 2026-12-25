@@ -1,0 +1,51 @@
+package com.pps.smartenglish.placement.service;
+
+import com.pps.smartenglish.placement.domain.PlacementAttempt;
+import com.pps.smartenglish.placement.domain.PlacementSession;
+import java.time.Instant;
+
+/** Chỗ duy nhất tính chặng của lượt (đặc tả 15.3): máy chủ tính từ dữ liệu, không lưu. */
+public enum PlacementStage {
+    AUTO, CHOOSE_SESSION, WAITING, READY, WRITING, GRADING, DONE;
+
+    public static final String MISSED = "MISSED";
+    public static final String CANCELLED = "CANCELLED";
+
+    record At(PlacementStage stage, String sessionIssue) {}
+
+    /**
+     * Trạng thái của màn quản trị (15.4) viết bằng SQL để lọc được: a = placement_attempts, s = placement_sessions (LEFT JOIN),
+     * một tham số là giờ hiện tại. Phải khớp of().
+     */
+    public static final String ADMIN_STATUS_SQL = "CASE WHEN a.submitted_at IS NULL THEN 'IN_PROGRESS'"
+            + " WHEN a.writing_time_limit_sec IS NULL THEN 'DONE'"
+            + " WHEN a.writing_submitted_at IS NOT NULL THEN CASE WHEN a.overall_band IS NULL THEN 'GRADING' ELSE 'DONE' END"
+            + " WHEN a.writing_started_at IS NOT NULL THEN 'WRITING'"
+            + " WHEN s.id IS NULL OR s.status = 'CANCELLED' OR s.entry_until < ? THEN 'NEED_SESSION' ELSE 'BOOKED' END";
+
+    /** session: ca lượt đang giữ, null nếu chưa chọn. */
+    static At of(PlacementAttempt a, PlacementSession session, Instant now) {
+        if (!a.submitted()) {
+            return new At(AUTO, null);
+        }
+        if (!a.hasWriting()) {
+            return new At(DONE, null);
+        }
+        if (a.getWritingSubmittedAt() != null) {
+            return new At(a.getOverallBand() == null ? GRADING : DONE, null);
+        }
+        if (a.getWritingStartedAt() != null) {
+            return new At(WRITING, null); // đang viết mà ca bị hủy vẫn làm hết
+        }
+        if (session == null) {
+            return new At(CHOOSE_SESSION, null);
+        }
+        if (session.cancelled()) {
+            return new At(CHOOSE_SESSION, CANCELLED);
+        }
+        if (now.isAfter(session.getEntryUntil())) {
+            return new At(CHOOSE_SESSION, MISSED);
+        }
+        return new At(now.isBefore(session.getStartsAt()) ? WAITING : READY, null);
+    }
+}

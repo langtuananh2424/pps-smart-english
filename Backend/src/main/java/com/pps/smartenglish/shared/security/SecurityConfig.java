@@ -59,6 +59,12 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/placement/tests", "/api/placement/attempts/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/placement/attempts", "/api/placement/attempts/*/submit").permitAll()
                         .requestMatchers(HttpMethod.PUT, "/api/placement/attempts/*/draft").permitAll()
+                        // D-262: link, vào lại bằng mã, chọn ca, phần Viết; my-live cần đăng nhập
+                        .requestMatchers(HttpMethod.POST, "/api/placement/links/resolve", "/api/placement/resume",
+                                "/api/placement/attempts/*/writing/start", "/api/placement/attempts/*/writing/submit").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/placement/attempts/*/sessions").permitAll()
+                        .requestMatchers(HttpMethod.PUT, "/api/placement/attempts/*/session",
+                                "/api/placement/attempts/*/writing/draft").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/catalog/course-suggestions").permitAll() // khách làm Q&A
                         .requestMatchers(HttpMethod.GET, "/api/products").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/support/contact").permitAll() // D-128: khách xem Zalo/hotline
@@ -108,6 +114,12 @@ public class SecurityConfig {
                         .access(guard.require("user.lock")) // FR-ADM-07: trước luật users/** của rbac.manage
                         .requestMatchers("/api/admin/roles/**", "/api/admin/permissions", "/api/admin/users/**")
                         .access(guard.require("rbac.manage"))
+                        // D-262: các luật riêng đứng trước luật đọc chung của placement
+                        .requestMatchers("/api/admin/placement/links/**").access(guard.require("cms.manage"))
+                        .requestMatchers(HttpMethod.GET, "/api/admin/placement/sessions/**")
+                        .access(guard.requireAny("cms.manage", "placement.grade", "student.view"))
+                        .requestMatchers("/api/admin/placement/sessions/**").access(guard.require("cms.manage"))
+                        .requestMatchers("/api/admin/placement/grading/**").access(guard.require("placement.grade"))
                         .requestMatchers(HttpMethod.GET, "/api/admin/placement/**").access(guard.requireAny("student.view", "placement.grade"))
                         .requestMatchers("/api/admin/**").denyAll()
                         .requestMatchers("/api/teaching/**").access(guard.requireAny("class.teach", "class.manage"))

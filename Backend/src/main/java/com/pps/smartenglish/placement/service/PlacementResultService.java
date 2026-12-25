@@ -5,17 +5,22 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pps.smartenglish.exercise.api.BankReader;
 import com.pps.smartenglish.exercise.api.BankReader.PlacementBank;
 import com.pps.smartenglish.placement.domain.PlacementAttempt;
+import com.pps.smartenglish.placement.domain.PlacementManualGrade;
 import com.pps.smartenglish.placement.dto.PlacementDtos.CourseRef;
+import com.pps.smartenglish.placement.dto.PlacementDtos.ManualSkill;
 import com.pps.smartenglish.placement.dto.PlacementDtos.MyPlacement;
 import com.pps.smartenglish.placement.dto.PlacementDtos.Recommendation;
 import com.pps.smartenglish.placement.dto.PlacementDtos.Result;
 import com.pps.smartenglish.placement.dto.PlacementDtos.SkillResult;
 import com.pps.smartenglish.placement.repository.PlacementAttemptRepository;
+import com.pps.smartenglish.placement.repository.PlacementManualGradeRepository;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,9 +34,12 @@ public class PlacementResultService {
     private final BankReader banks;
     private final CourseRecommender recommender;
     private final PlacementScales scales;
+    private final PlacementManualGradeRepository grades;
     private final ObjectMapper mapper;
 
-    PlacementResultService(PlacementAttemptRepository attempts, BankReader banks, CourseRecommender recommender, PlacementScales scales, ObjectMapper mapper) {
+    PlacementResultService(PlacementAttemptRepository attempts, BankReader banks, CourseRecommender recommender, PlacementScales scales,
+                           PlacementManualGradeRepository grades, ObjectMapper mapper) {
+        this.grades = grades;
         this.attempts = attempts;
         this.banks = banks;
         this.recommender = recommender;
@@ -47,8 +55,29 @@ public class PlacementResultService {
     }
 
     private Result of(PlacementAttempt a, PlacementBank bank, CourseRef course) {
-        return new Result(a.getId(), bank.id(), bank.title(), bank.kind(), a.getSubmittedAt(), mapper.convertValue(a.getSkillResults(), SKILLS),
-                a.getOverallBand(), a.getOverallLevel(), course);
+        Map<String, SkillResult> skills = mapper.convertValue(a.getSkillResults(), SKILLS);
+        var manual = manualSkills(a);
+        var pending = pendingSkills(a.hasWriting(), manual);
+        if (a.getUserId() != null && !pending.isEmpty()) {
+            // D-262: trong lúc chờ chấm, gợi ý theo band tạm của phần tự chấm
+            var provisional = Bands.overall(skills.values().stream().map(SkillResult::band).filter(Objects::nonNull).toList());
+            course = recommender.recommend(provisional).orElse(null);
+        }
+        return new Result(a.getId(), bank.id(), bank.title(), bank.kind(), a.getSubmittedAt(), skills, a.getOverallBand(),
+                a.getOverallLevel(), course, pending, manual);
+    }
+
+    /** Điểm giáo viên đã chấm; rỗng với lượt không có phần Viết. */
+    Map<String, ManualSkill> manualSkills(PlacementAttempt a) {
+        if (!a.hasWriting()) {
+            return Map.of();
+        }
+        return grades.findByAttemptIdAndSkill(a.getId(), PlacementManualGrade.WRITING).filter(g -> g.getBand() != null)
+                .map(g -> Map.of(g.getSkill(), new ManualSkill(g.getBand(), g.getComment()))).orElse(Map.of());
+    }
+
+    static List<String> pendingSkills(boolean hasWriting, Map<String, ManualSkill> manual) {
+        return hasWriting && !manual.containsKey(PlacementParts.WRITING) ? List.of(PlacementParts.WRITING) : List.of();
     }
 
     @Transactional(readOnly = true)
@@ -74,6 +103,12 @@ public class PlacementResultService {
         var band = a.get().getOverallBand();
         var course = recommender.recommend(band);
         return new Recommendation(course.orElse(null), course.isPresent() ? null : "NO_MATCHING_COURSE", band);
+    }
+
+    /** Lượt qua link mới nhất chưa xong, để học viên vào tiếp. */
+    @Transactional(readOnly = true)
+    public Long unfinishedLink(long userId) {
+        return attempts.findUnfinishedLinkIds(userId, PageRequest.of(0, 1)).stream().findFirst().orElse(null);
     }
 
     private Optional<PlacementAttempt> latest(long userId) {

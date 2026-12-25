@@ -34,10 +34,10 @@ public final class PlacementDtos {
     public record TestSummary(Long id, String kind, String title, long questionCount, int timeLimitSec,
                               Map<String, Long> questionsBySkill) {}
 
-    /** fullName, phone do PlacementContact kiểm. */
+    /** fullName, phone do PlacementContact kiểm; linkToken vắng = đường mặc định. */
     public record StartRequest(@NotNull(message = "{required}")
                                @JsonDeserialize(using = TestIdDeserializer.class) Long testId,
-                               String fullName, String phone) {
+                               String fullName, String phone, @Size(max = 200, message = "{text_max}") String linkToken) {
         @Override
         public String toString() {
             return "StartRequest[testId=" + testId + "]"; // không để số điện thoại vào log
@@ -64,10 +64,16 @@ public final class PlacementDtos {
     public record GroupOut(Long id, String title, String instruction, String passageHtml, int sortOrder, boolean hasAudio,
                            Integer audioDurationMs, String audioUrl, Long partId, JsonNode layout) {}
 
-    /** guestToken chỉ có ở lần tạo lượt của khách và không lấy lại được (server chỉ lưu hash). */
+    /** guestToken chỉ có ở lần tạo lượt của khách (server chỉ lưu hash). live = lượt có phần Viết thi theo ca. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Started(Long attemptId, String guestToken, String title, Instant startedAt, Instant deadlineAt, int timeLimitSec,
-                          long remainingSec, JsonNode draftAnswers, List<QuestionOut> questions, List<GroupOut> groups) {}
+                          long remainingSec, JsonNode draftAnswers, List<QuestionOut> questions, List<GroupOut> groups,
+                          boolean live) {
+        @Override
+        public String toString() {
+            return "Started[attemptId=" + attemptId + "]";
+        }
+    }
 
     public record Progress(long remainingSec) {}
 
@@ -76,15 +82,18 @@ public final class PlacementDtos {
 
     public record CourseRef(Long courseId, String slug, String title) {}
 
+    public record ManualSkill(BigDecimal band, String comment) {}
+
+    /** pendingSkills, manualSkills rỗng với lượt thường; còn kỹ năng chờ chấm thì overallBand null. */
     public record Result(Long attemptId, Long testId, String testTitle, String kind, Instant submittedAt,
                          Map<String, SkillResult> skills, BigDecimal overallBand, CefrLevel overallLevel,
-                         CourseRef recommendedCourse) {}
+                         CourseRef recommendedCourse, List<String> pendingSkills, Map<String, ManualSkill> manualSkills) {}
 
     public record Submitted(boolean submitted, Result result) {}
 
-    /** status: IN_PROGRESS hoặc SUBMITTED; result chỉ có khi đã nộp. */
+    /** status của phần tự chấm: IN_PROGRESS hoặc SUBMITTED; result chỉ có khi đã nộp; live vắng với lượt không có phần Viết. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record AttemptState(String status, long remainingSec, Result result) {}
+    public record AttemptState(String status, long remainingSec, Result result, PlacementLiveDtos.Live live) {}
 
     /** result null = chưa làm bài, giao diện mời làm. */
     public record MyPlacement(Result result, List<Result> results) {}

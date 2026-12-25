@@ -71,10 +71,10 @@ class AdminPlacementResultTest extends PlacementFixtures {
         }
         find("q", "%").andExpect(jsonPath("$.data.length()").value(0));
         find("status", "IN_PROGRESS").andExpect(jsonPath("$.data.length()").value(1)).andExpect(jsonPath("$.data[0].id").value(open));
-        find("status", "SUBMITTED").andExpect(jsonPath("$.data[0].id").value(submitted));
+        find("status", "DONE").andExpect(jsonPath("$.data[0].id").value(submitted));
         find("testId", String.valueOf(bank)).andExpect(jsonPath("$.data.length()").value(2));
         find("testId", "999999999").andExpect(jsonPath("$.data.length()").value(0));
-        for (var bad : new String[][] {{"testId", "x"}, {"status", "DONE"}, {"page", "0"}, {"page", "x"}}) {
+        for (var bad : new String[][] {{"testId", "x"}, {"status", "SUBMITTED"}, {"page", "0"}, {"page", "x"}}) {
             send(get(RESULTS).param(bad[0], bad[1]), teacher.accessToken()).andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.error.details." + bad[0]).exists());
         }

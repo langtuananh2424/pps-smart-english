@@ -54,6 +54,10 @@ public class QuestionBank extends Auditable {
     @Column(name = "time_limit_sec")
     private Integer timeLimitSec;
 
+    /** Chỉ đề đầu vào IELTS (D-262); trống = mặc định cấu hình. */
+    @Column(name = "writing_time_limit_sec")
+    private Integer writingTimeLimitSec;
+
     private String mode = PRACTICE;
 
     @Column(updatable = false)
@@ -120,6 +124,8 @@ public class QuestionBank extends Auditable {
     public boolean isTrial() { return trial; }
     public String getStatus() { return status; }
     public Integer getTimeLimitSec() { return timeLimitSec; }
+    public Integer getWritingTimeLimitSec() { return writingTimeLimitSec; }
+    public void setWritingTimeLimitSec(Integer writingTimeLimitSec) { this.writingTimeLimitSec = writingTimeLimitSec; }
     public String getMode() { return mode; }
     public String getPurpose() { return purpose; }
     public String getPlacementKind() { return isPlacement() ? (placementKind == null ? IELTS : placementKind) : null; }

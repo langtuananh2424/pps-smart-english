@@ -74,6 +74,37 @@ public class PlacementAttempt {
     @Column(name = "overall_level", length = 8)
     private CefrLevel overallLevel;
 
+    /** Null = đường mặc định, chỉ có phần tự chấm. */
+    @Column(name = "link_id", updatable = false)
+    private Long linkId;
+
+    @Column(name = "exam_code", length = 8, updatable = false)
+    private String examCode;
+
+    @Column(name = "session_id")
+    private Long sessionId;
+
+    /** Chụp lúc bắt đầu lượt; khác null = lượt có phần Viết. */
+    @Column(name = "writing_time_limit_sec", updatable = false)
+    private Integer writingTimeLimitSec;
+
+    @Column(name = "writing_started_at")
+    private Instant writingStartedAt;
+
+    @Column(name = "writing_deadline_at")
+    private Instant writingDeadlineAt;
+
+    @Column(name = "writing_submitted_at")
+    private Instant writingSubmittedAt;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "writing_draft")
+    private JsonNode writingDraft;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "writing_answers")
+    private JsonNode writingAnswers;
+
     protected PlacementAttempt() {}
 
     public PlacementAttempt(Long bankId, Long userId, String guestTokenHash, Instant startedAt, int timeLimitSec) {
@@ -97,6 +128,57 @@ public class PlacementAttempt {
     public JsonNode getSkillResults() { return skillResults; }
     public BigDecimal getOverallBand() { return overallBand; }
     public CefrLevel getOverallLevel() { return overallLevel; }
+
+    public String getPhone() { return phone; }
+    public Long getLinkId() { return linkId; }
+    public String getExamCode() { return examCode; }
+    public Long getSessionId() { return sessionId; }
+    public Integer getWritingTimeLimitSec() { return writingTimeLimitSec; }
+    public Instant getWritingStartedAt() { return writingStartedAt; }
+    public Instant getWritingDeadlineAt() { return writingDeadlineAt; }
+    public Instant getWritingSubmittedAt() { return writingSubmittedAt; }
+    public JsonNode getWritingDraft() { return writingDraft; }
+    public JsonNode getWritingAnswers() { return writingAnswers; }
+
+    public boolean hasWriting() {
+        return writingTimeLimitSec != null;
+    }
+
+    public void viaLink(Long linkId) {
+        this.linkId = linkId;
+    }
+
+    public void withWriting(int timeLimitSec, String examCode) {
+        this.writingTimeLimitSec = timeLimitSec;
+        this.examCode = examCode;
+    }
+
+    public void chooseSession(Long sessionId) {
+        this.sessionId = sessionId;
+    }
+
+    public void renewGuestToken(String hash) {
+        this.guestTokenHash = hash;
+    }
+
+    public void startWriting(Instant now) {
+        this.writingStartedAt = now;
+        this.writingDeadlineAt = now.plusSeconds(writingTimeLimitSec);
+    }
+
+    public void saveWritingDraft(JsonNode answers) {
+        this.writingDraft = answers;
+    }
+
+    public void submitWriting(Instant now, JsonNode answers) {
+        this.writingSubmittedAt = now;
+        this.writingAnswers = answers;
+    }
+
+    /** Band tổng sau khi có điểm chấm tay. */
+    public void overall(BigDecimal band) {
+        this.overallBand = band;
+    }
 
     public boolean submitted() {
         return submittedAt != null;

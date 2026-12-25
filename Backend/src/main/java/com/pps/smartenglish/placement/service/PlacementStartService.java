@@ -1,22 +1,17 @@
 package com.pps.smartenglish.placement.service;
 
-import com.pps.smartenglish.exercise.domain.Question;
-import com.pps.smartenglish.exercise.content.RichText;
 import com.pps.smartenglish.exercise.domain.QuestionBank;
-import com.pps.smartenglish.exercise.domain.QuestionChoice;
-import com.pps.smartenglish.exercise.dto.BankResponse.QuestionView;
 import com.pps.smartenglish.exercise.dto.QuestionBankSkillCount;
 import com.pps.smartenglish.exercise.repository.QuestionBankRepository;
 import com.pps.smartenglish.exercise.repository.QuestionRepository;
-import com.pps.smartenglish.exercise.service.BankService;
 import com.pps.smartenglish.exercise.service.QuestionLoader;
-import com.pps.smartenglish.exercise.service.QuestionMediaService;
 import com.pps.smartenglish.placement.domain.PlacementAttempt;
 import com.pps.smartenglish.placement.domain.PlacementConfig;
-import com.pps.smartenglish.placement.dto.PlacementDtos.QuestionOut;
+import com.pps.smartenglish.placement.domain.PlacementLink;
 import com.pps.smartenglish.placement.dto.PlacementDtos.StartRequest;
 import com.pps.smartenglish.placement.dto.PlacementDtos.Started;
 import com.pps.smartenglish.placement.dto.PlacementDtos.TestSummary;
+import com.pps.smartenglish.placement.dto.PlacementLiveDtos.LinkTest;
 import com.pps.smartenglish.placement.repository.PlacementAttemptRepository;
 import com.pps.smartenglish.placement.repository.PlacementConfigRepository;
 import com.pps.smartenglish.shared.error.ApiException;
@@ -27,8 +22,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
-import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -36,7 +29,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * FR-TEST-01: bắt đầu lượt. Khách (không đăng nhập) nhận token một lần và bị giới hạn theo IP và toàn cục; học viên bị
- * giới hạn bởi số lần làm lại (D-23). Đề trả về không kèm đáp án.
+ * giới hạn bởi số lần làm lại (D-23). Lượt qua link (D-262) trừ lượt của link và không tính vào số lần làm lại. Đề trả về
+ * không kèm đáp án và không có câu Viết.
  */
 @Service
 public class PlacementStartService {
@@ -48,36 +42,39 @@ public class PlacementStartService {
     private final QuestionRepository questions;
     private final PlacementConfigRepository config;
     private final QuestionLoader loader;
-    private final QuestionMediaService media;
-    private final RichText rich;
+    private final PlacementContent content;
     private final PlacementGroups groups;
     private final PlacementSubmitService submits;
+    private final PlacementLinkService links;
     private final RateLimiter limiter;
     private final Clock clock;
     private final int ipLimit;
     private final int previewIpLimit;
     private final int globalLimit;
+    private final int writingSec;
 
     PlacementStartService(PlacementAttemptRepository attempts, QuestionBankRepository banks, QuestionRepository questions,
-                          PlacementConfigRepository config,
-                          QuestionLoader loader, QuestionMediaService media, RichText rich, PlacementGroups groups, PlacementSubmitService submits, RateLimiter limiter, Clock clock,
+                          PlacementConfigRepository config, QuestionLoader loader, PlacementContent content, PlacementGroups groups,
+                          PlacementSubmitService submits, PlacementLinkService links, RateLimiter limiter, Clock clock,
                           @Value("${app.placement.guest-ip-limit:100}") int ipLimit,
                           @Value("${app.placement.preview-ip-limit:600}") int previewIpLimit,
-                          @Value("${app.placement.guest-global-limit:2000}") int globalLimit) {
+                          @Value("${app.placement.guest-global-limit:2000}") int globalLimit,
+                          @Value("${app.placement.writing-minutes:60}") int writingMinutes) {
         this.attempts = attempts;
         this.banks = banks;
         this.questions = questions;
         this.config = config;
         this.loader = loader;
-        this.media = media;
-        this.rich = rich;
+        this.content = content;
         this.groups = groups;
         this.submits = submits;
+        this.links = links;
         this.limiter = limiter;
         this.clock = clock;
         this.ipLimit = ipLimit;
         this.previewIpLimit = previewIpLimit;
         this.globalLimit = globalLimit;
+        this.writingSec = writingMinutes * 60;
     }
 
     private QuestionBank placementBank(long testId) {
@@ -93,18 +90,41 @@ public class PlacementStartService {
         return bank;
     }
 
+    /** Đề được phép mở lượt mới; qua link thì mọi lý do không dùng được đều là link hỏng. */
+    private QuestionBank openableBank(long testId, PlacementLink link) {
+        if (link == null) {
+            return publishedBank(testId);
+        }
+        links.requireUsable(link, testId);
+        return banks.findById(testId).filter(b -> b.isPlacement() && QuestionBank.PUBLISHED.equals(b.getStatus()))
+                .orElseThrow(PlacementLinkService::invalid);
+    }
+
     @Transactional(readOnly = true)
     public List<TestSummary> tests(Long userId, String ip) {
-        if (userId == null) {
-            limitGuestIp("placement:preview", ip, previewIpLimit);
-        }
+        limitPreview(userId, ip);
         var published = banks.findAllByPurposeAndStatusOrderByIdAsc(QuestionBank.PLACEMENT, QuestionBank.PUBLISHED);
         if (published.isEmpty()) {
             return List.of();
         }
         var counts = questions.countActiveByBankAndSkill(published.stream().map(QuestionBank::getId).toList()).stream()
                 .collect(Collectors.groupingBy(QuestionBankSkillCount::bankId));
-        return published.stream().map(bank -> summarize(bank, counts.getOrDefault(bank.getId(), List.of()))).toList();
+        // đường mặc định không đếm câu Viết
+        return published.stream().map(bank -> summarize(bank, counts.getOrDefault(bank.getId(), List.of()).stream()
+                .filter(c -> !PlacementParts.manual(c.skill())).toList())).toList();
+    }
+
+    /** Xem trước đề gắn trong link: có cả số câu Viết, không có nội dung. */
+    @Transactional(readOnly = true)
+    public LinkTest resolve(Long userId, String ip, String token) {
+        limitPreview(userId, ip);
+        var link = links.find(token);
+        var bank = openableBank(link.getBankId(), link);
+        var all = questions.countActiveByBankAndSkill(List.of(bank.getId()));
+        var summary = summarize(bank, all);
+        long auto = all.stream().filter(c -> !PlacementParts.manual(c.skill())).mapToLong(QuestionBankSkillCount::count).sum();
+        return new LinkTest(bank.getId(), bank.getTitle(), bank.getPlacementKind(), auto, bank.getTimeLimitSec(),
+                summary.questionsBySkill(), hasWriting(all) ? writingSec(bank) : null);
     }
 
     static TestSummary summarize(QuestionBank bank, List<QuestionBankSkillCount> counts) {
@@ -119,40 +139,77 @@ public class PlacementStartService {
     public Started start(Long userId, String ip, StartRequest req) {
         var contact = PlacementContact.of(req.fullName(), req.phone()); // trước khi đếm hạn mức
         long testId = req.testId();
+        var link = req.linkToken() == null ? null : links.find(req.linkToken());
         Instant now = Instant.now(clock);
         if (userId == null) {
-            QuestionBank bank = publishedBank(testId);
+            QuestionBank bank = openableBank(testId, link);
             limitGuest(ip);
             String token = PlacementTokens.generate();
-            var a = newAttempt(bank, null, PlacementTokens.hash(token), now, contact);
+            var a = newAttempt(bank, link, null, PlacementTokens.hash(token), now, contact);
             return view(a, bank, token, now);
         }
         attempts.lockUser(userId);
-        var open = attempts.findFirstByUserIdAndBankIdAndSubmittedAtIsNullOrderByIdDesc(userId, testId);
+        var open = link == null
+                ? attempts.findFirstByUserIdAndBankIdAndLinkIdIsNullAndSubmittedAtIsNullOrderByIdDesc(userId, testId)
+                : attempts.findFirstByUserIdAndLinkIdAndSubmittedAtIsNullOrderByIdDesc(userId, link.getId())
+                        .filter(a -> a.getBankId() == testId);
         if (open.isPresent()) {
             var a = open.get();
             if (!PlacementSubmitService.pastGrace(a, now)) {
                 a.contact(contact.fullName(), contact.phone());
                 attempts.save(a);
-                return view(a, placementBank(testId), null, now);
+                return view(a, placementBank(testId), null, now); // link hết hạn hay thu hồi vẫn làm tiếp được
             }
             submits.autoSubmit(a.getId()); // lượt quá hạn tính là đã dùng một lần
         }
-        QuestionBank bank = publishedBank(testId);
-        long used = attempts.countByUserIdAndBankIdAndSubmittedAtIsNotNull(userId, testId);
-        int allowed = config.findById(PlacementConfig.ID).orElseThrow().allowedAttempts();
-        if (used >= allowed) {
-            throw ApiException.of(HttpStatus.CONFLICT, "placement_retakes_exhausted")
-                    .details(Map.of("used", used, "allowed", allowed, "testId", testId));
+        QuestionBank bank = openableBank(testId, link);
+        if (link == null) {
+            long used = attempts.countByUserIdAndBankIdAndLinkIdIsNullAndSubmittedAtIsNotNull(userId, testId);
+            int allowed = config.findById(PlacementConfig.ID).orElseThrow().allowedAttempts();
+            if (used >= allowed) {
+                throw ApiException.of(HttpStatus.CONFLICT, "placement_retakes_exhausted")
+                        .details(Map.of("used", used, "allowed", allowed, "testId", testId));
+            }
         }
-        var a = newAttempt(bank, userId, null, now, contact);
+        var a = newAttempt(bank, link, userId, null, now, contact);
         return view(a, bank, null, now);
     }
 
-    private PlacementAttempt newAttempt(QuestionBank bank, Long userId, String tokenHash, Instant now, PlacementContact contact) {
+    private PlacementAttempt newAttempt(QuestionBank bank, PlacementLink link, Long userId, String tokenHash, Instant now,
+                                        PlacementContact contact) {
         var a = new PlacementAttempt(bank.getId(), userId, tokenHash, now, bank.getTimeLimitSec());
         a.contact(contact.fullName(), contact.phone());
+        if (link != null) {
+            links.claim(link);
+            a.viaLink(link.getId());
+            if (hasWriting(questions.countActiveByBankAndSkill(List.of(bank.getId())))) {
+                a.withWriting(writingSec(bank), newExamCode());
+            }
+        }
         return attempts.save(a);
+    }
+
+    private static boolean hasWriting(List<QuestionBankSkillCount> counts) {
+        return counts.stream().anyMatch(c -> PlacementParts.WRITING.equals(c.skill()) && c.count() > 0);
+    }
+
+    private int writingSec(QuestionBank bank) {
+        return bank.getWritingTimeLimitSec() != null ? bank.getWritingTimeLimitSec() : writingSec;
+    }
+
+    /** Trùng mã gần như không xảy ra (30^8); ràng buộc duy nhất trong DB là chốt cuối. */
+    private String newExamCode() {
+        String code;
+        do {
+            code = PlacementTokens.examCode();
+        } while (attempts.existsByExamCode(code));
+        return code;
+    }
+
+    private void limitPreview(Long userId, String ip) {
+        if (userId == null) {
+            limitGuestIp("placement:preview", ip, previewIpLimit);
+        }
     }
 
     /** Hai cửa sổ cố định theo giờ: theo IP, rồi toàn hệ thống (chặn xoay IP làm đầy bảng lượt). */
@@ -168,19 +225,10 @@ public class PlacementStartService {
 
     private Started view(PlacementAttempt a, QuestionBank bank, String guestToken, Instant now) {
         long remaining = PlacementSubmitService.remainingSec(a, now);
-        Duration linkTtl = PlacementGroups.linkTtl(remaining);
-        var set = loader.load(a.getBankId());
-        List<Question> qs = set.questions();
-        // D-134/D-135: HTML và ảnh của đề, nạp theo lô (một lần cho cả đề) như BankService.get
-        var html = rich.render(Stream.concat(qs.stream().map(Question::getPromptHtml),
-                set.choices().values().stream().flatMap(List::stream).map(QuestionChoice::getContentHtml)).toList(), linkTtl);
-        var mediaByQuestion = media.forQuestions(qs.stream().map(Question::getId).toList(), linkTtl);
-        List<QuestionView> views = BankService.questionViews(set, Map.of(), mediaByQuestion, html, a.getId());
-        List<QuestionOut> out = IntStream.range(0, qs.size()).mapToObj(i -> {
-            var v = views.get(i);
-            return new QuestionOut(v.id(), qs.get(i).getSkill(), v.type(), v.instruction(), v.prompt(), v.promptHtml(), v.payload(), v.choices(), v.media(), v.variant(), v.groupId());
-        }).toList();
+        var whole = loader.load(a.getBankId());
+        var set = PlacementParts.auto(whole);
         return new Started(a.getId(), guestToken, bank.getTitle(), a.getStartedAt(), a.getDeadlineAt(), a.getTimeLimitSec(),
-                remaining, a.getDraftAnswers(), out, groups.of(a.getBankId(), remaining));
+                remaining, a.getDraftAnswers(), content.questions(set, PlacementGroups.linkTtl(remaining), a.getId()),
+                PlacementParts.autoGroups(groups.of(a.getBankId(), remaining), whole), a.hasWriting());
     }
 }
