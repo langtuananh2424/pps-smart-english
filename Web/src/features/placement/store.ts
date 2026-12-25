@@ -1,4 +1,4 @@
-import type { AttemptRef, Saved } from './types'
+import type { AttemptRef, Saved, Texts } from './types'
 
 const CURRENT = 'pps.placement.current'
 const keyOf = (id: number) => `pps.placement.${id}`
@@ -61,3 +61,47 @@ export function clearResultRef() {
 
 // Lượt khách đã hết giờ mà không phải làm trong tab này: có thể của người dùng trước, không được mở ra kết quả.
 export const isStaleGuest = (s: Saved) => !!s.guestToken && !s.submitted && s.deadlineMs <= Date.now() && loadResultRef()?.attemptId !== s.attemptId
+
+// Lượt khách làm bằng link: giữ qua nhiều lần mở trang để vào thi đúng giờ. Chỉ id và token, không mã, tên, số.
+const LIVE = 'pps.placement.live'
+export function saveLive({ attemptId, guestToken }: AttemptRef) {
+  try {
+    localStorage.setItem(LIVE, JSON.stringify({ attemptId, guestToken }))
+  } catch { /* không lưu được */ }
+}
+
+export function loadLive(): AttemptRef | null {
+  try {
+    return JSON.parse(localStorage.getItem(LIVE) ?? 'null') as AttemptRef | null
+  } catch {
+    return null
+  }
+}
+
+export function clearLive() {
+  try {
+    localStorage.removeItem(LIVE)
+  } catch { /* không xóa được */ }
+}
+
+// Bài Viết trên máy; pending = còn chữ chưa gửi được lên máy chủ.
+const writingKey = (id: number) => `${keyOf(id)}.writing`
+export function saveWritingLocal(id: number, texts: Texts, pending: boolean) {
+  try {
+    localStorage.setItem(writingKey(id), JSON.stringify({ texts, pending }))
+  } catch { /* không lưu được */ }
+}
+
+export function loadWritingLocal(id: number): { texts: Texts; pending: boolean } | null {
+  try {
+    return JSON.parse(localStorage.getItem(writingKey(id)) ?? 'null') as { texts: Texts; pending: boolean } | null
+  } catch {
+    return null
+  }
+}
+
+export function clearWritingLocal(id: number) {
+  try {
+    localStorage.removeItem(writingKey(id))
+  } catch { /* không xóa được */ }
+}

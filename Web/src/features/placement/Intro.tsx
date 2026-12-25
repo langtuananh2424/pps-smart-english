@@ -20,6 +20,8 @@ interface Props {
   starting: boolean
   error: string | null
   onStart: (contact: Contact) => Promise<ApiError | void> // trả lỗi nhập của máy chủ
+  writingSec?: number // chỉ lượt bằng link có phần Viết
+  byLink?: boolean
 }
 
 export function PlacementUnavailable() {
@@ -34,9 +36,9 @@ export function PlacementUnavailable() {
 
 export const timeLabel = (sec: number) => sec % 60 === 0 ? `${sec / 60} phút` : `${sec} giây`
 
-export function Intro({ isGuest, test, contact, retake, starting, error, onStart }: Props) {
+export function Intro({ isGuest, test, contact, retake, starting, error, onStart, writingSec, byLink }: Props) {
   const skills = Object.entries(SKILL_LABEL)
-    .filter(([skill]) => (test.questionsBySkill[skill] ?? 0) > 0)
+    .filter(([skill]) => skill !== 'WRITING' && (test.questionsBySkill[skill] ?? 0) > 0)
     .map(([, label]) => label).join(' · ')
   const { register, handleSubmit, setError, formState: { errors } } = useForm<Contact>({ resolver: zodResolver(contactSchema), defaultValues: contact })
   const submit = handleSubmit(async (values) => {
@@ -55,6 +57,7 @@ export function Intro({ isGuest, test, contact, retake, starting, error, onStart
         <li className={`${chip} ${chipTone.plain}`}>{timeLabel(test.timeLimitSec)}</li>
         <li className={`${chip} ${chipTone.plain}`}>Không tạm dừng được</li>
       </ul>
+      {writingSec != null && <p className="text-sm font-bold text-ink">Phần Viết thi theo ca, {timeLabel(writingSec)}.</p>}
       <form noValidate onSubmit={submit} className="flex w-full flex-col gap-4">
         <div className="flex flex-col gap-4 text-left">
           {/* autoComplete tắt: máy dùng chung không gợi ý số của người trước */}
@@ -73,6 +76,9 @@ export function Intro({ isGuest, test, contact, retake, starting, error, onStart
           <Link to="/khoa-hoc" className={pillNeutral}>Để sau</Link>
         </div>
       </form>
+      {isGuest && !byLink && (
+        <Link to="/kiem-tra-dau-vao?vao-thi=1" className="text-sm font-extrabold text-brand-strong underline">Đã có mã dự thi?</Link>
+      )}
     </section>
   )
 }

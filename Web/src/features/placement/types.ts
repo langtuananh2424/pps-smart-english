@@ -24,6 +24,7 @@ export interface Started {
   deadlineAt: string
   timeLimitSec: number
   remainingSec: number
+  live?: boolean // lượt làm bằng link có phần Viết (D-262 đợt 2)
   draftAnswers?: { questionId: number; answer: Record<string, unknown> }[]
   questions: PlacementQuestion[]
   groups?: PlacementGroup[] // vắng ở lượt lưu trên máy trước khi có phần Nghe
@@ -40,10 +41,35 @@ export interface PlacementResult {
   overallBand: number | null
   overallLevel: Level | null
   recommendedCourse: CourseRef | null
+  pendingSkills?: string[] // kỹ năng chưa có band; khác rỗng thì chưa có band tổng
+  manualSkills?: Record<string, { band: number; comment: string | null }>
 }
 export interface MyPlacement { result: PlacementResult | null; results: PlacementResult[] }
 export interface Submitted { submitted: boolean; result?: PlacementResult }
-export interface Attempt { status: 'IN_PROGRESS' | 'SUBMITTED'; remainingSec: number; result?: PlacementResult }
+export interface Attempt { status: 'IN_PROGRESS' | 'SUBMITTED'; remainingSec: number; result?: PlacementResult; live?: Live }
+
+export type Stage = 'AUTO' | 'CHOOSE_SESSION' | 'WAITING' | 'READY' | 'WRITING' | 'GRADING' | 'DONE'
+export interface Live {
+  stage: Stage
+  code: string
+  session: { id: number; startsAt: string; entryUntil: string } | null
+  sessionIssue: 'MISSED' | 'CANCELLED' | null
+  writingRemainingSec: number | null
+  writingTimeLimitSec: number
+  serverNow: string
+  refreshSec: number
+}
+export interface ExamSlot { id: number; startsAt: string; entryUntil: string; seatsLeft: number }
+export interface LinkInfo extends Omit<PlacementTest, 'id'> { testId: number; writingTimeLimitSec: number }
+export interface WritingStart {
+  deadlineAt: string
+  remainingSec: number
+  timeLimitSec: number
+  questions: PlacementQuestion[]
+  groups?: PlacementGroup[]
+  draft?: { questionId: number; text: string }[]
+}
+export type Texts = Record<number, string>
 export interface Contact { fullName: string; phone: string }
 // Đủ để đọc lại một lượt: khách dùng token, học viên dùng Bearer.
 export type AttemptRef = Pick<Saved, 'attemptId' | 'guestToken'>
