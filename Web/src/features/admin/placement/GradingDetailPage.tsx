@@ -11,6 +11,7 @@ import { NO_NAME, scoreText } from './cells'
 import { GradePanel } from './GradePanel'
 import { QuestionContent } from './QuestionContent'
 import { SpeakingPanel } from './SpeakingPanel'
+import { inSkillOrder } from '../../placement/labels'
 import { vnFull } from './vnTime'
 
 const LIST_CRUMB = { label: 'Chấm đầu vào', to: '/quan-tri/dau-vao/cham' }
@@ -68,7 +69,7 @@ function Grading({ data: d }: { data: GradingDetail }) {
             { label: 'Đề', value: d.testTitle },
             { label: 'Ca', value: vnFull(d.sessionStartsAt) },
             { label: 'Nộp lúc', value: vnFull(d.submittedAt) },
-            ...Object.entries(d.skills ?? {}).map(([skill, s]) => ({ label: SKILL_LABEL[skill] ?? skill, value: scoreText(s.band, s.level) })),
+            ...inSkillOrder(d.skills).map(([skill, s]) => ({ label: SKILL_LABEL[skill] ?? skill, value: scoreText(s.band, s.level) })),
           ]}
         />
       </Card>

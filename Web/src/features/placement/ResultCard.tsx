@@ -7,7 +7,7 @@ import { formatBand } from '../courses/format'
 import { percent } from '../exercises/format'
 import { pillNeutral, pillPrimary } from '../practice/questions/ui'
 import { formatScore } from '../practice/ResultView'
-import { levelLabel, manualInOrder, SKILL_LABEL } from './labels'
+import { levelLabel, inSkillOrder, SKILL_LABEL } from './labels'
 import type { PlacementResult } from './types'
 import { useCountUp } from './useCountUp'
 
@@ -53,9 +53,9 @@ export function ResultCard({ result, notice, celebrate = false, guest = false, w
   const [lively] = useState(allowsMotion)
   const band = useCountUp(result.overallBand ?? 0, lively)
   const pending = result.pendingSkills ?? []
-  const manual = manualInOrder(result.manualSkills)
+  const manual = inSkillOrder(result.manualSkills)
   const waiting = pending.length > 0
-  const auto = Object.entries(result.skills).filter(([skill]) => !pending.includes(skill) && !result.manualSkills?.[skill])
+  const auto = inSkillOrder(result.skills).filter(([skill]) => !pending.includes(skill) && !result.manualSkills?.[skill])
   const showBand = result.overallBand != null || waiting || manual.length > 0
   const title = waiting ? PENDING_TITLE : TITLE
   const Heading = waiting ? 'h2' : 'h1' // đang chờ thì màn đã có tiêu đề riêng ở trên

@@ -5,6 +5,7 @@ export const levelLabel = (level: Level) => level === 'PRE_A1' ? 'Dưới A1' : 
 // Tên kỹ năng trên đầu Part giữ tiếng Anh như đề thi (D-261).
 export const SKILL_TITLE: Record<string, string> = { LISTENING: 'Listening', READING: 'Reading', GRAMMAR: 'Grammar' }
 
-// Kỹ năng giáo viên chấm luôn hiện Viết rồi Nói, không theo thứ tự khóa máy chủ trả.
-export const manualInOrder = <T,>(skills: Partial<Record<string, T>> | null | undefined) =>
-  ['WRITING', 'SPEAKING'].flatMap((skill) => (skills?.[skill] ? [[skill, skills[skill]] as [string, T]] : []))
+// Luôn hiện Nghe, Đọc, Ngữ pháp, Viết, Nói, không theo thứ tự khóa máy chủ trả.
+const ORDER = ['LISTENING', 'READING', 'GRAMMAR', 'WRITING', 'SPEAKING']
+export const inSkillOrder = <T,>(skills: Partial<Record<string, T>> | null | undefined) =>
+  ORDER.flatMap((skill) => (skills?.[skill] ? [[skill, skills[skill]] as [string, T]] : []))

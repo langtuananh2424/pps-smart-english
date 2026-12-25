@@ -66,7 +66,7 @@ export function SessionPicker({ attempt, currentId, skills, onChanged }: Props) 
       )}
       <ul className="flex flex-col gap-3">
         {slots.data?.map((s) => (
-          <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface p-4">
+          <li key={s.id} className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface p-4">
             <div>
               <p className="font-black text-ink first-letter:uppercase">{slotDay(s.startsAt)}</p>
               <p className="text-sm font-semibold text-ink-secondary">
@@ -78,7 +78,7 @@ export function SessionPicker({ attempt, currentId, skills, onChanged }: Props) 
               disabled={busy || s.id === currentId || s.seatsLeft <= 0}
               aria-label={`${s.id === currentId ? 'Đã chọn' : 'Chọn'} ca ${slotHour(s.startsAt)} ${slotDay(s.startsAt)}`}
               onClick={() => void choose(s.id)}
-              className={pillPrimary}
+              className={`${pillPrimary} shrink-0`}
             >
               {s.id === currentId ? 'Đã chọn' : 'Chọn'}
             </button>
