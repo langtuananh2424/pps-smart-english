@@ -139,7 +139,7 @@ export function PlacementPage() {
 
   const failureText = failure && (failure.search === undefined || failure.search === params.toString()) ? failure.text : null
   return (
-    <Shell>
+    <Shell account={view.k !== 'gate'}>
       {view.k === 'busy' && <p role="status" className="py-10 text-center font-bold text-ink-secondary">Đang lấy kết quả…</p>}
       {view.k === 'gate' && <GuestGate />}
       {view.k === 'claimError' && (
