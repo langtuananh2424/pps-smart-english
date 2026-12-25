@@ -52,8 +52,15 @@ export interface RoadmapBank {
 // Phần học trong unit (FR-LMS-06): mục xen kẽ bài giảng và bộ bài tập theo thứ tự máy chủ trả.
 export type SectionSkill = 'VOCABULARY' | 'GRAMMAR' | 'LISTENING' | 'READING' | 'WRITING' | 'SPEAKING'
 export interface SectionItem {
-  kind: 'LESSON' | 'BANK'
+  kind: 'LESSON' | 'BANK' | 'FLASHCARD'
   id: number
+}
+// Bộ thẻ từ (FR-LMS-07); completed = đã lật hết thẻ.
+export interface RoadmapFlashcard {
+  id: number
+  title: string
+  cardCount: number
+  completed: boolean
 }
 export interface RoadmapSection {
   id: number | null // null = nhóm "Khác" (mục chưa xếp phần)
@@ -75,6 +82,7 @@ export interface RoadmapTopic {
   status: TopicStatus
   lessons: RoadmapLesson[]
   banks: RoadmapBank[]
+  flashcards?: RoadmapFlashcard[]
   sections?: RoadmapSection[] // máy chủ cũ chưa có: coi như rỗng
 }
 

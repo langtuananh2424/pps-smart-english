@@ -10,6 +10,7 @@ import { LessonBanksCard } from './LessonBanksCard'
 import { LessonEditModal } from './LessonPages'
 import { NodeForm, type FieldDef } from './NodeForm'
 import { TopicLayoutDialog } from './TopicLayoutDialog'
+import { FlashcardSetDialog } from './FlashcardSetDialog'
 import { TopicLayoutRows } from './TopicLayoutRows'
 import { GRID, NodeRow, TreeOpen } from './NodeRow'
 import { useMyPermissions } from '../api'
@@ -102,6 +103,7 @@ function TopicBlock({ n, lessons, filtering, onEditLesson }: { n: TopicNode; les
   const canAuthor = useMyPermissions().data?.has('cms.content')
   const { courseId = '' } = useParams()
   const [layoutOpen, setLayoutOpen] = useState(false)
+  const [openSet, setOpenSet] = useState<number | null>(null)
   const patch = useCmsWrite((b: object) => cmsWrites.patch('topics', t.id, b))
   const add = useCmsWrite((b: object) => cmsWrites.create(`topics/${t.id}`, 'lessons', b))
   const initial = { title: t.title, skill: t.skill ?? '', isFreeTrial: t.isFreeTrial }
@@ -137,13 +139,14 @@ function TopicBlock({ n, lessons, filtering, onEditLesson }: { n: TopicNode; les
         />
       )}
     >
-      {sectioned ? <TopicLayoutRows node={n} renderLesson={lessonLine} /> : lessons.map(lessonLine)}
+      {sectioned ? <TopicLayoutRows node={n} renderLesson={lessonLine} onOpenSet={setOpenSet} /> : lessons.map(lessonLine)}
       {canAuthor && (
         <div className="py-1 pl-[64px] pr-3">
           <AddBox label="Thêm bài giảng" fields={lessonFields} create={add.mutateAsync} />
         </div>
       )}
     </NodeRow>
+    {openSet != null && <FlashcardSetDialog setId={openSet} lessons={n.lessons} onClose={() => setOpenSet(null)} />}
     {layoutOpen && <TopicLayoutDialog courseId={courseId} node={n} onClose={() => setLayoutOpen(false)} />}
     </>
   )

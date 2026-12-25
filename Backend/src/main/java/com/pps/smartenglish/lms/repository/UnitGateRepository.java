@@ -53,6 +53,14 @@ public interface UnitGateRepository extends Repository<Topic, Long> {
             """)
     List<Object[]> exerciseCounts(@Param("topicId") long topicId, @Param("userId") long userId);
 
+    /** Một dòng [tổng bộ thẻ PUBLISHED có thẻ, số bộ đã hoàn thành]. */
+    @Query(nativeQuery = true, value = """
+            SELECT COUNT(*), COUNT(p.completed_at)
+            FROM flashcard_sets f LEFT JOIN flashcard_set_progress p ON p.set_id = f.id AND p.user_id = :userId
+            WHERE f.topic_id = :topicId AND f.status = 'PUBLISHED' AND EXISTS (SELECT 1 FROM flashcards c WHERE c.set_id = f.id)
+            """)
+    List<Object[]> flashcardCounts(@Param("topicId") long topicId, @Param("userId") long userId);
+
     /** Một dòng [mã bộ kiểm tra chương (null nếu chưa gắn), đã nộp 1/0]. */
     @Query(nativeQuery = true, value = """
             SELECT t.chapter_test_bank_id, CASE WHEN EXISTS (SELECT 1 FROM student_exercise_attempts a

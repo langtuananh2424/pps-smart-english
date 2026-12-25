@@ -4,6 +4,7 @@ import type { RoadmapSection, SectionItem } from '../home/types'
 export interface UnitSource {
   lessons: { id: number }[]
   banks?: { id: number }[]
+  flashcards?: { id: number }[]
   sections?: RoadmapSection[]
 }
 
@@ -21,11 +22,17 @@ export function unitGroups(t: UnitSource): UnitGroup[] {
     ]
     return items.length ? [{ id: null, title: null, skill: null, items }] : []
   }
-  const known = new Set([...t.lessons.map((l) => `LESSON:${l.id}`), ...(t.banks ?? []).map((b) => `BANK:${b.id}`)])
+  const known = new Set([
+    ...t.lessons.map((l) => `LESSON:${l.id}`),
+    ...(t.banks ?? []).map((b) => `BANK:${b.id}`),
+    ...(t.flashcards ?? []).map((f) => `FLASHCARD:${f.id}`),
+  ])
   return (t.sections ?? [])
     .map((s) => ({ ...s, items: s.items.filter((i) => known.has(`${i.kind}:${i.id}`)) }))
     .filter((s) => s.items.length > 0)
 }
+
+export const flashcardHref = (setId: number, courseId: number, topicId: number) => `/the-tu/${setId}?khoa=${courseId}&unit=${topicId}`
 
 export const unitItems = (t: UnitSource): SectionItem[] => unitGroups(t).flatMap((g) => g.items)
 
@@ -39,6 +46,7 @@ export function nextItem(items: SectionItem[], cur: SectionItem): SectionItem | 
 // unit không có bài giảng thì mở màn /bai-tap kèm ngữ cảnh unit để còn nút sang mục kế tiếp.
 export function itemHref(t: UnitSource, item: SectionItem, courseId: number, topicId: number): string {
   if (item.kind === 'LESSON') return `/bai-giang/${item.id}`
+  if (item.kind === 'FLASHCARD') return flashcardHref(item.id, courseId, topicId)
   const items = unitItems(t)
   const at = items.findIndex((x) => x.kind === 'BANK' && x.id === item.id)
   const before = items.slice(0, Math.max(at, 0)).reverse().find((x) => x.kind === 'LESSON')

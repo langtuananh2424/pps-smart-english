@@ -175,6 +175,14 @@ class CmsAuthoringTest extends ApiTestBase {
         call(teacher, HttpMethod.DELETE, "/topics/" + once, null).andExpect(status().isConflict());
         call(editor, HttpMethod.DELETE, "/topics/" + once, null).andExpect(status().isNoContent());
 
+        long set = json.readTree(call(teacher, HttpMethod.POST, "/topics/" + topic + "/flashcard-sets", Map.of("title", "Cards", "sectionId", section))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).path("set").path("id").asLong();
+        call(teacher, HttpMethod.POST, "/flashcard-sets/" + set + "/cards", Map.of("word", "apple", "meaning", "táo")).andExpect(status().isOk());
+        call(teacher, HttpMethod.POST, "/flashcard-sets/" + set + "/publish", null).andExpect(status().isOk());
+        call(teacher, HttpMethod.POST, "/flashcard-sets/" + set + "/unpublish", null).andExpect(status().isOk());
+        call(teacher, HttpMethod.DELETE, "/flashcard-sets/" + set, null).andExpect(status().isConflict());
+        call(editor, HttpMethod.DELETE, "/flashcard-sets/" + set, null).andExpect(status().isNoContent());
+
         call(teacher, HttpMethod.POST, "/courses", Map.of()).andExpect(status().isForbidden());
         call(teacher, HttpMethod.PATCH, "/courses/" + course, Map.of()).andExpect(status().isForbidden());
         call(teacher, HttpMethod.POST, "/courses/" + course + "/publish", null).andExpect(status().isForbidden());

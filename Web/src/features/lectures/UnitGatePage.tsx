@@ -39,7 +39,7 @@ function Rule({ done, children }: { done: boolean; children: ReactNode }) {
 
 function Locked({ gate, target }: { gate: UnitGate; target: string }) {
   const nav = useNavigate()
-  const { lectures: l, exercises: e, chapterTest: t } = gate
+  const { lectures: l, exercises: e, chapterTest: t, flashcards: f } = gate
   return (
     <Panel title="Điều kiện mở Unit" sub="Hoàn thành Unit trước để mở.">
       <ul className="flex flex-col gap-3">
@@ -48,6 +48,7 @@ function Locked({ gate, target }: { gate: UnitGate; target: string }) {
             Xem bài giảng đạt {l.requiredPercent}% · Hiện tại {l.currentPercent}/{l.requiredPercent}
           </Rule>
         )}
+        {f && <Rule done={f.completed >= f.total}>Lật hết thẻ từ{f.completed < f.total && ` · còn ${f.total - f.completed} bộ`}</Rule>}
         {e && <Rule done={e.completed >= e.total}>Làm xong bài tập</Rule>}
         {t && <Rule done={t.submitted}>Nộp kiểm tra chương</Rule>}
       </ul>

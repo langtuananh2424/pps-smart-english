@@ -13,7 +13,7 @@ import { LessonError } from './LessonStates'
 import { NextItemButton } from './NextItem'
 import { fromCatalog, fromRoadmap, LessonSidebar, type TopicView } from './LessonSidebar'
 import type { LessonStatus } from './status'
-import { nextItem } from './unitItems'
+import { itemHref, nextItem } from './unitItems'
 import { UnitNextContext, unitQuery } from './unitNext'
 import { btnNeutral, btnPrimary, chip, chipTone } from './ui'
 import { useProgressReporting } from './useProgressReporting'
@@ -77,13 +77,17 @@ function Watch({ lesson, progress, topic, bankId, reload }: { lesson: LessonDeta
   const prevLesson = currentIdx > 0 ? lessons[currentIdx - 1] : null
   const nextLesson = currentIdx >= 0 && currentIdx + 1 < lessons.length ? lessons[currentIdx + 1] : null
   const doneCount = lessons.filter((l) => (l.id === lesson.id ? status : l.status) === 'DONE').length
-  const totalItems = lessons.length + (topic?.banks.length ?? 0)
+  const totalItems = lessons.length + (topic?.banks.length ?? 0) + (topic?.flashcards?.length ?? 0)
 
   // Unit có phần học: mục kế tiếp theo dãy xen kẽ của unit; unit không chia phần giữ hành vi cũ.
   const sectioned = !!topic?.sectioned
   const cur: SectionItem = activeBankId != null ? { kind: 'BANK', id: activeBankId } : { kind: 'LESSON', id: lesson.id }
   const next = sectioned && topic ? nextItem(topic.items, cur) : null
-  const goNext = (it: SectionItem) => (it.kind === 'BANK' ? selectBank(it.id) : selectLesson(it.id))
+  const goNext = (it: SectionItem) => {
+    if (it.kind === 'BANK') return selectBank(it.id)
+    if (it.kind === 'FLASHCARD') return navigate(itemHref({ lessons: [] }, it, lesson.courseId, lesson.topicId))
+    selectLesson(it.id)
+  }
 
   const activeBank = activeBankId != null ? topic?.banks.find((b) => b.id === activeBankId) : null
 
@@ -166,7 +170,8 @@ function Watch({ lesson, progress, topic, bankId, reload }: { lesson: LessonDeta
                   bankId={sectioned ? (next?.kind === 'BANK' ? next.id : null) : bankId}
                   listHref={listHref}
                   onStartBank={user ? selectBank : undefined}
-                  onNextLesson={sectioned && next?.kind === 'LESSON' ? () => selectLesson(next.id) : undefined}
+                  onNextLesson={sectioned && next && next.kind !== 'BANK' ? () => goNext(next) : undefined}
+                  nextText={next?.kind === 'FLASHCARD' ? 'Học thẻ từ →' : undefined}
                   reward={user ? <LessonXp lessonId={lesson.id} justFinished={!doneBefore} /> : null}
                 />
               )}
@@ -258,7 +263,7 @@ function LessonView({ id }: { id: number }) {
 
   const d = lesson.data
   const rTopic = roadmap.data?.levels.flatMap((l) => l.topics).find((t) => t.id === d.topicId)
-  const topic = rTopic ? fromRoadmap(rTopic) : catalog.data ? fromCatalog(catalog.data, d.topicId) : null
+  const topic = rTopic ? fromRoadmap(rTopic, d.courseId) : catalog.data ? fromCatalog(catalog.data, d.topicId) : null
   const bankId = rTopic?.banks.find((b) => b.lessonId === d.id)?.id ?? rTopic?.banks[0]?.id ?? null
   return <Watch key={d.id} lesson={d} progress={progress.data} topic={topic} bankId={bankId} reload={() => void lesson.refetch()} />
 }

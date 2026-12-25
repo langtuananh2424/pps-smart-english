@@ -127,6 +127,35 @@ class SequentialLearningTest extends ApiTestBase {
         assertEquals(false, topicNode(s, c, c.topicB()).get("locked").asBoolean());
     }
 
+    /** D-259: unit đã mở được thì giữ mở khi unit trước có thêm bài; unit chưa mở và học viên khác vẫn xét theo nội dung mới. */
+    @Test
+    void openedUnitStaysOpenWhenEarlierUnitGainsContent() throws Exception {
+        var c = course();
+        jdbc.update("update courses set sequential = true where id = ?", c.id());
+        long level = jdbc.queryForObject("select level_id from topics where id = ?", Long.class, c.topicA());
+        long topicC = insert("topics", Map.of("level_id", level, "title", "Unit C", "is_free_trial", false, "status", "PUBLISHED", "sort_order", 2));
+        long lessonC = lesson(topicC, "Bài C");
+        var viaRoadmap = student(c, true);
+        var viaLesson = student(c, true);
+        var late = student(c, true);
+        for (var s : java.util.List.of(viaRoadmap, viaLesson)) {
+            send(get("/api/lessons/" + c.lessonB()), s.accessToken()).andExpect(status().isForbidden());
+            jdbc.update("insert into lesson_progress (user_id, lesson_id, watched_sec, completed_at) values (?, ?, 60, CURRENT_TIMESTAMP)", s.id(), c.lessonA());
+            submit(s, c.practiceA());
+        }
+        assertEquals(false, topicNode(viaRoadmap, c, c.topicB()).get("locked").asBoolean());
+        send(get("/api/lessons/" + c.lessonB()), viaLesson.accessToken()).andExpect(status().isOk());
+
+        lesson(c.topicA(), "Bài A thêm sau");
+
+        for (var s : java.util.List.of(viaRoadmap, viaLesson)) {
+            send(get("/api/lessons/" + c.lessonB()), s.accessToken()).andExpect(status().isOk());
+            assertEquals(false, topicNode(s, c, c.topicB()).get("locked").asBoolean());
+            send(get("/api/lessons/" + lessonC), s.accessToken()).andExpect(status().isForbidden());
+        }
+        send(get("/api/lessons/" + c.lessonB()), late.accessToken()).andExpect(status().isForbidden());
+    }
+
     @Test
     void chapterTestListsAttemptsAndHonoursRetakes() throws Exception {
         var c = course();

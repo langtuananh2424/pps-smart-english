@@ -127,6 +127,7 @@ public final class CmsDtos {
 
     public record LevelNode(LevelView level, List<TopicNode> topics) {}
 
-    /** layout: phần học của topic (FR-LMS-06); banks: mọi bộ là mục của topic, kể cả bộ không gắn bài giảng. */
-    public record TopicNode(TopicView topic, List<LessonView> lessons, TopicLayout layout, List<LessonBankSummary> banks) {}
+    /** layout: phần học của topic (FR-LMS-06); banks: mọi bộ là mục của topic, kể cả bộ không gắn bài giảng; flashcardSets: bộ thẻ từ. */
+    public record TopicNode(TopicView topic, List<LessonView> lessons, TopicLayout layout, List<LessonBankSummary> banks,
+                            List<FlashcardDtos.Summary> flashcardSets) {}
 }
