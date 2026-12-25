@@ -105,6 +105,7 @@ export interface GradingRow {
 export interface WritingQuestion {
   id: number
   groupId?: number | null
+  instruction?: string | null
   prompt: string
   promptHtml?: string | null
   payload?: { task?: string; requiredWords?: number } | null

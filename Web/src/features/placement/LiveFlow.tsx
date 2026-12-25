@@ -8,13 +8,14 @@ import { inlineMessage } from './errors'
 import { ResultCard } from './ResultCard'
 import { SessionPicker } from './SessionPicker'
 import { panelCard, Shell } from './Shell'
+import { loadResultRef, saveResultRef } from './store'
 import { slotDay, slotHour } from './time'
 import type { AttemptRef, Live, WritingStart } from './types'
 import { isLostError, WritingSession } from './WritingSession'
 
 interface Props {
   attempt: AttemptRef
-  onLeave: (keepWriting?: boolean) => void // khách: xóa bài khỏi máy; học viên: tạm rời sang trang kiểm tra
+  onLeave: () => void // khách: xóa bài khỏi máy; học viên: tạm rời sang trang kiểm tra
   onReenter: () => void // token hết hiệu lực: nhập lại mã
   onContinue?: () => void // còn đề phần tự chấm trên máy
 }
@@ -26,6 +27,12 @@ export function LiveFlow({ attempt, onLeave, onReenter, onContinue }: Props) {
   const { attemptId, guestToken } = attempt
   const [lost, setLost] = useState(false)
   const [writing, setWriting] = useState<WritingStart | null>(null)
+  // Mở lại ở tab khác: có thể là người khác trên máy dùng chung nên hỏi trước khi hiện bài đang viết.
+  const [sameTab, setSameTab] = useState(() => !guestToken || loadResultRef()?.attemptId === attemptId)
+  const own = () => {
+    if (guestToken) saveResultRef(attempt)
+    setSameTab(true)
+  }
   const state = useQuery({
     queryKey: ['placement', 'live', attemptId, guestToken ?? ''],
     queryFn: () => fetchAttempt(attemptId, guestToken),
@@ -52,7 +59,7 @@ export function LiveFlow({ attempt, onLeave, onReenter, onContinue }: Props) {
 
   const gone = lost || isLostError(state.error)
   const leave = (
-    <button type="button" onClick={() => onLeave()} className={`${pillNeutral} self-center`}>{guestToken && live?.stage !== 'DONE' ? 'Không phải bài của tôi' : 'Làm bài khác'}</button>
+    <button type="button" onClick={onLeave} className={`${pillNeutral} self-center`}>{guestToken && live?.stage !== 'DONE' ? 'Không phải bài của tôi' : 'Làm bài khác'}</button>
   )
   const frame = (children: ReactNode) => <Shell><div className="flex flex-col gap-4">{children}</div></Shell>
 
@@ -62,7 +69,7 @@ export function LiveFlow({ attempt, onLeave, onReenter, onContinue }: Props) {
         <h1 className="text-2xl font-black text-ink">{guestToken ? 'Bài đã mở trên máy khác' : 'Không mở được bài này'}</h1>
         <p className="font-semibold text-ink-secondary">{guestToken ? 'Nhập lại mã dự thi để làm tiếp trên máy này.' : 'Lượt làm bài không còn hiệu lực.'}</p>
         {guestToken && <button type="button" onClick={onReenter} className={pillPrimary}>Nhập lại mã</button>}
-        <button type="button" onClick={() => onLeave(true)} className={pillNeutral}>Về trang kiểm tra</button>
+        <button type="button" onClick={onLeave} className={pillNeutral}>Về trang kiểm tra</button>
       </section>,
     )
   }
@@ -81,13 +88,23 @@ export function LiveFlow({ attempt, onLeave, onReenter, onContinue }: Props) {
   // Lượt không có phần Viết (live vắng): chỉ còn kết quả.
   const stage = live?.stage ?? (result ? 'DONE' : 'AUTO')
 
+  if (stage === 'WRITING' && !sameTab) {
+    return frame(
+      <section className={panelCard}>
+        <h1 className="text-2xl font-black text-ink">Bài Viết đang làm dở</h1>
+        <p className="font-semibold text-ink-secondary">Đồng hồ vẫn đang chạy.</p>
+        <button type="button" onClick={own} className={pillPrimary}>Viết tiếp</button>
+        {leave}
+      </section>,
+    )
+  }
   if (stage === 'WRITING' || (stage === 'READY' && writing)) {
     return (
       <WritingGate
         attempt={attempt}
         data={writing}
         onData={setWriting}
-        onDone={() => { setWriting(null); void refetch() }}
+        onDone={() => void refetch().then(() => setWriting(null))}
         onLost={() => setLost(true)}
       />
     )
@@ -114,7 +131,7 @@ export function LiveFlow({ attempt, onLeave, onReenter, onContinue }: Props) {
           {live.sessionIssue === 'MISSED' ? 'Bạn đã lỡ giờ vào thi. Hãy chọn ca khác.' : 'Ca thi đã bị hủy. Hãy chọn ca khác.'}
         </p>
       )}
-      {(stage === 'WAITING' || stage === 'READY') && live?.session && <Slot attempt={attempt} live={live} onData={setWriting} onChanged={() => void refetch()} />}
+      {(stage === 'WAITING' || stage === 'READY') && live?.session && <Slot attempt={attempt} live={live} onData={(w) => { own(); setWriting(w) }} onChanged={() => void refetch()} />}
       {stage !== 'DONE' && live?.code && <ExamCode code={live.code} />}
       {stage === 'CHOOSE_SESSION' && <SessionPicker attempt={attempt} onChanged={() => void refetch()} />}
       {score}
@@ -198,6 +215,17 @@ function WritingGate({ attempt, data, onData, onDone, onLost }: GateProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ gọi lại khi chưa có đề hoặc bấm thử lại
   }, [data, tries, attempt.attemptId, attempt.guestToken])
 
+  if (data && data.questions.length === 0) {
+    return (
+      <Shell>
+        <section role="alert" className={panelCard}>
+          <h1 className="text-2xl font-black text-ink">Đề Viết chưa sẵn sàng</h1>
+          <p className="font-semibold text-ink-secondary">Hãy liên hệ trung tâm. Bài đã viết vẫn được giữ.</p>
+          <button type="button" onClick={() => startWriting(attempt.attemptId, attempt.guestToken).then(onData, () => {})} className={pillPrimary}>Thử lại</button>
+        </section>
+      </Shell>
+    )
+  }
   if (data) return <WritingSession attempt={attempt} start={data} onDone={onDone} onLost={onLost} />
   return (
     <Shell>

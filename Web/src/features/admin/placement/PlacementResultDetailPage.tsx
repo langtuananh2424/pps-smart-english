@@ -7,11 +7,11 @@ import { formatBand } from '../../courses/format'
 import { formatScore } from '../../practice/ResultView'
 import { useMyPermissions } from '../api'
 import { SKILL_LABEL } from '../cms/exams/api'
-import { fmtTime, Loading, RetryError } from '../ui'
+import { Loading, RetryError } from '../ui'
 import { placementWrites, usePlacementDetail, usePlacementWrite, type PlacementDetail } from './api'
 import { AttemptStatus, linkName, NO_NAME, scoreText } from './cells'
 import { ConfirmDialog } from './ConfirmDialog'
-import { sessionLabel } from './vnTime'
+import { sessionLabel, vnFull } from './vnTime'
 
 const LIST_CRUMB = { label: 'Kết quả đầu vào', to: '/quan-tri/dau-vao/ket-qua' }
 
@@ -67,8 +67,8 @@ export function PlacementResultDetailPage() {
             { label: 'Số điện thoại', value: r.phone ? <a href={`tel:${r.phone}`} className="text-brand-strong underline">{r.phone}</a> : '—' },
             { label: 'Đối tượng', value: r.guest ? 'Khách' : 'Học viên' },
             { label: 'Đề', value: `${r.testTitle} (${r.kind})` },
-            { label: 'Bắt đầu', value: fmtTime(r.startedAt) },
-            { label: 'Nộp lúc', value: fmtTime(r.submittedAt) },
+            { label: 'Bắt đầu', value: vnFull(r.startedAt) },
+            { label: 'Nộp lúc', value: vnFull(r.submittedAt) },
             { label: 'Kết quả chung', value: scoreText(r.overallBand, r.overallLevel) },
             ...(r.link
               ? [{

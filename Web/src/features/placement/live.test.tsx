@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { setAccessToken } from '../../lib/api'
 import { auth, json, mockApi, renderAt } from '../../testUtils'
-import { loadLive, loadWritingLocal, saveLive, saveLocal, saveWritingLocal } from './store'
+import { loadLive, loadWritingLocal, saveLive, saveLocal, saveResultRef, saveWritingLocal } from './store'
 import type { Live, PlacementResult } from './types'
 
 // D-262 đợt 2: các chặng của lượt làm bằng link (đặc tả 15.3–15.5).
@@ -24,7 +24,7 @@ const writing = (over = {}) => () => json(200, {
   deadlineAt: 'x', remainingSec: 3600, timeLimitSec: 3600, groups: [], draft: [],
   questions: [{ id: 21, skill: 'WRITING', type: 'WRITING', prompt: 'Describe the chart', payload: { task: 'Viết báo cáo', requiredWords: 150, ieltsTask: 'TASK1' } }], ...over,
 })
-const guest = () => saveLive({ attemptId: 7, guestToken: 'tok' })
+const guest = () => { saveLive({ attemptId: 7, guestToken: 'tok' }); saveResultRef({ attemptId: 7, guestToken: 'tok' }) } // cùng tab
 const token = (init?: RequestInit) => new Headers(init?.headers).get('X-Placement-Token')
 
 beforeEach(() => {

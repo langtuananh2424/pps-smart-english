@@ -129,6 +129,7 @@ export function WritingSession({ attempt, start, onDone, onLost }: Props) {
             {group?.instruction && <p className="whitespace-pre-line font-semibold text-ink-secondary">{group.instruction}</p>}
             {/* passageHtml và promptHtml đã được máy chủ làm sạch */}
             {group?.passageHtml && <div className="break-words [&_img]:h-auto [&_img]:max-w-full" dangerouslySetInnerHTML={{ __html: group.passageHtml }} />}
+            {question.instruction && <p className="whitespace-pre-line break-words font-semibold text-ink-secondary">{question.instruction}</p>}
             <QuestionStem question={question} className="whitespace-pre-line break-words text-lg font-black text-ink" />
             {question.payload?.task && <p className="whitespace-pre-line font-semibold text-ink-secondary">{question.payload.task}</p>}
             {required != null && <p className="text-sm font-extrabold text-ink-secondary">Yêu cầu tối thiểu {required} từ</p>}

@@ -21,7 +21,6 @@ interface Props {
   error: string | null
   onStart: (contact: Contact) => Promise<ApiError | void> // trả lỗi nhập của máy chủ
   writingSec?: number // chỉ lượt bằng link có phần Viết
-  byLink?: boolean
 }
 
 export function PlacementUnavailable() {
@@ -36,7 +35,7 @@ export function PlacementUnavailable() {
 
 export const timeLabel = (sec: number) => sec % 60 === 0 ? `${sec / 60} phút` : `${sec} giây`
 
-export function Intro({ isGuest, test, contact, retake, starting, error, onStart, writingSec, byLink }: Props) {
+export function Intro({ isGuest, test, contact, retake, starting, error, onStart, writingSec }: Props) {
   const skills = Object.entries(SKILL_LABEL)
     .filter(([skill]) => skill !== 'WRITING' && (test.questionsBySkill[skill] ?? 0) > 0)
     .map(([, label]) => label).join(' · ')
@@ -76,9 +75,6 @@ export function Intro({ isGuest, test, contact, retake, starting, error, onStart
           <Link to="/khoa-hoc" className={pillNeutral}>Để sau</Link>
         </div>
       </form>
-      {isGuest && !byLink && (
-        <Link to="/kiem-tra-dau-vao?vao-thi=1" className="text-sm font-extrabold text-brand-strong underline">Đã có mã dự thi?</Link>
-      )}
     </section>
   )
 }

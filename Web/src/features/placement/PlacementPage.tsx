@@ -14,7 +14,7 @@ import { ResultCard } from './ResultCard'
 import { ResumeForm } from './ResumeForm'
 import { Session } from './Session'
 import { panelCard, Shell } from './Shell'
-import { clearLive, clearLocal, clearResultRef, clearWritingLocal, isStaleGuest, loadLive, loadLocal, loadResultRef, loadWritingLocal, saveLive, saveLocal, saveResultRef, saveWritingLocal } from './store'
+import { clearLive, clearLocal, clearOtherWriting, clearResultRef, clearWritingLocal, isStaleGuest, loadLive, loadLocal, loadResultRef, loadWritingLocal, saveLive, saveLocal, saveResultRef, saveWritingLocal } from './store'
 import type { AttemptRef, Contact, PlacementResult, Saved, Started, Submitted } from './types'
 
 type Playable = Saved & { started: Started }
@@ -130,6 +130,7 @@ export function PlacementPage() {
       clearResultRef()
       const prev = loadLocal()
       if (prev && prev.attemptId !== st.attemptId) clearLocal(prev.attemptId)
+      clearOtherWriting(st.attemptId)
       // Cùng một lượt thì bản trên máy mới hơn nháp server (mỗi thay đổi lưu ngay).
       const saved: Playable = prev?.attemptId === st.attemptId && !prev.submitted && prev.started
         ? { ...prev, started: prev.started }
@@ -177,7 +178,7 @@ export function PlacementPage() {
   }
 
   // Rời lượt đang thi: khách xóa khỏi máy, học viên chỉ tạm ẩn trong lần mở này.
-  // keepWriting: chỉ mất quyền, vẫn là bài của người này nên giữ chữ đã viết trên máy.
+  // keepWriting: sắp nhập lại mã nên giữ chữ đã viết trên máy.
   const leaveLive = (ref: AttemptRef, keepWriting = false) => {
     if (ref.guestToken) {
       clearLive()
@@ -192,6 +193,7 @@ export function PlacementPage() {
 
   const resumed = (ref: AttemptRef) => {
     saveLive(ref)
+    saveResultRef(ref)
     // Vào bằng mã: bài có thể đã viết tiếp ở máy khác, nên bản của máy chủ thắng chữ cũ chưa gửi trên máy này.
     const written = loadWritingLocal(ref.attemptId)
     if (written) saveWritingLocal(ref.attemptId, written.texts, false)
@@ -231,7 +233,7 @@ export function PlacementPage() {
       <LiveFlow
         key={`${active.attemptId}:${active.guestToken ?? ''}`}
         attempt={active}
-        onLeave={(keepWriting) => leaveLive(active, keepWriting)}
+        onLeave={() => leaveLive(active)}
         onReenter={() => { leaveLive(active, true); setParams({ 'vao-thi': '1' }) }}
         onContinue={resumable?.attemptId === active.attemptId ? () => resume(resumable) : undefined}
       />
@@ -292,7 +294,10 @@ export function PlacementPage() {
           <button type="button" onClick={() => void tests.refetch()} disabled={tests.isFetching} className={pillNeutral}>Thử lại</button>
         </section>
       ) : tests.isSuccess ? (
-        <Picker tests={tests.data} results={user ? mine.data?.results ?? [] : []} isGuest={!user} contact={contactNow} starting={starting} error={failureText} onStart={start} />
+        <div className="flex flex-col gap-4">
+          <Picker tests={tests.data} results={user ? mine.data?.results ?? [] : []} isGuest={!user} contact={contactNow} starting={starting} error={failureText} onStart={start} />
+          {!user && <Link to="/kiem-tra-dau-vao?vao-thi=1" className="self-center text-sm font-extrabold text-brand-strong underline">Đã có mã dự thi?</Link>}
+        </div>
       ) : <p role="status" className="py-10 text-center font-bold text-ink-secondary">Đang tải…</p>)}
     </Shell>
   )

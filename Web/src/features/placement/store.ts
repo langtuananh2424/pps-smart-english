@@ -100,6 +100,15 @@ export function loadWritingLocal(id: number): { texts: Texts; pending: boolean }
   }
 }
 
+// Bắt đầu lượt mới: dọn bài Viết của những lượt khác còn sót trên máy dùng chung.
+export function clearOtherWriting(keepId: number) {
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (/^pps\.placement\.\d+\.writing$/.test(key) && key !== writingKey(keepId)) localStorage.removeItem(key)
+    }
+  } catch { /* không xóa được */ }
+}
+
 export function clearWritingLocal(id: number) {
   try {
     localStorage.removeItem(writingKey(id))

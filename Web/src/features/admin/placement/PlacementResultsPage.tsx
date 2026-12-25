@@ -1,8 +1,8 @@
 import { DataTable, FilterBar, PageHeader, Pager, SearchInput, Select, useListParams } from '../../../components/staff'
-import { fmtTime, Loading, RetryError } from '../ui'
+import { Loading, RetryError } from '../ui'
 import { usePlacementResultTests, usePlacementRows, useResultLinks, useSessionOptions } from './api'
 import { ATTEMPT_STATE, AttemptStatus, linkName, NO_NAME, scoreText } from './cells'
-import { sessionLabel } from './vnTime'
+import { sessionLabel, vnFull } from './vnTime'
 
 // FR-ADM-06 (D-262): các lượt làm kiểm tra đầu vào, mới nhất trước; số điện thoại đã che ở máy chủ.
 export function PlacementResultsPage() {
@@ -77,7 +77,7 @@ export function PlacementResultsPage() {
             },
             { key: 'score', header: 'Kết quả', render: (r) => scoreText(r.overallBand, r.overallLevel) },
             { key: 'status', header: 'Trạng thái', render: (r) => <AttemptStatus status={r.status} /> },
-            { key: 'started', header: 'Bắt đầu', render: (r) => fmtTime(r.startedAt) },
+            { key: 'started', header: 'Bắt đầu', render: (r) => vnFull(r.startedAt) },
           ]}
         />
       )}

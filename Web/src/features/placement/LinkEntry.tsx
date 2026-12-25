@@ -38,7 +38,6 @@ export function LinkEntry({ token, isGuest, contact, starting, error, onStart, o
           retake={false}
           starting={starting}
           error={error}
-          byLink
           writingSec={(link.data.questionsBySkill.WRITING ?? 0) > 0 ? link.data.writingTimeLimitSec : undefined}
           onStart={(who) => onStart(link.data.testId, who)}
         />

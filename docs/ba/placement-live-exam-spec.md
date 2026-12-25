@@ -288,9 +288,9 @@ Quy tắc:
 ### 15.5. Web, phía người làm
 
 - `/kiem-tra-dau-vao?link=…`: vào thẳng form của đề trong link, ghi thêm phần Viết thi theo ca. Link hỏng: "Link không còn hiệu lực" và nút "Làm bài không cần link".
-- Dưới form ở đường mặc định có dòng "Đã có mã dự thi?" dẫn tới màn nhập số điện thoại và mã (`?vao-thi=1`).
+- Mọi màn đầu của đường mặc định (chọn dạng, chọn đề, form, chưa có đề) có dòng "Đã có mã dự thi?" dẫn tới màn nhập số điện thoại và mã (`?vao-thi=1`).
 - Nộp phần tự chấm xong: band từng kỹ năng (chưa có band tổng), mã dự thi có nút chép, câu nhắc lưu mã, danh sách ca.
-- Lượt làm bằng link giữ trên máy qua nhiều lần mở trang. Màn chờ có nút "Không phải bài của tôi" để xóa khỏi máy.
+- Lượt làm bằng link giữ trên máy qua nhiều lần mở trang. Màn chờ có nút "Không phải bài của tôi" để xóa khỏi máy. Đang viết mà mở lại ở tab khác thì hỏi "Viết tiếp" trước, chưa hiện bài; bắt đầu lượt mới thì dọn bài Viết cũ trên máy.
 - Màn Viết: đề và ô viết (máy tính hai cột, điện thoại chồng), đếm từ, đồng hồ, chuyển giữa các bài, lưu máy và đồng bộ như phần tự chấm, hỏi lại trước khi nộp.
 - Màn chờ tự làm mới theo `refreshSec`, ngừng khi tab ẩn; có điểm thì band và nhận xét tự hiện.
 - Token hết hiệu lực giữa chừng: dừng gửi nháp, báo "Bài đã mở trên máy khác", có lối nhập lại mã.
@@ -298,6 +298,10 @@ Quy tắc:
 ### 15.6. Web, phía nhân viên
 
 Trong nhóm Vận hành: "Link đầu vào", "Ca thi" (`cms.manage`), "Chấm đầu vào" (`placement.grade`), cùng "Kết quả đầu vào". Màn chấm tự làm mới 10 giây. CMS đề đầu vào IELTS: thêm dạng Viết tự luận và ô "Thời gian Viết".
+
+### Triển khai và quay lui đợt 2
+
+Bản đợt 1 chạy được với DB đã có `V103`, nhưng không biết ẩn câu Viết. Quay lui về bản đợt 1 thì phải **ngừng xuất bản mọi đề đầu vào có câu Viết trước**, nếu không đề Viết lộ ở đường mặc định.
 
 ### 15.7. Test bắt buộc
 
