@@ -12,7 +12,7 @@ public interface CourseOutlineReader {
 
     record CourseHead(Long id, boolean sequential) {}
 
-    record CourseSummary(Long id, String slug, String title, String status) {}
+    record CourseSummary(Long id, String slug, String title, String status, String deliveryMode) {}
 
     Map<Long, CourseSummary> summaries(Collection<Long> courseIds);
 

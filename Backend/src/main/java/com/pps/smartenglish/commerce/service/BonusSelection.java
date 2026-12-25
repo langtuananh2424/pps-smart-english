@@ -19,7 +19,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
-/** FR-COM-08: khóa mở kèm đang bán của gói và kiểm tra lựa chọn của học viên. Chỉ khóa đã xuất bản được mở kèm. */
+/** FR-COM-08: khóa mở kèm đang bán của gói và kiểm tra lựa chọn của học viên. Chỉ khóa tự học đã xuất bản được mở kèm (D-258). */
 @Component
 class BonusSelection {
 
@@ -33,14 +33,14 @@ class BonusSelection {
         this.enrollments = enrollments;
     }
 
-    /** Khóa đã xuất bản trong các gói, theo id. */
+    /** Khóa tự học đã xuất bản trong các gói, theo id. Khóa đổi sang có lớp sau khi cài thì bị loại. */
     Map<Long, CourseRef> published(Collection<Product> products) {
         var ids = products.stream().flatMap(p -> {
             var all = new ArrayList<>(p.bonusCourseIds(Product.INCLUDED));
             all.addAll(p.bonusCourseIds(Product.CHOICE));
             return all.stream();
         }).collect(Collectors.toSet());
-        return courses.summaries(ids).values().stream().filter(c -> "PUBLISHED".equals(c.status()))
+        return courses.summaries(ids).values().stream().filter(c -> "PUBLISHED".equals(c.status()) && !"CLASS_BASED".equals(c.deliveryMode()))
                 .collect(Collectors.toMap(CourseSummary::id, c -> new CourseRef(c.id(), c.slug(), c.title())));
     }
 

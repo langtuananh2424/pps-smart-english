@@ -37,7 +37,7 @@ class CourseOutlineQueries implements CourseOutlineReader {
     @Override
     public Map<Long, CourseSummary> summaries(Collection<Long> courseIds) {
         return courses.findAllById(courseIds).stream().collect(Collectors.toMap(
-                c -> c.getId(), c -> new CourseSummary(c.getId(), c.getSlug(), c.getTitle(), c.getStatus())));
+                c -> c.getId(), c -> new CourseSummary(c.getId(), c.getSlug(), c.getTitle(), c.getStatus(), c.getDeliveryMode())));
     }
 
     @Override
