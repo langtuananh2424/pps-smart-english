@@ -55,6 +55,9 @@ public class CmsTopicService {
                 .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "level_not_found"));
         // không nói rõ isFreeTrial: topic đầu của level đầu mà khóa chưa có học thử thì mặc định học thử (D-57)
         boolean free = req.isFreeTrial() != null ? req.isFreeTrial() : isFirstTopicOfFirstLevel(level);
+        if (Boolean.TRUE.equals(req.isFreeTrial()) && !access.scope().manage()) {
+            throw ApiException.of(HttpStatus.FORBIDDEN, "forbidden"); // D-260
+        }
         var topic = new Topic(levelId, req.title().strip(), req.sortOrder() == null ? 0 : req.sortOrder(), free);
         topic.setSkill(req.skill());
         var saved = writes.save(topics, topic, CONFLICT);
@@ -71,12 +74,17 @@ public class CmsTopicService {
         var scope = access.scope();
         boolean chapterTest = req.chapterTestBankId() != null || Boolean.TRUE.equals(req.clearChapterTest())
                 || req.chapterTestRetakes() != null;
-        boolean content = req.title() != null || req.sortOrder() != null || req.isFreeTrial() != null
+        boolean content = req.title() != null || req.sortOrder() != null
                 || req.skill() != null || Boolean.TRUE.equals(req.clearSkill());
         if ((chapterTest && !scope.manage()) || (content && !scope.content())) {
             throw ApiException.of(HttpStatus.FORBIDDEN, "forbidden");
         }
         Topic topic = find(id);
+        // D-260: chỉ cms.manage đổi cờ học thử; form gửi lại đúng giá trị đang có thì vẫn cho
+        boolean trialChanged = req.isFreeTrial() != null && req.isFreeTrial() != topic.isFreeTrial();
+        if (trialChanged && !scope.manage()) {
+            throw ApiException.of(HttpStatus.FORBIDDEN, "forbidden");
+        }
         var before = view(topic);
         if (req.title() != null) {
             topic.setTitle(req.title().strip());
@@ -90,7 +98,7 @@ public class CmsTopicService {
             topic.setSkill(null);
         }
         applyChapterTest(topic, req);
-        if (req.isFreeTrial() != null) {
+        if (trialChanged) {
             topic.setFreeTrial(req.isFreeTrial());
             if (req.isFreeTrial()) {
                 keepSingleFreeTrial(topic);

@@ -69,6 +69,22 @@ class CmsAuthoringTest extends ApiTestBase {
         call(revoked.accessToken(), HttpMethod.GET, "/courses", null).andExpect(status().isForbidden());
     }
 
+    /** D-260: chỉ cms.manage bật/tắt học thử; chủ đề đầu khóa trong setUp đang là học thử. */
+    @Test
+    void onlyManagersToggleFreeTrial() throws Exception {
+        String teacher = actor("TEACHER");
+        String editor = actor("EDITOR");
+        long other = create(teacher, "/levels/" + level + "/topics", Map.of("title", "Other", "isFreeTrial", false));
+        call(teacher, HttpMethod.POST, "/levels/" + level + "/topics", Map.of("title", "Free", "isFreeTrial", true))
+                .andExpect(status().isForbidden());
+        call(teacher, HttpMethod.PATCH, "/topics/" + other, Map.of("isFreeTrial", true)).andExpect(status().isForbidden());
+        call(teacher, HttpMethod.PATCH, "/topics/" + topic, Map.of("isFreeTrial", false)).andExpect(status().isForbidden());
+        call(teacher, HttpMethod.PATCH, "/topics/" + topic, Map.of("title", "Renamed", "isFreeTrial", true))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.isFreeTrial").value(true));
+        call(editor, HttpMethod.PATCH, "/topics/" + other, Map.of("isFreeTrial", true))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.isFreeTrial").value(true));
+    }
+
     @Test
     void examsStayOutOfEverySharedCmsEntryPoint() throws Exception {
         String teacher = actor("TEACHER");
