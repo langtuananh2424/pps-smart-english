@@ -20,8 +20,8 @@ public final class CmsQuestionDtos {
 
     private static final String NOT_BLANK = ".*\\S.*";
     private static final String SKILL = "LISTENING|READING|GRAMMAR";
-    /** Câu hỏi còn nhận WRITING: chỉ đúng cho câu Viết của đề đầu vào (service kiểm). */
-    private static final String QUESTION_SKILL = SKILL + "|WRITING";
+    /** Câu hỏi còn nhận WRITING, SPEAKING: chỉ đúng cho câu Viết, Nói của đề đầu vào (service kiểm). */
+    private static final String QUESTION_SKILL = SKILL + "|WRITING|SPEAKING";
     private static final String PLAYBACK = "FREE|EXAM|LOCKED";
 
     private CmsQuestionDtos() {}

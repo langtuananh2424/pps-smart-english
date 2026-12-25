@@ -10,11 +10,11 @@ import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-/** Chỗ duy nhất tách câu và nhóm câu theo chặng: phần tự chấm không bao giờ thấy câu và nhóm của phần Viết (D-262). */
+/** Chỗ duy nhất tách câu và nhóm câu theo chặng: phần tự chấm không bao giờ thấy câu và nhóm của phần Viết, Nói (D-262). */
 final class PlacementParts {
 
     static final String WRITING = "WRITING";
-    private static final String SPEAKING = "SPEAKING";
+    static final String SPEAKING = "SPEAKING";
 
     private PlacementParts() {}
 
@@ -29,6 +29,10 @@ final class PlacementParts {
 
     static QuestionSet writing(QuestionSet set) {
         return filter(set, q -> WRITING.equals(q.getSkill()));
+    }
+
+    static QuestionSet speaking(QuestionSet set) {
+        return filter(set, q -> SPEAKING.equals(q.getSkill()));
     }
 
     /** Chỉ nhóm có câu thuộc chặng và nhóm cha (Part) của chúng. */

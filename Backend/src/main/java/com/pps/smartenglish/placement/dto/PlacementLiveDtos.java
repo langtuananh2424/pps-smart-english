@@ -1,5 +1,6 @@
 package com.pps.smartenglish.placement.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.pps.smartenglish.placement.dto.PlacementDtos.GroupOut;
 import com.pps.smartenglish.placement.dto.PlacementDtos.QuestionOut;
 import com.pps.smartenglish.placement.service.PlacementStage;
@@ -47,8 +48,19 @@ public final class PlacementLiveDtos {
 
     public record ChooseSession(@NotNull(message = "{required}") Long sessionId) {}
 
+    public record SpeakingState(boolean invited, String roomUrl) {
+        @Override
+        public String toString() {
+            return "SpeakingState[invited=" + invited + "]";
+        }
+    }
+
+    public record SpeakingPaper(List<QuestionOut> questions, List<GroupOut> groups) {}
+
+    /** speaking vắng khi lượt không có Nói hoặc chưa nộp Viết. */
     public record Live(PlacementStage stage, String code, SessionRef session, String sessionIssue, Long writingRemainingSec,
-                       Integer writingTimeLimitSec, Instant serverNow, int refreshSec) {
+                       Integer writingTimeLimitSec, Instant serverNow, int refreshSec,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) SpeakingState speaking, boolean retake) {
         @Override
         public String toString() {
             return "Live[stage=" + stage + "]";

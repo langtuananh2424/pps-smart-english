@@ -71,6 +71,10 @@ public class CmsPlacementService {
         if (autoSkills.isEmpty()) {
             throw ApiException.invalid("questions", "placement_auto_question_required");
         }
+        var skills = qs.stream().map(Question::getSkill).collect(Collectors.toSet());
+        if (skills.contains(PlacementParts.SPEAKING) && !skills.contains(PlacementParts.WRITING)) {
+            throw ApiException.invalid("questions", "placement_speaking_needs_writing"); // đề Nói chỉ mở sau khi nộp Viết
+        }
         scales.require(bank.getPlacementKind()).requirePublishable(id, autoSkills);
         groups.requirePlayable(id, qs);
         return setStatus(bank, QuestionBank.PUBLISHED, "PUBLISH", qs.size());

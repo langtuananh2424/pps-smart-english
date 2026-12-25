@@ -17,11 +17,13 @@ import com.pps.smartenglish.placement.dto.PlacementLiveDtos.ResolveRequest;
 import com.pps.smartenglish.placement.dto.PlacementLiveDtos.ResumeRequest;
 import com.pps.smartenglish.placement.dto.PlacementLiveDtos.Resumed;
 import com.pps.smartenglish.placement.dto.PlacementLiveDtos.SessionOption;
+import com.pps.smartenglish.placement.dto.PlacementLiveDtos.SpeakingPaper;
 import com.pps.smartenglish.placement.dto.PlacementLiveDtos.WritingAnswers;
 import com.pps.smartenglish.placement.dto.PlacementLiveDtos.WritingStarted;
 import com.pps.smartenglish.placement.service.PlacementResultService;
 import com.pps.smartenglish.placement.service.PlacementResumeService;
 import com.pps.smartenglish.placement.service.PlacementSessionService;
+import com.pps.smartenglish.placement.service.PlacementSpeakingService;
 import com.pps.smartenglish.placement.service.PlacementWritingService;
 import com.pps.smartenglish.placement.service.PlacementStartService;
 import com.pps.smartenglish.placement.service.PlacementSubmitService;
@@ -57,9 +59,12 @@ class PlacementController {
     private final PlacementSessionService sessions;
     private final PlacementWritingService writing;
     private final PlacementResumeService resumes;
+    private final PlacementSpeakingService speaking;
 
     PlacementController(PlacementStartService start, PlacementSubmitService submits, PlacementResultService results,
-                        PlacementSessionService sessions, PlacementWritingService writing, PlacementResumeService resumes) {
+                        PlacementSessionService sessions, PlacementWritingService writing, PlacementResumeService resumes,
+                        PlacementSpeakingService speaking) {
+        this.speaking = speaking;
         this.sessions = sessions;
         this.writing = writing;
         this.resumes = resumes;
@@ -122,6 +127,11 @@ class PlacementController {
     AttemptState chooseSession(@PathVariable String id, Authentication auth,
                                @RequestHeader(value = TOKEN, required = false) String token, @Valid @RequestBody ChooseSession body) {
         return sessions.choose(attemptId(id), CurrentUser.idOrNull(auth), token, body.sessionId());
+    }
+
+    @GetMapping("/api/placement/attempts/{id}/speaking")
+    SpeakingPaper speaking(@PathVariable String id, Authentication auth, @RequestHeader(value = TOKEN, required = false) String token) {
+        return speaking.paper(attemptId(id), CurrentUser.idOrNull(auth), token);
     }
 
     @PostMapping("/api/placement/attempts/{id}/writing/start")

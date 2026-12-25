@@ -43,7 +43,10 @@ public class PlacementSessionService {
         if (!a.hasWriting()) {
             return List.of();
         }
-        var open = sessions.findAvailable(Instant.now(clock), PageRequest.of(0, MAX));
+        Instant now = Instant.now(clock);
+        // đã vắng ở ca đang giữ thì phải chọn ca khác
+        Long absentFrom = a.getSpeakingAbsentAt() == null ? null : a.getSessionId();
+        var open = sessions.findAvailable(now, PageRequest.of(0, MAX)).stream().filter(s -> !s.getId().equals(absentFrom)).toList();
         Map<Long, Long> booked = open.isEmpty() ? Map.of()
                 : attempts.countBySessionIds(open.stream().map(s -> s.getId()).toList()).stream()
                         .collect(Collectors.toMap(r -> (Long) r[0], r -> (Long) r[1]));
@@ -59,13 +62,19 @@ public class PlacementSessionService {
         if (stage != PlacementStage.CHOOSE_SESSION && stage != PlacementStage.WAITING) {
             throw ApiException.of(HttpStatus.CONFLICT, "placement_session_locked");
         }
-        var session = sessions.lockById(sessionId).filter(s -> s.selectable(now))
+        boolean retake = a.getWritingSubmittedAt() != null;
+        boolean same = Objects.equals(a.getSessionId(), sessionId);
+        var session = sessions.lockById(sessionId).filter(s -> s.selectable(now) && !(same && a.getSpeakingAbsentAt() != null))
                 .orElseThrow(() -> ApiException.of(HttpStatus.CONFLICT, "placement_session_unavailable"));
-        if (!Objects.equals(a.getSessionId(), sessionId)) {
+        if (!same) {
             if (attempts.countBySessionId(sessionId) >= session.getCapacity()) {
                 throw ApiException.of(HttpStatus.CONFLICT, "placement_session_full");
             }
-            a.chooseSession(sessionId);
+            if (retake) {
+                a.retakeSpeaking(sessionId);
+            } else {
+                a.chooseSession(sessionId);
+            }
             attempts.save(a);
         }
         return states.of(a, now);

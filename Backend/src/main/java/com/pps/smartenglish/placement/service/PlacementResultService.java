@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,7 +58,7 @@ public class PlacementResultService {
     private Result of(PlacementAttempt a, PlacementBank bank, CourseRef course) {
         Map<String, SkillResult> skills = mapper.convertValue(a.getSkillResults(), SKILLS);
         var manual = manualSkills(a);
-        var pending = pendingSkills(a.hasWriting(), manual);
+        var pending = pendingSkills(a.hasWriting(), a.hasSpeaking(), manual);
         if (a.getUserId() != null && !pending.isEmpty()) {
             // D-262: trong lúc chờ chấm, gợi ý theo band tạm của phần tự chấm
             var provisional = Bands.overall(skills.values().stream().map(SkillResult::band).filter(Objects::nonNull).toList());
@@ -69,15 +70,17 @@ public class PlacementResultService {
 
     /** Điểm giáo viên đã chấm; rỗng với lượt không có phần Viết. */
     Map<String, ManualSkill> manualSkills(PlacementAttempt a) {
-        if (!a.hasWriting()) {
-            return Map.of();
-        }
-        return grades.findByAttemptIdAndSkill(a.getId(), PlacementManualGrade.WRITING).filter(g -> g.getBand() != null)
-                .map(g -> Map.of(g.getSkill(), new ManualSkill(g.getBand(), g.getComment()))).orElse(Map.of());
+        return a.hasWriting() ? manualSkills(grades.findByAttemptIdIn(List.of(a.getId()))) : Map.of();
     }
 
-    static List<String> pendingSkills(boolean hasWriting, Map<String, ManualSkill> manual) {
-        return hasWriting && !manual.containsKey(PlacementParts.WRITING) ? List.of(PlacementParts.WRITING) : List.of();
+    static Map<String, ManualSkill> manualSkills(List<PlacementManualGrade> rows) {
+        return rows.stream().filter(g -> g.getBand() != null)
+                .collect(Collectors.toMap(PlacementManualGrade::getSkill, g -> new ManualSkill(g.getBand(), g.getComment())));
+    }
+
+    static List<String> pendingSkills(boolean hasWriting, boolean hasSpeaking, Map<String, ManualSkill> manual) {
+        return Stream.of(hasWriting ? PlacementParts.WRITING : null, hasSpeaking ? PlacementParts.SPEAKING : null)
+                .filter(skill -> skill != null && !manual.containsKey(skill)).toList();
     }
 
     @Transactional(readOnly = true)

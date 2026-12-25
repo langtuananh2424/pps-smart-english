@@ -15,6 +15,7 @@ import java.time.Instant;
 public class PlacementManualGrade {
 
     public static final String WRITING = "WRITING";
+    public static final String SPEAKING = "SPEAKING";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

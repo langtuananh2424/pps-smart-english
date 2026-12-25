@@ -2,7 +2,9 @@ package com.pps.smartenglish.placement.controller;
 
 import com.pps.smartenglish.placement.dto.AdminPlacementLiveDtos.GradeInput;
 import com.pps.smartenglish.placement.dto.AdminPlacementLiveDtos.GradingDetail;
+import com.pps.smartenglish.placement.domain.PlacementManualGrade;
 import com.pps.smartenglish.placement.dto.AdminPlacementLiveDtos.GradingRow;
+import com.pps.smartenglish.placement.dto.AdminPlacementLiveDtos.RoomInput;
 import com.pps.smartenglish.placement.service.PlacementGradingService;
 import com.pps.smartenglish.shared.security.CurrentUser;
 import com.pps.smartenglish.shared.web.CursorPage;
@@ -31,9 +33,9 @@ class AdminPlacementGradingController {
 
     @GetMapping
     CursorPage<GradingRow> list(Authentication auth, @RequestParam(required = false) String sessionId,
-                                @RequestParam(required = false) String status, @RequestParam(required = false) String page,
-                                @RequestParam(required = false) String limit) {
-        return service.list(CurrentUser.id(auth), sessionId, status, page, limit);
+                                @RequestParam(required = false) String skill, @RequestParam(required = false) String status,
+                                @RequestParam(required = false) String page, @RequestParam(required = false) String limit) {
+        return service.list(CurrentUser.id(auth), sessionId, skill, status, page, limit);
     }
 
     @GetMapping("/{id}")
@@ -43,17 +45,42 @@ class AdminPlacementGradingController {
 
     @PostMapping("/{id}/claim")
     GradingDetail claim(Authentication auth, @PathVariable String id) {
-        return service.claim(CurrentUser.id(auth), id(id));
+        return service.claim(CurrentUser.id(auth), id(id), PlacementManualGrade.WRITING);
     }
 
     @PostMapping("/{id}/release")
     GradingDetail release(Authentication auth, @PathVariable String id) {
-        return service.release(CurrentUser.id(auth), id(id));
+        return service.release(CurrentUser.id(auth), id(id), PlacementManualGrade.WRITING);
     }
 
     @PutMapping("/{id}/writing")
-    GradingDetail grade(Authentication auth, @PathVariable String id, @Valid @RequestBody GradeInput body) {
-        return service.grade(CurrentUser.id(auth), id(id), body);
+    GradingDetail gradeWriting(Authentication auth, @PathVariable String id, @Valid @RequestBody GradeInput body) {
+        return service.grade(CurrentUser.id(auth), id(id), PlacementManualGrade.WRITING, body);
+    }
+
+    @PostMapping("/{id}/speaking/claim")
+    GradingDetail claimSpeaking(Authentication auth, @PathVariable String id) {
+        return service.claim(CurrentUser.id(auth), id(id), PlacementManualGrade.SPEAKING);
+    }
+
+    @PostMapping("/{id}/speaking/release")
+    GradingDetail releaseSpeaking(Authentication auth, @PathVariable String id) {
+        return service.release(CurrentUser.id(auth), id(id), PlacementManualGrade.SPEAKING);
+    }
+
+    @PostMapping("/{id}/speaking/invite")
+    GradingDetail invite(Authentication auth, @PathVariable String id, @RequestBody(required = false) RoomInput body) {
+        return service.invite(CurrentUser.id(auth), id(id), body == null ? null : body.roomUrl());
+    }
+
+    @PostMapping("/{id}/speaking/absent")
+    GradingDetail absent(Authentication auth, @PathVariable String id) {
+        return service.absent(CurrentUser.id(auth), id(id));
+    }
+
+    @PutMapping("/{id}/speaking")
+    GradingDetail gradeSpeaking(Authentication auth, @PathVariable String id, @Valid @RequestBody GradeInput body) {
+        return service.grade(CurrentUser.id(auth), id(id), PlacementManualGrade.SPEAKING, body);
     }
 
     private static long id(String raw) {

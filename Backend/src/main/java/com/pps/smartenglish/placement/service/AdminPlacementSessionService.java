@@ -1,6 +1,9 @@
 package com.pps.smartenglish.placement.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.pps.smartenglish.placement.domain.PlacementManualGrade;
 import com.pps.smartenglish.placement.domain.PlacementSession;
+import com.pps.smartenglish.placement.repository.PlacementManualGradeRepository;
 import com.pps.smartenglish.placement.dto.AdminPlacementLiveDtos.SessionInput;
 import com.pps.smartenglish.placement.dto.AdminPlacementLiveDtos.SessionRow;
 import com.pps.smartenglish.placement.repository.PlacementAttemptRepository;
@@ -27,14 +30,17 @@ public class AdminPlacementSessionService {
 
     private final PlacementSessionRepository sessions;
     private final PlacementAttemptRepository attempts;
+    private final PlacementManualGradeRepository grades;
     private final AuditRecorder audit;
     private final Clock clock;
     private final int defaultCapacity;
 
-    AdminPlacementSessionService(PlacementSessionRepository sessions, PlacementAttemptRepository attempts, AuditRecorder audit,
+    AdminPlacementSessionService(PlacementSessionRepository sessions, PlacementAttemptRepository attempts,
+                                 PlacementManualGradeRepository grades, AuditRecorder audit,
                                  Clock clock, @Value("${app.placement.session-capacity:10}") int defaultCapacity) {
         this.sessions = sessions;
         this.attempts = attempts;
+        this.grades = grades;
         this.audit = audit;
         this.clock = clock;
         this.defaultCapacity = defaultCapacity;
@@ -63,10 +69,11 @@ public class AdminPlacementSessionService {
     public SessionRow create(long adminId, SessionInput req) {
         requireTimes(req);
         int capacity = capacity(req.capacity(), defaultCapacity);
-        var session = sessions.save(new PlacementSession(req.startsAt(), req.entryUntil(), capacity, adminId));
-        var after = row(session, 0);
-        audit.record("CREATE", "PLACEMENT_SESSION", session.getId(), null, after);
-        return after;
+        var created = new PlacementSession(req.startsAt(), req.entryUntil(), capacity, adminId);
+        applyRoom(created, req.roomUrl());
+        var session = sessions.save(created);
+        audit.record("CREATE", "PLACEMENT_SESSION", session.getId(), null, snapshot(session, 0));
+        return row(session, 0);
     }
 
     @Transactional
@@ -81,12 +88,24 @@ public class AdminPlacementSessionService {
         if (capacity < booked) {
             throw ApiException.of(HttpStatus.CONFLICT, "placement_session_capacity").field("capacity", "placement_session_capacity");
         }
-        var before = row(session, booked);
+        var before = snapshot(session, booked);
         session.reschedule(req.startsAt(), req.entryUntil(), capacity);
+        applyRoom(session, req.roomUrl());
         sessions.save(session);
-        var after = row(session, booked);
-        audit.record("UPDATE", "PLACEMENT_SESSION", id, before, after);
-        return after;
+        audit.record("UPDATE", "PLACEMENT_SESSION", id, before, snapshot(session, booked));
+        return row(session, booked);
+    }
+
+    /** Đổi riêng link phòng: dùng được cả khi ca đã qua giờ vào hay đã hủy, vì người đã nộp Viết vẫn thi Nói. */
+    @Transactional
+    public SessionRow changeRoom(long id, String roomUrl) {
+        var session = lock(id);
+        long booked = attempts.countBySessionId(id);
+        var before = snapshot(session, booked);
+        session.changeRoom(RoomUrls.parse(roomUrl));
+        sessions.save(session);
+        audit.record("PLACEMENT_SESSION_ROOM", "PLACEMENT_SESSION", id, before, snapshot(session, booked));
+        return row(session, booked);
     }
 
     /** Gọi lại không đổi gì. Người đang viết vẫn làm hết, người khác được yêu cầu chọn ca mới. */
@@ -95,15 +114,15 @@ public class AdminPlacementSessionService {
         var session = lock(id);
         long booked = attempts.countBySessionId(id);
         if (!session.cancelled()) {
-            var before = row(session, booked);
+            var before = snapshot(session, booked);
             session.cancel();
             sessions.save(session);
-            audit.record("CANCEL", "PLACEMENT_SESSION", id, before, row(session, booked));
+            audit.record("CANCEL", "PLACEMENT_SESSION", id, before, snapshot(session, booked));
         }
         return row(session, booked);
     }
 
-    /** Gỡ chỗ của một lượt chưa bắt đầu Viết. Thứ tự khóa: lượt rồi ca. */
+    /** Gỡ chỗ của lượt chưa bắt đầu Viết, hoặc lượt thi lại Nói chưa được mời. Thứ tự khóa: lượt rồi ca. */
     @Transactional
     public void removeAttempt(long sessionId, long attemptId) {
         var a = attempts.lockById(attemptId).orElseThrow(PlacementAccess::notFound);
@@ -111,7 +130,9 @@ public class AdminPlacementSessionService {
         if (a.getSessionId() == null || a.getSessionId() != sessionId) {
             throw PlacementAccess.notFound();
         }
-        if (a.getWritingStartedAt() != null) {
+        boolean waitingRetake = a.isSpeakingRetake() && a.getSpeakingInvitedAt() == null && grades
+                .findByAttemptIdAndSkill(attemptId, PlacementManualGrade.SPEAKING).filter(g -> g.getBand() == null).isPresent();
+        if (a.getWritingStartedAt() != null && !waitingRetake) {
             throw ApiException.of(HttpStatus.CONFLICT, "placement_session_locked");
         }
         a.chooseSession(null);
@@ -139,7 +160,23 @@ public class AdminPlacementSessionService {
         return capacity;
     }
 
+    private static void applyRoom(PlacementSession session, JsonNode roomUrl) {
+        if (roomUrl == null) {
+            return;
+        }
+        if (!roomUrl.isNull() && !roomUrl.isTextual()) {
+            throw RoomUrls.invalid();
+        }
+        session.changeRoom(RoomUrls.parse(roomUrl.isNull() ? null : roomUrl.asText()));
+    }
+
     private static SessionRow row(PlacementSession s, long booked) {
-        return new SessionRow(s.getId(), s.getStartsAt(), s.getEntryUntil(), s.getCapacity(), booked, s.getStatus());
+        return new SessionRow(s.getId(), s.getStartsAt(), s.getEntryUntil(), s.getCapacity(), booked, s.getStatus(), s.getRoomUrl());
+    }
+
+    /** Nhật ký chỉ ghi có hay không có link phòng, không ghi link. */
+    private static Map<String, Object> snapshot(PlacementSession s, long booked) {
+        return Map.of("startsAt", s.getStartsAt(), "entryUntil", s.getEntryUntil(), "capacity", s.getCapacity(), "booked", booked,
+                "status", s.getStatus(), "hasRoom", s.getRoomUrl() != null);
     }
 }

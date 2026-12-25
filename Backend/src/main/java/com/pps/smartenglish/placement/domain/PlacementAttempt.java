@@ -105,6 +105,23 @@ public class PlacementAttempt {
     @Column(name = "writing_answers")
     private JsonNode writingAnswers;
 
+    /** Chụp lúc bắt đầu lượt. */
+    @Column(name = "has_speaking", nullable = false)
+    private boolean hasSpeaking;
+
+    @Column(name = "speaking_invited_at")
+    private Instant speakingInvitedAt;
+
+    @Column(name = "speaking_room_url", length = 500)
+    private String speakingRoomUrl;
+
+    @Column(name = "speaking_absent_at")
+    private Instant speakingAbsentAt;
+
+    /** Thi lại riêng Nói: vào hàng chờ từ giờ mở ca mới. */
+    @Column(name = "speaking_retake", nullable = false)
+    private boolean speakingRetake;
+
     protected PlacementAttempt() {}
 
     public PlacementAttempt(Long bankId, Long userId, String guestTokenHash, Instant startedAt, int timeLimitSec) {
@@ -139,6 +156,36 @@ public class PlacementAttempt {
     public Instant getWritingSubmittedAt() { return writingSubmittedAt; }
     public JsonNode getWritingDraft() { return writingDraft; }
     public JsonNode getWritingAnswers() { return writingAnswers; }
+
+    public boolean hasSpeaking() { return hasSpeaking; }
+    public Instant getSpeakingInvitedAt() { return speakingInvitedAt; }
+    public String getSpeakingRoomUrl() { return speakingRoomUrl; }
+    public Instant getSpeakingAbsentAt() { return speakingAbsentAt; }
+    public boolean isSpeakingRetake() { return speakingRetake; }
+
+    public void withSpeaking() {
+        this.hasSpeaking = true;
+    }
+
+    /** Gọi lại để đổi link; url null = mời không kèm link. */
+    public void inviteSpeaking(Instant now, String url) {
+        this.speakingInvitedAt = now;
+        this.speakingRoomUrl = url;
+    }
+
+    /** null = gỡ dấu vắng. */
+    public void markSpeakingAbsent(Instant now) {
+        this.speakingAbsentAt = now;
+    }
+
+    /** Chọn ca để thi riêng phần Nói: bỏ dấu vắng và lời mời cũ. */
+    public void retakeSpeaking(Long sessionId) {
+        this.sessionId = sessionId;
+        this.speakingRetake = true;
+        this.speakingAbsentAt = null;
+        this.speakingInvitedAt = null;
+        this.speakingRoomUrl = null;
+    }
 
     public boolean hasWriting() {
         return writingTimeLimitSec != null;

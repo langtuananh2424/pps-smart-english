@@ -7,7 +7,6 @@ import com.pps.smartenglish.auth.service.PermissionService;
 import com.pps.smartenglish.exercise.api.BankReader;
 import com.pps.smartenglish.exercise.api.BankReader.PlacementBank;
 import com.pps.smartenglish.placement.domain.CefrLevel;
-import com.pps.smartenglish.placement.domain.PlacementManualGrade;
 import com.pps.smartenglish.placement.dto.AdminPlacementDtos.LinkOption;
 import com.pps.smartenglish.placement.dto.AdminPlacementDtos.LinkRef;
 import com.pps.smartenglish.placement.dto.AdminPlacementDtos.ResultDetail;
@@ -44,7 +43,8 @@ public class AdminPlacementResultService {
     private static final int MAX_LIMIT = 100;
     private static final int MAX_LINK_OPTIONS = 200;
     private static final Pattern DIGITS = Pattern.compile("\\+?\\d+");
-    private static final Set<String> STATUSES = Set.of("IN_PROGRESS", "NEED_SESSION", "BOOKED", "WRITING", "GRADING", "DONE");
+    private static final Set<String> STATUSES = Set.of("IN_PROGRESS", "NEED_SESSION", "BOOKED", "WRITING", "GRADING",
+            "SPEAKING", "ABSENT", "DONE");
     private static final TypeReference<Map<String, SkillResult>> SKILLS = new TypeReference<>() {};
 
     private final AdminPlacementResultRepository results;
@@ -93,14 +93,13 @@ public class AdminPlacementResultService {
         var r = results.find(id, Instant.now(clock)).orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "attempt_not_found"));
         var bank = banks.placementBanks(List.of(r.testId())).get(r.testId());
         Map<String, ManualSkill> manual = !r.hasWriting() ? Map.of()
-                : grades.findByAttemptIdAndSkill(r.id(), PlacementManualGrade.WRITING).filter(g -> g.getBand() != null)
-                        .map(g -> Map.of(g.getSkill(), new ManualSkill(g.getBand(), g.getComment()))).orElse(Map.of());
+                : PlacementResultService.manualSkills(grades.findByAttemptIdIn(List.of(r.id())));
         var session = r.sessionId() == null ? null : new SessionRef(r.sessionId(), r.sessionStartsAt(), r.sessionEntryUntil());
         String code = r.examCode() != null && permissions.has(viewerId, "student.support") ? r.examCode() : null;
         return new ResultDetail(r.id(), r.fullName(), r.phone(), VnPhone.mask(r.phone()), r.testId(), bank.title(), bank.kind(),
                 r.guest(), r.status(), r.startedAt(), r.submittedAt(), r.overallBand(), level(r),
                 skills(mapper, r.id(), r.skillResults()), session, manual,
-                PlacementResultService.pendingSkills(r.hasWriting(), manual), code, link(r));
+                PlacementResultService.pendingSkills(r.hasWriting(), r.hasSpeaking(), manual), code, link(r));
     }
 
     private List<ResultRow> toRows(List<Row> rows) {

@@ -182,15 +182,23 @@ public class PlacementStartService {
         if (link != null) {
             links.claim(link);
             a.viaLink(link.getId());
-            if (hasWriting(questions.countActiveByBankAndSkill(List.of(bank.getId())))) {
+            var counts = questions.countActiveByBankAndSkill(List.of(bank.getId()));
+            if (hasWriting(counts)) {
                 a.withWriting(writingSec(bank), newExamCode());
+                if (has(counts, PlacementParts.SPEAKING)) {
+                    a.withSpeaking();
+                }
             }
         }
         return attempts.save(a);
     }
 
     private static boolean hasWriting(List<QuestionBankSkillCount> counts) {
-        return counts.stream().anyMatch(c -> PlacementParts.WRITING.equals(c.skill()) && c.count() > 0);
+        return has(counts, PlacementParts.WRITING);
+    }
+
+    private static boolean has(List<QuestionBankSkillCount> counts, String skill) {
+        return counts.stream().anyMatch(c -> skill.equals(c.skill()) && c.count() > 0);
     }
 
     private int writingSec(QuestionBank bank) {

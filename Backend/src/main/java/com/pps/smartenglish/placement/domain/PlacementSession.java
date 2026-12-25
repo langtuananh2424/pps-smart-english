@@ -33,6 +33,10 @@ public class PlacementSession extends Auditable {
     @Column(nullable = false, length = 10)
     private String status = OPEN;
 
+    /** Link phòng Nói dùng chung cho ca; chỉ tới người làm bài qua lời mời. */
+    @Column(name = "room_url", length = 500)
+    private String roomUrl;
+
     @Column(name = "created_by", nullable = false, updatable = false)
     private Long createdBy;
 
@@ -48,6 +52,12 @@ public class PlacementSession extends Auditable {
     public Instant getEntryUntil() { return entryUntil; }
     public int getCapacity() { return capacity; }
     public String getStatus() { return status; }
+
+    public String getRoomUrl() { return roomUrl; }
+
+    public void changeRoom(String roomUrl) {
+        this.roomUrl = roomUrl;
+    }
 
     public boolean cancelled() {
         return CANCELLED.equals(status);

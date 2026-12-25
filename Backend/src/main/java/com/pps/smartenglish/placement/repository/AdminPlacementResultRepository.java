@@ -8,6 +8,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -22,16 +23,19 @@ public class AdminPlacementResultRepository {
 
     public record Row(long id, String fullName, String phone, long testId, boolean guest, Instant startedAt, Instant submittedAt,
                       BigDecimal overallBand, String overallLevel, String skillResults, String status, Long sessionId,
-                      Instant sessionStartsAt, Instant sessionEntryUntil, boolean hasWriting, String examCode, Long linkId, String linkNote) {}
+                      Instant sessionStartsAt, Instant sessionEntryUntil, boolean hasWriting, String examCode, Long linkId, String linkNote,
+                      boolean hasSpeaking) {}
 
     public record LinkUsed(long id, String note, long testId) {}
 
-    private static final String FROM = " FROM placement_attempts a LEFT JOIN placement_sessions s ON s.id = a.session_id";
+    private static final String FROM = " FROM placement_attempts a LEFT JOIN placement_sessions s ON s.id = a.session_id"
+            + " LEFT JOIN placement_manual_grades sg ON sg.attempt_id = a.id AND sg.skill = 'SPEAKING'";
     /** Nối thêm link ở câu đọc dòng: một truy vấn cho cả trang. */
     private static final String LINK_JOIN = " LEFT JOIN placement_links l ON l.id = a.link_id";
     private static final String SELECT = "SELECT a.id, a.full_name, a.phone, a.bank_id, a.user_id IS NULL, a.started_at, a.submitted_at,"
             + " a.overall_band, a.overall_level, a.skill_results::text, " + PlacementStage.ADMIN_STATUS_SQL
-            + ", a.session_id, s.starts_at, s.entry_until, a.writing_time_limit_sec IS NOT NULL, a.exam_code, a.link_id, l.note" + FROM + LINK_JOIN + " WHERE ";
+            + ", a.session_id, s.starts_at, s.entry_until, a.writing_time_limit_sec IS NOT NULL, a.exam_code, a.link_id, l.note,"
+            + " a.has_speaking" + FROM + LINK_JOIN + " WHERE ";
 
     private final JdbcTemplate jdbc;
 
@@ -40,7 +44,8 @@ public class AdminPlacementResultRepository {
     }
 
     public List<Row> search(Filter f, Instant now, long beforeId, int limit, int offset) {
-        List<Object> args = new ArrayList<>(List.of(Timestamp.from(now), beforeId));
+        List<Object> args = statusArgs(now);
+        args.add(beforeId);
         String sql = SELECT + "a.id < ?" + where(f, now, args) + " ORDER BY a.id DESC LIMIT ? OFFSET ?";
         args.add(limit);
         args.add(offset);
@@ -54,7 +59,9 @@ public class AdminPlacementResultRepository {
     }
 
     public Optional<Row> find(long id, Instant now) {
-        return jdbc.query(SELECT + "a.id = ?", (rs, n) -> row(rs), Timestamp.from(now), id).stream().findFirst();
+        List<Object> args = statusArgs(now);
+        args.add(id);
+        return jdbc.query(SELECT + "a.id = ?", (rs, n) -> row(rs), args.toArray()).stream().findFirst();
     }
 
     public List<Long> testIds() {
@@ -66,6 +73,10 @@ public class AdminPlacementResultRepository {
         return jdbc.query("SELECT l.id, l.note, l.bank_id FROM placement_links l WHERE EXISTS"
                         + " (SELECT 1 FROM placement_attempts a WHERE a.link_id = l.id) ORDER BY l.id DESC LIMIT ?",
                 (rs, n) -> new LinkUsed(rs.getLong(1), rs.getString(2), rs.getLong(3)), limit);
+    }
+
+    private static List<Object> statusArgs(Instant now) {
+        return new ArrayList<>(Collections.nCopies(PlacementStage.ADMIN_STATUS_PARAMS, Timestamp.from(now)));
     }
 
     private static String where(Filter f, Instant now, List<Object> args) {
@@ -84,7 +95,7 @@ public class AdminPlacementResultRepository {
         }
         if (f.status() != null) {
             sql.append(" AND (").append(PlacementStage.ADMIN_STATUS_SQL).append(") = ?");
-            args.add(Timestamp.from(now));
+            args.addAll(statusArgs(now));
             args.add(f.status());
         }
         if (f.nameLike() != null) {
@@ -103,7 +114,7 @@ public class AdminPlacementResultRepository {
                 instant(rs.getObject(6, OffsetDateTime.class)), instant(rs.getObject(7, OffsetDateTime.class)),
                 rs.getBigDecimal(8), rs.getString(9), rs.getString(10), rs.getString(11), rs.getObject(12, Long.class),
                 instant(rs.getObject(13, OffsetDateTime.class)), instant(rs.getObject(14, OffsetDateTime.class)), rs.getBoolean(15),
-                rs.getString(16), rs.getObject(17, Long.class), rs.getString(18));
+                rs.getString(16), rs.getObject(17, Long.class), rs.getString(18), rs.getBoolean(19));
     }
 
     private static Instant instant(OffsetDateTime t) {

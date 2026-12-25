@@ -1,5 +1,6 @@
 package com.pps.smartenglish.placement.controller;
 
+import com.pps.smartenglish.placement.dto.AdminPlacementLiveDtos.RoomInput;
 import com.pps.smartenglish.placement.dto.AdminPlacementLiveDtos.SessionInput;
 import com.pps.smartenglish.placement.dto.AdminPlacementLiveDtos.SessionRow;
 import com.pps.smartenglish.placement.service.AdminPlacementSessionService;
@@ -11,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -46,6 +48,11 @@ class AdminPlacementSessionController {
     @PutMapping("/{id}")
     SessionRow update(@PathVariable String id, @Valid @RequestBody SessionInput body) {
         return service.update(id(id), body);
+    }
+
+    @PatchMapping("/{id}/room")
+    SessionRow room(@PathVariable String id, @RequestBody RoomInput body) {
+        return service.changeRoom(id(id), body.roomUrl());
     }
 
     @PostMapping("/{id}/cancel")

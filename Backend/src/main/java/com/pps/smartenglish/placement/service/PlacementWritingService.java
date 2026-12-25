@@ -121,6 +121,9 @@ public class PlacementWritingService {
         a.submitWriting(now, mapper.valueToTree(inputs));
         attempts.save(a);
         grades.save(new PlacementManualGrade(a.getId(), PlacementManualGrade.WRITING));
+        if (a.hasSpeaking()) {
+            grades.save(new PlacementManualGrade(a.getId(), PlacementManualGrade.SPEAKING));
+        }
     }
 
     /** Câu bị gỡ khỏi đề trong lúc đang thi vẫn được nhận, để bài đã viết không mất; chỉ chặn câu của phần khác. */
