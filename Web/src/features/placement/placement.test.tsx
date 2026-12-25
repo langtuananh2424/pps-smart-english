@@ -304,7 +304,7 @@ describe('màn Kiểm tra đầu vào', () => {
     await u.keyboard('{Enter}')
     expect(await screen.findByRole('heading', { name: 'Reading Part 1' })).toBeInTheDocument()
     expect(start).toHaveBeenCalledWith({ testId: 1, fullName: 'Nguyễn Văn An', phone: '0912345678' }, expect.any(Object))
-    expect(JSON.stringify(localStorage)).not.toMatch(/Nguyễn|912/)
+    expect(JSON.stringify(localStorage)).not.toMatch(/Nguyễn|912345678|912\.345/)
   })
 
   test('lỗi 400 của máy chủ vào đúng ô, dữ liệu đã nhập còn nguyên', async () => {

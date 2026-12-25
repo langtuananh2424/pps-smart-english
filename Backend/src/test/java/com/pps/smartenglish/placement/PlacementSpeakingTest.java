@@ -86,6 +86,12 @@ class PlacementSpeakingTest extends PlacementLiveFixtures {
         return body(asAdmin(get(ADMIN + "/results/" + t.id()), null)).get("status").asText();
     }
 
+    /** Chỉ nhật ký của đầu vào: DB test dùng chung, nhật ký buổi học của lớp có link phòng riêng. */
+    private long roomsInAudit() {
+        return count("select count(*) from audit_logs where target_type like 'PLACEMENT%'"
+                + " and concat(before_value::text, after_value::text) ~ 'zoom.us|meet.google|ca-chung'");
+    }
+
     private int queued(Taker t, String query) throws Exception {
         var data = body(asAdmin(get(ADMIN + "/grading?limit=100&" + query), null)).get("data");
         int n = 0;
@@ -161,8 +167,7 @@ class PlacementSpeakingTest extends PlacementLiveFixtures {
         assertEquals("DONE", adminStatus(t));
         staff(teacher, grading(t, "/speaking"), Map.of("band", 8.0)).andExpect(status().isOk());
         assertEquals(7.5, state(t).at("/result/overallBand").asDouble());
-        assertEquals(0, count("select count(*) from audit_logs where concat(before_value::text, after_value::text) like '%zoom.us%'"
-                + " or concat(before_value::text, after_value::text) like '%ca-chung%'"));
+        assertEquals(0, roomsInAudit());
     }
 
     @Test
@@ -301,7 +306,7 @@ class PlacementSpeakingTest extends PlacementLiveFixtures {
         asAdmin(put(ADMIN + "/sessions/" + session), times).andExpect(jsonPath("$.roomUrl").value(other));
         times.put("roomUrl", null);
         asAdmin(put(ADMIN + "/sessions/" + session), times).andExpect(jsonPath("$.roomUrl").value(nullValue()));
-        assertEquals(0, count("select count(*) from audit_logs where concat(before_value::text, after_value::text) like '%zoom.us%'"));
+        assertEquals(0, roomsInAudit());
 
         for (String tail : new String[] {"/speaking/claim", "/speaking/release", "/speaking/invite", "/speaking/absent", "/speaking"}) {
             staff(support, grading(t, tail), Map.of("band", 6.0)).andExpect(status().isForbidden());
