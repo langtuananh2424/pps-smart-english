@@ -32,5 +32,7 @@ public class LessonMedia {
 
     private String status;
 
+    private String presentation;
+
     protected LessonMedia() {}
 }

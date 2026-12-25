@@ -4,7 +4,7 @@ import artLg from '../../assets/lectures/thumb-art-lg.svg'
 import play from '../../assets/lectures/thumb-play.svg'
 import playLg from '../../assets/lectures/thumb-play-lg.svg'
 import type { RoadmapBank, RoadmapLesson } from '../home/types'
-import { chip, btnNeutral, statusBadge } from './ui'
+import { chip, btnNeutral, statusBadge, chipTone } from './ui'
 import { formatClock, lessonStatus, percentOf, remainingSec, statusLabel, type LessonStatus } from './status'
 
 const frame: Record<LessonStatus, string> = { DONE: 'bg-success-bg', WATCHING: 'bg-brand-soft', NEW: 'bg-surface' }
@@ -42,6 +42,7 @@ export function LessonCard({ lesson, bank }: { lesson: RoadmapLesson; bank?: Roa
       <LessonThumb durationSec={lesson.durationSec} positionSec={lesson.maxPositionSec} className="h-[52px] w-[86px] max-lg:self-center lg:h-24 lg:w-[168px]" />
       <div className="flex min-w-0 flex-1 flex-col items-start gap-1 lg:gap-1.5">
         <span className={`${chip} ${statusBadge[status]}`}>{label}</span>
+        {lesson.steps && <span className={`${chip} ${chipTone.plain}`}>Theo bước</span>}
         <h3 className="text-base font-black leading-[21px] text-ink">
           {/* Liên kết phủ cả thẻ; nút bài tập nằm trên lớp phủ. */}
           <Link to={href} className="after:absolute after:inset-0 after:rounded-lg">

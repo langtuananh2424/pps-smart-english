@@ -22,7 +22,7 @@ public interface CourseOutlineReader {
 
     record Topic(Long id, Long levelId, String title, boolean freeTrial, TopicSkill skill) {}
 
-    record Lesson(Long id, Long topicId, Long sectionId, int sortOrder, String title, String type, Integer durationSec)
+    record Lesson(Long id, Long topicId, Long sectionId, int sortOrder, String title, String type, Integer durationSec, boolean steps)
             implements SectionLayout.Item {
         @Override public Long getId() { return id; }
         @Override public Long getSectionId() { return sectionId; }

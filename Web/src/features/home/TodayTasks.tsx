@@ -9,6 +9,7 @@ import type { TodayTask } from './types'
 
 const KIND = {
   VIDEO: { title: () => 'Xem video', sub: (t: TodayTask) => t.title, path: (t: TodayTask) => t.lessonId != null && `/bai-giang/${t.lessonId}` },
+  STEPS: { title: () => 'Học theo bước', sub: (t: TodayTask) => t.title, path: (t: TodayTask) => t.lessonId != null && `/bai-giang/${t.lessonId}` },
   EXERCISE: {
     title: () => 'Làm bài tập',
     sub: (t: TodayTask) => (t.questionCount != null ? `${t.title} · ${t.questionCount} câu` : t.title),

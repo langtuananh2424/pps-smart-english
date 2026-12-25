@@ -10,6 +10,7 @@ export interface SideLesson {
   title: string
   order: number
   durationSec: number | null
+  steps?: boolean
   status: LessonStatus | null // khách không có trạng thái
   remaining: number | null
 }
@@ -41,6 +42,7 @@ export function fromRoadmap(t: RoadmapTopic, courseId?: number): TopicView {
       title: l.title,
       order: l.order,
       durationSec: l.durationSec,
+      steps: l.steps,
       status: lessonStatus(l),
       remaining: remainingSec(l.durationSec, l.maxPositionSec),
     })),
@@ -55,7 +57,7 @@ export function fromCatalog(d: CourseDetail, topicId: number): TopicView | null 
     title: t.title,
     banks: [],
     ...unitView(t),
-    lessons: t.lessons.map((l, i) => ({ id: l.id, title: l.title, order: i + 1, durationSec: l.durationSec, status: null, remaining: null })),
+    lessons: t.lessons.map((l, i) => ({ id: l.id, title: l.title, order: i + 1, durationSec: l.durationSec, steps: l.steps, status: null, remaining: null })),
   }
 }
 
@@ -68,7 +70,7 @@ const tone: Record<LessonStatus | 'GUEST', string> = {
 
 function caption(l: SideLesson) {
   const status = l.status
-  const parts = ['Video', l.durationSec != null ? formatClock(l.durationSec) : null]
+  const parts = [l.steps ? 'Theo bước' : 'Video', l.durationSec != null ? formatClock(l.durationSec) : null]
   if (status === 'WATCHING' && l.remaining != null && l.remaining > 0) parts.push(`Còn ${formatClock(l.remaining)}`)
   else if (status) parts.push(statusLabel[status])
   return parts.filter(Boolean).join(' · ')

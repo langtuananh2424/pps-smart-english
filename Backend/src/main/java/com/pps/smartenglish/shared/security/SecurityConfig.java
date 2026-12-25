@@ -53,6 +53,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, PUBLIC_POST).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/catalog/courses", "/api/catalog/courses/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/lessons/*").permitAll() // FR-LMS-02: bài học thử cho khách
+                        .requestMatchers(HttpMethod.GET, "/api/lessons/*/steps").permitAll() // FR-LMS-05, cùng cổng học thử
+                        .requestMatchers(HttpMethod.POST, "/api/lessons/*/steps/*/check").permitAll()
                         // FR-TEST-01: khách làm kiểm tra đầu vào; quyền theo token của lượt được kiểm trong PlacementAccess
                         .requestMatchers(HttpMethod.GET, "/api/placement/tests").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/placement/attempts", "/api/placement/attempts/*/submit").permitAll()

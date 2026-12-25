@@ -51,7 +51,7 @@ public class FlashcardStudyService {
         var place = flashcards.place(setId, lock)
                 .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "flashcard_set_not_found"));
         var probe = new PlayableLesson(null, null, null, null, null, null, place.freeTrial(), place.levelId(),
-                place.courseId(), null, null, place.set().topicId(), null);
+                place.courseId(), null, null, place.set().topicId(), null, null);
         if (policies.stream().noneMatch(p -> p.allows(userId, probe))) {
             throw ApiException.of(HttpStatus.FORBIDDEN, "lesson_locked");
         }

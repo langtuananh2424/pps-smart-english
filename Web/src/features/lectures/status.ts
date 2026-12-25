@@ -5,8 +5,8 @@ import type { MyCourse, RoadmapLesson, RoadmapLevel, RoadmapTopic, Skill } from 
 // D-59: Chưa xem = chưa có tiến độ; Đang xem = có tiến độ, chưa hoàn thành; Đã xem = server cờ completed (>= 80%).
 export type LessonStatus = 'NEW' | 'WATCHING' | 'DONE'
 
-export const lessonStatus = (l: Pick<RoadmapLesson, 'completed' | 'watchedSec' | 'maxPositionSec'>): LessonStatus =>
-  l.completed ? 'DONE' : l.watchedSec > 0 || (l.maxPositionSec ?? 0) > 0 ? 'WATCHING' : 'NEW'
+export const lessonStatus = (l: Pick<RoadmapLesson, 'completed' | 'watchedSec' | 'maxPositionSec' | 'lastWatchedAt' | 'steps'>): LessonStatus =>
+  l.completed ? 'DONE' : l.watchedSec > 0 || (l.maxPositionSec ?? 0) > 0 || (l.steps && l.lastWatchedAt) ? 'WATCHING' : 'NEW'
 
 export const statusLabel: Record<LessonStatus, string> = { NEW: 'Chưa xem', WATCHING: 'Đang xem', DONE: 'Đã xem' }
 

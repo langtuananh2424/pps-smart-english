@@ -68,6 +68,9 @@ export interface LessonView {
   status: Status
   videoSource: string | null
   videoRef: string | null
+  presentation?: 'VIDEO' | 'STEPS' // FR-LMS-05
+  estimatedMinutes?: number | null
+  learningObjective?: string | null
   videoUrl?: string | null // D-171: URL ký để xem thử video tải lên
   subtitles?: SubtitleInfo[]
   banks?: LessonBankSummary[]

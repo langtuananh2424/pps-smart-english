@@ -90,7 +90,10 @@ public final class CmsDtos {
             @Min(value = 0, message = "{number_min}") Integer sortOrder,
             String videoSource,
             @Size(max = 500, message = "{text_max}") String videoRef,
-            Long videoMediaId) {}
+            Long videoMediaId,
+            @Pattern(regexp = "VIDEO|STEPS", message = "{lesson_presentation_values}") String presentation,
+            @Min(value = 1, message = "{number_min}") Integer estimatedMinutes,
+            @Size(max = 2000, message = "{text_max}") String learningObjective) {}
 
     public record PatchLesson(
             @Pattern(regexp = "THEORY|VOCABULARY|GRAMMAR|SKILLS|REVIEW", message = "{lesson_type_values}") String type,
@@ -99,7 +102,10 @@ public final class CmsDtos {
             @Min(value = 0, message = "{number_min}") Integer sortOrder,
             String videoSource,
             @Size(max = 500, message = "{text_max}") String videoRef,
-            Long videoMediaId) {}
+            Long videoMediaId,
+            @Pattern(regexp = "VIDEO|STEPS", message = "{lesson_presentation_values}") String presentation,
+            @Min(value = 1, message = "{number_min}") Integer estimatedMinutes,
+            @Size(max = 2000, message = "{text_max}") String learningObjective) {}
 
     // ---- phản hồi ----
 
@@ -120,7 +126,8 @@ public final class CmsDtos {
     /** videoUrl: link xem lại của video STORAGE (chỉ ở phản hồi một bài, null ở cây). */
     public record LessonView(Long id, Long topicId, String type, String title, Integer durationSec, int sortOrder, String status,
                              String videoSource, String videoRef, String videoUrl, List<SubtitleInfo> subtitles,
-                             List<LessonBankSummary> banks) {}
+                             List<LessonBankSummary> banks, String presentation, Integer estimatedMinutes,
+                             String learningObjective) {}
 
     /** Cây đầy đủ kể cả DRAFT cho màn soạn. */
     public record CourseTree(CourseView course, List<LevelNode> levels) {}
