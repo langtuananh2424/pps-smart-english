@@ -11,7 +11,7 @@ import { Picker } from './Picker'
 import { ResultCard } from './ResultCard'
 import { Session } from './Session'
 import { panelCard, Shell } from './Shell'
-import { clearLocal, clearResultRef, loadLocal, loadResultRef, saveLocal, saveResultRef } from './store'
+import { clearLocal, clearResultRef, isStaleGuest, loadLocal, loadResultRef, saveLocal, saveResultRef } from './store'
 import type { AttemptRef, Contact, PlacementResult, Saved, Started, Submitted } from './types'
 
 type Playable = Saved & { started: Started }
@@ -48,6 +48,10 @@ export function PlacementPage() {
   const [view, setView] = useState<View>({ k: pending ? 'busy' : 'intro' })
   const [local, setLocal] = useState(() => {
     const saved = loadLocal()
+    if (saved && isStaleGuest(saved)) {
+      clearLocal(saved.attemptId)
+      return null
+    }
     return saved && !saved.submitted ? saved : null
   })
   const [starting, setStarting] = useState(false)
@@ -57,7 +61,10 @@ export function PlacementPage() {
   const contact = useRef<Contact | null>(null)
   const mine = useMyPlacement(!!user)
   const [params, setParams] = useSearchParams()
-  const tests = usePlacementTests(!loading && ((view.k === 'intro' && !local?.started) || view.k === 'result'))
+  // Lượt của học viên chỉ hiện cho đúng người đang đăng nhập; bản lưu vẫn giữ để họ đăng nhập lại làm tiếp.
+  const mineToResume = local && (local.guestToken || (user && (local.userId ?? user.id) === user.id)) ? local : null
+  const resumable = mineToResume?.started ? { ...mineToResume, started: mineToResume.started } : null
+  const tests = usePlacementTests(!loading && ((view.k === 'intro' && !resumable) || view.k === 'result'))
 
   const showExhausted = useCallback(async (testId: number | undefined, notice: string) => {
     setView({ k: 'busy' })
@@ -112,8 +119,9 @@ export function PlacementPage() {
       // Cùng một lượt thì bản trên máy mới hơn nháp server (mỗi thay đổi lưu ngay).
       const saved: Playable = prev?.attemptId === st.attemptId && !prev.submitted && prev.started
         ? { ...prev, started: prev.started }
-        : { attemptId: st.attemptId, guestToken: st.guestToken, submitted: false, started: st, answers: fromItems(st.draftAnswers), deadlineMs: Date.now() + st.remainingSec * 1000 }
+        : { attemptId: st.attemptId, guestToken: st.guestToken, userId: st.guestToken ? undefined : user?.id, submitted: false, started: st, answers: fromItems(st.draftAnswers), deadlineMs: Date.now() + st.remainingSec * 1000 }
       saveLocal(saved)
+      if (saved.guestToken) saveResultRef(saved)
       setLocal(saved)
       setView({ k: 'play', saved })
     } catch (e) {
@@ -130,6 +138,18 @@ export function PlacementPage() {
     } finally {
       setStarting(false)
     }
+  }
+
+  const discard = (s: Saved) => {
+    clearLocal(s.attemptId)
+    clearResultRef()
+    setLocal(null)
+  }
+
+  const resume = (s: Playable) => {
+    if (isStaleGuest(s)) return discard(s) // hết giờ trong lúc màn này đang mở
+    if (s.guestToken) saveResultRef(s)
+    setView({ k: 'play', saved: s })
   }
 
   const done = (s: Saved, r: Submitted) => {
@@ -159,11 +179,17 @@ export function PlacementPage() {
           <Link to="/kiem-tra-dau-vao" onClick={() => { clearResultRef(); setFailure(null); setView({ k: 'intro' }) }} className={`${pillNeutral} self-center`}>{tests.data?.length === 1 ? 'Làm lại' : 'Chọn đề khác'}</Link>
         </div>
       )}
-      {view.k === 'intro' && (local?.started ? (
+      {view.k === 'intro' && (resumable ? (
         <section className={panelCard}>
           <h1 className="text-2xl font-black text-ink">Kiểm tra đầu vào</h1>
-          <p className="font-semibold text-ink-secondary">{local.started.title}</p>
-          <button type="button" onClick={() => local.started && setView({ k: 'play', saved: { ...local, started: local.started } })} className={pillPrimary}>Tiếp tục bài đang làm</button>
+          <p className="font-semibold text-ink-secondary">{resumable.started.title}</p>
+          <button type="button" onClick={() => resume(resumable)} className={pillPrimary}>Tiếp tục bài đang làm</button>
+          {resumable.guestToken && (
+            <>
+              <p className="text-sm font-semibold text-ink-secondary">Không phải bài của bạn? Làm bài mới sẽ xóa bài đang làm khỏi máy này.</p>
+              <button type="button" onClick={() => discard(resumable)} className={pillNeutral}>Làm bài mới</button>
+            </>
+          )}
           <Link to="/khoa-hoc" className={pillNeutral}>Để sau</Link>
         </section>
       ) : tests.isError ? (

@@ -37,7 +37,7 @@ export function clearUi(attemptId: number) {
   } catch { /* không xóa được */ }
 }
 
-// Kết quả của khách: chỉ sống trong tab để người dùng sau trên máy chung không thấy (D-262).
+// Lượt khách đang làm hoặc vừa nộp trong tab này. Đóng tab là hết, để người dùng sau trên máy chung không thấy kết quả (D-262).
 const RESULT = 'pps.placement.result'
 export function saveResultRef({ attemptId, guestToken }: AttemptRef) {
   try {
@@ -58,3 +58,6 @@ export function clearResultRef() {
     sessionStorage.removeItem(RESULT)
   } catch { /* không xóa được */ }
 }
+
+// Lượt khách đã hết giờ mà không phải làm trong tab này: có thể của người dùng trước, không được mở ra kết quả.
+export const isStaleGuest = (s: Saved) => !!s.guestToken && !s.submitted && s.deadlineMs <= Date.now() && loadResultRef()?.attemptId !== s.attemptId

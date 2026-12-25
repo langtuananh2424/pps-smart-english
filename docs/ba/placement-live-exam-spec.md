@@ -158,7 +158,9 @@ Bên kỹ thuật tự chọn: học viên đã đăng nhập cũng cần link m
 | `POST /claim`, `GuestGate`, `requiresLogin` | Bỏ. Cột `claimed_at` giữ lại trong DB (không xóa cột đang có dữ liệu) |
 | Khách đã nộp trước bản này, máy còn token | Mở lại trang thì đọc kết quả bằng token |
 | Kết quả của khách sau khi nộp | Tải lại trang trong cùng tab vẫn thấy; đóng tab là hết, để người dùng sau trên máy chung không thấy kết quả của người trước. Từ đợt 2, lượt làm bằng link giữ trên máy theo mục 3 bước 4 |
-| Số điện thoại Việt Nam | Số di động: 10 số, đầu 03, 05, 07, 08, 09; nhận `+84`, `84`, dấu cách, dấu chấm, gạch. Lưu dạng `0xxxxxxxxx`. Không nhận số cố định |
+| Bài dở của khách trên máy dùng chung | Còn giờ: chọn "Tiếp tục bài đang làm" hoặc "Làm bài mới". Hết giờ mà mở ở tab khác: về form, không hiện kết quả; trung tâm vẫn xem được. Bài dở của học viên chỉ hiện khi đúng người đó đăng nhập |
+| Log của nginx | Không ghi query và Referer, vì ô tìm kiếm của nhân viên có thể chứa số điện thoại |
+| Số điện thoại Việt Nam | Số di động: 10 số, đầu 03, 05, 07, 08, 09; nhận `+84`, `84`, dấu cách, dấu chấm, gạch, ngoặc. Lưu dạng `0xxxxxxxxx`. Không nhận số cố định |
 | Học viên bắt đầu lại lượt đang dở | Trả lượt cũ, cập nhật họ tên và số điện thoại vừa nhập |
 | Quyền `placement.grade` | Tạo ngay ở đợt 1 vì màn Kết quả đầu vào dùng nó. Hỗ trợ, Trợ giảng, Giáo vụ đang có `student.view` nên cũng xem được, kể cả số điện thoại đủ |
 | Lượt cũ chưa có tên, số điện thoại | Vẫn hiện trong danh sách, ghi "Chưa có tên" |

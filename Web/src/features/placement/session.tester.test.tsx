@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { setAccessToken } from '../../lib/api'
 import { json, mockApi, renderAt } from '../../testUtils'
 import { buildSkillParts } from './sections'
-import { saveLocal } from './store'
+import { saveLocal, saveResultRef } from './store'
 import type { Saved, Started } from './types'
 
 // Tester D-261: điểm ghép API thật ↔ màn làm bài, luồng lỗi, tiếp cận. JSON dưới giữ đúng dạng máy chủ trả (khóa vắng, không null).
@@ -146,6 +146,7 @@ describe('quá giờ', () => {
   test('tiếp tục bài đã quá giờ thì tự nộp và ra kết quả', async () => {
     const u = userEvent.setup()
     saveLocal(saved({ deadlineMs: Date.now() - 60_000 }))
+    saveResultRef({ attemptId: 7, guestToken: 'tok' }) // cùng tab với lúc làm bài
     const submit = vi.fn(done)
     mockApi({ ...handlers, [SUBMIT]: submit })
     await resume(u)

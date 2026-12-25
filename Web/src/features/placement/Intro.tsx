@@ -57,8 +57,9 @@ export function Intro({ isGuest, test, contact, retake, starting, error, onStart
       </ul>
       <form noValidate onSubmit={submit} className="flex w-full flex-col gap-4">
         <div className="flex flex-col gap-4 text-left">
-          <TextField id="pl-name" label="Họ và tên" autoComplete="name" maxLength={200} error={errors.fullName?.message} {...register('fullName')} />
-          <TextField id="pl-phone" label="Số điện thoại" type="tel" inputMode="tel" autoComplete="tel" maxLength={20} error={errors.phone?.message} {...register('phone')} />
+          {/* autoComplete tắt: máy dùng chung không gợi ý số của người trước */}
+          <TextField id="pl-name" label="Họ và tên" autoComplete="off" maxLength={200} error={errors.fullName?.message} {...register('fullName')} />
+          <TextField id="pl-phone" label="Số điện thoại" type="tel" inputMode="tel" autoComplete="off" maxLength={20} error={errors.phone?.message} {...register('phone')} />
         </div>
         <p className="text-sm font-semibold text-ink-secondary">
           Trung tâm dùng thông tin này để lưu kết quả và liên hệ với bạn.{' '}

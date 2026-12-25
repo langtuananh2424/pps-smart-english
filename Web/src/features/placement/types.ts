@@ -53,6 +53,7 @@ export type AttemptRef = Pick<Saved, 'attemptId' | 'guestToken'>
 export interface Saved {
   attemptId: number
   guestToken?: string
+  userId?: number // lượt của học viên: chỉ đúng người đó được làm tiếp trên máy dùng chung
   submitted: boolean
   started?: Started
   answers: Answers

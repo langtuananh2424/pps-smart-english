@@ -271,7 +271,7 @@ describe('màn Kiểm tra đầu vào', () => {
     mockApi(one)
     const router = renderAt(PATH + query)
     expect(await screen.findByRole('heading', { name: ielts.title })).toBeInTheDocument()
-    expect(screen.getByLabelText('Họ và tên')).toHaveAttribute('autocomplete', 'name')
+    expect(screen.getByLabelText('Họ và tên')).toHaveAttribute('autocomplete', 'off')
     expect(screen.getByLabelText('Số điện thoại')).toHaveAttribute('type', 'tel')
     expect(screen.queryByRole('link', { name: 'Quay lại' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Điều khoản' })).toHaveAttribute('href', '/dieu-khoan')
