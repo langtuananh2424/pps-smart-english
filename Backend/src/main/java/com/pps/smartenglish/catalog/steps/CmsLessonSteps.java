@@ -138,7 +138,7 @@ public class CmsLessonSteps {
     private View view(long version, List<LessonStep> content, boolean withUrls) {
         Map<Long, String> urls = new HashMap<>();
         if (withUrls) {
-            store.audioKeys(content).forEach((id, key) -> urls.put(id, storage.presignGet(key, media.urlTtl())));
+            store.audioKeys(content.stream().flatMap(s -> s.getContent().audioIds()).distinct().toList()).forEach((id, key) -> urls.put(id, storage.presignGet(key, media.urlTtl())));
         }
         return new View(version, content.stream().map(s -> new StepView(s.getId(), s.getType(), s.getContent(),
                 strategies.complete(s.getType(), s.getContent()))).toList(), urls);

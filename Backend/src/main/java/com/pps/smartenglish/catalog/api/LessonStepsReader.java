@@ -3,7 +3,9 @@ package com.pps.smartenglish.catalog.api;
 import com.pps.smartenglish.catalog.steps.StepContent;
 import com.pps.smartenglish.catalog.steps.StepType;
 import java.time.Duration;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 /** Bước của bài theo bước (FR-LMS-05) cho module học, không lộ entity. */
 public interface LessonStepsReader {
@@ -15,6 +17,6 @@ public interface LessonStepsReader {
 
     Lesson lesson(long lessonId);
 
-    /** Link nghe ngắn hạn; null khi audio không còn dùng được. */
-    String audioUrl(long mediaId, Duration ttl);
+    /** mediaId → link nghe ngắn hạn; audio không còn dùng được thì vắng mặt. */
+    Map<Long, String> audioUrls(Collection<Long> mediaIds, Duration ttl);
 }

@@ -2,10 +2,9 @@ package com.pps.smartenglish.catalog.steps;
 
 import com.pps.smartenglish.shared.error.ApiException;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
-import java.util.stream.Stream;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
@@ -31,7 +30,7 @@ class LessonStepStore {
 
     void replaceAudioReferences(long stepId, StepContent content) {
         jdbc.update("delete from lesson_step_media where step_id = ?", stepId);
-        audioIds(content).forEach(id -> {
+        content.audioIds().forEach(id -> {
             int added = jdbc.update("insert into lesson_step_media (step_id, media_id) select ?, id from media_assets "
                     + "where id = ? and kind = 'AUDIO' and status = 'READY'", stepId, id);
             if (added == 0) {
@@ -40,17 +39,14 @@ class LessonStepStore {
         });
     }
 
-    /** id → khóa kho của audio còn dùng được. */
-    Map<Long, String> audioKeys(Collection<LessonStep> steps) {
+    /** id → khóa kho của audio còn dùng được; một truy vấn cho cả danh sách. */
+    Map<Long, String> audioKeys(Collection<Long> ids) {
         Map<Long, String> keys = new HashMap<>();
-        steps.stream().flatMap(s -> audioIds(s.getContent())).distinct().forEach(id -> jdbc.query(
-                "select storage_key from media_assets where id = ? and kind = 'AUDIO' and status = 'READY'",
-                rs -> { keys.put(id, rs.getString(1)); }, id));
+        if (!ids.isEmpty()) {
+            jdbc.query("select id, storage_key from media_assets where kind = 'AUDIO' and status = 'READY' and id in ("
+                            + String.join(",", Collections.nCopies(ids.size(), "?")) + ")",
+                    rs -> { keys.put(rs.getLong(1), rs.getString(2)); }, ids.toArray());
+        }
         return keys;
-    }
-
-    private static Stream<Long> audioIds(StepContent content) {
-        return Stream.concat(content.lines().stream().map(StepContent.Line::audioId),
-                content.questions().stream().map(StepContent.Question::audioId)).filter(Objects::nonNull).distinct();
     }
 }

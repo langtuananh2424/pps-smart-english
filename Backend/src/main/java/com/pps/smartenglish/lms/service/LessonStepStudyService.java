@@ -61,6 +61,7 @@ public class LessonStepStudyService {
         requireSteps(lessonId, userId);
         var lesson = reader.lesson(lessonId);
         Map<Long, Saved> saved = userId == null ? Map.of() : parse(states.find(userId, lessonId));
+        var urls = reader.audioUrls(lesson.steps().stream().flatMap(s -> s.content().audioIds()).distinct().toList(), LessonService.URL_TTL);
         var steps = lesson.steps().stream().map(s -> {
             Saved state = current(saved, s);
             var questions = new LinkedHashMap<String, QuestionState>();
@@ -71,7 +72,7 @@ public class LessonStepStudyService {
                 }
             });
             return new Step(s.id(), s.type(), s.contentVersion(),
-                    s.content().forLearner(id -> reader.audioUrl(id, LessonService.URL_TTL)),
+                    s.content().forLearner(urls::get),
                     new StepState(state.passed(), questions));
         }).toList();
         boolean completed = userId != null && progress.findByUserIdAndLessonId(userId, lessonId)

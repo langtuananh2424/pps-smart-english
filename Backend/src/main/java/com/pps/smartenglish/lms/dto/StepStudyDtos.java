@@ -19,7 +19,7 @@ public final class StepStudyDtos {
     /** attempt: chỉ dùng cho khách học thử (không lưu trên máy chủ). */
     public record CheckRequest(@NotBlank(message = "{required}") @Size(max = 64, message = "{text_max}") String questionId,
                                @NotNull(message = "{required}") JsonNode answer,
-                               @Min(value = 1, message = "{number_min}") @Max(100) Integer attempt) {}
+                               @Min(value = 1, message = "{number_min}") @Max(value = 100, message = "{number_max}") Integer attempt) {}
 
     /** correct null: câu tự viết (không chấm) hoặc câu đã bỏ qua. */
     @JsonInclude(JsonInclude.Include.NON_NULL)

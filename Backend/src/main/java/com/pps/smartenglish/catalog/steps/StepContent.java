@@ -8,14 +8,14 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 
 public record StepContent(
-        @Size(max = 160) String title,
-        @Size(max = 32) List<@NotNull @Valid Line> lines,
-        @Size(max = 200) List<@NotNull @Valid Option> tokens,
-        @Size(max = 2) List<@NotNull @Valid Option> groups,
-        @Size(max = 16) List<@NotNull @Valid Example> examples,
-        @Size(max = 16) List<@NotNull @Size(max = 8) List<@NotNull @Valid Cell>> table,
-        @Size(max = 16) List<@NotNull @Size(max = 2000) String> cards,
-        @Size(max = 32) List<@NotNull @Valid Question> questions) {
+        @Size(max = 160, message = "{text_max}") String title,
+        @Size(max = 32, message = "{items_max}") List<@NotNull(message = "{required}") @Valid Line> lines,
+        @Size(max = 200, message = "{items_max}") List<@NotNull(message = "{required}") @Valid Option> tokens,
+        @Size(max = 2, message = "{items_max}") List<@NotNull(message = "{required}") @Valid Option> groups,
+        @Size(max = 16, message = "{items_max}") List<@NotNull(message = "{required}") @Valid Example> examples,
+        @Size(max = 16, message = "{items_max}") List<@NotNull(message = "{required}") @Size(max = 8, message = "{items_max}") List<@NotNull(message = "{required}") @Valid Cell>> table,
+        @Size(max = 16, message = "{items_max}") List<@NotNull(message = "{required}") @Size(max = 2000, message = "{text_max}") String> cards,
+        @Size(max = 32, message = "{items_max}") List<@NotNull(message = "{required}") @Valid Question> questions) {
 
     public StepContent {
         lines = emptyIfNull(lines);
@@ -31,25 +31,30 @@ public record StepContent(
         return list == null ? List.of() : list;
     }
 
-    public record Line(@Size(max = 2000) String text, @Size(max = 2000) String translation,
-                       @Positive Long audioId, @Size(max = 24) List<@NotNull @Valid Option> vocabulary) {
+    public record Line(@Size(max = 2000, message = "{text_max}") String text, @Size(max = 2000, message = "{text_max}") String translation,
+                       @Positive(message = "{value_invalid}") Long audioId, @Size(max = 24, message = "{items_max}") List<@NotNull(message = "{required}") @Valid Option> vocabulary) {
         public Line {
             vocabulary = emptyIfNull(vocabulary);
         }
     }
 
-    public record Option(@Size(max = 64) String id, @Size(max = 400) String text) {}
-    public record Example(@Size(max = 120) String subject, @Size(max = 1000) String sentence,
-                          @Size(max = 1000) String example) {}
-    public record Cell(@Size(max = 600) String text, @Size(max = 64) String questionId) {}
+    public record Option(@Size(max = 64, message = "{text_max}") String id, @Size(max = 400, message = "{text_max}") String text) {}
+    public record Example(@Size(max = 120, message = "{text_max}") String subject, @Size(max = 1000, message = "{text_max}") String sentence,
+                          @Size(max = 1000, message = "{text_max}") String example) {}
+    public record Cell(@Size(max = 600, message = "{text_max}") String text, @Size(max = 64, message = "{text_max}") String questionId) {}
     public enum Kind { CHOICE_ONE, FILL_BLANK, ORDERING, SELECT_TOKENS, GROUP_SORT, ERROR_CORRECTION, PERSONAL }
 
-    public record Question(@Size(max = 64) String id, Kind kind, @Size(max = 1000) String prompt,
-                           @Size(max = 32) List<@NotNull @Valid Option> options, @Positive Long audioId,
-                           JsonNode answer, @Size(max = 800) String hint, @Size(max = 1600) String explanation) {
+    public record Question(@Size(max = 64, message = "{text_max}") String id, Kind kind, @Size(max = 1000, message = "{text_max}") String prompt,
+                           @Size(max = 32, message = "{items_max}") List<@NotNull(message = "{required}") @Valid Option> options, @Positive(message = "{value_invalid}") Long audioId,
+                           JsonNode answer, @Size(max = 800, message = "{text_max}") String hint, @Size(max = 1600, message = "{text_max}") String explanation) {
         public Question {
             options = emptyIfNull(options);
         }
+    }
+
+    public java.util.stream.Stream<Long> audioIds() {
+        return java.util.stream.Stream.concat(lines.stream().map(Line::audioId), questions.stream().map(Question::audioId))
+                .filter(java.util.Objects::nonNull).distinct();
     }
 
     public LearnerContent forLearner(java.util.function.Function<Long, String> audioUrl) {

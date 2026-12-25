@@ -4,7 +4,9 @@ import com.pps.smartenglish.catalog.api.LessonStepsReader;
 import com.pps.smartenglish.catalog.repository.LessonRepository;
 import com.pps.smartenglish.shared.storage.ObjectStorage;
 import java.time.Duration;
-import org.springframework.jdbc.core.JdbcTemplate;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -12,13 +14,13 @@ class LessonStepQueries implements LessonStepsReader {
 
     private final LessonRepository lessons;
     private final LessonStepRepository steps;
-    private final JdbcTemplate jdbc;
+    private final LessonStepStore store;
     private final ObjectStorage storage;
 
-    LessonStepQueries(LessonRepository lessons, LessonStepRepository steps, JdbcTemplate jdbc, ObjectStorage storage) {
+    LessonStepQueries(LessonRepository lessons, LessonStepRepository steps, LessonStepStore store, ObjectStorage storage) {
         this.lessons = lessons;
         this.steps = steps;
-        this.jdbc = jdbc;
+        this.store = store;
         this.storage = storage;
     }
 
@@ -31,8 +33,9 @@ class LessonStepQueries implements LessonStepsReader {
     }
 
     @Override
-    public String audioUrl(long mediaId, Duration ttl) {
-        return jdbc.queryForList("select storage_key from media_assets where id = ? and kind = 'AUDIO' and status = 'READY'",
-                String.class, mediaId).stream().findFirst().map(key -> storage.presignGet(key, ttl)).orElse(null);
+    public Map<Long, String> audioUrls(Collection<Long> mediaIds, Duration ttl) {
+        Map<Long, String> urls = new HashMap<>();
+        store.audioKeys(mediaIds).forEach((id, key) -> urls.put(id, storage.presignGet(key, ttl)));
+        return urls;
     }
 }
