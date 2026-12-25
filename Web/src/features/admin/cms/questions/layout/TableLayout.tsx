@@ -1,3 +1,4 @@
+import { Textarea } from '../../../../../components/staff'
 import { Err, smBtn, smInput } from '../fields'
 import { errAt } from '../util'
 import { LIMITS } from './layoutModel'
@@ -13,6 +14,7 @@ export function TableLayout({ layout, set, errors }: LayoutProps) {
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="text-sm font-extrabold text-ink">Bảng (chỗ trống viết dạng {'{tên}'})</legend>
+      <p className="text-xs text-ink-muted">Đầu dòng gõ - để tạo gạch đầu dòng</p>
       <div className="overflow-x-auto">
         <table className="border-separate border-spacing-1">
           <thead>
@@ -33,7 +35,7 @@ export function TableLayout({ layout, set, errors }: LayoutProps) {
               <tr key={r}>
                 {row.map((cell, c) => (
                   <td key={c}>
-                    <input aria-label={`Ô hàng ${r + 1} cột ${c + 1}`} value={cell} onChange={(e) => setCell(r, c, e.target.value)} className={smInput} />
+                    <Textarea aria-label={`Ô hàng ${r + 1} cột ${c + 1}`} rows={2} value={cell} onChange={(e) => setCell(r, c, e.target.value)} />
                   </td>
                 ))}
                 <td>

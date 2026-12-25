@@ -156,18 +156,19 @@ public class PlacementStartService {
     }
 
     private Started view(PlacementAttempt a, QuestionBank bank, String guestToken, Instant now) {
+        long remaining = PlacementSubmitService.remainingSec(a, now);
+        Duration linkTtl = PlacementGroups.linkTtl(remaining);
         var set = loader.load(a.getBankId());
         List<Question> qs = set.questions();
         // D-134/D-135: HTML và ảnh của đề, nạp theo lô (một lần cho cả đề) như BankService.get
         var html = rich.render(Stream.concat(qs.stream().map(Question::getPromptHtml),
-                set.choices().values().stream().flatMap(List::stream).map(QuestionChoice::getContentHtml)).toList());
-        var mediaByQuestion = media.forQuestions(qs.stream().map(Question::getId).toList());
+                set.choices().values().stream().flatMap(List::stream).map(QuestionChoice::getContentHtml)).toList(), linkTtl);
+        var mediaByQuestion = media.forQuestions(qs.stream().map(Question::getId).toList(), linkTtl);
         List<QuestionView> views = BankService.questionViews(set, Map.of(), mediaByQuestion, html, a.getId());
         List<QuestionOut> out = IntStream.range(0, qs.size()).mapToObj(i -> {
             var v = views.get(i);
             return new QuestionOut(v.id(), qs.get(i).getSkill(), v.type(), v.instruction(), v.prompt(), v.promptHtml(), v.payload(), v.choices(), v.media(), v.variant(), v.groupId());
         }).toList();
-        long remaining = PlacementSubmitService.remainingSec(a, now);
         return new Started(a.getId(), guestToken, bank.getTitle(), a.getStartedAt(), a.getDeadlineAt(), a.getTimeLimitSec(),
                 remaining, a.getDraftAnswers(), out, groups.of(a.getBankId(), remaining));
     }

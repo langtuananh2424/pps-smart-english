@@ -7,9 +7,10 @@ import { slotMode } from '../questions/GapFill'
 import { SlotCell, slotOf, type LayoutItem } from './controls'
 import { ImageStage } from './ImageStage'
 import { HtmlWithSlots, SlotText, slotsIn } from './slots'
+import { TableView, type TableViewMode } from './TableView'
 
-type Inline = Exclude<GroupLayout, { kind: 'OPTIONS' | 'MAP' }>
-export const isInlineLayout = (l?: GroupLayout | null): l is Inline => !!l && l.kind !== 'OPTIONS' && l.kind !== 'MAP'
+type Inline = Exclude<GroupLayout, { kind: 'OPTIONS' | 'MAP' | 'CARD' }>
+export const isInlineLayout = (l?: GroupLayout | null): l is Inline => !!l && l.kind !== 'OPTIONS' && l.kind !== 'MAP' && l.kind !== 'CARD'
 
 interface Props {
   layout: Inline
@@ -18,6 +19,7 @@ interface Props {
   onChange: (questionId: number, v: Answer | undefined) => void
   onFocus?: (questionId: number) => void
   anchor?: (questionId: number) => string
+  tableView?: TableViewMode // chỉ cho bố cục bảng
 }
 
 const html = 'break-words text-base leading-8 text-ink [&_img]:h-auto [&_img]:max-w-full [&_p]:my-1 [&_ul]:list-disc [&_ul]:pl-5'
@@ -29,13 +31,13 @@ function layoutSlots(l: Inline): string[] {
     case 'NOTE': return l.lines.flatMap((x) => slotsIn(x.html))
     case 'TABLE': return [...l.header, ...l.rows.flat()].flatMap(slotsIn)
     case 'FLOW': return l.steps.flatMap(slotsIn)
-    case 'FORM': return l.rows.flatMap((r) => (r.slot ? [r.slot] : []))
+    case 'FORM': return l.rows.flatMap((r) => (r.slot ? [r.slot] : slotsIn(r.value ?? '')))
     case 'DIAGRAM': return l.points.map((p) => p.slot)
   }
 }
 
 // D-154: dựng bảng, ghi chú, sơ đồ khối, phiếu, đoạn tóm tắt, sơ đồ có ô nhập đặt đúng chỗ {slot}; mỗi ô gắn một câu qua payload.slot.
-export function GroupLayoutView({ layout, items, ...rest }: Props) {
+export function GroupLayoutView({ layout, items, tableView, ...rest }: Props) {
   const sfx = useSfx()
   const [selectedId, setSelectedId] = useState<number | null>(null)
   // Hộp từ chỉ phục vụ các câu có mode BANK; câu gõ chữ hay chọn danh sách cùng nhóm không dùng.
@@ -95,7 +97,7 @@ export function GroupLayoutView({ layout, items, ...rest }: Props) {
           onPick={pickWord}
         />
       )}
-      <Body layout={layout} cell={cell} items={items} />
+      <Body layout={layout} cell={cell} items={items} tableView={tableView} />
       {orphans.length > 0 && <div className="flex flex-col gap-2">{orphans.map((i) => <div key={i.question.id}><SlotCell item={i} layout={layout} {...rest} /></div>)}</div>}
     </section>
   )
@@ -127,27 +129,14 @@ function WordBox({ words, used, allowReuse, disabled, onPick }: {
   )
 }
 
-function Body({ layout, cell, items }: { layout: Inline; cell: (slot: string) => ReactNode; items: LayoutItem[] }) {
+function Body({ layout, cell, items, tableView }: { layout: Inline; cell: (slot: string) => ReactNode; items: LayoutItem[]; tableView?: TableViewMode }) {
   switch (layout.kind) {
     case 'TEXT':
       return <HtmlWithSlots html={layout.html} className={html} cell={cell} />
     case 'NOTE':
       return <ul className="flex flex-col gap-1">{layout.lines.map((l, i) => <li key={i}><HtmlWithSlots html={l.html} className={html} cell={cell} /></li>)}</ul>
     case 'TABLE':
-      return (
-        <div className="overflow-x-auto md:overflow-visible rounded-[12px] border border-line bg-surface">
-          <table className="w-full border-separate border-spacing-0 text-left text-base text-ink">
-            <thead className="bg-subtle text-sm font-extrabold text-ink">
-              <tr>{layout.header.map((h, i) => <th key={i} scope="col" className="border-b border-r border-line px-4 py-3 first:rounded-tl-[11px] last:rounded-tr-[11px] last:border-r-0"><SlotText text={h} cell={cell} /></th>)}</tr>
-            </thead>
-            <tbody>
-              {layout.rows.map((row, r) => (
-                <tr key={r} className="even:bg-page">{row.map((c, i) => <td key={i} className={`border-r border-line px-4 py-3 align-middle font-semibold last:border-r-0 ${r > 0 ? 'border-t border-line' : ''}`}><SlotText text={c} cell={cell} /></td>)}</tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )
+      return <TableView layout={layout} cell={cell} view={tableView} />
     case 'FLOW':
       return (
         <ol className="flex flex-col items-stretch gap-1">
@@ -165,7 +154,7 @@ function Body({ layout, cell, items }: { layout: Inline; cell: (slot: string) =>
           {layout.rows.map((r, i) => (
             <div key={i} className="contents">
               <dt className="text-base font-extrabold text-ink-secondary">{r.label}</dt>
-              <dd className="text-base font-semibold text-ink">{r.slot ? cell(r.slot) : r.value}</dd>
+              <dd className="text-base font-semibold text-ink">{r.slot ? cell(r.slot) : <SlotText text={r.value ?? ''} cell={cell} />}</dd>
             </div>
           ))}
         </dl>

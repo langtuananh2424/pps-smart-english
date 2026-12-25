@@ -60,13 +60,14 @@ public class CmsPlacementService {
     public BankView publish(long id) {
         banks.lockById(id);
         QuestionBank bank = placementBank(id);
-        List<Question> qs = questions.findByBankIdOrderBySortOrderAscIdAsc(id);
+        List<Question> qs = questions.findByBankIdOrderBySortOrderAscIdAsc(id).stream()
+                .filter(q -> q.getArchivedAt() == null).toList();
         if (qs.isEmpty()) {
             throw ApiException.invalid("questions", "publish_questions_required");
         }
         scales.require(bank.getPlacementKind()).requirePublishable(id,
                 qs.stream().map(Question::getSkill).collect(Collectors.toCollection(TreeSet::new)));
-        groups.requirePlayable(id);
+        groups.requirePlayable(id, qs);
         return setStatus(bank, QuestionBank.PUBLISHED, "PUBLISH", qs.size());
     }
 

@@ -33,8 +33,13 @@ public record LayoutIndex(LayoutKind kind, List<String> slots, Set<String> ids) 
             case NOTE -> layout.path("lines").forEach(l -> scan(l.path("html").asText(), slots));
             case TABLE -> layout.path("rows").forEach(r -> r.forEach(c -> scan(c.asText(), slots)));
             case FLOW -> layout.path("steps").forEach(s -> scan(s.asText(), slots));
-            case FORM -> layout.path("rows").forEach(r -> add(r.path("slot"), slots));
+            case FORM -> layout.path("rows").forEach(r -> {
+                add(r.path("slot"), slots);
+                scan(r.path("value").asText(), slots); // D-261: một dòng phiếu nhiều ô
+            });
             case DIAGRAM -> layout.path("points").forEach(p -> add(p.path("slot"), slots));
+            case CARD -> {
+            }
         }
         return new LayoutIndex(kind, slots, ids);
     }

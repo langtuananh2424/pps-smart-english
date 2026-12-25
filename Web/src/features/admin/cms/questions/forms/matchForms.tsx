@@ -45,7 +45,7 @@ const emptyPick = () => ({ payload: { item: '' }, answerKey: { option: '' } })
 
 // D-202: không biến thể = Cách A (nối cả bảng); biến thể IELTS = Cách B (chọn từ danh sách của nhóm).
 export function MatchEditor(props: EditorProps) {
-  const { draft, patch, ielts } = props
+  const { draft, patch, ielts, placement } = props
   const single = !!matchVariant(draft.variant)
   const setVariant = (code: string) => {
     patch({ variant: code || null })
@@ -57,7 +57,7 @@ export function MatchEditor(props: EditorProps) {
         <DropdownSelect id="match-variant" className={smInput} value={draft.variant ?? ''} onChange={(e) => setVariant(e.target.value)}>
           <option value="">Thường</option>
           {/* D-161: biến thể IELTS chỉ ở bộ của khóa IELTS; câu đã có vẫn hiện để giữ giá trị. */}
-          {matchVariantList.filter((v) => ielts || v.code === draft.variant).map((v) => <option key={v.code} value={v.code}>{v.label}</option>)}
+          {matchVariantList.filter((v) => ielts || placement || v.code === draft.variant).map((v) => <option key={v.code} value={v.code}>{v.label}</option>)}
         </DropdownSelect>
       </Labeled>
       {single ? <PickEditor {...props} /> : <MatchTableEditor {...props} />}
