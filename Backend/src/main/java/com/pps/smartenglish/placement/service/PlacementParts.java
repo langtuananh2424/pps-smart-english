@@ -31,14 +31,6 @@ final class PlacementParts {
         return filter(set, q -> WRITING.equals(q.getSkill()));
     }
 
-    /**
-     * Nhóm của phần tự chấm. Đề không có phần Viết thì giữ nguyên mọi nhóm; có thì chỉ giữ nhóm của phần tự chấm, để bài đọc
-     * hay hình của phần Viết không lộ.
-     */
-    static List<GroupOut> autoGroups(List<GroupOut> all, QuestionSet whole) {
-        return whole.questions().stream().noneMatch(q -> manual(q.getSkill())) ? all : groups(all, auto(whole).questions());
-    }
-
     /** Chỉ nhóm có câu thuộc chặng và nhóm cha (Part) của chúng. */
     static List<GroupOut> groups(List<GroupOut> all, List<Question> part) {
         Set<Long> used = part.stream().map(Question::getGroupId).filter(Objects::nonNull).collect(Collectors.toSet());

@@ -225,10 +225,9 @@ public class PlacementStartService {
 
     private Started view(PlacementAttempt a, QuestionBank bank, String guestToken, Instant now) {
         long remaining = PlacementSubmitService.remainingSec(a, now);
-        var whole = loader.load(a.getBankId());
-        var set = PlacementParts.auto(whole);
+        var set = PlacementParts.auto(loader.load(a.getBankId()));
         return new Started(a.getId(), guestToken, bank.getTitle(), a.getStartedAt(), a.getDeadlineAt(), a.getTimeLimitSec(),
                 remaining, a.getDraftAnswers(), content.questions(set, PlacementGroups.linkTtl(remaining), a.getId()),
-                PlacementParts.autoGroups(groups.of(a.getBankId(), remaining), whole), a.hasWriting());
+                PlacementParts.groups(groups.of(a.getBankId(), remaining), set.questions()), a.hasWriting());
     }
 }

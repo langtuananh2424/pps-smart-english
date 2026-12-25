@@ -33,7 +33,7 @@ public class AdminPlacementGradingRepository {
     /** status: WAITING, CLAIMED, GRADED hoặc null = tất cả. */
     public List<Row> search(Long sessionId, String status, int limit, int offset) {
         List<Object> args = new ArrayList<>();
-        String sql = SELECT + where(sessionId, status, args) + " ORDER BY a.writing_submitted_at, a.id LIMIT ? OFFSET ?";
+        String sql = SELECT + where(sessionId, status, args) + " ORDER BY (g.band IS NOT NULL), a.writing_submitted_at, a.id LIMIT ? OFFSET ?";
         args.add(limit);
         args.add(offset);
         return jdbc.query(sql, (rs, n) -> row(rs), args.toArray());

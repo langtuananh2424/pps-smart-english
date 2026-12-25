@@ -61,14 +61,17 @@ public class PlacementWritingService {
         var a = access.lock(id, userId, token);
         Instant now = Instant.now(clock);
         var stage = states.at(a, now).stage();
+        var set = PlacementParts.writing(loader.load(a.getBankId()));
         if (stage == PlacementStage.READY) {
+            if (set.questions().isEmpty()) { // câu Viết vừa bị gỡ hết: chưa tính giờ
+                throw ApiException.of(HttpStatus.CONFLICT, "placement_writing_unavailable");
+            }
             a.startWriting(now.truncatedTo(ChronoUnit.MICROS)); // khớp độ chính xác của DB: gọi lại trả đúng hạn cũ
             attempts.save(a);
         } else if (stage != PlacementStage.WRITING || pastGrace(a, now)) {
             throw closed();
         }
         long remaining = remainingSec(a, now);
-        var set = PlacementParts.writing(loader.load(a.getBankId()));
         return new WritingStarted(a.getWritingDeadlineAt(), remaining, a.getWritingTimeLimitSec(),
                 content.questions(set, PlacementGroups.linkTtl(remaining), a.getId()),
                 PlacementParts.groups(groups.of(a.getBankId(), remaining), set.questions()), answers(a.getWritingDraft()));

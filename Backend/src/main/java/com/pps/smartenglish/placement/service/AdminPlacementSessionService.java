@@ -127,6 +127,8 @@ public class AdminPlacementSessionService {
         if (!req.entryUntil().isAfter(req.startsAt()) || !req.entryUntil().isAfter(Instant.now(clock))) {
             throw ApiException.invalid("entryUntil", "placement_session_time");
         }
+        AdminDates.requireNear("entryUntil", req.entryUntil(), Instant.now(clock));
+        AdminDates.requireNear("startsAt", req.startsAt(), Instant.now(clock));
     }
 
     private static int capacity(Integer requested, int fallback) {

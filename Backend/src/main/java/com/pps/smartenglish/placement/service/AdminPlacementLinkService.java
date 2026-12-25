@@ -63,6 +63,7 @@ public class AdminPlacementLinkService {
         if (!expiresAt.isAfter(now)) {
             throw ApiException.invalid("expiresAt", "expires_in_future");
         }
+        AdminDates.requireNear("expiresAt", expiresAt, now);
         if (!banks.isPublishedPlacement(req.testId())) {
             throw ApiException.invalid("testId", "placement_link_test_unpublished");
         }

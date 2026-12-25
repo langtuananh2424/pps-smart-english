@@ -45,7 +45,7 @@ public final class AdminPlacementLiveDtos {
                              Instant sessionStartsAt, Instant submittedAt, Holder holder, boolean mine, BigDecimal band,
                              Instant gradedAt) {}
 
-    public record GradingQuestion(Long id, Long groupId, String prompt, String promptHtml, JsonNode payload, List<QuestionMediaView> media,
+    public record GradingQuestion(Long id, Long groupId, String instruction, String prompt, String promptHtml, JsonNode payload, List<QuestionMediaView> media,
                                   String text, int wordCount) {}
 
     public record GradingWriting(List<GradingQuestion> questions, List<GroupOut> groups) {}

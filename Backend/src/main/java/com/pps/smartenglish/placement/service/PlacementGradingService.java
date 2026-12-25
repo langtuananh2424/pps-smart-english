@@ -205,13 +205,13 @@ public class PlacementGradingService {
         var set = PlacementParts.writing(loader.loadForHistory(a.getBankId(), texts.keySet()));
         var questions = new ArrayList<>(content.questions(set, MEDIA_TTL, a.getId()).stream().map(q -> {
             String text = texts.getOrDefault(q.id(), "");
-            return new GradingQuestion(q.id(), q.groupId(), q.prompt(), q.promptHtml(), q.payload(), q.media(), text, words(text));
+            return new GradingQuestion(q.id(), q.groupId(), q.instruction(), q.prompt(), q.promptHtml(), q.payload(), q.media(), text, words(text));
         }).toList());
         // câu đã bị xóa khỏi đề: vẫn đưa bài viết cho giáo viên, đề để trống
         var shown = questions.stream().map(GradingQuestion::id).collect(Collectors.toSet());
         texts.forEach((id, text) -> {
             if (!shown.contains(id) && !text.isBlank()) {
-                questions.add(new GradingQuestion(id, null, "", null, null, List.of(), text, words(text)));
+                questions.add(new GradingQuestion(id, null, null, "", null, null, List.of(), text, words(text)));
             }
         });
         return new GradingWriting(questions, PlacementParts.groups(groups.of(a.getBankId(), MEDIA_TTL.toSeconds()), set.questions()));
