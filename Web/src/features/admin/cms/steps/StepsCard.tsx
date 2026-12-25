@@ -28,6 +28,7 @@ function Editor({ lesson, view, reload }: { lesson: LessonView; view: StepsView;
   const [type, setType] = useState<StepType>('SCENARIO')
   const [dirty, setDirty] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [saving, setSaving] = useState(false) // isPending tới trễ một nhịp, chữ gõ kịp lọt vào
   const [preview, setPreview] = useState<{ steps: DraftStep[]; n: number } | null>(null)
   const save = useCmsWrite((body: object) => api<StepsView>(path(lesson.id), { method: 'PUT', body: JSON.stringify(body) }))
   const conflict = save.error instanceof ApiError && save.error.status === 409
@@ -48,7 +49,8 @@ function Editor({ lesson, view, reload }: { lesson: LessonView; view: StepsView;
     change([...steps, step])
     setOpenKey(step.key)
   }
-  const submit = () =>
+  const submit = () => {
+    setSaving(true)
     save.mutate({ version, steps: steps.map((s) => ({ id: s.id, type: s.type, content: s.content })) }, {
       onSuccess: (saved) => {
         setVersion(saved.version)
@@ -57,7 +59,9 @@ function Editor({ lesson, view, reload }: { lesson: LessonView; view: StepsView;
         setUrls((u) => ({ ...u, ...saved.audioUrls }))
         setDirty(false)
       },
+      onSettled: () => setSaving(false),
     })
+  }
 
   return (
     <div className="flex flex-col gap-3">
@@ -67,7 +71,7 @@ function Editor({ lesson, view, reload }: { lesson: LessonView; view: StepsView;
       </div>
       {/* Khóa khi đang lưu hoặc tải âm thanh: kết quả về ghi đè bản nháp nên chữ gõ thêm sẽ mất. */}
       <UploadingContext.Provider value={setUploading}>
-      <fieldset disabled={save.isPending || uploading} className="contents">
+      <fieldset disabled={saving || uploading} className="contents">
       <ol className="flex flex-col gap-2">
         {steps.map((s, i) => {
           const name = `bước ${i + 1}`
@@ -102,7 +106,7 @@ function Editor({ lesson, view, reload }: { lesson: LessonView; view: StepsView;
           </select>
         </label>
         <Button onClick={add}>Thêm bước</Button>
-        <Button variant="primary" disabled={!dirty || save.isPending} onClick={submit}>Lưu các bước</Button>
+        <Button variant="primary" disabled={!dirty} onClick={submit}>Lưu các bước</Button>
         <Button disabled={!steps.length} onClick={() => setPreview((p) => ({ steps, n: (p?.n ?? 0) + 1 }))}>Xem trước</Button>
         {dirty && <span role="status" className="text-xs font-bold text-ink-secondary">Chưa lưu</span>}
       </div>
