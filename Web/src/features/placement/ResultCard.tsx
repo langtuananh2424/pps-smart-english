@@ -59,7 +59,8 @@ export function ResultCard({ result, notice, celebrate = false, guest = false, w
   const showBand = result.overallBand != null || waiting || manual.length > 0
   const title = waiting ? PENDING_TITLE : TITLE
   const Heading = waiting ? 'h2' : 'h1' // đang chờ thì màn đã có tiêu đề riêng ở trên
-  const pendingText = writingSent ? 'Giáo viên đang chấm bài' : writingSent === false ? 'Chưa thi' : 'Chưa có điểm'
+  const pendingText = (skill: string) =>
+    writingSent === false ? 'Chưa thi' : writingSent && skill === 'WRITING' ? 'Giáo viên đang chấm bài' : 'Chưa có điểm'
   const scores = Object.values(result.skills)
   const correct = scores.reduce((sum, s) => sum + s.correct, 0)
   const total = scores.reduce((sum, s) => sum + s.total, 0)
@@ -127,7 +128,7 @@ export function ResultCard({ result, notice, celebrate = false, guest = false, w
         {pending.map((skill) => (
           <li key={skill} className="flex flex-col gap-1 rounded-lg border border-dashed border-line bg-surface p-4">
             <span className="font-black text-ink">{SKILL_LABEL[skill] ?? skill}</span>
-            <span className="font-semibold text-ink-secondary">{pendingText}</span>
+            <span className="font-semibold text-ink-secondary">{pendingText(skill)}</span>
           </li>
         ))}
         {manual.map(([skill, m]) => (

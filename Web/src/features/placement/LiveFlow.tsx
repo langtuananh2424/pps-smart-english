@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
 import { ApiError } from '../../lib/api'
 import { pillNeutral, pillPrimary } from '../practice/questions/ui'
@@ -7,10 +7,11 @@ import { ExamCode } from './ExamCode'
 import { inlineMessage } from './errors'
 import { ResultCard } from './ResultCard'
 import { SessionPicker } from './SessionPicker'
+import { SpeakingPrep } from './SpeakingPrep'
 import { panelCard, Shell } from './Shell'
 import { loadResultRef, saveResultRef } from './store'
 import { slotDay, slotHour } from './time'
-import type { AttemptRef, Live, WritingStart } from './types'
+import type { Attempt, AttemptRef, Live, WritingStart } from './types'
 import { isLostError, WritingSession } from './WritingSession'
 
 interface Props {
@@ -18,6 +19,12 @@ interface Props {
   onLeave: () => void // khách: xóa bài khỏi máy; học viên: tạm rời sang trang kiểm tra
   onReenter: () => void // token hết hiệu lực: nhập lại mã
   onContinue?: () => void // còn đề phần tự chấm trên máy
+}
+
+const ISSUES = {
+  MISSED: 'Bạn đã lỡ giờ vào thi. Hãy chọn ca khác.',
+  CANCELLED: 'Ca thi đã bị hủy. Hãy chọn ca khác.',
+  ABSENT: 'Bạn đã vắng phần Nói. Hãy chọn ca khác.',
 }
 
 const loadingText = (text: string) => <p role="status" className="py-10 text-center font-bold text-ink-secondary">{text}</p>
@@ -33,16 +40,19 @@ export function LiveFlow({ attempt, onLeave, onReenter, onContinue }: Props) {
     if (guestToken) saveResultRef(attempt)
     setSameTab(true)
   }
+  const queryKey = ['placement', 'live', attemptId, guestToken ?? '']
+  // Chờ Nói thì làm mới cả khi tab ẩn: khách có thể đang ở tab phòng họp.
+  const inBackground = useQueryClient().getQueryData<Attempt>(queryKey)?.live?.stage === 'SPEAKING'
   const state = useQuery({
-    queryKey: ['placement', 'live', attemptId, guestToken ?? ''],
+    queryKey,
     queryFn: () => fetchAttempt(attemptId, guestToken),
     staleTime: 0,
     gcTime: 0,
     retry: false,
-    // Ngừng khi tab ẩn (mặc định của TanStack Query).
+    refetchIntervalInBackground: inBackground, // các chặng khác ngừng khi tab ẩn
     refetchInterval: (q) => {
       const live = q.state.data?.live
-      return live && ['WAITING', 'READY', 'GRADING'].includes(live.stage) && !isLostError(q.state.error) ? live.refreshSec * 1000 : false
+      return live && ['WAITING', 'READY', 'GRADING', 'SPEAKING'].includes(live.stage) && !isLostError(q.state.error) ? live.refreshSec * 1000 : false
     },
   })
   const { refetch, dataUpdatedAt } = state
@@ -122,19 +132,26 @@ export function LiveFlow({ attempt, onLeave, onReenter, onContinue }: Props) {
     )
   }
 
-  const score = result && <ResultCard result={result} guest={!!guestToken} writingSent={stage === 'GRADING'} />
+  const retake = !!live?.retake || live?.sessionIssue === 'ABSENT'
+  const written = retake || stage === 'SPEAKING' || stage === 'GRADING'
+  const hasSpeaking = !!(live?.speaking || result?.pendingSkills?.includes('SPEAKING') || result?.manualSkills?.SPEAKING)
+  const skills = !hasSpeaking ? 'Viết' : written ? 'Nói' : 'Viết, Nói'
+  const score = result && <ResultCard result={result} guest={!!guestToken} writingSent={written} />
   return frame(
     <>
       {state.isError && <p role="status" className="text-center text-sm font-bold text-ink-secondary">Mất kết nối, đang thử lại.</p>}
       {stage === 'CHOOSE_SESSION' && live?.sessionIssue && (
         <p role="alert" className="mx-auto w-full max-w-2xl rounded-md bg-danger-bg px-4 py-3 text-sm font-bold text-danger">
-          {live.sessionIssue === 'MISSED' ? 'Bạn đã lỡ giờ vào thi. Hãy chọn ca khác.' : 'Ca thi đã bị hủy. Hãy chọn ca khác.'}
+          {ISSUES[live.sessionIssue]}
         </p>
       )}
-      {(stage === 'WAITING' || stage === 'READY') && live?.session && <Slot attempt={attempt} live={live} onData={(w) => { own(); setWriting(w) }} onChanged={() => void refetch()} />}
-      {stage !== 'DONE' && live?.code && <ExamCode code={live.code} />}
-      {stage === 'CHOOSE_SESSION' && <SessionPicker attempt={attempt} onChanged={() => void refetch()} />}
-      {score}
+      {(stage === 'WAITING' || stage === 'READY') && live?.session && <Slot attempt={attempt} live={live} hasSpeaking={hasSpeaking} onData={(w) => { own(); setWriting(w) }} onChanged={() => void refetch()} />}
+      {stage === 'SPEAKING' && <SpeakingPrep attempt={attempt} speaking={live?.speaking} />}
+      {/* Chờ Nói: band đã có đứng ngay dưới đề. */}
+      {stage === 'SPEAKING' && score}
+      {stage !== 'DONE' && live?.code && <ExamCode code={live.code} purpose={skills} />}
+      {stage === 'CHOOSE_SESSION' && <SessionPicker attempt={attempt} skills={hasSpeaking ? skills : 'Viết'} onChanged={() => void refetch()} />}
+      {stage !== 'SPEAKING' && score}
       {leave}
     </>,
   )
@@ -143,17 +160,20 @@ export function LiveFlow({ attempt, onLeave, onReenter, onContinue }: Props) {
 interface SlotProps {
   attempt: AttemptRef
   live: Live
+  hasSpeaking: boolean
   onData: (w: WritingStart) => void
   onChanged: () => void
 }
 
 // Màn chờ (WAITING) và tới giờ (READY).
-function Slot({ attempt, live, onData, onChanged }: SlotProps) {
+function Slot({ attempt, live, hasSpeaking, onData, onChanged }: SlotProps) {
   const [change, setChange] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const session = live.session!
   const ready = live.stage === 'READY'
+  const retake = !!live.retake // thi lại Nói: không có giờ vào và nút bắt đầu, chờ giáo viên mời
+  const skills = retake ? 'Nói' : hasSpeaking ? 'Viết, Nói' : 'Viết'
   const start = async () => {
     setBusy(true)
     setError(null)
@@ -169,10 +189,12 @@ function Slot({ attempt, live, onData, onChanged }: SlotProps) {
   return (
     <>
       <section className={`${panelCard} w-full`}>
-        <h1 className="text-2xl font-black text-ink" aria-live="polite">{ready ? 'Đã tới giờ thi Viết' : 'Chờ tới ca thi Viết'}</h1>
+        <h1 className="text-2xl font-black text-ink" aria-live="polite">{ready ? 'Đã tới giờ thi Viết' : `Chờ tới ca thi ${retake ? 'Nói' : 'Viết'}`}</h1>
         <p className="font-black text-ink first-letter:uppercase">{slotDay(session.startsAt)}</p>
         <p className="font-semibold text-ink-secondary">
-          {slotHour(session.startsAt)}, vào thi đến {slotHour(session.entryUntil)} · làm trong {Math.round(live.writingTimeLimitSec / 60)} phút
+          {retake
+            ? `${slotHour(session.startsAt)} · giáo viên sẽ mời bạn vào phòng`
+            : `${slotHour(session.startsAt)}, vào thi đến ${slotHour(session.entryUntil)} · làm Viết trong ${Math.round(live.writingTimeLimitSec / 60)} phút`}
         </p>
         {error && <p role="alert" className="text-sm font-bold text-danger">{error}</p>}
         {ready ? (
@@ -181,7 +203,7 @@ function Slot({ attempt, live, onData, onChanged }: SlotProps) {
           <button type="button" aria-expanded={change} onClick={() => setChange((v) => !v)} className={pillNeutral}>Đổi ca</button>
         )}
       </section>
-      {!ready && change && <SessionPicker attempt={attempt} currentId={session.id} onChanged={() => { setChange(false); onChanged() }} />}
+      {!ready && change && <SessionPicker attempt={attempt} skills={skills} currentId={session.id} onChanged={() => { setChange(false); onChanged() }} />}
     </>
   )
 }

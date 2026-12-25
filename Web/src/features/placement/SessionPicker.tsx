@@ -16,10 +16,11 @@ const ERRORS: Record<string, string> = {
 interface Props {
   attempt: AttemptRef
   currentId?: number
+  skills: string // phần thi của ca: "Viết", "Nói" hoặc "Viết, Nói"
   onChanged: () => void // đọc lại trạng thái lượt
 }
 
-export function SessionPicker({ attempt, currentId, onChanged }: Props) {
+export function SessionPicker({ attempt, currentId, skills, onChanged }: Props) {
   const slots = useQuery({
     queryKey: ['placement', 'slots', attempt.attemptId],
     queryFn: () => fetchSlots(attempt.attemptId, attempt.guestToken),
@@ -48,7 +49,7 @@ export function SessionPicker({ attempt, currentId, onChanged }: Props) {
 
   return (
     <section aria-label="Chọn ca thi" className="mx-auto flex w-full max-w-2xl flex-col gap-3">
-      <Heading className="text-center text-xl font-black text-ink">Chọn ca thi Viết</Heading>
+      <Heading className="text-center text-xl font-black text-ink">Chọn ca thi {skills}</Heading>
       {error && <p role="alert" className="rounded-md bg-danger-bg px-4 py-3 text-sm font-bold text-danger">{error}</p>}
       {slots.isPending && <p role="status" className="text-center font-bold text-ink-secondary">Đang tải ca thi…</p>}
       {slots.isError && (

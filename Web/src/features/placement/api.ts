@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api, ApiError, postJson } from '../../lib/api'
 import { toItems } from '../practice/api'
 import type { Answers } from '../practice/types'
-import type { Attempt, AttemptRef, Contact, ExamSlot, LinkInfo, MyPlacement, PlacementTest, Started, Submitted, Texts, WritingStart } from './types'
+import type { Attempt, AttemptRef, Contact, ExamSlot, LinkInfo, MyPlacement, PlacementTest, SpeakingSet, Started, Submitted, Texts, WritingStart } from './types'
 
 // Khách xác thực lượt bằng header này (token chỉ nhận một lần lúc bắt đầu); học viên dùng Bearer.
 const withToken = (token?: string): RequestInit => ({ headers: token ? { 'X-Placement-Token': token } : {} })
@@ -54,3 +54,4 @@ export const saveWriting = (id: number, texts: Texts, token?: string) =>
   api<{ remainingSec: number }>(`/placement/attempts/${id}/writing/draft`, { ...withToken(token), method: 'PUT', body: writingBody(texts) })
 export const submitWritingPart = (id: number, texts: Texts, token?: string) =>
   api<unknown>(`/placement/attempts/${id}/writing/submit`, { ...withToken(token), method: 'POST', body: writingBody(texts) })
+export const fetchSpeaking = (id: number, token?: string) => api<SpeakingSet>(`/placement/attempts/${id}/speaking`, withToken(token))

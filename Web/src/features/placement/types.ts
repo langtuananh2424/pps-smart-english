@@ -48,16 +48,18 @@ export interface MyPlacement { result: PlacementResult | null; results: Placemen
 export interface Submitted { submitted: boolean; result?: PlacementResult }
 export interface Attempt { status: 'IN_PROGRESS' | 'SUBMITTED'; remainingSec: number; result?: PlacementResult; live?: Live }
 
-export type Stage = 'AUTO' | 'CHOOSE_SESSION' | 'WAITING' | 'READY' | 'WRITING' | 'GRADING' | 'DONE'
+export type Stage = 'AUTO' | 'CHOOSE_SESSION' | 'WAITING' | 'READY' | 'WRITING' | 'SPEAKING' | 'GRADING' | 'DONE'
 export interface Live {
   stage: Stage
   code: string
   session: { id: number; startsAt: string; entryUntil: string } | null
-  sessionIssue: 'MISSED' | 'CANCELLED' | null
+  sessionIssue: 'MISSED' | 'CANCELLED' | 'ABSENT' | null
   writingRemainingSec: number | null
   writingTimeLimitSec: number
   serverNow: string
   refreshSec: number
+  speaking?: { invited: boolean; roomUrl: string | null } | null // chỉ sau khi nộp Viết, lượt có Nói
+  retake?: boolean // thi lại riêng phần Nói
 }
 export interface ExamSlot { id: number; startsAt: string; entryUntil: string; seatsLeft: number }
 export interface LinkInfo extends Omit<PlacementTest, 'id'> { testId: number; writingTimeLimitSec: number }
@@ -70,6 +72,7 @@ export interface WritingStart {
   draft?: { questionId: number; text: string }[]
 }
 export type Texts = Record<number, string>
+export interface SpeakingSet { questions: PlacementQuestion[]; groups?: PlacementGroup[] }
 export interface Contact { fullName: string; phone: string }
 // Đủ để đọc lại một lượt: khách dùng token, học viên dùng Bearer.
 export type AttemptRef = Pick<Saved, 'attemptId' | 'guestToken'>

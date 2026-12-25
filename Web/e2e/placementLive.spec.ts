@@ -129,3 +129,104 @@ for (const [width, height] of [[1366, 850], [390, 844]]) {
     await expect(page.getByRole('heading', { name: 'Chọn ca thi Viết' })).toBeVisible()
   })
 }
+
+// Đợt 3: trọn 4 kỹ năng, mời, vắng, thi lại, đủ band.
+const four = {
+  ...result, pendingSkills: ['WRITING', 'SPEAKING'],
+}
+const speakingSet = {
+  groups: [],
+  questions: [
+    { id: 31, skill: 'SPEAKING', type: 'SPEAKING', prompt: 'Talk about your studies.', payload: { part: 1, prompt: 'Do you work or are you a student?' } },
+    { id: 32, skill: 'SPEAKING', type: 'SPEAKING', prompt: 'Describe a trip you enjoyed.', payload: { part: 2, prompt: 'Describe a trip you enjoyed.', cueCard: ['where you went', 'who you went with', 'why you enjoyed it'] } },
+  ],
+}
+
+for (const [width, height] of [[1366, 850], [390, 844]]) {
+  test(`4 kỹ năng: link → Viết → mời Nói → vắng → thi lại → band tổng, ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await mock(page)
+    const s = { stage: 'CHOOSE_SESSION', invited: false, roomUrl: null as string | null, retake: false, issue: null as string | null, speakingCalls: 0 }
+    const writingBand = { band: 6.5, comment: 'Bài đủ ý, bố cục rõ.' }
+    const state = () => {
+      const written = s.retake || ['SPEAKING', 'DONE'].includes(s.stage) || s.issue === 'ABSENT'
+      const graded = s.stage === 'DONE'
+      return {
+        status: 'SUBMITTED', remainingSec: 0,
+        result: graded
+          ? { ...four, overallBand: 6.5, pendingSkills: [], manualSkills: { WRITING: writingBand, SPEAKING: { band: 7, comment: 'Phát âm rõ, trả lời trôi chảy.' } } }
+          : written ? { ...four, pendingSkills: ['SPEAKING'], manualSkills: { WRITING: writingBand } } : four,
+        live: {
+          stage: s.stage, code: 'K7MQ2WXA', session: s.stage === 'CHOOSE_SESSION' ? null : session, sessionIssue: s.issue, writingRemainingSec: null,
+          writingTimeLimitSec: 3600, serverNow: '2026-12-26T02:00:00Z', refreshSec: 1, retake: s.retake,
+          speaking: written ? { invited: s.invited, roomUrl: s.roomUrl } : null,
+        },
+      }
+    }
+    const base = '**/api/placement/attempts/7'
+    await page.route('**/api/placement/links/resolve', (r) => r.fulfill(ok({ testId: 1, title, kind: 'IELTS', questionCount: 1, timeLimitSec: 2400, questionsBySkill: { READING: 1, WRITING: 2, SPEAKING: 2 }, writingTimeLimitSec: 3600 })))
+    await page.route(base, (r) => r.fulfill(ok(state())))
+    await page.route(`${base}/submit`, (r) => r.fulfill(ok({ submitted: true, result: four })))
+    await page.route(`${base}/session`, (r) => {
+      s.retake = s.issue === 'ABSENT'
+      s.issue = null
+      s.stage = 'WAITING'
+      return r.fulfill(ok({}))
+    })
+    await page.route(`${base}/writing/submit`, (r) => { s.stage = 'SPEAKING'; return r.fulfill(ok({})) })
+    await page.route(`${base}/speaking`, (r) => { s.speakingCalls++; return r.fulfill(ok(speakingSet)) })
+
+    await page.goto('/kiem-tra-dau-vao?link=abc123')
+    await expect(page.getByText('Phần Viết, Nói thi theo ca (Viết 60 phút).')).toBeVisible()
+    await fits(page)
+    await shot(page, '1-form-link')
+    await page.getByLabel('Họ và tên').fill('Nguyễn An')
+    await page.getByLabel('Số điện thoại').fill('0912 345 678')
+    await page.getByRole('button', { name: 'Bắt đầu' }).click()
+    await page.getByRole('radio', { name: /Her school is close/ }).click()
+    await page.getByRole('button', { name: 'Nộp bài' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Nộp bài' }).click()
+    await expect(page.getByRole('heading', { name: 'Chọn ca thi Viết, Nói' })).toBeVisible()
+    await fits(page)
+    await shot(page, '2-chon-ca')
+    await page.getByRole('button', { name: /^Chọn ca 08:00/ }).click()
+    await expect(page.getByRole('heading', { name: 'Chờ tới ca thi Viết' })).toBeVisible()
+    s.stage = 'READY'
+    await page.getByRole('button', { name: 'Bắt đầu Viết' }).click() // màn chờ tự làm mới
+    await page.getByRole('textbox', { name: 'Bài viết, Bài 1' }).fill('The chart shows how students travel.')
+    expect(s.speakingCalls).toBe(0)
+    await page.getByRole('button', { name: 'Nộp bài' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Nộp bài' }).click()
+
+    await expect(page.getByText('Chờ giáo viên mời thi Nói')).toBeVisible()
+    await expect(page.getByText('why you enjoyed it')).toBeVisible()
+    await fits(page)
+    await shot(page, '3-cho-moi')
+    s.invited = true
+    s.roomUrl = 'https://meet.example.com/abc-defg-hij'
+    await expect(page.getByRole('link', { name: 'Vào phòng' })).toHaveAttribute('target', '_blank')
+    await expect(page).toHaveTitle('Đến lượt bạn thi Nói')
+    await fits(page)
+    await shot(page, '4-moi-co-link')
+    s.roomUrl = null
+    await expect(page.getByText('Giáo viên sẽ hướng dẫn vào phòng.')).toBeVisible()
+    await shot(page, '5-moi-khong-link')
+
+    Object.assign(s, { stage: 'CHOOSE_SESSION', issue: 'ABSENT', invited: false })
+    await expect(page.getByText('Bạn đã vắng phần Nói. Hãy chọn ca khác.')).toBeVisible()
+    await expect(page).not.toHaveTitle('Đến lượt bạn thi Nói')
+    await expect(page.getByRole('heading', { name: 'Chọn ca thi Nói' })).toBeVisible()
+    await fits(page)
+    await shot(page, '6-vang')
+    await page.getByRole('button', { name: /^Chọn ca 08:00/ }).click()
+    await expect(page.getByRole('heading', { name: 'Chờ tới ca thi Nói' })).toBeVisible()
+    await fits(page)
+    await shot(page, '7-thi-lai-cho')
+
+    s.stage = 'DONE'
+    await expect(page.getByLabel('Band tổng')).toHaveText('6.5')
+    await expect(page.getByText('Phát âm rõ, trả lời trôi chảy.')).toBeVisible()
+    await fits(page)
+    await shot(page, '8-du-band')
+  })
+}
