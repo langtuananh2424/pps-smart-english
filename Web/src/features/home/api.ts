@@ -22,6 +22,9 @@ export const useToday = (courseId?: number) =>
     enabled: courseId != null,
   })
 
+/** Ví trả lượt cho bài làm trong khóa này (FR-AI-04). */
+export const walletOf = (quota: Quota | undefined, courseId: number | undefined) =>
+  quota?.courses.find((c) => c.courseId === (quota.bonusWallets?.[courseId ?? 0] ?? courseId))
 export const useQuota = () => useQuery({ queryKey: ['me', 'quota'], queryFn: () => api<Quota>('/me/quota') })
 
 export const useCamMessages = () =>

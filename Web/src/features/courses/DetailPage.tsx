@@ -79,6 +79,7 @@ function ActiveAside({ course, mine }: { course: CourseDetail; mine: MyCourse })
       <section className={cardCls}>
         <h2 className="text-lg font-black text-ink">Quyền học</h2>
         <dl>
+          {mine.bonus && <Row label="Loại">Khóa mở kèm</Row>}
           {mine.expiresAt && <Row label="Hết hạn">{formatDate(mine.expiresAt)}</Row>}
           <Row label="Lộ trình">Tiếp tục từ bài đang học</Row>
         </dl>
@@ -86,7 +87,11 @@ function ActiveAside({ course, mine }: { course: CourseDetail; mine: MyCourse })
       <Link to={`/bai-giang/khoa/${mine.courseId}`} className={btnPrimary}>
         Vào học
       </Link>
-      {renewable && <Link to={`/gia-han/${course.slug}`} className={btnNeutral}>Gia hạn</Link>}
+      {mine.bonus ? (
+        <Link to={`/thanh-toan?khoa=${course.slug}`} className={btnNeutral}>Mua khóa để thi</Link>
+      ) : (
+        renewable && <Link to={`/gia-han/${course.slug}`} className={btnNeutral}>Gia hạn</Link>
+      )}
     </>
   )
 }

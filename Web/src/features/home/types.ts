@@ -24,6 +24,7 @@ export interface MyCourse {
   totalLessons: number
   answeredQuestions: number
   correctQuestions: number
+  bonus?: boolean // chỉ có quyền mở kèm (FR-COM-08): chưa được thi
 }
 
 export type TopicStatus = 'DONE' | 'IN_PROGRESS' | 'NOT_STARTED' | 'LOCKED'
@@ -134,6 +135,7 @@ export interface Today {
 
 export interface Quota {
   pool: number
+  bonusWallets?: Record<number, number> // khóa mở kèm -> khóa chính trả lượt
   courses: { courseId: number; courseTitle: string; period: string; quota: number; used: number; remaining: number; resetsAt: string }[]
 }
 

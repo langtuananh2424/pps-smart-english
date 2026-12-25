@@ -3,6 +3,7 @@ import { ApiError } from '../../lib/api'
 import { Link, useNavigate, useParams } from 'react-router'
 import { LoadError, LoadingState, StateCard } from '../../components/states'
 import { isApiError, useCreateOrder } from '../checkout/api'
+import { BonusConfirm, BonusPicker, useBonusChoice } from '../checkout/bonus'
 import { formatDays, formatVnd } from '../checkout/format'
 import { useMyCourses } from '../home/api'
 import { useCatalogDetail } from '../lectures/api'
@@ -25,17 +26,20 @@ export function RenewPage() {
   const create = useCreateOrder()
   const navigate = useNavigate()
   const [picked, setPicked] = useState<number | null>(null)
-  const key = useRef<{ id: number; key: string } | null>(null)
+  const key = useRef<{ id: string; key: string } | null>(null)
+  const [confirming, setConfirming] = useState(false)
+  const sorted = [...(detail.data?.products ?? [])].sort((a, b) => a.accessDays - b.accessDays)
+  const product = sorted.find((p) => p.id === picked) ?? sorted[0]
+  const bonus = useBonusChoice(product?.id)
   if (detail.isPending || mine.isPending) return <LoadingState />
   if (detail.error instanceof ApiError && detail.error.status === 404) return <Notice title="Không tìm thấy khóa học" to="/khoa-hoc" link="Xem khóa học" />
   if (detail.isError) return <LoadError error={detail.error} onRetry={() => void detail.refetch()} />
   if (mine.isError) return <LoadError error={mine.error} onRetry={() => void mine.refetch()} />
   const course = detail.data
   const entry = mine.data.find((c) => c.slug === course.slug && c.status !== 'TRIAL')
-  const products = [...course.products].sort((a, b) => a.accessDays - b.accessDays)
-  if (!entry || products.length === 0) return <Notice title="Chưa gia hạn được khóa này" to={`/khoa-hoc/${course.slug}`} link="Về trang khóa học" />
+  if (!entry || !product) return <Notice title="Chưa gia hạn được khóa này" to={`/khoa-hoc/${course.slug}`} link="Về trang khóa học" />
   // Khóa không giới hạn thời gian (expiresAt null) không có gì để gia hạn.
-  if (entry.status === 'ACTIVE' && entry.expiresAt == null)
+  if (entry.status === 'ACTIVE' && entry.expiresAt == null && !entry.bonus)
     return (
       <div className="flex flex-col gap-4 lg:gap-6">
         <h1 className="text-2xl font-black text-ink lg:text-4xl">Gia hạn khóa học</h1>
@@ -45,11 +49,13 @@ export function RenewPage() {
         </section>
       </div>
     )
-  const product = products.find((p) => p.id === picked) ?? products[0]
-  const paymentUnavailable = key.current?.id === product.id && isApiError(create.error, 503, 'payment_unavailable')
+  const products = sorted
+  const order = `${product.id}:${bonus.picked.join(',')}`
+  const paymentUnavailable = key.current?.id === order && isApiError(create.error, 503, 'payment_unavailable')
   const submit = () => {
-    if (key.current?.id !== product.id) key.current = { id: product.id, key: crypto.randomUUID() }
-    create.mutate({ productIds: [product.id], key: key.current.key }, { onSuccess: (o) => navigate(`/don-hang/${o.code}`) })
+    if (key.current?.id !== order) key.current = { id: order, key: crypto.randomUUID() }
+    setConfirming(false)
+    create.mutate({ productIds: [product.id], bonusChoices: bonus.body, key: key.current.key }, { onSuccess: (o) => navigate(`/don-hang/${o.code}`) })
   }
   return (
     <div className="flex flex-col gap-4 lg:gap-6">
@@ -70,8 +76,10 @@ export function RenewPage() {
             </label>
           ))}
         </fieldset>
+        <BonusPicker bonus={bonus} />
+        {confirming && bonus.missing > 0 && <BonusConfirm bonus={bonus} onPay={submit} onBack={() => setConfirming(false)} />}
         {create.isError && <p role="alert" className="font-bold text-danger">Không tạo được đơn. Vui lòng thử lại.</p>}
-        <button type="button" disabled={create.isPending} onClick={submit} className={pillPrimary}>
+        <button type="button" disabled={create.isPending || !bonus.ready} onClick={() => (bonus.missing > 0 ? setConfirming(true) : submit())} className={pillPrimary}>
           {create.isPending ? 'Đang tạo đơn...' : paymentUnavailable ? 'Thử lại' : 'Tiếp tục thanh toán'}
         </button>
       </section>

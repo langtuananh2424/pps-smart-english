@@ -24,7 +24,7 @@ export interface OrderView {
   totalVnd: number
   paidAt?: string
   expiresAt: string
-  items: { productId: number; name: string; priceVnd: number; course: { id: number; slug: string; title: string } | null }[]
+  items: { productId: number; name: string; priceVnd: number; course: { id: number; slug: string; title: string } | null; bonusCourses?: { id: number; slug: string; title: string }[] }[]
   payment?: PaymentInfo
   transferContent?: string
 }
@@ -45,8 +45,8 @@ const POLL_MS = 3000
 
 export function useCreateOrder() {
   return useMutation({
-    mutationFn: ({ productIds, key }: { productIds: number[]; key: string }) =>
-      api<OrderCreated>('/orders', { method: 'POST', headers: { 'Idempotency-Key': key }, body: JSON.stringify({ productIds }) }),
+    mutationFn: ({ productIds, bonusChoices, key }: { productIds: number[]; bonusChoices?: Record<number, number[]>; key: string }) =>
+      api<OrderCreated>('/orders', { method: 'POST', headers: { 'Idempotency-Key': key }, body: JSON.stringify({ productIds, bonusChoices }) }),
   })
 }
 

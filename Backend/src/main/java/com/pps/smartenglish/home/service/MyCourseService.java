@@ -43,8 +43,10 @@ public class MyCourseService {
 
     @Transactional(readOnly = true)
     public List<MyCourse> list(long userId) {
+        Instant now = Instant.now(clock);
         List<CourseRow> rows = new ArrayList<>(enrollments.myCourses(userId).stream()
-                .map(c -> new CourseRow(c.courseId(), c.slug(), c.title(), c.targetType(), c.status(), c.expiresAt())).toList());
+                .map(c -> new CourseRow(c.courseId(), c.slug(), c.title(), c.targetType(), c.status(), c.expiresAt(), c.bonusOnly(now)))
+                .toList());
         progress.trialCourses(userId)
                 .forEach(c -> rows.add(new CourseRow(c.courseId(), c.slug(), c.title(), c.targetType())));
         if (rows.isEmpty()) {
@@ -61,13 +63,12 @@ public class MyCourseService {
             sum[0] += r.total();
             sum[1] += r.correct();
         });
-        Instant now = Instant.now(clock);
         // sort ổn định: hòa (hoặc cùng null) giữ thứ tự id khóa từ truy vấn
         return rows.stream()
                 .map(r -> new MyCourse(r.courseId(), r.slug(), r.title(), r.targetType(), statusOf(r, now), r.expiresAt(),
                         last.get(r.courseId()), completed.getOrDefault(r.courseId(), 0L).intValue(),
                         total.getOrDefault(r.courseId(), 0L).intValue(),
-                        (int) answers.getOrDefault(r.courseId(), ZERO)[0], (int) answers.getOrDefault(r.courseId(), ZERO)[1]))
+                        (int) answers.getOrDefault(r.courseId(), ZERO)[0], (int) answers.getOrDefault(r.courseId(), ZERO)[1], r.bonus()))
                 .sorted(Comparator.comparing(MyCourse::lastActivityAt, Comparator.nullsLast(Comparator.reverseOrder())))
                 .toList();
     }

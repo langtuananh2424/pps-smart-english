@@ -17,7 +17,10 @@ public class CourseAccessGrants {
 
     private final EnrollmentRepository enrollments;
 
-    CourseAccessGrants(EnrollmentRepository enrollments) {
+    private final BonusCourses bonus;
+
+    CourseAccessGrants(EnrollmentRepository enrollments, BonusCourses bonus) {
+        this.bonus = bonus;
         this.enrollments = enrollments;
     }
 
@@ -32,7 +35,11 @@ public class CourseAccessGrants {
         Outcome outcome = decide(existing, until, now);
         switch (outcome) {
             case CREATED -> enrollments.save(new Enrollment(userId, courseId, null, now, until));
-            case EXTENDED -> existing.orElseThrow().extendTo(until);
+            // Cấp tay không mở kèm, nhưng khóa đang mở kèm từ khóa này gia hạn theo (FR-COM-08)
+            case EXTENDED -> {
+                existing.orElseThrow().extendTo(until, now);
+                bonus.extend(userId, courseId, null, until, now);
+            }
             case UNCHANGED -> { }
         }
         return outcome;
@@ -43,7 +50,7 @@ public class CourseAccessGrants {
             return Outcome.CREATED;
         }
         Enrollment e = existing.get();
-        if (e.isActiveAt(now) && (e.getExpiresAt() == null || !e.getExpiresAt().isBefore(until))) {
+        if (e.hasDirectAt(now) && (e.getDirectExpiry() == null || !e.getDirectExpiry().isBefore(until))) {
             return Outcome.UNCHANGED;
         }
         return Outcome.EXTENDED;

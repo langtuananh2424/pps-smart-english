@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router'
 import { ExerciseHead, hubPath } from './ExerciseHead'
 import topicArt from '../../assets/exercises/practice-topic.webp'
 import { BlockError, Skeleton } from '../home/BlockState'
-import { useMyCourses, useQuota } from '../home/api'
+import { useMyCourses, useQuota, walletOf } from '../home/api'
 import { skillMeta } from '../lectures/skills'
 import { btnNeutral, chip } from '../lectures/ui'
 import { useExerciseStats } from './api'
@@ -32,7 +32,7 @@ export function PracticeSkillsPage() {
   }
 
   const present = PRACTICE_SKILLS.filter(([k]) => sets.data?.some((s) => s.skill === k))
-  const q = quota.data?.courses.find((c) => c.courseId === courseId)
+  const q = walletOf(quota.data, courseId)
 
   return (
     <div className="flex flex-col gap-5 lg:gap-6">
