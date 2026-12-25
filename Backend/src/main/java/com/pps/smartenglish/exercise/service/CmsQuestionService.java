@@ -350,11 +350,16 @@ public class CmsQuestionService {
         banks.findById(q.getBankId()).ifPresent(b -> reflexRules.requireStillValid(b.getId(), b.getStatus()));
     }
 
-    /** D-161: biến thể riêng của IELTS (điền chỗ trống, nối cặp) chỉ dùng trong bộ của khóa IELTS. */
+    /**
+     * D-161: biến thể riêng của IELTS (điền chỗ trống, nối cặp) chỉ dùng trong bộ của khóa IELTS. D-261: đề đầu vào (không thuộc
+     * khóa) vẫn dùng được biến thể có bố cục (bảng, ghi chú, bản đồ...).
+     */
     private void requireIeltsBank(QuestionBank bank, QuestionType type, String variant) {
         boolean ieltsOnly = (type == QuestionType.GAP_FILL && GapFillVariant.isIeltsOnly(variant))
                 || (type == QuestionType.MATCH && MatchVariant.isIeltsOnly(variant));
-        if (ieltsOnly && !banks.findIelts(bank.getId()).orElse(false)) {
+        boolean placementLayout = bank.isPlacement()
+                && (type == QuestionType.MATCH || (ieltsOnly && GapFillVariant.fromCode(variant).slotOnly()));
+        if (ieltsOnly && !placementLayout && !banks.findIelts(bank.getId()).orElse(false)) {
             throw ApiException.invalid("type", "question_type_ielts_only");
         }
     }

@@ -55,7 +55,7 @@ public final class PlacementDtos {
     /** Bài đọc hoặc phần nghe dùng chung; audioUrl là link ký ngắn hạn. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record GroupOut(Long id, String title, String instruction, String passageHtml, int sortOrder, boolean hasAudio,
-                           Integer audioDurationMs, String audioUrl, Long partId) {}
+                           Integer audioDurationMs, String audioUrl, Long partId, JsonNode layout) {}
 
     /** guestToken chỉ có ở lần tạo lượt của khách và không lấy lại được (server chỉ lưu hash). */
     @JsonInclude(JsonInclude.Include.NON_NULL)

@@ -3,12 +3,14 @@ package com.pps.smartenglish.exercise.content;
 import com.pps.smartenglish.media.dto.MediaDtos.MediaFile;
 import com.pps.smartenglish.media.service.MediaService;
 import com.pps.smartenglish.shared.error.ApiException;
+import java.time.Duration;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -139,6 +141,14 @@ public class RichText {
      * toàn bộ chuỗi đưa vào. Khóa kết quả là chính chuỗi đã lưu; null và chuỗi trống bị bỏ qua.
      */
     public Map<String, String> render(Collection<String> stored) {
+        return render(stored, media::files);
+    }
+
+    public Map<String, String> render(Collection<String> stored, Duration linkTtl) {
+        return render(stored, ids -> media.files(ids, linkTtl));
+    }
+
+    private Map<String, String> render(Collection<String> stored, Function<Set<Long>, Map<Long, MediaFile>> signFiles) {
         Map<String, Document> docs = new HashMap<>();
         Set<Long> ids = new LinkedHashSet<>();
         for (String html : stored) {
@@ -154,7 +164,7 @@ public class RichText {
                 docs.put(html, d);
             }
         }
-        Map<Long, MediaFile> files = ids.isEmpty() ? Map.of() : media.files(ids);
+        Map<Long, MediaFile> files = ids.isEmpty() ? Map.of() : signFiles.apply(ids);
         Map<String, String> out = new HashMap<>();
         docs.forEach((html, d) -> {
             for (Element img : d.body().select("img")) {

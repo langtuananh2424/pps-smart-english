@@ -25,6 +25,7 @@ public class LayoutValidator {
     private static final int LABEL_MAX = 500;
     private static final int HTML_MAX = 50_000;
     private static final int GRID_MAX_OPTIONS = 5;
+    private static final Set<String> CARD_STYLES = Set.of("AD", "MESSAGE", "SIGN", "PLAIN");
 
     private final RichText rich;
     private final LayoutProperties lim;
@@ -62,6 +63,13 @@ public class LayoutValidator {
                 }
             }
             case NOTE -> note(in, out, assets);
+            case CARD -> {
+                String style = in.path("style").asText();
+                if (!in.path("style").isTextual() || !CARD_STYLES.contains(style)) {
+                    throw JsonRules.bad("layout.style", "question_layout_style");
+                }
+                out.put("style", style).put("html", html(in, "html", "layout", assets));
+            }
             case TABLE -> table(in, out);
             case FLOW -> out.set("steps", texts(in.get("steps"), "layout.steps", 1, lim.maxRows(), false));
             case FORM -> form(in, out);
@@ -104,6 +112,7 @@ public class LayoutValidator {
             case FORM -> Set.of("kind", "title", "rows");
             case DIAGRAM -> Set.of("kind", "title", "assetId", "points", "image");
             case MAP -> Set.of("kind", "title", "assetId", "points", "image");
+            case CARD -> Set.of("kind", "title", "style", "html");
         };
     }
 
