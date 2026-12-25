@@ -1,6 +1,5 @@
 package com.pps.smartenglish.catalog.service;
 
-import com.pps.smartenglish.exercise.repository.QuestionBankRepository;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -110,7 +109,9 @@ public class SectionContentCopier {
     private static final String[][] MAPPINGS = {
             {"L", "lessons", "lessons_id_seq", "from lessons x where x.topic_id = %d and x.section_id = %d"},
             {"B", "question_banks", "question_banks_id_seq", "from question_banks x where x.topic_id = %d and x.section_id = %d"
-                    + " and x.purpose = 'COURSE' and x.mode = 'PRACTICE' and not " + QuestionBankRepository.PROTECTED_EXAM.replace("b.", "x.")},
+                    + " and x.purpose = 'COURSE' and x.mode = 'PRACTICE'"
+                    + " and not exists (select 1 from courses ex where ex.exam_bank_id = x.id)"
+                    + " and not exists (select 1 from topics ex where ex.chapter_test_bank_id = x.id)"},
             {"F", "flashcard_sets", "flashcard_sets_id_seq", "from flashcard_sets x where x.topic_id = %d and x.section_id = %d"},
             {"G", "question_groups", "question_groups_id_seq", "from question_groups x" + " join " + MAP + " b on b.kind = 'B' and b.old_id = x.bank_id"},
             {"Q", "questions", "questions_id_seq", "from questions x join " + MAP + " b on b.kind = 'B' and b.old_id = x.bank_id"

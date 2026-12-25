@@ -2,7 +2,7 @@ package com.pps.smartenglish.catalog.service;
 
 import com.pps.smartenglish.catalog.dto.DeletePreview;
 import com.pps.smartenglish.catalog.dto.DeletePreview.Counts;
-import com.pps.smartenglish.exercise.service.CmsBankAccess;
+import com.pps.smartenglish.catalog.port.BankAccess;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.error.ErrorMessages;
@@ -58,10 +58,10 @@ public class ContentTreeDeleter {
     private final AuditRecorder audit;
     private final ErrorMessages messages;
 
-    private final CmsBankAccess access;
+    private final BankAccess access;
 
     ContentTreeDeleter(NamedParameterJdbcTemplate jdbc, ContentBlockers blockers, AuditRecorder audit, ErrorMessages messages,
-                       CmsBankAccess access) {
+                       BankAccess access) {
         this.access = access;
         this.messages = messages;
         this.jdbc = jdbc;
@@ -73,7 +73,7 @@ public class ContentTreeDeleter {
     public DeletePreview preview(ContentRoot root, long id) {
         requireExists(root, id);
         if (root == ContentRoot.BANK) {
-            access.bank(id);
+            access.requireVisible(id);
         }
         var full = collect(root, id);
         var manage = access.scope().manage();
