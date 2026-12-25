@@ -24,6 +24,7 @@ interface Props {
 export function BankForm({ bank, topicId, lessons, onDone, onCancel, hideTitle }: Props) {
   const permissions = useMyPermissions().data
   const canChooseMode = !!permissions?.has('cms.content') && !!permissions?.has('cms.manage')
+  const canTrial = !!permissions?.has('cms.manage') // D-260
   const [title, setTitle] = useState(bank?.title ?? '')
   const [lessonId, setLessonId] = useState(bank?.lessonId ? String(bank.lessonId) : '')
   const [isTrial, setIsTrial] = useState(bank?.isTrial ?? false)
@@ -38,7 +39,7 @@ export function BankForm({ bank, topicId, lessons, onDone, onCancel, hideTitle }
   const save = useCmsWrite(() => {
     const body = {
       title,
-      isTrial,
+      ...(canTrial ? { isTrial } : {}),
       ...(canChooseMode && !placement ? { mode } : {}),
       playbackMode,
       // Khi đang sửa và có danh sách bài giảng, chọn "Không gắn bài giảng" cần gửi clearLesson để gỡ liên kết cũ.
@@ -127,10 +128,12 @@ export function BankForm({ bank, topicId, lessons, onDone, onCancel, hideTitle }
             </Labeled>
           )}
         </div>
-        <label className="flex min-h-11 md:min-h-10 items-center gap-2 font-extrabold text-ink">
-          <input type="checkbox" checked={isTrial} onChange={(e) => setIsTrial(e.target.checked)} />
-          Cho học thử
-        </label>
+        {canTrial && (
+          <label className="flex min-h-11 md:min-h-10 items-center gap-2 font-extrabold text-ink">
+            <input type="checkbox" checked={isTrial} onChange={(e) => setIsTrial(e.target.checked)} />
+            Cho học thử
+          </label>
+        )}
         {save.isError && <WriteError error={save.error} hideDetails />}
         <div className="flex flex-wrap gap-2">
           <button type="submit" className={btnPrimary} disabled={save.isPending}>

@@ -67,6 +67,18 @@ describe('CMS đề luyện tập', () => {
     expect(body).toEqual({ title: 'Câu bị động', skill: 'GRAMMAR', courseIds: [7], topicIds: [], mode: 'PRACTICE', isTrial: false, timeLimitSec: 900 })
   })
 
+  test('D-260: thiếu cms.manage thì ẩn ô học thử và không gửi isTrial', async () => {
+    let body: unknown
+    env({ ...base(['cms.content']), [`${C}/practice-sets`]: (b) => ((body = b), json(201, detail())), [`${C}/practice-sets/99`]: () => json(200, detail()) })
+    renderAt(NEW)
+    await userEvent.type(await screen.findByLabelText('Tên đề luyện tập'), 'Đề mới')
+    await pickOpt('Khóa học', 'IELTS A')
+    await userEvent.click(screen.getByRole('radio', { name: 'Ngữ pháp' }))
+    expect(screen.queryByLabelText('Cho học thử')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }))
+    await waitFor(() => expect(body).toEqual({ title: 'Đề mới', skill: 'GRAMMAR', courseIds: [7], topicIds: [], mode: 'PRACTICE' }))
+  })
+
   test('sửa đề: để trống mô tả, trình độ, thời gian thì gửi cờ clear và không gửi giá trị', async () => {
     let body: Record<string, unknown> = {}
     const full = detail({ description: 'Mô tả cũ', level: 'B1', timeLimitSec: 600 })
