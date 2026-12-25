@@ -13,4 +13,5 @@ RUN apt-get update && apt-get install -y --no-install-recommends wget && rm -rf 
 COPY --from=build /app/target/*.jar app.jar
 USER app
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# Hết heap thì ghi dump rồi thoát để Docker khởi động lại, thay vì sống dở. Dump nằm trong container, mất khi deploy bản mới.
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-XX:+HeapDumpOnOutOfMemoryError", "-XX:HeapDumpPath=/tmp", "-XX:+ExitOnOutOfMemoryError", "-jar", "app.jar"]

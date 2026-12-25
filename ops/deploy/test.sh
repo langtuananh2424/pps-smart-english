@@ -137,6 +137,29 @@ if dep staging-aaaaaaa; then pass "rollback về tag cũ"; else fail "rollback";
 n="$(docker images "$prefix/backend" --format '{{.Tag}}' | grep -c '^staging-')"
 [ "$n" -eq 2 ] && pass "dọn image cũ, giữ tag đang chạy + IMAGE_KEEP=1" || fail "số tag backend còn lại: $n"
 
+# Production: chặn .env chép từ staging hoặc còn giá trị mẫu, trước khi pull. Tag prod-* không có trên registry nên
+# .env hợp lệ sẽ qua bước kiểm rồi dừng ở pull.
+cp "$work/env/docker-compose.yml" "$work/compose.bak"
+prod_env() { # <tên project> <biến môi trường backend, mỗi dòng một biến>
+  sed "s/^name: .*/name: $1/" "$work/compose.bak" | awk -v e="$2" '{ print } /^  backend:/ { print "    environment:"; print e }' > "$work/env/docker-compose.yml"
+}
+good='      APP_BASE_URL: https://a.example
+      MINIO_PUBLIC_URL: https://m.example
+      MAIL_HOST: smtp.example
+      PAYMENT_FAKE_ENABLED: "false"'
+prod_env pps-english-staging "$good"
+if dep prod-aaaaaaa; then fail "APP_ENV sai phải bị từ chối"; else grep -q "APP_ENV" "$work/out" && pass "production từ chối APP_ENV của staging" || fail "sai lý do: $(cat "$work/out")"; fi
+prod_env pps-english-production '      APP_BASE_URL: http://a.example
+      JWT_SECRET: change-me-bi-mat
+      MAIL_HOST: localhost
+      PAYMENT_FAKE_ENABLED: "true"'
+if dep prod-aaaaaaa; then fail "giá trị mẫu phải bị từ chối"; else pass "production từ chối giá trị mẫu"; fi
+for v in APP_BASE_URL JWT_SECRET MAIL_HOST PAYMENT_FAKE_ENABLED; do grep -q "ERROR.*$v" "$work/out" && pass "báo tên $v" || fail "không báo $v"; done
+grep -q "bi-mat" "$work/out" && fail "log lộ giá trị bí mật" || pass "log không in giá trị"
+prod_env pps-english-production "$good"
+if dep prod-aaaaaaa; then fail "tag prod không có trên registry phải lỗi"; else grep -q "trong .env production" "$work/out" && fail ".env hợp lệ bị từ chối: $(cat "$work/out")" || pass ".env production hợp lệ qua bước kiểm"; fi
+cp "$work/compose.bak" "$work/env/docker-compose.yml"
+
 # Chạy tay sau khi máy chủ khởi động lại: "docker compose up -d" không có TAG trong shell, registry không vào được
 # (như root chưa đăng nhập GHCR) mà vẫn lên đúng tag đã deploy nhờ image có sẵn trên máy.
 dc down >/dev/null 2>&1
