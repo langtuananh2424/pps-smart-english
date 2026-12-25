@@ -1,11 +1,14 @@
 import type { GroupLayout } from '../types'
 import { panel, panelTitle } from '../questions/ui'
+import { CardView } from './CardView'
 import { ImageStage } from './ImageStage'
 
-// Bố cục theo danh sách (OPTIONS, MAP): hiện một lần ở đầu nhóm, mỗi câu tự có ô chọn riêng.
-export const isHeadLayout = (l?: GroupLayout | null): l is Extract<GroupLayout, { kind: 'OPTIONS' | 'MAP' }> => l?.kind === 'OPTIONS' || l?.kind === 'MAP'
+// Bố cục theo danh sách (OPTIONS, MAP) và đoạn ngắn (CARD): hiện một lần ở đầu nhóm, mỗi câu tự có ô chọn riêng.
+type Head = Extract<GroupLayout, { kind: 'OPTIONS' | 'MAP' | 'CARD' }>
+export const isHeadLayout = (l?: GroupLayout | null): l is Head => l?.kind === 'OPTIONS' || l?.kind === 'MAP' || l?.kind === 'CARD'
 
-export function LayoutHead({ layout }: { layout: Extract<GroupLayout, { kind: 'OPTIONS' | 'MAP' }> }) {
+export function LayoutHead({ layout }: { layout: Head }) {
+  if (layout.kind === 'CARD') return <CardView layout={layout} />
   if (layout.kind === 'MAP') {
     // D-218: điểm không có x, y là chữ đã in sẵn trên ảnh, không vẽ đè.
     return (

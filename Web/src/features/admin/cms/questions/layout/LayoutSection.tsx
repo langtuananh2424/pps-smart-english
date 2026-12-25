@@ -3,7 +3,7 @@ import { Err, Labeled, smInput } from '../fields'
 import type { Obj } from '../types'
 import { errAt, type Details } from '../util'
 import { emptyLayout, LAYOUT_KINDS, type LayoutKind } from './layoutModel'
-import { FlowLayout, FormLayout, NoteLayout, OptionsLayout, TextLayout, type LayoutProps } from './ListLayouts'
+import { CardLayout, FlowLayout, FormLayout, NoteLayout, OptionsLayout, TextLayout, type LayoutProps } from './ListLayouts'
 import { PointsLayout } from './PointsLayout'
 import { TableLayout } from './TableLayout'
 
@@ -14,6 +14,7 @@ const EDITORS: Record<LayoutKind, (p: LayoutProps) => React.JSX.Element> = {
   TABLE: TableLayout,
   FLOW: FlowLayout,
   FORM: FormLayout,
+  CARD: CardLayout,
   DIAGRAM: PointsLayout,
   MAP: PointsLayout,
 }

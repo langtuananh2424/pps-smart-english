@@ -9,6 +9,7 @@ export const LAYOUT_KINDS = [
   ['TABLE', 'Bảng'],
   ['FLOW', 'Các bước (flow-chart)'],
   ['FORM', 'Phiếu thông tin'],
+  ['CARD', 'Đoạn ngắn'],
   ['DIAGRAM', 'Sơ đồ trên ảnh'],
   ['MAP', 'Bản đồ / mặt bằng'],
 ] as const
@@ -31,6 +32,8 @@ export function emptyLayout(kind: LayoutKind): Obj {
       return { kind, steps: [] }
     case 'FORM':
       return { kind, rows: [{ label: '' }] }
+    case 'CARD':
+      return { kind, style: 'PLAIN', html: '' }
     case 'DIAGRAM':
       return { kind, assetId: null, image: null, points: [] }
     case 'MAP':
@@ -71,7 +74,7 @@ export function layoutSlots(l: Obj | null | undefined): string[] {
           : l.kind === 'FLOW'
             ? (l.steps ?? []).flatMap(scan)
             : l.kind === 'FORM'
-              ? (l.rows ?? []).map((r: Obj) => r.slot)
+              ? (l.rows ?? []).flatMap((r: Obj) => (r.slot !== undefined ? [r.slot] : scan(r.value ?? '')))
               : l.kind === 'DIAGRAM'
                 ? (l.points ?? []).map((p: Obj) => p.slot)
                 : []

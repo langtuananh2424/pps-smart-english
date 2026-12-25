@@ -58,6 +58,29 @@ export function TextLayout({ layout, set, errors }: LayoutProps) {
   )
 }
 
+const CARD_STYLES = [
+  ['AD', 'Quảng cáo'],
+  ['MESSAGE', 'Tin nhắn'],
+  ['SIGN', 'Biển báo'],
+  ['PLAIN', 'Thường'],
+] as const
+
+export function CardLayout({ layout, set, errors }: LayoutProps) {
+  return (
+    <>
+      <label className="flex min-h-11 md:min-h-9 items-center gap-2 font-bold text-ink">
+        Kiểu khung
+        <DropdownSelect aria-label="Kiểu khung" className={smInput} value={layout.style ?? 'PLAIN'} onChange={(e) => set({ style: e.target.value })}>
+          {CARD_STYLES.map(([c, l]) => <option key={c} value={c}>{l}</option>)}
+        </DropdownSelect>
+      </label>
+      <Err list={errAt(errors, 'layout.style')} />
+      <RichText label="Nội dung đoạn" value={layout.html ?? ''} onChange={(html) => set({ html })} />
+      <Err list={errAt(errors, 'layout.html')} />
+    </>
+  )
+}
+
 export function NoteLayout({ layout, set, errors }: LayoutProps) {
   const lines: Obj[] = layout.lines
   const put = (i: number, html: string) => set({ lines: lines.map((l, j) => (j === i ? { html } : l)) })
@@ -124,7 +147,7 @@ export function FormLayout({ layout, set, errors }: LayoutProps) {
           {mode(r) && (
             <input
               aria-label={mode(r) === 'slot' ? `Tên chỗ trống dòng ${i + 1}` : `Giá trị dòng ${i + 1}`}
-              placeholder={mode(r) === 'slot' ? 'Tên chỗ trống (ví dụ q1)' : 'Giá trị điền sẵn'}
+              placeholder={mode(r) === 'slot' ? 'Tên chỗ trống (ví dụ q1)' : 'Chữ hoặc {q6}'}
               value={r.slot ?? r.value ?? ''}
               onChange={(e) => put(i, { label: r.label, [mode(r)]: e.target.value })}
               className={`${smInput} min-w-32 flex-1`}
