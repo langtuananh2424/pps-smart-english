@@ -71,7 +71,7 @@ export function WritingEditor({ draft, patch, placement }: EditorProps) {
   )
 }
 
-export function FreeSpeakingEditor({ draft, patch }: EditorProps) {
+export function FreeSpeakingEditor({ draft, patch, placement }: EditorProps) {
   const p = draft.payload
   const set = (o: Obj) => patch({ payload: { ...p, ...o } })
   const drop = (k: string) => {
@@ -92,7 +92,8 @@ export function FreeSpeakingEditor({ draft, patch }: EditorProps) {
         <Textarea id="speak-prompt" rows={3} maxLength={2000} value={p.prompt ?? ''} onChange={(e) => set({ prompt: e.target.value })} />
       </Labeled>
       {p.part === 2 && <LinesField id="cue" label="Cue card" hint="Mỗi dòng một gạch đầu dòng." value={p.cueCard ?? []} onChange={(v) => (v.length ? set({ cueCard: v }) : drop('cueCard'))} />}
-      <Text id="max-seconds" type="number" label="Thời gian nói tối đa (10 đến 180 giây, để trống = mặc định theo Part)" value={p.maxSeconds ?? ''} onChange={(v) => (v === '' ? drop('maxSeconds') : set({ maxSeconds: Number(v) }))} />
+      {/* Đầu vào: khách không ghi âm nên không đặt thời gian nói. */}
+      {!placement && <Text id="max-seconds" type="number" label="Thời gian nói tối đa (10 đến 180 giây, để trống = mặc định theo Part)" value={p.maxSeconds ?? ''} onChange={(v) => (v === '' ? drop('maxSeconds') : set({ maxSeconds: Number(v) }))} />}
     </div>
   )
 }

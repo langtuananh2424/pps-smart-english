@@ -5,6 +5,7 @@ import { AdminDialog, confirmDiscard, FieldError } from '../AdminDialog'
 import { detailsOf } from '../cms/questions/util'
 import { WriteError } from '../ui'
 import { placementWrites, usePlacementWrite, type PlacementSession } from './api'
+import { isRoomUrl, ROOM_ERROR } from './roomUrl'
 import { fromVn, vnClock, vnDate } from './vnTime'
 
 const DEFAULT_CAPACITY = 10
@@ -14,8 +15,8 @@ export function SessionDialog({ session, onClose }: { session: PlacementSession 
   const write = usePlacementWrite()
   const [initial] = useState(() =>
     session
-      ? { date: vnDate(session.startsAt), start: vnClock(session.startsAt), until: vnClock(session.entryUntil), capacity: String(session.capacity) }
-      : { date: '', start: '', until: '', capacity: String(DEFAULT_CAPACITY) },
+      ? { date: vnDate(session.startsAt), start: vnClock(session.startsAt), until: vnClock(session.entryUntil), capacity: String(session.capacity), room: session.roomUrl ?? '' }
+      : { date: '', start: '', until: '', capacity: String(DEFAULT_CAPACITY), room: '' },
   )
   const [v, setV] = useState(initial)
   const [local, setLocal] = useState<Record<string, string>>({})
@@ -23,7 +24,8 @@ export function SessionDialog({ session, onClose }: { session: PlacementSession 
   const details = detailsOf(write.error)
   // Máy chủ có thể chỉ trả mã lỗi khi số chỗ thấp hơn số đã chọn: gắn vào đúng ô.
   const capacityCode = write.error instanceof ApiError && write.error.code === 'placement_session_capacity' ? write.error.message : undefined
-  const errors: Record<string, unknown> = { ...details, ...(capacityCode ? { capacity: capacityCode } : {}), ...local }
+  const roomCode = write.error instanceof ApiError && write.error.code === 'placement_room_url_invalid' ? write.error.message : undefined
+  const errors: Record<string, unknown> = { ...(roomCode ? { roomUrl: roomCode } : {}), ...details, ...(capacityCode ? { capacity: capacityCode } : {}), ...local }
   const err = (k: string) => errors[k] as string | undefined
   const close = () => confirmDiscard(JSON.stringify(v) !== JSON.stringify(initial)) && onClose()
   const busy = write.isPending
@@ -41,9 +43,11 @@ export function SessionDialog({ session, onClose }: { session: PlacementSession 
     else if (entryUntil.getTime() <= Date.now()) bad.entryUntil = 'Hạn vào phải ở tương lai'
     if (!/^\d+$/.test(v.capacity.trim()) || capacity < 1 || capacity > MAX_CAPACITY) bad.capacity = `Số chỗ từ 1 đến ${MAX_CAPACITY}`
     else if (session && capacity < session.booked) bad.capacity = `Đã có ${session.booked} người chọn`
+    const room = v.room.trim()
+    if (room && !isRoomUrl(room)) bad.roomUrl = ROOM_ERROR
     setLocal(bad)
     if (Object.keys(bad).length) return
-    write.mutate(() => placementWrites.saveSession(session?.id ?? null, { startsAt: startsAt.toISOString(), entryUntil: entryUntil.toISOString(), capacity }), { onSuccess: onClose })
+    write.mutate(() => placementWrites.saveSession(session?.id ?? null, { startsAt: startsAt.toISOString(), entryUntil: entryUntil.toISOString(), capacity, roomUrl: room || null }), { onSuccess: onClose })
   }
 
   const field = (key: keyof typeof initial, errKey: string, label: string, type: string) => (
@@ -71,7 +75,8 @@ export function SessionDialog({ session, onClose }: { session: PlacementSession 
           {field('until', 'entryUntil', 'Hạn vào', 'time')}
         </div>
         {field('capacity', 'capacity', 'Số chỗ', 'text')}
-        {write.error != null && !capacityCode && <WriteError error={write.error} hideDetails />}
+        {field('room', 'roomUrl', 'Link phòng Nói', 'url')}
+        {write.error != null && !capacityCode && !roomCode && <WriteError error={write.error} hideDetails />}
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Button onClick={close} disabled={busy}>
             Hủy

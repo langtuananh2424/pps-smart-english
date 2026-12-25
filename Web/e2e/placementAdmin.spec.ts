@@ -50,10 +50,21 @@ const paper = {
     { id: 2, prompt: 'Some people think children should start school early. Discuss.', promptHtml: null, payload: null, media: [], text: 'Nowadays many parents...', wordCount: 3 },
   ] },
 }
+const cue = 'Describe a place in your town that you like to visit.'
+const speaking = {
+  questions: [
+    { id: 20, prompt: 'Do you work or are you a student?', payload: { part: 1, prompt: 'Do you work or are you a student?' }, media: [] },
+    { id: 21, prompt: cue, payload: { part: 2, prompt: cue, cueCard: ['where the place is', 'how often you go there', 'and explain why you like it'] }, media: [] },
+  ],
+  holder: null as { id: number; name: string } | null, mine: false, canGrade: false, canRelease: false, band: null as number | null, comment: null as string | null, gradedAt: null,
+  invitedAt: null as string | null, roomUrl: null as string | null, sessionRoomUrl: 'https://meet.google.com/abc-defg-hij', absentAt: null, retake: false, available: true,
+}
+const roomSession = { ...session, roomUrl: speaking.sessionRoomUrl }
 const paged = (data: unknown[]) => ok({ data, nextCursor: null, total: data.length })
 
 async function staff(page: Page, permissions: string[]) {
   let current = paper
+  let sp = speaking
   await page.route('**/api/**', async (route) => {
     const { pathname, searchParams } = new URL(route.request().url())
     const path = `${route.request().method()} ${pathname.replace('/api', '')}`
@@ -64,9 +75,17 @@ async function staff(page: Page, permissions: string[]) {
     if (path === 'GET /admin/placement/links/5') return route.fulfill(ok(link))
     if (path === 'GET /admin/placement/links/5/attempts') return route.fulfill(paged([{ id: 9, fullName: row.fullName, phoneMasked: row.phoneMasked, startedAt: row.startedAt, status: 'GRADING' }]))
     if (path === 'GET /admin/cms/placement/banks') return route.fulfill(ok([{ id: 1, title: row.testTitle, status: 'PUBLISHED' }]))
-    if (path === 'GET /admin/placement/sessions') return route.fulfill(paged(searchParams.get('scope') === 'PAST' ? [] : [session, { ...session, id: 4, booked: 0, status: 'CANCELLED' }]))
-    if (path === 'GET /admin/placement/grading') return route.fulfill(paged([{ ...paper, holder: { id: 7, name: 'Thầy Nguyễn Hoàng Nam' } }, { ...paper, attemptId: 10, fullName: 'Trần Bình', band: 6.5, holder: { id: 2, name: 'Cô Hà' }, mine: true }]))
-    if (path === 'GET /admin/placement/grading/9') return route.fulfill(ok(current))
+    if (path === 'GET /admin/placement/sessions') return route.fulfill(paged(searchParams.get('scope') === 'PAST' ? [] : [roomSession, { ...session, id: 4, booked: 0, status: 'CANCELLED' }]))
+    if (path === 'GET /admin/placement/grading') return route.fulfill(paged([{ ...paper, skill: 'WRITING', holder: { id: 7, name: 'Thầy Nguyễn Hoàng Nam' } }, { ...paper, attemptId: 10, skill: 'SPEAKING', fullName: 'Trần Bình', band: 6.5, holder: { id: 2, name: 'Cô Hà' }, mine: true }]))
+    if (path === 'GET /admin/placement/grading/9') return route.fulfill(ok({ ...current, speaking: sp }))
+    if (path === 'POST /admin/placement/grading/9/speaking/claim') {
+      sp = { ...speaking, holder: { id: 2, name: 'Cô Hà' }, mine: true, canGrade: true, canRelease: true }
+      return route.fulfill(ok({}))
+    }
+    if (path === 'POST /admin/placement/grading/9/speaking/invite') {
+      sp = { ...sp, invitedAt: '2026-12-25T03:00:00Z', roomUrl: speaking.sessionRoomUrl }
+      return route.fulfill(ok({}))
+    }
     if (path === 'POST /admin/placement/grading/9/claim') {
       current = { ...paper, holder: { id: 2, name: 'Cô Hà' }, mine: true, canGrade: true, canRelease: true }
       return route.fulfill(ok(current))
@@ -110,6 +129,7 @@ for (const [width, height] of [[1366, 850], [390, 844]]) {
     await shot(page, '14-ca-thi')
     await page.getByRole('button', { name: 'Tạo ca' }).click()
     await expect(page.getByRole('dialog').getByLabel('Số chỗ')).toHaveValue('10')
+    await expect(page.getByRole('dialog').getByLabel('Link phòng Nói')).toBeVisible()
     await noOverflow(page)
     await shot(page, '15-ca-thi-tao')
 
@@ -129,13 +149,31 @@ for (const [width, height] of [[1366, 850], [390, 844]]) {
     await noOverflow(page)
     await shot(page, '17-cham-danh-sach')
     await page.goto('/quan-tri/dau-vao/cham/9')
-    await page.getByRole('button', { name: 'Nhận chấm' }).click()
-    await expect(page.getByRole('button', { name: 'Lưu điểm' })).toBeVisible()
+    const viet = page.getByRole('region', { name: 'Phần Viết' })
+    await viet.getByRole('button', { name: 'Nhận chấm' }).click()
+    await expect(viet.getByRole('button', { name: 'Lưu điểm' })).toBeVisible()
     const prompt = await page.getByRole('region', { name: 'Đề bài 1' }).boundingBox()
     const answer = await page.getByRole('region', { name: 'Bài viết 1' }).boundingBox()
     if (width > 768) expect(answer!.x).toBeGreaterThan(prompt!.x + prompt!.width - 1)
     else expect(answer!.y).toBeGreaterThan(prompt!.y + prompt!.height - 1)
     await noOverflow(page)
     await shot(page, '18-cham-bai')
+  })
+
+  test(`giáo viên ${width}px: chấm Nói`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await staff(page, ['class.teach', 'placement.grade'])
+    await page.goto('/quan-tri/dau-vao/cham/9#noi')
+    const noi = page.getByRole('region', { name: 'Phần Nói' })
+    await expect(noi.getByRole('button', { name: 'Nhận chấm' })).toBeInViewport()
+    await noi.getByRole('button', { name: 'Nhận chấm' }).click()
+    await expect(noi.getByRole('textbox', { name: 'Link phòng Nói' })).toHaveValue(speaking.sessionRoomUrl)
+    await noOverflow(page)
+    await noi.getByRole('button', { name: 'Mời vào thi' }).click()
+    await expect(noi.getByRole('button', { name: 'Mời lại' })).toBeVisible()
+    await expect(noi.getByRole('link', { name: speaking.sessionRoomUrl })).toHaveAttribute('target', '_blank')
+    await noOverflow(page)
+    await shot(page, '19-cham-noi')
+    if (process.env.SHOTS) await noi.screenshot({ path: `${process.env.SHOTS}/20-khoi-noi-${width}.png` })
   })
 }

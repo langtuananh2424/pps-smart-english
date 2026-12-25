@@ -14,6 +14,8 @@ export const ATTEMPT_STATE: Record<AttemptState, { label: string; tone: StatusTo
   BOOKED: { label: 'Đã chọn ca', tone: 'neutral' },
   WRITING: { label: 'Đang viết', tone: 'warning' },
   GRADING: { label: 'Chờ chấm', tone: 'warning' },
+  SPEAKING: { label: 'Chờ thi Nói', tone: 'warning' },
+  ABSENT: { label: 'Vắng Nói', tone: 'danger' },
   DONE: { label: 'Xong', tone: 'success' },
 }
 export const AttemptStatus = ({ status }: { status: AttemptState }) => <Status tone={ATTEMPT_STATE[status].tone}>{ATTEMPT_STATE[status].label}</Status>

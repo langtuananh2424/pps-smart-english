@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { setAccessToken } from '../../../../lib/api'
 import { auth, json, renderAt } from '../../../../testUtils'
+import { SpeakingEditor } from '../questions/forms/speakingForm'
 import { QuestionBody } from '../questions/QuestionBody'
 import { emptyDraft, toRequest } from '../questions/draft'
 import type { BankView } from '../questions/types'
@@ -9,7 +10,7 @@ import { publishBlockers } from './rules'
 
 // FR-ADM-06 (D-262): Viết tự luận trong đề đầu vào IELTS.
 const placement = { purpose: 'PLACEMENT', placementKind: 'IELTS', mode: 'EXAM' } as BankView
-const q = (id: number, skill: string) => ({ id, type: skill === 'WRITING' ? 'WRITING' : 'CHOICE_ONE', prompt: 'p', skill, sortOrder: id })
+const q = (id: number, skill: string) => ({ id, type: skill === 'WRITING' || skill === 'SPEAKING' ? skill : 'CHOICE_ONE', prompt: 'p', skill, sortOrder: id })
 const bank = { id: 1, topicId: null, lessonId: null, title: 'IELTS 1', status: 'DRAFT', questionCount: 2, timeLimitSec: 1800, writingTimeLimitSec: null, mode: 'EXAM', purpose: 'PLACEMENT', placementKind: 'IELTS' }
 
 beforeEach(() => setAccessToken(null))
@@ -68,4 +69,22 @@ test('đề CEFR không có ô Thời gian Viết', async () => {
   renderAt('/quan-tri/cms/de-thi/1')
   await screen.findByRole('heading', { name: 'IELTS 1' })
   expect(screen.queryByLabelText(/Thời gian Viết/)).not.toBeInTheDocument()
+})
+
+test('đề đầu vào: câu Nói gửi skill SPEAKING, không có biến thể và thời gian nói', () => {
+  expect(toRequest(emptyDraft('SPEAKING'), placement).skill).toBe('SPEAKING')
+  const draft = emptyDraft('SPEAKING')
+  render(<SpeakingEditor draft={draft} patch={() => {}} errors={{}} elements={[]} layout={null} placement />)
+  expect(screen.queryByLabelText('Biến thể')).not.toBeInTheDocument()
+  expect(screen.queryByLabelText(/Thời gian nói/)).not.toBeInTheDocument()
+  expect(screen.getByLabelText('Đề nói')).toBeInTheDocument()
+  expect(screen.queryByText(/Cam chấm/)).not.toBeInTheDocument()
+})
+
+test('có Nói mà không có Viết thì không xuất bản được; Nói không đòi bảng band', async () => {
+  expect(publishBlockers(2, true, [q(1, 'READING'), q(2, 'SPEAKING')], [{ skill: 'READING', minPercent: 0, band: 1 }])).toEqual([])
+  mock([], bank, [q(1, 'READING'), q(2, 'SPEAKING')])
+  renderAt('/quan-tri/cms/de-thi/1')
+  expect(await screen.findByText('Có Nói thì cần thêm câu Viết.')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Xuất bản' })).toBeDisabled()
 })

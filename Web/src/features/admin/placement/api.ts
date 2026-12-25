@@ -5,7 +5,7 @@ import type { BankGroup, QuestionMedia } from '../../practice/types'
 import { usePagedList, type Page } from '../api'
 
 // FR-ADM-06 (D-262): API nhân viên của kiểm tra đầu vào (đặc tả mục 15.4).
-export type AttemptState = 'IN_PROGRESS' | 'NEED_SESSION' | 'BOOKED' | 'WRITING' | 'GRADING' | 'DONE'
+export type AttemptState = 'IN_PROGRESS' | 'NEED_SESSION' | 'BOOKED' | 'WRITING' | 'GRADING' | 'SPEAKING' | 'ABSENT' | 'DONE'
 export type ManualSkills = Partial<Record<string, { band: number | null; comment: string | null }>>
 export interface SessionTime {
   id: number
@@ -75,7 +75,7 @@ export const useLinkAttempts = (id: string, page: number, enabled: boolean) =>
   usePagedList<LinkAttempt>(['placement-link-attempts', id], `${LINKS}/${id}/attempts`, {}, page, { enabled })
 
 export type SessionScope = 'UPCOMING' | 'PAST'
-export type PlacementSession = SessionTime & { capacity: number; booked: number; status: 'OPEN' | 'CANCELLED' }
+export type PlacementSession = SessionTime & { capacity: number; booked: number; status: 'OPEN' | 'CANCELLED'; roomUrl?: string | null }
 export const usePlacementSessions = (scope: SessionScope, page: number) => usePagedList<PlacementSession>('placement-sessions', SESSIONS, { scope }, page)
 // Ô lọc "Ca": sắp tới rồi đã qua. shortcut: mỗi phạm vi 100 ca gần nhất, nhiều hơn thì cần ô tìm ca.
 export const useSessionOptions = () =>
@@ -88,9 +88,10 @@ export const useSessionOptions = () =>
     },
   })
 
-export type GradeFilter = '' | 'WAITING' | 'CLAIMED' | 'GRADED'
+export type GradeSkill = 'WRITING' | 'SPEAKING'
 export interface GradingRow {
   attemptId: number
+  skill: GradeSkill
   fullName: string | null
   phoneMasked: string | null
   testTitle: string
@@ -113,14 +114,36 @@ export interface WritingQuestion {
   text: string | null
   wordCount: number
 }
-export type GradingDetail = GradingRow & {
+// Phần chấm của một kỹ năng; Viết nằm ở gốc của GradingDetail, Nói ở trường speaking.
+export interface PartState {
+  holder: { id: number; name: string } | null
+  mine: boolean
+  canRelease: boolean
+  band: number | null
+  comment: string | null
+}
+export interface SpeakingQuestion extends Omit<WritingQuestion, 'payload' | 'text' | 'wordCount'> {
+  payload?: { part?: number; prompt?: string; cueCard?: string[] } | null
+}
+export interface SpeakingPart extends PartState {
+  questions: SpeakingQuestion[]
+  groups?: BankGroup[]
+  invitedAt: string | null
+  roomUrl: string | null
+  sessionRoomUrl: string | null
+  absentAt: string | null
+  retake: boolean
+  available: boolean
+}
+export type GradingDetail = Omit<GradingRow, 'skill'> & {
+  speaking?: SpeakingPart | null
   phone: string | null
   skills: PlacementResult['skills'] | null
   writing: { questions: WritingQuestion[]; groups?: BankGroup[] }
   comment: string | null
   canRelease: boolean
 }
-export const useGradingRows = (f: { sessionId: string; status: string }, page: number) =>
+export const useGradingRows = (f: { sessionId: string; skill: string; status: string }, page: number) =>
   usePagedList<GradingRow>('placement-grading', GRADING, f, page, { refetchInterval: REFRESH_MS })
 export const useGradingDetail = (id: string) =>
   useQuery({ queryKey: ['admin', 'placement-grade', id], queryFn: () => api<GradingDetail>(`${GRADING}/${id}`), retry: false, refetchInterval: REFRESH_MS })
@@ -128,7 +151,8 @@ export const useGradingDetail = (id: string) =>
 const send = <T,>(method: string, path: string, body?: unknown) => api<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) })
 
 export type LinkBody = { testId: number; maxUses: number; expiresAt: string; note?: string }
-export type SessionBody = { startsAt: string; entryUntil: string; capacity: number }
+export type GradeBody = { band: number; comment: string }
+export type SessionBody = { startsAt: string; entryUntil: string; capacity: number; roomUrl: string | null }
 export const placementWrites = {
   createLink: (body: LinkBody) => send<{ id: number; url: string }>('POST', LINKS, body),
   revokeLink: (id: number) => send<unknown>('POST', `${LINKS}/${id}/revoke`),
@@ -137,7 +161,13 @@ export const placementWrites = {
   removeFromSession: (sessionId: number, attemptId: number) => send<unknown>('DELETE', `${SESSIONS}/${sessionId}/attempts/${attemptId}`),
   claim: (attemptId: number) => send<unknown>('POST', `${GRADING}/${attemptId}/claim`),
   release: (attemptId: number) => send<unknown>('POST', `${GRADING}/${attemptId}/release`),
-  grade: (attemptId: number, body: { band: number; comment: string }) => send<unknown>('PUT', `${GRADING}/${attemptId}/writing`, body),
+  grade: (attemptId: number, body: GradeBody) => send<unknown>('PUT', `${GRADING}/${attemptId}/writing`, body),
+  claimSpeaking: (attemptId: number) => send<unknown>('POST', `${GRADING}/${attemptId}/speaking/claim`),
+  releaseSpeaking: (attemptId: number) => send<unknown>('POST', `${GRADING}/${attemptId}/speaking/release`),
+  gradeSpeaking: (attemptId: number, body: GradeBody) => send<unknown>('PUT', `${GRADING}/${attemptId}/speaking`, body),
+  invite: (attemptId: number, roomUrl: string | null) => send<unknown>('POST', `${GRADING}/${attemptId}/speaking/invite`, { roomUrl }),
+  absent: (attemptId: number) => send<unknown>('POST', `${GRADING}/${attemptId}/speaking/absent`),
+  setRoom: (sessionId: number, roomUrl: string | null) => send<unknown>('PATCH', `${SESSIONS}/${sessionId}/room`, { roomUrl }),
 }
 
 // Lỗi cũng làm mới dữ liệu: 409 (ca đã hủy, người khác đã nhận bài) nghĩa là màn đang cũ.
