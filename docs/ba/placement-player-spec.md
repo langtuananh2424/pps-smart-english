@@ -1,6 +1,6 @@
 # Đặc tả: Màn làm bài kiểm tra đầu vào theo Part (D-261)
 
-Ngày 2026-12-25. Trạng thái: chủ dự án đã duyệt mockup bản 2 ("Duyệt bản 2"); đặc tả này chờ duyệt, chưa code.
+Ngày 2026-12-25. Trạng thái: chủ dự án đã duyệt mockup bản 2 và đặc tả này; đợt 1 đang làm (#236).
 Mã yêu cầu: FR-TEST-01, FR-ADM-06 (soạn đề), NFR-USAB-02. Thay D-87, sửa D-253 mục 2 (phần chặn bố cục). Lệch PRD/SRS thì PRD/SRS đúng.
 Mockup: https://claude.ai/artifact/J8G1tdk9S5Lw8ienun2wDj (riêng tư, chủ dự án mở được).
 
@@ -48,7 +48,7 @@ Tác nhân: khách và học viên. Luồng trước (chọn dạng, chọn đ�
 - **Bảng trên điện thoại** (khung hẹp hơn 720 px): mặc định mỗi hàng thành một thẻ (cột đầu là tên thẻ, các cột sau là nhãn và nội dung); có nút đổi "Xem dạng bảng" / "Xem dạng thẻ". Đổi qua lại không mất chữ đã gõ.
 - **Đoạn ngắn:** mỗi Text một khung kiểu quảng cáo, tin nhắn, biển báo hoặc thường, đặt cạnh câu hỏi của nó; điện thoại thì đặt ngay trên.
 - **Bài đọc dài:** máy tính hai cột, mỗi cột cuộn riêng. Điện thoại: bài đọc ở trên, khung câu hỏi ở dưới, mở sẵn khoảng nửa màn hình, kéo hoặc bấm tay nắm để đổi cỡ, cuộn được mọi câu.
-- Cuối Part: nút "Sang Reading Part 1"; ở Part cuối là "Xem lại và nộp".
+- Nút sang Part tiếp theo ("Sang Reading Part 1", ở Part cuối là "Xem lại và nộp") nằm cố định ở thanh dưới, không nằm trong vùng làm bài (chủ dự án yêu cầu 2026-12-25). Điện thoại ghi ngắn "Tiếp" / "Xem lại", nút đánh dấu chỉ có biểu tượng.
 
 ### 3.3. Thao tác
 
