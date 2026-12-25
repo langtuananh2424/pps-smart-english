@@ -6,12 +6,12 @@ import com.pps.smartenglish.catalog.domain.Topic;
 import com.pps.smartenglish.catalog.dto.CmsDtos.CreateTopic;
 import com.pps.smartenglish.catalog.dto.CmsDtos.PatchTopic;
 import com.pps.smartenglish.catalog.dto.CmsDtos.TopicView;
+import com.pps.smartenglish.catalog.port.BankAccess;
 import com.pps.smartenglish.catalog.port.TopicBanks;
 import com.pps.smartenglish.catalog.repository.CourseLevelRepository;
 import com.pps.smartenglish.catalog.repository.CourseRepository;
 import com.pps.smartenglish.catalog.repository.LessonRepository;
 import com.pps.smartenglish.catalog.repository.TopicRepository;
-import com.pps.smartenglish.exercise.service.CmsBankAccess;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.persistence.CmsWrites;
@@ -33,11 +33,11 @@ public class CmsTopicService {
     private final CmsWrites writes;
     private final AuditRecorder audit;
     private final ContentTreeDeleter deleter;
-    private final CmsBankAccess access;
+    private final BankAccess access;
 
     CmsTopicService(TopicRepository topics, CourseLevelRepository levels, CourseRepository courses, LessonRepository lessons,
                     TopicBanks banks, CmsWrites writes, AuditRecorder audit,
-                    ContentTreeDeleter deleter, CmsBankAccess access) {
+                    ContentTreeDeleter deleter, BankAccess access) {
         this.access = access;
         this.deleter = deleter;
         this.banks = banks;

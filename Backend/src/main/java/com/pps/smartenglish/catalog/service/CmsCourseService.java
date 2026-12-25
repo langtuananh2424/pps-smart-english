@@ -16,9 +16,9 @@ import com.pps.smartenglish.catalog.dto.CmsDtos.LevelNode;
 import com.pps.smartenglish.catalog.dto.CmsDtos.PatchCourse;
 import com.pps.smartenglish.catalog.dto.CmsDtos.TopicNode;
 import com.pps.smartenglish.catalog.dto.SectionDtos.TopicLayout;
+import com.pps.smartenglish.catalog.port.BankAccess;
 import com.pps.smartenglish.catalog.port.TopicBanks;
 import com.pps.smartenglish.catalog.port.TopicBanks.TopicBank;
-import com.pps.smartenglish.exercise.service.CmsBankAccess;
 import com.pps.smartenglish.catalog.repository.CourseCategoryRepository;
 import com.pps.smartenglish.catalog.repository.CourseLevelRepository;
 import com.pps.smartenglish.catalog.repository.CourseRepository;
@@ -70,13 +70,13 @@ public class CmsCourseService {
     private final ContentTreeDeleter deleter;
     private final CmsCategoryService categoryRules;
     private final CourseCategoryRepository categories;
-    private final CmsBankAccess access;
+    private final BankAccess access;
 
     CmsCourseService(CourseRepository courses, CourseLevelRepository levels, TopicRepository topics, LessonRepository lessons,
                      TopicBanks banks, CmsWrites writes, ClassRepository classRooms,
                      AuditRecorder audit, LessonSubtitleService subtitles, ObjectStorage storage, MediaProperties media,
                      MediaService images, ContentTreeDeleter deleter, TopicSectionRepository sections,
-                     CmsCategoryService categoryRules, CourseCategoryRepository categories, CmsBankAccess access) {
+                     CmsCategoryService categoryRules, CourseCategoryRepository categories, BankAccess access) {
         this.access = access;
         this.categoryRules = categoryRules;
         this.categories = categories;

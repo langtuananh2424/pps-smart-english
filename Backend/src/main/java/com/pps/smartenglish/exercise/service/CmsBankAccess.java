@@ -1,6 +1,7 @@
 package com.pps.smartenglish.exercise.service;
 
 import com.pps.smartenglish.auth.service.PermissionService;
+import com.pps.smartenglish.catalog.port.BankAccess;
 import com.pps.smartenglish.exercise.domain.QuestionBank;
 import com.pps.smartenglish.exercise.repository.QuestionBankRepository;
 import com.pps.smartenglish.shared.error.ApiException;
@@ -13,7 +14,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 @Service
-public class CmsBankAccess {
+public class CmsBankAccess implements BankAccess {
 
     private final QuestionBankRepository banks;
     private final PermissionService permissions;
@@ -23,12 +24,16 @@ public class CmsBankAccess {
         this.permissions = permissions;
     }
 
-    public record Scope(boolean content, boolean manage) {}
-
+    @Override
     public Scope scope() {
         Long id = CurrentUser.idOrNull(SecurityContextHolder.getContext().getAuthentication());
         Set<String> effective = id == null ? Set.of() : permissions.effective(id);
         return new Scope(effective.contains("cms.content"), effective.contains("cms.manage"));
+    }
+
+    @Override
+    public void requireVisible(long bankId) {
+        bank(bankId);
     }
 
     public QuestionBank bank(long id) {
@@ -46,6 +51,7 @@ public class CmsBankAccess {
         return bank(id, notFound);
     }
 
+    @Override
     public List<Long> visibleIds(Collection<Long> ids) {
         if (ids.isEmpty()) {
             return List.of();
