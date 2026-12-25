@@ -209,3 +209,95 @@ Câu hỏi của chủ dự án: giáo viên đã có phòng và khách đã và
 Giữ nút "Mời vào thi" để khách chỉ thấy link khi tới lượt. Phòng chung thì người chờ nghe được câu hỏi của người trước: màn chấm nhắc giáo viên bật phòng chờ của Zoom hoặc Meet.
 
 Test thêm: khách chưa được mời không nhận được link của ca; mời với link trống; chấm Nói khi chưa mời.
+
+## 15. Đợt 2: link làm bài, ca thi, Viết, chấm Viết
+
+Tác nhân: khách hoặc học viên có link; người có `cms.manage` (đề, link, ca); người có `placement.grade` (chấm); người có `student.view` (xem kết quả). Câu Nói trong đề đầu vào để đợt 3.
+
+### 15.1. Phần bên kỹ thuật tự quyết
+
+| Chỗ | Quyết định |
+|---|---|
+| Số lần làm lại của học viên | Lượt làm bằng link không bị giới hạn và không tính vào số lần làm lại: link đã có số lượt riêng, tính chung thì học viên đã làm đề đó không dùng được link |
+| Mã link | Chỉ lưu hash, link hiện một lần lúc tạo, như link kích hoạt. Mã gửi lên API trong body, không nằm trong đường dẫn, để không vào log |
+| Học viên vào thi trên máy khác | Đăng nhập, không dùng mã. Nhập đúng số và mã của bài thuộc tài khoản thì báo cần đăng nhập, kèm link đăng nhập (chỗ duy nhất trong luồng có link này) |
+| Giờ Viết và việc có phần Viết | Chụp lại lúc bắt đầu lượt; sửa đề sau đó không đổi lượt đang có |
+| Chọn ca | Chọn được cả ca đang trong giờ vào thi. Đang trong giờ vào của ca đã chọn thì không đổi ca |
+| Nhả bài đang giữ | Người giữ tự nhả; người có `rbac.manage` (Admin) gỡ của người khác |
+| Mã dự thi ở trang quản trị | Người có `student.support` (Admin, Hỗ trợ) |
+| Trạng thái trong Kết quả đầu vào | Thay hai trạng thái của đợt 1 bằng sáu trạng thái ở 15.4 |
+
+### 15.2. Dữ liệu (`V103`, chỉ thêm)
+
+- `question_banks.writing_time_limit_sec` (trống = mặc định `app.placement.writing-minutes`, 60). Nới `ck_questions_skill` thêm `WRITING`, `SPEAKING`.
+- `placement_links`: `token_hash` duy nhất, `bank_id`, `max_uses` (0 = không giới hạn), `used_count`, `expires_at`, `revoked_at`, `note`, `created_by`, thời điểm tạo, sửa.
+- `placement_sessions`: `starts_at`, `entry_until`, `capacity`, `status` (`OPEN`, `CANCELLED`), `created_by`, thời điểm tạo, sửa.
+- `placement_attempts` thêm: `link_id`, `exam_code varchar(8)` duy nhất, `session_id`, `writing_time_limit_sec`, `writing_started_at`, `writing_deadline_at`, `writing_submitted_at`, `writing_draft jsonb`, `writing_answers jsonb`.
+- `placement_manual_grades`: `attempt_id` (xóa theo lượt), `skill`, `grader_id`, `claimed_at`, `band`, `comment`, `graded_by`, `graded_at`; duy nhất theo (`attempt_id`, `skill`). Tạo dòng khi nộp Viết.
+- Index cho: hạn Viết chưa nộp, `session_id`, `link_id`, hàng chờ chấm.
+
+### 15.3. Chặng của lượt làm bằng link
+
+Lượt có `link_id` và đề có câu Viết đi qua các chặng, máy chủ tính, không lưu:
+
+| `stage` | Khi nào | Làm được gì |
+|---|---|---|
+| `AUTO` | Chưa nộp phần tự chấm | Như đợt 1 |
+| `CHOOSE_SESSION` | Đã nộp; chưa có ca, hoặc ca bị hủy (`sessionIssue=CANCELLED`), hoặc lỡ hạn vào (`MISSED`) | Chọn ca |
+| `WAITING` | Có ca, chưa tới giờ mở | Đổi ca |
+| `READY` | Trong khung giờ vào, chưa bắt đầu Viết | Bắt đầu Viết |
+| `WRITING` | Đang viết | Lưu nháp, nộp; ca bị hủy vẫn làm hết |
+| `GRADING` | Đã nộp Viết, chưa có band | Chờ |
+| `DONE` | Đủ band mọi kỹ năng | Xem kết quả |
+
+Lượt không có link, hoặc đề không có câu Viết: nộp xong là `DONE`.
+
+Quy tắc:
+
+- Câu Viết và **nhóm câu của phần Viết** không bao giờ có trong phản hồi của đường mặc định, của chặng `AUTO`, của danh sách đề hay của API xem link; chỉ API bắt đầu Viết trả về. Đường mặc định cũng không nhận câu trả lời cho câu Viết. Danh sách đề ở đường mặc định không đếm câu Viết.
+- Xuất bản đề phải có ít nhất một câu tự chấm. Viết không cần bảng band. Đề CEFR không nhận câu Viết; câu Viết trong đề đầu vào luôn có `skill = WRITING`.
+- `overall_band` của lượt có phần Viết để trống tới khi đủ band; tính lại mỗi lần sửa điểm. Trong lúc chờ: `pendingSkills` liệt kê kỹ năng chưa có band, khóa gợi ý của học viên tính theo band tạm.
+- Thứ tự khóa dòng: lượt, rồi ca, rồi link hoặc điểm.
+- Lượt đã chọn ca hoặc đã viết thì không bị dọn dù phần tự chấm trống.
+
+### 15.4. API
+
+**Người làm bài** (token hoặc đăng nhập, trừ hai API đầu):
+
+- `POST /api/placement/links/resolve` `{token}` → `{testId, title, kind, questionCount, timeLimitSec, questionsBySkill, writingTimeLimitSec}`. `questionsBySkill` có cả `WRITING`; `questionCount` chỉ đếm câu tự chấm. Tính vào hạn mức xem trước. Mọi trường hợp không dùng được: 404 `placement_link_invalid`.
+- `POST /api/placement/resume` `{phone, code}` → `{attemptId, guestToken}`; cấp token mới, token cũ hết hiệu lực. Mã không phân biệt hoa thường, bỏ dấu cách và gạch. Sai: 404 `placement_code_invalid` (một câu chung). Quá 10 lần sai/giờ cho cặp mạng và số: 429; đúng thì xóa bộ đếm; khóa bộ đếm không chứa số thô. Bài của học viên: 409 `placement_login_required`.
+- `POST /api/placement/attempts` nhận thêm `linkToken`. Kiểm: thông tin liên hệ, link hợp lệ và đúng `testId`, hạn mức, rồi mới trừ lượt link bằng một `UPDATE` có điều kiện trong cùng giao dịch. Học viên đang có lượt dở của chính link đó thì nhận lại, không trừ thêm. `Started` thêm `live: boolean`.
+- `GET /api/placement/attempts/{id}` thêm `live` (vắng với lượt không có phần Viết): `{stage, code, session: {id, startsAt, entryUntil}|null, sessionIssue: null|"MISSED"|"CANCELLED", writingRemainingSec, writingTimeLimitSec, serverNow, refreshSec}`. Quá hạn Viết cộng ân hạn thì nộp theo nháp ngay tại đây. `refreshSec` mặc định 10, chỉnh được.
+- `Result` thêm `pendingSkills: string[]` và `manualSkills: {WRITING: {band, comment}}`; hai trường rỗng với lượt thường.
+- `GET /api/placement/my-live` (đăng nhập) → `{attemptId}` của lượt làm bằng link mới nhất chưa `DONE`, hoặc `{attemptId: null}`.
+- `GET /api/placement/attempts/{id}/sessions` → ca còn chọn được, sớm trước, tối đa 50: `[{id, startsAt, entryUntil, seatsLeft}]`.
+- `PUT /api/placement/attempts/{id}/session` `{sessionId}` → trạng thái lượt. Lỗi 409: `placement_session_full`, `placement_session_unavailable`, `placement_session_locked` (không còn được đổi).
+- `POST /api/placement/attempts/{id}/writing/start` → `{deadlineAt, remainingSec, timeLimitSec, questions, groups, draft: [{questionId, text}]}`. Gọi lại khi đang viết trả đúng như vậy, không đổi giờ. Ngoài khung giờ: 409 `placement_writing_closed`.
+- `PUT .../writing/draft` `{answers: [{questionId, text}]}` → `{remainingSec}`; `POST .../writing/submit` (body như trên, có thể vắng) → trạng thái lượt. Mỗi bài tối đa 20.000 ký tự. Hết giờ, ân hạn 30 giây, đã nộp: như phần tự chấm.
+
+**Nhân viên:**
+
+- `/api/admin/placement/links` (`cms.manage`): `POST {testId, maxUses, expiresAt, note}` → `{id, url}` (`url` = `<app.base-url>/kiem-tra-dau-vao?link=<mã>`); mặc định 1 lượt, 30 ngày; `maxUses` 0–1000; đề phải đang xuất bản. `GET ?q=&page=` ; `GET /{id}`; `GET /{id}/attempts?page=` (`id, fullName, phoneMasked, startedAt, status`); `POST /{id}/revoke`. Dòng link: `{id, testId, testTitle, maxUses, usedCount, expiresAt, revokedAt, note, createdAt}`.
+- `/api/admin/placement/sessions`: `GET ?scope=UPCOMING|PAST&page=` cho `cms.manage`, `placement.grade`, `student.view`; `POST`, `PUT /{id}` `{startsAt, entryUntil, capacity}`, `POST /{id}/cancel`, `DELETE /{id}/attempts/{attemptId}` (gỡ chỗ, chỉ khi chưa bắt đầu Viết) cho `cms.manage`. Dòng ca: `{id, startsAt, entryUntil, capacity, booked, status}`. Lỗi: hạn vào phải sau giờ mở và ở tương lai; số chỗ 1–500 và không dưới số đã chọn (`placement_session_capacity`); ca đã hủy không sửa.
+- `/api/admin/placement/grading` (`placement.grade`): `GET ?sessionId=&status=WAITING|CLAIMED|GRADED&page=` bài nộp trước đứng trước: `{attemptId, fullName, phoneMasked, testTitle, sessionId, sessionStartsAt, submittedAt, holder: {id, name}|null, mine, band, gradedAt}`. `GET /{attemptId}` thêm `phone`, `skills`, `writing: {questions: [{id, prompt, promptHtml, payload, media, text, wordCount}]}`, `comment`, `canGrade`, `canRelease`. `POST /{attemptId}/claim`: người khác đang giữ thì 409 `placement_grade_claimed`. `POST /{attemptId}/release`. `PUT /{attemptId}/writing` `{band, comment}`: phải đang giữ (`placement_grade_not_holder`); band 0–9 bước 0,5; nhận xét tối đa 5.000 ký tự, không bắt buộc.
+- `/api/admin/placement/results`: thêm lọc `sessionId`; `status` là `IN_PROGRESS`, `NEED_SESSION`, `BOOKED`, `WRITING`, `GRADING`, `DONE`; chi tiết thêm `session`, `manualSkills`, `pendingSkills`, `examCode` (vắng nếu không có `student.support`).
+- CMS: `PATCH /banks/{id}` và `BankView` thêm `writingTimeLimitSec` (chỉ đề đầu vào IELTS).
+- Mọi thao tác ghi của nhân viên ghi nhật ký; nhật ký không chứa mã link, mã dự thi, số điện thoại. Sửa điểm ghi band và nhận xét cũ, mới.
+
+### 15.5. Web, phía người làm
+
+- `/kiem-tra-dau-vao?link=…`: vào thẳng form của đề trong link, ghi thêm phần Viết thi theo ca. Link hỏng: "Link không còn hiệu lực" và nút "Làm bài không cần link".
+- Dưới form ở đường mặc định có dòng "Đã có mã dự thi?" dẫn tới màn nhập số điện thoại và mã (`?vao-thi=1`).
+- Nộp phần tự chấm xong: band từng kỹ năng (chưa có band tổng), mã dự thi có nút chép, câu nhắc lưu mã, danh sách ca.
+- Lượt làm bằng link giữ trên máy qua nhiều lần mở trang. Màn chờ có nút "Không phải bài của tôi" để xóa khỏi máy.
+- Màn Viết: đề và ô viết (máy tính hai cột, điện thoại chồng), đếm từ, đồng hồ, chuyển giữa các bài, lưu máy và đồng bộ như phần tự chấm, hỏi lại trước khi nộp.
+- Màn chờ tự làm mới theo `refreshSec`, ngừng khi tab ẩn; có điểm thì band và nhận xét tự hiện.
+- Token hết hiệu lực giữa chừng: dừng gửi nháp, báo "Bài đã mở trên máy khác", có lối nhập lại mã.
+
+### 15.6. Web, phía nhân viên
+
+Trong nhóm Vận hành: "Link đầu vào", "Ca thi" (`cms.manage`), "Chấm đầu vào" (`placement.grade`), cùng "Kết quả đầu vào". Màn chấm tự làm mới 10 giây. CMS đề đầu vào IELTS: thêm dạng Viết tự luận và ô "Thời gian Viết".
+
+### 15.7. Test bắt buộc
+
+Đường mặc định không trả và không nhận câu Viết, kể cả nhóm câu, kể cả khi gửi link sai; nhiều người tranh lượt cuối của link; nhiều người tranh chỗ cuối của ca; giảm số chỗ cùng lúc có người chọn; nộp Viết đúng lúc máy chủ tự nộp; hai giáo viên cùng nhận một bài; người không giữ bài không lưu được điểm; đề Viết không lộ trước giờ; mã cũ hết hiệu lực sau khi vào bằng máy mới; dò mã bị chặn; band tổng chỉ có khi đủ; trọn luồng link → tự chấm → chọn ca → Viết → chấm → thấy điểm trên trình duyệt.
