@@ -306,3 +306,79 @@ Bản đợt 1 chạy được với DB đã có `V103`, nhưng không biết �
 ### 15.7. Test bắt buộc
 
 Đường mặc định không trả và không nhận câu Viết, kể cả nhóm câu, kể cả khi gửi link sai; nhiều người tranh lượt cuối của link; nhiều người tranh chỗ cuối của ca; giảm số chỗ cùng lúc có người chọn; nộp Viết đúng lúc máy chủ tự nộp; hai giáo viên cùng nhận một bài; người không giữ bài không lưu được điểm; đề Viết không lộ trước giờ; mã cũ hết hiệu lực sau khi vào bằng máy mới; dò mã bị chặn; band tổng chỉ có khi đủ; trọn luồng link → tự chấm → chọn ca → Viết → chấm → thấy điểm trên trình duyệt.
+
+## 16. Đợt 3: thi Nói và band tổng 4 kỹ năng
+
+Nền: mục 3 bước 6–8, mục 4, 5, 14 (link phòng không bắt buộc) và các quy tắc của mục 15.
+
+### 16.1. Phần bên kỹ thuật tự quyết
+
+| Chỗ | Quyết định |
+|---|---|
+| Đề có Nói mà không có Viết | Không xuất bản được: luồng cho xem đề Nói sau khi nộp Viết |
+| Dạng câu | Chỉ `SPEAKING` không biến thể (Part 1–3, thẻ gợi ý); không nhận dạng có video, audio, phản xạ. Khách không ghi âm |
+| Hàng chờ chấm | Mỗi dòng là một kỹ năng của một lượt; Viết và Nói có người giữ riêng |
+| Vắng | Chỉ người đang giữ lượt Nói bấm được, khi chưa có band; bấm xong thì tự nhả |
+| Thi lại riêng Nói | Chọn ca như bình thường. Trước giờ mở thì đổi ca được; từ giờ mở thì vào hàng chờ của giáo viên. Không có nút "bắt đầu", nên không có "lỡ giờ": khách không vào thì giáo viên bấm Vắng |
+| Ca bị hủy sau khi khách đã nộp Viết | Lần thi đầu: không ảnh hưởng, giáo viên vẫn mời và chấm được. Thi lại: khách chọn ca khác |
+
+### 16.2. Dữ liệu (`V104`, chỉ thêm)
+
+- `placement_sessions.room_url varchar(500)`.
+- `placement_attempts`: `has_speaking boolean NOT NULL DEFAULT false` (chụp lúc bắt đầu lượt bằng link), `speaking_invited_at`, `speaking_room_url varchar(500)`, `speaking_absent_at`, `speaking_retake boolean NOT NULL DEFAULT false`.
+- `placement_manual_grades`: dòng `SPEAKING` tạo cùng lúc với dòng `WRITING` khi nộp Viết, nếu lượt có Nói.
+
+### 16.3. Chặng sau khi nộp Viết
+
+Tính theo thứ tự, lấy dòng đầu tiên khớp:
+
+| Điều kiện | `stage` | `sessionIssue` |
+|---|---|---|
+| Lượt có Nói, chưa có band Nói, đã bị đánh vắng và chưa chọn ca mới | `CHOOSE_SESSION` | `ABSENT` |
+| Thi lại, chưa có ca hoặc ca bị hủy trước khi được mời | `CHOOSE_SESSION` | trống hoặc `CANCELLED` |
+| Thi lại, chưa tới giờ mở ca | `WAITING` | |
+| Lượt có Nói, chưa có band Nói | `SPEAKING` | |
+| Còn thiếu band Viết | `GRADING` | |
+| Đủ band | `DONE` | |
+
+- Chọn ca khi thi lại: đặt `speaking_retake`, xóa dấu vắng, lời mời và link cũ. Đã được mời thì không đổi ca.
+- Band tổng chỉ có khi đủ band tự chấm, Viết và Nói; tính lại mỗi lần sửa điểm. `pendingSkills` gồm `WRITING`, `SPEAKING` còn thiếu.
+- Câu Nói và nhóm của phần Nói không có trong phản hồi nào cho người làm trước khi nộp Viết. Đường mặc định không đổi.
+
+### 16.4. API
+
+**Người làm bài**
+
+- `live` thêm: `speaking: {invited, roomUrl}|null` (vắng khi lượt không có Nói hoặc chưa nộp Viết). `roomUrl` chỉ có khi đã được mời và lời mời có link; không bao giờ trả link của ca khi chưa mời. `retake: boolean`.
+- `GET /api/placement/attempts/{id}/speaking` → `{questions, groups}`; chưa nộp Viết: 409 `placement_speaking_closed`.
+- `questionsBySkill` của `links/resolve` có `SPEAKING`. `manualSkills` có `SPEAKING`.
+- Chọn ca, danh sách ca: như 15.4, dùng được ở `CHOOSE_SESSION` và `WAITING` khi thi lại.
+
+**Nhân viên**
+
+- `sessions`: dòng ca và body tạo, sửa thêm `roomUrl` (trống được). `PATCH /api/admin/placement/sessions/{id}/room` `{roomUrl}` cho `cms.manage` hoặc `placement.grade`.
+- Link phòng: `https`, có tên miền, tối đa 500 ký tự, không có thông tin đăng nhập trong URL; sai: `placement_room_url_invalid` tại ô.
+- `grading`: dòng thêm `skill`; lọc thêm `skill=WRITING|SPEAKING`, `status` thêm `ABSENT`. Dòng Nói có trong danh sách từ khi nộp Viết, hoặc từ giờ mở ca khi thi lại; dòng đã vắng chỉ hiện khi lọc `ABSENT`. Thứ tự: chưa chấm trước, rồi theo giờ nộp Viết (thi lại: giờ mở ca).
+- `GET /grading/{attemptId}` thêm `speaking: {questions, groups, holder, mine, canGrade, canRelease, band, comment, gradedAt, invitedAt, roomUrl, sessionRoomUrl, absentAt, retake, available}`; vắng khi lượt không có Nói. Phần Viết giữ nguyên trường cũ.
+- `POST /grading/{attemptId}/speaking/claim`, `/release`, `/invite` `{roomUrl}`, `/absent`; `PUT /grading/{attemptId}/speaking` `{band, comment}`. Mời, vắng, lưu điểm: phải đang giữ. `invite` gọi lại để đổi link; `roomUrl` trống là mời không link. Lưu điểm không cần đã mời, không cần đã chấm Viết. Đã có band thì không mời, không đánh vắng (409 `placement_speaking_closed`).
+- `results`: `status` thêm `SPEAKING` (Chờ thi Nói), `ABSENT` (Vắng Nói); thi lại đã chọn ca là `BOOKED`, ca bị hủy là `NEED_SESSION`. Gỡ chỗ dùng được cho lượt thi lại chưa được mời.
+- Mời, vắng, sửa điểm, đổi link phòng của ca: ghi nhật ký; nhật ký không chứa link phòng.
+- CMS: đề đầu vào IELTS nhận câu Nói, `skill = SPEAKING`. Xuất bản đề có Nói mà không có Viết: `placement_speaking_needs_writing`.
+
+### 16.5. Web, phía người làm
+
+- Form khi vào bằng link: "Phần Viết, Nói thi theo ca".
+- Nộp Viết xong: màn chuẩn bị Nói gồm trạng thái lời mời, đề Nói chia theo Part (thẻ gợi ý rõ ràng), band và nhận xét Viết tự hiện khi có. Mời có link: nút "Vào phòng" mở tab mới (`noopener noreferrer`); mời không link: "Đến lượt bạn thi Nói. Giáo viên sẽ hướng dẫn vào phòng."; chưa mời: "Chờ giáo viên mời thi Nói".
+- Được mời thì tiêu đề tab đổi để khách nhận ra khi đang ở tab khác. Màn chờ Nói tự làm mới **cả khi tab ẩn**, vì khách có thể đang chờ ở tab phòng họp.
+- Vắng: "Bạn đã vắng phần Nói. Hãy chọn ca khác." kèm danh sách ca; không phải làm lại Viết.
+- Có band Nói: hiện band và nhận xét; đủ mọi band thì hiện band tổng.
+
+### 16.6. Web, phía nhân viên
+
+- Chấm đầu vào: cột và bộ lọc Kỹ năng. Trang chấm có khối Nói: đề theo Part, Nhận chấm, ô link phòng (điền sẵn theo ca, sửa hoặc xóa được), "Mời vào thi" / "Mời lại", "Vắng" (hỏi lại), band và nhận xét. Điểm Viết, Nói lưu riêng, không làm mất chữ của nhau. Dòng nhắc: "Phòng chung thì bật phòng chờ để người sau không nghe được đề."
+- Ca thi: ô "Link phòng Nói" khi tạo, sửa; giáo viên sửa được ở trang chấm (nút "Dùng cho cả ca").
+- Kết quả đầu vào: hai trạng thái mới, band và nhận xét Nói. CMS: soạn câu Nói trong đề IELTS, báo thiếu Viết khi xuất bản.
+
+### 16.7. Test bắt buộc
+
+Đề Nói và nhóm của nó không lộ trước khi nộp Viết và ở đường mặc định; chưa mời không có link phòng, kể cả link của ca; mời link trống; chấm khi chưa mời; hai giáo viên cùng nhận lượt Nói; mời, vắng, lưu điểm cùng lúc; vắng rồi chọn ca mới, giữ điểm Viết; hủy ca của lượt thi lại; band tổng chỉ có khi đủ, chấm Nói trước hoặc sau Viết; link phòng `http:`, `javascript:` bị chặn; trọn luồng 4 kỹ năng trên trình duyệt.
