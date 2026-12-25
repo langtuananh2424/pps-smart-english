@@ -9,14 +9,21 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.pps.smartenglish.exercise.bulk.ImportService;
 import java.io.ByteArrayOutputStream;
 import java.util.List;
+import java.util.concurrent.Semaphore;
 import java.util.stream.StreamSupport;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.util.AopTestUtils;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 class CmsWordImportTest extends ImportPackageSupport {
+
+    @Autowired private ImportService imports;
 
     @Test
     void wordAndExcelTemplatesHaveTheSamePlanAndTheWordBatchCanBeUndone() throws Exception {
@@ -56,6 +63,30 @@ class CmsWordImportTest extends ImportPackageSupport {
             previewRaw(admin, bank, bytes.toByteArray(), "empty.docx").andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.error.code").value("import_empty"));
         }
+    }
+
+    /** Hết chỗ đọc Word thì 429 ngay, Excel không bị ảnh hưởng; file hỏng không giữ chỗ. */
+    @Test
+    void fullWordReadersReturn429AndBadFilesReleaseTheirSlot() throws Exception {
+        var admin = admin();
+        long bank = bank(admin);
+        byte[] docx = call(get(CMS + "/import/templates.docx"), admin, null).andReturn().getResponse().getContentAsByteArray();
+        byte[] xlsx = call(get(CMS + "/import/templates.xlsx"), admin, null).andReturn().getResponse().getContentAsByteArray();
+        for (int i = 0; i < 3; i++) {
+            blankWordFileReturnsBadRequest();
+        }
+        Object target = AopTestUtils.getUltimateTargetObject(imports); // biến Object để không chọn nhầm getField(Class, ...)
+        var slots = (Semaphore) ReflectionTestUtils.getField(target, "wordReads");
+        int taken = slots.drainPermits();
+        try {
+            assertEquals(2, taken);
+            previewRaw(admin, bank, docx, "a.docx").andExpect(status().isTooManyRequests()).andExpect(header().exists("Retry-After"));
+            previewRaw(admin, bank, xlsx, "a.xlsx").andExpect(status().isOk());
+        } finally {
+            slots.release(taken);
+        }
+        previewRaw(admin, bank, docx, "a.docx").andExpect(status().isOk());
+        assertEquals(2, slots.availablePermits());
     }
 
     private static List<JsonNode> plan(JsonNode preview) {

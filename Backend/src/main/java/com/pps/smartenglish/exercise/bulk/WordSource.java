@@ -7,6 +7,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import javax.xml.stream.XMLInputFactory;
 import javax.xml.stream.XMLStreamConstants;
 import javax.xml.stream.XMLStreamException;
@@ -16,6 +17,7 @@ import org.apache.poi.xwpf.usermodel.UnderlinePatterns;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFParagraph;
 import org.apache.poi.xwpf.usermodel.XWPFRun;
+import org.apache.poi.xwpf.usermodel.XWPFStyle;
 import org.apache.poi.xwpf.usermodel.XWPFTable;
 import org.apache.poi.xwpf.usermodel.XWPFTableCell;
 import org.apache.poi.xwpf.usermodel.XWPFTableRow;
@@ -46,7 +48,8 @@ final class WordSource implements ImportSource {
     public Parsed read() {
         try {
             checkXml(); // trước khi XWPF dựng cả tài liệu trong bộ nhớ
-            return readBody(new XWPFDocument(pkg));
+            var doc = new XWPFDocument(pkg);
+            return readBody(doc, headingStyles(doc));
         } catch (ApiException e) {
             throw e;
         } catch (Exception e) {
@@ -95,7 +98,22 @@ final class WordSource implements ImportSource {
         }
     }
 
-    private Parsed readBody(XWPFDocument doc) {
+    /** Mã kiểu mang tên tiêu đề. Dựng một lần: XWPFStyles.getStyle dò cả danh sách, gọi cho từng đoạn thì thành bậc hai. */
+    private static Set<String> headingStyles(XWPFDocument doc) {
+        Set<String> seen = new HashSet<>();
+        Set<String> headings = new HashSet<>();
+        var styles = doc.getStyles();
+        for (var style : styles == null ? List.<XWPFStyle>of() : styles.getStyles()) {
+            String id = style.getStyleId();
+            // trùng mã thì kiểu đứng đầu thắng, như getStyle
+            if (id != null && seen.add(id) && style.getName() != null && style.getName().matches("(?i)heading [1-9]")) {
+                headings.add(id);
+            }
+        }
+        return headings;
+    }
+
+    private Parsed readBody(XWPFDocument doc, Set<String> headingStyles) {
         List<SourceRow> rows = new ArrayList<>();
         List<Msg> warnings = new ArrayList<>();
         Heading pending = null;
@@ -107,7 +125,7 @@ final class WordSource implements ImportSource {
             if (block instanceof XWPFParagraph p) {
                 paragraph++;
                 String text = p.getText().strip();
-                if (isHeading(p) && !text.isEmpty()) {
+                if (isHeading(p, headingStyles) && !text.isEmpty()) {
                     if (pending != null) {
                         warnings.add(Msg.of("import_word_missing_table", pending.name()));
                     }
@@ -140,13 +158,11 @@ final class WordSource implements ImportSource {
         return new Parsed(rows, warnings);
     }
 
-    private static boolean isHeading(XWPFParagraph p) {
+    private static boolean isHeading(XWPFParagraph p, Set<String> headingStyles) {
         String id = p.getStyle();
-        var styles = p.getDocument().getStyles();
-        var style = id == null || styles == null ? null : styles.getStyle(id);
         var properties = p.getCTP().getPPr();
         return (id != null && id.matches("(?i)heading[1-9]"))
-                || (style != null && style.getName() != null && style.getName().matches("(?i)heading [1-9]"))
+                || headingStyles.contains(id)
                 || (properties != null && properties.isSetOutlineLvl() && properties.getOutlineLvl().getVal().intValue() < 9);
     }
 

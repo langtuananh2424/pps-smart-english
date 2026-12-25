@@ -27,6 +27,7 @@ final class OfficeImportFile {
             if (FileMagic.valueOf(data) == FileMagic.OLE2) {
                 rejectLegacyOrEncrypted(data);
             }
+            OpcPrecheck.check(data, props); // trước khi mở: mở gói đã dựng DOM
             try (OPCPackage pkg = OPCPackage.open(new ByteArrayInputStream(data))) {
                 // Không phải Word thì giao ExcelSource như trước: nó tự từ chối gói không phải bảng tính (kể cả Strict, .xlsm vẫn đọc).
                 boolean word = pkg.getPartsByRelationshipType(PackageRelationshipTypes.CORE_DOCUMENT).stream()
