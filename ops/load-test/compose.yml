@@ -1,0 +1,73 @@
+services:
+  db:
+    image: postgres:17-alpine
+    command: ["postgres", "-c", "log_min_error_statement=panic"]
+    environment:
+      POSTGRES_DB: ${LT_PREFIX:?}
+      POSTGRES_USER: loadtest
+      POSTGRES_PASSWORD: ${LT_DB_PASSWORD:?}
+      LT_PASSWORD: ${LT_PASSWORD:?}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U loadtest -d $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+
+  minio:
+    image: pgsty/silo:RELEASE.2026-12-07T07-00-00Z
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: loadtest
+      MINIO_ROOT_PASSWORD: ${LT_STORAGE_PASSWORD:?}
+
+  backend:
+    build: ../../Backend
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/${LT_PREFIX:?}
+      DB_USER: loadtest
+      DB_PASSWORD: ${LT_DB_PASSWORD:?}
+      REDIS_HOST: redis
+      JWT_SECRET: ${LT_JWT_SECRET:?}
+      AI_PROVIDER: fake
+      AI_MAX_PENDING: ${AI_MAX_PENDING:-200}
+      AI_CONCURRENCY: ${AI_CONCURRENCY:-10}
+      SPEAKING_ENGINE: fake
+      PRONUNCIATION_ENGINE: fake
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: loadtest
+      MINIO_SECRET_KEY: ${LT_STORAGE_PASSWORD:?}
+    ports:
+      - "127.0.0.1:${LT_PORT:-0}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      minio:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health/readiness || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+      # Máy chạy thử yếu có thể mất vài phút để Flyway và JPA khởi động.
+      start_period: 240s
+
+  k6:
+    profiles: [load-test]
+    image: grafana/k6:1.4.0
+    network_mode: "service:backend"
+    volumes:
+      - .:/load-test:ro
+    environment:
+      BASE_URL: ${BASE_URL:-http://localhost:8080}
+      LT_PREFIX: ${LT_PREFIX:?}
+      LT_PASSWORD: ${LT_PASSWORD:?}
+      LT_FIXTURE: ${LT_FIXTURE:-}
+      LT_SMOKE: ${LT_SMOKE:-0}
+      LT_SCENARIO: ${LT_SCENARIO:-}
+      MIX_WEIGHTS: ${MIX_WEIGHTS:-}
+      K6_NO_USAGE_REPORT: "true"
