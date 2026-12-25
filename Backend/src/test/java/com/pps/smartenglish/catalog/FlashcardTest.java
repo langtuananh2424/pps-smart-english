@@ -137,7 +137,7 @@ class FlashcardTest extends AiTestSupport {
         long a = addCard(set, "a", "1");
         long b = addCard(set, "b", "2");
         var s = learner();
-        assertFalse(locked(s), "bộ nháp không tính");
+        assertFalse(locked(learner()), "bộ nháp không tính"); // người khác: unit đã mở thì giữ mở (D-259)
         flip(s, set, a, 404);
         publish(set, 200);
         String gate = "/api/me/courses/" + course + "/units/" + next + "/gate";
