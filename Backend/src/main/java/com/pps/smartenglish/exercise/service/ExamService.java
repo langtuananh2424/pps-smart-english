@@ -34,6 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ExamService {
 
     static final String ENROLLMENT_REQUIRED = "ENROLLMENT_REQUIRED";
+    static final String PURCHASE_REQUIRED = "PURCHASE_REQUIRED";
     static final String PROGRESS = "PROGRESS";
     static final String ATTEMPTS_EXHAUSTED = "ATTEMPTS_EXHAUSTED";
     static final String NOT_CONFIGURED = "NOT_CONFIGURED";
@@ -122,6 +123,10 @@ public class ExamService {
             unitUnlock.requireUnlocked(userId, target.topic().getId());
             return;
         }
+        // FR-COM-08, D-10: khóa mở kèm không gồm bài thi khóa; kiểm tra chương ở trên vẫn làm được
+        if (!purchased(userId, course.getId())) {
+            throw ApiException.of(HttpStatus.FORBIDDEN, "exam_requires_purchase");
+        }
         int percent = progress.compute(userId, course.getId()).percent();
         if (percent < course.getExamUnlockPercent()) {
             throw ApiException.of(HttpStatus.FORBIDDEN, "exam_locked").details(Map.of("progressPercent", percent, "requiredPercent", course.getExamUnlockPercent()));
@@ -142,6 +147,7 @@ public class ExamService {
         long used = attempts.countByUserIdAndBankIdAndAssignmentIdIsNull(userId, bankId);
         Long open = openAttemptId(userId, bankId);
         String reason = !enrolled(userId, courseId) ? ENROLLMENT_REQUIRED
+                : !purchased(userId, courseId) ? PURCHASE_REQUIRED
                 : percent < required ? PROGRESS
                 : open == null && used >= allowed ? ATTEMPTS_EXHAUSTED : null;
         return new ExamStatus(bankId, percent, required, reason == null, reason, used, allowed, open, lastResult(userId, bankId));
@@ -180,6 +186,10 @@ public class ExamService {
 
     private boolean enrolled(long userId, long courseId) {
         return courses.findActive(userId, courseId, Instant.now(clock)).isPresent();
+    }
+
+    private boolean purchased(long userId, long courseId) {
+        return courses.findDirect(userId, courseId, Instant.now(clock)).isPresent();
     }
 
     private Long openAttemptId(long userId, long bankId) {

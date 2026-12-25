@@ -1,6 +1,7 @@
 package com.pps.smartenglish.catalog.service;
 
 import static com.pps.smartenglish.catalog.dto.SectionDtos.BANK;
+import static com.pps.smartenglish.catalog.dto.SectionDtos.FLASHCARD;
 import static com.pps.smartenglish.catalog.dto.SectionDtos.LESSON;
 import com.pps.smartenglish.catalog.api.SectionLayout;
 import com.pps.smartenglish.catalog.domain.Lesson;
@@ -14,9 +15,11 @@ import com.pps.smartenglish.catalog.dto.SectionDtos.TopicLayout;
 import com.pps.smartenglish.catalog.port.TopicBanks;
 import com.pps.smartenglish.catalog.port.TopicBanks.Placement;
 import com.pps.smartenglish.catalog.port.TopicBanks.TopicBank;
+import com.pps.smartenglish.catalog.repository.FlashcardRepository;
 import com.pps.smartenglish.catalog.repository.LessonRepository;
 import com.pps.smartenglish.catalog.repository.TopicRepository;
 import com.pps.smartenglish.catalog.repository.TopicSectionRepository;
+import com.pps.smartenglish.catalog.port.BankAccess;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
 import java.sql.Types;
@@ -48,23 +51,30 @@ public class CmsTopicLayoutService {
     private static final String CHANGED = "layout_changed";
     private static final String UPDATE_LESSON =
             "update lessons set section_id = ?, sort_order = ?, updated_at = current_timestamp where id = ? and topic_id = ?";
+    private static final String UPDATE_FLASHCARD =
+            "update flashcard_sets set section_id = ?, sort_order = ?, updated_at = current_timestamp where id = ? and topic_id = ?";
     private static final int[] ITEM_TYPES = {Types.BIGINT, Types.INTEGER, Types.BIGINT, Types.BIGINT};
 
     private final TopicRepository topics;
     private final TopicSectionRepository sections;
     private final LessonRepository lessons;
     private final TopicBanks banks;
+    private final FlashcardRepository flashcards;
     private final JdbcTemplate jdbc;
     private final AuditRecorder audit;
     private final SectionContentCopier copier;
+    private final BankAccess access;
 
     CmsTopicLayoutService(TopicRepository topics, TopicSectionRepository sections, LessonRepository lessons,
-                          TopicBanks banks, JdbcTemplate jdbc, AuditRecorder audit, SectionContentCopier copier) {
+                          TopicBanks banks, FlashcardRepository flashcards, JdbcTemplate jdbc, AuditRecorder audit, SectionContentCopier copier,
+                          BankAccess access) {
+        this.access = access;
         this.copier = copier;
         this.topics = topics;
         this.sections = sections;
         this.lessons = lessons;
         this.banks = banks;
+        this.flashcards = flashcards;
         this.jdbc = jdbc;
         this.audit = audit;
     }
@@ -78,8 +88,9 @@ public class CmsTopicLayoutService {
                 select case when exists (select 1 from topic_sections where topic_id = ?) then greatest(
                     (select coalesce(max(sort_order), -1) from lessons where topic_id = ?),
                     (select coalesce(max(sort_order), -1) from question_banks
-                      where topic_id = ? and purpose = 'COURSE' and mode = 'PRACTICE')) + 1 else 0 end
-                """, Integer.class, topicId, topicId, topicId);
+                      where topic_id = ? and purpose = 'COURSE' and mode = 'PRACTICE'),
+                    (select coalesce(max(sort_order), -1) from flashcard_sets where topic_id = ?)) + 1 else 0 end
+                """, Integer.class, topicId, topicId, topicId, topicId);
         return next == null ? 0 : next;
     }
 
@@ -93,15 +104,17 @@ public class CmsTopicLayoutService {
 
         List<Lesson> topicLessons = lessons.findByTopicIdInOrderBySortOrderAscIdAsc(List.of(topicId));
         List<TopicBank> topicBanks = items(topicId);
+        var sets = flashcards.byTopics(List.of(topicId), false);
         // tập mục trong body phải đúng bằng tập hiện có: thiếu, thừa hay mục của topic khác đều là bố cục đã đổi
         Set<ItemRef> existing = new HashSet<>();
         topicLessons.forEach(l -> existing.add(new ItemRef(LESSON, l.getId())));
         topicBanks.forEach(b -> existing.add(new ItemRef(BANK, b.id())));
+        sets.forEach(s -> existing.add(new ItemRef(FLASHCARD, s.id())));
         if (!existing.equals(requested(input, unsectioned))) {
             throw changed();
         }
 
-        var grouped = SectionLayout.group(current, topicLessons, topicBanks);
+        var grouped = SectionLayout.group(current, topicLessons, topicBanks, sets);
         var before = new TopicLayout(version, grouped.sections(), grouped.unsectioned());
         var after = write(topicId, version + 1, current, input, unsectioned);
         audit.record("UPDATE", "TOPIC_LAYOUT", topicId, before, after);
@@ -123,20 +136,26 @@ public class CmsTopicLayoutService {
         var source = current.get(at);
         var topicLessons = lessons.findByTopicIdInOrderBySortOrderAscIdAsc(List.of(topicId));
         var topicBanks = items(topicId);
+        var sets = flashcards.byTopics(List.of(topicId), false);
         long copying = topicLessons.stream().filter(l -> Long.valueOf(sectionId).equals(l.getSectionId())).count()
-                + topicBanks.stream().filter(b -> Long.valueOf(sectionId).equals(b.sectionId())).count();
+                + topicBanks.stream().filter(b -> Long.valueOf(sectionId).equals(b.sectionId())).count()
+                + sets.stream().filter(s -> Long.valueOf(sectionId).equals(s.sectionId())).count();
         if (current.size() + 1 > MAX_SECTIONS) {
             throw ApiException.invalid("sections", "layout_sections_max", MAX_SECTIONS);
         }
-        if (topicLessons.size() + topicBanks.size() + copying > MAX_ITEMS) {
+        if (topicLessons.size() + topicBanks.size() + sets.size() + copying > MAX_ITEMS) {
             throw ApiException.invalid("items", "layout_items_max", MAX_ITEMS);
         }
 
         var created = sections.saveAndFlush(new TopicSection(topicId, copyTitle(source.getTitle()), source.getSkill(), at + 1));
         var copied = copier.copy(topicId, sectionId, created.getId());
+        if (!access.scope().manage()) { // D-260: nhân bản không được tạo thêm bộ học thử
+            jdbc.update("update question_banks set is_trial = false where section_id = ?", created.getId());
+        }
         List<TopicSection> ordered = new ArrayList<>(current);
         ordered.add(at + 1, created);
-        var grouped = SectionLayout.group(ordered, lessons.findByTopicIdInOrderBySortOrderAscIdAsc(List.of(topicId)), items(topicId));
+        var grouped = SectionLayout.group(ordered, lessons.findByTopicIdInOrderBySortOrderAscIdAsc(List.of(topicId)), items(topicId),
+                flashcards.byTopics(List.of(topicId), false));
         var input = grouped.sections().stream().map(n -> new SectionInput(n.id(), n.title(), n.skill(), n.items())).toList();
         var after = write(topicId, version + 1, ordered, input, grouped.unsectioned());
         audit.record("DUPLICATE", "TOPIC_SECTION", created.getId(), null, Map.of("sourceSectionId", sectionId, "topicId", topicId, "copied", copied));
@@ -145,6 +164,14 @@ public class CmsTopicLayoutService {
 
     private List<TopicBank> items(long topicId) {
         return banks.courseBanks(List.of(topicId)).stream().filter(TopicBank::item).toList();
+    }
+
+    void requireRoomForItem(long topicId) {
+        long total = lessons.findByTopicIdInOrderBySortOrderAscIdAsc(List.of(topicId)).size()
+                + items(topicId).size() + flashcards.byTopics(List.of(topicId), false).size();
+        if (total >= MAX_ITEMS) {
+            throw ApiException.invalid("items", "layout_items_max", MAX_ITEMS);
+        }
     }
 
     /** Khóa dòng topic rồi so version: trả version hiện tại; 404 nếu không có topic, 400 nếu thiếu, 409 nếu lệch. */
@@ -187,28 +214,22 @@ public class CmsTopicLayoutService {
         sections.flush();
 
         List<Object[]> lessonRows = new ArrayList<>();
+        List<Object[]> flashcardRows = new ArrayList<>();
         List<Placement> bankRows = new ArrayList<>();
         List<SectionNode> nodes = new ArrayList<>();
         int order = 0;
         for (int i = 0; i < input.size(); i++) {
             for (ItemRef item : orEmpty(input.get(i).items())) {
-                if (LESSON.equals(item.kind())) {
-                    lessonRows.add(new Object[] {kept.get(i).getId(), order++, item.id(), topicId});
-                } else {
-                    bankRows.add(new Placement(item.id(), kept.get(i).getId(), order++));
-                }
+                place(item, kept.get(i).getId(), order++, topicId, lessonRows, flashcardRows, bankRows);
             }
             nodes.add(new SectionNode(kept.get(i).getId(), kept.get(i).getTitle(), kept.get(i).getSkill(),
                     List.copyOf(orEmpty(input.get(i).items()))));
         }
         for (ItemRef item : unsectioned) {
-            if (LESSON.equals(item.kind())) {
-                lessonRows.add(new Object[] {null, order++, item.id(), topicId});
-            } else {
-                bankRows.add(new Placement(item.id(), null, order++));
-            }
+            place(item, null, order++, topicId, lessonRows, flashcardRows, bankRows);
         }
         jdbc.batchUpdate(UPDATE_LESSON, lessonRows, ITEM_TYPES);
+        jdbc.batchUpdate(UPDATE_FLASHCARD, flashcardRows, ITEM_TYPES);
         banks.place(topicId, bankRows);
 
         // phần bị bỏ: mục của nó đã chuyển đi ở trên nên xóa được
@@ -217,6 +238,16 @@ public class CmsTopicLayoutService {
         sections.flush();
         jdbc.update("update topics set layout_version = ?, updated_at = current_timestamp where id = ?", newVersion, topicId);
         return new TopicLayout(newVersion, nodes, List.copyOf(unsectioned));
+    }
+
+    private static void place(ItemRef item, Long sectionId, int order, long topicId, List<Object[]> lessons,
+                              List<Object[]> flashcards, List<Placement> banks) {
+        switch (item.kind()) {
+            case LESSON -> lessons.add(new Object[] {sectionId, order, item.id(), topicId});
+            case FLASHCARD -> flashcards.add(new Object[] {sectionId, order, item.id(), topicId});
+            case BANK -> banks.add(new Placement(item.id(), sectionId, order));
+            default -> throw new IllegalArgumentException(item.kind());
+        }
     }
 
     /** Lỗi hình dạng body (400). Phần tử rỗng, mục sai loại, trùng mục, phần của topic khác hay trùng id phần đều bị chặn. */
@@ -248,7 +279,8 @@ public class CmsTopicLayoutService {
 
     private static int checkItems(List<ItemRef> items, Set<ItemRef> seen) {
         for (var item : items) {
-            if (item == null || item.id() == null || !(LESSON.equals(item.kind()) || BANK.equals(item.kind()))) {
+            if (item == null || item.id() == null || !(LESSON.equals(item.kind()) || BANK.equals(item.kind())
+                    || FLASHCARD.equals(item.kind()))) {
                 throw ApiException.invalid("items", "layout_item_invalid");
             }
             if (!seen.add(item)) {

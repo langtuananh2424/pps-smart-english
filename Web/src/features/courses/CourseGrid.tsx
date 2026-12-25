@@ -1,5 +1,6 @@
 import { useRoadmap } from '../home/api'
 import type { MyCourse } from '../home/types'
+import { formatDate } from './access'
 import { useProgress } from './api'
 import { CourseCardView, type CardView } from './CourseCard'
 import type { CourseSummary } from './types'
@@ -42,7 +43,12 @@ function EnrolledCard({ course, mine }: { course: CourseSummary; mine: MyCourse 
   else if (percent === 100) view = { badge: { text: 'Đã hoàn thành', tone: 'success' }, action: { label: 'Ôn lại', to: detail } }
   else if (mine.status === 'ACTIVE') {
     view = {
-      badge: { text: percent == null ? 'Đang học' : `Đang học · ${percent}%`, tone: 'brand' },
+      badge: {
+        text: mine.bonus
+          ? `Mở kèm${mine.expiresAt ? ` · đến ${formatDate(mine.expiresAt)}` : ''}`
+          : percent == null ? 'Đang học' : `Đang học · ${percent}%`,
+        tone: 'brand',
+      },
       percent,
       active: true,
       action: { label: 'Học tiếp', to: resume ? `/bai-giang/${resume.lessonId}` : detail },

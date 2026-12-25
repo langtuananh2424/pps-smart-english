@@ -16,5 +16,5 @@ public record CourseDetail(String slug, String title, String description, String
     public record TopicNode(Long id, String title, boolean isFreeTrial, TopicSkill skill, List<LessonNode> lessons,
                             List<SectionNode> sections) {}
 
-    public record LessonNode(Long id, String title, String type, Integer durationSec) {}
+    public record LessonNode(Long id, String title, String type, Integer durationSec, boolean steps) {}
 }

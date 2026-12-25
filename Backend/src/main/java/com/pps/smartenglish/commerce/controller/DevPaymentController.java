@@ -1,9 +1,9 @@
 package com.pps.smartenglish.commerce.controller;
 
 import com.pps.smartenglish.shared.security.LearnerApi;
-import com.pps.smartenglish.commerce.domain.ShopOrder;
 import com.pps.smartenglish.commerce.dto.OrderView;
 import com.pps.smartenglish.commerce.payment.FakePaymentGateway;
+import com.pps.smartenglish.commerce.payment.PaymentGatewayRegistry;
 import com.pps.smartenglish.commerce.repository.OrderRepository;
 import com.pps.smartenglish.commerce.service.OrderService;
 import com.pps.smartenglish.commerce.service.WebhookService;
@@ -30,18 +30,22 @@ class DevPaymentController {
     private final FakePaymentGateway gateway;
     private final WebhookService webhooks;
 
-    DevPaymentController(OrderRepository orders, OrderService orderService, FakePaymentGateway gateway, WebhookService webhooks) {
+    private final PaymentGatewayRegistry gateways;
+
+    DevPaymentController(OrderRepository orders, OrderService orderService, FakePaymentGateway gateway,
+                         WebhookService webhooks, PaymentGatewayRegistry gateways) {
         this.orders = orders;
         this.orderService = orderService;
         this.gateway = gateway;
         this.webhooks = webhooks;
+        this.gateways = gateways;
     }
 
     @PostMapping("/{code}/pay")
     OrderView pay(Authentication auth, @PathVariable String code) {
-        orders.findByCodeAndUserId(code, CurrentUser.id(auth))
+        var order = orders.findByCodeAndUserId(code, CurrentUser.id(auth))
+                .filter(o -> gateways.simulatable(o.getProvider()))
                 .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "order_not_found"));
-        var order = orders.findByCode(code).orElseThrow();
         webhooks.handle(FakePaymentGateway.PROVIDER, gateway.signedPaid(code, order.getTotalVnd(), "DEV-" + UUID.randomUUID()));
         return orderService.view(orders.findByCode(code).orElseThrow());
     }

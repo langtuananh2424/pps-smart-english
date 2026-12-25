@@ -74,8 +74,8 @@ class CefrScaleTest {
     void recommendationsFetchMappingsAndCoursesInBatchesAndExcludeDrafts() {
         when(mappings.findAll()).thenReturn(List.of(new PlacementLevelCourse(B1, 10L), new PlacementLevelCourse(A1, 20L)));
         when(courses.summaries(List.of(10L, 20L))).thenReturn(Map.of(
-                10L, new CourseSummary(10L, "b1", "B1", "PUBLISHED"),
-                20L, new CourseSummary(20L, "a1", "A1", "DRAFT")));
+                10L, new CourseSummary(10L, "b1", "B1", "PUBLISHED", "SELF_PACED"),
+                20L, new CourseSummary(20L, "a1", "A1", "DRAFT", "SELF_PACED")));
         var result = scale.recommend(List.of(attempt(1, B1), attempt(2, B1), attempt(3, A1), attempt(4, null), attempt(5, C2)));
         assertEquals(Set.of(1L, 2L), result.keySet());
         assertEquals(10L, result.get(1L).courseId());

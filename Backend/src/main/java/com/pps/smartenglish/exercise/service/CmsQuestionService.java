@@ -77,12 +77,15 @@ public class CmsQuestionService {
     private final PayloadPreparers preparers;
     private final PracticeOnlyRule practiceOnly;
 
+    private final CmsBankAccess access;
+
     CmsQuestionService(QuestionRepository questions, QuestionBankRepository banks, QuestionChoiceRepository choices,
                        QuestionTagRepository tags, GrammarElementRepository grammar, StudentAnswerRepository answers,
                        QuestionValidators validators, QuestionDetails details, CmsWrites writes, AuditRecorder audit,
                        GraderRegistry graders, QuestionGroupRepository groups, RichText rich,
                        GroupLayoutCheck layoutCheck, ExamBandRuleRepository bandRules, ReflexSetRules reflexRules,
-                       MediaProperties media, PayloadPreparers preparers, PracticeOnlyRule practiceOnly) {
+                       MediaProperties media, PayloadPreparers preparers, PracticeOnlyRule practiceOnly, CmsBankAccess access) {
+        this.access = access;
         this.preparers = preparers;
         this.practiceOnly = practiceOnly;
         this.reflexRules = reflexRules;
@@ -106,9 +109,7 @@ public class CmsQuestionService {
 
     @Transactional
     public QuestionDetail create(long bankId, CreateQuestion req) {
-        banks.lockById(bankId); // D-240: tuần tự với lần chuyển bộ sang chế độ thi, khóa trước khi đọc chế độ của bộ
-        QuestionBank bank = banks.findById(bankId).filter(b -> !b.isExtra()) // D-152: bộ neo không nhận câu
-                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "bank_not_found"));
+        QuestionBank bank = access.lockBank(bankId, "bank_not_found");
         var question = insert(bank, prepare(bank, req, elements()), req.sortOrder() == null ? 0 : req.sortOrder(), null);
         var after = one(question);
         audit.record("CREATE", "QUESTION", question.getId(), null, after);
@@ -349,11 +350,16 @@ public class CmsQuestionService {
         banks.findById(q.getBankId()).ifPresent(b -> reflexRules.requireStillValid(b.getId(), b.getStatus()));
     }
 
-    /** D-161: biến thể riêng của IELTS (điền chỗ trống, nối cặp) chỉ dùng trong bộ của khóa IELTS. */
+    /**
+     * D-161: biến thể riêng của IELTS (điền chỗ trống, nối cặp) chỉ dùng trong bộ của khóa IELTS. D-261: đề đầu vào (không thuộc
+     * khóa) vẫn dùng được biến thể có bố cục (bảng, ghi chú, bản đồ...).
+     */
     private void requireIeltsBank(QuestionBank bank, QuestionType type, String variant) {
         boolean ieltsOnly = (type == QuestionType.GAP_FILL && GapFillVariant.isIeltsOnly(variant))
                 || (type == QuestionType.MATCH && MatchVariant.isIeltsOnly(variant));
-        if (ieltsOnly && !banks.findIelts(bank.getId()).orElse(false)) {
+        boolean placementLayout = bank.isPlacement()
+                && (type == QuestionType.MATCH || (ieltsOnly && GapFillVariant.fromCode(variant).slotOnly()));
+        if (ieltsOnly && !placementLayout && !banks.findIelts(bank.getId()).orElse(false)) {
             throw ApiException.invalid("type", "question_type_ielts_only");
         }
     }
@@ -390,8 +396,10 @@ public class CmsQuestionService {
     }
 
     private Question find(long id) {
-        return questions.findById(id)
+        var question = questions.findById(id)
                 .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "question_not_found"));
+        access.lockBank(question.getBankId(), "question_not_found");
+        return question;
     }
 
     private static QuestionType parseType(String raw) {

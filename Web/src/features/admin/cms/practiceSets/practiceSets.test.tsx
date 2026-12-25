@@ -14,7 +14,7 @@ const detail = (over: object = {}) => ({
 })
 const env = (extra: Record<string, (b: unknown) => Response> = {}) =>
   mockApi({
-    ...base(['cms.content']),
+    ...base(['cms.content', 'cms.manage']),
     [`${C}/courses?limit=100`]: () => json(200, { data: [course(7, 'IELTS A'), course(8, 'IELTS B')], nextCursor: null }),
     [`${C}/courses/7`]: () => json(200, tree(7, 20, 'Chào hỏi')),
     [`${C}/courses/8`]: () => json(200, tree(8, 30, 'Du lịch')),
@@ -33,7 +33,7 @@ afterEach(() => vi.unstubAllGlobals())
 describe('CMS đề luyện tập', () => {
   test('menu chỉ hiện mục Luyện tập khi có quyền cms.content', () => {
     const items = (p: string[]) => staffGroups(new Set(p)).flatMap((g) => g.items.map((i) => i.to))
-    expect(items(['cms.content'])).toContain('/quan-tri/cms/luyen-tap')
+    expect(items(['cms.content', 'cms.manage'])).toContain('/quan-tri/cms/luyen-tap')
     expect(items(['order.view'])).not.toContain('/quan-tri/cms/luyen-tap')
   })
 
@@ -65,6 +65,18 @@ describe('CMS đề luyện tập', () => {
     // tiêu đề tạm lúc đang tải được thay bằng tiêu đề của form: kiểm lại trong waitFor để không giữ node đã gỡ
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Sửa đề luyện tập' })).toBeInTheDocument())
     expect(body).toEqual({ title: 'Câu bị động', skill: 'GRAMMAR', courseIds: [7], topicIds: [], mode: 'PRACTICE', isTrial: false, timeLimitSec: 900 })
+  })
+
+  test('D-260: thiếu cms.manage thì ẩn ô học thử và không gửi isTrial', async () => {
+    let body: unknown
+    env({ ...base(['cms.content']), [`${C}/practice-sets`]: (b) => ((body = b), json(201, detail())), [`${C}/practice-sets/99`]: () => json(200, detail()) })
+    renderAt(NEW)
+    await userEvent.type(await screen.findByLabelText('Tên đề luyện tập'), 'Đề mới')
+    await pickOpt('Khóa học', 'IELTS A')
+    await userEvent.click(screen.getByRole('radio', { name: 'Ngữ pháp' }))
+    expect(screen.queryByLabelText('Cho học thử')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }))
+    await waitFor(() => expect(body).toEqual({ title: 'Đề mới', skill: 'GRAMMAR', courseIds: [7], topicIds: [], mode: 'PRACTICE' }))
   })
 
   test('sửa đề: để trống mô tả, trình độ, thời gian thì gửi cờ clear và không gửi giá trị', async () => {

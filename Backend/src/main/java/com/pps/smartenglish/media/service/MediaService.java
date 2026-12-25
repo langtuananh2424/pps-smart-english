@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -92,11 +93,24 @@ public class MediaService {
 
     /** Các ảnh READY theo id; id lạ, chưa xong hoặc không phải ảnh thì không có trong kết quả. */
     public Map<Long, MediaFile> files(Collection<Long> ids) {
+        return files(ids, props.urlTtl());
+    }
+
+    public Map<Long, MediaFile> files(Collection<Long> ids, Duration ttl) {
         if (ids.isEmpty()) {
             return Map.of();
         }
         return assets.findAllById(ids).stream().filter(a -> a.isReady() && MediaAsset.IMAGE.equals(a.getKind()))
-                .collect(Collectors.toMap(MediaAsset::getId, this::file));
+                .collect(Collectors.toMap(MediaAsset::getId, a -> file(a, ttl)));
+    }
+
+    /** Link nghe của các audio READY theo id; id lạ hoặc không phải audio thì không có trong kết quả. */
+    public Map<Long, String> audioUrls(Collection<Long> ids) {
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return assets.findAllById(ids).stream().filter(a -> a.isReady() && MediaAsset.AUDIO.equals(a.getKind()))
+                .collect(Collectors.toMap(MediaAsset::getId, a -> storage.presignGet(a.getStorageKey(), props.urlTtl())));
     }
 
     /** Dùng khi gắn vào câu hỏi: mọi id phải là ảnh READY, nếu không thì 400 kèm id lỗi. */
@@ -110,7 +124,11 @@ public class MediaService {
     }
 
     private MediaFile file(MediaAsset a) {
-        return new MediaFile(a.getId(), storage.presignGet(a.getStorageKey(), props.urlTtl()), a.getWidth(), a.getHeight());
+        return file(a, props.urlTtl());
+    }
+
+    private MediaFile file(MediaAsset a, Duration ttl) {
+        return new MediaFile(a.getId(), storage.presignGet(a.getStorageKey(), ttl), a.getWidth(), a.getHeight());
     }
 
     private static ApiException bad(String code, Object... args) {

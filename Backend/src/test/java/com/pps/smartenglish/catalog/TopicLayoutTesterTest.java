@@ -198,7 +198,7 @@ class TopicLayoutTesterTest extends AiTestSupport {
     // ---- 3. phân quyền và lộ nội dung ----
 
     @ParameterizedTest
-    @ValueSource(strings = {"STUDENT", "TEACHER", "ASSISTANT", "TRAINING_MANAGER", "SUPPORT", "ACCOUNTANT", "DIRECTOR"})
+    @ValueSource(strings = {"STUDENT", "ASSISTANT", "SUPPORT", "ACCOUNTANT", "DIRECTOR"})
     void rolesWithoutCmsContentCannotSaveLayouts(String role) throws Exception {
         save(withRole(role), topic, body(0, List.of(sec("A", List.of())), List.of())).andExpect(status().isForbidden());
         assertEquals(0, count("select count(*) from topic_sections where topic_id = ?", topic));

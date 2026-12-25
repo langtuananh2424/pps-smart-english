@@ -1,5 +1,6 @@
 package com.pps.smartenglish.exercise.service;
 
+import com.pps.smartenglish.exercise.domain.Question;
 import com.pps.smartenglish.exercise.domain.QuestionHint;
 import com.pps.smartenglish.exercise.dto.CamDtos.HintInput;
 import com.pps.smartenglish.exercise.dto.CamDtos.HintView;
@@ -27,7 +28,10 @@ public class CmsHintService {
     private final CmsWrites writes;
     private final AuditRecorder audit;
 
-    CmsHintService(QuestionHintRepository hints, QuestionRepository questions, CmsWrites writes, AuditRecorder audit) {
+    private final CmsBankAccess access;
+
+    CmsHintService(QuestionHintRepository hints, QuestionRepository questions, CmsWrites writes, AuditRecorder audit, CmsBankAccess access) {
+        this.access = access;
         this.hints = hints;
         this.questions = questions;
         this.writes = writes;
@@ -36,12 +40,13 @@ public class CmsHintService {
 
     @Transactional(readOnly = true)
     public List<HintView> list(long questionId) {
-        requireQuestion(questionId);
+        access.bank(question(questionId, "question_not_found").getBankId(), "question_not_found");
         return hints.findByQuestionIdOrderBySortOrderAscIdAsc(questionId).stream().map(CmsHintService::view).toList();
     }
 
     @Transactional
     public HintView create(long questionId, HintInput req) {
+        access.lockBank(question(questionId, "question_not_found").getBankId(), "question_not_found");
         if (questions.lockById(questionId).isEmpty()) { // khóa dòng cha: đếm + chèn không vượt giới hạn khi đồng thời
             throw ApiException.of(HttpStatus.NOT_FOUND, "question_not_found");
         }
@@ -83,13 +88,13 @@ public class CmsHintService {
     }
 
     private QuestionHint find(long id) {
-        return hints.findById(id).orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "hint_not_found"));
+        var hint = hints.findById(id).orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "hint_not_found"));
+        access.lockBank(question(hint.getQuestionId(), "hint_not_found").getBankId(), "hint_not_found");
+        return hint;
     }
 
-    private void requireQuestion(long questionId) {
-        if (!questions.existsById(questionId)) {
-            throw ApiException.of(HttpStatus.NOT_FOUND, "question_not_found");
-        }
+    private Question question(long id, String notFound) {
+        return questions.findById(id).orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, notFound));
     }
 
     private static String blankToNull(String s) {

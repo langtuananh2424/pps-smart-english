@@ -129,7 +129,7 @@ class MatchTesterTest extends AiTestSupport {
         long bank = bank();
         postJson(CMS + "/banks/" + bank + "/questions", student(0), wayA()).andExpect(status().isForbidden());
         var t = register(newEmail(), PASSWORD);
-        jdbc.update("insert into user_roles (user_id, role_id) select ?, id from roles where code = 'TEACHER'", t.id());
+        jdbc.update("insert into user_roles (user_id, role_id) select ?, id from roles where code = 'ASSISTANT'", t.id());
         postJson(CMS + "/banks/" + bank + "/questions", login(t.email(), PASSWORD), wayA()).andExpect(status().isForbidden());
         postJson(CMS + "/banks/" + bank + "/questions", null, wayA()).andExpect(status().isUnauthorized());
         assertEquals(0, count("select count(*) from questions where bank_id = ?", bank));

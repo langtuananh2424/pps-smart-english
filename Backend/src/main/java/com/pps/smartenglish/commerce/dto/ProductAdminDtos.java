@@ -31,12 +31,18 @@ public final class ProductAdminDtos {
 
     /** inUse: đã có đơn hoặc link dùng gói, nên không đổi được thời hạn và lượt AI. */
     public record View(Long id, String type, String name, long priceVnd, Integer accessDays, Integer aiQuota, String status,
-                       List<Long> levelIds, boolean inUse) {}
+                       List<Long> levelIds, boolean inUse, List<Long> includedCourseIds, List<Long> choiceCourseIds, int choiceMax) {}
+
+    /** FR-COM-08: thay toàn bộ khóa mở kèm của gói; không có khóa cho chọn thì choiceMax = 0. */
+    public record Bonus(
+            @NotNull(message = "{required}") @Size(max = 50, message = "{bonus_courses_max}") List<@NotNull(message = "{item_null}") Long> includedCourseIds,
+            @NotNull(message = "{required}") @Size(max = 50, message = "{bonus_courses_max}") List<@NotNull(message = "{item_null}") Long> choiceCourseIds,
+            @NotNull(message = "{required}") @Min(value = 0, message = "{not_negative}") Integer choiceMax) {}
 
     /**
      * Level chọn được khi tạo gói khóa học, kèm khóa và lượt AI định kỳ của khóa (D-31, cấu hình ở CMS khóa) để người
      * cấu hình giá thấy quyền lợi đi kèm mà không cần quyền CMS.
      */
     public record LevelOption(Long levelId, String levelTitle, String levelStatus, Long courseId, String courseTitle,
-                              String courseStatus, String aiPeriod, int aiPeriodQuota) {}
+                              String courseStatus, String aiPeriod, int aiPeriodQuota, String deliveryMode) {}
 }

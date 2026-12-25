@@ -49,9 +49,15 @@ public class SectionContentCopier {
     /** Các bảng chép, theo thứ tự chạy (cha trước con). dst: id phần mới. */
     public static List<Table> tables(long dst) {
         List<Table> t = new ArrayList<>();
-        t.add(table("lessons", "lessons s" + mapJoin("m", "L", "s.id", false), Set.of(),
+        t.add(table("lessons", "lessons s" + mapJoin("m", "L", "s.id", false), Set.of("steps_version"),
                 Map.of("id", "m.new_id", "status", "'DRAFT'", "section_id", String.valueOf(dst), "created_at", NOW, "updated_at", NOW),
-                "topic_id", "principle_id", "type", "title", "video_source", "video_ref", "duration_sec", "sort_order"));
+                "topic_id", "principle_id", "type", "title", "video_source", "video_ref", "duration_sec", "sort_order",
+                "presentation", "estimated_minutes", "learning_objective"));
+        t.add(table("lesson_steps", "lesson_steps s" + mapJoin("m", "S", "s.id", false)
+                + mapJoin("ml", "L", "s.lesson_id", false), Set.of("content_version"),
+                Map.of("id", "m.new_id", "lesson_id", "ml.new_id"), "type", "sort_order", "content"));
+        t.add(table("lesson_step_media", "lesson_step_media s" + mapJoin("m", "S", "s.step_id", false), Set.of(),
+                Map.of("step_id", "m.new_id"), "media_id"));
         t.add(table("lesson_subtitles", "lesson_subtitles s" + mapJoin("m", "L", "s.lesson_id", false), Set.of("id"),
                 Map.of("lesson_id", "m.new_id", "updated_at", NOW), "lang", "content", "cue_count"));
         t.add(table("lesson_glossary", "lesson_glossary s" + mapJoin("m", "L", "s.lesson_id", false), Set.of("id"),
@@ -95,14 +101,26 @@ public class SectionContentCopier {
         t.add(table("forced_listening_group_thresholds", "forced_listening_group_thresholds s" + mapJoin("mr", "R", "s.rule_id", false)
                 + mapJoin("mg", "G", "s.group_id", false), Set.of("id"),
                 Map.of("rule_id", "mr.new_id", "group_id", "mg.new_id"), "pass_pct"));
+        t.add(table("flashcard_sets", "flashcard_sets s" + mapJoin("m", "F", "s.id", false), Set.of(),
+                Map.of("id", "m.new_id", "status", "'DRAFT'", "section_id", String.valueOf(dst), "created_at", NOW, "updated_at", NOW),
+                "topic_id", "sort_order", "title"));
+        // id thẻ tự cấp: không bảng nào chép theo nó (tiến độ học viên không chép, D-232)
+        t.add(table("flashcards", "flashcards s" + mapJoin("m", "F", "s.set_id", false), Set.of("id"),
+                Map.of("set_id", "m.new_id"),
+                "word", "part_of_speech", "pronunciation", "audio_asset_id", "meaning", "example", "image_asset_id", "sort_order"));
         return t;
     }
 
     /** Ánh xạ: (loại, câu lấy id cũ). Id mới lấy từ sequence của bảng tương ứng. */
     private static final String[][] MAPPINGS = {
             {"L", "lessons", "lessons_id_seq", "from lessons x where x.topic_id = %d and x.section_id = %d"},
+            {"S", "lesson_steps", "lesson_steps_id_seq", "from lesson_steps x join " + MAP
+                    + " l on l.kind = 'L' and l.old_id = x.lesson_id"},
             {"B", "question_banks", "question_banks_id_seq", "from question_banks x where x.topic_id = %d and x.section_id = %d"
-                    + " and x.purpose = 'COURSE' and x.mode = 'PRACTICE'"},
+                    + " and x.purpose = 'COURSE' and x.mode = 'PRACTICE'"
+                    + " and not exists (select 1 from courses ex where ex.exam_bank_id = x.id)"
+                    + " and not exists (select 1 from topics ex where ex.chapter_test_bank_id = x.id)"},
+            {"F", "flashcard_sets", "flashcard_sets_id_seq", "from flashcard_sets x where x.topic_id = %d and x.section_id = %d"},
             {"G", "question_groups", "question_groups_id_seq", "from question_groups x" + " join " + MAP + " b on b.kind = 'B' and b.old_id = x.bank_id"},
             {"Q", "questions", "questions_id_seq", "from questions x join " + MAP + " b on b.kind = 'B' and b.old_id = x.bank_id"
                     + " where x.archived_at is null"},

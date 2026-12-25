@@ -52,6 +52,7 @@ export const familiesIn = (byType: TypeStat[]): Family[] => FAMILIES.map((f) => 
 export type ExamView =
   | { kind: 'hidden' }
   | { kind: 'locked'; subtitle: string }
+  | { kind: 'buy'; subtitle: string }
   | { kind: 'open'; subtitle: string; label: 'Làm bài thi' | 'Làm tiếp'; bankId: number }
 
 // Thẻ bài thi khóa: ẩn khi không có đề; khóa hiện lý do; mở thì "Làm tiếp" nếu có lượt đang dở.
@@ -67,7 +68,10 @@ export function examView(s: ExamStatus | null | undefined): ExamView {
       ? `Hoàn thành ≥ ${s.requiredPercent}% bài học để mở · hiện ${s.progressPercent}%`
       : s.reason === 'ATTEMPTS_EXHAUSTED'
         ? `Đã dùng hết ${attempts}`
-        : 'Cần đăng ký khóa học để làm bài thi'
+        : s.reason === 'PURCHASE_REQUIRED'
+          ? 'Cần mua khóa để thi'
+          : 'Cần đăng ký khóa học để làm bài thi'
+  if (s.reason === 'PURCHASE_REQUIRED') return { kind: 'buy', subtitle }
   return { kind: 'locked', subtitle }
 }
 

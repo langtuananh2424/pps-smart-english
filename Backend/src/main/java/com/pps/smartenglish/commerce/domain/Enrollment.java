@@ -37,6 +37,14 @@ public class Enrollment extends Auditable {
     @Column(name = "expires_at")
     private Instant expiresAt;
 
+    /** false: chỉ có quyền mở kèm (FR-COM-08), không được thi, không có ví riêng. */
+    @Column(nullable = false)
+    private boolean direct = true;
+
+    /** Hạn mua/cấp trực tiếp khi mở kèm kéo expiresAt dài hơn; null = chính là expiresAt. */
+    @Column(name = "direct_expires_at")
+    private Instant directExpiresAt;
+
     protected Enrollment() {}
 
     public Enrollment(Long userId, Long courseId, Long orderId, Instant startsAt, Instant expiresAt) {
@@ -47,19 +55,55 @@ public class Enrollment extends Auditable {
         this.expiresAt = expiresAt;
     }
 
+    public static Enrollment bonus(Long userId, Long courseId, Long orderId, Instant now, Instant until) {
+        var e = new Enrollment(userId, courseId, orderId, now, until);
+        e.direct = false;
+        return e;
+    }
+
+    /** Mua hoặc kích hoạt trực tiếp: expiresAt tính từ hạn thực tế nên cũng là hạn trực tiếp. */
     public void renew(Long orderId, Instant expiresAt) {
         this.orderId = orderId;
         this.status = "ACTIVE";
         this.expiresAt = expiresAt;
+        this.direct = true;
+        this.directExpiresAt = null;
     }
 
-    /** D-206: giáo vụ cấp hạn tới một ngày; giữ order_id cũ để không mất dấu đơn mua. */
-    public void extendTo(Instant expiresAt) {
+    /** D-206: giáo vụ cấp hạn tới một ngày; giữ order_id cũ để không mất dấu đơn mua. Hạn mở kèm dài hơn thì giữ. */
+    public void extendTo(Instant until, Instant now) {
+        if (isActiveAt(now) && (expiresAt == null || expiresAt.isAfter(until))) {
+            this.directExpiresAt = until;
+        } else {
+            this.expiresAt = until;
+            this.directExpiresAt = null;
+        }
         this.status = "ACTIVE";
-        this.expiresAt = expiresAt;
+        this.direct = true;
+    }
+
+    /** Mở kèm: lấy hạn muộn hơn, không cộng dồn; until null = không giới hạn. */
+    public void extendByBonus(Instant until, Instant now) {
+        if (direct && directExpiresAt == null) {
+            directExpiresAt = expiresAt; // ghim hạn trực tiếp trước khi hạn thực tế dài thêm
+        }
+        this.expiresAt = isActiveAt(now) ? later(expiresAt, until) : until;
+        this.status = "ACTIVE";
+    }
+
+    /** Hạn muộn hơn; null là không giới hạn nên luôn thắng. */
+    public static Instant later(Instant a, Instant b) {
+        return a == null || b == null ? null : a.isAfter(b) ? a : b;
     }
 
     public Instant getExpiresAt() { return expiresAt; }
+
+    public Instant getDirectExpiry() { return directExpiresAt != null ? directExpiresAt : expiresAt; }
+
+    /** Còn quyền mua/cấp trực tiếp (cùng luật với CourseRepository.findDirect). */
+    public boolean hasDirectAt(Instant now) {
+        return direct && isActiveAt(now) && (directExpiresAt == null || directExpiresAt.isAfter(now));
+    }
 
     /** Còn quyền học tại thời điểm now (cùng luật với EnrollmentRepository.existsActive). */
     public boolean isActiveAt(Instant now) {

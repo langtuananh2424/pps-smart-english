@@ -4,7 +4,7 @@ import { usePagedList } from '../api'
 
 export type Status = 'DRAFT' | 'PUBLISHED'
 export type Kind = 'courses' | 'levels' | 'topics' | 'lessons'
-export type DeleteKind = Kind | 'banks'
+export type DeleteKind = Kind | 'banks' | 'flashcard-sets'
 // Tên tiếng Anh trong ngoặc là nhãn học viên thấy ở bộ lọc màn Bài giảng.
 export const TOPIC_SKILL_OPTIONS = [
   ['LISTENING', 'Nghe (Listening)'],
@@ -68,6 +68,9 @@ export interface LessonView {
   status: Status
   videoSource: string | null
   videoRef: string | null
+  presentation?: 'VIDEO' | 'STEPS' // FR-LMS-05
+  estimatedMinutes?: number | null
+  learningObjective?: string | null
   videoUrl?: string | null // D-171: URL ký để xem thử video tải lên
   subtitles?: SubtitleInfo[]
   banks?: LessonBankSummary[]
@@ -88,18 +91,19 @@ export interface GlossaryItem {
 export type GlossaryBody = Partial<Omit<GlossaryItem, 'id' | 'stressedPhones'>>
 export interface DictionaryHit { word: string; partOfSpeech: string | null; meaningVi: string; example: string | null }
 // Phần học của chủ đề (FR-LMS-06). version dùng để phát hiện người khác vừa sửa bố cục.
-export interface LayoutItem { kind: 'LESSON' | 'BANK'; id: number }
+export interface LayoutItem { kind: 'LESSON' | 'BANK' | 'FLASHCARD'; id: number }
+export interface FlashcardSetSummary { id: number; topicId: number; title: string; status: Status }
 export interface LayoutSection { id: number | null; title: string; skill: string | null; items: LayoutItem[] }
 export interface TopicLayout { version: number; sections: LayoutSection[]; unsectioned: LayoutItem[] }
 export type LayoutBody = TopicLayout
 // layout/banks tùy chọn: máy chủ cũ chưa trả thì coi như chủ đề không chia phần.
-export interface TopicNode { topic: TopicView; lessons: LessonView[]; layout?: TopicLayout; banks?: LessonBankSummary[] }
+export interface TopicNode { topic: TopicView; lessons: LessonView[]; layout?: TopicLayout; banks?: LessonBankSummary[]; flashcardSets?: FlashcardSetSummary[] }
 export interface LevelNode { level: LevelView; topics: TopicNode[] }
 export interface CourseTree { course: CourseView; levels: LevelNode[] }
 
 // FR-ADM-01/02: xóa cả nhánh; xem trước số mục sẽ xóa và lý do bị chặn (có học viên đăng ký, lượt làm bài...).
 export interface DeletePreview {
-  counts: { levels: number; topics: number; lessons: number; banks: number; questions: number }
+  counts: { levels: number; topics: number; lessons: number; banks: number; questions: number; flashcardSets?: number }
   blockers: string[]
 }
 
@@ -142,8 +146,8 @@ export const cmsWrites = {
   // D-232: nhân bản phần kèm nội dung; trả bố cục mới, bản sao là nháp.
   duplicateSection: (topicId: number, sectionId: number, version: number) =>
     send<TopicLayout>('POST', `/topics/${topicId}/sections/${sectionId}/duplicate`, { version }),
-  remove: (kind: Kind, id: number) => send<void>('DELETE', `/${kind}/${id}`),
-  setPublished: (kind: Kind, id: number, published: boolean) => send<unknown>('POST', `/${kind}/${id}/${published ? 'publish' : 'unpublish'}`),
+  remove: (kind: Kind | 'flashcard-sets', id: number) => send<void>('DELETE', `/${kind}/${id}`),
+  setPublished: (kind: Kind | 'flashcard-sets', id: number, published: boolean) => send<unknown>('POST', `/${kind}/${id}/${published ? 'publish' : 'unpublish'}`),
   // Phụ đề gửi multipart nên không qua send() (JSON).
   putSubtitle: (lessonId: number, lang: SubtitleLang, form: FormData) => api<SubtitleInfo>(`${BASE}/lessons/${lessonId}/subtitles/${lang}`, { method: 'PUT', body: form }),
   deleteSubtitle: (lessonId: number, lang: SubtitleLang) => send<void>('DELETE', `/lessons/${lessonId}/subtitles/${lang}`),

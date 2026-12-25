@@ -5,10 +5,13 @@ import com.pps.smartenglish.catalog.api.CourseOutlineReader.Lesson;
 import com.pps.smartenglish.catalog.api.CourseOutlineReader.Level;
 import com.pps.smartenglish.catalog.api.CourseOutlineReader.Section;
 import com.pps.smartenglish.catalog.api.CourseOutlineReader.Topic;
+import com.pps.smartenglish.catalog.api.FlashcardReader;
+import com.pps.smartenglish.catalog.dto.FlashcardDtos;
 import com.pps.smartenglish.catalog.api.SectionLayout;
 import com.pps.smartenglish.exercise.api.BankReader;
 import com.pps.smartenglish.exercise.api.BankReader.Bank;
 import com.pps.smartenglish.home.dto.HomeDtos.BankNode;
+import com.pps.smartenglish.home.dto.HomeDtos.FlashcardNode;
 import com.pps.smartenglish.home.dto.HomeDtos.LessonNode;
 import com.pps.smartenglish.home.dto.HomeDtos.LevelNode;
 import com.pps.smartenglish.home.dto.HomeDtos.Resume;
@@ -54,9 +57,11 @@ public class RoadmapService {
     private final XpReader xpReader;
     private final List<LessonAccessPolicy> policies;
     private final UnitLocks unitUnlock;
+    private final FlashcardReader flashcards;
 
     RoadmapService(CourseOutlineReader outlines, LessonProgressReader progress, BankReader banks, XpReader xpReader,
-                   List<LessonAccessPolicy> policies, UnitLocks unitUnlock) {
+                   List<LessonAccessPolicy> policies, UnitLocks unitUnlock, FlashcardReader flashcards) {
+        this.flashcards = flashcards;
         this.outlines = outlines;
         this.progress = progress;
         this.banks = banks;
@@ -78,6 +83,11 @@ public class RoadmapService {
         Map<Long, List<Lesson>> lessonsByTopic = lss.stream().collect(Collectors.groupingBy(Lesson::topicId));
         Map<Long, Progress> done = progress.byLesson(userId, ids(lss, Lesson::id));
         Map<Long, List<Section>> sectionsByTopic = outline.sections().stream().collect(Collectors.groupingBy(Section::topicId));
+        var allSets = flashcards.visibleByTopics(ids(tps, Topic::id));
+        var setIds = ids(allSets, FlashcardDtos.Summary::id);
+        var cardCounts = flashcards.cardCounts(setIds);
+        var doneSets = flashcards.completedSetIds(userId, setIds);
+        var setsByTopic = allSets.stream().collect(Collectors.groupingBy(FlashcardDtos.Summary::topicId));
         BankIndex bankIndex = indexBanks(tps, lss, sectionsByTopic.keySet());
         Map<Long, Long> xp = xpByTopic(userId, lss, bankIndex.topicOfBank());
         List<Predicate<PlayableLesson>> accessChecks = tps.isEmpty() ? List.of()
@@ -99,11 +109,14 @@ public class RoadmapService {
                 List<Lesson> topicLessons = lessonsByTopic.getOrDefault(t.id(), List.of());
                 List<LessonNode> nodes = lessonNodes(topicLessons, done);
                 int completed = (int) nodes.stream().filter(LessonNode::completed).count();
+                var sets = setsByTopic.getOrDefault(t.id(), List.<FlashcardDtos.Summary>of());
                 topicNodes.add(new TopicNode(t.id(), t.title(), t.freeTrial(), t.skill(), locked, completed, nodes.size(),
                         xp.getOrDefault(t.id(), 0L), status(locked, completed, nodes), nodes,
                         bankIndex.visibleByTopic().getOrDefault(t.id(), List.of()), lockReason,
                         SectionLayout.visible(sectionsByTopic.getOrDefault(t.id(), List.of()), topicLessons,
-                                bankIndex.itemsByTopic().getOrDefault(t.id(), List.of()))));
+                                bankIndex.itemsByTopic().getOrDefault(t.id(), List.of()), sets),
+                        sets.stream().map(f -> new FlashcardNode(f.id(), f.title(), cardCounts.getOrDefault(f.id(), 0),
+                                doneSets.contains(f.id()))).toList()));
             }
             tree.add(new LevelNode(lv.id(), lv.code(), lv.title(), topicNodes));
         }
@@ -112,7 +125,7 @@ public class RoadmapService {
 
     private static boolean allowed(List<Predicate<PlayableLesson>> accessChecks, boolean freeTrial, Long levelId,
                                    long courseId) {
-        var probe = new PlayableLesson(null, null, null, null, null, null, freeTrial, levelId, courseId, null, null, null, null);
+        var probe = new PlayableLesson(null, null, null, null, null, null, freeTrial, levelId, courseId, null, null, null, null, null);
         return accessChecks.stream().anyMatch(check -> check.test(probe));
     }
 
@@ -123,7 +136,7 @@ public class RoadmapService {
             Progress p = done.get(l.id());
             nodes.add(new LessonNode(l.id(), l.title(), l.type(), l.durationSec(), order++,
                     p != null && p.completed(), p == null ? 0 : p.watchedSec(),
-                    p == null ? 0 : p.maxPositionSec(), p == null ? null : p.updatedAt()));
+                    p == null ? 0 : p.maxPositionSec(), p == null ? null : p.updatedAt(), l.steps()));
         }
         return nodes;
     }
@@ -162,7 +175,7 @@ public class RoadmapService {
         if (!nodes.isEmpty() && completed == nodes.size()) {
             return "DONE";
         }
-        boolean started = completed > 0 || nodes.stream().anyMatch(n -> n.watchedSec() > 0);
+        boolean started = completed > 0 || nodes.stream().anyMatch(n -> n.watchedSec() > 0 || n.steps() && n.lastWatchedAt() != null);
         return started ? "IN_PROGRESS" : "NOT_STARTED";
     }
 

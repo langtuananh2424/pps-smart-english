@@ -37,7 +37,7 @@ describe('CMS khóa học', () => {
   })
 
   test('danh sách khóa học hiện trạng thái và link tạo mới', async () => {
-    mockApi({ ...base(['cms.content']), '/api/admin/cms/courses?limit=20&page=1': () => json(200, { data: [course], nextCursor: null }) })
+    mockApi({ ...base(['cms.content', 'cms.manage']), '/api/admin/cms/courses?limit=20&page=1': () => json(200, { data: [course], nextCursor: null }) })
     renderAt('/quan-tri/cms/khoa-hoc')
     expect(await screen.findByRole('link', { name: 'IELTS cơ bản' })).toHaveAttribute('href', '/quan-tri/cms/khoa-hoc/7')
     expect(screen.getByText('Nháp')).toBeInTheDocument()
@@ -48,7 +48,7 @@ describe('CMS khóa học', () => {
     let current = { ...course, description: 'Mô tả cũ' }
     const sent: unknown[] = []
     mockApi({
-      ...base(['cms.content']),
+      ...base(['cms.content', 'cms.manage']),
       '/api/admin/cms/courses?limit=20&page=1': () => json(200, { data: [current], nextCursor: null }),
       '/api/admin/cms/courses/7': (body, init) => {
         sent.push([init?.method, body])
@@ -77,7 +77,7 @@ describe('CMS khóa học', () => {
   test('lỗi mạng khi tải danh sách có nút Thử lại', async () => {
     let n = 0
     mockApi({
-      ...base(['cms.content']),
+      ...base(['cms.content', 'cms.manage']),
       '/api/admin/cms/courses?limit=20&page=1': () => {
         if (n++ < 3) throw new TypeError('network')
         return json(200, { data: [course], nextCursor: null })
@@ -92,7 +92,7 @@ describe('CMS khóa học', () => {
     let status = 409
     const bodies: unknown[] = []
     mockApi({
-      ...base(['cms.content']),
+      ...base(['cms.content', 'cms.manage']),
       '/api/admin/cms/courses': (b) => {
         bodies.push(b)
         return status === 409 ? err(409, 'slug_taken', 'Slug đã tồn tại', { slug: 'Slug đã tồn tại' }) : json(201, course)
@@ -121,7 +121,7 @@ describe('CMS khóa học', () => {
     const posts: Record<string, unknown> = {}
     let deleteStatus = 204
     mockApi({
-      ...base(['cms.content']),
+      ...base(['cms.content', 'cms.manage']),
       '/api/admin/cms/courses/7': () => json(200, tree),
       '/api/admin/cms/courses/7/levels': (b) => ((posts.level = b), json(201, {})),
       '/api/admin/cms/lessons/30/publish': () => ((posts.published = true), json(200, {})),
@@ -150,7 +150,7 @@ describe('CMS khóa học', () => {
     const bodies: unknown[] = []
     let published = false
     mockApi({
-      ...base(['cms.content']),
+      ...base(['cms.content', 'cms.manage']),
       '/api/admin/cms/courses/7': () => json(200, tree),
       '/api/admin/cms/lessons/30': (b) => (bodies.push(b), json(200, lesson)),
       '/api/admin/cms/lessons/30/publish': () => ((published = true), json(200, {})),
@@ -176,7 +176,7 @@ describe('CMS khóa học', () => {
     const bodies: unknown[] = []
     let fail = true
     mockApi({
-      ...base(['cms.content']),
+      ...base(['cms.content', 'cms.manage']),
       '/api/admin/cms/courses/7': (b, init) => (init?.method === 'PATCH' ? ((bodies.push(b)), fail ? err(400, 'validation', 'Dữ liệu không hợp lệ') : json(200, course)) : json(200, tree)),
     })
     renderAt('/quan-tri/cms/khoa-hoc/7/cau-hinh')
@@ -200,7 +200,7 @@ describe('CMS khóa học', () => {
 
   test('bấm Chỉnh sửa bài giảng ở cây khóa học mở popup toàn màn hình không chuyển trang', async () => {
     mockApi({
-      ...base(['cms.content']),
+      ...base(['cms.content', 'cms.manage']),
       '/api/admin/cms/courses/7': () => json(200, tree),
       '/api/admin/cms/lessons/30/glossary': () => json(200, []),
       '/api/admin/cms/lessons/30/publish': () => json(200, {}),
@@ -221,7 +221,7 @@ describe('CMS khóa học', () => {
 
   test('chuyển qua lại giữa Ngân hàng câu hỏi và Khóa học không đụng cache dẫn tới màn lỗi', async () => {
     mockApi({
-      ...base(['cms.content']),
+      ...base(['cms.content', 'cms.manage']),
       '/api/admin/cms/courses?limit=100': () => json(200, { data: [course], nextCursor: null }),
       '/api/admin/cms/courses?limit=20&page=1': () => json(200, { data: [course], nextCursor: null }),
     })
@@ -242,7 +242,7 @@ describe('CMS khóa học', () => {
     const patchBodies: unknown[] = []
     let createdBody: unknown
     mockApi({
-      ...base(['cms.content']),
+      ...base(['cms.content', 'cms.manage']),
       '/api/admin/cms/courses/7': () => json(200, tree),
       '/api/admin/cms/lessons/30/glossary': () => json(200, []),
       '/api/admin/cms/topics/20/banks': (b, init) => {
@@ -285,7 +285,7 @@ describe('CMS khóa học', () => {
   test('sửa chủ đề: kỹ năng hiện tiếng Việt, chọn "Không chọn" thì gỡ kỹ năng đã gắn', async () => {
     const sent: unknown[] = []
     mockApi({
-      ...base(['cms.content']),
+      ...base(['cms.content', 'cms.manage']),
       '/api/admin/cms/courses/7': () => json(200, tree),
       '/api/admin/cms/topics/20': (body) => {
         sent.push(body)
@@ -302,9 +302,41 @@ describe('CMS khóa học', () => {
     await waitFor(() => expect(sent).toEqual([{ title: 'Chào hỏi', isFreeTrial: false, clearSkill: true }]))
   })
 
+  test.each([
+    [['cms.content'], false],
+    [['cms.content', 'cms.manage'], true],
+  ])('D-260: quyền %j thì ô học thử hiện = %s, nhãn học thử luôn hiện', async (perms, allowed) => {
+    const sent: unknown[] = []
+    const topic = { ...tree.levels[0].topics[0].topic, isFreeTrial: true }
+    const save = (body: unknown) => {
+      sent.push(body)
+      return json(200, topic)
+    }
+    mockApi({
+      ...base(perms),
+      '/api/admin/cms/courses/7': () => json(200, { ...tree, levels: [{ ...tree.levels[0], topics: [{ ...tree.levels[0].topics[0], topic }] }] }),
+      '/api/admin/cms/topics/20': save,
+      '/api/admin/cms/levels/10/topics': save,
+    })
+    renderAt('/quan-tri/cms/khoa-hoc/7')
+    await screen.findByText('Chào hỏi')
+    expect(screen.getByText(/Học thử · 2 bài/)).toBeInTheDocument()
+    await pick('Chào hỏi', 'Sửa')
+    expect(!!screen.queryByLabelText('Học thử miễn phí')).toBe(allowed)
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu chủ đề' }))
+    await waitFor(() => expect(sent).toHaveLength(1))
+    await userEvent.click(screen.getByRole('button', { name: 'Thêm chủ đề' }))
+    const name = screen.getAllByLabelText('Tên chủ đề').at(-1)!
+    await userEvent.type(name, 'Mới')
+    expect(!!within(name.closest('form')!).queryByLabelText('Học thử miễn phí')).toBe(allowed)
+    await userEvent.click(within(name.closest('form')!).getByRole('button', { name: 'Thêm chủ đề' }))
+    await waitFor(() => expect(sent).toHaveLength(2))
+    for (const body of sent) expect(Object.keys(body as object).includes('isFreeTrial')).toBe(allowed)
+  })
+
   test('cây nội dung cho ẩn/hiện bài tập dưới từng bài giảng và lọc theo loại bài giảng', async () => {
     mockApi({
-      ...base(['cms.content']),
+      ...base(['cms.content', 'cms.manage']),
       '/api/admin/cms/courses/7': () => json(200, tree),
       '/api/admin/cms/topics/20/banks': () =>
         json(200, [

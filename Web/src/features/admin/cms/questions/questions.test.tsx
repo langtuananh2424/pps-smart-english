@@ -57,6 +57,16 @@ describe('nhóm dạng IELTS theo cờ khóa (D-161)', () => {
     expect(within(sel).queryByRole('group', { name: 'IELTS' })).toBeNull()
     expect(within(within(sel).getByRole('group', { name: 'Từ vựng' })).getByRole('option', { name: 'Đọc to từ' })).toBeInTheDocument()
   })
+  // D-261: cùng luật với CmsQuestionService.requireIeltsBank.
+  test('đề đầu vào chọn được biến thể có bố cục, không có Sentence và Short answer', async () => {
+    const sel = await open({ purpose: 'PLACEMENT', placementKind: 'CEFR', ielts: false, mode: 'EXAM' })
+    await userEvent.selectOptions(sel, 'GAP_FILL')
+    const variants = within(screen.getByLabelText('Biến thể'))
+    for (const name of ['Table completion', 'Note completion', 'Form completion']) expect(variants.getByRole('option', { name })).toBeInTheDocument()
+    for (const name of ['Sentence completion', 'Short-answer questions']) expect(variants.queryByRole('option', { name })).toBeNull()
+    await userEvent.selectOptions(sel, 'MATCH')
+    expect(within(screen.getByLabelText('Biến thể')).getByRole('option', { name: 'Matching headings' })).toBeInTheDocument()
+  })
   test('D-240: bộ chế độ thi không có dạng Đọc to từ nên nhóm Từ vựng rỗng bị ẩn', async () => {
     const sel = await open({ mode: 'EXAM' })
     expect(within(sel).queryByRole('group', { name: 'Từ vựng' })).toBeNull()
@@ -220,6 +230,7 @@ describe('danh sách bộ câu hỏi', () => {
   test('chọn khóa và topic rồi tạo bộ; bỏ trống ngưỡng đạt thì không gửi', async () => {
     let created: Record<string, unknown> | undefined
     mockApi({
+      '/api/me/permissions': () => json(200, { permissions: ['cms.content', 'cms.manage'] }),
       [`${C}/courses?limit=100`]: () => json(200, { data: [{ id: 1, title: 'IELTS' }], nextCursor: null }),
       [`${C}/courses/1`]: () => json(200, tree),
       [`${C}/banks?limit=20&page=1`]: () => json(200, { data: [], nextCursor: null }),

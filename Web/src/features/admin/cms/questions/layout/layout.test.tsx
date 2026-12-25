@@ -65,6 +65,27 @@ describe('trình soạn layout của nhóm', () => {
     await waitFor(() => expect(sent.body?.layout).toEqual({ kind: 'TABLE', header: ['Day', 'Event', 'Cost'], rows: [['', 'Tour', ''], ['', '', '{c1}']] }))
   })
 
+  test('TABLE: ô nhiều dòng giữ nguyên ký tự xuống dòng', async () => {
+    const sent = setup(null)
+    await pickKind('TABLE')
+    await userEvent.type(screen.getByLabelText('Tiêu đề cột 1'), 'Day')
+    await userEvent.type(screen.getByLabelText('Tiêu đề cột 2'), 'Note')
+    await userEvent.type(screen.getByLabelText('Ô hàng 1 cột 2'), '- a{enter}- b')
+    expect(screen.getByText('Đầu dòng gõ - để tạo gạch đầu dòng')).toBeInTheDocument()
+    await save()
+    await waitFor(() => expect((sent.body?.layout as { rows: string[][] }).rows).toEqual([['', '- a\n- b']]))
+  })
+
+  test('CARD: mặc định kiểu Thường, đổi kiểu và nhập nội dung', async () => {
+    const sent = setup(null)
+    await pickKind('CARD')
+    expect(screen.getByLabelText('Kiểu khung')).toHaveValue('PLAIN')
+    await userEvent.selectOptions(screen.getByLabelText('Kiểu khung'), 'SIGN')
+    await userEvent.type(screen.getByLabelText('Nội dung đoạn'), 'Quiet')
+    await save()
+    await waitFor(() => expect(sent.body?.layout).toEqual({ kind: 'CARD', style: 'SIGN', html: 'Quiet' }))
+  })
+
   test('DIAGRAM: tải ảnh, bấm lên ảnh đặt điểm theo %, bỏ image khi gửi', async () => {
     vi.mocked(uploadImage).mockResolvedValue({ id: 9, url: 'http://x/i.png', width: 400, height: 200 })
     const sent = setup(null)
@@ -143,7 +164,7 @@ describe('trình soạn layout của nhóm', () => {
 describe('layoutModel', () => {
   test('layoutSlots đọc {slot} theo từng kiểu như backend', () => {
     expect(layoutSlots({ kind: 'NOTE', lines: [{ html: '<p>a {n1} b</p>' }, { html: '{n2} {n1}' }] })).toEqual(['n1', 'n2'])
-    expect(layoutSlots({ kind: 'FORM', rows: [{ label: 'a', slot: 'f1' }, { label: 'b', value: 'v' }] })).toEqual(['f1'])
+    expect(layoutSlots({ kind: 'FORM', rows: [{ label: 'a', slot: 'f1' }, { label: 'b', value: 'v {f2} {f3}' }] })).toEqual(['f1', 'f2', 'f3'])
     expect(layoutSlots({ kind: 'FLOW', steps: ['x {s1}', 'y'] })).toEqual(['s1'])
     expect(layoutSlots({ kind: 'OPTIONS', options: [] })).toEqual([])
   })

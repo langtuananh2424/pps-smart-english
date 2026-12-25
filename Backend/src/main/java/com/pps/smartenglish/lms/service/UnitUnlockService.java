@@ -3,6 +3,7 @@ package com.pps.smartenglish.lms.service;
 import com.pps.smartenglish.lms.api.UnitLocks;
 import com.pps.smartenglish.lms.repository.UnitProgressRepository;
 import com.pps.smartenglish.shared.error.ApiException;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -11,12 +12,13 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.http.HttpStatus;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * FR-LMS-04, D-119, D-122: học tuần tự. Khóa bật sequential thì topic (unit) chỉ mở khi MỌI topic đứng trước đã xong
- * (không nhảy cóc). Topic đầu và topic học thử luôn mở. Chỉ có chiều khóa thêm: gọi sau khi quyền truy cập thường (mua khóa,
+ * (không nhảy cóc). Unit đã từng mở thì giữ mở (D-259). Topic đầu và topic học thử luôn mở. Chỉ có chiều khóa thêm: gọi sau khi quyền truy cập thường (mua khóa,
  * học thử) đã cho phép. Mở sớm của giáo viên (FR-CLS-06) sẽ nối vào đây khi phân hệ lớp có.
  */
 @Service
@@ -26,10 +28,14 @@ public class UnitUnlockService implements UnitLocks {
 
     private final UnitProgressRepository units;
     private final EarlyUnlocks early;
+    private final UnitOpenings openings;
+    private final ApplicationEventPublisher events;
 
-    UnitUnlockService(UnitProgressRepository units, EarlyUnlocks early) {
+    UnitUnlockService(UnitProgressRepository units, EarlyUnlocks early, UnitOpenings openings, ApplicationEventPublisher events) {
         this.units = units;
         this.early = early;
+        this.openings = openings;
+        this.events = events;
     }
 
     /** Vị trí học của học viên: index 0-based của unit đầu tiên chưa xong (= total nếu đã xong hết), topicId của unit đó. */
@@ -77,14 +83,21 @@ public class UnitUnlockService implements UnitLocks {
         }
         List<Long> ordered = units.orderedTopicIds(courseId);
         Set<Long> unfinished = new HashSet<>(units.unfinishedTopicIds(courseId, userId));
+        Set<Long> kept = openings.openedTopics(userId, courseId);
         Set<Long> locked = new HashSet<>();
+        List<Long> justOpened = new ArrayList<>();
         boolean blocked = false;
-        for (Long id : ordered) {
+        for (int i = 0; i < ordered.size(); i++) {
+            Long id = ordered.get(i);
             if (blocked) {
                 locked.add(id);
+            } else if (i > 0 && !kept.contains(id)) {
+                justOpened.add(id); // unit đầu luôn mở, không cần ghi
             }
             blocked |= unfinished.contains(id);
         }
+        keepOpen(userId, justOpened);
+        locked.removeAll(kept); // D-259
         locked.removeAll(early.openedTopics(userId, courseId)); // giáo viên mở sớm (FR-CLS-06)
         return locked;
     }
@@ -106,12 +119,16 @@ public class UnitUnlockService implements UnitLocks {
             return Optional.empty();
         }
         long courseId = ((Number) r[0]).longValue();
-        if (early.openedTopics(userId, courseId).contains(topicId)) {
+        if (early.openedTopics(userId, courseId).contains(topicId) || openings.openedTopics(userId, courseId).contains(topicId)) {
             return Optional.empty();
         }
         Set<Long> unfinished = new HashSet<>(units.unfinishedTopicIds(courseId, userId));
-        for (Long id : units.orderedTopicIds(courseId)) {
+        List<Long> ordered = units.orderedTopicIds(courseId);
+        for (Long id : ordered) {
             if (id.equals(topicId)) {
+                if (!id.equals(ordered.getFirst())) {
+                    keepOpen(userId, List.of(id));
+                }
                 return Optional.empty();
             }
             if (unfinished.contains(id)) {
@@ -119,6 +136,12 @@ public class UnitUnlockService implements UnitLocks {
             }
         }
         return Optional.empty();
+    }
+
+    private void keepOpen(long userId, List<Long> topicIds) {
+        if (!topicIds.isEmpty()) {
+            events.publishEvent(new UnitOpenings.UnitsOpened(userId, topicIds));
+        }
     }
 
     /** 403 unit_locked kèm topic cần hoàn thành trước. */

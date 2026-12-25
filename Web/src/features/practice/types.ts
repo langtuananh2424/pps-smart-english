@@ -23,6 +23,7 @@ export interface Question {
 // D-133: bài đọc/audio dùng chung; passageHtml đã được máy chủ làm sạch.
 // D-154: bố cục dùng chung của nhóm; html đã được máy chủ làm sạch, {slot} là chỗ trống của câu có payload.slot trùng.
 export interface LayoutImage { url: string; width: number; height: number }
+export type CardStyle = 'AD' | 'MESSAGE' | 'SIGN' | 'PLAIN'
 export type GroupLayout =
   | { kind: 'OPTIONS'; title?: string; options: { id: string; text: string }[]; reuse?: boolean; display?: 'LIST' | 'GRID' }
   | { kind: 'TEXT'; html: string; bank?: { words: { id: string; text: string }[]; reuse?: boolean } }
@@ -30,6 +31,7 @@ export type GroupLayout =
   | { kind: 'TABLE'; title?: string; header: string[]; rows: string[][] }
   | { kind: 'FLOW'; title?: string; steps: string[] }
   | { kind: 'FORM'; title?: string; rows: { label: string; slot?: string; value?: string }[] }
+  | { kind: 'CARD'; title?: string; style: CardStyle; html: string } // D-261: đoạn ngắn (quảng cáo, tin nhắn, biển báo), không có chỗ trống
   | { kind: 'DIAGRAM'; title?: string; image?: LayoutImage; points: { slot: string; x: number; y: number }[] }
   | { kind: 'MAP'; title?: string; image?: LayoutImage; points: { id: string; x?: number; y?: number }[] }
 export interface BankGroup { id: number; title: string | null; instruction: string | null; passageHtml: string | null; sortOrder: number; hasAudio: boolean; audioDurationMs: number | null; hasVideo?: boolean; videoUrl?: string | null; videoYoutubeId?: string | null; layout?: GroupLayout | null; partId?: number | null; playLimit?: number | null }

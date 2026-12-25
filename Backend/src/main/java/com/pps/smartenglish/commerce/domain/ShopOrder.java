@@ -46,6 +46,21 @@ public class ShopOrder extends Auditable {
     @Column(name = "qr_content")
     private String qrContent;
 
+    @Column(name = "provider_order_code")
+    private Long providerOrderCode;
+
+    @Column(name = "payment_link_id")
+    private String paymentLinkId;
+
+    @Column(name = "transfer_content")
+    private String transferContent;
+
+    @Column(name = "link_create_until")
+    private Instant linkCreateUntil;
+
+    @Column(name = "next_payment_check_at")
+    private Instant nextPaymentCheckAt;
+
     protected ShopOrder() {}
 
     public ShopOrder(Long userId, String code, long totalVnd, Instant expiresAt) {
@@ -56,15 +71,24 @@ public class ShopOrder extends Auditable {
         this.expiresAt = expiresAt;
     }
 
-    /** Gọi trong cùng transaction tạo đơn, ngay sau khi cổng trả link. */
-    public void attachPayment(String provider, String qrContent) {
+    public void reservePayment(String provider, long providerOrderCode, Instant linkCreateUntil) {
+        this.provider = provider;
+        this.providerOrderCode = providerOrderCode;
+        this.linkCreateUntil = linkCreateUntil;
+        this.nextPaymentCheckAt = linkCreateUntil;
+    }
+
+    public void attachPayment(String provider, String qrContent, String paymentLinkId, String transferContent) {
         this.provider = provider;
         this.qrContent = qrContent;
+        this.paymentLinkId = paymentLinkId;
+        this.transferContent = transferContent;
     }
 
     /** Đơn PENDING quá hạn coi như EXPIRED ngay, không chờ OrderExpiryJob. */
     public String effectiveStatus(Instant now) {
-        return PENDING.equals(status) && !expiresAt.isAfter(now) ? EXPIRED : status;
+        boolean linkFailed = qrContent == null && linkCreateUntil != null && !linkCreateUntil.isAfter(now);
+        return PENDING.equals(status) && (!expiresAt.isAfter(now) || linkFailed) ? EXPIRED : status;
     }
 
     public Long getId() { return id; }
@@ -74,5 +98,9 @@ public class ShopOrder extends Auditable {
     public long getTotalVnd() { return totalVnd; }
     public Instant getPaidAt() { return paidAt; }
     public Instant getExpiresAt() { return expiresAt; }
+    public String getProvider() { return provider; }
+    public Long getProviderOrderCode() { return providerOrderCode; }
     public String getQrContent() { return qrContent; }
+    public String getTransferContent() { return transferContent; }
+    public Instant getLinkCreateUntil() { return linkCreateUntil; }
 }

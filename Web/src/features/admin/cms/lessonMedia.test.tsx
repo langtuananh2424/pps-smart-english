@@ -20,7 +20,7 @@ function mock(handlers: Record<string, (body: unknown) => Response> = {}) {
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
     if (url === '/api/auth/refresh') return json(200, auth)
-    if (url === '/api/me/permissions') return json(200, { permissions: ['cms.content'] })
+    if (url === '/api/me/permissions') return json(200, { permissions: ['cms.content', 'cms.manage'] })
     const body = init?.body instanceof FormData ? init.body : init?.body ? JSON.parse(String(init.body)) : undefined
     calls.push({ url, method, body })
     return (handlers[`${method} ${url}`] ?? (() => json(404)))(body)

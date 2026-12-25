@@ -37,7 +37,7 @@ class CourseOutlineQueries implements CourseOutlineReader {
     @Override
     public Map<Long, CourseSummary> summaries(Collection<Long> courseIds) {
         return courses.findAllById(courseIds).stream().collect(Collectors.toMap(
-                c -> c.getId(), c -> new CourseSummary(c.getId(), c.getSlug(), c.getTitle(), c.getStatus())));
+                c -> c.getId(), c -> new CourseSummary(c.getId(), c.getSlug(), c.getTitle(), c.getStatus(), c.getDeliveryMode())));
     }
 
     @Override
@@ -60,7 +60,7 @@ class CourseOutlineQueries implements CourseOutlineReader {
         var lss = tps.isEmpty() ? List.<Lesson>of()
                 : lessons.findByTopicIdInAndStatusOrderBySortOrderAscIdAsc(topicIds, PUBLISHED).stream()
                         .map(l -> new Lesson(l.getId(), l.getTopicId(), l.getSectionId(), l.getSortOrder(), l.getTitle(),
-                                l.getType(), l.getDurationSec())).toList();
+                                l.getType(), l.isSteps() ? null : l.getDurationSec(), l.isSteps())).toList();
         var parts = tps.isEmpty() ? List.<Section>of()
                 : sections.findByTopicIdInOrderBySortOrderAscIdAsc(topicIds).stream()
                         .map(s -> new Section(s.getId(), s.getTopicId(), s.getTitle(), s.getSkill())).toList();

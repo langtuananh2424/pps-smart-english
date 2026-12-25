@@ -100,7 +100,7 @@ public class CatalogService {
 
         // groupingBy giữ thứ tự gặp trong danh sách đã sắp xếp từ DB
         Map<Long, List<LessonNode>> lessonsByTopic = lss.stream().collect(Collectors.groupingBy(Lesson::getTopicId,
-                Collectors.mapping(l -> new LessonNode(l.getId(), l.getTitle(), l.getType(), l.getDurationSec()), Collectors.toList())));
+                Collectors.mapping(l -> new LessonNode(l.getId(), l.getTitle(), l.getType(), l.isSteps() ? null : l.getDurationSec(), l.isSteps()), Collectors.toList())));
         Map<Long, List<TopicNode>> topicsByLevel = tps.stream().collect(Collectors.groupingBy(Topic::getLevelId,
                 Collectors.mapping(t -> new TopicNode(t.getId(), t.getTitle(), t.isFreeTrial(), t.getSkill(),
                         lessonsByTopic.getOrDefault(t.getId(), List.of()),

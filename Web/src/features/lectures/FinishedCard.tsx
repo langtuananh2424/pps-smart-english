@@ -10,6 +10,7 @@ export function FinishedCard({
   listHref,
   onStartBank,
   onNextLesson,
+  nextText = 'Bài tiếp theo →',
   reward,
 }: {
   order: number | null
@@ -17,6 +18,7 @@ export function FinishedCard({
   listHref: string
   onStartBank?: (bankId: number) => void
   onNextLesson?: () => void
+  nextText?: string
   reward?: ReactNode // +XP vừa nhận, nằm dưới tiêu đề
 }) {
   const n = order != null ? ` Bài ${order}` : ''
@@ -29,7 +31,7 @@ export function FinishedCard({
           {bankId != null
             ? 'Làm bài tập ngay để ghi nhớ kiến thức vừa học.'
             : onNextLesson
-              ? 'Sang bài tiếp theo để học tiếp.'
+              ? 'Sang mục tiếp theo để học tiếp.'
               : 'Chọn bài tiếp theo trong danh sách để học tiếp.'}
         </p>
       </div>
@@ -46,7 +48,7 @@ export function FinishedCard({
           ))}
         {bankId == null && onNextLesson && (
           <button type="button" onClick={onNextLesson} className={`${btnPrimary} rounded-md lg:px-5`}>
-            Bài tiếp theo →
+            {nextText}
           </button>
         )}
         <Link to={listHref} className={`${btnNeutral} rounded-md`}>

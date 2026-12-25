@@ -11,6 +11,7 @@ const base = (list: unknown, extra = {}) => ({
   '/api/auth/refresh': () => json(200, auth),
   '/api/me': () => json(200, { displayName: 'Lan' }),
   '/api/catalog/courses/ae1': () => json(200, detail),
+  '/api/products': () => json(200, []),
   '/api/me/courses': () => json(200, list),
   ...extra,
 })

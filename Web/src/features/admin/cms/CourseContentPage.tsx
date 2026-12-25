@@ -10,8 +10,10 @@ import { LessonBanksCard } from './LessonBanksCard'
 import { LessonEditModal } from './LessonPages'
 import { NodeForm, type FieldDef } from './NodeForm'
 import { TopicLayoutDialog } from './TopicLayoutDialog'
+import { FlashcardSetDialog } from './FlashcardSetDialog'
 import { TopicLayoutRows } from './TopicLayoutRows'
 import { GRID, NodeRow, TreeOpen } from './NodeRow'
+import { useMyPermissions } from '../api'
 import { BankEditorModal, useBankModal } from './questions/BankEditorModal'
 import { COURSES, courseUrl, StatusPill } from './ui'
 
@@ -50,6 +52,12 @@ const SKILL_ICON: Record<string, string> = {
 interface Filter { q: string; type: string; status: string }
 const matches = (l: LessonView, f: Filter) =>
   (!f.q || l.title.toLowerCase().includes(f.q.toLowerCase())) && (!f.type || l.type === f.type) && (!f.status || l.status === f.status)
+
+// D-260: chỉ cms.manage bật/tắt học thử; thiếu quyền thì ẩn ô và không gửi isFreeTrial.
+function useTopicFields() {
+  const canManage = useMyPermissions().data?.has('cms.manage')
+  return canManage ? topicFields : topicFields.filter((f) => f.name !== 'isFreeTrial')
+}
 
 // Nút "Thêm ..." mở form tạo; lỗi 400/409 hiện trong form.
 function AddBox({ label, fields, create }: { label: string; fields: FieldDef[]; create: (b: object) => Promise<unknown> }) {
@@ -98,8 +106,11 @@ function LessonLine({ l, topicId, onEdit }: { l: LessonView; topicId: number; on
 
 function TopicBlock({ n, lessons, filtering, onEditLesson }: { n: TopicNode; lessons: LessonView[]; filtering: boolean; onEditLesson: (lessonId: number) => void }) {
   const t = n.topic
+  const fields = useTopicFields()
+  const canAuthor = useMyPermissions().data?.has('cms.content')
   const { courseId = '' } = useParams()
   const [layoutOpen, setLayoutOpen] = useState(false)
+  const [openSet, setOpenSet] = useState<number | null>(null)
   const patch = useCmsWrite((b: object) => cmsWrites.patch('topics', t.id, b))
   const add = useCmsWrite((b: object) => cmsWrites.create(`topics/${t.id}`, 'lessons', b))
   const initial = { title: t.title, skill: t.skill ?? '', isFreeTrial: t.isFreeTrial }
@@ -123,7 +134,7 @@ function TopicBlock({ n, lessons, filtering, onEditLesson }: { n: TopicNode; les
       menu={[{ label: 'Sắp xếp nội dung', icon: staffIcon.list, onSelect: () => setLayoutOpen(true) }]}
       editor={(close) => (
         <NodeForm
-          fields={topicFields}
+          fields={fields}
           initial={initial}
           submitLabel="Lưu chủ đề"
           onSubmit={async (b) => {
@@ -135,11 +146,14 @@ function TopicBlock({ n, lessons, filtering, onEditLesson }: { n: TopicNode; les
         />
       )}
     >
-      {sectioned ? <TopicLayoutRows node={n} renderLesson={lessonLine} /> : lessons.map(lessonLine)}
-      <div className="py-1 pl-[64px] pr-3">
-        <AddBox label="Thêm bài giảng" fields={lessonFields} create={add.mutateAsync} />
-      </div>
+      {sectioned ? <TopicLayoutRows node={n} renderLesson={lessonLine} onOpenSet={setOpenSet} /> : lessons.map(lessonLine)}
+      {canAuthor && (
+        <div className="py-1 pl-[64px] pr-3">
+          <AddBox label="Thêm bài giảng" fields={lessonFields} create={add.mutateAsync} />
+        </div>
+      )}
     </NodeRow>
+    {openSet != null && <FlashcardSetDialog setId={openSet} lessons={n.lessons} onClose={() => setOpenSet(null)} />}
     {layoutOpen && <TopicLayoutDialog courseId={courseId} node={n} onClose={() => setLayoutOpen(false)} />}
     </>
   )
@@ -147,7 +161,9 @@ function TopicBlock({ n, lessons, filtering, onEditLesson }: { n: TopicNode; les
 
 function LevelBlock({ n, topics, filtering, onEditLesson }: { n: LevelNode; topics: { n: TopicNode; lessons: LessonView[] }[]; filtering: boolean; onEditLesson: (lessonId: number) => void }) {
   const lv = n.level
+  const newTopicFields = useTopicFields()
   const patch = useCmsWrite((b: object) => cmsWrites.patch('levels', lv.id, b))
+  const canAuthor = useMyPermissions().data?.has('cms.content')
   const add = useCmsWrite((b: object) => cmsWrites.create(`levels/${lv.id}`, 'topics', b))
   return (
     <NodeRow
@@ -174,9 +190,11 @@ function LevelBlock({ n, topics, filtering, onEditLesson }: { n: LevelNode; topi
       {topics.map((t) => (
         <TopicBlock key={t.n.topic.id} n={t.n} lessons={t.lessons} filtering={filtering} onEditLesson={onEditLesson} />
       ))}
-      <div className="py-1 pl-11 pr-3">
-        <AddBox label="Thêm chủ đề" fields={topicFields} create={add.mutateAsync} />
-      </div>
+      {canAuthor && (
+        <div className="py-1 pl-11 pr-3">
+          <AddBox label="Thêm chủ đề" fields={newTopicFields} create={add.mutateAsync} />
+        </div>
+      )}
     </NodeRow>
   )
 }
@@ -185,6 +203,7 @@ const HEADER = 'px-3 text-xs font-bold text-ink-secondary'
 
 // FR-ADM-01: cây Level > Topic > bài học của một khóa (kể cả bản nháp).
 export function CourseContentPage() {
+  const canManage = useMyPermissions().data?.has('cms.manage')
   const { courseId = '' } = useParams()
   const [editingLessonId, setEditingLessonId] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>({ q: '', type: '', status: '' })
@@ -236,7 +255,7 @@ export function CourseContentPage() {
         title={course.title}
         status={<StatusPill status={course.status} />}
         subtitle={`${q.data.levels.length} cấp độ · ${topicCount} chủ đề · ${lessonCount} bài`}
-        actions={
+        actions={canManage && (
           <>
             <ButtonLink to={`${courseUrl(course.id)}/cau-hinh`} icon={staffIcon.settings}>
               Cấu hình
@@ -250,7 +269,7 @@ export function CourseContentPage() {
               {published ? 'Hủy xuất bản' : 'Xuất bản'}
             </Button>
           </>
-        }
+        )}
       />
       {publish.isError && <WriteError error={publish.error} onRetry={() => publish.reset()} />}
 
@@ -290,7 +309,7 @@ export function CourseContentPage() {
           ))}
         </div>
       </TreeOpen.Provider>
-      <AddBox label="Thêm cấp độ" fields={levelFields} create={addLevel.mutateAsync} />
+      {canManage && <AddBox label="Thêm cấp độ" fields={levelFields} create={addLevel.mutateAsync} />}
 
       {editingLessonId && <LessonEditModal tree={q.data} courseId={course.id} lessonId={editingLessonId} onClose={() => setEditingLessonId(null)} />}
       {bank.openId && <BankEditorModal bankId={bank.openId} onClose={bank.close} />}

@@ -24,6 +24,7 @@ export interface MyCourse {
   totalLessons: number
   answeredQuestions: number
   correctQuestions: number
+  bonus?: boolean // chỉ có quyền mở kèm (FR-COM-08): chưa được thi
 }
 
 export type TopicStatus = 'DONE' | 'IN_PROGRESS' | 'NOT_STARTED' | 'LOCKED'
@@ -40,6 +41,7 @@ export interface RoadmapLesson {
   watchedSec: number
   maxPositionSec: number | null
   lastWatchedAt: string | null
+  steps?: boolean // bài học theo bước (FR-LMS-05)
 }
 
 export interface RoadmapBank {
@@ -52,8 +54,15 @@ export interface RoadmapBank {
 // Phần học trong unit (FR-LMS-06): mục xen kẽ bài giảng và bộ bài tập theo thứ tự máy chủ trả.
 export type SectionSkill = 'VOCABULARY' | 'GRAMMAR' | 'LISTENING' | 'READING' | 'WRITING' | 'SPEAKING'
 export interface SectionItem {
-  kind: 'LESSON' | 'BANK'
+  kind: 'LESSON' | 'BANK' | 'FLASHCARD'
   id: number
+}
+// Bộ thẻ từ (FR-LMS-07); completed = đã lật hết thẻ.
+export interface RoadmapFlashcard {
+  id: number
+  title: string
+  cardCount: number
+  completed: boolean
 }
 export interface RoadmapSection {
   id: number | null // null = nhóm "Khác" (mục chưa xếp phần)
@@ -75,6 +84,7 @@ export interface RoadmapTopic {
   status: TopicStatus
   lessons: RoadmapLesson[]
   banks: RoadmapBank[]
+  flashcards?: RoadmapFlashcard[]
   sections?: RoadmapSection[] // máy chủ cũ chưa có: coi như rỗng
 }
 
@@ -106,7 +116,7 @@ export interface Roadmap {
 }
 
 export interface TodayTask {
-  kind: 'VIDEO' | 'EXERCISE' | 'WRITING'
+  kind: 'VIDEO' | 'STEPS' | 'EXERCISE' | 'WRITING'
   title: string
   subtitle: string | null
   lessonId: number | null
@@ -126,6 +136,7 @@ export interface Today {
 
 export interface Quota {
   pool: number
+  bonusWallets?: Record<number, number> // khóa mở kèm -> khóa chính trả lượt
   courses: { courseId: number; courseTitle: string; period: string; quota: number; used: number; remaining: number; resetsAt: string }[]
 }
 

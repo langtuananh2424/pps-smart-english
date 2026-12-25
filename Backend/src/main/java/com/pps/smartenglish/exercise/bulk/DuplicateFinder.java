@@ -1,5 +1,6 @@
 package com.pps.smartenglish.exercise.bulk;
 
+import com.pps.smartenglish.exercise.service.CmsBankAccess;
 import com.pps.smartenglish.exercise.content.PromptHash;
 import com.pps.smartenglish.exercise.domain.Question;
 import com.pps.smartenglish.exercise.domain.QuestionBank;
@@ -31,7 +32,10 @@ class DuplicateFinder {
     private final QuestionBankRepository banks;
     private final ImportProperties props;
 
-    DuplicateFinder(QuestionRepository questions, QuestionBankRepository banks, ImportProperties props) {
+    private final CmsBankAccess access;
+
+    DuplicateFinder(QuestionRepository questions, QuestionBankRepository banks, ImportProperties props, CmsBankAccess access) {
+        this.access = access;
         this.questions = questions;
         this.banks = banks;
         this.props = props;
@@ -51,7 +55,7 @@ class DuplicateFinder {
             }
         }
         List<Long> bankIds = bank.getTopicId() == null ? List.of(bank.getId())
-                : banks.findByTopicIdOrderByIdAsc(bank.getTopicId()).stream().map(QuestionBank::getId).toList();
+                : access.visibleIds(banks.findByTopicIdOrderByIdAsc(bank.getTopicId()).stream().map(QuestionBank::getId).toList());
         Map<String, List<Question>> existing = questions.findByHashes(bankIds, firstLine.keySet()).stream()
                 .collect(Collectors.groupingBy(Question::getPromptHash, LinkedHashMap::new, Collectors.toList()));
         addUnhashed(bankIds, firstLine.keySet(), existing);

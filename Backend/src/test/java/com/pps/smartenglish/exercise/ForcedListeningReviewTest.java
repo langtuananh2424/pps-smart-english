@@ -235,16 +235,16 @@ class ForcedListeningReviewTest extends ListeningTestSupport {
         assertEquals(4, next.at("/forced/totalCount").asInt());
     }
 
-    // ---- quyền: giáo viên không có cms.content không đặt được luật của bộ ----
+    // ---- quyền: trợ giảng không có cms.content không đặt được luật của bộ ----
 
     @Test
-    void teacherWithoutCmsPermissionCannotReadOrSetBankForcedRule() throws Exception {
+    void assistantWithoutCmsPermissionCannotReadOrSetBankForcedRule() throws Exception {
         var w = world("LOCKED", null);
-        var teacher = withRole("TEACHER");
+        var assistant = withRole("ASSISTANT");
         var s = student(0);
         String url = CMS + "/banks/" + w.bank() + "/forced-listening";
-        getJson(url, teacher).andExpect(status().isForbidden());
-        put(url, teacher, Map.of("playLimit", 9)).andExpect(status().isForbidden());
+        getJson(url, assistant).andExpect(status().isForbidden());
+        put(url, assistant, Map.of("playLimit", 9)).andExpect(status().isForbidden());
         put(url, s, Map.of("playLimit", 9)).andExpect(status().isForbidden());
         assertEquals(0, count("select count(*) from forced_listening_rules where bank_id = ?", w.bank()));
     }

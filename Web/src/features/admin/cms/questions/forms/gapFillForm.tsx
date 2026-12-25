@@ -47,7 +47,7 @@ const MaxWords = ({ id, value, onChange }: { id: string; value?: number; onChang
 )
 
 export function GapFillEditor(props: EditorProps) {
-  const { draft, patch, ielts } = props
+  const { draft, patch, ielts, placement } = props
   const slot = typeof draft.payload.slot === 'string'
   const info = gapFillVariant(draft.variant)
   // Biến thể quyết định cách: có bố cục (SUMMARY...) là Cách B, không có bố cục (SENTENCE, SHORT, DICTATION) là Cách A.
@@ -64,7 +64,7 @@ export function GapFillEditor(props: EditorProps) {
         <DropdownSelect id="gf-variant" className={smInput} value={draft.variant ?? ''} onChange={(e) => setVariant(e.target.value)}>
           <option value="">Thường</option>
           {/* D-161: biến thể IELTS chỉ ở bộ của khóa IELTS; câu đã có vẫn hiện để giữ giá trị. */}
-          {gapFillVariantList.filter((v) => v.family !== 'IELTS' || ielts || v.code === draft.variant).map((v) => <option key={v.code} value={v.code}>{v.label}</option>)}
+          {gapFillVariantList.filter((v) => v.family !== 'IELTS' || ielts || (placement && v.layout) || v.code === draft.variant).map((v) => <option key={v.code} value={v.code}>{v.label}</option>)}
         </DropdownSelect>
       </Labeled>
       {draft.variant === 'DICTATION' && <p className="text-sm font-semibold text-ink-secondary">Audio gắn ở nhóm câu (bắt buộc có audio). Khi so, dấu câu bị bỏ qua.</p>}

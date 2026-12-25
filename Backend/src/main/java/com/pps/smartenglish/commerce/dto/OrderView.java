@@ -14,15 +14,19 @@ public record OrderView(String code, String status, long totalVnd, Instant paidA
                         List<ItemView> items, PaymentInfo payment, String transferContent) {
 
     /** course null khi sản phẩm không gắn khóa nào (gói lượt AI). */
-    public record ItemView(Long productId, String name, long priceVnd, CourseRef course) {
+    public record ItemView(Long productId, String name, long priceVnd, CourseRef course, List<CourseRef> bonusCourses) {
 
         /** Dùng cho truy vấn JPQL; course được gắn sau. */
         public ItemView(Long productId, String name, long priceVnd) {
-            this(productId, name, priceVnd, null);
+            this(productId, name, priceVnd, null, List.of());
         }
 
         public ItemView withCourse(CourseRef course) {
-            return new ItemView(productId, name, priceVnd, course);
+            return new ItemView(productId, name, priceVnd, course, bonusCourses);
+        }
+
+        public ItemView withBonus(List<CourseRef> bonus) {
+            return new ItemView(productId, name, priceVnd, course, bonus);
         }
     }
 

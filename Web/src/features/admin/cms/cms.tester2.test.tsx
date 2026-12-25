@@ -17,7 +17,7 @@ function mock() {
     const method = init?.method ?? 'GET'
     const body = init?.body ? JSON.parse(String(init.body)) : undefined
     if (url === '/api/auth/refresh') return json(200, auth)
-    if (url === '/api/me/permissions') return json(200, { permissions: ['cms.content'] })
+    if (url === '/api/me/permissions') return json(200, { permissions: ['cms.content', 'cms.manage'] })
     if (url === '/api/admin/cms/courses/7' && method === 'PATCH') {
       calls.push({ method, body })
       server = { ...server, ...(body as object) }
@@ -75,7 +75,7 @@ describe('cấu hình khóa: lưu nhiều lần trên cùng màn', () => {
     vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
       const method = init?.method ?? 'GET'
       if (url === '/api/auth/refresh') return json(200, auth)
-      if (url === '/api/me/permissions') return json(200, { permissions: ['cms.content'] })
+      if (url === '/api/me/permissions') return json(200, { permissions: ['cms.content', 'cms.manage'] })
       if (url === '/api/admin/cms/courses/7' && method === 'PATCH') {
         calls.push({ method, body: JSON.parse(String(init?.body)) })
         if (fail) {

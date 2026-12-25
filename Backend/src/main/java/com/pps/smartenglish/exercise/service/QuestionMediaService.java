@@ -6,13 +6,16 @@ import com.pps.smartenglish.exercise.dto.QuestionMediaDtos.QuestionMediaView;
 import com.pps.smartenglish.exercise.repository.QuestionMediaRepository;
 import com.pps.smartenglish.exercise.repository.QuestionRepository;
 import com.pps.smartenglish.media.config.MediaProperties;
+import com.pps.smartenglish.media.dto.MediaDtos;
 import com.pps.smartenglish.media.service.MediaService;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
+import java.time.Duration;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.springframework.http.HttpStatus;
@@ -29,8 +32,11 @@ public class QuestionMediaService {
     private final MediaProperties props;
     private final AuditRecorder audit;
 
+    private final CmsBankAccess access;
+
     QuestionMediaService(QuestionMediaRepository links, QuestionRepository questions, MediaService media, MediaProperties props,
-                         AuditRecorder audit) {
+                         AuditRecorder audit, CmsBankAccess access) {
+        this.access = access;
         this.links = links;
         this.questions = questions;
         this.media = media;
@@ -40,9 +46,9 @@ public class QuestionMediaService {
 
     @Transactional
     public List<QuestionMediaView> replace(long questionId, List<MediaInput> items) {
-        if (!questions.existsById(questionId)) {
-            throw ApiException.of(HttpStatus.NOT_FOUND, "question_not_found");
-        }
+        var question = questions.findById(questionId)
+                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "question_not_found"));
+        access.lockBank(question.getBankId(), "question_not_found");
         var ids = check(items);
         var before = forQuestions(List.of(questionId)).getOrDefault(questionId, List.of());
         set(questionId, items);
@@ -89,11 +95,21 @@ public class QuestionMediaService {
 
     @Transactional(readOnly = true)
     public Map<Long, List<QuestionMediaView>> forQuestions(Collection<Long> questionIds) {
+        return views(questionIds, media::files);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, List<QuestionMediaView>> forQuestions(Collection<Long> questionIds, Duration linkTtl) {
+        return views(questionIds, ids -> media.files(ids, linkTtl));
+    }
+
+    private Map<Long, List<QuestionMediaView>> views(Collection<Long> questionIds,
+                                                     Function<List<Long>, Map<Long, MediaDtos.MediaFile>> signFiles) {
         if (questionIds.isEmpty()) {
             return Map.of();
         }
         var rows = links.findByQuestionIdInOrderByQuestionIdAscSortOrderAscIdAsc(questionIds);
-        var files = media.files(rows.stream().map(QuestionMedia::getAssetId).toList());
+        var files = signFiles.apply(rows.stream().map(QuestionMedia::getAssetId).toList());
         return rows.stream().filter(r -> files.containsKey(r.getAssetId())).collect(Collectors.groupingBy(
                 QuestionMedia::getQuestionId, java.util.LinkedHashMap::new, Collectors.mapping(r -> {
                     var f = files.get(r.getAssetId());

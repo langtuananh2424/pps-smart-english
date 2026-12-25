@@ -30,7 +30,7 @@ class ErrorCatalogTest {
             "classroom", "commerce", "support", "retention", "home", "admin");
 
     /** Tiếng Việt là dữ liệu, không phải lỗi: thư gửi người dùng, file Excel mẫu, nội dung Q&A mặc định. */
-    private static final Set<String> DATA_FILES = Set.of("MailTemplate.java", "StudentSheetTemplate.java", "QaDefaults.java",
+    private static final Set<String> DATA_FILES = Set.of("MailTemplate.java", "StudentSheetTemplate.java", "TemplateWord.java", "QaDefaults.java",
             // ai: prompt gửi mô hình và nhận xét, nhãn hiển thị cho học viên; lỗi trong các file này đã là mã hoặc tiếng Anh
             "PromptBuilder.java", "FakeAiGradingProvider.java", "IeltsSpeakingStrategy.java", "ReflexSpeakingStrategy.java",
             "ReflexScoring.java", "ReflexClipSpeakGradeHandler.java", "ReflexSetGradeHandler.java", "ReflexWritingGrader.java",

@@ -15,6 +15,25 @@ public interface OrderRepository extends JpaRepository<ShopOrder, Long> {
 
     Optional<ShopOrder> findByCode(String code);
 
+    Optional<ShopOrder> findByProviderAndProviderOrderCode(String provider, long providerOrderCode);
+
+    @Transactional
+    @Modifying
+    @Query("""
+            update ShopOrder o set o.qrContent = :qr, o.paymentLinkId = :linkId, o.transferContent = :content,
+                o.updatedAt = :now
+            where o.id = :id and o.status = 'PENDING' and o.linkCreateUntil > :now and o.expiresAt > :now
+            """)
+    int completePaymentLink(long id, String qr, String linkId, String content, Instant now);
+
+    @Transactional
+    @Modifying
+    @Query("""
+            update ShopOrder o set o.status = 'EXPIRED', o.updatedAt = :now
+            where o.id = :id and o.status = 'PENDING' and o.qrContent is null
+            """)
+    int expireUnlinked(long id, Instant now);
+
     /** Luôn kèm userId: đơn của người khác coi như không tồn tại. */
     Optional<ShopOrder> findByCodeAndUserId(String code, Long userId);
 
@@ -25,7 +44,10 @@ public interface OrderRepository extends JpaRepository<ShopOrder, Long> {
     List<ShopOrder> pageByUser(@Param("userId") Long userId, @Param("before") long before, Pageable page);
 
     /** Đơn chờ thanh toán còn hạn của một người, dùng lại theo D-77. */
-    @Query("select o from ShopOrder o where o.userId = :userId and o.status = 'PENDING' and o.expiresAt > :now order by o.id desc")
+    @Query("""
+            select o from ShopOrder o where o.userId = :userId and o.status = 'PENDING' and o.expiresAt > :now
+                and (o.qrContent is not null or o.linkCreateUntil > :now) order by o.id desc
+            """)
     List<ShopOrder> findLivePending(@Param("userId") Long userId, @Param("now") Instant now);
 
     /**
@@ -42,7 +64,8 @@ public interface OrderRepository extends JpaRepository<ShopOrder, Long> {
     @Transactional
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update ShopOrder o set o.status = 'EXPIRED', o.updatedAt = :now "
-            + "where o.status = 'PENDING' and o.expiresAt < :now")
+            + "where o.status = 'PENDING' and (o.expiresAt <= :now "
+            + "or (o.qrContent is null and o.linkCreateUntil <= :now))")
     int expirePending(@Param("now") Instant now);
 
     /**

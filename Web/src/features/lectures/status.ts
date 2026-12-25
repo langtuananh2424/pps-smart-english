@@ -1,11 +1,12 @@
 import { fold } from '../courses/format'
+import { flashcardHref } from './unitItems'
 import type { MyCourse, RoadmapLesson, RoadmapLevel, RoadmapTopic, Skill } from '../home/types'
 
 // D-59: Chưa xem = chưa có tiến độ; Đang xem = có tiến độ, chưa hoàn thành; Đã xem = server cờ completed (>= 80%).
 export type LessonStatus = 'NEW' | 'WATCHING' | 'DONE'
 
-export const lessonStatus = (l: Pick<RoadmapLesson, 'completed' | 'watchedSec' | 'maxPositionSec'>): LessonStatus =>
-  l.completed ? 'DONE' : l.watchedSec > 0 || (l.maxPositionSec ?? 0) > 0 ? 'WATCHING' : 'NEW'
+export const lessonStatus = (l: Pick<RoadmapLesson, 'completed' | 'watchedSec' | 'maxPositionSec' | 'lastWatchedAt' | 'steps'>): LessonStatus =>
+  l.completed ? 'DONE' : l.watchedSec > 0 || (l.maxPositionSec ?? 0) > 0 || (l.steps && l.lastWatchedAt) ? 'WATCHING' : 'NEW'
 
 export const statusLabel: Record<LessonStatus, string> = { NEW: 'Chưa xem', WATCHING: 'Đang xem', DONE: 'Đã xem' }
 
@@ -76,6 +77,10 @@ export function courseChip(c: MyCourse): { text: string; tone: TopicBadgeTone } 
 // Đường vào unit: bài chưa xong đầu tiên, không có thì bài đầu; thiếu dữ liệu thì về danh sách bài của khóa.
 export function unitEntry(topics: RoadmapTopic[], topicId: number | null, courseId: number) {
   const lessons = topics.find((t) => t.id === topicId)?.lessons ?? []
-  const next = lessons.find((l) => !l.completed) ?? lessons[0]
+  const unfinished = lessons.find((l) => !l.completed)
+  // hết bài chưa xem mà còn bộ thẻ chưa lật hết thì vào thẳng bộ thẻ
+  const set = unfinished ? undefined : topics.find((t) => t.id === topicId)?.flashcards?.find((f) => !f.completed)
+  if (set && topicId != null) return flashcardHref(set.id, courseId, topicId)
+  const next = unfinished ?? lessons[0]
   return next ? `/bai-giang/${next.id}` : `/bai-giang/khoa/${courseId}`
 }

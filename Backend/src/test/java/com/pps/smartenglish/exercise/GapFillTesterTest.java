@@ -188,7 +188,7 @@ class GapFillTesterTest extends AiTestSupport {
     @Test
     void studentAndTeacherCannotWriteGapFillQuestions() throws Exception {
         long bank = bankIn(false);
-        for (String role : List.of("TEACHER")) {
+        for (String role : List.of("ASSISTANT")) {
             create(withRole(role), bank, oneGap(null)).andExpect(status().isForbidden());
         }
         create(student(0), bank, oneGap(null)).andExpect(status().isForbidden());

@@ -4,7 +4,7 @@ import { setAccessToken } from '../../../lib/api'
 import { auth, json, mockApi, renderAt } from '../../../testUtils'
 
 // D-228: màn Danh mục khóa; D-247: danh mục và kỹ năng ở trang tạo và cấu hình khóa.
-const base = { '/api/auth/refresh': () => json(200, auth), '/api/me/permissions': () => json(200, { permissions: ['cms.content'] }) }
+const base = { '/api/auth/refresh': () => json(200, auth), '/api/me/permissions': () => json(200, { permissions: ['cms.content', 'cms.manage'] }) }
 const CATS = '/api/admin/cms/course-categories'
 const cats = [
   { id: 1, name: 'Toàn diện', sortOrder: 1, courseCount: 6 },

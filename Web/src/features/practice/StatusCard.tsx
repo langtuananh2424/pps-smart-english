@@ -31,6 +31,8 @@ export function describeError(e: unknown): Info {
     case 'bank_locked':
     case 'exam_requires_enrollment':
       return { title: 'Bộ bài tập đang khóa', body: 'Bạn cần đăng ký khóa học chứa bộ này để làm bài.' }
+    case 'exam_requires_purchase':
+      return { title: 'Cần mua khóa để thi', body: 'Khóa mở kèm không gồm bài thi khóa.' }
     case 'exam_locked':
       return { title: 'Bài thi chưa mở', body: `Cần hoàn thành ≥ ${num(e.details, 'requiredPercent')}% bài học để mở, hiện ${num(e.details, 'progressPercent')}%.` }
     case 'bank_assigned_as_exam':

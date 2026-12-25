@@ -16,9 +16,13 @@ export interface AdminProduct {
   levelIds: number[]
   /** Đã có đơn hoặc link dùng gói: không đổi được thời hạn, lượt AI. */
   inUse: boolean
+  includedCourseIds?: number[]
+  choiceCourseIds?: number[]
+  choiceMax?: number
 }
 
 export interface LevelOption {
+  deliveryMode?: string
   levelId: number
   levelTitle: string
   levelStatus: string
@@ -122,6 +126,8 @@ const send = <T>(method: string, path: string, body: unknown, reason?: string) =
 export const commerceWrites = {
   createProduct: (body: ProductCreate, reason?: string) => send<AdminProduct>('POST', '/admin/products', body, reason),
   patchProduct: (id: number, body: ProductPatch, reason: string) => send<AdminProduct>('PATCH', `/admin/products/${id}`, body, reason),
+  setBonus: (id: number, body: { includedCourseIds: number[]; choiceCourseIds: number[]; choiceMax: number }, reason: string) =>
+    send<AdminProduct>('PUT', `/admin/products/${id}/bonus`, body, reason),
   createLink: (body: { productId: number; maxUses: number; expiresAt: string; note?: string }, reason?: string) =>
     send<{ id: number; url: string }>('POST', '/admin/activation-links', body, reason),
   revokeLink: (id: number, reason: string) => send<{ id: number; revokedAt: string }>('POST', `/admin/activation-links/${id}/revoke`, undefined, reason),

@@ -53,6 +53,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, PUBLIC_POST).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/catalog/courses", "/api/catalog/courses/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/lessons/*").permitAll() // FR-LMS-02: bài học thử cho khách
+                        .requestMatchers(HttpMethod.GET, "/api/lessons/*/steps").permitAll() // FR-LMS-05, cùng cổng học thử
+                        .requestMatchers(HttpMethod.POST, "/api/lessons/*/steps/*/check").permitAll()
                         // FR-TEST-01: khách làm kiểm tra đầu vào; quyền theo token của lượt được kiểm trong PlacementAccess
                         .requestMatchers(HttpMethod.GET, "/api/placement/tests").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/placement/attempts", "/api/placement/attempts/*/submit").permitAll()
@@ -63,6 +65,26 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/qa/content").permitAll() // #130: khách làm Q&A
                         .requestMatchers(HttpMethod.GET, "/api/activation-links/*").permitAll() // xem trước gói trước khi đăng nhập
                         // FR-ADM-04: quyền theo role và override, đọc từ DB mỗi lần gọi. Route không khai báo thì từ chối.
+                        .requestMatchers("/api/admin/cms/course-categories/**", "/api/admin/cms/qa/**",
+                                "/api/admin/cms/placement/**", "/api/admin/cms/banks/*/band-rules",
+                                "/api/admin/cms/courses/*/publish", "/api/admin/cms/courses/*/unpublish",
+                                "/api/admin/cms/courses/*/delete-preview", "/api/admin/cms/levels/*/publish",
+                                "/api/admin/cms/levels/*/unpublish", "/api/admin/cms/levels/*/delete-preview")
+                        .access(guard.require("cms.manage"))
+                        .requestMatchers(HttpMethod.POST, "/api/admin/cms/courses", "/api/admin/cms/courses/*/levels")
+                        .access(guard.require("cms.manage"))
+                        .requestMatchers(HttpMethod.PATCH, "/api/admin/cms/courses/*", "/api/admin/cms/levels/*")
+                        .access(guard.require("cms.manage"))
+                        .requestMatchers(HttpMethod.DELETE, "/api/admin/cms/courses/*", "/api/admin/cms/levels/*")
+                        .access(guard.require("cms.manage"))
+                        .requestMatchers(HttpMethod.GET, "/api/admin/cms/courses", "/api/admin/cms/courses/*")
+                        .access(guard.requireAny("cms.content", "cms.manage"))
+                        .requestMatchers(HttpMethod.PATCH, "/api/admin/cms/topics/*")
+                        .access(guard.requireAny("cms.content", "cms.manage"))
+                        .requestMatchers("/api/admin/cms/banks/**", "/api/admin/cms/topics/*/banks",
+                                "/api/admin/cms/questions/**", "/api/admin/cms/groups/**", "/api/admin/cms/hints/**",
+                                "/api/admin/cms/faqs/**", "/api/admin/cms/import/**", "/api/admin/cms/imports/**",
+                                "/api/admin/cms/grammar-elements").access(guard.requireAny("cms.content", "cms.manage"))
                         .requestMatchers("/api/admin/cms/**").access(guard.require("cms.content"))
                         .requestMatchers("/api/admin/reports/teaching", "/api/admin/reports/teaching/**").access(guard.require("report.teaching"))
                         .requestMatchers("/api/admin/reports/**").access(guard.require("report.view"))

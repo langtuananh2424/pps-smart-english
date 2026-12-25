@@ -10,8 +10,8 @@ export const UnitNextSlot = () => useContext(UnitNextContext)
 
 export const unitQuery = (courseId: number | string, topicId: number | string) => `?khoa=${courseId}&unit=${topicId}`
 
-// Màn bài tập mở riêng kèm ?khoa&unit (bộ IELTS, unit không có bài giảng): lấy mục kế tiếp từ lộ trình. Thiếu hoặc sai tham số thì null.
-export function useUnitNext(bankId: number): ReactNode {
+// Màn bài tập, thẻ từ mở riêng kèm ?khoa&unit (bộ IELTS, unit không có bài giảng): lấy mục kế tiếp từ lộ trình. Thiếu hoặc sai tham số thì null.
+export function useUnitNext(id: number, kind: 'BANK' | 'FLASHCARD' = 'BANK'): ReactNode {
   const navigate = useNavigate()
   const params = useSearchParams()[0]
   const courseId = Number(params.get('khoa'))
@@ -20,8 +20,8 @@ export function useUnitNext(bankId: number): ReactNode {
   const topic = useRoadmap(valid ? courseId : undefined).data?.levels.flatMap((l) => l.topics).find((t) => t.id === topicId)
   if (!valid || !topic) return null
   const items = unitItems(topic)
-  if (!items.some((i) => i.kind === 'BANK' && i.id === bankId)) return null
+  if (!items.some((i) => i.kind === kind && i.id === id)) return null
   return (
-    <NextItemButton next={nextItem(items, { kind: 'BANK', id: bankId })} go={(it) => navigate(itemHref(topic, it, courseId, topicId))} listHref={`/bai-giang/khoa/${courseId}`} className="w-full px-5 md:w-auto" />
+    <NextItemButton next={nextItem(items, { kind, id })} go={(it) => navigate(itemHref(topic, it, courseId, topicId))} listHref={`/bai-giang/khoa/${courseId}`} className="w-full px-5 md:w-auto" />
   )
 }

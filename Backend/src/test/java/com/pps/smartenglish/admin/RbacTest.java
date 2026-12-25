@@ -138,11 +138,11 @@ class RbacTest extends ApiTestBase {
         var second = withRole("ADMIN");
         call(put("/api/admin/users/" + second.id() + "/permissions/cms.content"), admin, Map.of("effect", "REVOKE"))
                 .andExpect(status().isOk());
-        call(get(CMS_COURSES), second, null).andExpect(status().isForbidden());
-        call(get(CMS_COURSES), admin, null).andExpect(status().isOk()); // người khác không bị ảnh hưởng
+        call(get("/api/admin/cms/media"), second, null).andExpect(status().isForbidden());
+        call(get("/api/admin/cms/media"), admin, null).andExpect(status().isOk()); // người khác không bị ảnh hưởng
 
         call(delete("/api/admin/users/" + second.id() + "/permissions/cms.content"), admin, null).andExpect(status().isOk());
-        call(get(CMS_COURSES), second, null).andExpect(status().isOk());
+        call(get("/api/admin/cms/media"), second, null).andExpect(status().isOk());
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.pps.smartenglish.exercise.bulk;
 
+import com.pps.smartenglish.exercise.service.CmsBankAccess;
 import com.pps.smartenglish.exercise.bulk.DuplicateFinder.Candidate;
 import com.pps.smartenglish.exercise.bulk.PlanModel.Action;
 import com.pps.smartenglish.exercise.bulk.PlanModel.Entry;
@@ -36,6 +37,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Semaphore;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -63,10 +65,15 @@ public class ImportService {
     private final PayloadPreparers preparers;
     private final ErrorMessages messages;
 
+    private final CmsBankAccess access;
+    private final Semaphore wordReads;
+
     ImportService(QuestionBankRepository banks, ImportBatchRepository batches, CmsQuestionService cms,
                   PackagePlanner planner, PackageWriter writer, PackageJson packageJson, DuplicateFinder duplicates,
                   TemplateRegistry templates, ImportProperties props, AuditRecorder audit, Clock clock,
-                  PayloadPreparers preparers, ErrorMessages messages) {
+                  PayloadPreparers preparers, ErrorMessages messages, CmsBankAccess access) {
+        this.access = access;
+        this.wordReads = new Semaphore(props.maxWordReads());
         this.messages = messages;
         this.preparers = preparers;
         this.banks = banks;
@@ -86,14 +93,33 @@ public class ImportService {
         return new PasteSource(text, templates, props);
     }
 
-    public ImportSource excelSource(byte[] data) {
-        return new ExcelSource(data, templates, props);
+    @Transactional(readOnly = true)
+    public PreviewResult previewOffice(long bankId, byte[] data) {
+        QuestionBank bank = importableBank(bankId);
+        return OfficeImportFile.read(data, props, (pkg, word) -> word
+                ? previewWord(bank, new WordSource(pkg, templates, props))
+                : previewRows(bank, new ExcelSource(pkg, templates, props)));
+    }
+
+    /** Dựng tài liệu Word tốn bộ nhớ: hết chỗ thì từ chối ngay, không xếp hàng giữ kết nối CSDL. */
+    private PreviewResult previewWord(QuestionBank bank, ImportSource source) {
+        if (!wordReads.tryAcquire()) {
+            throw ApiException.rateLimited(5);
+        }
+        try {
+            return previewRows(bank, source);
+        } finally {
+            wordReads.release();
+        }
     }
 
     /** Không ghi gì vào CSDL (kể cả dấu vân tay của câu cũ, xem DuplicateFinder). */
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public PreviewResult preview(long bankId, ImportSource source) {
-        QuestionBank bank = importableBank(bankId);
+        return previewRows(importableBank(bankId), source);
+    }
+
+    private PreviewResult previewRows(QuestionBank bank, ImportSource source) {
         var parsed = source.read();
         if (parsed.rows().isEmpty()) {
             // Mọi sheet bị bỏ qua thường là file theo mẫu cũ: nói rõ để người soạn tải mẫu mới.
@@ -104,13 +130,13 @@ public class ImportService {
             throw error.message("import_empty_outdated",
                     String.join("; ", parsed.warnings().stream().limit(5).map(messages::text).toList()));
         }
-        // Excel có Phần, Nhóm, khóa câu: trả cả gói (vị trí theo gói) để xác nhận gửi lại; Dán nhanh chỉ có câu.
-        Source mode = "EXCEL".equals(source.name()) ? Source.EXCEL : Source.ROWS;
-        return preview(bank, source.name(), ExcelRows.build(parsed.rows()), mode, parsed.warnings());
+        String name = source.name();
+        Source mode = "PASTE".equals(name) ? Source.ROWS : Source.EXCEL;
+        return preview(bank, name, ExcelRows.build(parsed.rows()), mode, parsed.warnings());
     }
 
     /** File JSON theo gói pps-bank/1; khóa bắt buộc. Trả lại cả gói để giao diện gửi lại khi xác nhận. */
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public PreviewResult previewJson(long bankId, byte[] data) {
         QuestionBank bank = importableBank(bankId);
         return preview(bank, "JSON", packageJson.read(data), Source.JSON, List.of());
@@ -199,15 +225,19 @@ public class ImportService {
                 }
                 yield Source.ROWS;
             }
+            case "WORD" -> {
+                if (!hasPkg) {
+                    throw ApiException.invalid("pkg", "import_word_needs_pkg");
+                }
+                yield Source.EXCEL;
+            }
             default -> hasPkg ? Source.EXCEL : Source.ROWS;
         };
     }
 
     @Transactional(readOnly = true)
     public List<BatchView> history(long bankId) {
-        if (!banks.existsById(bankId)) {
-            throw ApiException.of(HttpStatus.NOT_FOUND, "bank_not_found");
-        }
+        access.bank(bankId);
         return batches.findTop50ByBankIdOrderByIdDesc(bankId).stream().map(ImportService::view).toList();
     }
 
@@ -218,8 +248,7 @@ public class ImportService {
 
     /** Đề kiểm tra đầu vào bắt buộc skill và chỉ nhận dạng chấm tự động nên chưa nằm trong nhập hàng loạt. */
     QuestionBank importableBank(long bankId) {
-        QuestionBank bank = banks.findById(bankId).filter(b -> !b.isExtra())
-                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "bank_not_found"));
+        QuestionBank bank = access.bank(bankId);
         if (bank.isPlacement()) {
             throw ApiException.invalid("bank", "import_placement_unsupported");
         }

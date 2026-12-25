@@ -81,6 +81,15 @@ public interface LessonProgressRepository extends JpaRepository<LessonProgress, 
     int markCompleted(@Param("userId") Long userId, @Param("lessonId") Long lessonId, @Param("courseId") Long courseId,
                       @Param("duration") int duration, @Param("now") Instant now);
 
+    /** Bài theo bước: máy chủ đã kiểm đủ bước mới gọi; trả 1 chỉ ở lần hoàn thành đầu tiên. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(nativeQuery = true, value = """
+            UPDATE lesson_progress SET completed_at = CAST(:now AS timestamp with time zone),
+                updated_at = CAST(:now AS timestamp with time zone)
+            WHERE user_id = :userId AND lesson_id = :lessonId AND completed_at IS NULL
+            """)
+    int markStepsCompleted(@Param("userId") Long userId, @Param("lessonId") Long lessonId, @Param("now") Instant now);
+
     /** [courseId, số bài đã xong] trong số bài đang hiển thị. */
     @Query("""
             select lv.courseId, count(p)

@@ -12,7 +12,7 @@ import { Picker } from './Picker'
 import { ResultCard } from './ResultCard'
 import { Session } from './Session'
 import { panelCard, Shell } from './Shell'
-import { clearLocal, loadLocal, saveLocal } from './store'
+import { clearLocal, clearUi, loadLocal, saveLocal } from './store'
 import type { PlacementResult, Saved, Started, Submitted } from './types'
 
 type Playable = Saved & { started: Started }
@@ -124,6 +124,7 @@ export function PlacementPage() {
     if (r.result) return finish(s.attemptId, r.result)
     if (r.requiresLogin) {
       saveLocal({ attemptId: s.attemptId, guestToken: s.guestToken, submitted: true, answers: {}, deadlineMs: 0 })
+      clearUi(s.attemptId)
       setLocal(null)
       return setView({ k: 'gate' })
     }
@@ -139,7 +140,7 @@ export function PlacementPage() {
 
   const failureText = failure && (failure.search === undefined || failure.search === params.toString()) ? failure.text : null
   return (
-    <Shell>
+    <Shell account={view.k !== 'gate'}>
       {view.k === 'busy' && <p role="status" className="py-10 text-center font-bold text-ink-secondary">Đang lấy kết quả…</p>}
       {view.k === 'gate' && <GuestGate />}
       {view.k === 'claimError' && (
