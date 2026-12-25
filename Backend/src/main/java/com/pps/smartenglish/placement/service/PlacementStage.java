@@ -23,8 +23,9 @@ public enum PlacementStage {
             + " WHEN a.writing_submitted_at IS NOT NULL THEN CASE WHEN a.overall_band IS NOT NULL THEN 'DONE'"
             + " WHEN NOT a.has_speaking OR sg.band IS NOT NULL THEN 'GRADING'"
             + " WHEN a.speaking_absent_at IS NOT NULL THEN 'ABSENT'"
-            + " WHEN a.speaking_retake AND (s.id IS NULL OR (s.status = 'CANCELLED' AND a.speaking_invited_at IS NULL)) THEN 'NEED_SESSION'"
-            + " WHEN a.speaking_retake AND s.starts_at > ? THEN 'BOOKED' ELSE 'SPEAKING' END"
+            + " WHEN NOT a.speaking_retake OR a.speaking_invited_at IS NOT NULL THEN 'SPEAKING'"
+            + " WHEN s.id IS NULL OR s.status = 'CANCELLED' THEN 'NEED_SESSION'"
+            + " WHEN s.starts_at > ? THEN 'BOOKED' ELSE 'SPEAKING' END"
             + " WHEN a.writing_started_at IS NOT NULL THEN 'WRITING'"
             + " WHEN s.id IS NULL OR s.status = 'CANCELLED' OR s.entry_until < ? THEN 'NEED_SESSION' ELSE 'BOOKED' END";
 
@@ -64,11 +65,12 @@ public enum PlacementStage {
         if (a.getSpeakingAbsentAt() != null) {
             return new At(CHOOSE_SESSION, ABSENT);
         }
-        if (a.isSpeakingRetake()) {
+        // đã được mời thì sửa hay hủy ca không làm gián đoạn
+        if (a.isSpeakingRetake() && a.getSpeakingInvitedAt() == null) {
             if (session == null) {
                 return new At(CHOOSE_SESSION, null);
             }
-            if (session.cancelled() && a.getSpeakingInvitedAt() == null) {
+            if (session.cancelled()) {
                 return new At(CHOOSE_SESSION, CANCELLED);
             }
             if (now.isBefore(session.getStartsAt())) {

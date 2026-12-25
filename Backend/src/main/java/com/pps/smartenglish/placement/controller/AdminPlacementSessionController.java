@@ -1,6 +1,6 @@
 package com.pps.smartenglish.placement.controller;
 
-import com.pps.smartenglish.placement.dto.AdminPlacementLiveDtos.RoomInput;
+import com.pps.smartenglish.placement.dto.AdminPlacementLiveDtos.SessionRoom;
 import com.pps.smartenglish.placement.dto.AdminPlacementLiveDtos.SessionInput;
 import com.pps.smartenglish.placement.dto.AdminPlacementLiveDtos.SessionRow;
 import com.pps.smartenglish.placement.service.AdminPlacementSessionService;
@@ -51,7 +51,7 @@ class AdminPlacementSessionController {
     }
 
     @PatchMapping("/{id}/room")
-    SessionRow room(@PathVariable String id, @RequestBody RoomInput body) {
+    SessionRow room(@PathVariable String id, @Valid @RequestBody SessionRoom body) {
         return service.changeRoom(id(id), body.roomUrl());
     }
 

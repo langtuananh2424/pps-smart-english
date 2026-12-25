@@ -189,15 +189,19 @@ class PlacementSpeakingTest extends PlacementLiveFixtures {
         staff(teacher, grading(t, "/speaking/claim"), null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.speaking.mine").value(true)).andExpect(jsonPath("$.speaking.absentAt").value(nullValue()));
         assertEquals("SPEAKING", stage(t));
+        assertEquals(false, state(t).at("/live/speaking/invited").asBoolean());
         staff(teacher, grading(t, "/speaking/absent"), null).andExpect(status().isOk());
         choose(t, first).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("placement_session_unavailable"));
         as(t, get(url(t, "/sessions")), null).andExpect(jsonPath("$[?(@.id==" + first + ")]").isEmpty());
 
         long second = roomSession(Instant.now().plusSeconds(1000), ROOM);
+        asAdmin(MockMvcRequestBuilders.patch(ADMIN + "/sessions/" + second + "/room"), Map.of()).andExpect(status().isBadRequest());
         choose(t, second).andExpect(status().isOk()).andExpect(jsonPath("$.live.stage").value("WAITING"))
                 .andExpect(jsonPath("$.live.retake").value(true)).andExpect(jsonPath("$.live.speaking.invited").value(false))
                 .andExpect(jsonPath("$.result.manualSkills.WRITING.band").value(7.0));
         assertEquals("BOOKED", adminStatus(t));
+        assertEquals(1, queued(t, "skill=WRITING&sessionId=" + first)); // bài Viết ở lại ca đã thi
+        assertEquals(0, queued(t, "sessionId=" + second));
         assertEquals(0, queued(t, "skill=SPEAKING"));
         staff(teacher, grading(t, "/speaking/claim"), null).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("placement_speaking_closed"));

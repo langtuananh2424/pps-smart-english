@@ -143,7 +143,7 @@ public class PlacementGradingService {
                 PlacementParts.groups(groups.of(a.getBankId(), MEDIA_TTL.toSeconds()), set.questions()),
                 grade.getGraderId() == null ? null : holder(grade.getGraderId()), mine, mine && available,
                 canRelease(userId, grade.getGraderId()), grade.getBand(), grade.getComment(), grade.getGradedAt(),
-                a.getSpeakingInvitedAt(), a.getSpeakingRoomUrl(), session == null ? null : session.getRoomUrl(), a.getSpeakingAbsentAt(),
+                a.getSpeakingInvitedAt(), a.getSpeakingRoomUrl(), a.getSessionId(), session == null ? null : session.getRoomUrl(), a.getSpeakingAbsentAt(),
                 a.isSpeakingRetake(), available);
     }
 

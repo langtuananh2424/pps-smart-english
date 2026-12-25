@@ -21,13 +21,14 @@ public class AdminPlacementGradingRepository {
 
     private static final String FROM = " FROM placement_attempts a"
             + " JOIN placement_manual_grades g ON g.attempt_id = a.id"
-            + " LEFT JOIN placement_sessions s ON s.id = a.session_id WHERE a.writing_submitted_at IS NOT NULL";
-    private static final String SELECT = "SELECT a.id, g.skill, a.full_name, a.phone, a.bank_id, a.session_id, s.starts_at,"
+            + " LEFT JOIN placement_sessions s ON s.id = CASE WHEN g.skill = 'WRITING'"
+            + " THEN COALESCE(a.writing_session_id, a.session_id) ELSE a.session_id END WHERE a.writing_submitted_at IS NOT NULL";
+    private static final String SELECT = "SELECT a.id, g.skill, a.full_name, a.phone, a.bank_id, s.id, s.starts_at,"
             + " a.writing_submitted_at, g.grader_id, g.band, g.comment, g.graded_at" + FROM;
     private static final String ABSENT = "(g.skill = 'SPEAKING' AND g.band IS NULL AND a.speaking_absent_at IS NOT NULL)";
     /** Thi lại Nói chỉ vào hàng chờ từ giờ mở ca mới; một tham số là giờ hiện tại. */
     private static final String QUEUED = "(g.skill <> 'SPEAKING' OR NOT a.speaking_retake OR g.band IS NOT NULL OR"
-            + " (s.starts_at <= ? AND (s.status <> 'CANCELLED' OR a.speaking_invited_at IS NOT NULL)))";
+            + " a.speaking_invited_at IS NOT NULL OR (s.starts_at <= ? AND s.status <> 'CANCELLED'))";
     private static final String ORDER = " ORDER BY (g.band IS NOT NULL), CASE WHEN g.skill = 'SPEAKING' AND a.speaking_retake"
             + " THEN s.starts_at ELSE a.writing_submitted_at END, a.id, g.skill DESC";
 
@@ -62,7 +63,7 @@ public class AdminPlacementGradingRepository {
     private static String where(Filter f, Instant now, List<Object> args) {
         var sql = new StringBuilder();
         if (f.sessionId() != null) {
-            sql.append(" AND a.session_id = ?");
+            sql.append(" AND s.id = ?");
             args.add(f.sessionId());
         }
         if (f.skill() != null) {

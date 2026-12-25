@@ -98,11 +98,11 @@ public class AdminPlacementSessionService {
 
     /** Đổi riêng link phòng: dùng được cả khi ca đã qua giờ vào hay đã hủy, vì người đã nộp Viết vẫn thi Nói. */
     @Transactional
-    public SessionRow changeRoom(long id, String roomUrl) {
+    public SessionRow changeRoom(long id, JsonNode roomUrl) {
         var session = lock(id);
         long booked = attempts.countBySessionId(id);
         var before = snapshot(session, booked);
-        session.changeRoom(RoomUrls.parse(roomUrl));
+        applyRoom(session, roomUrl);
         sessions.save(session);
         audit.record("PLACEMENT_SESSION_ROOM", "PLACEMENT_SESSION", id, before, snapshot(session, booked));
         return row(session, booked);

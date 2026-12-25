@@ -105,6 +105,10 @@ public class PlacementAttempt {
     @Column(name = "writing_answers")
     private JsonNode writingAnswers;
 
+    /** Ca đã thi Viết; sessionId đổi khi thi lại Nói. */
+    @Column(name = "writing_session_id")
+    private Long writingSessionId;
+
     /** Chụp lúc bắt đầu lượt. */
     @Column(name = "has_speaking", nullable = false)
     private boolean hasSpeaking;
@@ -173,9 +177,11 @@ public class PlacementAttempt {
         this.speakingRoomUrl = url;
     }
 
-    /** null = gỡ dấu vắng. */
+    /** null = gỡ dấu vắng. Lời mời cũ bỏ theo: thi tiếp thì giáo viên mời lại. */
     public void markSpeakingAbsent(Instant now) {
         this.speakingAbsentAt = now;
+        this.speakingInvitedAt = null;
+        this.speakingRoomUrl = null;
     }
 
     /** Chọn ca để thi riêng phần Nói: bỏ dấu vắng và lời mời cũ. */
@@ -210,6 +216,7 @@ public class PlacementAttempt {
 
     public void startWriting(Instant now) {
         this.writingStartedAt = now;
+        this.writingSessionId = sessionId;
         this.writingDeadlineAt = now.plusSeconds(writingTimeLimitSec);
     }
 

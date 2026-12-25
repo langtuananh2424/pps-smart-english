@@ -45,7 +45,15 @@ public final class AdminPlacementLiveDtos {
         }
     }
 
-    /** Lời mời thi Nói và đổi link phòng của ca; rỗng = không kèm link. */
+    /** Đổi link phòng của ca: phải gửi trường; null hoặc rỗng = xóa. */
+    public record SessionRoom(@NotNull(message = "{required}") JsonNode roomUrl) {
+        @Override
+        public String toString() {
+            return "SessionRoom[redacted]";
+        }
+    }
+
+    /** Lời mời thi Nói; rỗng = không kèm link. */
     public record RoomInput(String roomUrl) {
         @Override
         public String toString() {
@@ -75,7 +83,7 @@ public final class AdminPlacementLiveDtos {
     /** available: đang ở hàng chờ Nói (mời, chấm được) hoặc đã có band. */
     public record GradingSpeaking(List<QuestionOut> questions, List<GroupOut> groups, Holder holder, boolean mine, boolean canGrade,
                                   boolean canRelease, BigDecimal band, String comment, Instant gradedAt, Instant invitedAt,
-                                  String roomUrl, String sessionRoomUrl, Instant absentAt, boolean retake, boolean available) {
+                                  String roomUrl, Long sessionId, String sessionRoomUrl, Instant absentAt, boolean retake, boolean available) {
         @Override
         public String toString() {
             return "GradingSpeaking[retake=" + retake + "]";
