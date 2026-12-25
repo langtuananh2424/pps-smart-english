@@ -2,7 +2,7 @@
 
 Ngày 2026-12-25. Trạng thái: chủ dự án đã duyệt ngày 2026-12-25, cho phép sửa PRD, SRS theo mục 8. Đợt 1 đang làm.
 Mã yêu cầu: FR-TEST-01, FR-TEST-02, FR-ADM-06. Lệch PRD/SRS thì PRD/SRS đúng.
-Mục 1–11 là bản chủ dự án duyệt. Mục 12 trở đi là phần bên kỹ thuật đối chiếu với code trên `develop` và tự quyết.
+Mục 1–11 là bản chủ dự án duyệt, đã sửa phần link phòng thi Nói theo ý chủ dự án cùng ngày (mục 14). Mục 12 trở đi là phần bên kỹ thuật đối chiếu với code trên `develop` và tự quyết.
 
 ## 1. Mục đích
 
@@ -50,7 +50,7 @@ Hai đường vào:
 4. Đến giờ, khách mở lại trang trên máy cũ, hoặc nhập số điện thoại + mã dự thi trên máy bất kỳ. Trong khung giờ vào thi, nút "Bắt đầu Viết" mở.
 5. Làm Viết, đồng hồ riêng, mặc định 60 phút. Lưu nháp liên tục, hết giờ máy chủ tự nộp.
 6. Chuyển sang màn chuẩn bị Nói: thấy đề Nói, trạng thái "Giáo viên đang chấm bài Viết". Có điểm thì band và nhận xét tự hiện, không cần tải lại trang.
-7. Giáo viên mời thi Nói thì hiện nút "Vào phòng", mở link Google Meet hoặc Zoom ở tab mới.
+7. Giáo viên mời thi Nói: có link thì hiện nút "Vào phòng", mở link Google Meet hoặc Zoom ở tab mới; không có link thì hiện "Đến lượt bạn thi Nói. Giáo viên sẽ hướng dẫn vào phòng." Giáo viên chấm luôn mà không mời thì khách chờ như thường.
 8. Giáo viên nhập điểm Nói: khách thấy band Nói và band tổng.
 
 Luồng lỗi:
@@ -70,9 +70,9 @@ Học viên đã đăng nhập: cùng luồng, họ tên điền sẵn, vẫn nh
 
 - **Soạn đề** (quyền `cms.manage`): đề IELTS nhận thêm câu Viết và Nói, có ô thời gian Viết. Phần Nói chỉ là nội dung đề, khách không ghi âm.
 - **Link làm bài** (quyền `cms.manage`): chọn đề, số lượt dùng (mặc định 1, tức mỗi người một link; 0 là không giới hạn, để gửi cho nhóm; vẫn theo ngày hết hạn và thu hồi được), ngày hết hạn (mặc định 30 ngày), ghi chú. Chép link, xem đã dùng bao nhiêu lượt và bởi ai, thu hồi. Theo cách làm của link kích hoạt đang có.
-- **Ca thi** (quyền `cms.manage`): tạo, sửa, hủy ca gồm ngày, giờ mở, hạn cuối vào thi, số chỗ. Không giảm số chỗ xuống dưới số người đã chọn. Một ca dùng cho mọi đề có Viết, Nói.
-- **Chấm đầu vào** (quyền mới `placement.grade`, mặc định Admin và Giáo viên): danh sách theo ca, bài nộp trước đứng trước, tự làm mới. Bấm "Nhận chấm" để giữ bài; Admin gỡ được người đang giữ. Đọc bài viết, nhập band Viết và nhận xét. Dán link phòng, bấm "Mời vào thi", nhập band Nói và nhận xét.
-- Mời thi Nói được ngay khi khách đã nộp Viết, không bắt buộc chấm Viết xong trước.
+- **Ca thi** (quyền `cms.manage`): tạo, sửa, hủy ca gồm ngày, giờ mở, hạn cuối vào thi, số chỗ, link phòng Nói (không bắt buộc; người có `placement.grade` cũng sửa được riêng ô này). Không giảm số chỗ xuống dưới số người đã chọn. Một ca dùng cho mọi đề có Viết, Nói.
+- **Chấm đầu vào** (quyền mới `placement.grade`, mặc định Admin và Giáo viên): danh sách theo ca, bài nộp trước đứng trước, tự làm mới. Bấm "Nhận chấm" để giữ bài; Admin gỡ được người đang giữ. Đọc bài viết, nhập band Viết và nhận xét. Nhận lượt Nói, bấm "Mời vào thi" (link tự điền theo ca, sửa hoặc để trống được), nhập band Nói và nhận xét. Khách đã ở sẵn trong phòng thì bỏ qua bước mời.
+- Mời hoặc chấm Nói được ngay khi khách đã nộp Viết, không bắt buộc chấm Viết xong trước.
 - Sửa điểm sau khi gửi được; ghi nhật ký người sửa, giá trị cũ và mới (FR-ADM-05).
 - **Kết quả đầu vào** (quyền `student.view` hoặc `placement.grade`): tìm theo tên, số điện thoại; lọc theo đề, ca, trạng thái. Danh sách che số, trang chi tiết hiện đủ số cho mọi người có quyền xem, kể cả giáo viên. Mã dự thi chỉ Admin và Hỗ trợ thấy, để đọc lại cho khách quên mã. Nhân viên có `cms.manage` gỡ được chỗ của một lượt khỏi ca.
 
@@ -91,12 +91,12 @@ Học viên đã đăng nhập: cùng luồng, họ tên điền sẵn, vẫn nh
 ## 6. Dữ liệu và bảo mật
 
 - `placement_links`: mã link ngẫu nhiên, đề, số lượt tối đa, đã dùng, hết hạn, thu hồi, ghi chú, người tạo. `placement_attempts` thêm cột link.
-- `placement_sessions`: giờ mở, hạn vào, số chỗ, trạng thái, người tạo.
+- `placement_sessions`: giờ mở, hạn vào, số chỗ, link phòng Nói (cho phép trống), trạng thái, người tạo.
 - `placement_attempts` thêm: họ tên, số điện thoại, mã dự thi (8 ký tự ngẫu nhiên, bỏ ký tự dễ nhầm, duy nhất), ca, giờ bắt đầu, hạn và giờ nộp Viết, nháp và bài Viết, link phòng, trạng thái Nói.
 - `placement_manual_grades`: lượt, kỹ năng, người giữ, band, nhận xét, giờ chấm; mỗi lượt và kỹ năng một dòng.
 - Migration chỉ thêm cột cho phép trống và bảng mới, chạy được với dữ liệu cũ.
 - Khách chỉ đọc, ghi lượt của mình bằng token; nhập đúng số điện thoại + mã thì cấp token mới.
-- Bài viết và nhận xét hiển thị dạng chữ thuần. Link phòng chỉ nhận https.
+- Bài viết và nhận xét hiển thị dạng chữ thuần. Link phòng chỉ nhận https; máy chủ chỉ trả link cho khách sau khi khách được mời, kể cả link chung của ca.
 - Không ghi số điện thoại, mã hay token vào log.
 
 ## 7. Thứ tự làm
@@ -195,3 +195,15 @@ Bên kỹ thuật tự chọn: học viên đã đăng nhập cũng cần link m
 - Nhập sai tên, số thì báo tại ô và không tạo lượt.
 - Giáo viên xem được danh sách che số và chi tiết đủ số.
 - Lượt trống bị xóa sau 3 ngày, lượt có câu trả lời thì còn.
+
+## 14. Đợt 3: link phòng thi Nói (chủ dự án duyệt 2026-12-25)
+
+Câu hỏi của chủ dự án: giáo viên đã có phòng và khách đã vào sẵn thì có cần link không. Chốt:
+
+1. Link phòng đặt sẵn ở ca thi, không bắt buộc, dán một lần dùng chung cho cả ca.
+2. Khi mời từng khách, link tự điền theo ca; giáo viên đổi được thành phòng riêng hoặc để trống.
+3. Không mời vẫn chấm được: giáo viên nhận lượt Nói rồi nhập điểm. Dùng được cả khi thi Nói trực tiếp tại trung tâm.
+
+Giữ nút "Mời vào thi" để khách chỉ thấy link khi tới lượt. Phòng chung thì người chờ nghe được câu hỏi của người trước: màn chấm nhắc giáo viên bật phòng chờ của Zoom hoặc Meet.
+
+Test thêm: khách chưa được mời không nhận được link của ca; mời với link trống; chấm Nói khi chưa mời.
