@@ -39,7 +39,9 @@ export function Picker({ tests, results, isGuest, starting, error, onStart }: Pr
     const previous = results.find((result) => result.testId === selected.id)
     return (
       <div className="flex flex-col gap-4">
-        <Link to={kindPath(selected.kind)} className={`${pillNeutral} self-start`}>Quay lại</Link>
+        <div className={`mx-auto flex w-full ${previous ? 'max-w-2xl' : 'max-w-lg'}`}>
+          <Link to={kindPath(selected.kind)} className={pillNeutral}>Quay lại</Link>
+        </div>
         {previous && <ResultCard result={previous} />}
         <Intro test={selected} isGuest={isGuest} retake={!!previous} starting={starting} error={error} onStart={() => onStart(selected.id)} />
       </div>

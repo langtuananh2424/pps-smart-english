@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 const ok = (body: unknown, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) })
 const fail = (status: number, code: string) => ({ status, contentType: 'application/json', body: JSON.stringify({ error: { code, message: code } }) })
@@ -76,6 +76,10 @@ test('khách: làm bài → đăng nhập để xem → quay lại tự nhận k
   await expect(page.getByRole('heading', { name: 'Chọn dạng đề' })).toBeVisible()
   await chooseTest(page)
   await expect(page.getByText('Không tạm dừng được')).toBeVisible()
+  const left = async (l: Locator) => Math.round((await l.boundingBox())!.x)
+  // Nút Quay lại thẳng mép trái với thẻ giới thiệu; khách có lối đăng nhập như các màn công khai khác.
+  expect(await left(page.getByRole('link', { name: 'Quay lại' }))).toBe(await left(page.locator('main section')))
+  await expect(page.getByRole('navigation', { name: 'Tài khoản' }).getByRole('link', { name: 'Đăng nhập' })).toHaveAttribute('href', '/dang-nhap?next=%2Fkiem-tra-dau-vao%3Fdang%3Dielts%26de%3D12')
   await shot(page, '1-gioi-thieu-khach')
   expect(sent.starts).toHaveLength(0)
   await page.getByRole('button', { name: 'Bắt đầu' }).click()
@@ -112,6 +116,8 @@ test('học viên: thấy kết quả cũ, làm lại, nhận kết quả ngay; 
   await page.goto('/kiem-tra-dau-vao')
   await chooseTest(page)
   await expect(page.getByLabel('Band tổng')).toHaveText('3.0')
+  const x = async (l: Locator) => Math.round((await l.boundingBox())!.x)
+  expect(await x(page.getByRole('link', { name: 'Quay lại' }))).toBe(await x(page.locator('main section').first()))
   await shot(page, '1-gioi-thieu-hoc-vien')
   await page.getByRole('button', { name: 'Làm lại' }).click()
   await expect(page.getByText(/Câu 1\/2 · Đọc/)).toBeVisible()
