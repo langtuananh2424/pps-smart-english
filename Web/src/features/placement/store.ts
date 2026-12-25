@@ -2,6 +2,7 @@ import type { Saved } from './types'
 
 const CURRENT = 'pps.placement.current'
 const keyOf = (id: number) => `pps.placement.${id}`
+export const uiKey = (id: number) => `${keyOf(id)}.ui`
 
 // localStorage có thể lỗi (chế độ riêng tư, đầy bộ nhớ): bỏ qua, màn vẫn chạy nhờ draft trên server.
 export function saveLocal(s: Saved) {
@@ -25,6 +26,13 @@ export function loadLocal(): Saved | null {
 export function clearLocal(attemptId: number) {
   try {
     localStorage.removeItem(keyOf(attemptId))
+    localStorage.removeItem(uiKey(attemptId))
     if (localStorage.getItem(CURRENT) === String(attemptId)) localStorage.removeItem(CURRENT)
+  } catch { /* không xóa được */ }
+}
+
+export function clearUi(attemptId: number) {
+  try {
+    localStorage.removeItem(uiKey(attemptId))
   } catch { /* không xóa được */ }
 }

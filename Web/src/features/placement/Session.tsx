@@ -1,26 +1,31 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useNavigate } from 'react-router'
+import { useOnline } from '../../components/OfflineBanner'
 import { ApiError } from '../../lib/api'
-import { labelOf } from '../exercises/format'
-import { BottomBar } from '../practice/BottomBar'
-import { ConfirmDialog } from '../practice/ConfirmDialog'
-import { GroupPassage } from '../practice/GroupPassage'
-import { GroupAudio } from '../practice/listening/GroupAudio'
+import { SMALL, useMedia } from '../ielts/useMedia'
+import { ExamClock } from '../practice/ExamClock'
 import { Modal } from '../practice/Modal'
-import { PlayHeader } from '../practice/PlayHeader'
-import { QuestionStem } from '../practice/QuestionStem'
-import { isAnswerable, isAnswered, rendererOf } from '../practice/questions/registry'
 import { pillNeutral, pillPrimary } from '../practice/questions/ui'
 import type { Answer } from '../practice/types'
 import { useCountdown } from '../practice/useCountdown'
+import type { DraftStatus } from '../practice/useDraft'
 import { useQuizKeys } from '../practice/useQuizKeys'
 import { isNetworkError, submitPlacement } from './api'
 import { inlineMessage } from './errors'
-import { SKILL_LABEL } from './labels'
+import { SKILL_TITLE } from './labels'
+import { PartBar } from './PartBar'
+import { PartView } from './PartView'
+import './placement.css'
+import { ReviewDialog } from './ReviewDialog'
+import { buildSkillParts } from './sections'
+import { SkillIntro } from './SkillIntro'
 import type { Saved, Started, Submitted } from './types'
+import { usePlacementUi } from './usePlacementUi'
 import { useSyncedAnswers } from './useSyncedAnswers'
 
 const RETRY_SUBMIT_MS = 5000
+const DRAFT_TEXT: Record<DraftStatus, string> = { idle: '', saving: 'Đang lưu…', saved: 'Đã lưu', failed: 'Lưu thất bại', offline: 'Đang lưu trên máy' }
+const TEXT_INPUT = 'input:not([type]), input[type="text"], textarea'
 
 interface Props {
   saved: Saved & { started: Started }
@@ -39,17 +44,18 @@ const untilOnline = () =>
     window.addEventListener('online', done)
   })
 
-// Khung làm bài của kiểm tra đầu vào (D-87): không tạm dừng, không gợi ý Cam, mỗi trang một câu.
+// Khung làm bài của kiểm tra đầu vào (D-261): không tạm dừng, không gợi ý Cam, mỗi trang một Part.
 export function Session({ saved, onDone }: Props) {
   const { started } = saved
   const navigate = useNavigate()
-  const [index, setIndex] = useState(0)
-  const [confirm, setConfirm] = useState(false)
+  const [review, setReview] = useState(false)
+  const [intro, setIntro] = useState<number | null>(null)
+  const [tableCards, setTableCards] = useState(true)
   const [confirmExit, setConfirmExit] = useState(false)
   const [busy, setBusy] = useState(false)
   const [waiting, setWaiting] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const article = useRef<HTMLElement>(null)
+  const current = useRef<HTMLElement | null>(null)
   const submitting = useRef(false)
   const alive = useRef(true)
   useEffect(() => {
@@ -90,46 +96,142 @@ export function Session({ saved, onDone }: Props) {
   const initialLeft = useMemo(() => Math.max(0, Math.ceil((sync.deadlineMs - Date.now()) / 1000)), [sync.deadlineMs])
   const secondsLeft = useCountdown(initialLeft, false, sync.deadlineMs, () => void submit())
 
-  const qs = started.questions
-  useQuizKeys({ article, enabled: !busy && !confirm && !confirmExit, index, count: qs.length, onGo: setIndex })
-  const question = qs[index]
-  const groupById = (id?: number | null) => (id == null ? undefined : started.groups?.find((g) => g.id === id))
-  const group = groupById(question.groupId)
-  const shared = groupById(group?.partId) ?? group // nhóm con dùng audio, bài đọc của Phần chứa nó (D-220)
-  const passage = !!shared?.passageHtml
-  const { Component } = rendererOf(question.type)
-  const answered = qs.map((q) => isAnswered(q.type, sync.answers[q.id]))
-  const pending = qs.flatMap((q, i) => (isAnswerable(q.type) && !answered[i] ? [i] : []))
-  const onChange = (v: Answer | undefined) => sync.setAnswers({ ...sync.answers, [question.id]: v })
+  const parts = useMemo(() => buildSkillParts(started), [started])
+  const ordered = useMemo(() => parts.flatMap((p) => p.questions), [parts])
+  const { ui, update } = usePlacementUi(saved.attemptId)
+  const index = Math.max(0, parts.findIndex((p) => p.key === ui.partKey))
+  const part = parts[index]
+  const [picked, setPicked] = useState<number | null>(null)
+  const currentId = part.questions.some((q) => q.id === picked) ? picked! : part.questions[0].id
+  const small = useMedia(SMALL)
+  const online = useOnline()
+  const heading = useRef<HTMLHeadingElement>(null)
+
+  // Cuộn tới câu sau khi Part đã vẽ xong.
+  const [jump, setJump] = useState<{ id: number; focus: boolean } | null>(null)
+  useEffect(() => {
+    const el = jump && (document.getElementById(`pl-q-${jump.id}`) ?? document.getElementById(`ielts-q-${jump.id}`))
+    if (!el) return
+    el.scrollIntoView?.({ block: 'center' })
+    if (jump.focus) el.querySelector<HTMLElement>(TEXT_INPUT)?.focus({ preventScroll: true })
+  }, [jump])
+  // Phím tắt và đánh dấu số áp dụng cho câu đang làm (ô trong bố cục do thành phần chung vẽ nên đánh dấu qua DOM).
+  useEffect(() => {
+    const el = document.getElementById(`pl-q-${currentId}`) ?? document.getElementById(`ielts-q-${currentId}`)
+    current.current = el
+    el?.setAttribute('data-current', 'true')
+    return () => el?.removeAttribute('data-current')
+  })
+
+  const go = (i: number, questionId?: number, focus = false) => {
+    const target = parts[i]
+    update((u) => ({ partKey: target.key, introSeen: target.skill === part.skill ? u.introSeen : [...new Set([...u.introSeen, part.skill, target.skill])] }))
+    setIntro(null)
+    setReview(false)
+    setPicked(questionId ?? target.questions[0].id)
+    setJump(questionId == null ? null : { id: questionId, focus })
+    if (questionId == null) heading.current?.focus({ preventScroll: true }) // Part cũ bị gỡ: đưa focus về tên Part mới
+  }
+  // Sang kỹ năng mới lần đầu thì giới thiệu trước.
+  const move = (i: number, questionId?: number) => {
+    const skill = parts[i].skill
+    if (skill !== part.skill && !ui.introSeen.includes(skill)) return setIntro(i)
+    go(i, questionId)
+  }
+  const partOf = (questionId: number) => parts.findIndex((p) => p.questions.some((q) => q.id === questionId))
+  const open = (questionId: number) => go(partOf(questionId), questionId, true)
+
+  useQuizKeys({
+    article: current,
+    enabled: !busy && !review && intro == null && !confirmExit,
+    index: ordered.findIndex((q) => q.id === currentId),
+    count: ordered.length,
+    onGo: (n) => {
+      const id = ordered[n].id
+      const i = partOf(id)
+      if (i === index) {
+        setPicked(id)
+        setJump({ id, focus: false })
+      } else move(i, id)
+    },
+  })
+
+  // Enter trong ô điền sang ô kế của Part; ô cuối thì tới nút sang Part.
+  const onEnter = (e: ReactKeyboardEvent<HTMLElement>) => {
+    const t = e.target as HTMLElement
+    if (e.key !== 'Enter' || e.nativeEvent.isComposing || !(t instanceof HTMLInputElement) || !t.matches(TEXT_INPUT)) return
+    e.preventDefault()
+    const inputs = [...e.currentTarget.querySelectorAll<HTMLElement>(TEXT_INPUT)]
+    const next = inputs[inputs.indexOf(t) + 1] ?? document.querySelector<HTMLElement>('[data-next-part]') // nằm ở thanh dưới
+    next?.focus()
+  }
+
+  const onChange = (id: number, v: Answer | undefined) => sync.setAnswers({ ...sync.getAnswers(), [id]: v })
+  const following = parts[index + 1]
+  const range = part.questions.length === 1 ? `Câu ${part.first + 1}` : `Câu ${part.first + 1}–${part.first + part.questions.length}`
+  const introPart = intro == null ? null : parts[intro]
 
   return (
-    <div className="min-h-dvh bg-page pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-[72px]">
-      <PlayHeader title={started.title} secondsLeft={secondsLeft} draft={sync.status} canPause={false} paused={false} onPause={() => { }} back={{ to: '/khoa-hoc', label: 'Rời bài kiểm tra, bài làm được giữ trên máy', onClick: () => setConfirmExit(true) }} />
-      <main className={`mx-auto px-4 py-3 ${passage ? 'max-w-[1200px]' : 'max-w-[900px]'}`}>
-        {(sync.status === 'offline' || waiting) && (
-          <p role="status" className="mb-3 rounded-md bg-subtle px-4 py-2 text-sm font-bold text-brand-ink">
-            {waiting ? 'Mất mạng: bài sẽ được nộp ngay khi có mạng. Bạn không cần làm lại.' : 'Đang lưu trên máy, sẽ gửi khi có mạng. Bạn vẫn làm bài tiếp được.'}
-          </p>
-        )}
-        {error && !confirm && <p role="alert" className="mb-3 rounded-md bg-danger-bg px-4 py-2 text-sm font-bold text-danger">{error}</p>}
-        <div className={passage ? 'grid items-start gap-3 md:grid-cols-2' : ''}>
-        {passage && <GroupPassage group={shared} />}
-        <div className="flex min-w-0 flex-col gap-3">
-        {shared?.audioUrl && <GroupAudio key={shared.id} attemptId={saved.attemptId} group={shared} mode="FREE" src={shared.audioUrl} disabled={busy} sticky />}
-        <article ref={article} aria-label={`Câu ${index + 1}`} className="flex flex-col gap-3 rounded-lg border-[1.5px] border-line bg-surface p-4 md:p-6">
-          <p className="text-[13px] font-extrabold leading-[18px] text-brand-strong">
-            Câu {index + 1}/{qs.length} · {SKILL_LABEL[question.skill] ?? question.skill} · {question.instruction ?? labelOf(question.type)}
-          </p>
-          {shared !== group && shared?.instruction && <p className="whitespace-pre-line text-sm font-semibold leading-5 text-ink-secondary">{shared.instruction}</p>}
-          {group?.instruction && <p className="whitespace-pre-line text-sm font-semibold leading-5 text-ink-secondary">{group.instruction}</p>}
-          <QuestionStem question={question} className="whitespace-pre-line text-lg font-black leading-6 text-ink md:text-2xl md:leading-[30px]" />
-          <Component key={question.id} question={question} value={sync.answers[question.id]} onChange={onChange} disabled={busy} />
-        </article>
+    // Mất mạng: chừa chỗ cho thông báo chung ở mép trên để không che đồng hồ và nút Nộp bài.
+    <div data-skill={part.skill} className={`pps-place flex h-dvh flex-col overflow-hidden ${online ? '' : 'pt-16 md:pt-12'}`}>
+      <h2 className="sr-only">{started.title}</h2>
+      <header className="flex shrink-0 items-center gap-2 px-3 py-2 md:gap-3 md:px-5">
+        <button type="button" aria-label="Rời bài kiểm tra, bài làm được giữ trên máy" onClick={() => setConfirmExit(true)} className="size-11 shrink-0 rounded-[14px] bg-surface font-black text-ink">✕</button>
+        <div className="flex min-w-0 flex-1 flex-col leading-tight md:flex-row md:flex-wrap md:items-baseline md:gap-x-3">
+          <h1 ref={heading} tabIndex={-1} className="whitespace-nowrap outline-none text-[19px] font-black text-[var(--c)] md:text-[28px]">{SKILL_TITLE[part.skill] ?? part.skill} Part {part.no}</h1>
+          <p className="text-sm font-extrabold text-ink md:text-base">{range}</p>
         </div>
-        </div>
+        <span role="status" className={`text-xs font-extrabold ${sync.status === 'failed' ? 'text-danger' : 'text-ink-secondary'} ${sync.status === 'failed' ? '' : 'max-md:sr-only'}`}>
+          {DRAFT_TEXT[sync.status]}
+        </span>
+        {secondsLeft != null && <ExamClock secondsLeft={secondsLeft} className={secondsLeft > 300 ? '!bg-transparent !px-1 !text-base !text-ink' : ''} />}
+        <button type="button" onClick={() => setReview(true)} disabled={busy} className={`${pillPrimary} !px-3 max-md:!text-sm md:!px-5`}>Nộp bài</button>
+      </header>
+      {(sync.status === 'offline' || waiting) && (
+        <p role="status" className="mx-3 mb-2 shrink-0 rounded-md bg-surface px-4 py-2 text-sm font-bold text-ink md:mx-5">
+          {waiting ? 'Mất mạng: bài sẽ được nộp ngay khi có mạng. Bạn không cần làm lại.' : 'Đang lưu trên máy, sẽ gửi khi có mạng. Bạn vẫn làm bài tiếp được.'}
+        </p>
+      )}
+      {error && !review && <p role="alert" className="mx-3 mb-2 shrink-0 rounded-md bg-danger-bg px-4 py-2 text-sm font-bold text-danger md:mx-5">{error}</p>}
+      <main key={part.key} onKeyDown={onEnter} className="flex min-h-0 flex-1 flex-col">
+        <PartView
+          attemptId={saved.attemptId}
+          part={part}
+          answers={sync.answers}
+          flags={ui.flags}
+          disabled={busy}
+          tableView={small && tableCards ? 'cards' : 'table'}
+          onToggleView={small ? () => setTableCards((v) => !v) : undefined}
+          onChange={onChange}
+          onFocus={setPicked}
+        />
       </main>
-      <BottomBar count={qs.length} index={index} answered={answered} onGo={setIndex} onSubmit={() => setConfirm(true)} disabled={busy} inShell={false} />
-      {confirm && <ConfirmDialog pending={pending} zeroAi={0} grading={0} busy={busy} error={error} onGo={(i) => { setIndex(i); setConfirm(false) }} onConfirm={() => void submit()} onCancel={() => setConfirm(false)} />}
+      <PartBar
+        parts={parts}
+        index={index}
+        currentId={currentId}
+        answers={sync.answers}
+        flags={ui.flags}
+        disabled={busy}
+        onPart={move}
+        onQuestion={open}
+        nextLabel={following ? `Sang ${SKILL_TITLE[following.skill] ?? following.skill} Part ${following.no}` : 'Xem lại và nộp'}
+        onNext={() => (following ? move(index + 1) : setReview(true))}
+        onFlag={() => update((u) => ({ flags: u.flags.includes(currentId) ? u.flags.filter((x) => x !== currentId) : [...u.flags, currentId] }))}
+      />
+      {review && (
+        <ReviewDialog parts={parts} answers={sync.answers} flags={ui.flags} busy={busy} waiting={waiting} error={error} onGo={open} onSubmit={() => void submit()} onClose={() => setReview(false)} />
+      )}
+      {introPart && !busy && (
+        <SkillIntro
+          skill={introPart.skill}
+          from={part.skill}
+          parts={parts.filter((p) => p.skill === introPart.skill).length}
+          questions={parts.filter((p) => p.skill === introPart.skill).reduce((n, p) => n + p.questions.length, 0)}
+          onStart={() => go(intro!)}
+          onClose={() => setIntro(null)}
+        />
+      )}
       {confirmExit && (
         <Modal title="Rời bài kiểm tra?" onClose={() => setConfirmExit(false)}>
           <p className="mt-2 text-sm font-semibold text-ink-secondary">Bài làm đã được lưu trên máy, nhưng đồng hồ vẫn tiếp tục chạy và không thể tạm dừng.</p>
