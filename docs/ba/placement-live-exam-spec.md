@@ -184,6 +184,7 @@ Bên kỹ thuật tự chọn: học viên đã đăng nhập cũng cần link m
 
 - Một đề đang mở thì vào thẳng màn thông tin, không có "Quay lại". Từ hai đề thì như cũ.
 - Màn thông tin có form Họ và tên, Số điện thoại, câu mục đích thu thập và link `/dieu-khoan`. Học viên được điền sẵn họ tên.
+- Cả luồng `/kiem-tra-dau-vao` không hiện nút Đăng ký, Đăng nhập với khách (chủ dự án yêu cầu 2026-12-25); đầu trang chỉ còn logo.
 - Nộp xong hiện kết quả ngay cho khách; khách không thấy khối khóa gợi ý, không có nút đăng ký trong thẻ kết quả.
 - Màn "Kết quả đầu vào" ở `/quan-tri/dau-vao/ket-qua` và `/quan-tri/dau-vao/ket-qua/:id`, theo kit `components/staff` (D-194).
 
