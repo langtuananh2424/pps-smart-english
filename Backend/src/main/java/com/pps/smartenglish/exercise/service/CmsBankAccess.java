@@ -60,6 +60,13 @@ public class CmsBankAccess implements BankAccess {
         return banks.findCmsIds(ids, scope.content(), scope.manage());
     }
 
+    /** D-260: chỉ cms.manage đổi được cờ học thử (bộ mới coi là đang tắt); gửi lại đúng giá trị đang có thì được. */
+    public void requireTrialChange(Boolean requested, boolean current) {
+        if (requested != null && requested != current && !scope().manage()) {
+            throw ApiException.of(HttpStatus.FORBIDDEN, "forbidden");
+        }
+    }
+
     public void requireMode(String mode) {
         var scope = scope();
         if (QuestionBank.EXAM.equals(mode) ? !scope.manage() : !scope.content()) {

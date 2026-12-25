@@ -54,10 +54,11 @@ public class CmsTopicService {
         var level = levels.findById(levelId)
                 .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "level_not_found"));
         // không nói rõ isFreeTrial: topic đầu của level đầu mà khóa chưa có học thử thì mặc định học thử (D-57)
-        boolean free = req.isFreeTrial() != null ? req.isFreeTrial() : isFirstTopicOfFirstLevel(level);
-        if (Boolean.TRUE.equals(req.isFreeTrial()) && !access.scope().manage()) {
+        boolean manage = access.scope().manage();
+        if (Boolean.TRUE.equals(req.isFreeTrial()) && !manage) {
             throw ApiException.of(HttpStatus.FORBIDDEN, "forbidden"); // D-260
         }
+        boolean free = req.isFreeTrial() != null ? req.isFreeTrial() : manage && isFirstTopicOfFirstLevel(level);
         var topic = new Topic(levelId, req.title().strip(), req.sortOrder() == null ? 0 : req.sortOrder(), free);
         topic.setSkill(req.skill());
         var saved = writes.save(topics, topic, CONFLICT);

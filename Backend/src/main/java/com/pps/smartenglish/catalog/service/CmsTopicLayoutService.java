@@ -19,6 +19,7 @@ import com.pps.smartenglish.catalog.repository.FlashcardRepository;
 import com.pps.smartenglish.catalog.repository.LessonRepository;
 import com.pps.smartenglish.catalog.repository.TopicRepository;
 import com.pps.smartenglish.catalog.repository.TopicSectionRepository;
+import com.pps.smartenglish.catalog.port.BankAccess;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
 import java.sql.Types;
@@ -62,9 +63,12 @@ public class CmsTopicLayoutService {
     private final JdbcTemplate jdbc;
     private final AuditRecorder audit;
     private final SectionContentCopier copier;
+    private final BankAccess access;
 
     CmsTopicLayoutService(TopicRepository topics, TopicSectionRepository sections, LessonRepository lessons,
-                          TopicBanks banks, FlashcardRepository flashcards, JdbcTemplate jdbc, AuditRecorder audit, SectionContentCopier copier) {
+                          TopicBanks banks, FlashcardRepository flashcards, JdbcTemplate jdbc, AuditRecorder audit, SectionContentCopier copier,
+                          BankAccess access) {
+        this.access = access;
         this.copier = copier;
         this.topics = topics;
         this.sections = sections;
@@ -145,6 +149,9 @@ public class CmsTopicLayoutService {
 
         var created = sections.saveAndFlush(new TopicSection(topicId, copyTitle(source.getTitle()), source.getSkill(), at + 1));
         var copied = copier.copy(topicId, sectionId, created.getId());
+        if (!access.scope().manage()) { // D-260: nhân bản không được tạo thêm bộ học thử
+            jdbc.update("update question_banks set is_trial = false where section_id = ?", created.getId());
+        }
         List<TopicSection> ordered = new ArrayList<>(current);
         ordered.add(at + 1, created);
         var grouped = SectionLayout.group(ordered, lessons.findByTopicIdInOrderBySortOrderAscIdAsc(List.of(topicId)), items(topicId),

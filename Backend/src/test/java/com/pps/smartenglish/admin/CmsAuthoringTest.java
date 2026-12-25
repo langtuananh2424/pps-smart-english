@@ -85,6 +85,55 @@ class CmsAuthoringTest extends ApiTestBase {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.isFreeTrial").value(true));
     }
 
+    /** D-260: người thiếu cms.manage không mở nội dung miễn phí bằng cờ isTrial, nhân bản hay mặc định của chủ đề đầu. */
+    @Test
+    void onlyManagersMakeBanksTrial() throws Exception {
+        String teacher = actor("TEACHER");
+        String editor = actor("EDITOR");
+        String banks = "/topics/" + topic + "/banks";
+        call(teacher, HttpMethod.POST, banks, Map.of("title", "Free", "isTrial", true)).andExpect(status().isForbidden());
+        call(teacher, HttpMethod.POST, "/practice-sets",
+                Map.of("title", "Free", "skill", "READING", "courseIds", List.of(course), "isTrial", true)).andExpect(status().isForbidden());
+        assertEquals(0, count("select count(*) from question_banks where title = 'Free' and topic_id = ?", topic));
+        long plain = create(teacher, banks, Map.of("title", "Plain", "isTrial", false));
+        long set = create(teacher, "/practice-sets", Map.of("title", "Set", "skill", "READING", "courseIds", List.of(course)));
+        for (String path : List.of("/banks/" + plain, "/practice-sets/" + set)) {
+            call(teacher, HttpMethod.PATCH, path, Map.of("isTrial", true)).andExpect(status().isForbidden());
+            call(teacher, HttpMethod.PATCH, path, Map.of("isTrial", false)).andExpect(status().isOk());
+            call(editor, HttpMethod.PATCH, path, Map.of("isTrial", true)).andExpect(status().isOk());
+            call(teacher, HttpMethod.PATCH, path, Map.of("title", "Renamed", "isTrial", true)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.isTrial").value(true));
+            call(teacher, HttpMethod.PATCH, path, Map.of("isTrial", false)).andExpect(status().isForbidden());
+        }
+        create(editor, banks, Map.of("title", "Editor trial", "isTrial", true));
+    }
+
+    @Test
+    void duplicatingBySomeoneWithoutManageDropsTheTrialFlag() throws Exception {
+        long section = jdbc.queryForObject("insert into topic_sections (topic_id, title, sort_order) values (?, 'S', 0) returning id",
+                Long.class, topic);
+        long source = create(admin, "/topics/" + topic + "/banks", Map.of("title", "Trial", "isTrial", true));
+        jdbc.update("update question_banks set section_id = ? where id = ?", section, source);
+        String trials = "select count(*) from question_banks where topic_id = ? and is_trial";
+        for (var expected : Map.of("TEACHER", 1, "EDITOR", 2).entrySet().stream().sorted(Map.Entry.comparingByKey(java.util.Comparator.reverseOrder())).toList()) {
+            int version = count("select layout_version from topics where id = ?", topic);
+            call(actor(expected.getKey()), HttpMethod.POST, "/topics/" + topic + "/sections/" + section + "/duplicate",
+                    Map.of("version", version)).andExpect(status().isCreated());
+            assertEquals(expected.getValue().intValue(), count(trials, topic), expected.getKey());
+        }
+    }
+
+    /** D-57 chỉ tự bật học thử cho chủ đề đầu khi người tạo có cms.manage. */
+    @Test
+    void firstTopicDefaultsToTrialOnlyForManagers() throws Exception {
+        for (var entry : Map.of("TEACHER", false, "EDITOR", true).entrySet()) {
+            long c = create(admin, "/courses", Map.of("slug", "first-" + UUID.randomUUID(), "title", "Course", "targetType", "IELTS"));
+            long l = create(admin, "/courses/" + c + "/levels", Map.of("code", "L1", "title", "Level"));
+            call(actor(entry.getKey()), HttpMethod.POST, "/levels/" + l + "/topics", Map.of("title", "First"))
+                    .andExpect(status().isCreated()).andExpect(jsonPath("$.isFreeTrial").value(entry.getValue()));
+        }
+    }
+
     @Test
     void examsStayOutOfEverySharedCmsEntryPoint() throws Exception {
         String teacher = actor("TEACHER");

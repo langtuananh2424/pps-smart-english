@@ -96,6 +96,7 @@ public class CmsBankService {
     @Transactional
     public BankView create(long topicId, CreateBank req) {
         access.requireMode(req.mode());
+        access.requireTrialChange(req.isTrial(), false);
         requireTopic(topicId);
         requireLessonInTopic(req.lessonId(), topicId);
         var bank = new QuestionBank(topicId, req.lessonId(), req.title().strip(), Boolean.TRUE.equals(req.isTrial()));
@@ -124,6 +125,7 @@ public class CmsBankService {
     @Transactional
     public BankView patch(long id, PatchBank req) {
         QuestionBank bank = access.lockBank(id, "bank_not_found");
+        access.requireTrialChange(req.isTrial(), bank.isTrial());
         var before = full(bank, questions.countByBankId(id));
         if (req.title() != null) {
             bank.setTitle(req.title().strip());
