@@ -98,7 +98,7 @@ export function SpeakingPanel({ attemptId, name, sessionId, part, onDirty }: Pro
         id="noi"
         label="Nói"
         part={part}
-        canClaim={part.available}
+        canClaim={part.available || vacant}
         absent={vacant}
         claim={() => placementWrites.claimSpeaking(attemptId)}
         release={() => placementWrites.releaseSpeaking(attemptId)}
@@ -119,7 +119,7 @@ export function SpeakingPanel({ attemptId, name, sessionId, part, onDirty }: Pro
           <div className="flex flex-col gap-3 text-[14px] text-ink">
             <p className="text-[13px] font-semibold text-ink-secondary">Phòng chung thì bật phòng chờ để người sau không nghe được đề.</p>
             {part.retake && <p className="font-bold">Thi lại Nói.</p>}
-            {vacant && <p className="font-bold text-danger-fg">Vắng lúc {vnFull(part.absentAt)}. Chờ chọn ca mới.</p>}
+            {vacant && <p className="font-bold text-danger-fg">Vắng lúc {vnFull(part.absentAt)}. Khách tới muộn thì bấm Nhận chấm để thi tiếp.</p>}
             {!part.available && !vacant && part.band == null && <p className="font-semibold text-ink-secondary">Chưa tới giờ thi Nói.</p>}
             {part.invitedAt && <p>Đã mời lúc {vnFull(part.invitedAt)}. {part.roomUrl ? <RoomLink url={part.roomUrl} /> : 'Không kèm link.'}</p>}
             {!part.invitedAt && part.sessionRoomUrl && <p>Phòng của ca: <RoomLink url={part.sessionRoomUrl} /></p>}

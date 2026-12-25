@@ -480,7 +480,7 @@ test('lưu từng phần không xóa chữ phần kia; tự làm mới giữ ô 
   expect(router.state.location.pathname).toBe('/quan-tri/dau-vao/cham/9')
 })
 
-test('vắng phải hỏi lại, xong tự nhả và giữ phần Viết; thi lại chưa tới giờ thì không nhận được', async () => {
+test('vắng phải hỏi lại, xong tự nhả và giữ phần Viết; nhận lại được khi khách tới muộn', async () => {
   const u = userEvent.setup()
   const api = speakingServer(heldSpeaking)
   renderAt('/quan-tri/dau-vao/cham/9')
@@ -488,8 +488,8 @@ test('vắng phải hỏi lại, xong tự nhả và giữ phần Viết; thi l�
   await u.click(noi().getByRole('button', { name: 'Vắng' }))
   expect(api.writes()).toHaveLength(0)
   await u.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Vắng' }))
-  expect(await noi().findByText(/Chờ chọn ca mới/)).toBeInTheDocument()
-  expect(noi().queryByRole('button', { name: 'Nhận chấm' })).not.toBeInTheDocument()
+  expect(await noi().findByText(/Khách tới muộn thì bấm Nhận chấm/)).toBeInTheDocument()
+  expect(noi().getByRole('button', { name: 'Nhận chấm' })).toBeInTheDocument()
   expect(noi().queryByRole('textbox')).not.toBeInTheDocument()
   expect(viet().getByRole('textbox', { name: 'Nhận xét' })).toHaveValue('giữ lại')
 })

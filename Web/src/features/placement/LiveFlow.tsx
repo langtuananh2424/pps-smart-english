@@ -52,7 +52,8 @@ export function LiveFlow({ attempt, onLeave, onReenter, onContinue }: Props) {
     refetchIntervalInBackground: inBackground, // các chặng khác ngừng khi tab ẩn
     refetchInterval: (q) => {
       const live = q.state.data?.live
-      return live && ['WAITING', 'READY', 'GRADING', 'SPEAKING'].includes(live.stage) && !isLostError(q.state.error) ? live.refreshSec * 1000 : false
+      // ABSENT: giáo viên có thể gỡ dấu vắng khi khách tới muộn.
+      return live && (['WAITING', 'READY', 'GRADING', 'SPEAKING'].includes(live.stage) || live.sessionIssue === 'ABSENT') && !isLostError(q.state.error) ? live.refreshSec * 1000 : false
     },
   })
   const { refetch, dataUpdatedAt } = state

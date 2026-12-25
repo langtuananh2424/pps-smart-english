@@ -318,7 +318,7 @@ Nền: mục 3 bước 6–8, mục 4, 5, 14 (link phòng không bắt buộc) v
 | Đề có Nói mà không có Viết | Không xuất bản được: luồng cho xem đề Nói sau khi nộp Viết |
 | Dạng câu | Chỉ `SPEAKING` không biến thể (Part 1–3, thẻ gợi ý); không nhận dạng có video, audio, phản xạ. Khách không ghi âm |
 | Hàng chờ chấm | Mỗi dòng là một kỹ năng của một lượt; Viết và Nói có người giữ riêng |
-| Vắng | Chỉ người đang giữ lượt Nói bấm được, khi chưa có band; bấm xong thì tự nhả |
+| Vắng | Chỉ người đang giữ lượt Nói bấm được, khi chưa có band; bấm xong thì tự nhả. Bấm nhầm hoặc khách tới muộn: giáo viên "Nhận chấm" lại là gỡ dấu vắng, miễn khách chưa chọn ca mới. Không chọn lại đúng ca vừa vắng |
 | Thi lại riêng Nói | Chọn ca như bình thường. Trước giờ mở thì đổi ca được; từ giờ mở thì vào hàng chờ của giáo viên. Không có nút "bắt đầu", nên không có "lỡ giờ": khách không vào thì giáo viên bấm Vắng |
 | Ca bị hủy sau khi khách đã nộp Viết | Lần thi đầu: không ảnh hưởng, giáo viên vẫn mời và chấm được. Thi lại: khách chọn ca khác |
 
@@ -378,6 +378,10 @@ Tính theo thứ tự, lấy dòng đầu tiên khớp:
 - Chấm đầu vào: cột và bộ lọc Kỹ năng. Trang chấm có khối Nói: đề theo Part, Nhận chấm, ô link phòng (điền sẵn theo ca, sửa hoặc xóa được), "Mời vào thi" / "Mời lại", "Vắng" (hỏi lại), band và nhận xét. Điểm Viết, Nói lưu riêng, không làm mất chữ của nhau. Dòng nhắc: "Phòng chung thì bật phòng chờ để người sau không nghe được đề."
 - Ca thi: ô "Link phòng Nói" khi tạo, sửa; giáo viên sửa được ở trang chấm (nút "Dùng cho cả ca").
 - Kết quả đầu vào: hai trạng thái mới, band và nhận xét Nói. CMS: soạn câu Nói trong đề IELTS, báo thiếu Viết khi xuất bản.
+
+### Triển khai đợt 3
+
+Thay hẳn bản cũ rồi mới xuất bản đề có câu Nói: bản đợt 2 chạy song song không tạo dòng điểm Nói khi khách nộp Viết. Quay lui về đợt 2 thì ngừng xuất bản đề có Nói; quay lui về đợt 1 xem mục 15.
 
 ### 16.7. Test bắt buộc
 
