@@ -42,7 +42,8 @@ export function LiveFlow({ attempt, onLeave, onReenter, onContinue }: Props) {
   }
   const queryKey = ['placement', 'live', attemptId, guestToken ?? '']
   // Chờ Nói thì làm mới cả khi tab ẩn: khách có thể đang ở tab phòng họp.
-  const inBackground = useQueryClient().getQueryData<Attempt>(queryKey)?.live?.stage === 'SPEAKING'
+  const waitingLive = useQueryClient().getQueryData<Attempt>(queryKey)?.live
+  const inBackground = waitingLive?.stage === 'SPEAKING' || waitingLive?.sessionIssue === 'ABSENT'
   const state = useQuery({
     queryKey,
     queryFn: () => fetchAttempt(attemptId, guestToken),

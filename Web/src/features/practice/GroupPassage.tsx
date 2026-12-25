@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { TABLE_HTML } from './html'
 import type { BankGroup } from './types'
 
 interface Props {
@@ -9,7 +10,7 @@ interface Props {
 }
 
 // Tailwind xóa kiểu mặc định của tiêu đề và khoảng cách đoạn trong HTML bài đọc.
-const PASSAGE_HTML = 'text-base leading-7 text-ink [&_p+p]:mt-3 [&_:is(h2,h3,h4)]:mb-2 [&_:is(h2,h3,h4)]:text-xl [&_:is(h2,h3,h4)]:font-black'
+const PASSAGE_HTML = `${TABLE_HTML} text-base leading-7 text-ink [&_p+p]:mt-3 [&_:is(h2,h3,h4)]:mb-2 [&_:is(h2,h3,h4)]:text-xl [&_:is(h2,h3,h4)]:font-black`
 // Tên chỉ là số thứ tự thì trùng với nhãn "Reading Passage 1" phía trên.
 const NUMBER_ONLY = /^((reading )?passage|part)\s*\d+$/i
 

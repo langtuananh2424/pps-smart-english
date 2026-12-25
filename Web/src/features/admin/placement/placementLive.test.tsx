@@ -355,7 +355,7 @@ test('chi tiết lượt không link không có ô Link', async () => {
 const speaking = {
   questions: [{ id: 21, prompt: 'Talk about your town', payload: { part: 2, prompt: 'Talk about your town', cueCard: ['where it is'] }, media: [] }],
   holder: null as { id: number; name: string } | null, mine: false, canRelease: false, band: null as number | null, comment: null as string | null, gradedAt: null,
-  invitedAt: null as string | null, roomUrl: null as string | null, sessionRoomUrl: 'https://meet.example.com/ca' as string | null, absentAt: null as string | null, retake: false, available: true,
+  invitedAt: null as string | null, roomUrl: null as string | null, sessionId: 4, sessionRoomUrl: 'https://meet.example.com/ca' as string | null, absentAt: null as string | null, retake: false, available: true,
 }
 const heldSpeaking = { ...speaking, holder: { id: 1, name: 'Cô Hà' }, mine: true, canRelease: true }
 
@@ -370,7 +370,7 @@ function speakingServer(initial: typeof speaking, extra: Record<string, Handler>
     'POST /admin/placement/grading/9/speaking/absent': () => set({ holder: null, mine: false, canRelease: false, absentAt: '2026-12-25T03:00:00Z', available: false }),
     'PUT /admin/placement/grading/9/speaking': (c) => set({ band: c.body!.band as number, comment: c.body!.comment as string }),
     'PUT /admin/placement/grading/9/writing': (c) => ((state.writing = { ...held, band: c.body!.band as number }), json(200, {})),
-    'PATCH /admin/placement/sessions/3/room': () => json(200, {}),
+    'PATCH /admin/placement/sessions/4/room': () => json(200, {}),
     ...extra,
   })
   return { ...api, state }
@@ -436,8 +436,8 @@ test('nhận Nói, link điền theo ca, chặn link không https, mời, mời 
 test('Dùng cho cả ca; link máy chủ không https chỉ hiện chữ; lỗi link đúng ô', async () => {
   const u = userEvent.setup()
   let fail = true
-  const api = speakingServer({ ...heldSpeaking, sessionRoomUrl: 'javascript:alert(1)' }, {
-    'PATCH /admin/placement/sessions/3/room': () => (fail ? apiError(400, 'x', { roomUrl: 'Link phòng không hợp lệ' }) : json(200, {})),
+  const api = speakingServer({ ...heldSpeaking, sessionId: 4, sessionRoomUrl: 'javascript:alert(1)' }, {
+    'PATCH /admin/placement/sessions/4/room': () => (fail ? apiError(400, 'x', { roomUrl: 'Link phòng không hợp lệ' }) : json(200, {})),
   })
   renderAt('/quan-tri/dau-vao/cham/9')
   const room = await screen.findByRole('textbox', { name: 'Link phòng Nói' })

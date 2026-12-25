@@ -130,6 +130,7 @@ export interface SpeakingPart extends PartState {
   groups?: BankGroup[]
   invitedAt: string | null
   roomUrl: string | null
+  sessionId: number | null // ca thi Nói, khác ca thi Viết khi thi lại
   sessionRoomUrl: string | null
   absentAt: string | null
   retake: boolean

@@ -83,7 +83,7 @@ function Grading({ data: d }: { data: GradingDetail }) {
       >
         {questions.map((q, i) => <Answer key={q.id} q={q} group={groups?.find((g) => g.id === q.groupId)} no={i + 1} />)}
       </GradePanel>
-      {d.speaking && <SpeakingPanel attemptId={d.attemptId} name={name} sessionId={d.sessionId} part={d.speaking} onDirty={onDirty} />}
+      {d.speaking && <SpeakingPanel attemptId={d.attemptId} name={name} part={d.speaking} onDirty={onDirty} />}
     </>
   )
 }

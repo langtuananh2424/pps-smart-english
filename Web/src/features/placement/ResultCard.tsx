@@ -7,7 +7,7 @@ import { formatBand } from '../courses/format'
 import { percent } from '../exercises/format'
 import { pillNeutral, pillPrimary } from '../practice/questions/ui'
 import { formatScore } from '../practice/ResultView'
-import { levelLabel, SKILL_LABEL } from './labels'
+import { levelLabel, manualInOrder, SKILL_LABEL } from './labels'
 import type { PlacementResult } from './types'
 import { useCountUp } from './useCountUp'
 
@@ -53,7 +53,7 @@ export function ResultCard({ result, notice, celebrate = false, guest = false, w
   const [lively] = useState(allowsMotion)
   const band = useCountUp(result.overallBand ?? 0, lively)
   const pending = result.pendingSkills ?? []
-  const manual = Object.entries(result.manualSkills ?? {})
+  const manual = manualInOrder(result.manualSkills)
   const waiting = pending.length > 0
   const auto = Object.entries(result.skills).filter(([skill]) => !pending.includes(skill) && !result.manualSkills?.[skill])
   const showBand = result.overallBand != null || waiting || manual.length > 0

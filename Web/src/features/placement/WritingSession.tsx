@@ -4,6 +4,7 @@ import { ApiError } from '../../lib/api'
 import { ExamClock } from '../practice/ExamClock'
 import { Modal } from '../practice/Modal'
 import { pillNeutral, pillPrimary } from '../practice/questions/ui'
+import { TABLE_HTML } from '../practice/html'
 import { QuestionStem } from '../practice/QuestionStem'
 import { useCountdown } from '../practice/useCountdown'
 import type { DraftStatus } from '../practice/useDraft'
@@ -128,7 +129,7 @@ export function WritingSession({ attempt, start, onDone, onLost }: Props) {
             <h2 className="text-sm font-extrabold text-brand-strong">{question.payload?.ieltsTask ? `Task ${String(question.payload.ieltsTask).replace('TASK', '')}` : task(index)}</h2>
             {group?.instruction && <p className="whitespace-pre-line font-semibold text-ink-secondary">{group.instruction}</p>}
             {/* passageHtml và promptHtml đã được máy chủ làm sạch */}
-            {group?.passageHtml && <div className="break-words [&_img]:h-auto [&_img]:max-w-full" dangerouslySetInnerHTML={{ __html: group.passageHtml }} />}
+            {group?.passageHtml && <div className={`break-words [&_img]:h-auto [&_img]:max-w-full ${TABLE_HTML}`} dangerouslySetInnerHTML={{ __html: group.passageHtml }} />}
             {question.instruction && <p className="whitespace-pre-line break-words font-semibold text-ink-secondary">{question.instruction}</p>}
             <QuestionStem question={question} className="whitespace-pre-line break-words text-lg font-black text-ink" />
             {question.payload?.task && <p className="whitespace-pre-line font-semibold text-ink-secondary">{question.payload.task}</p>}

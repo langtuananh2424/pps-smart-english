@@ -57,7 +57,7 @@ const speaking = {
     { id: 21, prompt: cue, payload: { part: 2, prompt: cue, cueCard: ['where the place is', 'how often you go there', 'and explain why you like it'] }, media: [] },
   ],
   holder: null as { id: number; name: string } | null, mine: false, canGrade: false, canRelease: false, band: null as number | null, comment: null as string | null, gradedAt: null,
-  invitedAt: null as string | null, roomUrl: null as string | null, sessionRoomUrl: 'https://meet.google.com/abc-defg-hij', absentAt: null, retake: false, available: true,
+  invitedAt: null as string | null, roomUrl: null as string | null, sessionId: 4, sessionRoomUrl: 'https://meet.google.com/abc-defg-hij', absentAt: null, retake: false, available: true,
 }
 const roomSession = { ...session, roomUrl: speaking.sessionRoomUrl }
 const paged = (data: unknown[]) => ok({ data, nextCursor: null, total: data.length })

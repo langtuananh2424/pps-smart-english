@@ -1,3 +1,4 @@
+import { manualInOrder } from '../../placement/labels'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Button, Card, DataTable, KeyValue, PageHeader } from '../../../components/staff'
@@ -101,7 +102,7 @@ export function PlacementResultDetailPage() {
           ]}
         />
       </Card>
-      {Object.entries(r.manualSkills ?? {}).map(([skill, m]) => (
+      {manualInOrder(r.manualSkills).map(([skill, m]) => (
         <Card key={skill} title={`Điểm ${SKILL_LABEL[skill] ?? skill}`}>
           <p className="text-[15px] font-bold text-ink">{m?.band != null ? `Band ${formatBand(m.band)}` : 'Chưa có điểm.'}</p>
           {m?.comment && <p className="mt-2 whitespace-pre-wrap break-words text-[14px] text-ink">{m.comment}</p>}

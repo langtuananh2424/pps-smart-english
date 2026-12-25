@@ -78,9 +78,9 @@ function Room({ attemptId, sessionId, part, onAbsent }: { attemptId: number; ses
   )
 }
 
-type Props = Pick<GradePanelProps, 'onDirty'> & { attemptId: number; name: string; sessionId: number | null; part: SpeakingPart }
+type Props = Pick<GradePanelProps, 'onDirty'> & { attemptId: number; name: string; part: SpeakingPart }
 
-export function SpeakingPanel({ attemptId, name, sessionId, part, onDirty }: Props) {
+export function SpeakingPanel({ attemptId, name, part, onDirty }: Props) {
   // Đề không đổi: giữ bản đầu để tự làm mới không đổi URL ảnh ký sẵn.
   const [{ questions, groups }] = useState({ questions: part.questions, groups: part.groups })
   const [asking, setAsking] = useState(false)
@@ -110,7 +110,7 @@ export function SpeakingPanel({ attemptId, name, sessionId, part, onDirty }: Pro
             {questions.map((q, i) => (
               <section key={q.id} aria-label={`Câu Nói ${i + 1}`} className="flex min-w-0 flex-col gap-2">
                 {q.payload?.part != null && q.payload.part !== questions[i - 1]?.payload?.part && <h3 className="font-extrabold">Part {q.payload.part}</h3>}
-                <QuestionContent q={q} group={groups?.find((g) => g.id === q.groupId)} />
+                <QuestionContent q={q} group={q.groupId === questions[i - 1]?.groupId ? undefined : groups?.find((g) => g.id === q.groupId)} />
               </section>
             ))}
           </div>
@@ -123,7 +123,7 @@ export function SpeakingPanel({ attemptId, name, sessionId, part, onDirty }: Pro
             {!part.available && !vacant && part.band == null && <p className="font-semibold text-ink-secondary">Chưa tới giờ thi Nói.</p>}
             {part.invitedAt && <p>Đã mời lúc {vnFull(part.invitedAt)}. {part.roomUrl ? <RoomLink url={part.roomUrl} /> : 'Không kèm link.'}</p>}
             {!part.invitedAt && part.sessionRoomUrl && <p>Phòng của ca: <RoomLink url={part.sessionRoomUrl} /></p>}
-            {part.mine && part.band == null && <Room attemptId={attemptId} sessionId={sessionId} part={part} onAbsent={() => setAsking(true)} />}
+            {part.mine && part.band == null && <Room attemptId={attemptId} sessionId={part.sessionId} part={part} onAbsent={() => setAsking(true)} />}
           </div>
         </Card>
       </GradePanel>

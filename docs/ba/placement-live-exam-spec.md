@@ -379,6 +379,12 @@ Tính theo thứ tự, lấy dòng đầu tiên khớp:
 - Ca thi: ô "Link phòng Nói" khi tạo, sửa; giáo viên sửa được ở trang chấm (nút "Dùng cho cả ca").
 - Kết quả đầu vào: hai trạng thái mới, band và nhận xét Nói. CMS: soạn câu Nói trong đề IELTS, báo thiếu Viết khi xuất bản.
 
+### Bổ sung sau kiểm thử đợt 3
+
+- `V105` thêm `placement_attempts.writing_session_id`: bài Viết ở lại ca đã thi khi khách chọn ca khác để thi lại Nói. Màn chấm lọc và hiện ca theo từng kỹ năng; `speaking` thêm `sessionId`.
+- Đã được mời thi Nói thì sửa giờ hay hủy ca không làm gián đoạn.
+- Đánh vắng thì bỏ lời mời và link cũ; gỡ vắng xong giáo viên mời lại.
+
 ### Triển khai đợt 3
 
 Thay hẳn bản cũ rồi mới xuất bản đề có câu Nói: bản đợt 2 chạy song song không tạo dòng điểm Nói khi khách nộp Viết. Quay lui về đợt 2 thì ngừng xuất bản đề có Nói; quay lui về đợt 1 xem mục 15.
