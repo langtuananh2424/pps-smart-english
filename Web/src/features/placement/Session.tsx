@@ -22,8 +22,8 @@ import { SkillIntro } from './SkillIntro'
 import type { Saved, Started, Submitted } from './types'
 import { usePlacementUi } from './usePlacementUi'
 import { useSyncedAnswers } from './useSyncedAnswers'
+import { untilOnline } from './useSyncedDraft'
 
-const RETRY_SUBMIT_MS = 5000
 const DRAFT_TEXT: Record<DraftStatus, string> = { idle: '', saving: 'Đang lưu…', saved: 'Đã lưu', failed: 'Lưu thất bại', offline: 'Đang lưu trên máy' }
 const TEXT_INPUT = 'input:not([type]), input[type="text"], textarea'
 
@@ -31,18 +31,6 @@ interface Props {
   saved: Saved & { started: Started }
   onDone: (r: Submitted) => void
 }
-
-// Chờ sự kiện 'online' hoặc một nhịp ngắn (navigator.onLine không tin cậy hoàn toàn).
-const untilOnline = () =>
-  new Promise<void>((resolve) => {
-    const t = setTimeout(done, RETRY_SUBMIT_MS)
-    function done() {
-      clearTimeout(t)
-      window.removeEventListener('online', done)
-      resolve()
-    }
-    window.addEventListener('online', done)
-  })
 
 // Khung làm bài của kiểm tra đầu vào (D-261): không tạm dừng, không gợi ý Cam, mỗi trang một Part.
 export function Session({ saved, onDone }: Props) {
@@ -79,7 +67,7 @@ export function Session({ saved, onDone }: Props) {
         return onDone(await submitPlacement(saved.attemptId, getAnswers(), saved.guestToken))
       } catch (e) {
         // Lượt đã được nộp (hết giờ tự nộp hoặc tab khác): trang cha lấy kết quả có sẵn.
-        if (e instanceof ApiError && e.code === 'attempt_already_submitted') return onDone({ submitted: true, requiresLogin: !!saved.guestToken })
+        if (e instanceof ApiError && e.code === 'attempt_already_submitted') return onDone({ submitted: true })
         if (!isNetworkError(e)) {
           submitting.current = false
           setBusy(false)

@@ -20,6 +20,8 @@ public final class CmsQuestionDtos {
 
     private static final String NOT_BLANK = ".*\\S.*";
     private static final String SKILL = "LISTENING|READING|GRAMMAR";
+    /** Câu hỏi còn nhận WRITING, SPEAKING: chỉ đúng cho câu Viết, Nói của đề đầu vào (service kiểm). */
+    private static final String QUESTION_SKILL = SKILL + "|WRITING|SPEAKING";
     private static final String PLAYBACK = "FREE|EXAM|LOCKED";
 
     private CmsQuestionDtos() {}
@@ -41,7 +43,8 @@ public final class CmsQuestionDtos {
                             @Pattern(regexp = PLAYBACK, message = "{question_playback_invalid}") String playbackMode,
                             @Min(value = 1, message = "{question_play_limit_min}") Integer playLimit,
                             @Min(value = 1, message = "{question_pass_pct_min}") @Max(value = 100, message = "{question_pass_pct_max}")
-                             @com.fasterxml.jackson.databind.annotation.JsonDeserialize(using = StrictIntDeserializer.class) Integer passPct) {}
+                             @com.fasterxml.jackson.databind.annotation.JsonDeserialize(using = StrictIntDeserializer.class) Integer passPct,
+                            @Min(value = 1, message = "{question_time_limit_min}") Integer writingTimeLimitSec) {}
 
     public record CreatePlacementBank(@NotBlank(message = "{not_blank}") @Size(max = 200, message = "{text_max}") String title,
                                       @NotNull(message = "{required}") @Min(value = 1, message = "{question_time_limit_min}") Integer timeLimitSec,
@@ -62,7 +65,7 @@ public final class CmsQuestionDtos {
             @Size(max = 5000, message = "{text_max}") String explanation,
             @Min(value = 0, message = "{question_value_min}") Integer sortOrder,
             @Size(max = 8, message = "{items_max}") List<String> grammarElementCodes,
-            @Pattern(regexp = SKILL, message = "{question_skill_invalid}") String skill,
+            @Pattern(regexp = QUESTION_SKILL, message = "{question_skill_invalid}") String skill,
             @Size(max = 300, message = "{text_max}") String instruction,
             @Size(max = 5000, message = "{text_max}") String transcriptExcerpt,
             String variant,
@@ -80,7 +83,7 @@ public final class CmsQuestionDtos {
             @Size(max = 5000, message = "{text_max}") String explanation,
             @Min(value = 0, message = "{question_value_min}") Integer sortOrder,
             @Size(max = 8, message = "{items_max}") List<String> grammarElementCodes,
-            @Pattern(regexp = SKILL, message = "{question_skill_invalid}") String skill,
+            @Pattern(regexp = QUESTION_SKILL, message = "{question_skill_invalid}") String skill,
             @Size(max = 300, message = "{text_max}") String instruction,
             /** Vắng mặt = giữ; chuỗi rỗng = xóa (về dùng script của nhóm). */
             @Size(max = 5000, message = "{text_max}") String transcriptExcerpt,
@@ -91,7 +94,8 @@ public final class CmsQuestionDtos {
 
     public record BankView(Long id, Long topicId, Long lessonId, String title, boolean isTrial, String status, long questionCount,
                            Integer timeLimitSec, String mode, String purpose, String playbackMode, Integer playLimit,
-                           int passPct, com.pps.smartenglish.catalog.domain.TopicSkill skill, boolean ielts, String placementKind) {}
+                           int passPct, com.pps.smartenglish.catalog.domain.TopicSkill skill, boolean ielts, String placementKind,
+                           Integer writingTimeLimitSec) {}
 
     public record ChoiceView(Long id, String label, String content, String contentHtml, boolean isCorrect, String explanation) {}
 

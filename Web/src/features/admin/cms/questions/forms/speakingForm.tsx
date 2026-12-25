@@ -17,12 +17,13 @@ export function SpeakingEditor(props: EditorProps) {
   const info = speakingVariant(draft.variant)
   return (
     <div className="flex flex-col gap-3">
-      <Labeled label="Biến thể" htmlFor="sp-variant">
+      {/* D-262: đề đầu vào chỉ có Nói tự do; giữ ô chọn nếu câu cũ đang có biến thể để đổi lại được. */}
+      {(!props.placement || draft.variant) && <Labeled label="Biến thể" htmlFor="sp-variant">
         <DropdownSelect id="sp-variant" className={smInput} value={draft.variant ?? ''} onChange={(e) => patch({ variant: e.target.value || null, answerKey: {}, ...emptySpeaking(e.target.value || null) })}>
           <option value="">Nói tự do</option>
           {speakingVariantList.map((v) => <option key={v.code} value={v.code}>{v.label}</option>)}
         </DropdownSelect>
-      </Labeled>
+      </Labeled>}
       {!info ? <FreeSpeakingEditor {...props} /> : info.code === 'AFTER_AUDIO' ? <ListenRecordEditor {...props} /> : <VideoReflexEditor key={info.code} {...props} />}
     </div>
   )

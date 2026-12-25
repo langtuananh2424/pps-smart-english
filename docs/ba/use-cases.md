@@ -76,19 +76,18 @@ Từ A-SUP trở xuống là **nhân sự nội bộ**; mỗi người có một
 
 ### UC-02 Làm kiểm tra đầu vào — FR-TEST-01 (mới)
 
-- **Tác nhân:** A-STU (A-GUEST: BQ-06).
+- **Tác nhân:** A-STU, A-GUEST. Luồng đầy đủ, gồm link làm bài, ca thi, Viết và Nói: `placement-live-exam-spec.md` (D-262).
 - **Tiền điều kiện:** Phòng Đào tạo đã xuất bản ít nhất một đề đầu vào (UC-31).
 - **Luồng chính:**
   1. Học viên bấm "Kiểm tra đầu vào".
-  2. Hệ thống hiện hướng dẫn: số phần, thời gian, không được tạm dừng.
+  2. Hệ thống hiện hướng dẫn: số phần, thời gian, không được tạm dừng; người làm nhập họ tên, số điện thoại (D-262).
   3. Học viên bắt đầu; đồng hồ đếm ngược theo cấu hình đề (D-11).
   4. Học viên làm bài theo giao diện mô phỏng thi (UC-11).
   5. Học viên nộp, hoặc hết giờ thì hệ thống tự nộp.
-  6. Hệ thống chấm (phần tự chấm ngay; Writing/Speaking nếu có thì qua AI, không trừ lượt) → UC-03.
+  6. Hệ thống chấm (phần tự chấm ngay; Viết, Nói do giáo viên chấm, D-262) → UC-03.
 - **Luồng lỗi:**
   - 3a. Mất mạng: câu đã chọn lưu tạm trên máy, gửi lại khi có mạng; đồng hồ vẫn chạy theo giờ máy chủ.
   - 3b. Đóng trình duyệt giữa chừng: mở lại trong thời gian còn lại thì làm tiếp; hết giờ thì nộp những gì đã lưu.
-  - 5a. AI lỗi khi chấm Writing/Speaking: báo "đang chấm", chấm lại tự động; level tạm tính từ phần đã chấm.
 - **Quy tắc:** miễn phí; số lần làm lại, cấu trúc đề: BQ-06.
 - **Dữ liệu ra:** `placement_attempts` (đề, câu trả lời, điểm từng phần, band, level).
 
@@ -310,6 +309,8 @@ Lưu ý: SRS FR-EX-02 có "Nhận diện cấu trúc" và "Xếp khối tạo c�
 | Ticket hỗ trợ | ✓ | xem | | ✓ | | |
 | Báo cáo doanh thu | ✓ | ✓ | ✓ | | | |
 | Báo cáo học tập, chi phí AI | ✓ | ✓ | | | ✓ | |
+| Kết quả đầu vào: xem | ✓ | | | ✓ | | ✓ |
+| Chấm đầu vào Viết, Nói (`placement.grade`, D-262) | ✓ | | | | | ✓ |
 | Role, quyền, nhân sự | ✓ | | | | | |
 | Nhật ký thao tác | ✓ | ✓ | | | | |
 

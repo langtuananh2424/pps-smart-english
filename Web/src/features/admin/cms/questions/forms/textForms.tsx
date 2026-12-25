@@ -38,7 +38,7 @@ export function RewriteEditor({ draft, patch, elements }: EditorProps) {
   )
 }
 
-export function WritingEditor({ draft, patch }: EditorProps) {
+export function WritingEditor({ draft, patch, placement }: EditorProps) {
   const p = draft.payload
   const set = (o: Obj) => patch({ payload: { ...p, ...o } })
   return (
@@ -61,17 +61,17 @@ export function WritingEditor({ draft, patch }: EditorProps) {
             }}
           >
             <option value="">Không</option>
-            <option value="TASK1">Task 1 (trừ 2 lượt)</option>
-            <option value="TASK2">Task 2 (trừ 3 lượt)</option>
+            <option value="TASK1">{placement ? 'Task 1' : 'Task 1 (trừ 2 lượt)'}</option>
+            <option value="TASK2">{placement ? 'Task 2' : 'Task 2 (trừ 3 lượt)'}</option>
           </DropdownSelect>
         </Labeled>
       </div>
-      <p className="text-sm font-semibold text-ink-secondary">Cam chấm và trừ lượt của học viên.</p>
+      <p className="text-sm font-semibold text-ink-secondary">{placement ? 'Giáo viên chấm.' : 'Cam chấm và trừ lượt của học viên.'}</p>
     </div>
   )
 }
 
-export function FreeSpeakingEditor({ draft, patch }: EditorProps) {
+export function FreeSpeakingEditor({ draft, patch, placement }: EditorProps) {
   const p = draft.payload
   const set = (o: Obj) => patch({ payload: { ...p, ...o } })
   const drop = (k: string) => {
@@ -92,7 +92,8 @@ export function FreeSpeakingEditor({ draft, patch }: EditorProps) {
         <Textarea id="speak-prompt" rows={3} maxLength={2000} value={p.prompt ?? ''} onChange={(e) => set({ prompt: e.target.value })} />
       </Labeled>
       {p.part === 2 && <LinesField id="cue" label="Cue card" hint="Mỗi dòng một gạch đầu dòng." value={p.cueCard ?? []} onChange={(v) => (v.length ? set({ cueCard: v }) : drop('cueCard'))} />}
-      <Text id="max-seconds" type="number" label="Thời gian nói tối đa (10 đến 180 giây, để trống = mặc định theo Part)" value={p.maxSeconds ?? ''} onChange={(v) => (v === '' ? drop('maxSeconds') : set({ maxSeconds: Number(v) }))} />
+      {/* Đầu vào: khách không ghi âm nên không đặt thời gian nói. */}
+      {!placement && <Text id="max-seconds" type="number" label="Thời gian nói tối đa (10 đến 180 giây, để trống = mặc định theo Part)" value={p.maxSeconds ?? ''} onChange={(v) => (v === '' ? drop('maxSeconds') : set({ maxSeconds: Number(v) }))} />}
     </div>
   )
 }

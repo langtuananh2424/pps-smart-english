@@ -2,7 +2,7 @@ import { useState } from 'react'
 import cam from '../../../../assets/cam-chao.png'
 import { Button, Card, KeyValue, Status } from '../../../../components/staff'
 import { examApi, isPlacement, SKILL_LABEL, useBandRules, useExamWrite, useLevelRules, type BankDetail } from './api'
-import { publishBlockers } from './rules'
+import { isManual, publishBlockers } from './rules'
 import { ErrorText } from './ui'
 
 // Figma 482:17489: xác nhận ngừng xuất bản.
@@ -41,6 +41,10 @@ export function PublishPanel({ detail }: { detail: BankDetail }) {
   const bySkill = new Map<string, number>()
   questions.forEach((q) => bySkill.set(q.skill, (bySkill.get(q.skill) ?? 0) + 1))
   const blockers = publishBlockers(bank.questionCount, needsBand, questions, rules.data ?? [], cefr ? levelRules.data : undefined)
+  // D-262: đề đầu vào phải có ít nhất một câu tự chấm.
+  if (placement && questions.length > 0 && questions.every(isManual)) blockers.push('Cần ít nhất 1 câu tự chấm.')
+  // Đề Nói chỉ mở sau khi nộp Viết.
+  if (placement && bySkill.has('SPEAKING') && !bySkill.has('WRITING')) blockers.push('Có Nói thì cần thêm câu Viết.')
   const run = (p: boolean) => write.mutate({ published: p }, { onSettled: () => setConfirm(false) })
 
   if (confirm) {

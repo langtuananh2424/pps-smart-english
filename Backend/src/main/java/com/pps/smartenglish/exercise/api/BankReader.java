@@ -21,6 +21,9 @@ public interface BankReader {
 
     Optional<PlacementBank> lockPlacementBank(long bankId);
 
+    /** Đề đầu vào đang xuất bản. */
+    boolean isPublishedPlacement(long bankId);
+
     /** Bộ PUBLISHED của khóa học (mọi mode) theo topic, theo id. */
     List<Bank> publishedCourseBanks(Collection<Long> topicIds);
 

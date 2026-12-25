@@ -3,7 +3,7 @@ import type { Draft, GrammarElement, Obj } from './types'
 const box = 'rounded-sm border border-line bg-surface px-2.5 py-1.5 font-bold text-ink'
 
 // Khung chỉ đọc cho các dạng mà renderer học viên cần lượt làm (viết, nói, viết lại câu).
-export function QuestionBody({ d, elements }: { d: Draft; elements: GrammarElement[] }) {
+export function QuestionBody({ d, elements, placement }: { d: Draft; elements: GrammarElement[]; placement?: boolean }) {
   const p: Obj = d.payload
   switch (d.type) {
     case 'REWRITE':
@@ -20,7 +20,7 @@ export function QuestionBody({ d, elements }: { d: Draft; elements: GrammarEleme
       return (
         <>
           <p className="font-semibold text-ink">{p.task}</p>
-          <p className="text-sm font-bold text-ink-secondary">Yêu cầu {p.requiredWords} từ · Cam chấm</p>
+          <p className="text-sm font-bold text-ink-secondary">Yêu cầu {p.requiredWords} từ · {placement ? 'Giáo viên chấm' : 'Cam chấm'}</p>
           <textarea disabled aria-label="Bài viết" rows={4} className={`${box} w-full`} />
         </>
       )

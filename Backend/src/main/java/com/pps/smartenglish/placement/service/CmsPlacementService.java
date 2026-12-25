@@ -65,8 +65,17 @@ public class CmsPlacementService {
         if (qs.isEmpty()) {
             throw ApiException.invalid("questions", "publish_questions_required");
         }
-        scales.require(bank.getPlacementKind()).requirePublishable(id,
-                qs.stream().map(Question::getSkill).collect(Collectors.toCollection(TreeSet::new)));
+        // câu Viết do giáo viên chấm: không cần bảng band, nhưng đề phải còn phần tự chấm
+        var autoSkills = qs.stream().map(Question::getSkill).filter(s -> !PlacementParts.manual(s))
+                .collect(Collectors.toCollection(TreeSet::new));
+        if (autoSkills.isEmpty()) {
+            throw ApiException.invalid("questions", "placement_auto_question_required");
+        }
+        var skills = qs.stream().map(Question::getSkill).collect(Collectors.toSet());
+        if (skills.contains(PlacementParts.SPEAKING) && !skills.contains(PlacementParts.WRITING)) {
+            throw ApiException.invalid("questions", "placement_speaking_needs_writing"); // đề Nói chỉ mở sau khi nộp Viết
+        }
+        scales.require(bank.getPlacementKind()).requirePublishable(id, autoSkills);
         groups.requirePlayable(id, qs);
         return setStatus(bank, QuestionBank.PUBLISHED, "PUBLISH", qs.size());
     }

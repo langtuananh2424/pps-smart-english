@@ -32,10 +32,12 @@ async function open(page: Page, dark = false, remainingSec = 800) {
     if (pathname === '/api/placement/tests') return route.fulfill(ok([{ id: 12, kind: 'IELTS', title: 'Đề mẫu', questionCount: 8, timeLimitSec: 900, questionsBySkill: { READING: 2 } }]))
     if (pathname === '/api/placement/attempts') return route.fulfill(ok(started(remainingSec), 201))
     if (pathname.endsWith('/draft')) return route.fulfill(ok({ remainingSec }))
-    if (pathname.endsWith('/submit')) { submits.push(route.request().postDataJSON()); return route.fulfill(ok({ submitted: true, requiresLogin: true })) }
+    if (pathname.endsWith('/submit')) { submits.push(route.request().postDataJSON()); return route.fulfill(ok({ submitted: true, result: { attemptId: 7, testId: 12, testTitle: 'Đề mẫu', kind: 'IELTS', submittedAt: 'x', overallBand: 4.5, overallLevel: null, skills: {}, recommendedCourse: null } })) }
     return route.fulfill({ status: 401, contentType: 'application/json', body: '{"error":{"code":"no","message":"no"}}' })
   })
   await page.goto('/kiem-tra-dau-vao?dang=ielts&de=12')
+  await page.getByLabel('Họ và tên').fill('Nguyễn An')
+  await page.getByLabel('Số điện thoại').fill('0912345678')
   await page.getByRole('button', { name: 'Bắt đầu' }).click()
   await expect(page.getByRole('heading', { name: 'Listening Part 1' })).toBeVisible()
   return submits

@@ -124,11 +124,11 @@ class PlacementTest extends ApiTestBase {
     }
 
     private ResultActions startAsGuest(long bank, String ip) throws Exception {
-        return post(PL, Map.of("testId", bank), ip);
+        return post(PL, PlacementStartBody.of(bank), ip);
     }
 
     private ResultActions startAs(long bank, Account u) throws Exception {
-        return call(MockMvcRequestBuilders.post(PL).header("X-Real-IP", newIp()), u, Map.of("testId", bank));
+        return call(MockMvcRequestBuilders.post(PL).header("X-Real-IP", newIp()), u, PlacementStartBody.of(bank));
     }
 
     /** Chọn B (đúng) cho câu thuộc kỹ năng trong correct, A cho phần còn lại. */
@@ -151,10 +151,6 @@ class PlacementTest extends ApiTestBase {
 
     private ResultActions submit(String id, String token, Account u, Object body) throws Exception {
         return act(MockMvcRequestBuilders.post(PL + "/" + id + "/submit"), token, u, body);
-    }
-
-    private ResultActions claim(String id, String token, Account u) throws Exception {
-        return act(MockMvcRequestBuilders.post(PL + "/" + id + "/claim"), token, u, null);
     }
 
     private ResultActions act(MockHttpServletRequestBuilder req, String token, Account u, Object body) throws Exception {
@@ -291,7 +287,7 @@ class PlacementTest extends ApiTestBase {
     void guestTestsRateLimitDoesNotConsumeStartQuota() throws Exception {
         long bank = publishedBank();
         String ip = newIp();
-        for (int i = 0; i < 60; i++) {
+        for (int i = 0; i < 600; i++) {
             mvc.perform(get(TESTS).header("X-Real-IP", ip)).andExpect(status().isOk());
         }
         mvc.perform(get(TESTS).header("X-Real-IP", ip)).andExpect(status().isTooManyRequests());
@@ -349,11 +345,9 @@ class PlacementTest extends ApiTestBase {
     }
 
     @Test
-    void guestSubmitsWithoutSeeingBandThenClaimsAfterLogin() throws Exception {
+    void guestSubmitsAndSeesBandAtOnceWithoutCourse() throws Exception {
         long bank = publishedBank();
-        long matching = course("PUBLISHED", "5.0", "6.0");
-        course("PUBLISHED", "6.0", "7.0");
-        course("DRAFT", "5.0", "6.0");
+        course("PUBLISHED", "5.0", "6.0"); // khớp band 5.5 nhưng khách không được gợi ý
 
         var raw = startAsGuest(bank, newIp()).andExpect(status().isCreated()).andExpect(jsonPath("$.timeLimitSec").value(1800))
                 .andExpect(jsonPath("$.questions.length()").value(4));
@@ -378,25 +372,13 @@ class PlacementTest extends ApiTestBase {
 
         var all = answers(started, Set.of("LISTENING", "READING")); // GRAMMAR sai
         draft(id, token, null, all).andExpect(status().isOk());
-        submit(id, token, null, all).andExpect(status().isOk()).andExpect(jsonPath("$.submitted").value(true))
-                .andExpect(jsonPath("$.requiresLogin").value(true)).andExpect(jsonPath("$.result").doesNotExist())
-                .andExpect(content().string(not(containsString("band"))));
-        submit(id, token, null, all).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("attempt_already_submitted"));
-
-        claim(id, token, null).andExpect(status().isUnauthorized());
-        var u = register(newEmail(), PASSWORD);
-        claim(id, "sai", u).andExpect(status().isForbidden());
         // LISTENING 100% = 7.0, READING 100% = 7.0, GRAMMAR 0% = 3.0 -> 5.67 -> 5.5
-        claim(id, token, u).andExpect(status().isOk()).andExpect(jsonPath("$.overallBand").value(5.5))
-                .andExpect(jsonPath("$.skills.LISTENING.band").value(7.0)).andExpect(jsonPath("$.skills.GRAMMAR.band").value(3.0))
-                .andExpect(jsonPath("$.skills.LISTENING.total").value(2))
-                .andExpect(jsonPath("$.recommendedCourse.courseId").value(matching));
-        claim(id, token, u).andExpect(status().isOk()); // lặp lại: idempotent
-        claim(id, token, register(newEmail(), PASSWORD)).andExpect(status().isNotFound()); // đã gắn user khác
-
-        send(get("/api/me/placement"), u.accessToken()).andExpect(status().isOk()).andExpect(jsonPath("$.result.overallBand").value(5.5));
-        send(get("/api/me/recommendation"), u.accessToken()).andExpect(status().isOk())
-                .andExpect(jsonPath("$.course.courseId").value(matching)).andExpect(jsonPath("$.reason").doesNotExist());
+        submit(id, token, null, all).andExpect(status().isOk()).andExpect(jsonPath("$.submitted").value(true))
+                .andExpect(jsonPath("$.result.overallBand").value(5.5)).andExpect(jsonPath("$.result.skills.LISTENING.band").value(7.0))
+                .andExpect(jsonPath("$.result.skills.GRAMMAR.band").value(3.0)).andExpect(jsonPath("$.result.skills.LISTENING.total").value(2))
+                .andExpect(jsonPath("$.result.recommendedCourse").value((Object) null))
+                .andExpect(content().string(not(containsString("BÍ MẬT"))));
+        submit(id, token, null, all).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("attempt_already_submitted"));
     }
 
     @Test
@@ -415,6 +397,7 @@ class PlacementTest extends ApiTestBase {
     void loggedInUserSeesResultAtOnceAndRetakesFollowConfigPerBank() throws Exception {
         long bank = publishedBank();
         long otherBank = publishedBank();
+        long matching = course("PUBLISHED", "5.0", "8.0");
         var u = register(newEmail(), PASSWORD);
         var first = body(startAs(bank, u).andExpect(status().isCreated()).andExpect(jsonPath("$.guestToken").doesNotExist()));
         // đang làm dở: bắt đầu lại trả đúng lượt đó
@@ -424,7 +407,10 @@ class PlacementTest extends ApiTestBase {
         draft(id, null, register(newEmail(), PASSWORD), Map.of("answers", List.of())).andExpect(status().isNotFound()); // user khác
 
         submit(id, null, u, answers(first, Set.of("LISTENING", "READING", "GRAMMAR"))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.requiresLogin").value(false)).andExpect(jsonPath("$.result.overallBand").value(7.0));
+                .andExpect(jsonPath("$.result.overallBand").value(7.0))
+                .andExpect(jsonPath("$.result.recommendedCourse.courseId").value(matching));
+        send(get("/api/me/recommendation"), u.accessToken()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.course.courseId").value(matching)).andExpect(jsonPath("$.reason").doesNotExist());
 
         // max_retakes null: không làm lại
         startAs(bank, u).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("placement_retakes_exhausted"))
@@ -443,29 +429,18 @@ class PlacementTest extends ApiTestBase {
     }
 
     @Test
-    void claimBeyondRetakeLimitPerBankIsRejectedAndLeavesAttemptWithGuest() throws Exception {
+    void guestAttemptsAreNeverAttachedToAStudent() throws Exception {
         long bank = publishedBank();
-        long otherBank = publishedBank();
-        var u = register(newEmail(), PASSWORD);
-        var mine = body(startAs(bank, u));
-        submit(mine.get("attemptId").asText(), null, u, answers(mine, Set.of("LISTENING"))).andExpect(status().isOk());
-
         var guest = body(startAsGuest(bank, newIp()));
-        String gid = guest.get("attemptId").asText();
+        String id = guest.get("attemptId").asText();
         String token = guest.get("guestToken").asText();
-        claim(gid, token, u).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("attempt_not_submitted"));
-        submit(gid, token, null, answers(guest, Set.of("READING"))).andExpect(status().isOk());
-        claim(gid, token, u).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("placement_retakes_exhausted"))
-                .andExpect(jsonPath("$.error.details.testId").value(bank));
-        assertEquals(0, count("select count(*) from placement_attempts where id = ? and user_id is not null", Long.valueOf(gid)));
+        submit(id, token, null, answers(guest, Set.of("READING"))).andExpect(status().isOk());
 
-        call(put(CMS + "/placement/config"), admin, Map.of("maxRetakes", 1)).andExpect(status().isOk());
-        claim(gid, token, u).andExpect(status().isOk());
-        assertEquals(2, count("select count(*) from placement_attempts where user_id = ?", u.id()));
-        var other = body(startAsGuest(otherBank, newIp()).andExpect(status().isCreated()));
-        submit(other.get("attemptId").asText(), other.get("guestToken").asText(), null, answers(other, Set.of())).andExpect(status().isOk());
-        claim(other.get("attemptId").asText(), other.get("guestToken").asText(), u).andExpect(status().isOk())
-                .andExpect(jsonPath("$.testId").value(otherBank));
+        var u = register(newEmail(), PASSWORD);
+        act(MockMvcRequestBuilders.post(PL + "/" + id + "/claim"), token, u, null).andExpect(status().isNotFound()); // API đã bỏ
+        send(get("/api/me/placement"), u.accessToken()).andExpect(jsonPath("$.results.length()").value(0));
+        startAs(bank, u).andExpect(status().isCreated()); // lượt của khách không tính vào số lần làm của học viên
+        assertEquals(1, count("select count(*) from placement_attempts where id = ? and user_id is null", Long.valueOf(id)));
     }
 
     // ---- giờ máy chủ ----
@@ -481,11 +456,9 @@ class PlacementTest extends ApiTestBase {
         clock.set(Instant.now().plusSeconds(1800 + 31));
         draft(id, token, null, answers(started, Set.of("LISTENING", "READING"))).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("attempt_time_up"));
-        submit(id, token, null, answers(started, Set.of("LISTENING", "READING", "GRAMMAR"))).andExpect(status().isOk());
-
-        var u = register(newEmail(), PASSWORD);
         // LISTENING 7.0, READING 0% = 3.0, GRAMMAR 0% = 3.0 -> 4.33 -> 4.5
-        claim(id, token, u).andExpect(jsonPath("$.overallBand").value(4.5)).andExpect(jsonPath("$.skills.READING.band").value(3.0));
+        submit(id, token, null, answers(started, Set.of("LISTENING", "READING", "GRAMMAR"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.overallBand").value(4.5)).andExpect(jsonPath("$.result.skills.READING.band").value(3.0));
     }
 
     @Test
@@ -495,9 +468,7 @@ class PlacementTest extends ApiTestBase {
         String token = started.get("guestToken").asText();
         clock.set(Instant.now().plusSeconds(1800 + 10)); // trong ân hạn
         submit(started.get("attemptId").asText(), token, null, answers(started, Set.of("LISTENING", "READING", "GRAMMAR")))
-                .andExpect(status().isOk());
-        var u = register(newEmail(), PASSWORD);
-        claim(started.get("attemptId").asText(), token, u).andExpect(jsonPath("$.overallBand").value(7.0));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.result.overallBand").value(7.0));
 
         clock.reset();
         var late = body(startAsGuest(bank, newIp()));
@@ -509,9 +480,9 @@ class PlacementTest extends ApiTestBase {
         org.junit.jupiter.api.Assertions.assertTrue(timeoutJob.tick() >= 1);
         assertEquals(1, count("select count(*) from placement_attempts where id = ? and submitted_at is not null", Long.valueOf(lateId)));
         assertEquals(0, timeoutJob.tick()); // đã nộp hết: không nộp lại
-        var u2 = register(newEmail(), PASSWORD);
         // READING 7.0, GRAMMAR 7.0, LISTENING 0% = 3.0 -> 5.67 -> 5.5
-        claim(lateId, late.get("guestToken").asText(), u2).andExpect(jsonPath("$.overallBand").value(5.5));
+        act(get(PL + "/" + lateId), late.get("guestToken").asText(), null, null)
+                .andExpect(jsonPath("$.result.overallBand").value(5.5));
     }
 
     // ---- đồng thời, chống lạm dụng ----
@@ -544,7 +515,7 @@ class PlacementTest extends ApiTestBase {
     void guestStartsAreRateLimitedPerIp() throws Exception {
         long bank = publishedBank();
         String ip = newIp();
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 100; i++) {
             startAsGuest(bank, ip).andExpect(status().isCreated());
         }
         startAsGuest(bank, ip).andExpect(status().isTooManyRequests());
@@ -578,7 +549,7 @@ class PlacementTest extends ApiTestBase {
         publishedBank();
         var student = register(newEmail(), PASSWORD);
         String ip = newIp();
-        for (int i = 0; i < 61; i++) {
+        for (int i = 0; i < 601; i++) {
             send(get(TESTS).header("X-Real-IP", ip), student.accessToken()).andExpect(status().isOk());
         }
     }

@@ -39,7 +39,7 @@ export function GroupPreviewDialog({ detail, groupId, onClose, onEdit }: { detai
   const merged = units.length > 1
   const nameOf = (g: GroupView) => g.title || `Bài ${groups.indexOf(g) + 1}`
   const title = page?.title ?? nameOf(unit.group)
-  const ctx: PreviewCtx = { nums, reveal, elements, onEdit }
+  const ctx: PreviewCtx = { nums, reveal, elements, onEdit, placement: detail.bank.purpose === 'PLACEMENT' }
   const go = (i: number) => pages[i] && setCur(pages[i].groups[0].id)
 
   return (

@@ -1,9 +1,10 @@
+import { TABLE_HTML } from './html'
 import type { Question, QuestionMedia } from './types'
 
 // Cỡ ảnh là phần trăm khung (D-134), cùng bảng với bản xem trước ở CMS.
 const SIZE_PCT: Record<string, number> = { SM: 33, MD: 50, LG: 75, FULL: 100 }
 
-const HTML_CLS = 'break-words [&_img]:my-2 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-md [&_table]:border [&_td]:border [&_th]:border [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5'
+const HTML_CLS = `${TABLE_HTML} break-words [&_img]:my-2 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-md [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5`
 
 // Đề câu: promptHtml (máy chủ đã làm sạch bằng Jsoup, src ảnh ký sẵn) nếu có, ngược lại prompt chữ thường.
 export function PromptText({ question, className = '' }: { question: Pick<Question, 'prompt' | 'promptHtml'>; className?: string }) {

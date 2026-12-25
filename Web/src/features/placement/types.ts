@@ -24,6 +24,7 @@ export interface Started {
   deadlineAt: string
   timeLimitSec: number
   remainingSec: number
+  live?: boolean // lượt làm bằng link có phần Viết (D-262 đợt 2)
   draftAnswers?: { questionId: number; answer: Record<string, unknown> }[]
   questions: PlacementQuestion[]
   groups?: PlacementGroup[] // vắng ở lượt lưu trên máy trước khi có phần Nghe
@@ -40,15 +41,48 @@ export interface PlacementResult {
   overallBand: number | null
   overallLevel: Level | null
   recommendedCourse: CourseRef | null
+  pendingSkills?: string[] // kỹ năng chưa có band; khác rỗng thì chưa có band tổng
+  manualSkills?: Record<string, { band: number; comment: string | null }>
 }
 export interface MyPlacement { result: PlacementResult | null; results: PlacementResult[] }
-export interface Submitted { submitted: boolean; requiresLogin: boolean; result?: PlacementResult }
+export interface Submitted { submitted: boolean; result?: PlacementResult }
+export interface Attempt { status: 'IN_PROGRESS' | 'SUBMITTED'; remainingSec: number; result?: PlacementResult; live?: Live }
+
+export type Stage = 'AUTO' | 'CHOOSE_SESSION' | 'WAITING' | 'READY' | 'WRITING' | 'SPEAKING' | 'GRADING' | 'DONE'
+export interface Live {
+  stage: Stage
+  code: string
+  session: { id: number; startsAt: string; entryUntil: string } | null
+  sessionIssue: 'MISSED' | 'CANCELLED' | 'ABSENT' | null
+  writingRemainingSec: number | null
+  writingTimeLimitSec: number
+  serverNow: string
+  refreshSec: number
+  speaking?: { invited: boolean; roomUrl: string | null } | null // chỉ sau khi nộp Viết, lượt có Nói
+  retake?: boolean // thi lại riêng phần Nói
+}
+export interface ExamSlot { id: number; startsAt: string; entryUntil: string; seatsLeft: number }
+export interface LinkInfo extends Omit<PlacementTest, 'id'> { testId: number; writingTimeLimitSec: number }
+export interface WritingStart {
+  deadlineAt: string
+  remainingSec: number
+  timeLimitSec: number
+  questions: PlacementQuestion[]
+  groups?: PlacementGroup[]
+  draft?: { questionId: number; text: string }[]
+}
+export type Texts = Record<number, string>
+export interface SpeakingSet { questions: PlacementQuestion[]; groups?: PlacementGroup[] }
+export interface Contact { fullName: string; phone: string }
+// Đủ để đọc lại một lượt: khách dùng token, học viên dùng Bearer.
+export type AttemptRef = Pick<Saved, 'attemptId' | 'guestToken'>
 
 // Bản lưu trong localStorage (D-89). Khách giữ guestToken để tiếp tục lượt khi tải lại trang.
-// Đã nộp thì chỉ còn attemptId + guestToken (chờ claim sau khi đăng nhập).
+// submitted: true chỉ còn ở bản lưu của phiên bản trước (khách chờ đăng nhập), nay đọc kết quả bằng token.
 export interface Saved {
   attemptId: number
   guestToken?: string
+  userId?: number // lượt của học viên: chỉ đúng người đó được làm tiếp trên máy dùng chung
   submitted: boolean
   started?: Started
   answers: Answers

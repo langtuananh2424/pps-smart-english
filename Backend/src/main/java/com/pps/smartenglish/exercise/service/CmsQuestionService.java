@@ -56,6 +56,8 @@ public class CmsQuestionService {
     /** Giới hạn cột chữ thuần: questions.prompt (DTO cũng 5000) và question_choices.content varchar(500). */
     private static final int QUESTION_TEXT_MAX = 5000;
     private static final int CHOICE_TEXT_MAX = 500;
+    private static final String WRITING = "WRITING";
+    private static final String SPEAKING = "SPEAKING";
 
     private final QuestionRepository questions;
     private final QuestionBankRepository banks;
@@ -145,6 +147,7 @@ public class CmsQuestionService {
         QuestionType type = parseType(req.type());
         requireSkillRules(bank, type, req.skill());
         requireIeltsBank(bank, type, req.variant());
+        requirePlainSpeaking(bank, type, req.variant());
         practiceOnly.requireAllowed(bank, type);
         Set<Long> assets = new LinkedHashSet<>();
         Text prompt = text("promptHtml", "prompt", req.prompt(), req.promptHtml(), QUESTION_TEXT_MAX, assets);
@@ -176,7 +179,7 @@ public class CmsQuestionService {
         var req = p.req();
         var entity = new Question(bank.getId(), p.type(), p.prompt(), p.draft().payload(), p.draft().answerKey(), req.explanation(),
                 sortOrder);
-        entity.setSkill(req.skill());
+        entity.setSkill(skillOf(bank, p.type(), req.skill()));
         entity.setVariant(p.draft().variant());
         if (p.draft().topicTags() != null) {
             entity.setTopicTags(p.draft().topicTags());
@@ -251,10 +254,11 @@ public class CmsQuestionService {
     public QuestionDetail patch(long id, PatchQuestion req) {
         Question q = find(id);
         var before = one(q);
-        String skill = req.skill() != null ? req.skill() : q.getSkill();
         banks.lockById(q.getBankId()); // D-240: như create
         var bank = banks.findById(q.getBankId()).orElseThrow();
         var newType = req.type() != null ? parseType(req.type()) : q.getType();
+        // Đổi sang câu Viết đầu vào không cần gửi skill: skill cũ không được mang theo.
+        String skill = req.skill() != null || placementSkill(bank, newType) != null ? skillOf(bank, newType, req.skill()) : q.getSkill();
         requireSkillRules(bank, newType, skill);
         if (newType != q.getType()) {
             requireIeltsBank(bank, newType, null); // câu biến thể IELTS đã có trong bộ thường được giữ nguyên
@@ -271,6 +275,7 @@ public class CmsQuestionService {
                 || req.choices() != null || req.variant() != null;
         if (touchesContent) {
             String variant = req.variant() == null ? (newType == q.getType() ? q.getVariant() : null) : variantOf(req.variant());
+            requirePlainSpeaking(bank, newType, variant);
             // Scramble trước khi so sánh: gửi lại đúng payload cũ giữ id cũ nên không tính là đổi (không tăng phiên bản đáp án).
             JsonNode given = req.payload() != null ? preparers.prepare(newType, QuestionValidators.normalize(req.payload())) : q.getPayload();
             JsonNode payload = OrderIds.scramble(newType, QuestionValidators.normalize(given), q.getPayload());
@@ -369,6 +374,21 @@ public class CmsQuestionService {
      * bắt buộc ở bước lưu bảng band/xuất bản (CmsExamBandService). Viết/Nói tự suy skill từ dạng câu (D-167). Bộ luyện tập: không có skill.
      */
     private void requireSkillRules(QuestionBank bank, QuestionType type, String skill) {
+        String manual = placementSkill(bank, type);
+        if (manual != null) { // D-262: câu Viết, Nói đầu vào chỉ ở đề IELTS, skill do hệ thống đặt
+            boolean writing = WRITING.equals(manual);
+            if (!QuestionBank.IELTS.equals(bank.getPlacementKind())) {
+                throw ApiException.invalid("type", writing ? "placement_writing_ielts_only" : "placement_speaking_ielts_only");
+            }
+            if (skill != null && !manual.equals(skill)) {
+                throw ApiException.invalid("skill", writing ? "placement_writing_skill" : "placement_speaking_skill");
+            }
+            return;
+        }
+        if (WRITING.equals(skill) || SPEAKING.equals(skill)) {
+            String own = WRITING.equals(skill) ? "placement_writing_skill" : "placement_speaking_skill";
+            throw ApiException.invalid("skill", bank.isPlacement() ? own : "question_skill_invalid");
+        }
         if (!bank.isPlacement()) {
             if (skill != null && !QuestionBank.EXAM.equals(bank.getMode())) {
                 throw ApiException.invalid("skill", "skill_only_exam_bank");
@@ -388,6 +408,26 @@ public class CmsQuestionService {
         }
         if (!graders.isAutoGraded(type)) {
             throw ApiException.invalid("type", "placement_auto_graded_only");
+        }
+    }
+
+    /** WRITING/SPEAKING khi là câu giáo viên chấm của đề đầu vào; null với mọi câu khác. */
+    private static String placementSkill(QuestionBank bank, QuestionType type) {
+        if (!bank.isPlacement()) {
+            return null;
+        }
+        return type == QuestionType.WRITING ? WRITING : type == QuestionType.SPEAKING ? SPEAKING : null;
+    }
+
+    private static String skillOf(QuestionBank bank, QuestionType type, String requested) {
+        String manual = placementSkill(bank, type);
+        return manual != null ? manual : requested;
+    }
+
+    /** Đề đầu vào chỉ nhận câu nói tự do: khách không ghi âm, không video, audio, phản xạ (16.1). */
+    private static void requirePlainSpeaking(QuestionBank bank, QuestionType type, String variant) {
+        if (variant != null && SPEAKING.equals(placementSkill(bank, type))) {
+            throw ApiException.invalid("variant", "placement_speaking_variant");
         }
     }
 

@@ -163,6 +163,7 @@ public class CmsBankService {
         }
         applyPlayback(bank, req.playbackMode(), req.playLimit());
         applyPassPct(bank, req.passPct());
+        applyWritingTime(bank, req.writingTimeLimitSec());
         var after = full(writes.save(banks, bank, CONFLICT), questions.countByBankId(id));
         audit.record("UPDATE", "BANK", id, before, after);
         return after;
@@ -177,6 +178,17 @@ public class CmsBankService {
             throw ApiException.invalid("passPct", "placement_no_pass_pct");
         }
         bank.setPassPct(passPct);
+    }
+
+    /** D-262: thời gian phần Viết chỉ có ở đề đầu vào IELTS; vắng mặt = giữ nguyên. */
+    private void applyWritingTime(QuestionBank bank, Integer seconds) {
+        if (seconds == null) {
+            return;
+        }
+        if (!QuestionBank.IELTS.equals(bank.getPlacementKind())) {
+            throw ApiException.invalid("writingTimeLimitSec", "placement_writing_ielts_only");
+        }
+        bank.setWritingTimeLimitSec(seconds);
     }
 
     /** D-135: chế độ phát audio và số lần nghe của chế độ Thi; đề kiểm tra đầu vào không có audio theo lượt nên chỉ FREE. */
@@ -270,12 +282,12 @@ public class CmsBankService {
     private static BankView with(BankView v, Object[] info) {
         return info == null ? v : new BankView(v.id(), v.topicId(), v.lessonId(), v.title(), v.isTrial(), v.status(), v.questionCount(),
                 v.timeLimitSec(), v.mode(), v.purpose(), v.playbackMode(), v.playLimit(), v.passPct(),
-                (com.pps.smartenglish.catalog.domain.TopicSkill) info[1], Boolean.TRUE.equals(info[2]), v.placementKind());
+                (com.pps.smartenglish.catalog.domain.TopicSkill) info[1], Boolean.TRUE.equals(info[2]), v.placementKind(), v.writingTimeLimitSec());
     }
 
     public static BankView view(QuestionBank b, long questionCount) {
         return new BankView(b.getId(), b.getTopicId(), b.getLessonId(), b.getTitle(), b.isTrial(), b.getStatus(), questionCount,
                 b.getTimeLimitSec(), b.getMode(), b.getPurpose(), b.getPlaybackMode(), b.getPlayLimit(), b.getPassPct(), null, false,
-                b.getPlacementKind());
+                b.getPlacementKind(), b.getWritingTimeLimitSec());
     }
 }

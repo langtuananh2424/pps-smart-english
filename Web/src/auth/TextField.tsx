@@ -6,7 +6,7 @@ import { FieldError } from './AuthShell'
 type Props = ComponentProps<'input'> & {
   id: string
   label: string
-  icon: string
+  icon?: string
   error?: string
   aside?: ReactNode // vd: link "Quên mật khẩu?" cạnh nhãn
   secret?: boolean // ô mật khẩu có nút hiện/ẩn
@@ -26,7 +26,7 @@ export function TextField({ id, label, icon, error, aside, secret, hint, type, .
         {aside}
       </div>
       <div className={`${box} ${secret ? 'pr-1.5' : ''} ${error ? 'border-danger' : 'border-line-input'}`}>
-        <Icon src={icon} className="text-ink-muted" />
+        {icon && <Icon src={icon} className="text-ink-muted" />}
         <input
           id={id}
           type={secret ? (shown ? 'text' : 'password') : type}

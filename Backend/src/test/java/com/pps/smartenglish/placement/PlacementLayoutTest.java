@@ -137,7 +137,7 @@ class PlacementLayoutTest extends ApiTestBase {
         publish(bank).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PUBLISHED"));
 
         var u = user();
-        var res = call(MockMvcRequestBuilders.post(PL).header("X-Real-IP", newIp()), u, Map.of("testId", bank)).andExpect(status().isCreated());
+        var res = call(MockMvcRequestBuilders.post(PL).header("X-Real-IP", newIp()), u, PlacementStartBody.of(bank)).andExpect(status().isCreated());
         String raw = res.andReturn().getResponse().getContentAsString();
         var started = json.readTree(raw);
         var layouts = new HashMap<Long, JsonNode>();
@@ -231,7 +231,7 @@ class PlacementLayoutTest extends ApiTestBase {
                 .andExpect(status().isOk());
         publish(bank).andExpect(status().isOk());
 
-        String raw = call(MockMvcRequestBuilders.post(PL).header("X-Real-IP", newIp()), user(), Map.of("testId", bank))
+        String raw = call(MockMvcRequestBuilders.post(PL).header("X-Real-IP", newIp()), user(), PlacementStartBody.of(bank))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         var links = java.util.regex.Pattern.compile("\\?ttl=(\\d+)").matcher(raw);
         int count = 0;

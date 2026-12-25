@@ -55,10 +55,14 @@ export function validateLevelRules(rows: LevelRow[]): { rules: LevelRule[]; erro
   return { rules, error: '' }
 }
 
+export const isManual = (q: BankQuestion) => q.skill === 'WRITING' || q.skill === 'SPEAKING'
+
 // Kiểm phía client vì chưa có API xem trước điều kiện xuất bản.
 export function publishBlockers(count: number, needsBand: boolean, questions: BankQuestion[], rules: BandRule[], levelRules: LevelRule[] = []): string[] {
   const out: string[] = []
   if (count < 1) out.push('Cần ít nhất 1 câu hỏi trước khi xuất bản.')
+  // D-262: Viết, Nói do giáo viên chấm, không đòi bảng quy đổi.
+  questions = questions.filter((q) => !isManual(q))
   if (needsBand) {
     const have = new Set(rules.map((r) => r.skill))
     for (const s of new Set(questions.map((q) => q.skill))) if (!have.has(s)) out.push(`Thiếu bảng quy đổi band cho kỹ năng ${s}.`)
