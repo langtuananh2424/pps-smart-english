@@ -265,6 +265,11 @@ app:
     min-inflate-ratio: 0.01
     max-hash-fill: 2000
     max-confirm-bytes: 4194304
+    # file Word: đếm trước khi dựng tài liệu trong bộ nhớ; max-word-reads là số file đọc cùng lúc (hết chỗ trả 429)
+    max-word-nodes: 400000
+    max-word-paragraphs: 30000
+    max-word-rows: 5000
+    max-word-reads: 2
   # bài giao (D-177): số lần làm lại bài giao có Video khi lượt nộp chưa đạt (không tính lượt đầu)
   assignment:
     video-retry-max: 3

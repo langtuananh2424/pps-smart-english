@@ -145,6 +145,47 @@ class WordSourceTest {
         assertBad("import_file_invalid", output.toByteArray(), PROPS);
     }
 
+    @Test
+    void acceptsATableAtTheQuestionLimitAndRejectsOneBeyondTheRowCeiling() throws Exception {
+        assertEquals(500, read(word(doc -> filled(doc, 500)), PROPS).rows().size());
+        assertBad("import_word_too_complex", word(doc -> filled(doc, 5_001)), PROPS);
+    }
+
+    @Test
+    void countsXmlPartsDeclaredAsAnotherType() throws Exception {
+        var output = new ByteArrayOutputStream();
+        try (var in = new ZipInputStream(new ByteArrayInputStream(word(doc -> doc.createStyles())));
+                var zip = new ZipOutputStream(output)) {
+            for (ZipEntry e; (e = in.getNextEntry()) != null; ) {
+                String text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+                if ("[Content_Types].xml".equals(e.getName())) {
+                    String styles = "application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml";
+                    assertTrue(text.contains(styles));
+                    text = text.replace(styles, "image/png");
+                } else if ("word/styles.xml".equals(e.getName())) {
+                    var random = new java.util.Random(1);
+                    var many = new StringBuilder("<x>");
+                    for (int i = 0; i < 400_001; i++) {
+                        many.append("<a").append(random.nextInt(1_000)).append("/>");
+                    }
+                    text = many.append("</x>").toString();
+                }
+                zip.putNextEntry(new ZipEntry(e.getName()));
+                zip.write(text.getBytes(StandardCharsets.UTF_8));
+                zip.closeEntry();
+            }
+        }
+        assertBad("import_word_too_complex", output.toByteArray(), PROPS);
+    }
+
+    private static void filled(XWPFDocument doc, int rows) {
+        var table = partTable(doc);
+        for (int i = 1; i <= rows; i++) {
+            var row = i < table.getNumberOfRows() ? table.getRow(i) : table.createRow();
+            row.getTableCells().forEach(c -> c.setText(java.util.UUID.randomUUID().toString())); // ngẫu nhiên để không vướng chặn zip bomb
+        }
+    }
+
     private void assertBad(String code, byte[] data, ImportProperties props) {
         var error = assertThrows(ApiException.class, () -> read(data, props));
         assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());

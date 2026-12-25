@@ -7,9 +7,11 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLStreamConstants;
+import javax.xml.stream.XMLStreamException;
 import org.apache.poi.openxml4j.opc.ContentTypes;
 import org.apache.poi.openxml4j.opc.OPCPackage;
-import org.apache.poi.util.XMLHelper;
 import org.apache.poi.xwpf.usermodel.UnderlinePatterns;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFParagraph;
@@ -20,7 +22,6 @@ import org.apache.poi.xwpf.usermodel.XWPFTableRow;
 import org.apache.xmlbeans.XmlObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.util.HtmlUtils;
-import org.xml.sax.InputSource;
 
 final class WordSource implements ImportSource {
 
@@ -44,22 +45,53 @@ final class WordSource implements ImportSource {
     @Override
     public Parsed read() {
         try {
-            // Kiểm DOCTYPE trước khi XWPF đọc các phần XML của tài liệu.
-            var xml = XMLHelper.newXMLReader();
-            xml.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-            for (var part : pkg.getParts()) {
-                // core.xml không cho đọc thô; POI đã parse nó (cấm DOCTYPE) lúc mở gói.
-                if (part.getContentType().endsWith("xml") && !ContentTypes.CORE_PROPERTIES_PART.equals(part.getContentType())) {
-                    try (var in = part.getInputStream()) {
-                        xml.parse(new InputSource(in));
-                    }
-                }
-            }
+            checkXml(); // trước khi XWPF dựng cả tài liệu trong bộ nhớ
             return readBody(new XWPFDocument(pkg));
         } catch (ApiException e) {
             throw e;
         } catch (Exception e) {
             throw OfficeImportFile.invalid();
+        }
+    }
+
+    /** Cấm DTD và giới hạn cỡ cây XML trên mọi phần: vài trăm KB nén có thể thành hàng triệu nút (hàng GB bộ nhớ). */
+    private void checkXml() throws Exception {
+        var factory = XMLInputFactory.newFactory();
+        factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
+        factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
+        long nodes = 0;
+        int paragraphs = 0;
+        int rows = 0;
+        for (var part : pkg.getParts()) {
+            // core.xml không cho đọc thô; POI đã parse nó (cấm DOCTYPE) lúc mở gói.
+            if (ContentTypes.CORE_PROPERTIES_PART.equals(part.getContentType())) {
+                continue;
+            }
+            try (var in = part.getInputStream()) {
+                var xml = factory.createXMLStreamReader(in);
+                while (xml.hasNext()) {
+                    int event = xml.next();
+                    if (event == XMLStreamConstants.DTD) {
+                        throw OfficeImportFile.invalid();
+                    }
+                    if (event == XMLStreamConstants.START_ELEMENT) {
+                        nodes += 1 + xml.getAttributeCount() + xml.getNamespaceCount();
+                        paragraphs += "p".equals(xml.getLocalName()) ? 1 : 0;
+                        rows += "tr".equals(xml.getLocalName()) ? 1 : 0;
+                    } else if (event == XMLStreamConstants.COMMENT || event == XMLStreamConstants.PROCESSING_INSTRUCTION) {
+                        nodes++;
+                    }
+                    if (nodes > props.maxWordNodes() || paragraphs > props.maxWordParagraphs() || rows > props.maxWordRows()) {
+                        throw ApiException.of(HttpStatus.BAD_REQUEST, "import_word_too_complex",
+                                props.maxWordParagraphs(), props.maxWordRows());
+                    }
+                }
+            } catch (XMLStreamException e) {
+                // Đếm cả phần khai không phải XML: XWPF nạp theo quan hệ, không theo loại đã khai. Ảnh thật thì hỏng ngay byte đầu.
+                if (part.getContentType().endsWith("xml")) {
+                    throw OfficeImportFile.invalid();
+                }
+            }
         }
     }
 

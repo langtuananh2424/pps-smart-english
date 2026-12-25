@@ -37,6 +37,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Semaphore;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -65,12 +66,14 @@ public class ImportService {
     private final ErrorMessages messages;
 
     private final CmsBankAccess access;
+    private final Semaphore wordReads;
 
     ImportService(QuestionBankRepository banks, ImportBatchRepository batches, CmsQuestionService cms,
                   PackagePlanner planner, PackageWriter writer, PackageJson packageJson, DuplicateFinder duplicates,
                   TemplateRegistry templates, ImportProperties props, AuditRecorder audit, Clock clock,
                   PayloadPreparers preparers, ErrorMessages messages, CmsBankAccess access) {
         this.access = access;
+        this.wordReads = new Semaphore(props.maxWordReads());
         this.messages = messages;
         this.preparers = preparers;
         this.banks = banks;
@@ -93,8 +96,21 @@ public class ImportService {
     @Transactional(readOnly = true)
     public PreviewResult previewOffice(long bankId, byte[] data) {
         QuestionBank bank = importableBank(bankId);
-        return OfficeImportFile.read(data, props, (pkg, word) -> previewRows(bank,
-                word ? new WordSource(pkg, templates, props) : new ExcelSource(pkg, templates, props)));
+        return OfficeImportFile.read(data, props, (pkg, word) -> word
+                ? previewWord(bank, new WordSource(pkg, templates, props))
+                : previewRows(bank, new ExcelSource(pkg, templates, props)));
+    }
+
+    /** Dựng tài liệu Word tốn bộ nhớ: hết chỗ thì từ chối ngay, không xếp hàng giữ kết nối CSDL. */
+    private PreviewResult previewWord(QuestionBank bank, ImportSource source) {
+        if (!wordReads.tryAcquire()) {
+            throw ApiException.rateLimited(5);
+        }
+        try {
+            return previewRows(bank, source);
+        } finally {
+            wordReads.release();
+        }
     }
 
     /** Không ghi gì vào CSDL (kể cả dấu vân tay của câu cũ, xem DuplicateFinder). */
