@@ -459,10 +459,10 @@ Lấy dòng đầu tiên khớp:
 
 ### 17.6. Web
 
-- Người làm: `READY` hiện "Phần Viết", số phút, câu "Đồng hồ chạy khi bạn bấm bắt đầu.", nút "Làm Viết ngay". Sau khi nộp Viết mọi chặng Nói đều có đề Nói. `CHOOSE_SESSION`: nút "Xin thi ngay" và danh sách ca. `WAITING`: ca đã chọn, "Xin thi ngay", "Đổi ca". Chờ duyệt: "Đang chờ giáo viên duyệt", "Bỏ yêu cầu", "Chọn ca". Bị hẹn lại: "Giáo viên chưa thi ngay được. Hãy chọn ca." (đang giữ ca: "Giáo viên chưa thi ngay được. Bạn vẫn giữ ca đã chọn.").
+- Người làm: `READY` hiện "Phần Viết", số phút, câu "Đồng hồ chạy khi bạn bấm bắt đầu.", nút "Làm Viết ngay". Sau khi nộp Viết mọi chặng Nói đều có đề Nói. `CHOOSE_SESSION`: nút "Xin thi ngay" và danh sách ca. `WAITING`: ca đã chọn, "Xin thi ngay", "Đổi ca". Chờ duyệt: "Đang chờ giáo viên duyệt", "Bỏ yêu cầu", "Chọn ca". Bị hẹn lại: "Giáo viên chưa thi ngay được. Hãy chọn ca." (đang giữ ca: "Giáo viên chưa thi ngay được. Bạn vẫn giữ ca đã chọn.") Vắng: "Bạn đã vắng phần Nói. Hãy xin thi lại hoặc chọn ca khác.".
 - Tự làm mới cả khi tab ẩn: `SPEAKING` và `ABSENT`.
 - Form khi vào bằng link: "Làm Viết ngay sau phần này. Phần Nói hẹn với giáo viên."
-- Nhân viên: dòng chờ duyệt có nhãn "Xin thi ngay", bộ lọc cùng tên. Trang chấm: thẻ Phòng thi ghi giờ xin, ô link, "Duyệt", "Hẹn ca khác", không cần Nhận chấm trước. Ca thi ghi rõ là ca thi Nói.
+- Nhân viên: dòng chờ duyệt có nhãn "Xin thi ngay", bộ lọc cùng tên. Trang chấm: thẻ Phòng thi ghi giờ xin, ô link, "Duyệt", "Hẹn ca khác", không cần Nhận chấm trước. Ca thi ghi rõ là ca thi Nói; "Hạn vào" đổi thành "Hạn chọn ca", khách chỉ thấy giờ mở ca.
 
 ### 17.7. Test bắt buộc
 
