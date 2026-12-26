@@ -73,17 +73,18 @@ public final class AdminPlacementLiveDtos {
 
     public record GradingRow(Long attemptId, String skill, String fullName, String phoneMasked, String testTitle, Long sessionId,
                              Instant sessionStartsAt, Instant submittedAt, Holder holder, boolean mine, BigDecimal band,
-                             Instant gradedAt) {}
+                             Instant gradedAt, Instant requestedAt) {}
 
     public record GradingQuestion(Long id, Long groupId, String instruction, String prompt, String promptHtml, JsonNode payload, List<QuestionMediaView> media,
                                   String text, int wordCount) {}
 
     public record GradingWriting(List<GradingQuestion> questions, List<GroupOut> groups) {}
 
-    /** available: đang ở hàng chờ Nói (mời, chấm được) hoặc đã có band. */
+    /** available: đang ở hàng chờ Nói (mời, chấm được) hoặc đã có band. requestedAt chỉ có khi đang chờ duyệt. */
     public record GradingSpeaking(List<QuestionOut> questions, List<GroupOut> groups, Holder holder, boolean mine, boolean canGrade,
                                   boolean canRelease, BigDecimal band, String comment, Instant gradedAt, Instant invitedAt,
-                                  String roomUrl, Long sessionId, String sessionRoomUrl, Instant absentAt, boolean retake, boolean available) {
+                                  String roomUrl, Long sessionId, String sessionRoomUrl, Instant absentAt, boolean retake, boolean available,
+                                  Instant requestedAt) {
         @Override
         public String toString() {
             return "GradingSpeaking[retake=" + retake + "]";

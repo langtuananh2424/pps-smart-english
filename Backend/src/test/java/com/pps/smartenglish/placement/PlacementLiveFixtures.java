@@ -48,6 +48,21 @@ abstract class PlacementLiveFixtures extends PlacementFixtures {
         return new Writing(bank, reading, writing);
     }
 
+    static final String SPEAK_PROMPT = "ĐỀ NÓI BÍ MẬT";
+    static final String SPEAK_PASSAGE = "THẺ GỢI Ý BÍ MẬT";
+
+    /** Đề Viết thêm một câu Nói nằm trong nhóm có thẻ gợi ý riêng. */
+    Writing speakingBank() throws Exception {
+        var bank = writingBank();
+        long group = body(asAdmin(MockMvcRequestBuilders.post(CMS + "/banks/" + bank.bank() + "/groups"),
+                Map.of("title", "Speaking", "passageHtml", "<p>" + SPEAK_PASSAGE + "</p>")).andExpect(status().isCreated()))
+                .get("id").asLong();
+        asAdmin(MockMvcRequestBuilders.post(CMS + "/banks/" + bank.bank() + "/questions"), Map.of("type", "SPEAKING",
+                "prompt", SPEAK_PROMPT, "groupId", group, "payload", Map.of("part", 2, "prompt", SPEAK_PROMPT, "cueCard", List.of("a"))))
+                .andExpect(status().isCreated());
+        return bank;
+    }
+
     record Link(long id, String token) {}
 
     Link link(long bank, Integer maxUses) throws Exception {
@@ -127,16 +142,17 @@ abstract class PlacementLiveFixtures extends PlacementFixtures {
         return Map.of("answers", List.of(Map.of("questionId", bank.writing(), "text", text)));
     }
 
-    /** Lượt qua link đã nộp phần tự chấm, chọn ca và nộp Viết. */
+    /** Lượt qua link đã nộp phần tự chấm và nộp Viết; chưa chọn ca. */
     Taker submittedWriting(Writing bank) throws Exception {
         var t = guest(bank.bank(), link(bank.bank(), null).token());
         submitAuto(t, bank);
-        choose(t, soonSession(10)).andExpect(status().isOk());
-        clock.set(Instant.now().plusSeconds(301));
-        startWriting(t).andExpect(status().isOk());
-        as(t, MockMvcRequestBuilders.post(url(t, "/writing/submit")), texts(bank, "Một bài viết ngắn")).andExpect(status().isOk());
-        clock.reset();
+        write(t, bank, "Một bài viết ngắn");
         return t;
+    }
+
+    void write(Taker t, Writing bank, String text) throws Exception {
+        startWriting(t).andExpect(status().isOk());
+        as(t, MockMvcRequestBuilders.post(url(t, "/writing/submit")), texts(bank, text)).andExpect(status().isOk());
     }
 
     /** Chạy đồng thời, trả mã HTTP của từng lời gọi. */

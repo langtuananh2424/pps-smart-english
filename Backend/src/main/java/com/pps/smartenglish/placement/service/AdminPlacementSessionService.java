@@ -108,7 +108,7 @@ public class AdminPlacementSessionService {
         return row(session, booked);
     }
 
-    /** Gọi lại không đổi gì. Người đang viết vẫn làm hết, người khác được yêu cầu chọn ca mới. */
+    /** Gọi lại không đổi gì. Người chờ thi Nói ở ca này được yêu cầu chọn ca mới. */
     @Transactional
     public SessionRow cancel(long id) {
         var session = lock(id);
@@ -122,7 +122,7 @@ public class AdminPlacementSessionService {
         return row(session, booked);
     }
 
-    /** Gỡ chỗ của lượt chưa bắt đầu Viết, hoặc lượt thi lại Nói chưa được mời. Thứ tự khóa: lượt rồi ca. */
+    /** Gỡ chỗ khi chưa mời và chưa có band Nói. Thứ tự khóa: lượt rồi ca. */
     @Transactional
     public void removeAttempt(long sessionId, long attemptId) {
         var a = attempts.lockById(attemptId).orElseThrow(PlacementAccess::notFound);
@@ -130,12 +130,12 @@ public class AdminPlacementSessionService {
         if (a.getSessionId() == null || a.getSessionId() != sessionId) {
             throw PlacementAccess.notFound();
         }
-        boolean waitingRetake = a.isSpeakingRetake() && a.getSpeakingInvitedAt() == null && grades
-                .findByAttemptIdAndSkill(attemptId, PlacementManualGrade.SPEAKING).filter(g -> g.getBand() == null).isPresent();
-        if (a.getWritingStartedAt() != null && !waitingRetake) {
+        boolean graded = grades.findByAttemptIdAndSkill(attemptId, PlacementManualGrade.SPEAKING)
+                .filter(g -> g.getBand() != null).isPresent();
+        if (a.getSpeakingInvitedAt() != null || graded) {
             throw ApiException.of(HttpStatus.CONFLICT, "placement_session_locked");
         }
-        a.chooseSession(null);
+        a.releaseSession();
         attempts.save(a);
         audit.record("PLACEMENT_SEAT_REMOVE", "PLACEMENT_ATTEMPT", attemptId, Map.of("sessionId", sessionId), null);
     }

@@ -128,7 +128,7 @@ class AdminPlacementLiveTest extends PlacementLiveFixtures {
 
     @Test
     void sessionRulesAndSeatRemoval() throws Exception {
-        var bank = writingBank();
+        var bank = speakingBank();
         Instant now = Instant.now();
         for (var bad : List.of(Map.of("startsAt", now.plusSeconds(600).toString(), "entryUntil", now.plusSeconds(600).toString()),
                 Map.of("startsAt", now.minusSeconds(600).toString(), "entryUntil", now.minusSeconds(60).toString()))) {
@@ -147,6 +147,7 @@ class AdminPlacementLiveTest extends PlacementLiveFixtures {
         var b = guest(bank.bank(), link.token());
         for (var t : List.of(a, b)) {
             submitAuto(t, bank);
+            write(t, bank, "bài");
             choose(t, session).andExpect(status().isOk());
         }
         var one = new java.util.HashMap<>(times);
@@ -160,8 +161,9 @@ class AdminPlacementLiveTest extends PlacementLiveFixtures {
         asAdmin(put(ADMIN + "/sessions/" + session), one).andExpect(status().isOk()).andExpect(jsonPath("$.booked").value(1));
         choose(b, session).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("placement_session_full"));
         clock.set(now.plusSeconds(301));
-        startWriting(a).andExpect(status().isOk());
-        asAdmin(get(RESULTS + "?status=WRITING&sessionId=" + session), null).andExpect(jsonPath("$.data[0].id").value(a.id()));
+        asAdmin(get(RESULTS + "?status=SPEAKING&sessionId=" + session), null).andExpect(jsonPath("$.data[0].id").value(a.id()));
+        asAdmin(MockMvcRequestBuilders.post(ADMIN + "/grading/" + a.id() + "/speaking/claim"), null).andExpect(status().isOk());
+        asAdmin(MockMvcRequestBuilders.post(ADMIN + "/grading/" + a.id() + "/speaking/invite"), null).andExpect(status().isOk());
         asAdmin(delete(ADMIN + "/sessions/" + session + "/attempts/" + a.id()), null).andExpect(status().isConflict());
         clock.reset();
         asAdmin(MockMvcRequestBuilders.post(ADMIN + "/sessions/" + session + "/cancel"), null).andExpect(jsonPath("$.status").value("CANCELLED"));
@@ -191,10 +193,10 @@ class AdminPlacementLiveTest extends PlacementLiveFixtures {
         asAdmin(get(ADMIN + "/links?q=thử 7b"), null).andExpect(jsonPath("$.data[0].id").value(id))
                 .andExpect(jsonPath("$.data[0].usedCount").value(1));
         asAdmin(get(ADMIN + "/links/" + id + "/attempts"), null).andExpect(jsonPath("$.data[0].id").value(t.id()))
-                .andExpect(jsonPath("$.data[0].status").value("NEED_SESSION")).andExpect(jsonPath("$.data[0].phoneMasked").value("091***5678"));
+                .andExpect(jsonPath("$.data[0].status").value("NEED_WRITING")).andExpect(jsonPath("$.data[0].phoneMasked").value("091***5678"));
         String code = state(t).at("/live/code").asText();
         asAdmin(get(RESULTS + "/" + t.id()), null).andExpect(jsonPath("$.examCode").value(code))
-                .andExpect(jsonPath("$.pendingSkills[0]").value("WRITING")).andExpect(jsonPath("$.status").value("NEED_SESSION"));
+                .andExpect(jsonPath("$.pendingSkills[0]").value("WRITING")).andExpect(jsonPath("$.status").value("NEED_WRITING"));
         var seen = body(send(get(RESULTS + "/" + t.id()), withRole("TEACHER").accessToken()).andExpect(status().isOk()));
         assertFalse(seen.has("examCode"));
         send(get(RESULTS + "/" + t.id()), withRole("SUPPORT").accessToken()).andExpect(jsonPath("$.examCode").value(code));

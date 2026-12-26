@@ -43,7 +43,7 @@ public class AdminPlacementResultService {
     private static final int MAX_LIMIT = 100;
     private static final int MAX_LINK_OPTIONS = 200;
     private static final Pattern DIGITS = Pattern.compile("\\+?\\d+");
-    private static final Set<String> STATUSES = Set.of("IN_PROGRESS", "NEED_SESSION", "BOOKED", "WRITING", "GRADING",
+    private static final Set<String> STATUSES = Set.of("IN_PROGRESS", "NEED_WRITING", "NEED_SESSION", "BOOKED", "WRITING", "GRADING",
             "SPEAKING", "ABSENT", "DONE");
     private static final TypeReference<Map<String, SkillResult>> SKILLS = new TypeReference<>() {};
 

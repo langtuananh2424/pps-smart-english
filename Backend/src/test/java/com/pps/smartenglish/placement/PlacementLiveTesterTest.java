@@ -67,7 +67,9 @@ class PlacementLiveTesterTest extends PlacementLiveFixtures {
         return List.of(code(as(t, get(url(t, "")), null)), code(as(t, put(url(t, "/draft")), empty)),
                 code(as(t, MockMvcRequestBuilders.post(url(t, "/submit")), empty)), code(as(t, get(url(t, "/sessions")), null)),
                 code(choose(t, session)), code(startWriting(t)), code(as(t, put(url(t, "/writing/draft")), texts(bank, "kẻ lạ"))),
-                code(as(t, MockMvcRequestBuilders.post(url(t, "/writing/submit")), texts(bank, "kẻ lạ"))));
+                code(as(t, MockMvcRequestBuilders.post(url(t, "/writing/submit")), texts(bank, "kẻ lạ"))),
+                code(as(t, MockMvcRequestBuilders.post(url(t, "/speaking/request")), null)),
+                code(as(t, delete(url(t, "/speaking/request")), null)));
     }
 
     @Test
@@ -77,14 +79,13 @@ class PlacementLiveTesterTest extends PlacementLiveFixtures {
         long session = session(Instant.now().minusSeconds(60), Instant.now().plusSeconds(900), 10);
         var guest = guest(bank.bank(), token);
         submitAuto(guest, bank);
-        choose(guest, session).andExpect(status().isOk());
         startWriting(guest).andExpect(status().isOk());
         String owner = register(newEmail(), "Passw0rd!").accessToken();
         String stranger = register(newEmail(), "Passw0rd!").accessToken();
         long mine = body(send(json(MockMvcRequestBuilders.post(PL), startBody(bank.bank(), token)), owner).andExpect(status().isCreated()))
                 .get("attemptId").asLong();
-        var forbidden = java.util.Collections.nCopies(8, 403);
-        var hidden = java.util.Collections.nCopies(8, 404);
+        var forbidden = java.util.Collections.nCopies(10, 403);
+        var hidden = java.util.Collections.nCopies(10, 404);
         assertEquals(forbidden, touchAll(new Taker(guest.id(), null, owner), bank, session));
         assertEquals(forbidden, touchAll(new Taker(guest.id(), null, null), bank, session));
         assertEquals(hidden, touchAll(new Taker(mine, guest.token(), null), bank, session));
@@ -104,14 +105,13 @@ class PlacementLiveTesterTest extends PlacementLiveFixtures {
         long session = session(Instant.now().minusSeconds(60), Instant.now().plusSeconds(900), 10);
         var old = guest(bank.bank(), link(bank.bank(), 0).token());
         submitAuto(old, bank);
-        choose(old, session).andExpect(status().isOk());
         startWriting(old).andExpect(status().isOk());
         String code = state(old).at("/live/code").asText();
         String phone = jdbc.queryForObject("select phone from placement_attempts where id = ?", String.class, old.id());
         var fresh = new Taker(old.id(), body(post("/api/placement/resume", Map.of("phone", phone, "code", code), newIp())
                 .andExpect(status().isOk())).get("guestToken").asText(), null);
         as(fresh, put(url(fresh, "/writing/draft")), texts(bank, "máy mới")).andExpect(status().isOk());
-        assertEquals(java.util.Collections.nCopies(8, 403), touchAll(old, bank, session));
+        assertEquals(java.util.Collections.nCopies(10, 403), touchAll(old, bank, session));
         assertEquals("máy mới", jdbc.queryForObject("select writing_draft->0->>'text' from placement_attempts where id = ?", String.class, old.id()));
     }
 

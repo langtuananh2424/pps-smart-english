@@ -89,23 +89,15 @@ class PlacementLiveTest extends PlacementLiveFixtures {
         submitAuto(t, bank);
         var state = state(t);
         assertNoWriting(state);
-        assertEquals("CHOOSE_SESSION", state.at("/live/stage").asText());
+        assertEquals("READY", state.at("/live/stage").asText()); // Viết không chờ ca (D-263)
         assertTrue(state.at("/live/code").asText().matches("[2-9A-HJKMNP-TV-Z]{8}"), state.toString());
         assertTrue(state.at("/result/overallBand").isNull());
         assertEquals("WRITING", state.at("/result/pendingSkills/0").asText());
         assertEquals(10, state.at("/live/refreshSec").asInt());
 
-        long session = soonSession(10);
-        as(t, get(url(t, "/sessions")), null).andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id==" + session + ")].seatsLeft").value(10));
-        choose(t, session).andExpect(status().isOk()).andExpect(jsonPath("$.live.stage").value("WAITING"))
-                .andExpect(jsonPath("$.live.session.id").value(session));
-        startWriting(t).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("placement_writing_closed"));
+        as(t, get(url(t, "/sessions")), null).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        choose(t, soonSession(10)).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("placement_session_locked"));
         assertNoWriting(state(t));
-
-        clock.set(Instant.now().plusSeconds(301));
-        assertEquals("READY", stage(t));
-        choose(t, soonSession(10)).andExpect(status().isConflict());
         var writing = body(startWriting(t).andExpect(status().isOk()));
         assertEquals(bank.writing(), writing.at("/questions/0/id").asLong());
         assertEquals(1, writing.get("questions").size());
@@ -147,37 +139,26 @@ class PlacementLiveTest extends PlacementLiveFixtures {
         assertEquals(0, count("select count(*) from audit_logs where concat(before_value::text, after_value::text) like '%0912345678%'"));
     }
 
+    /** Lượt đã giữ ca từ trước D-263: viết được ngay; nộp Viết mà ca không còn chọn được thì nhả. */
     @Test
-    void stagesFollowSessionChanges() throws Exception {
-        var bank = writingBank();
-        var link = link(bank.bank(), 0);
-        var t = guest(bank.bank(), link.token());
-        submitAuto(t, bank);
-        long first = soonSession(5);
-        long second = soonSession(5);
-        choose(t, first).andExpect(status().isOk());
-        choose(t, second).andExpect(status().isOk()).andExpect(jsonPath("$.live.session.id").value(second));
-        choose(t, 999_999_999L).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("placement_session_unavailable"));
-        // hủy trước khi viết
-        asAdmin(MockMvcRequestBuilders.post(ADMIN + "/sessions/" + second + "/cancel"), null).andExpect(status().isOk());
-        assertEquals("CHOOSE_SESSION", stage(t));
-        assertEquals("CANCELLED", state(t).at("/live/sessionIssue").asText());
-        choose(t, second).andExpect(status().isConflict());
-        choose(t, first).andExpect(status().isOk());
-        // lỡ hạn vào
-        clock.set(Instant.now().plusSeconds(1000));
-        assertEquals("CHOOSE_SESSION", stage(t));
-        assertEquals("MISSED", state(t).at("/live/sessionIssue").asText());
-        startWriting(t).andExpect(status().isConflict());
-        long later = session(Instant.now().plusSeconds(2000), Instant.now().plusSeconds(3000), 5);
-        choose(t, later).andExpect(status().isOk()).andExpect(jsonPath("$.live.stage").value("WAITING"));
-        // hủy trong lúc viết: vẫn làm hết
-        clock.set(Instant.now().plusSeconds(2001));
-        startWriting(t).andExpect(status().isOk());
-        jdbc.update("update placement_sessions set status = 'CANCELLED' where id = ?", later);
-        assertEquals("WRITING", stage(t));
-        startWriting(t).andExpect(status().isOk());
-        as(t, put(url(t, "/writing/draft")), texts(bank, "vẫn viết")).andExpect(status().isOk());
+    void oldSeatHoldersWriteRightAwayAndDeadSessionsAreReleased() throws Exception {
+        var bank = speakingBank();
+        long open = soonSession(5);
+        long cancelled = soonSession(5);
+        long over = soonSession(5);
+        jdbc.update("update placement_sessions set status = 'CANCELLED' where id = ?", cancelled);
+        jdbc.update("update placement_sessions set starts_at = now() - interval '2 hours', entry_until = now() - interval '1 hour'"
+                + " where id = ?", over);
+        for (long session : new long[] {open, cancelled, over}) {
+            var t = guest(bank.bank(), link(bank.bank(), null).token());
+            submitAuto(t, bank);
+            jdbc.update("update placement_attempts set session_id = ? where id = ?", session, t.id());
+            assertEquals("READY", stage(t));
+            write(t, bank, "bài");
+            assertEquals(session == open ? 1 : 0,
+                    count("select count(*) from placement_attempts where id = ? and session_id is not null", t.id()));
+            assertEquals(session == open ? "WAITING" : "CHOOSE_SESSION", stage(t));
+        }
     }
 
     @Test
@@ -186,17 +167,14 @@ class PlacementLiveTest extends PlacementLiveFixtures {
         var link = link(bank.bank(), 0);
         var viaJob = guest(bank.bank(), link.token());
         var viaRead = guest(bank.bank(), link.token());
-        long session = soonSession(5);
         for (var t : List.of(viaJob, viaRead)) {
             submitAuto(t, bank);
-            choose(t, session).andExpect(status().isOk());
         }
-        clock.set(Instant.now().plusSeconds(301));
         for (var t : List.of(viaJob, viaRead)) {
             startWriting(t).andExpect(status().isOk());
             as(t, put(url(t, "/writing/draft")), texts(bank, "nháp")).andExpect(status().isOk());
         }
-        clock.set(Instant.now().plusSeconds(301 + 3600 + 31));
+        clock.set(Instant.now().plusSeconds(3600 + 31));
         assertEquals("GRADING", stage(viaRead));
         startWriting(viaJob).andExpect(status().isConflict());
         as(viaJob, put(url(viaJob, "/writing/draft")), texts(bank, "muộn")).andExpect(status().isConflict())
@@ -213,8 +191,6 @@ class PlacementLiveTest extends PlacementLiveFixtures {
         var bank = writingBank();
         var t = guest(bank.bank(), link(bank.bank(), null).token());
         submitAuto(t, bank);
-        choose(t, soonSession(5)).andExpect(status().isOk());
-        clock.set(Instant.now().plusSeconds(301));
         startWriting(t).andExpect(status().isOk());
         asAdmin(MockMvcRequestBuilders.delete("/api/admin/cms/questions/" + bank.writing()), null)
                 .andExpect(status().is2xxSuccessful());
@@ -229,11 +205,9 @@ class PlacementLiveTest extends PlacementLiveFixtures {
         var bank = writingBank();
         var t = guest(bank.bank(), link(bank.bank(), null).token());
         submitAuto(t, bank);
-        choose(t, soonSession(5)).andExpect(status().isOk());
-        clock.set(Instant.now().plusSeconds(301));
         startWriting(t).andExpect(status().isOk());
         as(t, put(url(t, "/writing/draft")), texts(bank, "nháp")).andExpect(status().isOk());
-        clock.set(Instant.now().plusSeconds(301 + 3600 + 31));
+        clock.set(Instant.now().plusSeconds(3600 + 31));
         Callable<Integer> submit = () -> code(as(t, MockMvcRequestBuilders.post(url(t, "/writing/submit")), texts(bank, "sau giờ")));
         Callable<Integer> job = () -> {
             timeoutJob.tick();
@@ -302,13 +276,10 @@ class PlacementLiveTest extends PlacementLiveFixtures {
 
     @Test
     void lastSeatGoesToExactlyOneAndCapacityNeverDropsBelowBooked() throws Exception {
-        var bank = writingBank();
-        var link = link(bank.bank(), 0);
+        var bank = speakingBank();
         var takers = new ArrayList<Taker>();
         for (int i = 0; i < 5; i++) {
-            var t = guest(bank.bank(), link.token());
-            submitAuto(t, bank);
-            takers.add(t);
+            takers.add(submittedWriting(bank));
         }
         long session = soonSession(1);
         var calls = new ArrayList<Callable<Integer>>();
@@ -343,7 +314,7 @@ class PlacementLiveTest extends PlacementLiveFixtures {
         assertEquals(t.id(), resumed.get("attemptId").asLong());
         assertNotEquals(t.token(), resumed.get("guestToken").asText());
         as(t, get(url(t, "")), null).andExpect(status().isForbidden()).andExpect(jsonPath("$.error.code").value("placement_token_invalid"));
-        assertEquals("CHOOSE_SESSION", stage(new Taker(t.id(), resumed.get("guestToken").asText(), null)));
+        assertEquals("READY", stage(new Taker(t.id(), resumed.get("guestToken").asText(), null)));
         for (var wrong : List.of(Map.of("phone", "0912345678", "code", "22222222"), Map.of("phone", "0987654321", "code", code))) {
             post("/api/placement/resume", wrong, newIp()).andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.error.code").value("placement_code_invalid"));
@@ -407,7 +378,7 @@ class PlacementLiveTest extends PlacementLiveFixtures {
         for (var t : List.of(seated, empty)) {
             as(t, MockMvcRequestBuilders.post(url(t, "/submit")), null).andExpect(status().isOk());
         }
-        choose(seated, soonSession(2)).andExpect(status().isOk());
+        jdbc.update("update placement_attempts set session_id = ? where id = ?", soonSession(2), seated.id());
         clock.set(Instant.now().plus(Duration.ofDays(4)));
         cleanupJob.tick();
         assertEquals(1, count("select count(*) from placement_attempts where id = ?", seated.id()));

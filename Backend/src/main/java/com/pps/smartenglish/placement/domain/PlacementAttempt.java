@@ -105,10 +105,6 @@ public class PlacementAttempt {
     @Column(name = "writing_answers")
     private JsonNode writingAnswers;
 
-    /** Ca đã thi Viết; sessionId đổi khi thi lại Nói. */
-    @Column(name = "writing_session_id")
-    private Long writingSessionId;
-
     /** Chụp lúc bắt đầu lượt. */
     @Column(name = "has_speaking", nullable = false)
     private boolean hasSpeaking;
@@ -122,7 +118,14 @@ public class PlacementAttempt {
     @Column(name = "speaking_absent_at")
     private Instant speakingAbsentAt;
 
-    /** Thi lại riêng Nói: vào hàng chờ từ giờ mở ca mới. */
+    /** Đã xin thi ngay; giữ sau khi mời hoặc vắng để gỡ dấu vắng thì trở lại hàng chờ. */
+    @Column(name = "speaking_requested_at")
+    private Instant speakingRequestedAt;
+
+    @Column(name = "speaking_declined_at")
+    private Instant speakingDeclinedAt;
+
+    /** Thi lại Nói sau khi vắng. */
     @Column(name = "speaking_retake", nullable = false)
     private boolean speakingRetake;
 
@@ -166,6 +169,13 @@ public class PlacementAttempt {
     public String getSpeakingRoomUrl() { return speakingRoomUrl; }
     public Instant getSpeakingAbsentAt() { return speakingAbsentAt; }
     public boolean isSpeakingRetake() { return speakingRetake; }
+    public Instant getSpeakingRequestedAt() { return speakingRequestedAt; }
+    public Instant getSpeakingDeclinedAt() { return speakingDeclinedAt; }
+
+    /** Đang chờ duyệt; người gọi còn phải loại lượt đã có band Nói. */
+    public boolean speakingPending() {
+        return speakingRequestedAt != null && speakingInvitedAt == null && speakingAbsentAt == null;
+    }
 
     public void withSpeaking() {
         this.hasSpeaking = true;
@@ -184,13 +194,40 @@ public class PlacementAttempt {
         this.speakingRoomUrl = null;
     }
 
-    /** Chọn ca để thi riêng phần Nói: bỏ dấu vắng và lời mời cũ. */
-    public void retakeSpeaking(Long sessionId) {
+    public void requestSpeaking(Instant now) {
+        clearAbsence();
+        this.speakingRequestedAt = now;
+        this.speakingDeclinedAt = null;
+    }
+
+    public void withdrawSpeakingRequest() {
+        this.speakingRequestedAt = null;
+    }
+
+    public void declineSpeaking(Instant now) {
+        this.speakingRequestedAt = null;
+        this.speakingDeclinedAt = now;
+    }
+
+    /** Chọn ca thi Nói: bỏ yêu cầu thi ngay, dấu hẹn lại và dấu vắng. */
+    public void chooseSession(Long sessionId) {
+        clearAbsence();
         this.sessionId = sessionId;
-        this.speakingRetake = true;
-        this.speakingAbsentAt = null;
-        this.speakingInvitedAt = null;
-        this.speakingRoomUrl = null;
+        this.speakingRequestedAt = null;
+        this.speakingDeclinedAt = null;
+    }
+
+    /** Nhả chỗ ở ca. */
+    public void releaseSession() {
+        this.sessionId = null;
+    }
+
+    /** Vắng rồi thi tiếp là thi lại; lời mời cũ đã bỏ lúc đánh vắng. */
+    private void clearAbsence() {
+        if (speakingAbsentAt != null) {
+            this.speakingRetake = true;
+            this.speakingAbsentAt = null;
+        }
     }
 
     public boolean hasWriting() {
@@ -206,17 +243,12 @@ public class PlacementAttempt {
         this.examCode = examCode;
     }
 
-    public void chooseSession(Long sessionId) {
-        this.sessionId = sessionId;
-    }
-
     public void renewGuestToken(String hash) {
         this.guestTokenHash = hash;
     }
 
     public void startWriting(Instant now) {
         this.writingStartedAt = now;
-        this.writingSessionId = sessionId;
         this.writingDeadlineAt = now.plusSeconds(writingTimeLimitSec);
     }
 

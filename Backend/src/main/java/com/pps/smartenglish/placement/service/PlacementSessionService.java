@@ -1,5 +1,6 @@
 package com.pps.smartenglish.placement.service;
 
+import com.pps.smartenglish.placement.domain.PlacementAttempt;
 import com.pps.smartenglish.placement.dto.PlacementDtos.AttemptState;
 import com.pps.smartenglish.placement.dto.PlacementLiveDtos.SessionOption;
 import com.pps.smartenglish.placement.repository.PlacementAttemptRepository;
@@ -16,7 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Người làm bài xem và chọn ca. Thứ tự khóa: lượt rồi ca. */
+/** Người làm bài xem, chọn ca thi Nói hoặc xin thi ngay. Thứ tự khóa: lượt rồi ca. */
 @Service
 public class PlacementSessionService {
 
@@ -40,7 +41,7 @@ public class PlacementSessionService {
     @Transactional
     public List<SessionOption> available(long attemptId, Long userId, String token) {
         var a = access.lock(attemptId, userId, token);
-        if (!a.hasWriting()) {
+        if (!a.hasSpeaking() || a.getWritingSubmittedAt() == null) {
             return List.of();
         }
         Instant now = Instant.now(clock);
@@ -54,29 +55,66 @@ public class PlacementSessionService {
                 s.getCapacity() - booked.getOrDefault(s.getId(), 0L))).toList();
     }
 
+    /** Chọn lại đúng ca đang giữ chỉ bỏ yêu cầu thi ngay và dấu hẹn lại. */
     @Transactional
     public AttemptState choose(long attemptId, Long userId, String token, long sessionId) {
         var a = access.lock(attemptId, userId, token);
         Instant now = Instant.now(clock);
-        var stage = states.at(a, now).stage();
-        if (stage != PlacementStage.CHOOSE_SESSION && stage != PlacementStage.WAITING) {
-            throw ApiException.of(HttpStatus.CONFLICT, "placement_session_locked");
+        if (!canArrange(a, now) && !states.speakingPending(a)) {
+            throw locked();
         }
-        boolean retake = a.getWritingSubmittedAt() != null;
         boolean same = Objects.equals(a.getSessionId(), sessionId);
         var session = sessions.lockById(sessionId).filter(s -> s.selectable(now) && !(same && a.getSpeakingAbsentAt() != null))
                 .orElseThrow(() -> ApiException.of(HttpStatus.CONFLICT, "placement_session_unavailable"));
-        if (!same) {
-            if (attempts.countBySessionId(sessionId) >= session.getCapacity()) {
-                throw ApiException.of(HttpStatus.CONFLICT, "placement_session_full");
-            }
-            if (retake) {
-                a.retakeSpeaking(sessionId);
-            } else {
-                a.chooseSession(sessionId);
-            }
+        if (!same && attempts.countBySessionId(sessionId) >= session.getCapacity()) {
+            throw ApiException.of(HttpStatus.CONFLICT, "placement_session_full");
+        }
+        a.chooseSession(sessionId);
+        attempts.save(a);
+        return states.of(a, now);
+    }
+
+    /** Xin thi Nói ngay; đang chờ duyệt mà gọi lại thì giữ giờ xin cũ. Ca chưa tới giờ vẫn giữ chỗ tới khi được mời. */
+    @Transactional
+    public AttemptState requestSpeaking(long attemptId, Long userId, String token) {
+        var a = access.lock(attemptId, userId, token);
+        Instant now = Instant.now(clock);
+        if (states.speakingPending(a)) {
+            return states.of(a, now);
+        }
+        if (!canArrange(a, now)) {
+            throw locked();
+        }
+        boolean keepsSeat = a.getSessionId() != null && sessions.findById(a.getSessionId())
+                .filter(s -> !s.cancelled() && now.isBefore(s.getStartsAt())).isPresent();
+        if (!keepsSeat) {
+            a.releaseSession();
+        }
+        a.requestSpeaking(now);
+        attempts.save(a);
+        return states.of(a, now);
+    }
+
+    @Transactional
+    public AttemptState withdrawSpeaking(long attemptId, Long userId, String token) {
+        var a = access.lock(attemptId, userId, token);
+        if (a.getSpeakingInvitedAt() != null) {
+            throw locked();
+        }
+        if (states.speakingPending(a)) {
+            a.withdrawSpeakingRequest();
             attempts.save(a);
         }
-        return states.of(a, now);
+        return states.of(a, Instant.now(clock));
+    }
+
+    /** Chặng còn được chọn ca hoặc xin thi ngay; cả hai chỉ có sau khi nộp Viết. */
+    private boolean canArrange(PlacementAttempt a, Instant now) {
+        var stage = states.at(a, now).stage();
+        return stage == PlacementStage.CHOOSE_SESSION || stage == PlacementStage.WAITING;
+    }
+
+    private static ApiException locked() {
+        return ApiException.of(HttpStatus.CONFLICT, "placement_session_locked");
     }
 }

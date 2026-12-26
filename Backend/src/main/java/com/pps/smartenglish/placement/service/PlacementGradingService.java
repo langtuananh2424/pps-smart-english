@@ -46,13 +46,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Chấm Viết và Nói đầu vào (15.4, 16.4): nhận bài, nhả bài, lưu điểm, mời thi và đánh vắng. Mỗi kỹ năng có người giữ riêng.
+ * Chấm Viết và Nói đầu vào (15.4, 16.4, 17): nhận bài, nhả bài, lưu điểm, duyệt, hẹn lại, mời thi và đánh vắng. Mỗi kỹ năng có người giữ riêng.
  * Mọi thay đổi khóa dòng lượt (thứ tự khóa: lượt, ca, điểm) nên hai người không cùng giữ một bài.
  */
 @Service
 public class PlacementGradingService {
 
-    private static final Set<String> STATUSES = Set.of("WAITING", "CLAIMED", "GRADED", "ABSENT");
+    private static final Set<String> STATUSES = Set.of("WAITING", "CLAIMED", "GRADED", "ABSENT", "REQUESTED");
     private static final Set<String> SKILLS = Set.of(PlacementManualGrade.WRITING, PlacementManualGrade.SPEAKING);
     private static final BigDecimal MAX_BAND = BigDecimal.valueOf(9);
     private static final Duration MEDIA_TTL = Duration.ofHours(1);
@@ -104,7 +104,7 @@ public class PlacementGradingService {
         var data = found.stream().map(r -> new GradingRow(r.attemptId(), r.skill(), r.fullName(), VnPhone.mask(r.phone()),
                 titles.get(r.testId()).title(), r.sessionId(), r.sessionStartsAt(), r.submittedAt(),
                 r.graderId() == null ? null : holders.computeIfAbsent(r.graderId(), this::holder),
-                Objects.equals(r.graderId(), userId), r.band(), r.gradedAt())).toList();
+                Objects.equals(r.graderId(), userId), r.band(), r.gradedAt(), r.requestedAt())).toList();
         return new CursorPage<>(data, null, rows.count(filter, now));
     }
 
@@ -123,8 +123,10 @@ public class PlacementGradingService {
         var r = rows.find(attemptId).orElseThrow(PlacementAccess::notFound);
         var a = attempts.findById(attemptId).orElseThrow(PlacementAccess::notFound);
         boolean mine = Objects.equals(r.graderId(), userId);
+        var session = session(a); // ca của lượt là ca thi Nói
         return new GradingDetail(r.attemptId(), r.fullName(), VnPhone.mask(r.phone()),
-                banks.placementBanks(List.of(r.testId())).get(r.testId()).title(), r.sessionId(), r.sessionStartsAt(), r.submittedAt(),
+                banks.placementBanks(List.of(r.testId())).get(r.testId()).title(), a.getSessionId(),
+                session == null ? null : session.getStartsAt(), r.submittedAt(),
                 r.graderId() == null ? null : holder(r.graderId()), mine, r.band(), r.gradedAt(), r.phone(), autoSkills(a),
                 writing(a), r.comment(), mine, canRelease(userId, r.graderId()), a.hasSpeaking() ? speaking(userId, a) : null);
     }
@@ -144,7 +146,7 @@ public class PlacementGradingService {
                 grade.getGraderId() == null ? null : holder(grade.getGraderId()), mine, mine && available,
                 canRelease(userId, grade.getGraderId()), grade.getBand(), grade.getComment(), grade.getGradedAt(),
                 a.getSpeakingInvitedAt(), a.getSpeakingRoomUrl(), a.getSessionId(), session == null ? null : session.getRoomUrl(), a.getSpeakingAbsentAt(),
-                a.isSpeakingRetake(), available);
+                a.isSpeakingRetake(), available, pending(a, grade) ? a.getSpeakingRequestedAt() : null);
     }
 
     private PlacementSession session(PlacementAttempt a) {
@@ -178,15 +180,21 @@ public class PlacementGradingService {
             audit.record("PLACEMENT_SPEAKING_ABSENT_UNDO", "PLACEMENT_ATTEMPT", attemptId, null, null);
         }
         requireOpen(a, grade);
+        take(userId, grade);
+        return detail(userId, attemptId);
+    }
+
+    /** Nhận bài nếu chưa ai giữ. Người gọi đang giữ khóa lượt. */
+    private void take(long userId, PlacementManualGrade grade) {
         if (grade.getGraderId() != null && !grade.getGraderId().equals(userId)) {
             throw ApiException.of(HttpStatus.CONFLICT, "placement_grade_claimed");
         }
         if (grade.getGraderId() == null) {
             grade.claim(userId, Instant.now(clock));
             grades.saveAndFlush(grade);
-            audit.record("PLACEMENT_GRADE_CLAIM", "PLACEMENT_ATTEMPT", attemptId, null, Map.of("graderId", userId, "skill", skill));
+            audit.record("PLACEMENT_GRADE_CLAIM", "PLACEMENT_ATTEMPT", grade.getAttemptId(), null,
+                    Map.of("graderId", userId, "skill", grade.getSkill()));
         }
-        return detail(userId, attemptId);
     }
 
     /** Người giữ tự nhả; rbac.manage gỡ được của người khác. */
@@ -229,17 +237,47 @@ public class PlacementGradingService {
         return detail(userId, attemptId);
     }
 
-    /** Gọi lại để đổi link; rỗng = mời không kèm link. */
+    /** Duyệt người xin thi ngay (tự nhận bài) hoặc mời người tới ca; gọi lại để đổi link, rỗng = không kèm link. */
     @Transactional
     public GradingDetail invite(long userId, long attemptId, String roomUrl) {
         String url = RoomUrls.parse(roomUrl);
         var a = lock(attemptId);
-        var grade = heldBy(userId, attemptId, PlacementManualGrade.SPEAKING);
+        var grade = grade(attemptId, PlacementManualGrade.SPEAKING);
+        if (pending(a, grade)) {
+            take(userId, grade);
+        }
+        requireHolder(userId, grade);
         requireUngraded(a, grade);
-        a.inviteSpeaking(Instant.now(clock), url);
+        Instant now = Instant.now(clock);
+        a.inviteSpeaking(now, url);
+        var session = session(a);
+        if (session != null && now.isBefore(session.getStartsAt())) {
+            a.releaseSession(); // thi ngay rồi thì trả chỗ ở ca
+        }
         attempts.saveAndFlush(a);
         audit.record("PLACEMENT_SPEAKING_INVITE", "PLACEMENT_ATTEMPT", attemptId, null, Map.of("hasRoom", url != null));
         return detail(userId, attemptId);
+    }
+
+    /** Hẹn ca khác: bỏ yêu cầu thi ngay, giữ ca đang có, nhả bài. */
+    @Transactional
+    public GradingDetail decline(long userId, long attemptId) {
+        var a = lock(attemptId);
+        var grade = grade(attemptId, PlacementManualGrade.SPEAKING);
+        if (!pending(a, grade)) {
+            throw speakingClosed();
+        }
+        take(userId, grade);
+        a.declineSpeaking(Instant.now(clock));
+        attempts.saveAndFlush(a);
+        grade.release();
+        grades.saveAndFlush(grade);
+        audit.record("PLACEMENT_SPEAKING_DECLINE", "PLACEMENT_ATTEMPT", attemptId, null, null);
+        return detail(userId, attemptId);
+    }
+
+    private static boolean pending(PlacementAttempt a, PlacementManualGrade speaking) {
+        return a.speakingPending() && speaking.getBand() == null;
     }
 
     /** Đánh vắng xong thì tự nhả bài. */
@@ -293,10 +331,14 @@ public class PlacementGradingService {
 
     private PlacementManualGrade heldBy(long userId, long attemptId, String skill) {
         var grade = grade(attemptId, skill);
+        requireHolder(userId, grade);
+        return grade;
+    }
+
+    private static void requireHolder(long userId, PlacementManualGrade grade) {
         if (!Objects.equals(grade.getGraderId(), userId)) {
             throw ApiException.of(HttpStatus.CONFLICT, "placement_grade_not_holder");
         }
-        return grade;
     }
 
     private Holder holder(long userId) {

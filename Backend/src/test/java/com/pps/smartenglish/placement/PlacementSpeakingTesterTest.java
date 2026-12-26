@@ -39,10 +39,8 @@ class PlacementSpeakingTesterTest extends PlacementLiveFixtures {
     private Taker written(Writing bank) throws Exception {
         var t = guest(bank.bank(), link(bank.bank(), 0).token());
         submitAuto(t, bank);
-        choose(t, openSession(-60, 900)).andExpect(status().isOk());
-        startWriting(t).andExpect(status().isOk());
-        as(t, MockMvcRequestBuilders.post(url(t, "/writing/submit")), texts(bank, "bài")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.live.stage").value("SPEAKING"));
+        write(t, bank, "bài");
+        choose(t, openSession(-60, 900)).andExpect(status().isOk()).andExpect(jsonPath("$.live.stage").value("SPEAKING"));
         return t;
     }
 
@@ -83,22 +81,22 @@ class PlacementSpeakingTesterTest extends PlacementLiveFixtures {
         for (int phase = 0; phase <= 3; phase++) {
             for (Long session : sessions) {
                 for (boolean speaking : tf) {
-                    for (int bits = 0; bits < (phase < 3 ? 1 : 32); bits++) {
+                    for (int bits = 0; bits < (phase < 3 ? 1 : 64); bits++) {
                         boolean invited = (bits & 1) != 0;
                         boolean absent = (bits & 2) != 0;
                         boolean retake = (bits & 4) != 0;
                         boolean writingBand = (bits & 8) != 0;
                         boolean speakingBand = (bits & 16) != 0;
-                        if (!speaking && (invited || absent || retake || speakingBand) || absent && speakingBand
-                                || session == null && phase >= 2 && !retake) {
+                        boolean requested = (bits & 32) != 0;
+                        if (!speaking && (invited || absent || retake || speakingBand || requested) || absent && speakingBand) {
                             continue; // máy chủ không bao giờ ghi ra
                         }
                         boolean done = phase == 3 && writingBand && (speakingBand || !speaking);
                         jdbc.update("update placement_attempts set submitted_at = case when ? then now() end, session_id = ?, has_speaking = ?,"
                                         + " writing_started_at = case when ? then now() end, writing_deadline_at = case when ? then now() + interval '1 hour' end,"
                                         + " writing_submitted_at = case when ? then now() end, speaking_invited_at = case when ? then now() end,"
-                                        + " speaking_absent_at = case when ? then now() end, speaking_retake = ?, overall_band = ? where id = ?",
-                                phase >= 1, session, speaking, phase >= 2, phase >= 2, phase == 3, invited, absent, retake,
+                                        + " speaking_absent_at = case when ? then now() end, speaking_requested_at = case when ? then now() end, speaking_retake = ?, overall_band = ? where id = ?",
+                                phase >= 1, session, speaking, phase >= 2, phase >= 2, phase == 3, invited, absent, requested, retake,
                                 done ? new BigDecimal("5.0") : null, t.id());
                         jdbc.update("update placement_manual_grades set band = case when skill = 'WRITING' then ?::numeric else ?::numeric end where attempt_id = ?",
                                 writingBand ? new BigDecimal("5.0") : null, speakingBand ? new BigDecimal("5.0") : null, t.id());
@@ -109,7 +107,8 @@ class PlacementSpeakingTesterTest extends PlacementLiveFixtures {
                         String expected = switch (stage) {
                             case "AUTO" -> "IN_PROGRESS";
                             case "CHOOSE_SESSION" -> "ABSENT".equals(issue) ? "ABSENT" : "NEED_SESSION";
-                            case "WAITING", "READY" -> "BOOKED";
+                            case "WAITING" -> "BOOKED";
+                            case "READY" -> "NEED_WRITING";
                             default -> stage;
                         };
                         String actual = body(asAdmin(get(ADMIN + "/results/" + t.id()), null)).get("status").asText();
@@ -125,6 +124,9 @@ class PlacementSpeakingTesterTest extends PlacementLiveFixtures {
                             if (listed(t, "status=ABSENT") != "ABSENT".equals(issue)) {
                                 mismatches.add(at + " lọc vắng sai");
                             }
+                        }
+                        if (phase == 3 && listed(t, "status=REQUESTED") != (requested && !invited && !absent && !speakingBand)) {
+                            mismatches.add(at + " lọc xin thi sai");
                         }
                         if (phase == 3 && !listed(t, "skill=WRITING")) {
                             mismatches.add(at + " mất dòng Viết");

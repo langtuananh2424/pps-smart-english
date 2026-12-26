@@ -14,6 +14,7 @@ import com.pps.smartenglish.placement.dto.PlacementLiveDtos.WritingAnswers;
 import com.pps.smartenglish.placement.dto.PlacementLiveDtos.WritingStarted;
 import com.pps.smartenglish.placement.repository.PlacementAttemptRepository;
 import com.pps.smartenglish.placement.repository.PlacementManualGradeRepository;
+import com.pps.smartenglish.placement.repository.PlacementSessionRepository;
 import com.pps.smartenglish.shared.error.ApiException;
 import java.time.Clock;
 import java.time.Duration;
@@ -27,12 +28,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Phần Viết (15.4): bắt đầu trong giờ vào ca, lưu nháp, nộp và tự nộp; cùng khóa dòng và ân hạn với phần tự chấm. */
+/** Phần Viết (15.4, 17): bắt đầu lúc nào cũng được sau phần tự chấm, lưu nháp, nộp và tự nộp; cùng khóa dòng và ân hạn với phần tự chấm. */
 @Service
 public class PlacementWritingService {
 
     private final PlacementAttemptRepository attempts;
     private final PlacementManualGradeRepository grades;
+    private final PlacementSessionRepository sessions;
     private final PlacementAccess access;
     private final PlacementStates states;
     private final QuestionLoader loader;
@@ -41,11 +43,12 @@ public class PlacementWritingService {
     private final ObjectMapper mapper;
     private final Clock clock;
 
-    PlacementWritingService(PlacementAttemptRepository attempts, PlacementManualGradeRepository grades, PlacementAccess access,
-                            PlacementStates states, QuestionLoader loader, PlacementContent content, PlacementGroups groups,
+    PlacementWritingService(PlacementAttemptRepository attempts, PlacementManualGradeRepository grades,
+                            PlacementSessionRepository sessions, PlacementAccess access, PlacementStates states, QuestionLoader loader, PlacementContent content, PlacementGroups groups,
                             ObjectMapper mapper, Clock clock) {
         this.attempts = attempts;
         this.grades = grades;
+        this.sessions = sessions;
         this.access = access;
         this.states = states;
         this.loader = loader;
@@ -119,6 +122,10 @@ public class PlacementWritingService {
     private void finish(PlacementAttempt a, Instant now, List<WritingAnswer> given) {
         var inputs = given == null ? answers(a.getWritingDraft()) : given;
         a.submitWriting(now, mapper.valueToTree(inputs));
+        // ca giữ từ trước dành cho Nói; hết hạn vào hoặc bị hủy thì nhả chỗ
+        if (a.getSessionId() != null && sessions.findById(a.getSessionId()).filter(s -> !s.selectable(now)).isPresent()) {
+            a.releaseSession();
+        }
         attempts.save(a);
         grades.save(new PlacementManualGrade(a.getId(), PlacementManualGrade.WRITING));
         if (a.hasSpeaking()) {

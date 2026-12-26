@@ -35,6 +35,7 @@ import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -132,6 +133,18 @@ class PlacementController {
     @GetMapping("/api/placement/attempts/{id}/speaking")
     SpeakingPaper speaking(@PathVariable String id, Authentication auth, @RequestHeader(value = TOKEN, required = false) String token) {
         return speaking.paper(attemptId(id), CurrentUser.idOrNull(auth), token);
+    }
+
+    @PostMapping("/api/placement/attempts/{id}/speaking/request")
+    AttemptState requestSpeaking(@PathVariable String id, Authentication auth,
+                                 @RequestHeader(value = TOKEN, required = false) String token) {
+        return sessions.requestSpeaking(attemptId(id), CurrentUser.idOrNull(auth), token);
+    }
+
+    @DeleteMapping("/api/placement/attempts/{id}/speaking/request")
+    AttemptState withdrawSpeaking(@PathVariable String id, Authentication auth,
+                                  @RequestHeader(value = TOKEN, required = false) String token) {
+        return sessions.withdrawSpeaking(attemptId(id), CurrentUser.idOrNull(auth), token);
     }
 
     @PostMapping("/api/placement/attempts/{id}/writing/start")

@@ -48,7 +48,7 @@ public final class PlacementLiveDtos {
 
     public record ChooseSession(@NotNull(message = "{required}") Long sessionId) {}
 
-    public record SpeakingState(boolean invited, String roomUrl) {
+    public record SpeakingState(boolean invited, boolean requested, String roomUrl) {
         @Override
         public String toString() {
             return "SpeakingState[invited=" + invited + "]";

@@ -25,23 +25,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 @Import(MutableClockConfig.class)
 class PlacementSpeakingTest extends PlacementLiveFixtures {
 
-    private static final String SPEAK_PROMPT = "ĐỀ NÓI BÍ MẬT";
-    private static final String SPEAK_PASSAGE = "THẺ GỢI Ý BÍ MẬT";
     private static final String ROOM = "https://meet.google.com/abc-ca-chung";
-
-    private long speakingBankId;
-
-    private Writing speakingBank() throws Exception {
-        var bank = writingBank();
-        long group = body(asAdmin(MockMvcRequestBuilders.post(CMS + "/banks/" + bank.bank() + "/groups"),
-                Map.of("title", "Speaking", "passageHtml", "<p>" + SPEAK_PASSAGE + "</p>")).andExpect(status().isCreated()))
-                .get("id").asLong();
-        asAdmin(MockMvcRequestBuilders.post(CMS + "/banks/" + bank.bank() + "/questions"), Map.of("type", "SPEAKING",
-                "prompt", SPEAK_PROMPT, "groupId", group, "payload", Map.of("part", 2, "prompt", SPEAK_PROMPT, "cueCard", List.of("a"))))
-                .andExpect(status().isCreated());
-        speakingBankId = bank.bank();
-        return bank;
-    }
 
     private long roomSession(Instant startsAt, String room) throws Exception {
         return body(asAdmin(MockMvcRequestBuilders.post(ADMIN + "/sessions"), Map.of("startsAt", startsAt.toString(),
@@ -55,18 +39,16 @@ class PlacementSpeakingTest extends PlacementLiveFixtures {
         assertFalse(raw.contains(SPEAK_PASSAGE), raw);
     }
 
-    /** Lượt đã nộp Viết ở ca có link phòng chung; đồng hồ để ở giờ thật. */
+    /** Lượt đã nộp Viết, đang ở ca đã tới giờ có link phòng chung. */
     private Taker written(Writing bank) throws Exception {
         var t = guest(bank.bank(), link(bank.bank(), null).token());
         submitAuto(t, bank);
-        choose(t, roomSession(Instant.now().plusSeconds(300), ROOM)).andExpect(status().isOk());
-        clock.set(Instant.now().plusSeconds(301));
         assertNoSpeaking(body(startWriting(t).andExpect(status().isOk())));
         as(t, get(url(t, "/speaking")), null).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("placement_speaking_closed"));
         assertNoSpeaking(state(t));
         as(t, MockMvcRequestBuilders.post(url(t, "/writing/submit")), texts(bank, "bài viết")).andExpect(status().isOk());
-        clock.reset();
+        choose(t, roomSession(Instant.now().minusSeconds(60), ROOM)).andExpect(status().isOk());
         return t;
     }
 
@@ -205,7 +187,8 @@ class PlacementSpeakingTest extends PlacementLiveFixtures {
                 .andExpect(jsonPath("$.live.retake").value(true)).andExpect(jsonPath("$.live.speaking.invited").value(false))
                 .andExpect(jsonPath("$.result.manualSkills.WRITING.band").value(7.0));
         assertEquals("BOOKED", adminStatus(t));
-        assertEquals(1, queued(t, "skill=WRITING&sessionId=" + first)); // bài Viết ở lại ca đã thi
+        assertEquals(1, queued(t, "skill=WRITING")); // bài Viết không gắn ca
+        assertEquals(0, queued(t, "sessionId=" + first));
         assertEquals(0, queued(t, "sessionId=" + second));
         assertEquals(0, queued(t, "skill=SPEAKING"));
         staff(teacher, grading(t, "/speaking/claim"), null).andExpect(status().isConflict())
@@ -241,16 +224,15 @@ class PlacementSpeakingTest extends PlacementLiveFixtures {
     }
 
     @Test
-    void cancelledSessionDoesNotAffectTheFirstSpeakingExam() throws Exception {
+    void cancelledSessionSendsTheTakerBackToChoose() throws Exception {
         var bank = speakingBank();
         var t = written(bank);
         long session = jdbc.queryForObject("select session_id from placement_attempts where id = ?", Long.class, t.id());
         asAdmin(MockMvcRequestBuilders.post(ADMIN + "/sessions/" + session + "/cancel"), null).andExpect(status().isOk());
-        assertEquals("SPEAKING", stage(t));
-        assertEquals("SPEAKING", adminStatus(t));
-        var teacher = withRole("TEACHER");
-        staff(teacher, grading(t, "/speaking/claim"), null).andExpect(status().isOk());
-        staff(teacher, grading(t, "/speaking"), Map.of("band", 5.0)).andExpect(status().isOk());
+        assertEquals("CHOOSE_SESSION", stage(t));
+        assertEquals("CANCELLED", state(t).at("/live/sessionIssue").asText());
+        assertEquals("NEED_SESSION", adminStatus(t));
+        assertEquals(0, queued(t, "skill=SPEAKING"));
     }
 
     @Test
@@ -324,7 +306,7 @@ class PlacementSpeakingTest extends PlacementLiveFixtures {
         var bank = speakingBank();
         String questions = CMS + "/banks/" + bank.bank() + "/questions";
         var payload = Map.of("part", 1, "prompt", "p");
-        assertEquals(1, count("select count(*) from questions where bank_id = ? and skill = 'SPEAKING'", speakingBankId));
+        assertEquals(1, count("select count(*) from questions where bank_id = ? and skill = 'SPEAKING'", bank.bank()));
         for (var bad : List.of(Map.of("type", "SPEAKING", "prompt", "p", "payload", payload, "skill", "READING"),
                 Map.of("type", "SPEAKING", "prompt", "p", "payload", Map.of("prompt", "p"), "variant", "AFTER_AUDIO"))) {
             asAdmin(MockMvcRequestBuilders.post(questions), bad).andExpect(status().isBadRequest());

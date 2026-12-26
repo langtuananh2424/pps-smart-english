@@ -73,6 +73,11 @@ class AdminPlacementGradingController {
         return service.invite(CurrentUser.id(auth), id(id), body == null ? null : body.roomUrl());
     }
 
+    @PostMapping("/{id}/speaking/decline")
+    GradingDetail decline(Authentication auth, @PathVariable String id) {
+        return service.decline(CurrentUser.id(auth), id(id));
+    }
+
     @PostMapping("/{id}/speaking/absent")
     GradingDetail absent(Authentication auth, @PathVariable String id) {
         return service.absent(CurrentUser.id(auth), id(id));

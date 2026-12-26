@@ -40,6 +40,11 @@ class PlacementStates {
         return PlacementStage.of(a, session(a), speakingGraded(a), now);
     }
 
+    /** Đang chờ giáo viên duyệt thi ngay. */
+    boolean speakingPending(PlacementAttempt a) {
+        return a.speakingPending() && !speakingGraded(a);
+    }
+
     private PlacementSession session(PlacementAttempt a) {
         return a.getSessionId() == null ? null : sessions.findById(a.getSessionId()).orElse(null);
     }
@@ -51,19 +56,20 @@ class PlacementStates {
 
     private Live live(PlacementAttempt a, Instant now) {
         var session = session(a);
-        var at = PlacementStage.of(a, session, speakingGraded(a), now);
+        boolean graded = speakingGraded(a);
+        var at = PlacementStage.of(a, session, graded, now);
         return new Live(at.stage(), a.getExamCode(),
                 session == null ? null : new SessionRef(session.getId(), session.getStartsAt(), session.getEntryUntil()),
                 at.sessionIssue(), at.stage() == PlacementStage.WRITING ? PlacementWritingService.remainingSec(a, now) : null,
-                a.getWritingTimeLimitSec(), now, refreshSec, speaking(a), a.isSpeakingRetake());
+                a.getWritingTimeLimitSec(), now, refreshSec, speaking(a, graded), a.isSpeakingRetake());
     }
 
     /** Link phòng chỉ đi theo lời mời; link đặt ở ca không bao giờ trả thẳng. */
-    private static SpeakingState speaking(PlacementAttempt a) {
+    private static SpeakingState speaking(PlacementAttempt a, boolean graded) {
         if (!a.hasSpeaking() || a.getWritingSubmittedAt() == null) {
             return null;
         }
         boolean invited = a.getSpeakingInvitedAt() != null && a.getSpeakingAbsentAt() == null;
-        return new SpeakingState(invited, invited ? a.getSpeakingRoomUrl() : null);
+        return new SpeakingState(invited, a.speakingPending() && !graded, invited ? a.getSpeakingRoomUrl() : null);
     }
 }
