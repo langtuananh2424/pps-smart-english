@@ -1,5 +1,7 @@
 # Đặc tả: Kiểm tra đầu vào 4 kỹ năng, Viết và Nói thi theo ca (D-262)
 
+> **Cập nhật 2026-12-26 (D-263):** Viết không còn thi theo ca, chỉ Nói cần hẹn. Mục 17 thay các chỗ khác nó ở mục 1–16.
+
 Ngày 2026-12-25. Trạng thái: chủ dự án đã duyệt ngày 2026-12-25, cho phép sửa PRD, SRS theo mục 8. Đợt 1 đang làm.
 Mã yêu cầu: FR-TEST-01, FR-TEST-02, FR-ADM-06. Lệch PRD/SRS thì PRD/SRS đúng.
 Mục 1–11 là bản chủ dự án duyệt, đã sửa phần link phòng thi Nói theo ý chủ dự án cùng ngày (mục 14). Mục 12 trở đi là phần bên kỹ thuật đối chiếu với code trên `develop` và tự quyết.
@@ -392,3 +394,80 @@ Thay hẳn bản cũ rồi mới xuất bản đề có câu Nói: bản đợt 
 ### 16.7. Test bắt buộc
 
 Đề Nói và nhóm của nó không lộ trước khi nộp Viết và ở đường mặc định; chưa mời không có link phòng, kể cả link của ca; mời link trống; chấm khi chưa mời; hai giáo viên cùng nhận lượt Nói; mời, vắng, lưu điểm cùng lúc; vắng rồi chọn ca mới, giữ điểm Viết; hủy ca của lượt thi lại; band tổng chỉ có khi đủ, chấm Nói trước hoặc sau Viết; link phòng `http:`, `javascript:` bị chặn; trọn luồng 4 kỹ năng trên trình duyệt.
+
+## 17. Viết làm ngay, Nói xin thi ngay hoặc hẹn ca (D-263, chủ dự án yêu cầu 2026-12-26)
+
+**Vì sao:** chủ dự án thử trên staging, làm xong Nghe, Đọc phải chờ tới giờ ca mới được Viết. Viết không cần giáo viên có mặt nên không cần chờ; chỉ Nói mới cần.
+
+**Phương án đã cân nhắc:** (a) đề Nói chỉ hiện khi được duyệt hoặc tới giờ ca: công bằng hơn; (b) **hiện luôn sau khi nộp Viết**: khách có việc làm trong lúc chờ, đề dễ lộ hơn. Chủ dự án chọn (b).
+
+### 17.1. Luồng
+
+1. Nộp phần tự chấm xong: thấy band, mã dự thi và nút "Làm Viết ngay". Làm lúc nào cũng được, kể cả hôm khác bằng số điện thoại và mã; đồng hồ chỉ chạy khi bấm bắt đầu.
+2. Nộp Viết: bài vào hàng chờ chấm. Đề Nói hiện ngay. Đề không có Nói thì chỉ còn chờ chấm, không chọn ca.
+3. Khách chọn "Xin thi ngay" hoặc chọn một ca. Đang giữ ca chưa tới giờ vẫn xin thi ngay được.
+4. Xin thi ngay: chờ giáo viên duyệt. Trong lúc chờ, bỏ yêu cầu hoặc chọn ca được.
+5. Giáo viên bấm "Duyệt" (mời vào phòng, link không bắt buộc) hoặc "Hẹn ca khác". Bị hẹn lại thì khách chọn ca, hoặc vẫn giữ ca đang có.
+6. Hẹn ca: tới giờ thì vào hàng chờ, giáo viên mời như mục 16. Vắng: xin thi ngay hoặc chọn ca khác.
+
+### 17.2. Quy tắc
+
+- Ca và số chỗ chỉ dành cho Nói. Không còn trạng thái lỡ giờ (`MISSED`); hạn vào của ca chỉ còn quyết định ca còn chọn được hay không.
+- Chỉ chọn ca sau khi nộp Viết. Lượt đã giữ ca từ trước bản này: làm Viết được ngay, ca giữ lại cho Nói; nộp Viết mà ca đã hết hạn vào hoặc bị hủy thì nhả ca.
+- Duyệt người đang giữ ca chưa tới giờ: nhả chỗ ở ca đó.
+- Bài Viết không gắn ca: lọc hàng chờ theo ca chỉ ra dòng Nói. Cột `writing_session_id` (`V105`) không dùng nữa, giữ lại trong DB.
+- Duyệt hoặc hẹn lại khi lượt Nói chưa ai giữ: người bấm tự nhận lượt đó. Người khác đang giữ thì 409 `placement_grade_claimed`. Hẹn lại xong thì tự nhả.
+
+### 17.3. Dữ liệu (`V106`, chỉ thêm)
+
+`placement_attempts.speaking_requested_at`, `speaking_declined_at` (`timestamptz`, trống được). Yêu cầu giữ nguyên sau khi mời hoặc đánh vắng, để gỡ dấu vắng thì khách trở lại hàng chờ; xóa khi hẹn lại, bỏ yêu cầu hoặc chọn ca.
+
+### 17.4. Chặng (thay 15.3 và 16.3)
+
+Lấy dòng đầu tiên khớp:
+
+| Điều kiện | `stage` | `sessionIssue` |
+|---|---|---|
+| Chưa nộp phần tự chấm | `AUTO` | |
+| Lượt không có Viết | `DONE` | |
+| Chưa bắt đầu Viết | `READY` | |
+| Đang viết | `WRITING` | |
+| Có Nói, chưa có band Nói, đã bị đánh vắng | `CHOOSE_SESSION` | `ABSENT` |
+| Như trên, đã được mời, hoặc đang xin thi ngay | `SPEAKING` | |
+| Như trên, chưa có ca | `CHOOSE_SESSION` | `DECLINED` nếu vừa bị hẹn lại, không thì trống |
+| Như trên, ca bị hủy | `CHOOSE_SESSION` | `CANCELLED` |
+| Như trên, ca chưa tới giờ | `WAITING` | `DECLINED` nếu vừa bị hẹn lại, không thì trống |
+| Như trên, ca đã tới giờ | `SPEAKING` | |
+| Còn thiếu band | `GRADING` | |
+| Đủ band | `DONE` | |
+
+### 17.5. API
+
+**Người làm bài**
+
+- `live.speaking` thêm `requested: boolean` (đang chờ duyệt: đã xin, chưa mời, chưa vắng).
+- `POST /api/placement/attempts/{id}/speaking/request` → trạng thái lượt. Dùng được ở `CHOOSE_SESSION`, `WAITING`; đang chờ duyệt mà gọi lại thì trả như cũ, giữ giờ xin cũ. Chỗ khác: 409 `placement_session_locked`.
+- `DELETE /api/placement/attempts/{id}/speaking/request` → trạng thái lượt; không có yêu cầu đang chờ thì không đổi gì. Đã được mời: 409 `placement_session_locked`.
+- `PUT .../session`: dùng được ở `CHOOSE_SESSION`, `WAITING` và khi đang chờ duyệt; xóa yêu cầu và dấu hẹn lại. Chưa nộp Viết: 409 `placement_session_locked`. `GET .../sessions` trả rỗng khi lượt không có Nói hoặc chưa nộp Viết.
+
+**Nhân viên**
+
+- `grading`: dòng thêm `requestedAt` (chỉ có khi đang chờ duyệt); lọc `status` thêm `REQUESTED`. Thứ tự: chưa có band trước, trong đó đang chờ duyệt đứng đầu (xin trước đứng trước), rồi theo giờ ca với Nói, giờ nộp với Viết.
+- `GET /grading/{id}`: `sessionId`, `sessionStartsAt` là ca thi Nói; `speaking` thêm `requestedAt` (chỉ có khi đang chờ duyệt).
+- `POST /grading/{id}/speaking/invite`: thêm cách dùng để duyệt (17.2). `POST /grading/{id}/speaking/decline`: hẹn lại; không có yêu cầu đang chờ: 409 `placement_speaking_closed`. Quyền `placement.grade`, ghi nhật ký `PLACEMENT_SPEAKING_DECLINE`.
+- `results`: `status` thêm `NEED_WRITING` (Chưa làm Viết). Gỡ chỗ: được khi chưa mời và chưa có band Nói.
+
+### 17.6. Web
+
+- Người làm: `READY` hiện "Phần Viết", số phút, câu "Đồng hồ chạy khi bạn bấm bắt đầu.", nút "Làm Viết ngay". Sau khi nộp Viết mọi chặng Nói đều có đề Nói. `CHOOSE_SESSION`: nút "Xin thi ngay" và danh sách ca. `WAITING`: ca đã chọn, "Xin thi ngay", "Đổi ca". Chờ duyệt: "Đang chờ giáo viên duyệt", "Bỏ yêu cầu", "Chọn ca". Bị hẹn lại: "Giáo viên chưa thi ngay được. Hãy chọn ca." (đang giữ ca: "Giáo viên chưa thi ngay được. Bạn vẫn giữ ca đã chọn.").
+- Tự làm mới cả khi tab ẩn: `SPEAKING` và `ABSENT`.
+- Form khi vào bằng link: "Làm Viết ngay sau phần này. Phần Nói hẹn với giáo viên."
+- Nhân viên: dòng chờ duyệt có nhãn "Xin thi ngay", bộ lọc cùng tên. Trang chấm: thẻ Phòng thi ghi giờ xin, ô link, "Duyệt", "Hẹn ca khác", không cần Nhận chấm trước. Ca thi ghi rõ là ca thi Nói.
+
+### 17.7. Test bắt buộc
+
+Viết bắt đầu được ngay khi không có ca; hai giáo viên cùng duyệt, hoặc một người duyệt một người hẹn lại; khách bỏ yêu cầu hay chọn ca cùng lúc giáo viên duyệt; xin thi ngay khi đang giữ ca rồi được duyệt thì chỗ trống trở lại; vắng rồi xin thi ngay, gỡ vắng; khách khác hoặc token sai không gọi được; đề Nói vẫn không lộ trước khi nộp Viết và ở đường mặc định; trạng thái màn quản trị khớp chặng của lượt; trọn luồng trên trình duyệt cho cả hai cách.
+
+### 17.8. Triển khai
+
+Trạng thái tính lại từ dữ liệu, không cần chuyển đổi. Quay lui: lượt đã nộp Viết mà chưa có ca vẫn vào hàng chờ Nói ở bản cũ; lượt đang chờ duyệt thì mất dấu "xin thi ngay".
