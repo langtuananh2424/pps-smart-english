@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.pps.smartenglish.ai.AiTestSupport;
+import com.pps.smartenglish.support.ThreadSqlCounter;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -18,9 +19,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import jakarta.persistence.EntityManagerFactory;
-import org.hibernate.SessionFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.TestPropertySource;
 
 /**
@@ -28,10 +26,8 @@ import org.springframework.test.context.TestPropertySource;
  * Hiện views() → myStatus() chạy 1 truy vấn mỗi bài (latestSubmitted / latestOf), tới ~500 câu mỗi lần gọi ở trần MINE_CAP.
  * Test chỉ chặn tệ hơn tuyến tính và đặt ngân sách thời gian; số đo in ra để theo dõi nợ kỹ thuật.
  */
-@TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
+@TestPropertySource(properties = ThreadSqlCounter.PROPERTY)
 class AssignmentMineQueryCountTesterTest extends AiTestSupport {
-
-    @Autowired EntityManagerFactory emf;
 
     private record Fx(long classId, long courseId, long bank, long qW, long qS, Account teacher) {}
 
@@ -84,12 +80,11 @@ class AssignmentMineQueryCountTesterTest extends AiTestSupport {
         Instant base = Instant.now().plus(1, ChronoUnit.DAYS);
         for (int i = 0; i < n; i++) rawAssignment(f, base.plus(i, ChronoUnit.MINUTES));
         mineIds(s); // khởi động
-        var stats = emf.unwrap(SessionFactory.class).getStatistics();
-        stats.clear();
+        ThreadSqlCounter.reset();
         long t0 = System.nanoTime();
         assertEquals(n, mineIds(s).size());
         long ms = (System.nanoTime() - t0) / 1_000_000;
-        return new long[] {stats.getPrepareStatementCount(), ms};
+        return new long[] {ThreadSqlCounter.count(), ms};
     }
 
     @Test

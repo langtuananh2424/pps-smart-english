@@ -9,6 +9,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.pps.smartenglish.classroom.service.ClassService;
 import com.pps.smartenglish.support.MutableClockConfig;
 import com.pps.smartenglish.support.MutableClockConfig.MutableClock;
+import com.pps.smartenglish.support.ThreadSqlCounter;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -34,7 +35,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
  * giờ VN và không N+1.
  */
 @Import(MutableClockConfig.class)
-@TestPropertySource(properties = "spring.jpa.properties.hibernate.session_factory.statement_inspector=com.pps.smartenglish.classroom.D180ScheduleQueryCountTesterTest$ThreadSqlCounter")
+@TestPropertySource(properties = ThreadSqlCounter.PROPERTY)
 class ClassBulkTesterTest extends ClassTestBase {
 
     @Autowired MutableClock clock;
@@ -145,14 +146,14 @@ class ClassBulkTesterTest extends ClassTestBase {
             sb.append(i).append(i < 200_000 ? "," : "");
         }
         sb.append("]}");
-        D180ScheduleQueryCountTesterTest.ThreadSqlCounter.COUNT.get()[0] = 0;
+        ThreadSqlCounter.reset();
         bulkRaw(mgr, cls, "{\"userIds\":[]}").andExpect(status().isBadRequest());
-        long baseline = D180ScheduleQueryCountTesterTest.ThreadSqlCounter.COUNT.get()[0]; // câu của tầng xác thực/phân quyền
-        D180ScheduleQueryCountTesterTest.ThreadSqlCounter.COUNT.get()[0] = 0;
+        long baseline = ThreadSqlCounter.count(); // câu của tầng xác thực/phân quyền
+        ThreadSqlCounter.reset();
         long t0 = System.nanoTime();
         bulkRaw(mgr, cls, sb.toString()).andExpect(status().isBadRequest());
         long ms = (System.nanoTime() - t0) / 1_000_000;
-        long sql = D180ScheduleQueryCountTesterTest.ThreadSqlCounter.COUNT.get()[0];
+        long sql = ThreadSqlCounter.count();
         System.out.printf("[tester] bulk 200k ids -> %d ms, %d SQL (baseline %d)%n", ms, sql, baseline);
         assertTrue(ms < 3000, "200k id mất " + ms + " ms");
         assertEquals(baseline, sql, "không được truy vấn dữ liệu khi mảng vượt giới hạn");
@@ -495,13 +496,13 @@ class ClassBulkTesterTest extends ClassTestBase {
         }
         String url = "/api/admin/classes?status=OPEN&courseId=" + course + "&limit=100";
         call(HttpMethod.GET, url, mgr.accessToken(), null).andExpect(status().isOk());
-        D180ScheduleQueryCountTesterTest.ThreadSqlCounter.COUNT.get()[0] = 0;
+        ThreadSqlCounter.reset();
         var rows = body(call(HttpMethod.GET, url, mgr.accessToken(), null).andExpect(status().isOk())).get("data");
         assertEquals(classes, rows.size());
         for (var r : rows) {
             assertTrue(r.get("weeklySlots").size() > 0);
         }
-        return D180ScheduleQueryCountTesterTest.ThreadSqlCounter.COUNT.get()[0];
+        return ThreadSqlCounter.count();
     }
 
     @Test
@@ -527,9 +528,9 @@ class ClassBulkTesterTest extends ClassTestBase {
                 group.add(student(course).id());
             }
             group.add(register(newEmail(), PASSWORD).id()); // một người chưa mua: bị từ chối trước khi ghi
-            D180ScheduleQueryCountTesterTest.ThreadSqlCounter.COUNT.get()[0] = 0;
+            ThreadSqlCounter.reset();
             bulk(mgr, cls, group).andExpect(status().isConflict());
-            sql[k] = D180ScheduleQueryCountTesterTest.ThreadSqlCounter.COUNT.get()[0];
+            sql[k] = ThreadSqlCounter.count();
         }
         System.out.printf("[tester] bulk rejected SQL: 6 người -> %d, 41 người -> %d%n", sql[0], sql[1]);
         assertTrue(sql[1] <= sql[0] + 1, "N+1 khi kiểm tra: " + sql[0] + " -> " + sql[1]);
