@@ -23,8 +23,8 @@ export function PlacementResultsPage() {
           <option value="">Đề</option>
           {tests.data?.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
         </Select>
-        <Select aria-label="Ca" value={f.params.sessionId} onChange={set('sessionId')} className="w-full sm:w-44">
-          <option value="">Ca</option>
+        <Select aria-label="Ca thi Nói" value={f.params.sessionId} onChange={set('sessionId')} className="w-full sm:w-44">
+          <option value="">Ca thi Nói</option>
           {sessions.data?.map((s) => <option key={s.id} value={s.id}>{sessionLabel(s)}</option>)}
           {sessions.data && f.params.sessionId && !sessions.data.some((s) => String(s.id) === f.params.sessionId) && <option value={f.params.sessionId}>Ca #{f.params.sessionId}</option>}
         </Select>

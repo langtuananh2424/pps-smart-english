@@ -10,6 +10,7 @@ export const scoreText = (band: number | null | undefined, level: PlacementRow['
 
 export const ATTEMPT_STATE: Record<AttemptState, { label: string; tone: StatusTone }> = {
   IN_PROGRESS: { label: 'Đang làm', tone: 'warning' },
+  NEED_WRITING: { label: 'Chưa làm Viết', tone: 'neutral' },
   NEED_SESSION: { label: 'Chưa chọn ca', tone: 'neutral' },
   BOOKED: { label: 'Đã chọn ca', tone: 'neutral' },
   WRITING: { label: 'Đang viết', tone: 'warning' },

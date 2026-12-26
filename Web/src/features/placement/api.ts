@@ -40,7 +40,7 @@ export const submitPlacement = (id: number, answers: Answers, token?: string) =>
 // Lỗi mạng (fetch ném TypeError) khác lỗi do server trả: chỉ lỗi mạng mới chờ có mạng rồi gửi lại.
 export const isNetworkError = (e: unknown) => !(e instanceof ApiError)
 
-// Đợt 2: link làm bài, ca thi, Viết. Mã link và mã dự thi đi trong body, không nằm trong đường dẫn.
+// Đợt 2: link làm bài, Viết, ca thi Nói. Mã link và mã dự thi đi trong body, không nằm trong đường dẫn.
 export const resolveLink = (token: string) => postJson<LinkInfo>('/placement/links/resolve', { token })
 export const resumeByCode = (phone: string, code: string) => postJson<Required<AttemptRef>>('/placement/resume', { phone, code })
 export const fetchMyLive = () => api<{ attemptId: number | null }>('/placement/my-live')
@@ -55,3 +55,8 @@ export const saveWriting = (id: number, texts: Texts, token?: string) =>
 export const submitWritingPart = (id: number, texts: Texts, token?: string) =>
   api<unknown>(`/placement/attempts/${id}/writing/submit`, { ...withToken(token), method: 'POST', body: writingBody(texts) })
 export const fetchSpeaking = (id: number, token?: string) => api<SpeakingSet>(`/placement/attempts/${id}/speaking`, withToken(token))
+// D-263: xin thi Nói ngay, chờ giáo viên duyệt.
+const speakingRequest = (method: 'POST' | 'DELETE') => (id: number, token?: string) =>
+  api<unknown>(`/placement/attempts/${id}/speaking/request`, { ...withToken(token), method })
+export const requestSpeaking = speakingRequest('POST')
+export const cancelSpeakingRequest = speakingRequest('DELETE')

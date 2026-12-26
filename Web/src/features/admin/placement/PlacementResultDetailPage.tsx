@@ -15,6 +15,7 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { sessionLabel, vnFull } from './vnTime'
 
 const LIST_CRUMB = { label: 'Kết quả đầu vào', to: '/quan-tri/dau-vao/ket-qua' }
+const SEATED: PlacementDetail['status'][] = ['NEED_WRITING', 'WRITING', 'BOOKED', 'SPEAKING']
 
 function RemoveSeat({ detail: d, onClose }: { detail: PlacementDetail; onClose: () => void }) {
   const write = usePlacementWrite()
@@ -59,8 +60,8 @@ export function PlacementResultDetailPage() {
         breadcrumb={[LIST_CRUMB, { label: name }]}
         title={name}
         status={<AttemptStatus status={r.status} />}
-        // BOOKED: đã chọn ca và chưa bắt đầu Viết.
-        actions={canManage && r.status === 'BOOKED' && r.session && <Button variant="danger" onClick={() => setRemoving(true)}>Gỡ chỗ</Button>}
+        // Còn giữ chỗ và chưa có band Nói; đã được mời thì máy chủ từ chối.
+        actions={canManage && r.session && SEATED.includes(r.status) && r.manualSkills?.SPEAKING?.band == null && <Button variant="danger" onClick={() => setRemoving(true)}>Gỡ chỗ</Button>}
       />
       <Card title="Thông tin">
         <KeyValue
@@ -81,7 +82,7 @@ export function PlacementResultDetailPage() {
                   ),
                 }]
               : []),
-            ...(r.session ? [{ label: 'Ca', value: sessionLabel(r.session) }] : []),
+            ...(r.session ? [{ label: 'Ca thi Nói', value: sessionLabel(r.session) }] : []),
             ...(r.pendingSkills?.length ? [{ label: 'Chờ điểm', value: r.pendingSkills.map((k) => SKILL_LABEL[k] ?? k).join(', ') }] : []),
             ...(r.examCode ? [{ label: 'Mã dự thi', value: <span className="font-mono tracking-wider">{r.examCode}</span> }] : []),
           ]}

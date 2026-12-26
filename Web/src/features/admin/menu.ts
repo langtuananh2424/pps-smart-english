@@ -60,7 +60,7 @@ export const adminMenu: AdminItem[] = [
   { label: 'Buổi dạy', icon: teaching, to: '/quan-tri/buoi-day', any: ['report.teaching'] },
   { label: 'CMS', icon: cms, to: '/quan-tri/cms/khoa-hoc', any: ['cms.content', 'cms.manage'] },
   { label: 'Link đầu vào', icon: links, to: '/quan-tri/dau-vao/link', any: ['cms.manage'] },
-  { label: 'Ca thi', icon: teaching, to: '/quan-tri/dau-vao/ca-thi', any: ['cms.manage'] },
+  { label: 'Ca thi Nói', icon: teaching, to: '/quan-tri/dau-vao/ca-thi', any: ['cms.manage'] },
   { label: 'Chấm đầu vào', icon: cms, to: '/quan-tri/dau-vao/cham', any: ['placement.grade'] },
   { label: 'Thiết lập', icon: I.settings, to: '/quan-tri/tai-khoan', any: STAFF_TABS.map((t) => t.perm), tabs: STAFF_TABS },
 ]
@@ -152,7 +152,7 @@ const ALL_STAFF_GROUPS: StaffGroup[] = [
       { to: SUPPORT_SETTINGS, icon: I.settings, label: 'Cài đặt hỗ trợ', desc: 'Giờ trực, thời gian phản hồi, Zalo và hotline', perm: 'ticket.manage' },
       { to: '/quan-tri/hoc-vien', icon: I.user, label: 'Học viên', desc: 'Tra cứu hồ sơ và hỗ trợ học viên', perm: 'student.view' },
       { to: '/quan-tri/dau-vao/link', icon: I.link, label: 'Link đầu vào', desc: 'Link làm bài đủ kỹ năng', perm: 'cms.manage' },
-      { to: '/quan-tri/dau-vao/ca-thi', icon: I.calendar, label: 'Ca thi', desc: 'Ca thi Viết, Nói đầu vào', perm: 'cms.manage' },
+      { to: '/quan-tri/dau-vao/ca-thi', icon: I.calendar, label: 'Ca thi Nói', desc: 'Ca thi Nói đầu vào', perm: 'cms.manage' },
       { to: '/quan-tri/dau-vao/cham', icon: I.edit, label: 'Chấm đầu vào', desc: 'Chấm bài Viết đầu vào', perm: 'placement.grade' },
       { to: '/quan-tri/dau-vao/ket-qua', icon: I.fileCheck, label: 'Kết quả đầu vào', desc: 'Người làm kiểm tra đầu vào và điểm', perm: 'student.view', or: ['placement.grade'] },
     ],

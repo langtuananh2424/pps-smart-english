@@ -5,7 +5,7 @@ import { auth, json, mockApi, renderAt } from '../../testUtils'
 import { loadLive, loadWritingLocal, saveLive, saveLocal, saveResultRef, saveWritingLocal } from './store'
 import type { Live, PlacementResult } from './types'
 
-// D-262 đợt 2: các chặng của lượt làm bằng link (đặc tả 15.3–15.5).
+// D-262 đợt 2, D-263: các chặng của lượt làm bằng link (đặc tả 17.4–17.6).
 const PATH = '/kiem-tra-dau-vao'
 const ATT = '/api/placement/attempts/7'
 const err = (status: number, code: string) => json(status, { error: { code, message: `lỗi ${code}` } })
@@ -46,7 +46,7 @@ test('link: vào thẳng form, gửi linkToken, bỏ link khỏi URL, giữ id v
   const start = vi.fn((_: unknown) => json(201, { attemptId: 7, guestToken: 'tok', title: 'x', startedAt: 'x', deadlineAt: 'y', timeLimitSec: 900, remainingSec: 900, live: true, questions: [{ id: 11, skill: 'READING', type: 'CHOICE_ONE', prompt: 'Chọn', payload: null, choices: [{ id: 1, label: 'A', content: 'Alpha' }] }] }))
   const calls = mockApi({ '/api/placement/links/resolve': () => json(200, info), '/api/placement/attempts': start })
   const router = renderAt(`${PATH}?link=SECRET`)
-  expect(await screen.findByText('Phần Viết thi theo ca, 60 phút.')).toBeInTheDocument()
+  expect(await screen.findByText('Làm Viết ngay sau phần này.')).toBeInTheDocument()
   expect(screen.queryByText('Đã có mã dự thi?')).not.toBeInTheDocument()
   await fill(u)
   expect(await screen.findByRole('heading', { name: 'Reading Part 1' })).toBeInTheDocument()
@@ -70,7 +70,7 @@ test('link hỏng: báo hết hiệu lực, làm bài không cần link', async 
   expect(router.state.location.search).toBe('')
 })
 
-test('chọn ca: band từng kỹ năng, chưa có band tổng, mã; ca đầy thì báo và nạp lại; chọn được thì sang chờ; đổi ca', async () => {
+test('sau khi nộp Viết, chọn ca: band từng kỹ năng, chưa có band tổng, mã; ca đầy thì báo và nạp lại; chọn được thì sang chờ; đổi ca', async () => {
   const u = userEvent.setup()
   guest()
   let current = live()
@@ -87,22 +87,27 @@ test('chọn ca: band từng kỹ năng, chưa có band tổng, mã; ca đầy t
   })
   renderAt(PATH)
   expect(await screen.findByText('Band 5.5')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Thi Nói' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Hoặc chọn ca' })).toBeInTheDocument()
   expect(screen.queryByLabelText('Band tổng')).not.toBeInTheDocument()
-  expect(screen.getByText('Chưa thi')).toBeInTheDocument()
+  expect(screen.getByText('Giáo viên đang chấm bài')).toBeInTheDocument()
   expect(screen.getByText('ABCD2345')).toBeInTheDocument()
   const pick = await screen.findByRole('button', { name: /^Chọn ca 08:00/ })
+  expect(screen.getByText('08:00 · còn 4 chỗ')).toBeInTheDocument()
+  expect(screen.queryByText(/vào thi đến|08:15/)).not.toBeInTheDocument()
   await u.click(pick)
   expect(await screen.findByText('Ca đã đủ người, hãy chọn ca khác.')).toBeInTheDocument()
   expect(slotsCall).toHaveBeenCalledTimes(2)
   full = false
   await u.click(screen.getByRole('button', { name: /^Chọn ca 08:00/ }))
-  expect(await screen.findByRole('heading', { name: 'Chờ tới ca thi Viết' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Chờ tới ca thi Nói' })).toHaveFocus()
+  expect(screen.getByRole('button', { name: 'Xin thi ngay' })).toBeInTheDocument()
   await u.click(screen.getByRole('button', { name: 'Đổi ca' }))
   expect(await screen.findByRole('button', { name: /^Đã chọn ca 08:00/ })).toBeDisabled()
   expect(document.querySelectorAll('a[href^="/dang-"]')).toHaveLength(0)
 })
 
-test.each([['MISSED', 'Bạn đã lỡ giờ vào thi. Hãy chọn ca khác.'], ['CANCELLED', 'Ca thi đã bị hủy. Hãy chọn ca khác.']] as const)('sessionIssue %s', async (issue, text) => {
+test.each([['CANCELLED', 'Ca thi đã bị hủy. Hãy chọn ca khác.'], ['DECLINED', 'Giáo viên chưa thi ngay được. Hãy chọn ca.']] as const)('sessionIssue %s', async (issue, text) => {
   guest()
   mockApi({ [ATT]: state(live({ sessionIssue: issue })), [`${ATT}/sessions`]: () => json(200, []) })
   renderAt(PATH)
@@ -118,19 +123,35 @@ test('chờ tự sang tới giờ theo serverNow, không theo đồng hồ máy;
   let current = live({ stage: 'WAITING', session, serverNow: '2026-12-27T00:59:57Z', refreshSec: 600 })
   mockApi({ [ATT]: () => state(current)(), '/api/placement/tests': () => json(200, []) })
   renderAt(PATH)
-  await screen.findByRole('heading', { name: 'Chờ tới ca thi Viết' })
-  current = live({ stage: 'READY', session, serverNow: '2026-12-27T01:00:00Z' })
+  await screen.findByRole('heading', { name: 'Chờ tới ca thi Nói' })
+  current = live({ stage: 'SPEAKING', session, serverNow: '2026-12-27T01:00:00Z', speaking: { invited: false, roomUrl: null, requested: false } })
   await act(() => vi.advanceTimersByTimeAsync(4000))
-  expect(await screen.findByRole('button', { name: 'Bắt đầu Viết' })).toBeInTheDocument()
+  expect(await screen.findByText('Chờ giáo viên mời thi Nói')).toBeInTheDocument()
   await u.click(screen.getByRole('button', { name: 'Không phải bài của tôi' }))
   expect(loadLive()).toBeNull()
   expect(await screen.findByRole('heading', { name: 'Chưa có đề kiểm tra' })).toBeInTheDocument()
 })
 
+test('phần tự chấm xong: làm Viết ngay, không cần ca; mã rồi kết quả; không gọi ca hay đề Nói', async () => {
+  guest()
+  const calls = mockApi({ [ATT]: state(live({ stage: 'READY' })) })
+  renderAt(PATH)
+  expect(await screen.findByRole('heading', { name: 'Phần Viết' })).toBeInTheDocument()
+  expect(screen.getByText('60 phút')).toBeInTheDocument()
+  expect(screen.getByText('Đồng hồ chạy khi bạn bấm bắt đầu.')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Làm Viết ngay' })).toBeEnabled()
+  const text = document.body.textContent!
+  expect(text.indexOf('Làm Viết ngay')).toBeLessThan(text.indexOf('ABCD2345'))
+  expect(text.indexOf('ABCD2345')).toBeLessThan(text.indexOf('Band 5.5'))
+  expect(screen.getByText('Chưa thi')).toBeInTheDocument()
+  expect(calls).not.toContain(`${ATT}/sessions`)
+  expect(calls).not.toContain(`${ATT}/speaking`)
+})
+
 test('viết: bắt đầu, đếm từ, nộp có hỏi lại, xóa bản trên máy, chờ chấm', async () => {
   const u = userEvent.setup()
   guest()
-  let current = live({ stage: 'READY', session })
+  let current = live({ stage: 'READY' })
   const submit = vi.fn((_: unknown, init?: RequestInit) => {
     expect(token(init)).toBe('tok')
     current = live({ stage: 'GRADING', session })
@@ -138,7 +159,7 @@ test('viết: bắt đầu, đếm từ, nộp có hỏi lại, xóa bản trên
   })
   mockApi({ [ATT]: () => state(current)(), [`${ATT}/writing/start`]: writing(), [`${ATT}/writing/draft`]: () => json(200, { remainingSec: 3500 }), [`${ATT}/writing/submit`]: submit })
   renderAt(PATH)
-  await u.click(await screen.findByRole('button', { name: 'Bắt đầu Viết' }))
+  await u.click(await screen.findByRole('button', { name: 'Làm Viết ngay' }))
   expect(await screen.findByText('Task 1')).toBeInTheDocument()
   await u.type(screen.getByRole('textbox', { name: 'Bài viết, Bài 1' }), 'one two three')
   expect(screen.getByText('3/150 từ')).toBeInTheDocument()
@@ -241,7 +262,7 @@ test('nhập mã: sai thì một câu chung; bài của tài khoản thì có li
   expect(await screen.findByRole('link', { name: 'Đăng nhập để vào thi' })).toHaveAttribute('href', '/dang-nhap?next=%2Fkiem-tra-dau-vao')
   reply = () => json(200, { attemptId: 7, guestToken: 'new' })
   await u.click(screen.getByRole('button', { name: 'Vào thi' }))
-  expect(await screen.findByRole('heading', { name: 'Chọn ca thi Viết' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Hoặc chọn ca' })).toBeInTheDocument()
   expect(loadLive()).toEqual({ attemptId: 7, guestToken: 'new' })
   expect(router.state.location.search).toBe('')
   expect(JSON.stringify({ ...localStorage })).not.toMatch(/ABCD2345|0912/)

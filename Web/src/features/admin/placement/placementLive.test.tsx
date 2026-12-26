@@ -40,7 +40,7 @@ const session = { id: 3, startsAt: '2099-01-02T01:00:00Z', entryUntil: '2099-01-
 
 test('quyền và menu: giáo viên chỉ chấm, không vào link, ca thi; vẫn về /giang-day', async () => {
   const ops = (p: string[]) => staffGroups(new Set(p)).find((g) => g.id === 'ops')?.items.map((i) => i.label)
-  expect(ops(['cms.manage'])).toEqual(['Link đầu vào', 'Ca thi'])
+  expect(ops(['cms.manage'])).toEqual(['Link đầu vào', 'Ca thi Nói'])
   expect(ops(['placement.grade'])).toEqual(['Chấm đầu vào', 'Kết quả đầu vào'])
   expect(staffHomePath(new Set(['class.teach', 'placement.grade']))).toBe('/giang-day')
 
@@ -120,11 +120,11 @@ test('ca thi: tạo theo giờ Việt Nam, mặc định 10 chỗ, lỗi số ch
   expect(dialog.getByLabelText('Số chỗ')).toHaveValue('10')
   fireEvent.change(dialog.getByLabelText('Ngày'), { target: { value: '2099-03-04' } })
   fireEvent.change(dialog.getByLabelText('Giờ mở'), { target: { value: '08:00' } })
-  fireEvent.change(dialog.getByLabelText('Hạn vào'), { target: { value: '07:00' } })
+  fireEvent.change(dialog.getByLabelText('Hạn chọn ca'), { target: { value: '07:00' } })
   await u.click(dialog.getByRole('button', { name: 'Tạo ca' }))
-  expect(dialog.getByText('Hạn vào phải sau giờ mở')).toBeInTheDocument()
+  expect(dialog.getByText('Hạn chọn ca phải sau giờ mở')).toBeInTheDocument()
   expect(api.writes()).toHaveLength(0)
-  fireEvent.change(dialog.getByLabelText('Hạn vào'), { target: { value: '08:30' } })
+  fireEvent.change(dialog.getByLabelText('Hạn chọn ca'), { target: { value: '08:30' } })
   await u.click(dialog.getByRole('button', { name: 'Tạo ca' }))
   expect(await dialog.findByText('Số chỗ thấp hơn số đã chọn')).toBeInTheDocument()
   expect(dialog.getByLabelText('Ngày')).toHaveValue('2099-03-04')
@@ -146,10 +146,11 @@ test('ca thi: sửa không hạ dưới số đã chọn; hủy có hỏi lại 
     'POST /admin/placement/sessions/3/cancel': () => json(200, {}),
   })
   renderAt('/quan-tri/dau-vao/ca-thi')
-  const table = within(await screen.findByRole('table', { name: 'Ca thi' }))
+  const table = within(await screen.findByRole('table', { name: 'Ca thi Nói' }))
   expect(table.getByText('02/01/2099')).toBeInTheDocument()
   expect(table.getByText('08:00')).toBeInTheDocument()
   expect(table.getByText('4/10')).toBeInTheDocument()
+  expect(table.getByRole('columnheader', { name: 'Hạn chọn ca' })).toBeInTheDocument()
   await u.click(table.getByRole('button', { name: /Thao tác ca/ }))
   expect(screen.getByRole('menuitem', { name: 'Người thi' })).toHaveAttribute('href', '/quan-tri/dau-vao/ket-qua?sessionId=3')
   await u.click(screen.getByRole('menuitem', { name: 'Sửa' }))
@@ -193,7 +194,7 @@ test('danh sách chờ chấm: lọc trạng thái, ca; hiện người giữ', 
   expect(table.getByText('Đang chấm')).toBeInTheDocument()
   expect(table.getByRole('link', { name: /Nguyễn An/ })).toHaveAttribute('href', '/quan-tri/dau-vao/cham/9')
   await screen.findByRole('option', { name: '02/01/2099 08:00–08:30' })
-  await u.selectOptions(screen.getByRole('combobox', { name: 'Ca' }), '3')
+  await u.selectOptions(screen.getByRole('combobox', { name: 'Ca thi Nói' }), '3')
   await u.selectOptions(screen.getByRole('combobox', { name: 'Trạng thái' }), 'WAITING')
   await waitFor(() => {
     const q = api.calls.filter((c) => c.path === '/admin/placement/grading').at(-1)!.search
@@ -355,7 +356,7 @@ test('chi tiết lượt không link không có ô Link', async () => {
 const speaking = {
   questions: [{ id: 21, prompt: 'Talk about your town', payload: { part: 2, prompt: 'Talk about your town', cueCard: ['where it is'] }, media: [] }],
   holder: null as { id: number; name: string } | null, mine: false, canRelease: false, band: null as number | null, comment: null as string | null, gradedAt: null,
-  invitedAt: null as string | null, roomUrl: null as string | null, sessionId: 4, sessionRoomUrl: 'https://meet.example.com/ca' as string | null, absentAt: null as string | null, retake: false, available: true,
+  requestedAt: null as string | null, invitedAt: null as string | null, roomUrl: null as string | null, sessionId: 4, sessionRoomUrl: 'https://meet.example.com/ca' as string | null, absentAt: null as string | null, retake: false, available: true,
 }
 const heldSpeaking = { ...speaking, holder: { id: 1, name: 'Cô Hà' }, mine: true, canRelease: true }
 
@@ -513,7 +514,7 @@ test('ca thi: ô Link phòng Nói, chặn link sai, gửi kèm khi tạo', async
   const dialog = within(screen.getByRole('dialog'))
   fireEvent.change(dialog.getByLabelText('Ngày'), { target: { value: '2099-03-04' } })
   fireEvent.change(dialog.getByLabelText('Giờ mở'), { target: { value: '08:00' } })
-  fireEvent.change(dialog.getByLabelText('Hạn vào'), { target: { value: '08:30' } })
+  fireEvent.change(dialog.getByLabelText('Hạn chọn ca'), { target: { value: '08:30' } })
   await u.type(dialog.getByLabelText('Link phòng Nói'), 'https://u:p@meet.example.com')
   await u.click(dialog.getByRole('button', { name: 'Tạo ca' }))
   expect(dialog.getByText('Link phải bắt đầu bằng https://')).toBeInTheDocument()
@@ -532,4 +533,74 @@ test('kết quả: trạng thái Vắng Nói và điểm Nói', async () => {
   expect(await screen.findByText('Vắng Nói')).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'Điểm Nói' })).toBeInTheDocument()
   expect(screen.getByText('Phát âm rõ')).toBeInTheDocument()
+})
+
+// D-263: xin thi ngay.
+const requested = { ...speaking, requestedAt: '2026-12-25T03:00:00Z', available: true }
+
+test('danh sách chấm: nhãn và bộ lọc Xin thi ngay', async () => {
+  const u = userEvent.setup()
+  const api = mock(['placement.grade'], {
+    'GET /admin/placement/grading': () => page([{ ...paper, skill: 'SPEAKING', requestedAt: '2026-12-25T03:00:00Z' }]),
+    'GET /admin/placement/sessions': () => page([]),
+  })
+  renderAt('/quan-tri/dau-vao/cham')
+  const table = within(await screen.findByRole('table', { name: 'Bài chờ chấm' }))
+  expect(table.getByText('Xin thi ngay')).toBeInTheDocument()
+  await u.selectOptions(screen.getByRole('combobox', { name: 'Trạng thái' }), 'REQUESTED')
+  await waitFor(() => expect(api.calls.filter((c) => c.path === '/admin/placement/grading').at(-1)!.search.get('status')).toBe('REQUESTED'))
+})
+
+test('duyệt không cần nhận chấm: gửi link, không có nút Vắng, không dùng cho cả ca khi chưa giữ', async () => {
+  const u = userEvent.setup()
+  const api = speakingServer(requested, {
+    'POST /admin/placement/grading/9/speaking/invite': (c) => {
+      api.state.sp = { ...heldSpeaking, invitedAt: '2026-12-25T03:05:00Z', roomUrl: c.body!.roomUrl as string }
+      return json(200, {})
+    },
+  })
+  renderAt('/quan-tri/dau-vao/cham/9')
+  const panel = within(await screen.findByRole('region', { name: 'Phần Nói' }))
+  expect(panel.getByText(/^Xin thi ngay lúc 25\/12\/2026/)).toBeInTheDocument()
+  expect(panel.getByRole('button', { name: 'Hẹn ca khác' })).toBeInTheDocument()
+  expect(panel.queryByRole('button', { name: 'Vắng' })).not.toBeInTheDocument()
+  expect(panel.queryByRole('button', { name: 'Dùng cho cả ca' })).not.toBeInTheDocument()
+  await u.click(panel.getByRole('button', { name: 'Duyệt' }))
+  expect(await panel.findByRole('button', { name: 'Mời lại' })).toBeInTheDocument()
+  expect(api.writes().at(-1)).toMatchObject({ path: '/admin/placement/grading/9/speaking/invite', body: { roomUrl: 'https://meet.example.com/ca' } })
+})
+
+test('hẹn ca khác: gọi decline, báo xong, hết nút duyệt', async () => {
+  const u = userEvent.setup()
+  const api = speakingServer(requested, {
+    'POST /admin/placement/grading/9/speaking/decline': () => ((api.state.sp = { ...speaking, available: false }), json(200, {})),
+  })
+  renderAt('/quan-tri/dau-vao/cham/9')
+  await u.click(await screen.findByRole('button', { name: 'Hẹn ca khác' }))
+  expect(await noi().findByText('Đã hẹn ca khác.')).toBeInTheDocument()
+  expect(noi().queryByRole('button', { name: 'Duyệt' })).not.toBeInTheDocument()
+  expect(api.writes().map((c) => c.path)).toEqual(['/admin/placement/grading/9/speaking/decline'])
+})
+
+test('người khác đang giữ: thấy giờ xin, không có nút; vừa bị nhận trước thì còn báo lỗi', async () => {
+  const u = userEvent.setup()
+  const api = speakingServer(requested, {
+    'POST /admin/placement/grading/9/speaking/invite': () => {
+      api.state.sp = { ...requested, holder: { id: 7, name: 'Thầy Nam' } }
+      return apiError(409, 'Bài đã có người nhận')
+    },
+  })
+  renderAt('/quan-tri/dau-vao/cham/9')
+  await u.click(await screen.findByRole('button', { name: 'Duyệt' }))
+  expect(await noi().findByText(/Thầy Nam đang giữ bài này/)).toBeInTheDocument()
+  expect(noi().getByText('Bài đã có người nhận')).toBeInTheDocument()
+  expect(noi().getByText(/Xin thi ngay lúc/)).toBeInTheDocument()
+  expect(noi().queryByRole('button')).not.toBeInTheDocument()
+})
+
+test('kết quả: trạng thái Chưa làm Viết, gỡ chỗ được khi chưa có band Nói', async () => {
+  mock(['student.view', 'cms.manage'], { 'GET /admin/placement/results/9': () => json(200, { ...detail, status: 'NEED_WRITING' }) })
+  renderAt('/quan-tri/dau-vao/ket-qua/9')
+  expect(await screen.findByText('Chưa làm Viết')).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Gỡ chỗ' })).toBeInTheDocument()
 })

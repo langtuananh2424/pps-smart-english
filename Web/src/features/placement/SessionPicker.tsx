@@ -16,11 +16,11 @@ const ERRORS: Record<string, string> = {
 interface Props {
   attempt: AttemptRef
   currentId?: number
-  skills: string // phần thi của ca: "Viết", "Nói" hoặc "Viết, Nói"
+  title: string
   onChanged: () => void // đọc lại trạng thái lượt
 }
 
-export function SessionPicker({ attempt, currentId, skills, onChanged }: Props) {
+export function SessionPicker({ attempt, currentId, title, onChanged }: Props) {
   const slots = useQuery({
     queryKey: ['placement', 'slots', attempt.attemptId],
     queryFn: () => fetchSlots(attempt.attemptId, attempt.guestToken),
@@ -28,7 +28,6 @@ export function SessionPicker({ attempt, currentId, skills, onChanged }: Props) 
     retry: false,
   })
   const [busy, setBusy] = useState(false)
-  const Heading = currentId == null ? 'h1' : 'h2' // đổi ca nằm dưới tiêu đề của màn chờ
   const [error, setError] = useState<string | null>(null)
 
   const choose = async (id: number) => {
@@ -49,7 +48,7 @@ export function SessionPicker({ attempt, currentId, skills, onChanged }: Props) 
 
   return (
     <section aria-label="Chọn ca thi" className="mx-auto flex w-full max-w-2xl flex-col gap-3">
-      <Heading className="text-center text-xl font-black text-ink">Chọn ca thi {skills}</Heading>
+      <h2 className="text-center text-xl font-black text-ink">{title}</h2>
       {error && <p role="alert" className="rounded-md bg-danger-bg px-4 py-3 text-sm font-bold text-danger">{error}</p>}
       {slots.isPending && <p role="status" className="text-center font-bold text-ink-secondary">Đang tải ca thi…</p>}
       {slots.isError && (
@@ -70,7 +69,7 @@ export function SessionPicker({ attempt, currentId, skills, onChanged }: Props) 
             <div>
               <p className="font-black text-ink first-letter:uppercase">{slotDay(s.startsAt)}</p>
               <p className="text-sm font-semibold text-ink-secondary">
-                {slotHour(s.startsAt)}, vào thi đến {slotHour(s.entryUntil)} · {s.seatsLeft > 0 ? `còn ${s.seatsLeft} chỗ` : 'đã đủ người'}
+                {slotHour(s.startsAt)} · {s.seatsLeft > 0 ? `còn ${s.seatsLeft} chỗ` : 'đã đủ người'}
               </p>
             </div>
             <button

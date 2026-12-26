@@ -67,7 +67,7 @@ function Grading({ data: d }: { data: GradingDetail }) {
           items={[
             { label: 'Số điện thoại', value: d.phone ? <a href={`tel:${d.phone}`} className="text-brand-strong underline">{d.phone}</a> : '—' },
             { label: 'Đề', value: d.testTitle },
-            { label: 'Ca', value: vnFull(d.sessionStartsAt) },
+            { label: 'Ca thi Nói', value: vnFull(d.sessionStartsAt) },
             { label: 'Nộp lúc', value: vnFull(d.submittedAt) },
             ...inSkillOrder(d.skills).map(([skill, s]) => ({ label: SKILL_LABEL[skill] ?? skill, value: scoreText(s.band, s.level) })),
           ]}

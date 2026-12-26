@@ -20,7 +20,7 @@ interface Props {
   starting: boolean
   error: string | null
   onStart: (contact: Contact) => Promise<ApiError | void> // trả lỗi nhập của máy chủ
-  writingSec?: number // chỉ lượt bằng link có phần Viết
+  writing?: boolean // chỉ lượt bằng link có phần Viết
   speaking?: boolean
 }
 
@@ -36,7 +36,7 @@ export function PlacementUnavailable() {
 
 export const timeLabel = (sec: number) => sec % 60 === 0 ? `${sec / 60} phút` : `${sec} giây`
 
-export function Intro({ isGuest, test, contact, retake, starting, error, onStart, writingSec, speaking }: Props) {
+export function Intro({ isGuest, test, contact, retake, starting, error, onStart, writing, speaking }: Props) {
   const skills = Object.entries(SKILL_LABEL)
     .filter(([skill]) => skill !== 'WRITING' && skill !== 'SPEAKING' && (test.questionsBySkill[skill] ?? 0) > 0)
     .map(([, label]) => label).join(' · ')
@@ -57,11 +57,7 @@ export function Intro({ isGuest, test, contact, retake, starting, error, onStart
         <li className={`${chip} ${chipTone.plain}`}>{timeLabel(test.timeLimitSec)}</li>
         <li className={`${chip} ${chipTone.plain}`}>Không tạm dừng được</li>
       </ul>
-      {writingSec != null && (
-        <p className="text-sm font-bold text-ink">
-          {speaking ? `Phần Viết, Nói thi theo ca (Viết ${timeLabel(writingSec)}).` : `Phần Viết thi theo ca, ${timeLabel(writingSec)}.`}
-        </p>
-      )}
+      {writing && <p className="text-sm font-bold text-ink">Làm Viết ngay sau phần này.{speaking && ' Phần Nói hẹn với giáo viên.'}</p>}
       <form noValidate onSubmit={submit} className="flex w-full flex-col gap-4">
         <div className="flex flex-col gap-4 text-left">
           {/* autoComplete tắt: máy dùng chung không gợi ý số của người trước */}

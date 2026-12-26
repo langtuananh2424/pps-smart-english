@@ -6,9 +6,10 @@ import { useGradingRows, useSessionOptions, type GradingRow } from './api'
 import { NO_NAME } from './cells'
 import { sessionLabel, vnFull } from './vnTime'
 
-export function GradeState({ row, absent }: { row: Pick<GradingRow, 'band' | 'holder'>; absent?: boolean }) {
+export function GradeState({ row, absent }: { row: Pick<GradingRow, 'band' | 'holder' | 'requestedAt'>; absent?: boolean }) {
   if (absent) return <Status tone="danger">Vắng</Status>
   if (row.band != null) return <Status tone="success">Đã chấm</Status>
+  if (row.requestedAt) return <Status tone="brand">Xin thi ngay</Status>
   return row.holder ? <Status tone="warning">Đang chấm</Status> : <Status tone="neutral">Chờ chấm</Status>
 }
 
@@ -22,8 +23,8 @@ export function PlacementGradingPage() {
     <>
       <PageHeader title="Chấm đầu vào" subtitle="Chưa chấm đứng trước." />
       <FilterBar>
-        <Select aria-label="Ca" value={f.params.sessionId} onChange={(e) => f.set('sessionId', e.target.value)} className="w-full sm:w-64">
-          <option value="">Ca</option>
+        <Select aria-label="Ca thi Nói" value={f.params.sessionId} onChange={(e) => f.set('sessionId', e.target.value)} className="w-full sm:w-64">
+          <option value="">Ca thi Nói</option>
           {sessions.data?.map((s) => <option key={s.id} value={s.id}>{sessionLabel(s)}</option>)}
           {sessions.data && f.params.sessionId && !sessions.data.some((s) => String(s.id) === f.params.sessionId) && <option value={f.params.sessionId}>Ca #{f.params.sessionId}</option>}
         </Select>
@@ -34,6 +35,7 @@ export function PlacementGradingPage() {
         </Select>
         <Select aria-label="Trạng thái" value={f.params.status} onChange={(e) => f.set('status', e.target.value)} className="w-full sm:w-44">
           <option value="">Trạng thái</option>
+          <option value="REQUESTED">Xin thi ngay</option>
           <option value="WAITING">Chờ chấm</option>
           <option value="CLAIMED">Đang chấm</option>
           <option value="GRADED">Đã chấm</option>

@@ -5,7 +5,7 @@ import type { BankGroup, QuestionMedia } from '../../practice/types'
 import { usePagedList, type Page } from '../api'
 
 // FR-ADM-06 (D-262): API nhân viên của kiểm tra đầu vào (đặc tả mục 15.4).
-export type AttemptState = 'IN_PROGRESS' | 'NEED_SESSION' | 'BOOKED' | 'WRITING' | 'GRADING' | 'SPEAKING' | 'ABSENT' | 'DONE'
+export type AttemptState = 'IN_PROGRESS' | 'NEED_WRITING' | 'NEED_SESSION' | 'BOOKED' | 'WRITING' | 'GRADING' | 'SPEAKING' | 'ABSENT' | 'DONE'
 export type ManualSkills = Partial<Record<string, { band: number | null; comment: string | null }>>
 export interface SessionTime {
   id: number
@@ -102,6 +102,7 @@ export interface GradingRow {
   mine: boolean
   band: number | null
   gradedAt: string | null
+  requestedAt?: string | null // đang chờ duyệt "xin thi ngay"
 }
 export interface WritingQuestion {
   id: number
@@ -128,9 +129,10 @@ export interface SpeakingQuestion extends Omit<WritingQuestion, 'payload' | 'tex
 export interface SpeakingPart extends PartState {
   questions: SpeakingQuestion[]
   groups?: BankGroup[]
+  requestedAt?: string | null
   invitedAt: string | null
   roomUrl: string | null
-  sessionId: number | null // ca thi Nói, khác ca thi Viết khi thi lại
+  sessionId: number | null // ca thi Nói
   sessionRoomUrl: string | null
   absentAt: string | null
   retake: boolean
@@ -167,6 +169,7 @@ export const placementWrites = {
   releaseSpeaking: (attemptId: number) => send<unknown>('POST', `${GRADING}/${attemptId}/speaking/release`),
   gradeSpeaking: (attemptId: number, body: GradeBody) => send<unknown>('PUT', `${GRADING}/${attemptId}/speaking`, body),
   invite: (attemptId: number, roomUrl: string | null) => send<unknown>('POST', `${GRADING}/${attemptId}/speaking/invite`, { roomUrl }),
+  decline: (attemptId: number) => send<unknown>('POST', `${GRADING}/${attemptId}/speaking/decline`),
   absent: (attemptId: number) => send<unknown>('POST', `${GRADING}/${attemptId}/speaking/absent`),
   setRoom: (sessionId: number, roomUrl: string | null) => send<unknown>('PATCH', `${SESSIONS}/${sessionId}/room`, { roomUrl }),
 }

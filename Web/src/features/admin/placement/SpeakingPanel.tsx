@@ -20,10 +20,17 @@ const RoomLink = ({ url }: { url: string }) =>
     <span className="break-all">{url}</span>
   )
 
-// Mời vào phòng, đánh vắng (chỉ người đang giữ, chưa có band).
+// Mời vào phòng, đánh vắng (người đang giữ); duyệt, hẹn lại (chưa ai giữ cũng được, D-263). Chỉ khi chưa có band.
+// Luôn dựng để lỗi còn hiện khi người khác vừa nhận.
 function Room({ attemptId, sessionId, part, onAbsent }: { attemptId: number; sessionId: number | null; part: SpeakingPart; onAbsent: () => void }) {
   const invite = usePlacementWrite()
   const share = usePlacementWrite()
+  const decline = usePlacementWrite()
+  const requested = !!part.requestedAt
+  const canAct = requested ? !part.holder || part.mine : part.mine
+  const box = useRef<HTMLDivElement>(null)
+  // Nút đổi hoặc biến mất sau lệnh: giữ focus trong thẻ.
+  const refocus = () => box.current?.focus()
   // null = chưa sửa: theo link đã mời, chưa mời thì theo link của ca.
   const [typed, setTyped] = useState<string | null>(null)
   const [localError, setLocalError] = useState('')
@@ -33,8 +40,9 @@ function Room({ attemptId, sessionId, part, onAbsent }: { attemptId: number; ses
     setLocalError('')
     invite.reset()
     share.reset()
+    decline.reset()
   }
-  const failed = invite.error ?? share.error
+  const failed = invite.error ?? share.error ?? decline.error
   const roomError =
     localError ||
     (detailsOf(failed).roomUrl as string | undefined) ||
@@ -50,30 +58,43 @@ function Room({ attemptId, sessionId, part, onAbsent }: { attemptId: number; ses
   const send = (write: typeof invite, call: (url: string | null) => Promise<unknown>) => {
     const url = room()
     if (url === undefined) return
-    write.mutateAsync(() => call(url)).then(() => setTyped(null), () => {})
+    write.mutateAsync(() => call(url)).then(() => setTyped(null), () => {}).finally(refocus)
   }
-  const busy = invite.isPending || share.isPending
+  const busy = invite.isPending || share.isPending || decline.isPending
 
   return (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor="g-room">Link phòng Nói</Label>
-      <Field id="g-room" type="url" value={value} disabled={busy} onChange={(e) => edit(e.target.value)} aria-invalid={!!roomError} aria-describedby={roomError ? 'g-room-err' : undefined} />
-      <FieldError id="g-room-err" message={roomError} />
+    <div ref={box} tabIndex={-1} className="flex flex-col gap-2">
+      {canAct && (
+        <>
+          <Label htmlFor="g-room">Link phòng Nói</Label>
+          <Field id="g-room" type="url" value={value} disabled={busy} onChange={(e) => edit(e.target.value)} aria-invalid={!!roomError} aria-describedby={roomError ? 'g-room-err' : undefined} />
+          <FieldError id="g-room-err" message={roomError} />
+        </>
+      )}
       {failed != null && !roomError && <WriteError error={failed} hideDetails />}
       {share.isSuccess && <p role="status" className="text-[13px] font-bold text-success-fg">Đã lưu cho ca.</p>}
-      <div className="flex flex-wrap gap-2">
-        <Button variant="primary" disabled={busy} onClick={() => send(invite, (url) => placementWrites.invite(attemptId, url))}>
-          {part.invitedAt ? 'Mời lại' : 'Mời vào thi'}
-        </Button>
-        {sessionId != null && (
-          <Button disabled={busy} onClick={() => send(share, (url) => placementWrites.setRoom(sessionId, url))}>
-            Dùng cho cả ca
+      {decline.isSuccess && !requested && <p role="status" className="text-[13px] font-bold text-success-fg">Đã hẹn ca khác.</p>}
+      {canAct && (
+        <div className="flex flex-wrap gap-2">
+          <Button variant="primary" disabled={busy} onClick={() => send(invite, (url) => placementWrites.invite(attemptId, url))}>
+            {requested ? 'Duyệt' : part.invitedAt ? 'Mời lại' : 'Mời vào thi'}
           </Button>
-        )}
-        <Button variant="danger" disabled={busy} onClick={onAbsent}>
-          Vắng
-        </Button>
-      </div>
+          {sessionId != null && part.mine && (
+            <Button disabled={busy} onClick={() => send(share, (url) => placementWrites.setRoom(sessionId, url))}>
+              Dùng cho cả ca
+            </Button>
+          )}
+          {requested ? (
+            <Button disabled={busy} onClick={() => decline.mutateAsync(() => placementWrites.decline(attemptId)).then(() => {}, () => {}).finally(refocus)}>
+              Hẹn ca khác
+            </Button>
+          ) : (
+            <Button variant="danger" disabled={busy} onClick={onAbsent}>
+              Vắng
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   )
 }
@@ -120,10 +141,11 @@ export function SpeakingPanel({ attemptId, name, part, onDirty }: Props) {
             <p className="text-[13px] font-semibold text-ink-secondary">Phòng chung thì bật phòng chờ để người sau không nghe được đề.</p>
             {part.retake && <p className="font-bold">Thi lại Nói.</p>}
             {vacant && <p className="font-bold text-danger-fg">Vắng lúc {vnFull(part.absentAt)}. Khách tới muộn thì bấm Nhận chấm để thi tiếp.</p>}
-            {!part.available && !vacant && part.band == null && <p className="font-semibold text-ink-secondary">Chưa tới giờ thi Nói.</p>}
+            {part.requestedAt && <p className="font-bold text-brand-strong">Xin thi ngay lúc {vnFull(part.requestedAt)}.</p>}
+            {!part.available && !part.requestedAt && !vacant && part.band == null && <p className="font-semibold text-ink-secondary">Chưa tới giờ thi Nói.</p>}
             {part.invitedAt && <p>Đã mời lúc {vnFull(part.invitedAt)}. {part.roomUrl ? <RoomLink url={part.roomUrl} /> : 'Không kèm link.'}</p>}
             {!part.invitedAt && part.sessionRoomUrl && <p>Phòng của ca: <RoomLink url={part.sessionRoomUrl} /></p>}
-            {part.mine && part.band == null && <Room attemptId={attemptId} sessionId={part.sessionId} part={part} onAbsent={() => setAsking(true)} />}
+            {part.band == null && <Room attemptId={attemptId} sessionId={part.sessionId} part={part} onAbsent={() => setAsking(true)} />}
           </div>
         </Card>
       </GradePanel>

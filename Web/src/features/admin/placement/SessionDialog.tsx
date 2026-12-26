@@ -38,9 +38,9 @@ export function SessionDialog({ session, onClose }: { session: PlacementSession 
     const bad: Record<string, string> = {}
     if (!v.date) bad.date = 'Chọn ngày'
     if (!v.start) bad.startsAt = 'Chọn giờ mở'
-    if (!v.until) bad.entryUntil = 'Chọn hạn vào'
-    else if (entryUntil <= startsAt) bad.entryUntil = 'Hạn vào phải sau giờ mở'
-    else if (entryUntil.getTime() <= Date.now()) bad.entryUntil = 'Hạn vào phải ở tương lai'
+    if (!v.until) bad.entryUntil = 'Chọn hạn chọn ca'
+    else if (entryUntil <= startsAt) bad.entryUntil = 'Hạn chọn ca phải sau giờ mở'
+    else if (entryUntil.getTime() <= Date.now()) bad.entryUntil = 'Hạn chọn ca phải ở tương lai'
     if (!/^\d+$/.test(v.capacity.trim()) || capacity < 1 || capacity > MAX_CAPACITY) bad.capacity = `Số chỗ từ 1 đến ${MAX_CAPACITY}`
     else if (session && capacity < session.booked) bad.capacity = `Đã có ${session.booked} người chọn`
     const room = v.room.trim()
@@ -67,12 +67,12 @@ export function SessionDialog({ session, onClose }: { session: PlacementSession 
   )
 
   return (
-    <AdminDialog title={session ? 'Sửa ca thi' : 'Tạo ca thi'} subtitle="Giờ Việt Nam." onClose={close} busy={busy}>
+    <AdminDialog title={session ? 'Sửa ca thi Nói' : 'Tạo ca thi Nói'} subtitle="Giờ Việt Nam." onClose={close} busy={busy}>
       <form noValidate onSubmit={submit} className="flex flex-col gap-4">
         {field('date', 'date', 'Ngày', 'date')}
         <div className="grid grid-cols-2 items-start gap-3">
           {field('start', 'startsAt', 'Giờ mở', 'time')}
-          {field('until', 'entryUntil', 'Hạn vào', 'time')}
+          {field('until', 'entryUntil', 'Hạn chọn ca', 'time')}
         </div>
         {field('capacity', 'capacity', 'Số chỗ', 'text')}
         {field('room', 'roomUrl', 'Link phòng Nói', 'url')}

@@ -53,12 +53,12 @@ export interface Live {
   stage: Stage
   code: string
   session: { id: number; startsAt: string; entryUntil: string } | null
-  sessionIssue: 'MISSED' | 'CANCELLED' | 'ABSENT' | null
+  sessionIssue: 'CANCELLED' | 'ABSENT' | 'DECLINED' | null
   writingRemainingSec: number | null
   writingTimeLimitSec: number
   serverNow: string
   refreshSec: number
-  speaking?: { invited: boolean; roomUrl: string | null } | null // chỉ sau khi nộp Viết, lượt có Nói
+  speaking?: { invited: boolean; roomUrl: string | null; requested: boolean } | null // chỉ sau khi nộp Viết, lượt có Nói
   retake?: boolean // thi lại riêng phần Nói
 }
 export interface ExamSlot { id: number; startsAt: string; entryUntil: string; seatsLeft: number }

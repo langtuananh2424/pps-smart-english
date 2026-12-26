@@ -14,7 +14,7 @@ function CancelDialog({ session: s, canResult, onClose }: { session: PlacementSe
   const write = usePlacementWrite()
   return (
     <ConfirmDialog
-      title="Hủy ca thi?"
+      title="Hủy ca thi Nói?"
       subtitle={sessionLabel(s)}
       confirmLabel="Hủy ca"
       busy={write.isPending}
@@ -27,7 +27,7 @@ function CancelDialog({ session: s, canResult, onClose }: { session: PlacementSe
   )
 }
 
-// FR-ADM-06 (D-262): ca thi Viết, Nói (cms.manage).
+// FR-ADM-06 (D-263): ca thi Nói (cms.manage).
 export function PlacementSessionsPage() {
   const f = useListParams({ q: '', scope: 'UPCOMING' })
   const scope: SessionScope = f.params.scope === 'PAST' ? 'PAST' : 'UPCOMING'
@@ -50,7 +50,7 @@ export function PlacementSessionsPage() {
   return (
     <>
       <PageHeader
-        title="Ca thi"
+        title="Ca thi Nói"
         subtitle="Giờ Việt Nam."
         actions={
           <Button variant="primary" icon={staffIcon.plus} onClick={() => setEditing('new')}>
@@ -77,7 +77,7 @@ export function PlacementSessionsPage() {
         <RetryError error={list.error} onRetry={() => list.refetch()} title="Không thể tải ca thi" />
       ) : (
         <DataTable
-          caption="Ca thi"
+          caption="Ca thi Nói"
           rows={list.data.data}
           rowKey={(s) => s.id}
           empty={<p className="font-semibold text-ink-secondary">{scope === 'PAST' ? 'Chưa có ca đã qua.' : 'Chưa có ca sắp tới.'}</p>}
@@ -86,7 +86,7 @@ export function PlacementSessionsPage() {
           columns={[
             { key: 'day', header: 'Ngày', render: (s) => <span className="font-bold">{vnDay(s.startsAt)}</span> },
             { key: 'start', header: 'Giờ mở', render: (s) => vnClock(s.startsAt) },
-            { key: 'until', header: 'Hạn vào', render: (s) => vnClock(s.entryUntil) },
+            { key: 'until', header: 'Hạn chọn ca', render: (s) => vnClock(s.entryUntil) },
             { key: 'seats', header: 'Đã chọn', numeric: true, render: (s) => `${s.booked}/${s.capacity}` },
             { key: 'state', header: 'Trạng thái', render: (s) => (s.status === 'CANCELLED' ? <Status tone="danger">Đã hủy</Status> : <Status tone={scope === 'PAST' ? 'neutral' : 'success'}>{scope === 'PAST' ? 'Đã qua' : 'Đang mở'}</Status>) },
           ]}
