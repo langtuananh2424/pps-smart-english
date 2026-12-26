@@ -1,0 +1,22 @@
+-- FR-EX-01, FR-EX-02, D-192: thêm dạng MCQ (trắc nghiệm thường). Chỉ nới CHECK questions.type nên bản chạy cũ vẫn tương thích.
+DO $$
+DECLARE
+    old_check text;
+BEGIN
+    FOR old_check IN
+        SELECT conname FROM pg_constraint
+        WHERE conrelid = 'questions'::regclass AND contype = 'c' AND pg_get_constraintdef(oid) LIKE '%GRAMMAR_BUILD%'
+    LOOP
+        EXECUTE format('ALTER TABLE questions DROP CONSTRAINT %I', old_check);
+    END LOOP;
+END $$;
+
+ALTER TABLE questions ADD CONSTRAINT ck_questions_type_v6 CHECK (type IN (
+    'CONNECTIVE_MCQ', 'CONNECTIVE_MATCH', 'CONNECTIVE_CLOZE', 'CONNECTIVE_REWRITE',
+    'GRAMMAR_IDENTIFY', 'GRAMMAR_SPOT_FIX', 'GRAMMAR_BUILD', 'GRAMMAR_REWRITE', 'WRITING', 'SPEAKING',
+    'CHOICE_MULTI', 'TRUE_FALSE', 'FILL_TEXT', 'WORD_BANK', 'MATCH_OPTIONS',
+    'LETTER_ORDER', 'DICTATION', 'LISTEN_FORM', 'LISTEN_RECORD',
+    'IELTS_TFNG', 'IELTS_YNNG', 'IELTS_MATCH_INFO', 'IELTS_MATCH_HEADINGS', 'IELTS_MATCH_FEATURES',
+    'IELTS_MATCH_ENDINGS', 'IELTS_MATCHING', 'IELTS_SENTENCE', 'IELTS_SUMMARY', 'IELTS_SUMMARY_BANK',
+    'IELTS_NOTE', 'IELTS_TABLE', 'IELTS_FLOWCHART', 'IELTS_FORM', 'IELTS_DIAGRAM', 'IELTS_MAP',
+    'IELTS_SHORT', 'VIDEO_CONNECTIVE', 'VIDEO_SHORT', 'VIDEO_CUE', 'VIDEO_DISCUSS', 'VIDEO_PICTURE', 'MCQ'));

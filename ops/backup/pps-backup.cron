@@ -1,0 +1,4 @@
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# /etc/cron.d/pps-backup — mỗi đêm 02:00 giờ máy chủ; kiểm tra mỗi giờ (chỉ ghi log + mã lỗi, kênh cảnh báo chờ Q-23)
+0 2 * * * root /opt/pps-smart-english/ops/backup/backup.sh >> /var/log/pps-backup.log 2>&1
+15 * * * * root /opt/pps-smart-english/ops/backup/check.sh >> /var/log/pps-backup.log 2>&1

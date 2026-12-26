@@ -6,11 +6,44 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-pps}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pps}
     ports:
-      - "5432:5432"
+      - "${DB_PORT:-5432}:5432" # đổi DB_PORT khi 5432 đã có DB khác chiếm
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes --maxmemory 400mb --maxmemory-policy volatile-lru
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  minio:
+    # MinIO đã gỡ image công khai (quay.io 401, Docker Hub denied); Silo là bản fork MinIO của PGSTY, giữ biến MINIO_*, lệnh server và mc
+    image: pgsty/silo:RELEASE.2026-12-07T07-00-00Z
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      # trình duyệt tải ghi âm thẳng lên MinIO (presigned POST) từ origin của web
+      MINIO_API_CORS_ALLOW_ORIGIN: ${APP_BASE_URL:-http://localhost:3000}
+    ports:
+      - "127.0.0.1:9100:9000"
+      - "127.0.0.1:9101:9001"
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -21,11 +54,65 @@ services:
       DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-pps}
       DB_USER: ${POSTGRES_USER:-pps}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-pps}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-not-for-production-0123456789}
+      # admin đầu tiên tạo khi khởi động; để trống thì bỏ qua, có sẵn tài khoản thì không đổi mật khẩu
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_DISPLAY_NAME: ${ADMIN_DISPLAY_NAME:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_IDS: ${GOOGLE_CLIENT_IDS:-}
+      MAIL_HOST: ${MAIL_HOST:-localhost}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@localhost}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:3000}
+      PAYMENT_FAKE_ENABLED: ${PAYMENT_FAKE_ENABLED:-true}
+      PAYMENT_FAKE_SECRET: ${PAYMENT_FAKE_SECRET:-dev-only-fake-payment-secret}
+      PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-}
+      PAYOS_ENABLED: ${PAYOS_ENABLED:-false}
+      PAYOS_CLIENT_ID: ${PAYOS_CLIENT_ID:-}
+      PAYOS_API_KEY: ${PAYOS_API_KEY:-}
+      PAYOS_CHECKSUM_KEY: ${PAYOS_CHECKSUM_KEY:-}
+      PAYOS_RETURN_URL: ${PAYOS_RETURN_URL:-}
+      PAYOS_CANCEL_URL: ${PAYOS_CANCEL_URL:-}
+      PAYOS_BASE_URL: ${PAYOS_BASE_URL:-https://api-merchant.payos.vn}
+      PAYOS_CONNECT_TIMEOUT: ${PAYOS_CONNECT_TIMEOUT:-PT5S}
+      PAYOS_REQUEST_TIMEOUT: ${PAYOS_REQUEST_TIMEOUT:-PT10S}
+      PAYOS_RECONCILIATION_INTERVAL: ${PAYOS_RECONCILIATION_INTERVAL:-PT1M}
+      PAYOS_RECONCILIATION_LOOKBACK: ${PAYOS_RECONCILIATION_LOOKBACK:-PT24H}
+      PAYOS_RECONCILIATION_BATCH_SIZE: ${PAYOS_RECONCILIATION_BATCH_SIZE:-10}
+      AI_PROVIDER: ${AI_PROVIDER:-fake} # dev không cần khóa Anthropic; đặt anthropic + ANTHROPIC_API_KEY để gọi thật
+      AI_MODEL: ${AI_MODEL:-claude-haiku-5-5}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:no-reply@localhost}
+      REPORT_USD_VND_RATE: ${REPORT_USD_VND_RATE:-}
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_PUBLIC_URL: ${MINIO_PUBLIC_URL:-http://localhost:9100}
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      MINIO_BUCKET: ${MINIO_BUCKET:-pps-media}
+      # engine chấm nói qua SSH tunnel trên máy dev; trong container phải gọi host.docker.internal (docs/speaking-engine-local.md)
+      SPEAKING_ENGINE: ${SPEAKING_ENGINE:-http}
+      PRONUNCIATION_ENGINE: ${PRONUNCIATION_ENGINE:-http}  # D-242: chấm từng từ qua /v1/phone-gop của cùng engine
+      ENGINE_URL: ${COMPOSE_ENGINE_URL:-http://host.docker.internal:8100}
+      ENGINE_TOKEN: ${ENGINE_TOKEN:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # Linux không tự có tên này
     ports:
       - "8080:8080"
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_started # Redis hỏng không được chặn backend khởi động
+      minio:
+        condition: service_started # MinIO hỏng không được chặn backend (bài YouTube vẫn dùng được)
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health || exit 1"]
       interval: 10s
@@ -34,7 +121,10 @@ services:
       start_period: 30s
 
   web:
-    build: ./Web
+    build:
+      context: ./Web
+      args:
+        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     ports:
       - "3000:80"
     depends_on:
@@ -43,3 +133,5 @@ services:
 
 volumes:
   pgdata:
+  redisdata:
+  miniodata:

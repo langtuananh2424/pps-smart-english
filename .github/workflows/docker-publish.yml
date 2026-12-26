@@ -1,18 +1,47 @@
 name: Docker publish & deploy
 
+# main = staging, production = bản cho người dùng. develop chỉ tích hợp, không build image, không deploy.
 on:
   push:
-    branches: [main]
-    tags: ["v*"]
-    paths: ["Backend/**", "Web/**", ".github/workflows/docker-publish.yml"]
+    branches: [main, production]
+    paths:
+      - "Backend/**"
+      - "Web/**"
+      - "docker-compose.prod.yml"
+      - "ops/deploy/**"
+      - ".github/workflows/docker-publish.yml"
+      - ".github/workflows/backend-ci.yml"
+      - ".github/workflows/web-ci.yml"
   workflow_dispatch:
+    inputs:
+      rollback_tag:
+        description: "Quay lại image cũ, ví dụ staging-1a2b3c4 (xem deploy-history.log trên máy chủ). Để trống: build và deploy commit hiện tại."
+        required: false
+        default: ""
 
 permissions:
   contents: read
   packages: write
 
+env:
+  # prod-latest / prod-<sha> cho nhánh production, staging-latest / staging-<sha> cho các nhánh còn lại
+  IMAGE_ENV: ${{ github.ref_name == 'production' && 'prod' || 'staging' }}
+  DEPLOY_DIR: ${{ github.ref_name == 'production' && 'production' || 'staging' }}
+
 jobs:
+  # backend-ci.yml và web-ci.yml không tự chạy khi push main/production; CI của hai nhánh này chỉ chạy ở đây.
+  # Rollback dùng image đã có nên bỏ qua CI và build.
+  backend-ci:
+    if: inputs.rollback_tag == ''
+    uses: ./.github/workflows/backend-ci.yml
+  web-ci:
+    if: inputs.rollback_tag == ''
+    uses: ./.github/workflows/web-ci.yml
+
   publish:
+    needs: [backend-ci, web-ci]
+    # Chạy tay từ nhánh khác không được ghi đè image staging.
+    if: github.ref_name == 'main' || github.ref_name == 'production'
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -29,39 +58,75 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - id: meta
         uses: docker/metadata-action@v5
+        env:
+          DOCKER_METADATA_SHORT_SHA_LENGTH: 7 # job deploy tự tính tag theo đúng độ dài này
         with:
           images: ghcr.io/${{ github.repository }}/${{ matrix.name }}
           tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=sha
-            type=semver,pattern={{version}}
+            type=raw,value=${{ env.IMAGE_ENV }}-latest
+            type=sha,prefix=${{ env.IMAGE_ENV }}-,format=short
       - uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.context }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: ${{ matrix.name == 'web' && format('VITE_GOOGLE_CLIENT_ID={0}', vars.GOOGLE_CLIENT_ID) || '' }}
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
 
-  # Runs only when the repository variable DEPLOY_ENABLED is "true" and the
-  # secrets DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY, DEPLOY_PATH are set.
-  # The server needs a clone of this repo at DEPLOY_PATH and a filled .env.
+  # Chạy trên self-hosted runner đặt ngay trên máy chủ (không có IP tĩnh nên GitHub cloud không SSH vào được).
+  # Chỉ job này dùng self-hosted; CI luôn dùng ubuntu-latest vì repo public, không để PR chạy trên máy chủ.
   deploy:
     needs: publish
-    if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
-    runs-on: ubuntu-latest
-    environment: production
+    # Deploy bản vừa build, hoặc rollback (publish bị bỏ qua); chỉ từ main/production.
+    if: >-
+      !cancelled() && vars.DEPLOY_ENABLED == 'true'
+      && (github.ref_name == 'main' || github.ref_name == 'production')
+      && (needs.publish.result == 'success' || (inputs.rollback_tag != '' && needs.publish.result == 'skipped'))
+    runs-on: [self-hosted, pps-smart-english]
+    timeout-minutes: 30
+    environment: ${{ github.ref_name == 'production' && 'production' || 'staging' }}
+    # Hai lần deploy cùng môi trường không chạy chồng; lần đang chạy không bị hủy, lần chờ mới nhất thay lần chờ cũ.
+    concurrency:
+      group: deploy-${{ github.ref_name == 'production' && 'production' || 'staging' }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
     steps:
-      - uses: appleboy/ssh-action@v1.2.0
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
         with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          script: |
-            set -e
-            cd ${{ secrets.DEPLOY_PATH }}
-            git pull --ff-only
-            docker compose -f docker-compose.prod.yml pull
-            docker compose -f docker-compose.prod.yml up -d
-            docker image prune -f
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # Đồng bộ file compose lên máy chủ; thiếu bước này file trên máy chủ sẽ lệch repo.
+      - name: Sync compose file
+        run: cp docker-compose.prod.yml /opt/pps-smart-english/${{ env.DEPLOY_DIR }}/docker-compose.yml
+      # Deploy đúng image của commit này (tag <env>-<sha 7 ký tự>, cùng độ dài metadata-action đặt),
+      # không dùng *-latest, để rollback chỉ cần chạy lại với tag cũ.
+      - name: Choose image tag
+        env:
+          ROLLBACK_TAG: ${{ inputs.rollback_tag }}
+        run: |
+          if [ -n "$ROLLBACK_TAG" ]; then
+            # Kiểm chặt trước khi ghi GITHUB_ENV (chặn xuống dòng chèn biến) và chặn dùng nhầm image môi trường khác.
+            if [[ ! "$ROLLBACK_TAG" =~ ^${IMAGE_ENV}-[0-9a-f]{7,40}$ ]]; then
+              echo "::error::rollback_tag phải có dạng ${IMAGE_ENV}-<sha> trên nhánh ${GITHUB_REF_NAME}"
+              exit 1
+            fi
+            tag="$ROLLBACK_TAG"
+          else
+            tag="$IMAGE_ENV-${GITHUB_SHA::7}"
+          fi
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+      - name: Deploy
+        env:
+          DEPLOY_PATH: /opt/pps-smart-english/${{ env.DEPLOY_DIR }}
+        run: ops/deploy/deploy.sh
+      - name: Summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: echo "Deploy \`${TAG:-?}\` vào $DEPLOY_DIR - $JOB_STATUS" >> "$GITHUB_STEP_SUMMARY"

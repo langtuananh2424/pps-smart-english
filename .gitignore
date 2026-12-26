@@ -15,3 +15,23 @@ Backend/target/
 Web/node_modules/
 Web/dist/
 *.tsbuildinfo
+
+# Playwright
+Web/test-results/
+Web/playwright-report/
+test-results/
+playwright-report/
+
+# worktree tạm của agent
+.claude/worktrees/
+
+# Học liệu demo chỉ dùng trên máy, không đưa lên repo
+Backend/src/main/resources/db/demo/
+Backend/demo-curriculum/
+Backend/demo-media/unit-demo-*
+Backend/demo-media/final-demo-*
+Backend/demo-media/ae1-travel-*
+Backend/demo-media/listening-*
+Backend/final-*.json
+Backend/reading-practice-*.json
+docs/lesson-plan.md
