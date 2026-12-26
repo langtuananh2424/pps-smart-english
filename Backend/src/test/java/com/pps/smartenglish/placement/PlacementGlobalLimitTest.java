@@ -15,7 +15,7 @@ class PlacementGlobalLimitTest extends PlacementLiveFixtures {
     @Test
     void linkHolderIsNotBlockedByGlobalLimit() throws Exception {
         var bank = writingBank();
-        String token = link(bank.bank(), 5).token();
+        String token = session(bank.bank(), java.util.Map.of("maxUses", 5)).token();
         guest(bank.bank(), null);
         post(PL, startBody(bank.bank(), null), newIp()).andExpect(status().isTooManyRequests());
         guest(bank.bank(), token);

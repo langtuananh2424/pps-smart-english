@@ -1,8 +1,9 @@
-import type { AttemptRef, Saved, Texts } from './types'
+import type { AttemptRef, Saved } from './types'
 
 const CURRENT = 'pps.placement.current'
 const keyOf = (id: number) => `pps.placement.${id}`
-export const uiKey = (id: number) => `${keyOf(id)}.ui`
+// id của lượt, hoặc `lượt.kỹ năng` với lượt làm từng phần.
+export const uiKey = (id: number | string) => `pps.placement.${id}.ui`
 
 // localStorage có thể lỗi (chế độ riêng tư, đầy bộ nhớ): bỏ qua, màn vẫn chạy nhờ draft trên server.
 export function saveLocal(s: Saved) {
@@ -84,33 +85,49 @@ export function clearLive() {
   } catch { /* không xóa được */ }
 }
 
-// Bài Viết trên máy; pending = còn chữ chưa gửi được lên máy chủ.
-const writingKey = (id: number) => `${keyOf(id)}.writing`
-export function saveWritingLocal(id: number, texts: Texts, pending: boolean) {
+// Nháp của một phần trên máy, tách theo lượt và kỹ năng; pending = còn thay đổi chưa gửi được lên máy chủ.
+export const stepId = (id: number, skill: string) => `${id}.${skill.toLowerCase()}`
+const draftKey = (id: number, skill: string) => `pps.placement.${stepId(id, skill)}`
+const STEP_KEY = /^pps\.placement\.(\d+)\.(listening|reading|grammar|writing)(\.ui)?$/
+
+export function saveStepDraft<T>(id: number, skill: string, value: T, pending: boolean) {
   try {
-    localStorage.setItem(writingKey(id), JSON.stringify({ texts, pending }))
+    localStorage.setItem(draftKey(id, skill), JSON.stringify({ value, pending }))
   } catch { /* không lưu được */ }
 }
 
-export function loadWritingLocal(id: number): { texts: Texts; pending: boolean } | null {
+export function loadStepDraft<T>(id: number, skill: string): { value: T; pending: boolean } | null {
   try {
-    return JSON.parse(localStorage.getItem(writingKey(id)) ?? 'null') as { texts: Texts; pending: boolean } | null
+    return JSON.parse(localStorage.getItem(draftKey(id, skill)) ?? 'null') as { value: T; pending: boolean } | null
   } catch {
     return null
   }
 }
 
-// Bắt đầu lượt mới: dọn bài Viết của những lượt khác còn sót trên máy dùng chung.
-export function clearOtherWriting(keepId: number) {
+export function clearStepDraft(id: number, skill: string) {
   try {
-    for (const key of Object.keys(localStorage)) {
-      if (/^pps\.placement\.\d+\.writing$/.test(key) && key !== writingKey(keepId)) localStorage.removeItem(key)
-    }
+    localStorage.removeItem(draftKey(id, skill))
+    localStorage.removeItem(uiKey(stepId(id, skill)))
   } catch { /* không xóa được */ }
 }
 
-export function clearWritingLocal(id: number) {
+function eachStepKey(run: (key: string, attemptId: number) => void) {
   try {
-    localStorage.removeItem(writingKey(id))
-  } catch { /* không xóa được */ }
+    for (const key of Object.keys(localStorage)) {
+      const m = STEP_KEY.exec(key)
+      if (m) run(key, Number(m[1]))
+    }
+  } catch { /* không đọc được */ }
 }
+
+export const clearDrafts = (attemptId: number) => eachStepKey((key, id) => { if (id === attemptId) localStorage.removeItem(key) })
+// Bắt đầu lượt mới: dọn nháp của những lượt khác còn sót trên máy dùng chung.
+export const clearOtherDrafts = (keepId: number) => eachStepKey((key, id) => { if (id !== keepId) localStorage.removeItem(key) })
+
+// Vào lại bằng mã: bài có thể đã làm tiếp ở máy khác, nên bản của máy chủ thắng thay đổi cũ chưa gửi trên máy này.
+export const yieldDrafts = (attemptId: number) =>
+  eachStepKey((key, id) => {
+    if (id !== attemptId || key.endsWith('.ui')) return
+    const draft = JSON.parse(localStorage.getItem(key) ?? 'null') as { value: unknown } | null
+    if (draft) localStorage.setItem(key, JSON.stringify({ value: draft.value, pending: false }))
+  })

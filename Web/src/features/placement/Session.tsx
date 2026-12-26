@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { useOnline } from '../../components/OfflineBanner'
-import { ApiError } from '../../lib/api'
 import { SMALL, useMedia } from '../ielts/useMedia'
 import { ExamClock } from '../practice/ExamClock'
 import { Modal } from '../practice/Modal'
@@ -10,7 +9,7 @@ import type { Answer } from '../practice/types'
 import { useCountdown } from '../practice/useCountdown'
 import type { DraftStatus } from '../practice/useDraft'
 import { useQuizKeys } from '../practice/useQuizKeys'
-import { isNetworkError, submitPlacement } from './api'
+import { isNetworkError } from './api'
 import { inlineMessage } from './errors'
 import { SKILL_TITLE } from './labels'
 import { PartBar } from './PartBar'
@@ -21,7 +20,7 @@ import { buildSkillParts } from './sections'
 import { SkillIntro } from './SkillIntro'
 import type { Saved, Started, Submitted } from './types'
 import { usePlacementUi } from './usePlacementUi'
-import { useSyncedAnswers } from './useSyncedAnswers'
+import { useSyncedAnswers, wholeTestIo, type ExamIo } from './useSyncedAnswers'
 import { untilOnline } from './useSyncedDraft'
 
 const DRAFT_TEXT: Record<DraftStatus, string> = { idle: '', saving: 'Đang lưu…', saved: 'Đã lưu', failed: 'Lưu thất bại', offline: 'Đang lưu trên máy' }
@@ -30,11 +29,15 @@ const TEXT_INPUT = 'input:not([type]), input[type="text"], textarea'
 interface Props {
   saved: Saved & { started: Started }
   onDone: (r: Submitted) => void
+  io?: ExamIo // vắng: cả đề của đường mặc định
+  submitLabel?: string
+  top?: ReactNode // thanh tiến trình các phần
 }
 
 // Khung làm bài của kiểm tra đầu vào (D-261): không tạm dừng, không gợi ý Cam, mỗi trang một Part.
-export function Session({ saved, onDone }: Props) {
+export function Session({ saved, onDone, io: given, submitLabel = 'Nộp bài', top }: Props) {
   const { started } = saved
+  const [io] = useState(() => given ?? wholeTestIo(saved))
   const navigate = useNavigate()
   const [review, setReview] = useState(false)
   const [intro, setIntro] = useState<number | null>(null)
@@ -52,7 +55,7 @@ export function Session({ saved, onDone }: Props) {
   }, [])
 
   const submitRef = useRef<() => void>(() => { })
-  const sync = useSyncedAnswers(saved, () => submitRef.current())
+  const sync = useSyncedAnswers(saved, () => submitRef.current(), io)
   const { stop, getAnswers } = sync
 
   const submit = useCallback(async () => {
@@ -64,10 +67,11 @@ export function Session({ saved, onDone }: Props) {
     // Mất mạng: giữ lượt, chờ có mạng rồi gửi lại (câu trả lời đã nằm trên máy).
     while (alive.current) {
       try {
-        return onDone(await submitPlacement(saved.attemptId, getAnswers(), saved.guestToken))
+        return onDone(await io.submit(getAnswers()))
       } catch (e) {
         // Lượt đã được nộp (hết giờ tự nộp hoặc tab khác): trang cha lấy kết quả có sẵn.
-        if (e instanceof ApiError && e.code === 'attempt_already_submitted') return onDone({ submitted: true })
+        if (io.isDone(e)) return onDone({ submitted: true })
+        if (io.isLost?.(e)) return io.onLost?.()
         if (!isNetworkError(e)) {
           submitting.current = false
           setBusy(false)
@@ -78,7 +82,7 @@ export function Session({ saved, onDone }: Props) {
         await untilOnline()
       }
     }
-  }, [saved, onDone, stop, getAnswers])
+  }, [io, onDone, stop, getAnswers])
   submitRef.current = () => void submit()
 
   const initialLeft = useMemo(() => Math.max(0, Math.ceil((sync.deadlineMs - Date.now()) / 1000)), [sync.deadlineMs])
@@ -86,7 +90,7 @@ export function Session({ saved, onDone }: Props) {
 
   const parts = useMemo(() => buildSkillParts(started), [started])
   const ordered = useMemo(() => parts.flatMap((p) => p.questions), [parts])
-  const { ui, update } = usePlacementUi(saved.attemptId)
+  const { ui, update } = usePlacementUi(io.uiId ?? saved.attemptId)
   const index = Math.max(0, parts.findIndex((p) => p.key === ui.partKey))
   const part = parts[index]
   const [picked, setPicked] = useState<number | null>(null)
@@ -163,6 +167,7 @@ export function Session({ saved, onDone }: Props) {
     // Mất mạng: chừa chỗ cho thông báo chung ở mép trên để không che đồng hồ và nút Nộp bài.
     <div data-skill={part.skill} className={`pps-place flex h-dvh flex-col overflow-hidden ${online ? '' : 'pt-16 md:pt-12'}`}>
       <h2 className="sr-only">{started.title}</h2>
+      {top}
       <header className="flex shrink-0 items-center gap-2 px-3 py-2 md:gap-3 md:px-5">
         <button type="button" aria-label="Rời bài kiểm tra, bài làm được giữ trên máy" onClick={() => setConfirmExit(true)} className="size-11 shrink-0 rounded-[14px] bg-surface font-black text-ink">✕</button>
         <div className="flex min-w-0 flex-1 flex-col leading-tight md:flex-row md:flex-wrap md:items-baseline md:gap-x-3">
@@ -173,7 +178,7 @@ export function Session({ saved, onDone }: Props) {
           {DRAFT_TEXT[sync.status]}
         </span>
         {secondsLeft != null && <ExamClock secondsLeft={secondsLeft} className={secondsLeft > 300 ? '!bg-transparent !px-1 !text-base !text-ink' : ''} />}
-        <button type="button" onClick={() => setReview(true)} disabled={busy} className={`${pillPrimary} !px-3 max-md:!text-sm md:!px-5`}>Nộp bài</button>
+        <button type="button" onClick={() => setReview(true)} disabled={busy} className={`${pillPrimary} !px-3 max-md:!text-sm md:!px-5`}>{submitLabel}</button>
       </header>
       {(sync.status === 'offline' || waiting) && (
         <p role="status" className="mx-3 mb-2 shrink-0 rounded-md bg-surface px-4 py-2 text-sm font-bold text-ink md:mx-5">
@@ -208,7 +213,7 @@ export function Session({ saved, onDone }: Props) {
         onFlag={() => update((u) => ({ flags: u.flags.includes(currentId) ? u.flags.filter((x) => x !== currentId) : [...u.flags, currentId] }))}
       />
       {review && (
-        <ReviewDialog parts={parts} answers={sync.answers} flags={ui.flags} busy={busy} waiting={waiting} error={error} onGo={open} onSubmit={() => void submit()} onClose={() => setReview(false)} />
+        <ReviewDialog submitLabel={submitLabel} note={given ? 'Nộp rồi không quay lại phần này.' : undefined} parts={parts} answers={sync.answers} flags={ui.flags} busy={busy} waiting={waiting} error={error} onGo={open} onSubmit={() => void submit()} onClose={() => setReview(false)} />
       )}
       {introPart && !busy && (
         <SkillIntro

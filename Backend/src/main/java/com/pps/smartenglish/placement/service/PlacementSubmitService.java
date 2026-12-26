@@ -26,8 +26,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Lưu nháp, nộp, tự nộp và đọc trạng thái lượt (FR-TEST-01/02). Mọi thao tác khóa dòng lượt nên nộp hai lần hay nộp đồng thời với job
- * chỉ một bên có hiệu lực. Quá deadline + ân hạn thì bỏ đáp án gửi lên, chấm theo nháp (giờ theo máy chủ).
+ * Lưu nháp, nộp, tự nộp của lượt một đồng hồ và đọc trạng thái mọi lượt (FR-TEST-01/02). Mọi thao tác khóa dòng lượt nên
+ * nộp hai lần hay nộp đồng thời với job chỉ một bên có hiệu lực. Quá deadline + ân hạn thì bỏ đáp án gửi lên, chấm theo nháp.
  */
 @Service
 public class PlacementSubmitService {
@@ -42,15 +42,15 @@ public class PlacementSubmitService {
     private final PlacementScorer scorer;
     private final PlacementResultService results;
     private final PlacementStates states;
-    private final PlacementWritingService writing;
+    private final PlacementStepService stepped;
     private final ObjectMapper mapper;
     private final Clock clock;
 
     PlacementSubmitService(PlacementAttemptRepository attempts, PlacementAccess access, BankReader banks,
                            QuestionLoader loader, PlacementScorer scorer, PlacementResultService results, PlacementStates states,
-                           PlacementWritingService writing, ObjectMapper mapper, Clock clock) {
+                           PlacementStepService stepped, ObjectMapper mapper, Clock clock) {
         this.states = states;
-        this.writing = writing;
+        this.stepped = stepped;
         this.attempts = attempts;
         this.access = access;
         this.banks = banks;
@@ -90,10 +90,11 @@ public class PlacementSubmitService {
     public AttemptState state(long id, Long userId, String token) {
         var a = access.lock(id, userId, token);
         Instant now = Instant.now(clock);
-        if (!a.submitted() && pastGrace(a, now)) {
+        if (a.isStepped()) {
+            stepped.closeOverdue(a, now);
+        } else if (!a.submitted() && pastGrace(a, now)) {
             finish(a, now, null);
         }
-        writing.closeIfOverdue(a, now);
         return states.of(a, now);
     }
 
@@ -101,7 +102,7 @@ public class PlacementSubmitService {
     @Transactional
     public void autoSubmit(long id) {
         var a = attempts.lockById(id).orElse(null);
-        if (a != null && !a.submitted()) {
+        if (a != null && !a.isStepped() && !a.submitted()) {
             finish(a, Instant.now(clock), null);
         }
     }
@@ -112,9 +113,7 @@ public class PlacementSubmitService {
         List<AnswerInput> inputs = req != null ? req.answers() : draftOf(a, set.questions().stream().map(Question::getId).collect(Collectors.toSet()));
         var bank = banks.placementBanks(List.of(a.getBankId())).get(a.getBankId());
         var scored = scorer.score(set, SubmissionService.indexAnswers(inputs, set.questions()), a.getBankId(), bank.kind());
-        // còn phần Viết thì chưa có band tổng
-        a.submit(now, mapper.valueToTree(inputs), mapper.valueToTree(scored.skills()), a.hasWriting() ? null : scored.overallBand(),
-                a.hasWriting() ? null : scored.overallLevel());
+        a.submit(now, mapper.valueToTree(inputs), mapper.valueToTree(scored.skills()), scored.overallBand(), scored.overallLevel());
         attempts.save(a);
     }
 
@@ -127,7 +126,11 @@ public class PlacementSubmitService {
                 .filter(i -> validIds.contains(i.questionId())).toList();
     }
 
+    /** Lượt theo từng phần không có đồng hồ chung: chỉ nhận qua API từng phần. */
     private static void requireOpen(PlacementAttempt a) {
+        if (a.isStepped()) {
+            throw ApiException.of(HttpStatus.CONFLICT, "placement_step_closed");
+        }
         if (a.submitted()) {
             throw ApiException.of(HttpStatus.CONFLICT, "attempt_already_submitted");
         }

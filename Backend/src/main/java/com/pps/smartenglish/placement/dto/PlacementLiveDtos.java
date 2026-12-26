@@ -1,6 +1,6 @@
 package com.pps.smartenglish.placement.dto;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.pps.smartenglish.placement.dto.PlacementDtos.GroupOut;
 import com.pps.smartenglish.placement.dto.PlacementDtos.QuestionOut;
 import com.pps.smartenglish.placement.service.PlacementStage;
@@ -9,9 +9,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 
-/** DTO của lượt làm bằng link (đợt 2, D-262). Record mang mã, token hay số điện thoại che toString để không vào log. */
+/** DTO của lượt làm qua ca thi (D-263). Record mang mã, token, link phòng hay số điện thoại che toString để không vào log. */
 public final class PlacementLiveDtos {
 
     private PlacementLiveDtos() {}
@@ -23,9 +22,10 @@ public final class PlacementLiveDtos {
         }
     }
 
-    /** writingTimeLimitSec null = đề không có phần Viết. */
-    public record LinkTest(Long testId, String title, String kind, long questionCount, int timeLimitSec,
-                           Map<String, Long> questionsBySkill, Integer writingTimeLimitSec) {}
+    /** timeLimitSec null = phần Nói. */
+    public record StepPreview(String skill, long questionCount, Integer timeLimitSec) {}
+
+    public record LinkTest(Long testId, String title, String kind, String sessionName, List<StepPreview> steps) {}
 
     public record ResumeRequest(@Size(max = 30, message = "{text_max}") String phone,
                                 @Size(max = 30, message = "{text_max}") String code) {
@@ -42,25 +42,22 @@ public final class PlacementLiveDtos {
         }
     }
 
-    public record SessionRef(Long id, Instant startsAt, Instant entryUntil) {}
-
-    public record SessionOption(Long id, Instant startsAt, Instant entryUntil, long seatsLeft) {}
-
-    public record ChooseSession(@NotNull(message = "{required}") Long sessionId) {}
-
-    public record SpeakingState(boolean invited, String roomUrl) {
+    /** roomUrl null = ca không có link phòng. */
+    public record SpeakingState(String roomUrl) {
         @Override
         public String toString() {
-            return "SpeakingState[invited=" + invited + "]";
+            return "SpeakingState[redacted]";
         }
     }
 
     public record SpeakingPaper(List<QuestionOut> questions, List<GroupOut> groups) {}
 
-    /** speaking vắng khi lượt không có Nói hoặc chưa nộp Viết. */
-    public record Live(PlacementStage stage, String code, SessionRef session, String sessionIssue, Long writingRemainingSec,
-                       Integer writingTimeLimitSec, Instant serverNow, int refreshSec,
-                       @JsonInclude(JsonInclude.Include.NON_NULL) SpeakingState speaking, boolean retake) {
+    /** status: DONE, CURRENT, TODO. */
+    public record StepView(String skill, String status, Integer timeLimitSec) {}
+
+    /** remainingSec chỉ có khi stage RUNNING; speaking chỉ có khi phần Nói tới lượt hoặc đã xong mà chưa có band. */
+    public record Live(PlacementStage stage, String code, List<StepView> steps, Long remainingSec, boolean canDefer,
+                       SpeakingState speaking, Instant serverNow, int refreshSec) {
         @Override
         public String toString() {
             return "Live[stage=" + stage + "]";
@@ -69,12 +66,17 @@ public final class PlacementLiveDtos {
 
     public record MyLive(Long attemptId) {}
 
-    public record WritingAnswer(@NotNull(message = "{required}") Long questionId,
-                                @NotNull(message = "{required}") @Size(max = 20000, message = "{text_max}") String text) {}
+    /** Một câu trả lời của phần có đồng hồ: phần tự chấm dùng answer, phần Viết dùng text. */
+    public record StepAnswer(@NotNull(message = "{required}") Long questionId, JsonNode answer, Long timeSpentMs,
+                             @Size(max = 20000, message = "{text_max}") String text) {}
 
-    public record WritingAnswers(@NotNull(message = "{required}") @Size(max = 50, message = "{items_max}")
-            List<@Valid @NotNull(message = "{required}") WritingAnswer> answers) {}
+    public record StepAnswers(@NotNull(message = "{required}") @Size(max = 500, message = "{question_answers_max}")
+            List<@Valid @NotNull(message = "{required}") StepAnswer> answers) {}
 
-    public record WritingStarted(Instant deadlineAt, long remainingSec, int timeLimitSec, List<QuestionOut> questions,
-                                 List<GroupOut> groups, List<WritingAnswer> draft) {}
+    /** Bài Viết đã lưu. */
+    public record WritingAnswer(Long questionId, String text) {}
+
+    /** draft: mảng câu trả lời đã lưu, cùng dạng với body gửi lên. */
+    public record StepStarted(String skill, Instant deadlineAt, long remainingSec, int timeLimitSec, List<QuestionOut> questions,
+                              List<GroupOut> groups, JsonNode draft) {}
 }

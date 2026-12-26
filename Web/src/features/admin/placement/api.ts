@@ -4,20 +4,15 @@ import type { PlacementKind, PlacementResult } from '../../placement/types'
 import type { BankGroup, QuestionMedia } from '../../practice/types'
 import { usePagedList, type Page } from '../api'
 
-// FR-ADM-06 (D-262): API nhân viên của kiểm tra đầu vào (đặc tả mục 15.4).
-export type AttemptState = 'IN_PROGRESS' | 'NEED_SESSION' | 'BOOKED' | 'WRITING' | 'GRADING' | 'SPEAKING' | 'ABSENT' | 'DONE'
+// FR-ADM-06 (D-262, D-263): API nhân viên của kiểm tra đầu vào (đặc tả mục 15.4, 17.5).
+export type AttemptState = 'IN_PROGRESS' | 'GRADING' | 'DONE'
 export type ManualSkills = Partial<Record<string, { band: number | null; comment: string | null }>>
-export interface SessionTime {
+export interface SessionRef {
   id: number
-  startsAt: string
-  entryUntil: string
-}
-export interface LinkRef {
-  id: number
-  note: string | null
+  name: string
 }
 export interface PlacementRow {
-  link?: LinkRef | null
+  session?: SessionRef | null
   id: number
   fullName: string | null
   phoneMasked: string | null
@@ -31,18 +26,21 @@ export interface PlacementRow {
   overallBand: number | null
   overallLevel: PlacementResult['overallLevel']
 }
+export interface StepProgress {
+  skill: string
+  status: 'DONE' | 'CURRENT' | 'TODO'
+}
 export type PlacementDetail = Omit<PlacementRow, 'phoneMasked'> & {
   phone: string | null
   skills: PlacementResult['skills'] | null
-  session?: SessionTime | null
   manualSkills?: ManualSkills | null
   pendingSkills?: string[]
   examCode?: string | null
+  steps?: StepProgress[] | null
 }
-export type PlacementFilters = { q: string; testId: string; sessionId: string; linkId: string; status: string }
+export type PlacementFilters = { q: string; testId: string; sessionId: string; status: string }
 
 const RESULTS = '/admin/placement/results'
-const LINKS = '/admin/placement/links'
 const SESSIONS = '/admin/placement/sessions'
 const GRADING = '/admin/placement/grading'
 export const REFRESH_MS = 10_000
@@ -50,42 +48,37 @@ export const REFRESH_MS = 10_000
 export const usePlacementRows = (f: PlacementFilters, page: number) => usePagedList<PlacementRow>('placement-results', RESULTS, f, page)
 export const usePlacementResultTests = () =>
   useQuery({ queryKey: ['admin', 'placement-result-tests'], queryFn: () => api<{ id: number; title: string }[]>(`${RESULTS}/tests`) })
-// Các link đã có lượt làm, cho ô lọc.
-export const useResultLinks = () =>
-  useQuery({ queryKey: ['admin', 'placement-result-links'], queryFn: () => api<(LinkRef & { testTitle: string })[]>(`${RESULTS}/links`) })
+// Các ca đã có lượt làm, cho ô lọc.
+export const useResultSessions = () =>
+  useQuery({ queryKey: ['admin', 'placement-result-sessions'], queryFn: () => api<(SessionRef & { testTitle: string })[]>(`${RESULTS}/sessions`) })
 export const usePlacementDetail = (id: string) =>
   useQuery({ queryKey: ['admin', 'placement-result', id], queryFn: () => api<PlacementDetail>(`${RESULTS}/${id}`), retry: false })
 
-export interface PlacementLink {
+export interface PlacementSession {
   id: number
+  name: string
   testId: number
   testTitle: string
-  maxUses: number
+  url: string | null // trống: link tạo trước D-263, không đọc lại được
+  roomUrl: string | null
+  maxUses: number // 0 = không giới hạn
   usedCount: number
   expiresAt: string
-  revokedAt: string | null
-  note: string | null
+  closedAt: string | null
+  skillOrder: string[] | null
   createdAt: string
 }
-export type LinkAttempt = Pick<PlacementRow, 'id' | 'fullName' | 'phoneMasked' | 'startedAt' | 'status'>
-export const usePlacementLinks = (q: string, page: number) => usePagedList<PlacementLink>('placement-links', LINKS, { q }, page)
-export const usePlacementLink = (id: string) =>
-  useQuery({ queryKey: ['admin', 'placement-link', id], queryFn: () => api<PlacementLink>(`${LINKS}/${id}`), retry: false })
-export const useLinkAttempts = (id: string, page: number, enabled: boolean) =>
-  usePagedList<LinkAttempt>(['placement-link-attempts', id], `${LINKS}/${id}/attempts`, {}, page, { enabled })
-
-export type SessionScope = 'UPCOMING' | 'PAST'
-export type PlacementSession = SessionTime & { capacity: number; booked: number; status: 'OPEN' | 'CANCELLED'; roomUrl?: string | null }
-export const usePlacementSessions = (scope: SessionScope, page: number) => usePagedList<PlacementSession>('placement-sessions', SESSIONS, { scope }, page)
-// Ô lọc "Ca": sắp tới rồi đã qua. shortcut: mỗi phạm vi 100 ca gần nhất, nhiều hơn thì cần ô tìm ca.
+export type SessionAttempt = Pick<PlacementRow, 'id' | 'fullName' | 'phoneMasked' | 'startedAt' | 'status'>
+export const usePlacementSessions = (q: string, page: number) => usePagedList<PlacementSession>('placement-sessions', SESSIONS, { q }, page)
+export const usePlacementSession = (id: string) =>
+  useQuery({ queryKey: ['admin', 'placement-session', id], queryFn: () => api<PlacementSession>(`${SESSIONS}/${id}`), retry: false })
+export const useSessionAttempts = (id: string, page: number, enabled: boolean) =>
+  usePagedList<SessionAttempt>(['placement-session-attempts', id], `${SESSIONS}/${id}/attempts`, {}, page, { enabled })
+// Ô lọc "Ca" ở màn chấm. shortcut: 100 ca đầu, nhiều hơn thì cần ô tìm ca.
 export const useSessionOptions = () =>
   useQuery({
     queryKey: ['admin', 'placement-session-options'],
-    queryFn: async () => {
-      const get = (scope: SessionScope) => api<Page<PlacementSession>>(`${SESSIONS}?scope=${scope}&page=1&limit=100`)
-      const [next, past] = await Promise.all([get('UPCOMING'), get('PAST')])
-      return [...next.data, ...past.data]
-    },
+    queryFn: async () => (await api<Page<PlacementSession>>(`${SESSIONS}?page=1&limit=100`)).data,
   })
 
 export type GradeSkill = 'WRITING' | 'SPEAKING'
@@ -96,12 +89,13 @@ export interface GradingRow {
   phoneMasked: string | null
   testTitle: string
   sessionId: number | null
-  sessionStartsAt: string | null
-  submittedAt: string
+  sessionName: string | null
+  submittedAt: string | null
   holder: { id: number; name: string } | null
   mine: boolean
   band: number | null
   gradedAt: string | null
+  inRoom: boolean // khách đang ở phần Nói
 }
 export interface WritingQuestion {
   id: number
@@ -121,6 +115,7 @@ export interface PartState {
   canRelease: boolean
   band: number | null
   comment: string | null
+  inRoom?: boolean
 }
 export interface SpeakingQuestion extends Omit<WritingQuestion, 'payload' | 'text' | 'wordCount'> {
   payload?: { part?: number; prompt?: string; cueCard?: string[] } | null
@@ -128,19 +123,14 @@ export interface SpeakingQuestion extends Omit<WritingQuestion, 'payload' | 'tex
 export interface SpeakingPart extends PartState {
   questions: SpeakingQuestion[]
   groups?: BankGroup[]
-  invitedAt: string | null
   roomUrl: string | null
-  sessionId: number | null // ca thi Nói, khác ca thi Viết khi thi lại
-  sessionRoomUrl: string | null
-  absentAt: string | null
-  retake: boolean
-  available: boolean
+  inRoom: boolean
 }
-export type GradingDetail = Omit<GradingRow, 'skill'> & {
+export type GradingDetail = Omit<GradingRow, 'skill' | 'inRoom'> & {
   speaking?: SpeakingPart | null
   phone: string | null
   skills: PlacementResult['skills'] | null
-  writing: { questions: WritingQuestion[]; groups?: BankGroup[] }
+  writing: { questions: WritingQuestion[]; groups?: BankGroup[] } | null // trống: chưa nộp Viết
   comment: string | null
   canRelease: boolean
 }
@@ -151,27 +141,21 @@ export const useGradingDetail = (id: string) =>
 
 const send = <T,>(method: string, path: string, body?: unknown) => api<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) })
 
-export type LinkBody = { testId: number; maxUses: number; expiresAt: string; note?: string }
 export type GradeBody = { band: number; comment: string }
-export type SessionBody = { startsAt: string; entryUntil: string; capacity: number; roomUrl: string | null }
+export type SessionBody = { name: string; testId?: number; roomUrl: string | null; maxUses: number; expiresAt: string; skillOrder: string[] }
 export const placementWrites = {
-  createLink: (body: LinkBody) => send<{ id: number; url: string }>('POST', LINKS, body),
-  revokeLink: (id: number) => send<unknown>('POST', `${LINKS}/${id}/revoke`),
-  saveSession: (id: number | null, body: SessionBody) => send<unknown>(id ? 'PUT' : 'POST', id ? `${SESSIONS}/${id}` : SESSIONS, body),
-  cancelSession: (id: number) => send<unknown>('POST', `${SESSIONS}/${id}/cancel`),
-  removeFromSession: (sessionId: number, attemptId: number) => send<unknown>('DELETE', `${SESSIONS}/${sessionId}/attempts/${attemptId}`),
+  saveSession: (id: number | null, body: SessionBody) => send<PlacementSession>(id ? 'PUT' : 'POST', id ? `${SESSIONS}/${id}` : SESSIONS, body),
+  closeSession: (id: number) => send<unknown>('POST', `${SESSIONS}/${id}/close`),
   claim: (attemptId: number) => send<unknown>('POST', `${GRADING}/${attemptId}/claim`),
   release: (attemptId: number) => send<unknown>('POST', `${GRADING}/${attemptId}/release`),
   grade: (attemptId: number, body: GradeBody) => send<unknown>('PUT', `${GRADING}/${attemptId}/writing`, body),
   claimSpeaking: (attemptId: number) => send<unknown>('POST', `${GRADING}/${attemptId}/speaking/claim`),
   releaseSpeaking: (attemptId: number) => send<unknown>('POST', `${GRADING}/${attemptId}/speaking/release`),
   gradeSpeaking: (attemptId: number, body: GradeBody) => send<unknown>('PUT', `${GRADING}/${attemptId}/speaking`, body),
-  invite: (attemptId: number, roomUrl: string | null) => send<unknown>('POST', `${GRADING}/${attemptId}/speaking/invite`, { roomUrl }),
-  absent: (attemptId: number) => send<unknown>('POST', `${GRADING}/${attemptId}/speaking/absent`),
   setRoom: (sessionId: number, roomUrl: string | null) => send<unknown>('PATCH', `${SESSIONS}/${sessionId}/room`, { roomUrl }),
 }
 
-// Lỗi cũng làm mới dữ liệu: 409 (ca đã hủy, người khác đã nhận bài) nghĩa là màn đang cũ.
+// Lỗi cũng làm mới dữ liệu: 409 (ca đã đóng, người khác đã nhận bài) nghĩa là màn đang cũ.
 export function usePlacementWrite<T = unknown>() {
   const qc = useQueryClient()
   return useMutation({

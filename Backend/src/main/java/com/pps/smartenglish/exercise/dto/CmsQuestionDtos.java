@@ -11,6 +11,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import com.pps.smartenglish.exercise.dto.QuestionGroupDtos.GroupView;
 import java.util.List;
+import java.util.Map;
 
 /**
  * DTO CMS bộ câu hỏi và câu hỏi (FR-ADM-02). Khác DTO của học viên (BankResponse): ở đây CÓ answerKey và isCorrect, nên chỉ
@@ -44,7 +45,9 @@ public final class CmsQuestionDtos {
                             @Min(value = 1, message = "{question_play_limit_min}") Integer playLimit,
                             @Min(value = 1, message = "{question_pass_pct_min}") @Max(value = 100, message = "{question_pass_pct_max}")
                              @com.fasterxml.jackson.databind.annotation.JsonDeserialize(using = StrictIntDeserializer.class) Integer passPct,
-                            @Min(value = 1, message = "{question_time_limit_min}") Integer writingTimeLimitSec) {}
+                            @Min(value = 1, message = "{question_time_limit_min}") Integer writingTimeLimitSec,
+                            /** Gửi thì thay cả bảng: khóa vắng = mặc định; vắng cả trường = giữ. */
+                            Map<String, Integer> skillTimeLimits) {}
 
     public record CreatePlacementBank(@NotBlank(message = "{not_blank}") @Size(max = 200, message = "{text_max}") String title,
                                       @NotNull(message = "{required}") @Min(value = 1, message = "{question_time_limit_min}") Integer timeLimitSec,
@@ -95,7 +98,7 @@ public final class CmsQuestionDtos {
     public record BankView(Long id, Long topicId, Long lessonId, String title, boolean isTrial, String status, long questionCount,
                            Integer timeLimitSec, String mode, String purpose, String playbackMode, Integer playLimit,
                            int passPct, com.pps.smartenglish.catalog.domain.TopicSkill skill, boolean ielts, String placementKind,
-                           Integer writingTimeLimitSec) {}
+                           Integer writingTimeLimitSec, Map<String, Integer> skillTimeLimits) {}
 
     public record ChoiceView(Long id, String label, String content, String contentHtml, boolean isCorrect, String explanation) {}
 

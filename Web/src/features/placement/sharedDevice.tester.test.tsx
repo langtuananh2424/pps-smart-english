@@ -2,7 +2,7 @@ import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { setAccessToken } from '../../lib/api'
 import { json, mockApi, renderAt } from '../../testUtils'
-import { saveLocal, saveResultRef } from './store'
+import { saveLive, saveLocal, saveResultRef } from './store'
 import type { Started } from './types'
 
 // Tester D-262: máy dùng chung giữa hai khách. Đặc tả mục 12: "đóng tab là hết, để người dùng sau trên máy chung không thấy kết quả của người trước".
@@ -81,4 +81,16 @@ test('học viên trước đã đăng xuất: người sau không mở được
   renderAt(PATH)
   expect(await screen.findByLabelText('Họ và tên')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Tiếp tục bài đang làm' })).not.toBeInTheDocument()
+})
+
+// D-263: quy tắc máy dùng chung áp cho mọi phần của lượt làm bằng link.
+test.each([['RUNNING', 'LISTENING', 'Phần Nghe đang làm dở'], ['RUNNING', 'WRITING', 'Phần Viết đang làm dở'], ['SPEAKING', 'SPEAKING', 'Phần Nói đang làm dở']])('mở ở tab khác lúc %s %s: hỏi trước, chưa gọi đề', async (stage, skill, heading) => {
+  saveLive({ attemptId: 7, guestToken: 'tok-a' })
+  const live = { stage, code: 'ABCD2345', steps: [{ skill, status: 'CURRENT', timeLimitSec: null }], remainingSec: null, canDefer: false, speaking: { roomUrl: null }, serverNow: 'x', refreshSec: 60 }
+  const calls = mockApi({ ...handlers, '/api/placement/attempts/7': () => json(200, { status: 'IN_PROGRESS', remainingSec: 0, live }) })
+  renderAt(PATH)
+  expect(await screen.findByRole('heading', { name: heading })).toHaveFocus()
+  expect(screen.getByRole('button', { name: 'Không phải bài của tôi' })).toBeInTheDocument()
+  expect(screen.queryByText('ABCD2345')).toBeNull()
+  expect(calls.filter((c) => c.includes('/steps/') || c.endsWith('/speaking'))).toEqual([])
 })

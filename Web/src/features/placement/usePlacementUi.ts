@@ -9,7 +9,7 @@ export interface PlacementUi {
 
 const EMPTY: PlacementUi = { partKey: null, flags: [], introSeen: [] }
 
-function load(id: number): PlacementUi {
+function load(id: number | string): PlacementUi {
   try {
     const v = JSON.parse(localStorage.getItem(uiKey(id)) ?? 'null') as Partial<PlacementUi> | null
     return {
@@ -24,7 +24,7 @@ function load(id: number): PlacementUi {
 
 // Trạng thái chỉ ở trên máy (Part đang mở, đánh dấu, kỹ năng đã giới thiệu). Chỉ ghi khi người dùng thao tác,
 // để sau khi nộp không có effect nào ghi lại khóa vừa xóa.
-export function usePlacementUi(attemptId: number) {
+export function usePlacementUi(attemptId: number | string) {
   const [ui, setUi] = useState(() => load(attemptId))
   const update = (patch: (u: PlacementUi) => Partial<PlacementUi>) =>
     setUi((u) => {

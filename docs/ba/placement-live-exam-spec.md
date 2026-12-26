@@ -1,5 +1,7 @@
 # Đặc tả: Kiểm tra đầu vào 4 kỹ năng, Viết và Nói thi theo ca (D-262)
 
+> **Cập nhật 2026-12-26 (D-263):** gộp Link đầu vào và Ca thi, làm một mạch theo thứ tự chỉnh được, không chờ giờ mở ca. Mục 17 là luồng đang dùng cho lượt làm bằng link; mục 3–16 chỉ còn đúng ở chỗ không trái mục 17.
+
 Ngày 2026-12-25. Trạng thái: chủ dự án đã duyệt ngày 2026-12-25, cho phép sửa PRD, SRS theo mục 8. Đợt 1 đang làm.
 Mã yêu cầu: FR-TEST-01, FR-TEST-02, FR-ADM-06. Lệch PRD/SRS thì PRD/SRS đúng.
 Mục 1–11 là bản chủ dự án duyệt, đã sửa phần link phòng thi Nói theo ý chủ dự án cùng ngày (mục 14). Mục 12 trở đi là phần bên kỹ thuật đối chiếu với code trên `develop` và tự quyết.
@@ -392,3 +394,82 @@ Thay hẳn bản cũ rồi mới xuất bản đề có câu Nói: bản đợt 
 ### 16.7. Test bắt buộc
 
 Đề Nói và nhóm của nó không lộ trước khi nộp Viết và ở đường mặc định; chưa mời không có link phòng, kể cả link của ca; mời link trống; chấm khi chưa mời; hai giáo viên cùng nhận lượt Nói; mời, vắng, lưu điểm cùng lúc; vắng rồi chọn ca mới, giữ điểm Viết; hủy ca của lượt thi lại; band tổng chỉ có khi đủ, chấm Nói trước hoặc sau Viết; link phòng `http:`, `javascript:` bị chặn; trọn luồng 4 kỹ năng trên trình duyệt.
+
+## 17. Ca thi gộp link, làm một mạch theo thứ tự chỉnh được (D-263, chủ dự án duyệt 2026-12-26)
+
+**Vì sao:** chủ dự án thử trên staging, thấy khách phải chờ giờ mở ca mới được làm tiếp, và nhân viên phải tạo link với ca ở hai nơi.
+
+**Đã cân nhắc:** (a) chỉ bỏ ca cho phần Viết, phần Nói xin thi ngay hoặc chọn ca: đã làm thử trên nhánh, chủ dự án đổi trước khi lên staging; (b) bắt buộc thi Nói đúng thứ tự: khách kẹt khi giáo viên chưa có mặt; (c) **làm một mạch, hoãn Nói được**: được chọn.
+
+### 17.1. Ca thi
+
+Một ca = một link làm bài + một link phòng họp. Trường: tên ca (bắt buộc, tối đa 200 ký tự), đề IELTS đang xuất bản (không đổi sau khi tạo), link phòng (`https`, trống được), số người (mặc định 10, `app.placement.session-capacity`; 0 = không giới hạn; tối đa 1000; không dưới số đã dùng), hạn dùng link (mặc định 30 ngày), thứ tự kỹ năng (mặc định Nói → Nghe → Đọc → Viết). Không có giờ mở. Link làm bài xem và chép lại được bất cứ lúc nào (người có `cms.manage`). "Đóng ca" thì link không nhận người mới; ai đã bắt đầu vẫn làm hết.
+
+### 17.2. Luồng của khách
+
+1. Mở link, nhập họ tên, số điện thoại, bắt đầu: nhận mã dự thi, vào phần đầu tiên.
+2. **Phần Nói:** thấy đề và nút "Vào phòng" ngay (ca không có link: "Giáo viên sẽ hướng dẫn vào phòng."). Thi xong bấm "Đã thi xong, làm tiếp". Giáo viên chưa có mặt thì bấm "Làm phần khác trước": Nói chuyển xuống cuối. Giáo viên lưu band Nói thì phần này tự xong, màn tự sang phần sau.
+3. **Phần Nghe, Đọc, Ngữ pháp, Viết:** màn giới thiệu ghi tên phần, số phút, "Đồng hồ chạy khi bạn bấm bắt đầu."; mỗi phần có đồng hồ riêng, lưu nháp, hết giờ tự nộp. Nộp rồi không quay lại.
+4. Nộp phần tự chấm thì thấy ngay band của phần đó. Xong mọi phần: màn kết quả, chờ band Viết, Nói; đủ thì có band tổng.
+5. Vào lại bằng số điện thoại và mã trên máy khác, làm tiếp đúng phần đang dở.
+
+Chưa có band Nói thì vẫn mở lại được đề Nói và link phòng ở màn cuối, để bấm nhầm "Đã thi xong" không mất lượt thi.
+
+### 17.3. Quy tắc
+
+- Thứ tự và thời gian từng phần chụp lại lúc bắt đầu lượt; sửa ca hay đề sau đó không đổi lượt đang làm. Link phòng luôn lấy giá trị hiện tại của ca.
+- Lượt chỉ có những phần mà đề có câu. Kỹ năng không nằm trong thứ tự của ca thì xếp sau cùng.
+- Chỉ phần đang tới lượt mới trả đề: gọi phần khác bị từ chối. Đề Nói trả khi phần Nói đang tới lượt hoặc đã xong. Đường mặc định (không link) giữ nguyên, một đồng hồ chung, không bao giờ trả câu Viết, Nói.
+- Link phòng chỉ trả cho lượt của ca đó, khi phần Nói đang tới lượt hoặc đã xong mà chưa có band. Không ghi link phòng, mã link, mã dự thi, số điện thoại vào nhật ký, log.
+- Hoãn Nói được khi còn phần khác chưa làm. Giáo viên đang giữ bài vẫn lưu được band; khách tới lượt Nói lại mà chưa có band thì bài được nhả cho người đang trực.
+- Thời gian mỗi phần đặt ở đề; để trống thì theo cấu hình `app.placement.skill-minutes.*`: Nghe 30, Đọc 60, Ngữ pháp 30, Viết 60. Đường mặc định vẫn dùng thời gian chung của đề.
+- Dọn lượt trống của khách như D-262: sau 3 ngày, không có câu trả lời ở phần nào, chưa xong phần Nói, chưa có band chấm tay.
+- Đề có Nói không còn bắt buộc phải có Viết.
+- Bỏ: chọn ca, giờ mở, hạn vào, xin thi ngay, mời, đánh vắng, thi lại.
+
+### 17.4. Dữ liệu (`V106`, chỉ thêm)
+
+- `placement_links` là ca thi: `note` dùng làm tên ca; thêm `token varchar(64)` (mã đọc lại được; trống với link cũ), `room_url varchar(500)`, `skill_order varchar(100)` (trống = mặc định).
+- `question_banks.skill_time_limits jsonb`: số giây theo kỹ năng tự chấm, trống được. Viết vẫn ở `writing_time_limit_sec`.
+- `placement_attempts.stepped boolean NOT NULL DEFAULT false`: lượt làm theo từng phần.
+- `placement_steps`: `attempt_id` (xóa theo lượt), `skill`, `position`, `time_limit_sec` (trống với Nói), `started_at`, `deadline_at`, `draft jsonb`, `answers jsonb`, `finished_at`; duy nhất (`attempt_id`, `skill`); index hạn chưa xong.
+- Lượt bằng link đã nộp phần tự chấm từ trước: chuyển thành `stepped`, thêm dòng Viết (và Nói) từ các cột cũ. Lượt bằng link còn dở phần tự chấm: giữ kiểu cũ, nộp xong là kết thúc. Bảng `placement_sessions` và các cột cũ giữ lại, không dùng nữa.
+- `submitted_at` của lượt `stepped` là lúc xong mọi phần. Dòng điểm `SPEAKING` tạo khi phần Nói tới lượt lần đầu hoặc khi bắt đầu lượt; dòng `WRITING` tạo khi nộp Viết.
+
+### 17.5. API
+
+**Người làm bài** (token hoặc đăng nhập)
+
+- `POST links/resolve` → `{testId, title, kind, sessionName, steps: [{skill, questionCount, timeLimitSec|null}]}` theo thứ tự của ca.
+- `POST attempts` với `linkToken` → `{attemptId, guestToken, live: true}`, không kèm đề.
+- `GET attempts/{id}` → `{status, remainingSec, result, live}`. `live` (chỉ lượt `stepped`): `{stage, code, steps: [{skill, status: DONE|CURRENT|TODO, timeLimitSec}], remainingSec, canDefer, speaking: {roomUrl}|null, serverNow, refreshSec}`.
+  `stage`: `READY` (phần có đồng hồ, chưa bắt đầu), `RUNNING` (đang làm), `SPEAKING` (đang tới phần Nói), `GRADING` (xong mọi phần, chờ band), `DONE`. Quá hạn cộng ân hạn thì nộp theo nháp ngay tại đây.
+- `POST attempts/{id}/steps/{skill}/start` → `{skill, deadlineAt, remainingSec, timeLimitSec, questions, groups, draft}`; gọi lại khi đang làm trả đúng như vậy. `PUT .../steps/{skill}/draft` → `{remainingSec}`. `POST .../steps/{skill}/submit` (body có thể vắng) → trạng thái lượt. Body: phần tự chấm như nộp bài hiện nay `{answers: [...]}`, Viết `{answers: [{questionId, text}]}`.
+  Lỗi 409: `placement_step_closed` (chưa tới lượt hoặc đã xong), `attempt_time_up`, `placement_writing_unavailable` (đề phần này không còn câu; dùng cho mọi phần).
+- `GET attempts/{id}/speaking` → `{questions, groups}`; chưa tới: 409 `placement_speaking_closed`.
+- `POST attempts/{id}/speaking/finish`, `POST attempts/{id}/speaking/defer` → trạng thái lượt. Gọi lại `finish` khi đã xong thì không đổi gì. Sai lúc: 409 `placement_step_closed`.
+- `result` có sau khi xong ít nhất một phần tự chấm: band từng phần đã nộp, `pendingSkills`, `manualSkills`; `overallBand` chỉ có khi đủ mọi phần.
+- `resume`, `my-live` như cũ.
+
+**Nhân viên**
+
+- `/api/admin/placement/sessions` (`cms.manage`; đọc thêm `placement.grade`, `student.view`): `POST`, `PUT /{id}` `{name, testId, roomUrl, maxUses, expiresAt, skillOrder: [...]}` (`testId` chỉ khi tạo), `GET ?q=&page=`, `GET /{id}`, `GET /{id}/attempts?page=`, `POST /{id}/close`, `PATCH /{id}/room` `{roomUrl}` (thêm `placement.grade`). Dòng: `{id, name, testId, testTitle, url|null, roomUrl, maxUses, usedCount, expiresAt, closedAt, skillOrder, createdAt}`; `url` trống khi không có `cms.manage` hoặc là link tạo trước bản này. Bỏ `/api/admin/placement/links`.
+- `grading`: `GET ?sessionId=&skill=&status=WAITING|CLAIMED|GRADED&page=`; dòng: `{attemptId, skill, fullName, phoneMasked, testTitle, sessionId, sessionName, submittedAt, holder, mine, band, gradedAt, inRoom}`. `inRoom`: phần Nói đang tới lượt. Thứ tự: chưa có band trước, trong đó `inRoom` đứng đầu (tới lượt trước đứng trước), rồi giờ nộp. Dòng Nói có từ khi phần Nói tới lượt lần đầu; đã hoãn thì ẩn tới khi tới lượt lại.
+- `GET /grading/{id}` chạy được khi chưa có bài Viết (`writing: null`); `speaking: {questions, groups, holder, mine, canGrade, canRelease, band, comment, gradedAt, roomUrl, inRoom}`. Bỏ `invite`, `absent`, `decline`. Lưu band Nói thì phần Nói tự xong.
+- `results`: `status` là `IN_PROGRESS`, `GRADING`, `DONE`; dòng, chi tiết có `session: {id, name}|null`; lọc `sessionId`; `GET results/sessions` thay `results/links`. Chi tiết lượt đang làm có `steps`.
+- CMS: `skillTimeLimits` ở đề đầu vào IELTS, sửa được từng phần.
+- Mọi thao tác ghi của nhân viên ghi nhật ký; nhật ký chỉ ghi có hay không có link phòng.
+
+### 17.6. Web
+
+- Nhân viên: menu còn "Ca thi" (bỏ "Link đầu vào"). Tạo xong hiện link làm bài và nút "Chép link"; danh sách và chi tiết cũng chép được. Thứ tự kỹ năng: danh sách có nút lên, xuống, dùng được bằng bàn phím. Trang ca có danh sách người làm. Màn chấm: nhãn "Đang chờ thi Nói" cho `inRoom`. Nhắc: "Bật phòng chờ của Meet hoặc Zoom để gọi từng người."
+- Người làm: thanh tiến trình các phần theo thứ tự; form ghi các phần và số phút. Phần tự chấm dùng lại màn làm bài hiện có, chỉ có câu của phần đó. Màn Nói: đề, "Vào phòng", "Đã thi xong, làm tiếp" (hỏi lại), "Làm phần khác trước". Tự làm mới cả khi tab ẩn ở phần Nói, vì khách đang ở tab phòng họp.
+- Giữ các quy tắc máy dùng chung của mục 13, 15.
+
+### 17.7. Test bắt buộc
+
+Làm trọn theo thứ tự mặc định và theo thứ tự khác; sửa thứ tự, thời gian giữa chừng không đổi lượt đang làm; gọi đề, nháp, nộp của phần chưa tới hoặc đã xong bị từ chối; đề các phần sau không lộ; hoãn Nói, bấm nhầm "Đã thi xong"; giáo viên lưu band khi khách đang ở phần Nói; nộp đúng lúc máy chủ tự nộp; nhiều người tranh lượt cuối của ca; đóng ca, hết hạn; link phòng không trả cho lượt của ca khác hay trước lúc tới phần Nói; đường mặc định không đổi; vào lại trên máy khác ở từng chặng; nâng cấp DB có lượt cũ ở mọi trạng thái; trọn luồng trên trình duyệt.
+
+### 17.8. Triển khai
+
+Thay hẳn bản cũ, không chạy song song hai bản: bản cũ không hiểu lượt `stepped`. Quay lui: ngừng xuất bản đề có Viết, Nói trước (mục 15), lượt `stepped` đang dở thì không làm tiếp được ở bản cũ. Link và ca tạo trên staging trước bản này không chép lại được link, tạo ca mới.
