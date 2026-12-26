@@ -25,6 +25,7 @@ import { ReviewScreen } from './ReviewScreen'
 import type { IeltsMode } from './types'
 import { useAiStage, type AiStageState } from './useAiStage'
 import { useFlags } from './useFlags'
+import { useMarks } from './useMarks'
 import { isSent, writingKey } from '../practice/ai/answer'
 import { clearStoredText } from '../writing/useStoredText'
 
@@ -63,6 +64,7 @@ function Session({ bank, attemptId, onDone, forcedPart, progress, syncedAt, ai }
   const [font, setFont] = useState(0)
   const [tab, setTab] = useState<'passage' | 'questions'>('questions') // mobile dọc: Bài đọc | Câu hỏi (Figma 283:931)
   const { flags, toggle, clear } = useFlags(attemptId)
+  const { marks, setGroup, clearMarks } = useMarks(attemptId)
   const submitting = useRef(false)
   const answersRef = useRef(answers)
   answersRef.current = answers
@@ -77,13 +79,14 @@ function Session({ bank, attemptId, onDone, forcedPart, progress, syncedAt, ai }
       await submitOrFetch(attemptId, answersRef.current)
       if (stage) bank.questions.forEach((x) => clearStoredText(writingKey(attemptId, x.id)))
       clear()
+      clearMarks()
       onDone(attemptId)
     } catch (e) {
       submitting.current = false
       setBusy(false)
       setError(e instanceof ApiError && (e.status === 429 || e.status === 503) ? 'Hệ thống đang bận, vui lòng nộp lại sau ít giây.' : e instanceof ApiError ? e.message : 'Không nộp được, kiểm tra kết nối rồi nộp lại.')
     }
-  }, [attemptId, onDone, clear, stage, bank.questions])
+  }, [attemptId, onDone, clear, clearMarks, stage, bank.questions])
   const draft = useDraft(attemptId, answers, !paused, () => void submit())
   // Hết giờ theo đồng hồ máy chủ: tự nộp thẳng, không qua màn xem lại.
   const secondsLeft = useCountdown(progress.remainingSec, paused, syncedAt, () => void submit())
@@ -198,7 +201,7 @@ function Session({ bank, attemptId, onDone, forcedPart, progress, syncedAt, ai }
         <div className={hasLeft ? 'grid items-start gap-4 md:grid-cols-2 land:h-full land:grid-cols-2 land:items-stretch' : bank.skill === 'LISTENING' ? 'mx-auto max-w-[800px]' : 'mx-auto max-w-[900px]'}>
           {hasLeft && part.group && (
             <div id="ielts-panel-passage" role="tabpanel" aria-labelledby="ielts-tab-passage" className={`${tab === 'passage' ? '' : 'hidden'} md:sticky md:top-[88px] md:block md:max-h-[calc(100dvh-184px)] md:overflow-y-auto land:static land:block land:max-h-none land:min-h-0 land:overflow-y-auto`}>
-              <GroupPassage key={part.key} group={part.group} variant="ielts" label={`Reading Passage ${partNo}`} />
+              <GroupPassage key={part.key} group={part.group} variant="ielts" label={`Reading Passage ${partNo}`} marks={marks[part.group.id]} onMarks={(m) => setGroup(part.group!.id, m)} />
             </div>
           )}
           <div id="ielts-panel-questions" role={hasLeft ? 'tabpanel' : undefined} aria-labelledby={hasLeft ? 'ielts-tab-questions' : undefined} className={`${tab === 'questions' || !hasLeft ? '' : 'hidden'} md:block land:block land:min-h-0 land:overflow-y-auto land:pb-14`}>

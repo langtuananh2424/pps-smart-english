@@ -1,14 +1,17 @@
 import { GroupPassage } from '../practice/GroupPassage'
+import type { Marks } from '../practice/marks'
 import { GroupAudio } from '../practice/listening/GroupAudio'
 import { PartQuestions, type PartQuestionsProps } from './PartQuestions'
 import { QuestionSheet } from './QuestionSheet'
 
 interface Props extends PartQuestionsProps {
   attemptId: number
+  marks?: Marks
+  onMarks: (groupId: number, m: Marks) => void
 }
 
 // Một Part: audio cố định trên đầu; có bài đọc thì hai cột (điện thoại: khung câu hỏi ở dưới), không thì một cột cuộn.
-export function PartView({ attemptId, ...questions }: Props) {
+export function PartView({ attemptId, marks, onMarks, ...questions }: Props) {
   const { part, disabled } = questions
   const shared = part.group
   const content = <PartQuestions {...questions} />
@@ -24,7 +27,7 @@ export function PartView({ attemptId, ...questions }: Props) {
       {shared?.passageHtml ? (
         <div className="flex min-h-0 flex-1 flex-col md:grid md:grid-cols-2 md:grid-rows-1 md:gap-4 md:px-5 md:pb-3">
           <section aria-label="Bài đọc" tabIndex={0} className="min-h-0 flex-1 overflow-y-auto bg-surface md:rounded-[20px] [&>section]:border-0">
-            <GroupPassage group={shared} variant="ielts" />
+            <GroupPassage group={shared} variant="ielts" marks={marks} onMarks={(m) => onMarks(shared.id, m)} />
           </section>
           <QuestionSheet>{content}</QuestionSheet>
         </div>
