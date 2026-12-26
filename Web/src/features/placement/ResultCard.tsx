@@ -55,7 +55,9 @@ export function ResultCard({ result, notice, celebrate = false, guest = false, w
   const pending = result.pendingSkills ?? []
   const manual = inSkillOrder(result.manualSkills)
   const waiting = pending.length > 0
-  const auto = inSkillOrder(result.skills).filter(([skill]) => !pending.includes(skill) && !result.manualSkills?.[skill])
+  const auto = Object.fromEntries(Object.entries(result.skills).filter(([skill]) => !pending.includes(skill) && !result.manualSkills?.[skill]))
+  const skills = inSkillOrder({ ...auto, ...result.manualSkills, ...Object.fromEntries(pending.map((skill) => [skill, true])) }).map(([skill]) => skill)
+  const comments = manual.filter(([skill, m]) => m.comment && !pending.includes(skill))
   const showBand = result.overallBand != null || waiting || manual.length > 0
   const title = waiting ? PENDING_TITLE : TITLE
   const Heading = waiting ? 'h2' : 'h1' // đang chờ thì màn đã có tiêu đề riêng ở trên
@@ -110,34 +112,46 @@ export function ResultCard({ result, notice, celebrate = false, guest = false, w
           {!waiting && <p className="font-semibold text-ink-secondary">{guest ? 'Đây là kết quả bài làm của bạn.' : 'Đây là điểm xuất phát của bạn. Cam sẽ học cùng bạn từ đây!'}</p>}
         </div>
       </div>
-      <ul className="grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">
-        {auto.map(([skill, s], i) => (
-          <li key={skill} style={delay(500 + i * 120)} className={`flex flex-col gap-1 rounded-lg border border-line bg-surface p-4 ${riseClass}`}>
-            <span className="font-black text-ink">{SKILL_LABEL[skill] ?? skill}</span>
-            {showBand && s.band != null && <span className="text-3xl font-black text-brand-strong">Band {formatBand(s.band)}</span>}
-            {level != null && s.level != null && <span className="text-3xl font-black text-brand-strong">{levelLabel(s.level)}</span>}
-            <span aria-hidden="true" className="my-1 h-2.5 overflow-hidden rounded-full bg-muted">
-              <span style={{ width: `${s.percent}%`, ...delay(700 + i * 120) }} className={`block h-full origin-left rounded-full bg-brand ${lively ? 'animate-bar-grow' : ''}`} />
-            </span>
-            <span className="text-sm font-semibold text-ink-secondary">
-              Đúng {formatScore(s.correct)}/{s.total} câu · {percent(s.percent)}
-            </span>
-          </li>
-        ))}
-        {pending.map((skill) => (
-          <li key={skill} className="flex flex-col gap-1 rounded-lg border border-dashed border-line bg-surface p-4">
-            <span className="font-black text-ink">{SKILL_LABEL[skill] ?? skill}</span>
-            <span className="font-semibold text-ink-secondary">{pendingText(skill)}</span>
-          </li>
-        ))}
-        {manual.map(([skill, m]) => (
-          <li key={skill} className="col-span-full flex min-w-0 flex-col gap-1 rounded-lg border border-line bg-surface p-4">
-            <span className="font-black text-ink">{SKILL_LABEL[skill] ?? skill}</span>
-            <span className="text-3xl font-black text-brand-strong">Band {formatBand(m.band)}</span>
-            {m.comment && <p className="whitespace-pre-line break-words font-semibold text-ink-secondary">{m.comment}</p>}
-          </li>
-        ))}
+      {/* Các kỹ năng một hàng, bằng nhau; điện thoại hai cột. */}
+      <ul style={{ '--n': skills.length } as CSSProperties} className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(var(--n),minmax(0,1fr))]">
+        {skills.map((skill, i) => {
+          const s = auto[skill]
+          const m = pending.includes(skill) ? undefined : result.manualSkills?.[skill]
+          const score = m ? formatBand(m.band) : showBand && s?.band != null ? formatBand(s.band) : null
+          return (
+            <li key={skill} style={delay(500 + i * 120)} className={`flex min-w-0 flex-col gap-1 rounded-lg border bg-surface p-4 last:odd:max-sm:col-span-2 ${s || m ? `border-line ${riseClass}` : 'border-dashed border-line'}`}>
+              <span className="font-black text-ink">{SKILL_LABEL[skill] ?? skill}</span>
+              {score != null && <span className="whitespace-nowrap text-2xl font-black tabular-nums text-brand-strong">Band {score}</span>}
+              {level != null && s?.level != null && <span className="text-2xl font-black text-brand-strong">{levelLabel(s.level)}</span>}
+              {s && (
+                <>
+                  <span className="flex items-center gap-2">
+                    <span aria-hidden="true" className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
+                      <span style={{ width: `${s.percent}%`, ...delay(700 + i * 120) }} className={`block h-full origin-left rounded-full bg-brand ${lively ? 'animate-bar-grow' : ''}`} />
+                    </span>
+                    <span className="text-xs font-extrabold tabular-nums text-ink-secondary">{percent(s.percent)}</span>
+                  </span>
+                  <span className="text-sm font-semibold text-ink-secondary">Đúng {formatScore(s.correct)}/{s.total} câu</span>
+                </>
+              )}
+              {!s && <span className="text-sm font-semibold text-ink-secondary">{m ? 'Giáo viên chấm' : pendingText(skill)}</span>}
+            </li>
+          )
+        })}
       </ul>
+      {comments.length > 0 && (
+        <section aria-labelledby="placement-comments" className="flex min-w-0 flex-col gap-4 rounded-lg border border-line bg-surface p-5">
+          <h2 id="placement-comments" className="text-lg font-black text-ink">Nhận xét của giáo viên</h2>
+          <dl className="flex flex-col gap-4">
+            {comments.map(([skill, m]) => (
+              <div key={skill} className="flex min-w-0 flex-col gap-1 sm:grid sm:grid-cols-[72px_minmax(0,1fr)] sm:gap-4">
+                <dt className="font-black text-ink">{SKILL_LABEL[skill] ?? skill}</dt>
+                <dd className="whitespace-pre-line break-words font-semibold text-ink-secondary">{m.comment}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
       {scoreLabel != null && !guest && (
         <CourseSuggestion provisional={waiting} course={result.recommendedCourse} cefr={level != null} scoreLabel={scoreLabel} className={riseClass} style={delay(900)} />
       )}
