@@ -21,8 +21,10 @@ public class PostCommitWaitConfig {
         return builder -> builder.alwaysDo(result -> {
             var pool = async.getThreadPoolExecutor();
             long deadline = System.nanoTime() + MAX.toNanos();
-            while (pool.getCompletedTaskCount() < pool.getTaskCount() && System.nanoTime() < deadline) {
-                LockSupport.parkNanos(2_000_000);
+            // số đếm của pool chỉ gần đúng, nên phải thấy rảnh hai lần liên tiếp
+            for (int idle = 0; idle < 2 && System.nanoTime() < deadline; ) {
+                idle = pool.getCompletedTaskCount() < pool.getTaskCount() ? 0 : idle + 1;
+                LockSupport.parkNanos(idle == 0 ? 2_000_000 : 100_000);
             }
             tasks.awaitIdle(MAX);
         });
