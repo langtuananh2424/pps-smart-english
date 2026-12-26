@@ -192,6 +192,8 @@ export function Session({ saved, onDone, io: given, submitLabel = 'Nộp bài', 
           part={part}
           answers={sync.answers}
           flags={ui.flags}
+          marks={part.group ? ui.marks[part.group.id] : undefined}
+          onMarks={(id, m) => update((u) => ({ marks: { ...u.marks, [id]: m } }))}
           disabled={busy}
           tableView={small && tableCards ? 'cards' : 'table'}
           onToggleView={small ? () => setTableCards((v) => !v) : undefined}
