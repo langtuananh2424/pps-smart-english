@@ -58,8 +58,11 @@ class WordImportMemoryTesterTest {
             return xml.substring(0, at) + "<!--" + noise(200_000) + "-->" + paragraphs + xml.substring(at); // giữ tỷ lệ nén trên ngưỡng zip bomb
         }));
         assertTrue(file.length < PROPS.maxFileBytes());
+        // nới trần styles để vẫn kiểm được đường đọc nhiều kiểu (mặc định 1 MB đã chặn file này)
+        var wideStyles = new ImportProperties(2_097_152, 500, 200_000, 20_971_520, 0.01, 2_000, 200, 4_194_304,
+                400_000, 30_000, 5_000, 2, 8_388_608, 2);
         assertTimeoutPreemptively(Duration.ofSeconds(20), () -> {
-            read(file);
+            read(file, wideStyles);
         });
     }
 
@@ -82,7 +85,11 @@ class WordImportMemoryTesterTest {
     }
 
     private static void read(byte[] file) {
-        OfficeImportFile.read(file, PROPS, (pkg, word) -> new WordSource(pkg, new TemplateRegistry(List.of()), PROPS).read());
+        read(file, PROPS);
+    }
+
+    private static void read(byte[] file, ImportProperties props) {
+        OfficeImportFile.read(file, props, (pkg, word) -> new WordSource(pkg, new TemplateRegistry(List.of()), props).read());
     }
 
     private static void assertBounded(byte[] file) {
