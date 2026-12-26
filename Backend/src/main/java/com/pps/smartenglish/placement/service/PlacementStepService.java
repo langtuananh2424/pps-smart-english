@@ -3,9 +3,11 @@ package com.pps.smartenglish.placement.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pps.smartenglish.exercise.service.QuestionLoader;
+import com.pps.smartenglish.exercise.service.QuestionSet;
 import com.pps.smartenglish.placement.domain.PlacementAttempt;
 import com.pps.smartenglish.placement.domain.PlacementStep;
 import com.pps.smartenglish.placement.dto.PlacementDtos.AttemptState;
+import com.pps.smartenglish.placement.dto.PlacementDtos.GroupOut;
 import com.pps.smartenglish.placement.dto.PlacementDtos.Progress;
 import com.pps.smartenglish.placement.dto.PlacementLiveDtos.StepAnswers;
 import com.pps.smartenglish.placement.dto.PlacementLiveDtos.StepStarted;
@@ -72,10 +74,30 @@ public class PlacementStepService {
             throw timeUp();
         }
         long remaining = PlacementStates.remainingSec(step, now);
+        Integer listenLimit = PlacementParts.LISTENING.equals(skill) ? a.getListenLimit() : null; // phần khác có audio kèm thì nghe tự do
         return new StepStarted(skill, step.getDeadlineAt(), remaining, step.getTimeLimitSec(),
                 content.questions(set, PlacementGroups.linkTtl(remaining), a.getId()),
-                PlacementParts.groups(groups.of(a.getBankId(), remaining), set.questions()),
-                step.getDraft() != null ? step.getDraft() : mapper.createArrayNode());
+                groupsOf(a, set, remaining, listenLimit),
+                step.getDraft() != null ? step.getDraft() : mapper.createArrayNode(),
+                listenLimit);
+    }
+
+    /** Ca có đặt số lần nghe thì link audio chỉ đưa khi bấm phát (PlacementListenService). */
+    private List<GroupOut> groupsOf(PlacementAttempt a, QuestionSet set, long remaining, Integer listenLimit) {
+        var found = PlacementParts.groups(groups.of(a.getBankId(), remaining), set.questions());
+        return listenLimit == null ? found : found.stream().map(GroupOut::withoutAudioUrl).toList();
+    }
+
+    /** Phần đang chạy, còn trong giờ. Người gọi đang giữ khóa lượt. */
+    PlacementStep requireRunning(PlacementAttempt a, String skill, Instant now) {
+        if (!a.isStepped()) {
+            throw closed();
+        }
+        var step = running(a, skill);
+        if (pastGrace(step, now)) {
+            throw timeUp();
+        }
+        return step;
     }
 
     @Transactional

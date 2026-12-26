@@ -6,6 +6,7 @@ import com.pps.smartenglish.placement.dto.PlacementDtos.QuestionOut;
 import com.pps.smartenglish.placement.service.PlacementStage;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
@@ -55,9 +56,9 @@ public final class PlacementLiveDtos {
     /** status: DONE, CURRENT, TODO. */
     public record StepView(String skill, String status, Integer timeLimitSec) {}
 
-    /** remainingSec chỉ có khi stage RUNNING; speaking chỉ có khi phần Nói tới lượt hoặc đã xong mà chưa có band. */
+    /** remainingSec chỉ có khi stage RUNNING; speaking chỉ có khi phần Nói tới lượt hoặc đã xong mà chưa có band; listenLimit null = nghe tự do. */
     public record Live(PlacementStage stage, String code, List<StepView> steps, Long remainingSec, boolean canDefer,
-                       SpeakingState speaking, Instant serverNow, int refreshSec) {
+                       SpeakingState speaking, Instant serverNow, int refreshSec, Integer listenLimit) {
         @Override
         public String toString() {
             return "Live[stage=" + stage + "]";
@@ -76,7 +77,19 @@ public final class PlacementLiveDtos {
     /** Bài Viết đã lưu. */
     public record WritingAnswer(Long questionId, String text) {}
 
-    /** draft: mảng câu trả lời đã lưu, cùng dạng với body gửi lên. */
+    /** draft: mảng câu trả lời đã lưu, cùng dạng với body gửi lên. listenLimit chỉ có ở phần Nghe có đặt số lần nghe. */
     public record StepStarted(String skill, Instant deadlineAt, long remainingSec, int timeLimitSec, List<QuestionOut> questions,
-                              List<GroupOut> groups, JsonNode draft) {}
+                              List<GroupOut> groups, JsonNode draft, Integer listenLimit) {}
+
+    /** limit 0 = không giới hạn (remaining null). active: có lần nghe đang dở, phát tiếp từ positionMs. */
+    public record ListenState(int limit, Integer remaining, long positionMs, boolean active) {}
+
+    public record ListenGrant(String url, int limit, Integer remaining, long positionMs) {
+        @Override
+        public String toString() {
+            return "ListenGrant[redacted]"; // link ký
+        }
+    }
+
+    public record ListenProgress(@PositiveOrZero(message = "{not_negative}") long positionMs, boolean ended) {}
 }

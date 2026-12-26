@@ -63,9 +63,11 @@ public class SecurityConfig {
                         // D-262, D-263: link, vào lại bằng mã, chọn ca, xin thi Nói, phần Viết; my-live cần đăng nhập
                         .requestMatchers(HttpMethod.POST, "/api/placement/links/resolve", "/api/placement/resume",
                                 "/api/placement/attempts/*/steps/*/start", "/api/placement/attempts/*/steps/*/submit",
-                                "/api/placement/attempts/*/speaking/finish", "/api/placement/attempts/*/speaking/defer").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/placement/attempts/*/speaking").permitAll()
-                        .requestMatchers(HttpMethod.PUT, "/api/placement/attempts/*/steps/*/draft").permitAll()
+                                "/api/placement/attempts/*/speaking/finish", "/api/placement/attempts/*/speaking/defer",
+                                "/api/placement/attempts/*/listening/*/play").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/placement/attempts/*/speaking", "/api/placement/attempts/*/listening/*").permitAll()
+                        .requestMatchers(HttpMethod.PUT, "/api/placement/attempts/*/steps/*/draft",
+                                "/api/placement/attempts/*/listening/*/progress").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/catalog/course-suggestions").permitAll() // khách làm Q&A
                         .requestMatchers(HttpMethod.GET, "/api/products").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/support/contact").permitAll() // D-128: khách xem Zalo/hotline

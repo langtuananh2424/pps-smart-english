@@ -58,6 +58,10 @@ public class PlacementLink extends Auditable {
     @Column(name = "skill_order", length = 100)
     private String skillOrder;
 
+    /** Số lần nghe mỗi đoạn; null = mặc định cấu hình, 0 = không giới hạn. */
+    @Column(name = "listen_limit")
+    private Integer listenLimit;
+
     @Column(name = "created_by", nullable = false, updatable = false)
     private Long createdBy;
 
@@ -80,12 +84,17 @@ public class PlacementLink extends Auditable {
     public String getName() { return name; }
     public String getRoomUrl() { return roomUrl; }
     public String getSkillOrder() { return skillOrder; }
+    public Integer getListenLimit() { return listenLimit; }
 
     public void configure(String name, int maxUses, Instant expiresAt, String skillOrder) {
         this.name = name;
         this.maxUses = maxUses;
         this.expiresAt = expiresAt;
         this.skillOrder = skillOrder;
+    }
+
+    public void limitListening(int listenLimit) {
+        this.listenLimit = listenLimit;
     }
 
     public void changeRoom(String roomUrl) {
