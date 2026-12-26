@@ -30,7 +30,7 @@ public class EmailSender {
             msg.setText(text);
             mail.send(msg);
         } catch (RuntimeException e) {
-            log.warn("Sending email failed: {}", e.toString());
+            log.warn("Sending email failed: {}", e.getClass().getName()); // thông điệp SMTP có thể chứa địa chỉ email
         }
     }
 }

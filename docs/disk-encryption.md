@@ -2,6 +2,24 @@
 
 Dùng LUKS2 cho riêng dữ liệu PPS Smart English trên server Linux dùng chung (NFR-SEC-08, D-250). Chuẩn bị một phân vùng trống đã cấp riêng hoặc một file riêng đủ dung lượng. Dùng cửa sổ bảo trì và quyền quản trị đã cấp.
 
+## Dựng mới (chưa có dữ liệu)
+
+Làm trước lần deploy đầu của production thì không phải chuyển dữ liệu. Tạo vùng mã hóa theo mục "Tạo vùng mã hóa riêng" bên dưới, rồi:
+
+```bash
+M=/mnt/pps-smart-english-data
+findmnt --mountpoint "$M"          # phải ra /dev/mapper/pps-smart-english-data, không thì dừng
+sudo mkdir -p "$M"/{db,redis,media,production}
+sudo chown <user chạy runner> "$M/production"
+sudo ln -s "$M/production" /opt/pps-smart-english/production   # thư mục production phải chưa tồn tại
+sudo cp ops/deploy/docker-compose.encrypted.yml "$M/production/docker-compose.override.yml"
+```
+
+Thêm `DATA_DIR=/mnt/pps-smart-english-data` vào `.env`. Cả thư mục production nằm trong vùng mã hóa vì `.env` chứa mật khẩu và
+`backups/` chứa bản dump chưa mã hóa mà `deploy.sh` tạo trước mỗi lần deploy.
+
+Sau khi máy chủ khởi động lại, ổ còn khóa nên container không lên và deploy báo lỗi. Mở khóa, mount, rồi `sudo docker compose up -d` trong thư mục production.
+
 ## Chuẩn bị và thử khôi phục
 
 1. Xác nhận Docker context và tên project PPS Smart English. Từ thư mục triển khai, dùng đúng lệnh Compose của project đó để lấy ID container `db`, `minio`. Dùng `docker inspect --format '{{range .Mounts}}{{println .Source .Destination}}{{end}}' <container>` để ghi lại nguồn dữ liệu đang dùng và đích trong container. Lưu cấu hình Compose và thông tin mount để quay lui.

@@ -1,6 +1,8 @@
 package com.pps.smartenglish.pronunciation.engine;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.pps.smartenglish.ai.config.AiProperties;
+import com.pps.smartenglish.ai.provider.CircuitBreaker;
 import com.pps.smartenglish.pronunciation.config.PronunciationProperties;
 import java.net.http.HttpClient;
 import java.util.ArrayList;
@@ -29,8 +31,10 @@ class HttpPhoneGopClient implements PhoneGopClient {
     private final String token;
     private final Semaphore slots;
     private final RestClient http;
+    private final CircuitBreaker breaker;
 
-    HttpPhoneGopClient(PronunciationProperties props) {
+    HttpPhoneGopClient(PronunciationProperties props, AiProperties ai) {
+        this.breaker = new CircuitBreaker(ai.breaker().failures(), ai.breaker().open());
         var e = props.engine();
         this.baseUrl = e.url().replaceAll("/+$", "");
         this.token = e.token();
@@ -50,7 +54,12 @@ class HttpPhoneGopClient implements PhoneGopClient {
         if (!slots.tryAcquire()) {
             throw new PhoneGopException("Engine is busy", false, null);
         }
+        if (breaker.tryAcquire().isPresent()) {
+            slots.release();
+            throw new PhoneGopException("Engine is busy", false, null);
+        }
         long t0 = System.nanoTime();
+        boolean healthy = false;
         try {
             var form = new LinkedMultiValueMap<String, Object>();
             form.add("audio", new ByteArrayResource(wav) {
@@ -66,9 +75,13 @@ class HttpPhoneGopClient implements PhoneGopClient {
             if (r == null) {
                 throw new PhoneGopException("Engine returned an empty response", false, null);
             }
-            return parse(r, ms);
+            var result = parse(r, ms);
+            healthy = true;
+            return result;
         } catch (RestClientResponseException e) {
             // 422 kèm "unknown_phone": chuỗi âm có token mô hình không có (bộ token trong IpaPhones lệch vocab.json của engine)
+            int status = e.getStatusCode().value();
+            healthy = status < 500 && status != 408 && status != 429;
             boolean unknown = e.getStatusCode().value() == 422 && e.getResponseBodyAsString().contains("unknown_phone");
             throw new PhoneGopException("Engine returned error " + e.getStatusCode().value(), unknown, e);
         } catch (ResourceAccessException e) {
@@ -78,6 +91,7 @@ class HttpPhoneGopClient implements PhoneGopClient {
         } catch (RuntimeException e) {
             throw new PhoneGopException("Engine response is unreadable", false, e);
         } finally {
+            breaker.record(healthy);
             slots.release();
         }
     }

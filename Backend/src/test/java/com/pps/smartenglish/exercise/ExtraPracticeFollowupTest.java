@@ -99,6 +99,7 @@ class ExtraPracticeFollowupTest extends AiTestSupport {
         submit(u, extra);
         fake.override(WritingGrade.class, new WritingGrade(80, 80, 80, 80, List.of(), "fixed", new WritingGrade.Connectives(2, 1, 2, List.of(), "ok"), List.of(), null, "fb"));
         assertEquals(1, runner.runDueNow());
+        awaitPostCommit();
         // lượt Luyện thêm đã nộp và chấm xong: thông báo trỏ tới màn Luyện thêm, không phải /bai-tap/{bộ neo}
         String payload = jdbc.queryForObject("select payload from notifications where user_id = ? and type = 'EXERCISE_GRADED'", String.class, u.id());
         assertTrue(payload.contains("/bai-tap/luyen-them/" + extra), payload);

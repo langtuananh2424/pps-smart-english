@@ -82,13 +82,13 @@ class AuthController {
 
     @PostMapping("/refresh")
     ResponseEntity<AuthResponse> refresh(@CookieValue(name = RefreshCookies.NAME, required = false) String cookie,
-                                         @RequestBody(required = false) RefreshRequest body, HttpServletRequest http) {
+                                         @Valid @RequestBody(required = false) RefreshRequest body, HttpServletRequest http) {
         return RefreshCookies.session(HttpStatus.OK, sessions.refresh(tokenOf(cookie, body), deviceLabel(http)), http);
     }
 
     @PostMapping("/logout")
     ResponseEntity<Void> logout(@CookieValue(name = RefreshCookies.NAME, required = false) String cookie,
-                                @RequestBody(required = false) RefreshRequest body) {
+                                @Valid @RequestBody(required = false) RefreshRequest body) {
         sessions.logout(tokenOf(cookie, body));
         return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, RefreshCookies.cleared().toString()).build();
     }

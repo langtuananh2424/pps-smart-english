@@ -15,5 +15,10 @@ interface SpeakingGradingStrategy {
 
     boolean supports(JsonNode input);
 
+    /** false: chấm chỉ bằng engine, mạch của model mở cũng không phải chờ. */
+    default boolean usesModel() {
+        return true;
+    }
+
     Graded grade(Ctx c) throws AiCallException;
 }

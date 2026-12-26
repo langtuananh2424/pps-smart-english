@@ -6,6 +6,8 @@ import com.pps.smartenglish.ai.domain.AiJob;
 import com.pps.smartenglish.ai.domain.AiJobKind;
 import com.pps.smartenglish.ai.config.SpeakingReflexProperties;
 import com.pps.smartenglish.ai.provider.AiCallException;
+import com.pps.smartenglish.ai.provider.AiGradingProvider;
+import com.pps.smartenglish.ai.provider.AiJobDeferred;
 import com.pps.smartenglish.ai.provider.AiUsage;
 import com.pps.smartenglish.ai.service.AiAutoRetry;
 import com.pps.smartenglish.ai.service.AiQuotaService;
@@ -16,6 +18,7 @@ import com.pps.smartenglish.ai.speaking.EngineModels.Transcript;
 import com.pps.smartenglish.ai.worker.AiJobHandler;
 import com.pps.smartenglish.shared.storage.ObjectStorage;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -29,6 +32,7 @@ import org.springframework.stereotype.Component;
 class SpeakingGradeHandler implements AiJobHandler {
 
     private final SpeakingEngineClient engine;
+    private final AiGradingProvider provider;
     private final List<SpeakingGradingStrategy> strategies;
     private final SpeakingScorer scorer;
     private final ObjectStorage storage;
@@ -40,15 +44,20 @@ class SpeakingGradeHandler implements AiJobHandler {
     private final AiAutoRetry autoRetry;
     private final SpeakingReflexProperties reflexProps;
     private final Clock clock;
+    private final Duration maxEngineTime;
 
-    SpeakingGradeHandler(SpeakingEngineClient engine, List<SpeakingGradingStrategy> strategies, SpeakingScorer scorer,
+    SpeakingGradeHandler(SpeakingEngineClient engine, AiGradingProvider provider, List<SpeakingGradingStrategy> strategies, SpeakingScorer scorer,
                          ObjectStorage storage, SpeakingSubmissionRepository submissions, AiQuotaService quota,
-                         ObjectMapper mapper, AttemptAiScores scores, AttemptLinks attempts, AiAutoRetry autoRetry, SpeakingReflexProperties reflexProps, Clock clock) {
+                         ObjectMapper mapper, AttemptAiScores scores, AttemptLinks attempts, AiAutoRetry autoRetry, SpeakingReflexProperties reflexProps, Clock clock,
+                         SpeakingProperties props) {
+        // chép lời và chấm phát âm: hai lời gọi engine, cộng thời gian chờ chỗ
+        this.maxEngineTime = props.slotWait().plus(props.connectTimeout().plus(props.readTimeout()).multipliedBy(2));
         this.reflexProps = reflexProps;
         this.attempts = attempts;
         this.scores = scores;
         this.autoRetry = autoRetry;
         this.engine = engine;
+        this.provider = provider;
         this.strategies = strategies;
         this.scorer = scorer;
         this.storage = storage;
@@ -64,21 +73,40 @@ class SpeakingGradeHandler implements AiJobHandler {
     }
 
     @Override
+    public Duration maxExternalTime() {
+        return maxEngineTime;
+    }
+
+    @Override
     public Completion execute(AiJob job) throws AiCallException {
         JsonNode in = job.getInput();
         long submissionId = in.path("submissionId").asLong();
         double duration = in.path("durationSec").asDouble();
         Audio audio = new Audio(() -> storage.open(in.path("objectKey").asText()), in.path("sizeBytes").asLong());
 
+        var strategy = strategies.stream().filter(s -> s.supports(in)).findFirst().orElseThrow();
+        if (strategy.usesModel()) {
+            var open = provider.unavailableFor(); // hỏi trước: job hoãn không được chạy lại engine dùng chung
+            if (open.isPresent()) {
+                throw new AiJobDeferred("AI provider circuit is open", open.get());
+            }
+        }
+
         Transcript transcript;
-        try {
+        List<String> spoken;
+        Optional<String> unclear;
+        EngineModels.Analysis analysis = null;
+        try (var slot = engine.reserve()) {
             transcript = engine.transcribe(audio);
+            spoken = SpeakingScorer.normalize(transcript.words());
+            unclear = AiAutoRetry.isReflexSet(in) ? silentReason(spoken, duration)
+                    : transcript.words().isEmpty() ? Optional.of("too_few_words") : scorer.unclearReason(transcript, duration, spoken);
+            if (unclear.isEmpty()) {
+                analysis = engine.analyze(audio, spoken);
+            }
         } catch (SpeakingEngineException e) {
             throw engineFailure(e);
         }
-        List<String> spoken = SpeakingScorer.normalize(transcript.words());
-        var unclear = AiAutoRetry.isReflexSet(in) ? silentReason(spoken, duration)
-                : transcript.words().isEmpty() ? Optional.of("too_few_words") : scorer.unclearReason(transcript, duration, spoken);
         AiUsage engineUsage = new AiUsage("speaking-engine", "whisper", 0, 0, 0, 0, duration);
         if (unclear.isPresent() && autoRetry.applies(job)) {
             // D-147: lượt đã nộp thì chấm lại một lần trước khi hoàn lượt; finisher.fail đưa job về hàng đợi
@@ -101,9 +129,8 @@ class SpeakingGradeHandler implements AiJobHandler {
             });
         }
 
-        var pron = scorer.pronunciation(analyze(audio, spoken));
-        var graded = strategies.stream().filter(s -> s.supports(in)).findFirst().orElseThrow()
-                .grade(new SpeakingGradingStrategy.Ctx(in, transcript, pron, duration));
+        var pron = scorer.pronunciation(analysis);
+        var graded = strategy.grade(new SpeakingGradingStrategy.Ctx(in, transcript, pron, duration));
         var result = graded.result();
         return new Completion(result, graded.usage(), j -> {
             if (finish(submissionId, result)) { // kết quả đến trùng thì finish trả false, không cộng điểm lần hai
@@ -120,19 +147,12 @@ class SpeakingGradeHandler implements AiJobHandler {
         return duration < reflexProps.silentBelowSeconds() ? Optional.of("too_short") : Optional.empty();
     }
 
-    private EngineModels.Analysis analyze(Audio audio, List<String> spoken) throws AiCallException {
-        try {
-            return engine.analyze(audio, spoken);
-        } catch (SpeakingEngineException e) {
-            throw engineFailure(e);
-        }
-    }
-
     private boolean finish(long submissionId, SpeakingResult result) {
         return submissions.finish(submissionId, result.status(), mapper.valueToTree(result), Instant.now(clock)) == 1;
     }
 
     private static AiCallException engineFailure(SpeakingEngineException e) {
-        return new AiCallException(e.isRetryable(), e.getMessage(), null, e);
+        return e.deferFor() != null ? new AiJobDeferred(e.getMessage(), e.deferFor())
+                : new AiCallException(e.isRetryable(), e.getMessage(), null, e);
     }
 }

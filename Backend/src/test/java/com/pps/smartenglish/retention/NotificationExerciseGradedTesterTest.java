@@ -66,6 +66,7 @@ class NotificationExerciseGradedTesterTest extends AiTestSupport {
         long bank = bank(true);
         long attempt = submittedWithTwoPendingJobs(u, bank);
         assertEquals(2, runner.runDueNow());
+        awaitPostCommit();
         jdbc.update("delete from notifications where user_id = ?", u.id()); // về trạng thái "đã xong, chưa thông báo"
 
         int n = 8;
@@ -77,6 +78,7 @@ class NotificationExerciseGradedTesterTest extends AiTestSupport {
                 calls.add(pool.submit(() -> {
                     gate.await();
                     publisher.publishEvent(new AttemptGradingSettled(attempt, u.id()));
+                    awaitPostCommit();
                     return null;
                 }));
             }
@@ -115,9 +117,11 @@ class NotificationExerciseGradedTesterTest extends AiTestSupport {
         long bank = bank(true);
         long attempt = submittedWithTwoPendingJobs(owner, bank);
         assertEquals(2, runner.runDueNow());
+        awaitPostCommit();
         jdbc.update("delete from notifications where user_id = ?", owner.id());
         service.exerciseGraded(other.id(), attempt);
         publisher.publishEvent(new AttemptGradingSettled(attempt, other.id()));
+        awaitPostCommit();
         assertEquals(0, graded(other));
         assertEquals(0, graded(owner));
     }
@@ -131,6 +135,7 @@ class NotificationExerciseGradedTesterTest extends AiTestSupport {
         long attempt = submittedWithTwoPendingJobs(owner, bank);
         getJson("/api/attempts/" + attempt, owner).andExpect(status().isOk()).andExpect(jsonPath("$.score").doesNotExist());
         assertEquals(2, runner.runDueNow());
+        awaitPostCommit();
         getJson("/api/attempts/" + attempt, other).andExpect(status().isNotFound());
         getJson("/api/attempts/" + attempt, owner).andExpect(status().isOk()).andExpect(jsonPath("$.pendingJobs").isEmpty());
     }
@@ -144,6 +149,7 @@ class NotificationExerciseGradedTesterTest extends AiTestSupport {
         jdbc.update("update question_banks set title = ? where id = ?", evil, bank);
         long attempt = submittedWithTwoPendingJobs(u, bank);
         assertEquals(2, runner.runDueNow());
+        awaitPostCommit();
         String raw = jdbc.queryForObject("select payload from notifications where user_id = ? and type = 'EXERCISE_GRADED'", String.class, u.id());
         var p = json.readTree(raw);
         assertEquals("Bài \"" + evil + "\" đã chấm xong", p.get("title").asText());

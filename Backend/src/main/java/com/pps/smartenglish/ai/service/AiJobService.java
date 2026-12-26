@@ -36,7 +36,7 @@ public class AiJobService {
         this.clock = clock;
     }
 
-    /** Job không trừ lượt (câu hỏi đào sâu, bản nháp). Nơi gọi tự gọi guard.requireCapacity() trước. */
+    /** Job không trừ lượt (câu hỏi đào sâu, bản nháp). Nơi gọi tự gọi guard.requireCapacity(kind) trước. */
     @Transactional
     public AiJob enqueue(long userId, AiJobKind kind, JsonNode input, Long sessionId) {
         return jobs.save(new AiJob(userId, kind, input, sessionId, null, false, Instant.now(clock)));
@@ -51,7 +51,7 @@ public class AiJobService {
     public Optional<Long> enqueueCharged(long userId, AiJobKind kind, JsonNode input, Long sessionId, Long attemptId,
                                          AiTask task, Long courseId) {
         guard.rateLimit(userId);
-        guard.requireCapacity();
+        guard.requireCapacity(kind);
         AiJob job = jobs.save(new AiJob(userId, kind, input, sessionId, attemptId, true, Instant.now(clock)));
         var charge = quota.charge(userId, job.getId(), courseId, task);
         if (charge.isEmpty()) {
@@ -73,7 +73,7 @@ public class AiJobService {
     @Transactional
     public long enqueueUncharged(long userId, AiJobKind kind, JsonNode input, Long sessionId, Long attemptId) {
         guard.rateLimit(userId);
-        guard.requireCapacity();
+        guard.requireCapacity(kind);
         return jobs.save(new AiJob(userId, kind, input, sessionId, attemptId, false, Instant.now(clock))).getId();
     }
 

@@ -97,8 +97,9 @@ public interface StudentAttemptRepository extends JpaRepository<StudentAttempt, 
     int applyTeacherScore(@Param("id") Long id, @Param("score") java.math.BigDecimal score);
 
     /** Lượt có giờ đang chạy (chưa tạm dừng, chưa nộp): ứng viên của AttemptTimeoutJob. */
-    @Query("select a from StudentAttempt a where a.submittedAt is null and a.timeLimitSec is not null and a.resumedAt is not null")
-    List<StudentAttempt> findRunningTimed();
+    @Query("select a from StudentAttempt a where a.submittedAt is null and a.timeLimitSec is not null and a.resumedAt is not null "
+            + "and a.id > :after order by a.id")
+    List<StudentAttempt> findRunningTimed(@Param("after") long after, Pageable page);
 
     /** D-165: số lần thi khóa chỉ tính lượt tự vào; lượt của bài giao (assignment_id) không tính. */
     long countByUserIdAndBankIdAndAssignmentIdIsNull(Long userId, Long bankId);

@@ -54,7 +54,10 @@ class S3ObjectStorage implements ObjectStorage, ApplicationRunner {
                     @Value("${app.storage.public-url}") String publicUrl,
                     @Value("${app.storage.access-key}") String accessKey,
                     @Value("${app.storage.secret-key}") String secretKey,
-                    @Value("${app.storage.bucket}") String bucket) {
+                    @Value("${app.storage.bucket}") String bucket,
+                    // hạn của một lần thử và của cả lời gọi (gồm thử lại); đủ cho file lớn nhất backend tự ghi/đọc
+                    @Value("${app.storage.api-call-attempt-timeout:60s}") Duration attemptTimeout,
+                    @Value("${app.storage.api-call-timeout:150s}") Duration callTimeout) {
         var credentials = StaticCredentialsProvider.create(AwsBasicCredentials.create(accessKey, secretKey));
         var pathStyle = S3Configuration.builder().pathStyleAccessEnabled(true).build();
         this.bucket = bucket;
@@ -62,6 +65,7 @@ class S3ObjectStorage implements ObjectStorage, ApplicationRunner {
         this.accessKey = accessKey;
         this.secretKey = secretKey;
         this.client = S3Client.builder().endpointOverride(URI.create(endpoint)).region(Region.US_EAST_1)
+                .overrideConfiguration(c -> c.apiCallAttemptTimeout(attemptTimeout).apiCallTimeout(callTimeout))
                 .credentialsProvider(credentials).serviceConfiguration(pathStyle).build();
         this.presigner = S3Presigner.builder().endpointOverride(URI.create(publicUrl)).region(Region.US_EAST_1)
                 .credentialsProvider(credentials).serviceConfiguration(pathStyle).build();
