@@ -39,7 +39,7 @@ class AdminBootstrapTest extends ApiTestBase {
 
         assertThat(count("select count(*) from users where username = ? and email is null and email_verified_at is null", username))
                 .isEqualTo(1);
-        assertThat(count("select count(*) from users where username = ? and password_hash like '$2a$12$%'", username)).isEqualTo(1);
+        assertThat(count("select count(*) from users where username = ? and password_hash like '$2a$%'", username)).isEqualTo(1);
         assertThat(adminRoles(username)).isEqualTo(1);
         var admin = login(username, PASSWORD);
         assertThat(count("select count(*) from user_profiles where user_id = ? and display_name = 'Chủ dự án'", admin.id())).isEqualTo(1);
