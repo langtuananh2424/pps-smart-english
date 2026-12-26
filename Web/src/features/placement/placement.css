@@ -23,12 +23,12 @@
 .pps-place[data-skill='GRAMMAR'] { --c: #6b3fa0; --ct: #6b3fa0; --bg: #eee5f8; --soft: #f7f2fc; --ln: #d6c6ea; }
 
 /* Phiếu, bảng kẹp bìa */
-.pps-board { position: relative; margin-top: 14px; border-radius: 20px; background: #b98152; padding: 34px 16px 16px; }
+.pps-board { position: relative; margin-top: 14px; border-radius: 20px; background: #b98152; padding: 34px 10px 10px; }
 .pps-board::before {
   content: ''; position: absolute; top: -12px; left: 50%; width: 150px; height: 36px; transform: translateX(-50%);
   border-radius: 12px 12px 6px 6px; background: linear-gradient(#e3e7ec, #9aa3af); box-shadow: 0 2px 0 #6f7884;
 }
-.pps-board > section { border: 0; border-radius: 5px; background: #fffefb; padding: 24px 28px; }
+.pps-board > section { border: 0; border-radius: 5px; background: #fffefb; padding: 20px 16px; }
 .pps-board dl { align-items: stretch; row-gap: 0; }
 .pps-board dt { color: var(--pps-ink); }
 .pps-board td:first-child { font-weight: 800; }
