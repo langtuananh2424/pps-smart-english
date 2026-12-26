@@ -8,6 +8,9 @@ import java.util.Iterator;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
+import com.pps.smartenglish.shared.error.ApiException;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 import com.pps.smartenglish.shared.error.Msg;
 import java.io.ByteArrayInputStream;
 import org.springframework.stereotype.Component;
@@ -38,12 +41,36 @@ public class ImageConverter {
 
     private final MediaProperties.Image cfg;
 
+    private final Semaphore slots;
+
     ImageConverter(MediaProperties props) {
         this.cfg = props.image();
+        this.slots = new Semaphore(cfg.maxConcurrent(), true);
     }
 
+    /** Hết chỗ ném 429 (không phải InvalidImageException) để nơi gọi giữ file tạm cho người dùng thử lại. */
     public Converted convert(byte[] source) {
         requireSaneSize(source);
+        acquire();
+        try {
+            return decodeAndEncode(source);
+        } finally {
+            slots.release();
+        }
+    }
+
+    private void acquire() {
+        try {
+            if (slots.tryAcquire(cfg.queueTimeout().toMillis(), TimeUnit.MILLISECONDS)) {
+                return;
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        throw ApiException.rateLimited(5);
+    }
+
+    private Converted decodeAndEncode(byte[] source) {
         ImmutableImage image;
         try {
             image = ImmutableImage.loader().fromBytes(source);

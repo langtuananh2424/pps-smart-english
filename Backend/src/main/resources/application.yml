@@ -65,6 +65,9 @@ app:
     access-key: ${MINIO_ACCESS_KEY}
     secret-key: ${MINIO_SECRET_KEY}
     bucket: ${MINIO_BUCKET:pps-media}
+    # hạn một lần thử và tổng cả thử lại của lời gọi S3; file backend tự ghi lớn nhất là audio 20 MB
+    api-call-attempt-timeout: 60s
+    api-call-timeout: 150s
   payment:
     # Cổng giả dùng cho dev/staging.
     fake-enabled: ${PAYMENT_FAKE_ENABLED:false}
@@ -151,6 +154,8 @@ app:
         - .push.apple.com
         - .notify.windows.com
       concurrency: 10
+      connect-timeout: 3s
+      read-timeout: 10s
       # thiếu khóa VAPID thì không gửi push, thông báo trong ứng dụng vẫn hoạt động
       vapid-public-key: ${VAPID_PUBLIC_KEY:}
       vapid-private-key: ${VAPID_PRIVATE_KEY:}
@@ -270,6 +275,14 @@ app:
     max-word-paragraphs: 30000
     max-word-rows: 5000
     max-word-reads: 2
+    # tổng [Content_Types] + .rels, và tổng styles + theme; max-excel-reads là số file Excel đọc cùng lúc (hết chỗ trả 429)
+    max-meta-part-bytes: 1048576
+    max-excel-reads: 2
+  # đổi ảnh sang WebP (D-134): số ảnh đổi cùng lúc, hết chỗ sau queue-timeout thì trả 429
+  media:
+    image:
+      max-concurrent: 2
+      queue-timeout: 2s
   # bài giao (D-177): số lần làm lại bài giao có Video khi lượt nộp chưa đạt (không tính lượt đầu)
   assignment:
     video-retry-max: 3

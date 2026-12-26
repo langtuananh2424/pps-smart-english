@@ -1,9 +1,11 @@
 package com.pps.smartenglish.retention.config;
 
 import com.pps.smartenglish.retention.domain.BadgeMetric;
+import java.time.Duration;
 import java.time.ZoneId;
 import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.ConstructorBinding;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /** Cấu hình app.retention.* (Q-18, Q-19, Q-20). Con số XP và danh hiệu là cấu hình, không phải hằng số trong code. */
@@ -39,13 +41,23 @@ public record RetentionProperties(
     /**
      * allowedHosts: host nhận push hợp lệ, server sẽ POST vào endpoint nên phải chặn SSRF; mục bắt đầu bằng "."
      * là hậu tố. vapid*: khóa VAPID, thiếu khóa thì không gửi push (NoopPushSender).
+     * connectTimeout, readTimeout: hạn nối và hạn chờ máy chủ push; trần kết nối bằng concurrency.
      */
     public record Push(
             List<String> allowedHosts,
             @DefaultValue("10") int concurrency,
             @DefaultValue("") String vapidPublicKey,
             @DefaultValue("") String vapidPrivateKey,
-            @DefaultValue("mailto:no-reply@localhost") String vapidSubject) {
+            @DefaultValue("mailto:no-reply@localhost") String vapidSubject,
+            @DefaultValue("3s") Duration connectTimeout,
+            @DefaultValue("10s") Duration readTimeout) {
+
+        @ConstructorBinding
+        public Push {}
+
+        public Push(List<String> allowedHosts, int concurrency, String vapidPublicKey, String vapidPrivateKey, String vapidSubject) {
+            this(allowedHosts, concurrency, vapidPublicKey, vapidPrivateKey, vapidSubject, Duration.ofSeconds(3), Duration.ofSeconds(10));
+        }
 
         public boolean vapidConfigured() {
             return !vapidPublicKey.isBlank() && !vapidPrivateKey.isBlank();

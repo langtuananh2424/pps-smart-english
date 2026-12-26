@@ -67,11 +67,13 @@ public class ImportService {
 
     private final CmsBankAccess access;
     private final Semaphore wordReads;
+    private final OfficeReadLimit readLimit;
 
     ImportService(QuestionBankRepository banks, ImportBatchRepository batches, CmsQuestionService cms,
                   PackagePlanner planner, PackageWriter writer, PackageJson packageJson, DuplicateFinder duplicates,
                   TemplateRegistry templates, ImportProperties props, AuditRecorder audit, Clock clock,
-                  PayloadPreparers preparers, ErrorMessages messages, CmsBankAccess access) {
+                  PayloadPreparers preparers, ErrorMessages messages, CmsBankAccess access, OfficeReadLimit readLimit) {
+        this.readLimit = readLimit;
         this.access = access;
         this.wordReads = new Semaphore(props.maxWordReads());
         this.messages = messages;
@@ -98,7 +100,7 @@ public class ImportService {
         QuestionBank bank = importableBank(bankId);
         return OfficeImportFile.read(data, props, (pkg, word) -> word
                 ? previewWord(bank, new WordSource(pkg, templates, props))
-                : previewRows(bank, new ExcelSource(pkg, templates, props)));
+                : readLimit.excel(() -> previewRows(bank, new ExcelSource(pkg, templates, props))));
     }
 
     /** Dựng tài liệu Word tốn bộ nhớ: hết chỗ thì từ chối ngay, không xếp hàng giữ kết nối CSDL. */
