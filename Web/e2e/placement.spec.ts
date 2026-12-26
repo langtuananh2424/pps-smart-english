@@ -18,7 +18,7 @@ const questions = [
   { id: 12, skill: 'GRAMMAR', type: 'GAP_FILL', prompt: 'Điền dạng đúng của động từ trong ngoặc.',
     payload: { text: 'She suggested {b1} (go) by taxi.', gaps: [{ id: 'b1', mode: 'TYPE', label: 'Dạng động từ sau suggest' }] }, choices: [] },
 ]
-const started = (guest: boolean) => ({ attemptId: 7, ...(guest ? { guestToken: 'tok-guest' } : {}), title: 'Kiểm tra đầu vào (đề mẫu)', startedAt: 'x', deadlineAt: 'y', timeLimitSec: 900, remainingSec: 900, questions })
+const started = (guest: boolean) => ({ attemptId: 7, live: false, ...(guest ? { guestToken: 'tok-guest' } : {}), title: 'Kiểm tra đầu vào (đề mẫu)', startedAt: 'x', deadlineAt: 'y', timeLimitSec: 900, remainingSec: 900, questions })
 const tests = [{ id: 12, kind: 'IELTS', title: 'Kiểm tra đầu vào (đề mẫu)', questionCount: 2, timeLimitSec: 900, questionsBySkill: { READING: 1, GRAMMAR: 1 } }]
 const result = (attemptId: number, band: number) => ({
   attemptId, testId: 12, testTitle: tests[0].title, kind: 'IELTS', submittedAt: '2026-11-18T01:00:00Z', overallBand: band,

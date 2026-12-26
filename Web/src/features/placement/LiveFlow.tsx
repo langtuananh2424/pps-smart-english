@@ -1,49 +1,46 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
-import { ApiError } from '../../lib/api'
+import { formatBand } from '../courses/format'
 import { pillNeutral, pillPrimary } from '../practice/questions/ui'
-import { fetchAttempt, startWriting } from './api'
+import { formatScore } from '../practice/ResultView'
+import { fetchAttempt, startStep } from './api'
 import { ExamCode } from './ExamCode'
-import { inlineMessage } from './errors'
+import { inlineMessage, isLostError } from './errors'
+import { timeLabel } from './Intro'
+import { SKILL_LABEL } from './labels'
 import { ResultCard } from './ResultCard'
-import { SessionPicker } from './SessionPicker'
-import { SpeakingPrep } from './SpeakingPrep'
+import { SpeakingQuestions } from './SpeakingPrep'
+import { RoomLink, SpeakingStep } from './SpeakingStep'
 import { panelCard, Shell } from './Shell'
-import { loadResultRef, saveResultRef } from './store'
-import { slotDay, slotHour } from './time'
-import type { Attempt, AttemptRef, Live, WritingStart } from './types'
-import { isLostError, WritingSession } from './WritingSession'
+import { StepBar } from './StepBar'
+import { StepExam } from './StepExam'
+import { clearStepDraft, loadResultRef, saveResultRef } from './store'
+import type { Attempt, AttemptRef, PlacementResult, StepPaper } from './types'
 
 interface Props {
   attempt: AttemptRef
   onLeave: () => void // khách: xóa bài khỏi máy; học viên: tạm rời sang trang kiểm tra
   onReenter: () => void // token hết hiệu lực: nhập lại mã
-  onContinue?: () => void // còn đề phần tự chấm trên máy
+  onContinue?: () => void // còn đề trên máy (lượt kiểu cũ, không chia phần)
 }
 
-const ISSUES = {
-  MISSED: 'Bạn đã lỡ giờ vào thi. Hãy chọn ca khác.',
-  CANCELLED: 'Ca thi đã bị hủy. Hãy chọn ca khác.',
-  ABSENT: 'Bạn đã vắng phần Nói. Hãy chọn ca khác.',
-}
+const label = (skill: string) => SKILL_LABEL[skill] ?? skill
 
-const loadingText = (text: string) => <p role="status" className="py-10 text-center font-bold text-ink-secondary">{text}</p>
-
-// Chặng của lượt làm bằng link (đặc tả 15.3): máy chủ tính, ở đây chỉ ánh xạ sang màn.
+// Chặng của lượt làm bằng link (đặc tả 17.6): máy chủ tính, ở đây chỉ ánh xạ sang màn.
 export function LiveFlow({ attempt, onLeave, onReenter, onContinue }: Props) {
   const { attemptId, guestToken } = attempt
   const [lost, setLost] = useState(false)
-  const [writing, setWriting] = useState<WritingStart | null>(null)
-  // Mở lại ở tab khác: có thể là người khác trên máy dùng chung nên hỏi trước khi hiện bài đang viết.
+  const [paper, setPaper] = useState<StepPaper | null>(null)
+  // Mở lại ở tab khác: có thể là người khác trên máy dùng chung nên hỏi trước khi hiện bài.
   const [sameTab, setSameTab] = useState(() => !guestToken || loadResultRef()?.attemptId === attemptId)
   const own = () => {
     if (guestToken) saveResultRef(attempt)
     setSameTab(true)
   }
+  const qc = useQueryClient()
   const queryKey = ['placement', 'live', attemptId, guestToken ?? '']
-  // Chờ Nói thì làm mới cả khi tab ẩn: khách có thể đang ở tab phòng họp.
-  const waitingLive = useQueryClient().getQueryData<Attempt>(queryKey)?.live
-  const inBackground = waitingLive?.stage === 'SPEAKING' || waitingLive?.sessionIssue === 'ABSENT'
+  // Thi Nói thì làm mới cả khi tab ẩn: khách đang ở tab phòng họp.
+  const inBackground = qc.getQueryData<Attempt>(queryKey)?.live?.stage === 'SPEAKING'
   const state = useQuery({
     queryKey,
     queryFn: () => fetchAttempt(attemptId, guestToken),
@@ -53,25 +50,42 @@ export function LiveFlow({ attempt, onLeave, onReenter, onContinue }: Props) {
     refetchIntervalInBackground: inBackground, // các chặng khác ngừng khi tab ẩn
     refetchInterval: (q) => {
       const live = q.state.data?.live
-      // ABSENT: giáo viên có thể gỡ dấu vắng khi khách tới muộn.
-      return live && (['WAITING', 'READY', 'GRADING', 'SPEAKING'].includes(live.stage) || live.sessionIssue === 'ABSENT') && !isLostError(q.state.error) ? live.refreshSec * 1000 : false
+      return live && (live.stage === 'SPEAKING' || live.stage === 'GRADING') && !isLostError(q.state.error) ? live.refreshSec * 1000 : false
     },
   })
-  const { refetch, dataUpdatedAt } = state
+  const { refetch } = state
   const live = state.data?.live
+  const result = state.data?.result
+  // Lượt kiểu cũ không chia phần (live vắng): chỉ còn kết quả, hoặc làm tiếp đề trên máy.
+  const stage = live?.stage ?? (result ? 'DONE' : 'AUTO')
+  const current = live?.steps.find((s) => s.status === 'CURRENT')
+  const open = current && paper?.skill === current.skill && (stage === 'READY' || stage === 'RUNNING') ? paper : null
+  const running = stage === 'RUNNING' || (stage === 'READY' && !!open)
 
-  // Tới giờ mở hoặc hết giờ vào thì đọc lại ngay; khoảng chờ tính theo giờ máy chủ, không theo đồng hồ máy.
+  const apply = (next?: Attempt) => {
+    if (!next) return void refetch()
+    void qc.cancelQueries({ queryKey }).then(() => qc.setQueryData(queryKey, next))
+  }
+  // Phần đã xong thì bỏ nháp trên máy (kể cả khi máy chủ tự nộp).
   useEffect(() => {
-    const until = live?.stage === 'WAITING' ? live.session?.startsAt : live?.stage === 'READY' ? live.session?.entryUntil : null
-    if (!until || !live) return
-    const ms = Math.max(1000, Date.parse(until) - Date.parse(live.serverNow) + 500)
-    const t = setTimeout(() => void refetch(), Math.min(ms, 2 ** 31 - 1))
-    return () => clearTimeout(t)
-  }, [live, dataUpdatedAt, refetch])
+    for (const s of live?.steps ?? []) if (s.status === 'DONE') clearStepDraft(attemptId, s.skill)
+  }, [live, attemptId])
 
   const gone = lost || isLostError(state.error)
+  const asking = !sameTab && (stage === 'RUNNING' || stage === 'SPEAKING')
+  // Đổi màn thì đưa focus về tiêu đề màn mới.
+  const screen = gone ? 'gone' : state.data ? `${stage}:${current?.skill ?? ''}:${open ? 'paper' : ''}:${asking}` : ''
+  useEffect(() => {
+    if (!screen) return
+    const title = document.querySelector<HTMLElement>('h1')
+    if (!title) return
+    title.tabIndex = -1
+    title.style.outline = 'none' // không phải nút, chỉ để trình đọc màn hình bắt đầu từ đây
+    title.focus()
+  }, [screen])
+
   const leave = (
-    <button type="button" onClick={onLeave} className={`${pillNeutral} self-center`}>{guestToken && live?.stage !== 'DONE' ? 'Không phải bài của tôi' : 'Làm bài khác'}</button>
+    <button type="button" onClick={onLeave} className={`${pillNeutral} self-center`}>{guestToken && stage !== 'DONE' ? 'Không phải bài của tôi' : 'Làm bài khác'}</button>
   )
   const frame = (children: ReactNode) => <Shell><div className="flex flex-col gap-4">{children}</div></Shell>
 
@@ -93,35 +107,10 @@ export function LiveFlow({ attempt, onLeave, onReenter, onContinue }: Props) {
         <button type="button" onClick={() => void refetch()} className={pillPrimary}>Thử lại</button>
         {leave}
       </section>
-    ) : loadingText('Đang tải…'))
+    ) : <p role="status" className="py-10 text-center font-bold text-ink-secondary">Đang tải…</p>)
   }
-
-  const { result } = state.data
-  // Lượt không có phần Viết (live vắng): chỉ còn kết quả.
-  const stage = live?.stage ?? (result ? 'DONE' : 'AUTO')
-
-  if (stage === 'WRITING' && !sameTab) {
-    return frame(
-      <section className={panelCard}>
-        <h1 className="text-2xl font-black text-ink">Bài Viết đang làm dở</h1>
-        <p className="font-semibold text-ink-secondary">Đồng hồ vẫn đang chạy.</p>
-        <button type="button" onClick={own} className={pillPrimary}>Viết tiếp</button>
-        {leave}
-      </section>,
-    )
-  }
-  if (stage === 'WRITING' || (stage === 'READY' && writing)) {
-    return (
-      <WritingGate
-        attempt={attempt}
-        data={writing}
-        onData={setWriting}
-        onDone={() => void refetch().then(() => setWriting(null))}
-        onLost={() => setLost(true)}
-      />
-    )
-  }
-  if (stage === 'AUTO') {
+  if (stage === 'AUTO' || !live) {
+    if (result) return frame(<><ResultCard result={result} guest={!!guestToken} />{leave}</>)
     return frame(
       <section className={panelCard}>
         <h1 className="text-2xl font-black text-ink">Bài đang làm dở</h1>
@@ -133,133 +122,107 @@ export function LiveFlow({ attempt, onLeave, onReenter, onContinue }: Props) {
       </section>,
     )
   }
+  if (asking) {
+    return frame(
+      <>
+        <section className={panelCard}>
+          <h1 className="text-2xl font-black text-ink">{current ? `Phần ${label(current.skill)} đang làm dở` : 'Bài đang làm dở'}</h1>
+          {stage === 'RUNNING' && <p className="font-semibold text-ink-secondary">Đồng hồ vẫn đang chạy.</p>}
+          <button type="button" onClick={own} className={pillPrimary}>Làm tiếp</button>
+          {leave}
+        </section>
+      </>,
+    )
+  }
+  const bar = <StepBar steps={live.steps} />
+  if (running && current) {
+    return <StepExam key={current.skill} attempt={attempt} skill={current.skill} paper={open} onPaper={setPaper} onDone={apply} onLost={() => setLost(true)} top={bar} />
+  }
 
-  const retake = !!live?.retake || live?.sessionIssue === 'ABSENT'
-  const written = retake || stage === 'SPEAKING' || stage === 'GRADING'
-  const hasSpeaking = !!(live?.speaking || result?.pendingSkills?.includes('SPEAKING') || result?.manualSkills?.SPEAKING)
-  const skills = !hasSpeaking ? 'Viết' : written ? 'Nói' : 'Viết, Nói'
-  const score = result && <ResultCard result={result} guest={!!guestToken} writingSent={written} />
+  const index = live.steps.findIndex((s) => s.status === 'CURRENT')
+  const submitted = index > 0 ? live.steps[index - 1].skill : undefined // phần vừa xong, kể cả sau khi tải lại trang
+  const last = live.steps.every((s) => s.status === 'DONE' || s.status === 'CURRENT')
   return frame(
     <>
       {state.isError && <p role="status" className="text-center text-sm font-bold text-ink-secondary">Mất kết nối, đang thử lại.</p>}
-      {stage === 'CHOOSE_SESSION' && live?.sessionIssue && (
-        <p role="alert" className="mx-auto w-full max-w-2xl rounded-md bg-danger-bg px-4 py-3 text-sm font-bold text-danger">
-          {ISSUES[live.sessionIssue]}
-        </p>
+      {stage !== 'DONE' && bar}
+      {submitted && <Submitted skill={submitted} result={result} />}
+      {stage === 'READY' && current && <ReadyCard attempt={attempt} skill={current.skill} timeLimitSec={current.timeLimitSec} onPaper={(p) => { own(); setPaper(p) }} onStale={() => void refetch()} onLost={() => setLost(true)} />}
+      {stage === 'SPEAKING' && (
+        <SpeakingStep attempt={attempt} roomUrl={live.speaking?.roomUrl ?? null} canDefer={live.canDefer} last={last} onState={apply} onStale={() => void refetch()} onLost={() => setLost(true)} />
       )}
-      {(stage === 'WAITING' || stage === 'READY') && live?.session && <Slot attempt={attempt} live={live} hasSpeaking={hasSpeaking} onData={(w) => { own(); setWriting(w) }} onChanged={() => void refetch()} />}
-      {stage === 'SPEAKING' && <SpeakingPrep attempt={attempt} speaking={live?.speaking} />}
-      {/* Chờ Nói: band đã có đứng ngay dưới đề. */}
-      {stage === 'SPEAKING' && score}
-      {stage !== 'DONE' && live?.code && <ExamCode code={live.code} purpose={skills} />}
-      {stage === 'CHOOSE_SESSION' && <SessionPicker attempt={attempt} skills={hasSpeaking ? skills : 'Viết'} onChanged={() => void refetch()} />}
-      {stage !== 'SPEAKING' && score}
+      {stage === 'GRADING' && (
+        <section className={`${panelCard} w-full`}>
+          <h1 className="text-2xl font-black text-ink">Đã làm xong các phần</h1>
+          {!result && <p className="font-semibold text-ink-secondary">Giáo viên đang chấm bài.</p>}
+          {live.speaking && <RoomLink url={live.speaking.roomUrl} />}
+        </section>
+      )}
+      {stage !== 'DONE' && <ExamCode code={live.code} />}
+      {stage === 'SPEAKING' && <SpeakingQuestions attempt={attempt} />}
+      {stage === 'GRADING' && live.speaking && <SpeakingAgain attempt={attempt} />}
+      {result && (stage === 'GRADING' || stage === 'DONE') && <ResultCard result={result} guest={!!guestToken} writingSent />}
       {leave}
     </>,
   )
 }
 
-interface SlotProps {
-  attempt: AttemptRef
-  live: Live
-  hasSpeaking: boolean
-  onData: (w: WritingStart) => void
-  onChanged: () => void
+// Band của phần vừa nộp, hiện ngay; phần giáo viên chấm chỉ báo đã nộp.
+function Submitted({ skill, result }: { skill: string; result?: PlacementResult }) {
+  const score = result?.skills[skill]
+  if (skill === 'SPEAKING') return null
+  return (
+    <p role="status" className="mx-auto w-full max-w-lg rounded-md bg-subtle px-4 py-3 text-center text-sm font-bold text-brand-ink">
+      Đã nộp {label(skill)}.
+      {score && ` ${score.band != null ? `Band ${formatBand(score.band)} · ` : ''}Đúng ${formatScore(score.correct)}/${score.total} câu`}
+    </p>
+  )
 }
 
-// Màn chờ (WAITING) và tới giờ (READY).
-function Slot({ attempt, live, hasSpeaking, onData, onChanged }: SlotProps) {
-  const [change, setChange] = useState(false)
+interface ReadyProps {
+  attempt: AttemptRef
+  skill: string
+  timeLimitSec: number | null
+  onPaper: (p: StepPaper) => void
+  onStale: () => void
+  onLost: () => void
+}
+
+// Đồng hồ của mỗi phần chỉ chạy khi bấm bắt đầu.
+function ReadyCard({ attempt, skill, timeLimitSec, onPaper, onStale, onLost }: ReadyProps) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const session = live.session!
-  const ready = live.stage === 'READY'
-  const retake = !!live.retake // thi lại Nói: không có giờ vào và nút bắt đầu, chờ giáo viên mời
-  const skills = retake ? 'Nói' : hasSpeaking ? 'Viết, Nói' : 'Viết'
   const start = async () => {
     setBusy(true)
     setError(null)
     try {
-      onData(await startWriting(attempt.attemptId, attempt.guestToken))
+      onPaper(await startStep(attempt.attemptId, skill, attempt.guestToken))
     } catch (e) {
-      setError(e instanceof ApiError && e.code === 'placement_writing_closed' ? 'Chưa tới giờ hoặc đã hết giờ vào thi.' : inlineMessage(e))
-      onChanged()
+      if (isLostError(e)) return onLost()
+      setError(inlineMessage(e))
+      onStale()
     } finally {
       setBusy(false)
     }
   }
   return (
-    <>
-      <section className={`${panelCard} w-full`}>
-        <h1 className="text-2xl font-black text-ink" aria-live="polite">{ready ? 'Đã tới giờ thi Viết' : `Chờ tới ca thi ${retake ? 'Nói' : 'Viết'}`}</h1>
-        <p className="font-black text-ink first-letter:uppercase">{slotDay(session.startsAt)}</p>
-        <p className="font-semibold text-ink-secondary">
-          {retake
-            ? `${slotHour(session.startsAt)} · giáo viên sẽ mời bạn vào phòng`
-            : `${slotHour(session.startsAt)}, vào thi đến ${slotHour(session.entryUntil)} · làm Viết trong ${Math.round(live.writingTimeLimitSec / 60)} phút`}
-        </p>
-        {error && <p role="alert" className="text-sm font-bold text-danger">{error}</p>}
-        {ready ? (
-          <button type="button" onClick={() => void start()} disabled={busy} className={pillPrimary}>{busy ? 'Đang mở đề…' : 'Bắt đầu Viết'}</button>
-        ) : (
-          <button type="button" aria-expanded={change} onClick={() => setChange((v) => !v)} className={pillNeutral}>Đổi ca</button>
-        )}
-      </section>
-      {!ready && change && <SessionPicker attempt={attempt} skills={skills} currentId={session.id} onChanged={() => { setChange(false); onChanged() }} />}
-    </>
+    <section className={`${panelCard} w-full`}>
+      <h1 className="text-2xl font-black text-ink">Phần {label(skill)}</h1>
+      {timeLimitSec != null && <p className="font-black text-ink">{timeLabel(timeLimitSec)}</p>}
+      <p className="font-semibold text-ink-secondary">Đồng hồ chạy khi bạn bấm bắt đầu.</p>
+      {error && <p role="alert" className="text-sm font-bold text-danger">{error}</p>}
+      <button type="button" onClick={() => void start()} disabled={busy} className={pillPrimary}>{busy ? 'Đang mở đề…' : 'Bắt đầu'}</button>
+    </section>
   )
 }
 
-interface GateProps {
-  attempt: AttemptRef
-  data: WritingStart | null
-  onData: (w: WritingStart) => void
-  onDone: () => void
-  onLost: () => void
-}
-
-// Tải lại trang giữa lúc viết: gọi lại "bắt đầu" để lấy đề và nháp, giờ không đổi.
-function WritingGate({ attempt, data, onData, onDone, onLost }: GateProps) {
-  const [error, setError] = useState<unknown>(null)
-  const [tries, setTries] = useState(0)
-  useEffect(() => {
-    if (data) return
-    let alive = true
-    setError(null)
-    startWriting(attempt.attemptId, attempt.guestToken).then(
-      (w) => alive && onData(w),
-      (e) => {
-        if (!alive) return
-        if (isLostError(e)) return onLost()
-        setError(e)
-        if (e instanceof ApiError && e.status === 409) onDone()
-      },
-    )
-    return () => { alive = false }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ gọi lại khi chưa có đề hoặc bấm thử lại
-  }, [data, tries, attempt.attemptId, attempt.guestToken])
-
-  if (data && data.questions.length === 0) {
-    return (
-      <Shell>
-        <section role="alert" className={panelCard}>
-          <h1 className="text-2xl font-black text-ink">Đề Viết chưa sẵn sàng</h1>
-          <p className="font-semibold text-ink-secondary">Hãy liên hệ trung tâm. Bài đã viết vẫn được giữ.</p>
-          <button type="button" onClick={() => startWriting(attempt.attemptId, attempt.guestToken).then(onData, () => {})} className={pillPrimary}>Thử lại</button>
-        </section>
-      </Shell>
-    )
-  }
-  if (data) return <WritingSession attempt={attempt} start={data} onDone={onDone} onLost={onLost} />
+// Bấm nhầm "Đã thi xong" vẫn mở lại được đề Nói khi chưa có band; chỉ tải đề khi mở.
+function SpeakingAgain({ attempt }: { attempt: AttemptRef }) {
+  const [shown, setShown] = useState(false)
   return (
-    <Shell>
-      {error ? (
-        <section role="alert" className={panelCard}>
-          <h1 className="text-2xl font-black text-ink">Chưa mở được đề Viết</h1>
-          <p className="font-semibold text-ink-secondary">{inlineMessage(error)} Bài đã viết vẫn lưu trên máy.</p>
-          <button type="button" onClick={() => setTries((n) => n + 1)} className={pillPrimary}>Thử lại</button>
-        </section>
-      ) : loadingText('Đang mở đề Viết…')}
-    </Shell>
+    <>
+      <button type="button" aria-expanded={shown} onClick={() => setShown((v) => !v)} className={`${pillNeutral} self-center`}>{shown ? 'Ẩn đề Nói' : 'Xem lại đề Nói'}</button>
+      {shown && <SpeakingQuestions attempt={attempt} />}
+    </>
   )
 }

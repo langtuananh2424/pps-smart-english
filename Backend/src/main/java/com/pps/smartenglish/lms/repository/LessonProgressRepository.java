@@ -9,8 +9,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 
 public interface LessonProgressRepository extends JpaRepository<LessonProgress, Long> {
 
@@ -39,15 +37,13 @@ public interface LessonProgressRepository extends JpaRepository<LessonProgress, 
     long countCompletedVisible(@Param("userId") Long userId, @Param("courseId") Long courseId);
 
     /**
-     * Không dùng ON CONFLICT vì H2 (test) không hỗ trợ. Hai request đầu tiên đồng thời: unique (user, lesson) chặn trùng,
-     * bên thua ném DataIntegrityViolationException; REQUIRES_NEW để lỗi đó không làm hỏng transaction của người gọi.
+     * Chạy trong transaction của người gọi: mở transaction thứ hai ở đây sẽ giữ hai kết nối mỗi request và làm cạn bể.
+     * Request đồng thời cùng tạo dòng thì ON CONFLICT bỏ qua, không làm hỏng transaction.
      */
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(nativeQuery = true, value = """
-            INSERT INTO lesson_progress (user_id, lesson_id)
-            SELECT :userId, :lessonId
-            WHERE NOT EXISTS (SELECT 1 FROM lesson_progress WHERE user_id = :userId AND lesson_id = :lessonId)
+            INSERT INTO lesson_progress (user_id, lesson_id) VALUES (:userId, :lessonId)
+            ON CONFLICT (user_id, lesson_id) DO NOTHING
             """)
     int createIfAbsent(@Param("userId") Long userId, @Param("lessonId") Long lessonId);
 

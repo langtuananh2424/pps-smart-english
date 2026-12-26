@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useOnline } from '../../components/OfflineBanner'
-import { ApiError } from '../../lib/api'
 import { ExamClock } from '../practice/ExamClock'
 import { Modal } from '../practice/Modal'
 import { pillNeutral, pillPrimary } from '../practice/questions/ui'
@@ -10,32 +9,30 @@ import { useCountdown } from '../practice/useCountdown'
 import type { DraftStatus } from '../practice/useDraft'
 import { area } from '../writing/Frame'
 import { wordCount } from '../writing/useStoredText'
-import { isNetworkError, saveWriting, submitWritingPart } from './api'
-import { inlineMessage } from './errors'
-import { clearWritingLocal, loadWritingLocal, saveWritingLocal } from './store'
-import type { AttemptRef, Texts, WritingStart } from './types'
-import { isClosedError, untilOnline, useSyncedDraft } from './useSyncedDraft'
+import { isNetworkError, saveStep, submitStep, writingItems } from './api'
+import { inlineMessage, isLostError } from './errors'
+import { clearStepDraft, loadStepDraft, saveStepDraft } from './store'
+import type { Attempt, AttemptRef, StepPaper, Texts } from './types'
+import { isStepClosed, untilOnline, useSyncedDraft } from './useSyncedDraft'
 
 const DRAFT_TEXT: Record<DraftStatus, string> = { idle: '', saving: 'Đang lưu…', saved: 'Đã lưu', failed: 'Lưu thất bại', offline: 'Đang lưu trên máy' }
 
-// Token không còn dùng được (đã vào bài ở máy khác).
-export const isLostError = (e: unknown) => e instanceof ApiError && [401, 403, 404].includes(e.status)
-const isOver = (e: unknown) => isClosedError(e) || (e instanceof ApiError && e.code === 'placement_writing_closed')
 
 interface Props {
   attempt: AttemptRef
-  start: WritingStart
-  onDone: () => void
+  start: StepPaper
+  onDone: (state?: Attempt) => void // vắng state: máy chủ đã tự nộp
   onLost: () => void
+  top?: ReactNode
 }
 
-export function WritingSession({ attempt, start, onDone, onLost }: Props) {
+export function WritingSession({ attempt, start, onDone, onLost, top }: Props) {
   const { attemptId, guestToken } = attempt
   const [initial] = useState(() => {
-    const local = loadWritingLocal(attemptId)
-    const server: Texts = Object.fromEntries((start.draft ?? []).map((d) => [d.questionId, d.text]))
+    const local = loadStepDraft<Texts>(attemptId, start.skill)
+    const server: Texts = Object.fromEntries((start.draft ?? []).flatMap((d) => ('text' in d ? [[d.questionId, d.text]] : [])))
     // Máy còn chữ chưa gửi được thì bản máy thắng; không thì theo máy chủ (có thể đã viết tiếp ở máy khác).
-    const texts = local?.pending ? { ...server, ...local.texts } : { ...local?.texts, ...server }
+    const texts = local?.pending ? { ...server, ...local.value } : { ...local?.value, ...server }
     return { texts, pending: !!local?.pending, deadlineMs: Date.now() + start.remainingSec * 1000 }
   })
   const submitRef = useRef<() => void>(() => {})
@@ -44,9 +41,9 @@ export function WritingSession({ attempt, start, onDone, onLost }: Props) {
     initial: initial.texts,
     pending: initial.pending,
     deadlineMs: initial.deadlineMs,
-    persist: (texts, _ms, pending) => saveWritingLocal(attemptId, texts, pending),
-    send: (texts) => saveWriting(attemptId, texts, guestToken),
-    isClosed: (e) => isLostError(e) || isOver(e),
+    persist: (texts, _ms, pending) => saveStepDraft(attemptId, start.skill, texts, pending),
+    send: (texts) => saveStep(attemptId, start.skill, writingItems(texts), guestToken),
+    isClosed: (e) => isLostError(e) || isStepClosed(e),
     onClosed: closed,
   })
   const { stop, getValue } = sync
@@ -69,11 +66,11 @@ export function WritingSession({ attempt, start, onDone, onLost }: Props) {
     stop()
     while (alive.current) {
       try {
-        await submitWritingPart(attemptId, getValue(), guestToken)
-        clearWritingLocal(attemptId)
-        return onDone()
+        const state = await submitStep(attemptId, start.skill, writingItems(getValue()), guestToken)
+        clearStepDraft(attemptId, start.skill)
+        return onDone(state)
       } catch (e) {
-        if (isOver(e)) return onDone() // máy chủ đã tự nộp theo nháp
+        if (isStepClosed(e)) return onDone() // máy chủ đã tự nộp theo nháp
         if (isLostError(e)) return onLost()
         if (!isNetworkError(e)) {
           submitting.current = false
@@ -86,7 +83,7 @@ export function WritingSession({ attempt, start, onDone, onLost }: Props) {
         await untilOnline()
       }
     }
-  }, [attemptId, guestToken, stop, getValue, onDone, onLost])
+  }, [attemptId, guestToken, start.skill, stop, getValue, onDone, onLost])
   submitRef.current = () => void submit()
 
   const initialLeft = useMemo(() => Math.max(0, Math.ceil((sync.deadlineMs - Date.now()) / 1000)), [sync.deadlineMs])
@@ -102,11 +99,12 @@ export function WritingSession({ attempt, start, onDone, onLost }: Props) {
 
   return (
     <div className={`flex min-h-dvh flex-col bg-page ${online ? '' : 'pt-16 md:pt-12'}`}>
+      {top}
       <header className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-line bg-surface px-3 py-2 md:px-6">
         <h1 className="min-w-0 flex-1 text-xl font-black text-ink">Thi Viết</h1>
         <span role="status" className={`text-xs font-extrabold ${sync.status === 'failed' ? 'text-danger' : 'text-ink-secondary'}`}>{DRAFT_TEXT[sync.status]}</span>
         {secondsLeft != null && <ExamClock secondsLeft={secondsLeft} />}
-        <button type="button" onClick={() => setConfirm(true)} disabled={busy} className={`${pillPrimary} !px-4`}>Nộp bài</button>
+        <button type="button" onClick={() => setConfirm(true)} disabled={busy} className={`${pillPrimary} !px-4`}>Nộp Viết</button>
       </header>
       {(sync.status === 'offline' || waiting) && (
         <p role="status" className="mx-3 mt-2 rounded-md bg-surface px-4 py-2 text-sm font-bold text-ink md:mx-6">
@@ -159,7 +157,7 @@ export function WritingSession({ attempt, start, onDone, onLost }: Props) {
           {waiting && <p className="mt-2 text-sm font-bold text-ink">Đang chờ mạng để nộp…</p>}
           <div className="mt-5 flex flex-wrap justify-end gap-3">
             <button type="button" disabled={busy} onClick={() => setConfirm(false)} className={`${pillNeutral} !h-11 !text-base`}>Viết tiếp</button>
-            <button type="button" disabled={busy} onClick={() => void submit()} className={`${pillPrimary} !h-11 !text-base`}>{busy ? 'Đang nộp…' : 'Nộp bài'}</button>
+            <button type="button" disabled={busy} onClick={() => void submit()} className={`${pillPrimary} !h-11 !text-base`}>{busy ? 'Đang nộp…' : 'Nộp Viết'}</button>
           </div>
         </Modal>
       )}

@@ -21,7 +21,8 @@ class PostPolicySignerTest {
 
     @Test
     void presignPostCarriesAllConditionsAndValidSignature() throws Exception {
-        var s3 = new S3ObjectStorage("http://minio:9000", "http://public:9100/", "AKIAEXAMPLE", "secret", "bkt");
+        var s3 = new S3ObjectStorage("http://minio:9000", "http://public:9100/", "AKIAEXAMPLE", "secret", "bkt",
+                java.time.Duration.ofSeconds(60), java.time.Duration.ofSeconds(150));
         var form = s3.presignPost("speaking/1/a.wav", "audio/wav", 1000, Duration.ofMinutes(10));
         assertEquals("http://public:9100/bkt", form.url());
         var f = form.fields();

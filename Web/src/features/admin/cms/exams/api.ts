@@ -12,6 +12,7 @@ export interface Bank {
   questionCount: number
   timeLimitSec: number | null
   writingTimeLimitSec?: number | null // D-262: trống = mặc định 60 phút
+  skillTimeLimits?: Partial<Record<string, number>> | null // D-263: giây theo phần tự chấm, cho ca thi
   mode: string
   purpose: string
   placementKind: PlacementKind | null
@@ -73,7 +74,7 @@ const call = <T>(method: string, path: string, body?: unknown) =>
   api<T>(BASE + path, { method, body: body === undefined ? undefined : JSON.stringify(body) })
 
 export const usePlacementBanks = () => useQuery({ queryKey: [KEY, 'placement'], queryFn: () => call<Bank[]>('GET', '/placement/banks') })
-export const useBankDetail = (id: string) => useQuery({ queryKey: [KEY, 'bank', id], queryFn: () => call<BankDetail>('GET', `/banks/${id}`) })
+export const useBankDetail = (id: string) => useQuery({ queryKey: [KEY, 'bank', id], queryFn: () => call<BankDetail>('GET', `/banks/${id}`), enabled: !!id })
 export const usePlacementConfig = () =>
   useQuery({ queryKey: [KEY, 'config'], queryFn: () => call<{ maxRetakes: number | null }>('GET', '/placement/config') })
 export const useBandRules = (enabled = true) => useQuery({ queryKey: [KEY, 'rules'], queryFn: () => call<BandRule[]>('GET', '/placement/band-rules'), enabled })
@@ -101,9 +102,11 @@ export function useTopicBanks(topicIds: number[]) {
   }
 }
 
+export type BankPatch = { title?: string; timeLimitSec?: number; writingTimeLimitSec?: number; skillTimeLimits?: Record<string, number> }
+
 export const examApi = {
   createPlacement: (b: { title: string; timeLimitSec: number; kind: PlacementKind }) => call<Bank>('POST', '/placement/banks', b),
-  patchBank: (id: number, b: { title?: string; timeLimitSec?: number; writingTimeLimitSec?: number }) => call<Bank>('PATCH', `/banks/${id}`, b),
+  patchBank: (id: number, b: BankPatch) => call<Bank>('PATCH', `/banks/${id}`, b),
   setPublished: (bank: Bank, published: boolean) =>
     call<Bank>('POST', `${isPlacement(bank) ? '/placement' : ''}/banks/${bank.id}/${published ? 'publish' : 'unpublish'}`),
   patchCourse: (id: number, b: Record<string, unknown>) => call<Course>('PATCH', `/courses/${id}`, b),

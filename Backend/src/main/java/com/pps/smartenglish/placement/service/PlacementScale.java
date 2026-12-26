@@ -14,6 +14,8 @@ interface PlacementScale {
 
     String kind();
     Outcome convert(long bankId, Map<String, BigDecimal> percents);
+    /** Kết quả chung từ kết quả từng kỹ năng (tự chấm hoặc chấm tay). */
+    Grade overall(Collection<Grade> skills);
     void requirePublishable(long bankId, Set<String> skills);
     Map<Long, CourseRef> recommend(Collection<PlacementAttempt> attempts);
 }

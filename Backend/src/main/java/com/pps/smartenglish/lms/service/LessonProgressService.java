@@ -8,7 +8,6 @@ import com.pps.smartenglish.shared.event.LessonCompleted;
 import java.time.Clock;
 import java.time.Instant;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,7 +47,7 @@ public class LessonProgressService {
             throw ApiException.invalid("positionSec", "lesson_is_steps");
         }
         int duration = lesson.durationSec() == null ? 0 : lesson.durationSec();
-        ensureRow(userId, lessonId);
+        progress.createIfAbsent(userId, lessonId);
         Instant now = Instant.now(clock);
         progress.addProgress(userId, lessonId, Math.min(req.watchedDeltaSec(), MAX_DELTA_SEC), req.positionSec(), now);
         if (progress.markCompleted(userId, lessonId, lesson.courseId(), duration, now) == 1) {
@@ -60,26 +59,18 @@ public class LessonProgressService {
     /** Bài theo bước vừa có hoạt động: cập nhật "học tiếp" như khi xem video. Người gọi đã qua cổng quyền. */
     @Transactional
     public void touch(long userId, long lessonId) {
-        ensureRow(userId, lessonId);
+        progress.createIfAbsent(userId, lessonId);
         progress.addProgress(userId, lessonId, 0, 0, Instant.now(clock));
     }
 
     /** Cùng đường ghi hoàn thành và sự kiện như video. Người gọi đã kiểm đủ các bước. */
     @Transactional
     public ProgressResponse completeSteps(long userId, long lessonId) {
-        ensureRow(userId, lessonId);
+        progress.createIfAbsent(userId, lessonId);
         if (progress.markStepsCompleted(userId, lessonId, Instant.now(clock)) == 1) {
             events.publishEvent(new LessonCompleted(userId, lessonId));
         }
         return current(userId, lessonId);
-    }
-
-    private void ensureRow(long userId, long lessonId) {
-        try {
-            progress.createIfAbsent(userId, lessonId);
-        } catch (DataIntegrityViolationException ignored) {
-            // request đồng thời đã tạo dòng trước
-        }
     }
 
     private ProgressResponse current(long userId, long lessonId) {

@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import type { ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link } from 'react-router'
 import cam from '../../assets/exercises/cam-kinh-lup.webp'
@@ -8,20 +9,19 @@ import type { ApiError } from '../../lib/api'
 import { chip, chipTone } from '../lectures/ui'
 import { pillNeutral, pillPrimary } from '../practice/questions/ui'
 import { contactSchema } from './contact'
-import { SKILL_LABEL } from './labels'
+import { inSkillOrder, SKILL_LABEL } from './labels'
 import { panelCard } from './Shell'
 import type { Contact, PlacementTest } from './types'
 
 interface Props {
   isGuest: boolean
-  test: PlacementTest
+  test: Pick<PlacementTest, 'title' | 'kind'>
+  summary: ReactNode // đề gồm những gì (TestSummary hoặc các phần theo thứ tự)
   contact: Contact // điền sẵn
   retake: boolean // đã có kết quả cũ: nút đổi thành "Làm lại"
   starting: boolean
   error: string | null
   onStart: (contact: Contact) => Promise<ApiError | void> // trả lỗi nhập của máy chủ
-  writingSec?: number // chỉ lượt bằng link có phần Viết
-  speaking?: boolean
 }
 
 export function PlacementUnavailable() {
@@ -36,10 +36,23 @@ export function PlacementUnavailable() {
 
 export const timeLabel = (sec: number) => sec % 60 === 0 ? `${sec / 60} phút` : `${sec} giây`
 
-export function Intro({ isGuest, test, contact, retake, starting, error, onStart, writingSec, speaking }: Props) {
-  const skills = Object.entries(SKILL_LABEL)
-    .filter(([skill]) => skill !== 'WRITING' && skill !== 'SPEAKING' && (test.questionsBySkill[skill] ?? 0) > 0)
-    .map(([, label]) => label).join(' · ')
+const chips = 'flex flex-wrap justify-center gap-2'
+
+export function TestSummary({ test }: { test: PlacementTest }) {
+  const skills = inSkillOrder(test.questionsBySkill)
+    .filter(([skill]) => skill !== 'WRITING' && skill !== 'SPEAKING')
+    .map(([skill]) => SKILL_LABEL[skill]).join(' · ')
+  return (
+    <ul className={chips}>
+      {skills && <li className={`${chip} ${chipTone.plain}`}>{skills}</li>}
+      <li className={`${chip} ${chipTone.plain}`}>{test.questionCount} câu</li>
+      <li className={`${chip} ${chipTone.plain}`}>{timeLabel(test.timeLimitSec)}</li>
+      <li className={`${chip} ${chipTone.plain}`}>Không tạm dừng được</li>
+    </ul>
+  )
+}
+
+export function Intro({ isGuest, test, summary, contact, retake, starting, error, onStart }: Props) {
   const { register, handleSubmit, setError, formState: { errors } } = useForm<Contact>({ resolver: zodResolver(contactSchema), defaultValues: contact })
   const submit = handleSubmit(async (values) => {
     const failed = await onStart(values)
@@ -51,17 +64,7 @@ export function Intro({ isGuest, test, contact, retake, starting, error, onStart
       <img src={cam} alt="" width={96} height={96} />
       <h1 className="w-full break-words text-2xl font-black leading-[30px] text-ink">{test.title}</h1>
       <p className="font-semibold text-ink-secondary">{test.kind !== 'IELTS' ? 'Làm bài để kiểm tra kiến thức hiện tại.' : isGuest ? 'Làm bài ngắn để biết band hiện tại.' : 'Làm bài ngắn để biết band hiện tại và nhận gợi ý khóa học phù hợp.'}</p>
-      <ul className="flex flex-wrap justify-center gap-2">
-        {skills && <li className={`${chip} ${chipTone.plain}`}>{skills}</li>}
-        <li className={`${chip} ${chipTone.plain}`}>{test.questionCount} câu</li>
-        <li className={`${chip} ${chipTone.plain}`}>{timeLabel(test.timeLimitSec)}</li>
-        <li className={`${chip} ${chipTone.plain}`}>Không tạm dừng được</li>
-      </ul>
-      {writingSec != null && (
-        <p className="text-sm font-bold text-ink">
-          {speaking ? `Phần Viết, Nói thi theo ca (Viết ${timeLabel(writingSec)}).` : `Phần Viết thi theo ca, ${timeLabel(writingSec)}.`}
-        </p>
-      )}
+      {summary}
       <form noValidate onSubmit={submit} className="flex w-full flex-col gap-4">
         <div className="flex flex-col gap-4 text-left">
           {/* autoComplete tắt: máy dùng chung không gợi ý số của người trước */}

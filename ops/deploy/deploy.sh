@@ -30,6 +30,19 @@ cd "$DEPLOY_PATH"
 [ -f docker-compose.yml ] || die "không có docker-compose.yml trong $DEPLOY_PATH"
 dc() { docker compose "$@"; }
 
+# Production không được chạy bằng giá trị mẫu, cổng giả hay .env chép từ staging. Chỉ in tên biến, không in giá trị.
+check_prod_env() {
+  local conf bad
+  conf="$(dc config)" || die "docker-compose.yml hoặc .env không hợp lệ"
+  grep -qx 'name: pps-english-production' <<<"$conf" || die "APP_ENV trong .env phải là production"
+  bad="$(grep -E '^ +[A-Z_]+: .*change-me|^ +PAYMENT_FAKE_ENABLED: "?true"?$|^ +(AI_PROVIDER|SPEAKING_ENGINE|PRONUNCIATION_ENGINE|PAYMENT_PROVIDER): "?fake"?$|^ +MAIL_HOST: "?localhost"?$|^ +MAIL_FROM: .*@localhost' <<<"$conf" \
+    | sed -E 's/^ +([A-Z_]+):.*/\1/' | sort -u | tr '\n' ' ' || true)"
+  bad+="$(grep -E '^ +(APP_BASE_URL|MINIO_PUBLIC_URL): ' <<<"$conf" | grep -v ': https://' | sed -E 's/^ +([A-Z_]+):.*/\1/' | sort -u | tr '\n' ' ' || true)"
+  [ -z "$bad" ] || die "giá trị mẫu, giả hoặc chưa phải https trong .env production: $bad"
+  grep -q 'create_host_path: false' <<<"$conf" \
+    || log "WARNING: chưa có docker-compose.override.yml, dữ liệu không nằm trên vùng mã hóa (docs/disk-encryption.md)" >&2
+}
+
 # Tag của container backend đang chạy, "none" khi chưa có (lần deploy đầu).
 running_tag() {
   local id img
@@ -129,6 +142,7 @@ prune_images() {
 }
 
 log "deploy $TAG vào $DEPLOY_PATH (đang chạy: $(running_tag))"
+if [[ "$TAG" == prod-* ]]; then check_prod_env; fi
 dc pull
 backup_db
 dc up -d --wait --wait-timeout "$HEALTH_TIMEOUT" || on_fail

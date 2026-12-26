@@ -1,6 +1,6 @@
 package com.pps.smartenglish.placement.controller;
 
-import com.pps.smartenglish.placement.dto.AdminPlacementDtos.LinkOption;
+import com.pps.smartenglish.placement.dto.AdminPlacementDtos.SessionOption;
 import com.pps.smartenglish.placement.dto.AdminPlacementDtos.ResultDetail;
 import com.pps.smartenglish.placement.dto.AdminPlacementDtos.ResultRow;
 import com.pps.smartenglish.placement.dto.AdminPlacementDtos.TestOption;
@@ -29,10 +29,10 @@ class AdminPlacementResultController {
 
     @GetMapping
     CursorPage<ResultRow> list(@RequestParam(required = false) String q, @RequestParam(required = false) String testId,
-                               @RequestParam(required = false) String sessionId, @RequestParam(required = false) String linkId,
+                               @RequestParam(required = false) String sessionId,
                                @RequestParam(required = false) String status, @RequestParam(required = false) String page,
                                @RequestParam(required = false) String limit, @RequestParam(required = false) String cursor) {
-        return service.search(q, testId, sessionId, linkId, status, page, limit, cursor);
+        return service.search(q, testId, sessionId, status, page, limit, cursor);
     }
 
     @GetMapping("/tests")
@@ -40,9 +40,9 @@ class AdminPlacementResultController {
         return service.tests();
     }
 
-    @GetMapping("/links")
-    List<LinkOption> links() {
-        return service.links();
+    @GetMapping("/sessions")
+    List<SessionOption> sessions() {
+        return service.sessions();
     }
 
     @GetMapping("/{id}")

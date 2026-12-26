@@ -19,6 +19,8 @@ export const untilOnline = () =>
   })
 
 export const isClosedError = (e: unknown) => e instanceof ApiError && (e.code === 'attempt_time_up' || e.code === 'attempt_already_submitted')
+// Một phần của lượt làm bằng link: máy chủ đã nộp theo nháp hoặc đã sang phần khác.
+export const isStepClosed = (e: unknown) => isClosedError(e) || (e instanceof ApiError && e.code === 'placement_step_closed')
 
 export interface SyncedOptions<T> {
   initial: T

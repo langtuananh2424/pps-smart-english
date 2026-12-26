@@ -21,7 +21,8 @@ NỀN TẢNG BÁN KHÓA HỌC & HỆ THỐNG BÀI TẬP THÔNG MINH
 * **Cập nhật v1.1 (2026-12-17):** Unit chia thành phần học linh hoạt, có thẻ từ; gói bán được mở kèm khóa khác; thêm danh mục khóa và gợi ý theo kỹ năng yếu (D-226..D-230, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.14.
 * **Cập nhật v1.2 (2026-12-22):** Thêm dạng Clip phản xạ ba bước: viết trả lời dạng chat, tập nói theo kịch bản, nói theo clip (FR-EX-04, D-248, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.19.
 * **Cập nhật v1.3 (2026-12-24):** Rà soát theo hệ thống hiện tại: thêm Trang chủ học viên, Huy hiệu, Bảng xếp hạng, Thư viện media, Cài đặt hỗ trợ; bổ sung và sửa các mục đã có quyết định (chủ dự án cho phép). Đặc tả chi tiết: SRS v1.20.
-* **Cập nhật v1.4 (2026-12-25):** Kiểm tra đầu vào 4 kỹ năng: khách xem kết quả không cần đăng nhập, Viết và Nói thi theo ca do giáo viên chấm (FR-TEST-01, FR-TEST-02, FR-ADM-06, D-262, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.22.
+* **Cập nhật v1.4 (2026-12-25):** Kiểm tra đầu vào 4 kỹ năng: khách xem kết quả không cần đăng nhập, Viết và Nói thi theo ca do giáo viên chấm (FR-TEST-01, FR-TEST-02, FR-ADM-06, D-262, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.22.  
+* **Cập nhật v1.5 (2026-12-26):** Kiểm tra đầu vào: ca thi gộp link làm bài và link phòng họp; khách làm một mạch bốn kỹ năng theo thứ tự chỉnh được (FR-TEST-01, FR-ADM-06, D-263, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.23.
 
 # **2\. TẦM NHÌN SẢN PHẨM & GIÁ TRỊ CỐT LÕI (PRODUCT VISION)**
 
@@ -92,7 +93,7 @@ Giáo viên vào danh sách lớp được phân công \-\> Xem tiến độ t�
   * Mục tiêu được cấu hình đa dạng và linh hoạt tùy theo từng khóa học: Luyện thi chứng chỉ (Band điểm IELTS 5.5, 6.5+; Cambridge KET, PET, FCE); Học sinh phổ thông (Theo Khối lớp 6–12, thi vào 10, ôn thi THPT Quốc gia); Tiếng Anh ứng dụng/giao tiếp (Mất gốc \-\> Tự tin phản xạ, Giao tiếp công sở, Phỏng vấn xin việc). Mục tiêu theo chương trình của khóa, không cố định band IELTS (D-105).  
   * Thiết kế Data Model: Hỗ trợ cấu trúc linh hoạt (target\_type và target\_value) gắn liền với metadata của khóa học, không bị bó cứng vào một hệ quy chiếu đơn lẻ.  
 * **FR-GOAL-03 (Điều hướng & Đề xuất khóa học):** Dựa trên level từ kiểm tra đầu vào (hoặc trình độ tự chọn) và nhu cầu từ Q&A, hệ thống đề xuất khóa theo lộ trình, và đề xuất thêm khóa luyện cho kỹ năng còn yếu.  
-* **FR-TEST-01 (Kiểm tra đầu vào \- Placement Test):** Có trong MVP, miễn phí. Đề do Phòng Đào tạo soạn, làm theo giao diện mô phỏng thi, có giới hạn thời gian, không tạm dừng. Có dạng IELTS và CEFR, mỗi dạng nhiều đề; người làm chọn dạng rồi chọn đề (D-254). Phần Nghe, Đọc, Ngữ pháp mở cho mọi người, hệ thống chấm ngay. Phần Viết, Nói cần link làm bài, thi theo ca, giáo viên chấm. Người làm nhập họ tên, số điện thoại trước khi làm, không cần tài khoản. Số lần làm lại của học viên cấu hình được (D-23, D-262).  
+* **FR-TEST-01 (Kiểm tra đầu vào \- Placement Test):** Có trong MVP, miễn phí. Đề do Phòng Đào tạo soạn, làm theo giao diện mô phỏng thi, có giới hạn thời gian, không tạm dừng. Có dạng IELTS và CEFR, mỗi dạng nhiều đề; người làm chọn dạng rồi chọn đề (D-254). Phần Nghe, Đọc, Ngữ pháp mở cho mọi người, hệ thống chấm ngay. Phần Viết, Nói cần link làm bài của ca thi, giáo viên chấm. Làm một mạch, mặc định Nói → Nghe → Đọc → Viết, thứ tự chỉnh được (D-263). Người làm nhập họ tên, số điện thoại trước khi làm, không cần tài khoản. Số lần làm lại của học viên cấu hình được (D-23, D-262).  
 * **FR-TEST-02 (Kết quả kiểm tra đầu vào):** Trả band ước tính từng kỹ năng và level tổng. Khách xem kết quả ngay, không cần đăng nhập, không được gợi ý khóa; với học viên thì lưu vào hồ sơ để gợi ý khóa. Trung tâm xem được kết quả của mọi lượt ở trang quản trị (D-262). Đề CEFR trả trình độ từ Dưới A1 đến C2 theo bảng quy đổi của từng đề (D-255).
 
 ## **5.3. Phân hệ 3: Hệ thống bài giảng & Nội dung (Course & Video LMS)**
@@ -196,7 +197,7 @@ Kế thừa các dạng bài từ core engine của pps-education và mở rộn
 * **FR-ADM-01..03:** Quản lý khóa học, bài giảng, ngân hàng câu hỏi, báo cáo (theo SRS).  
 * **FR-ADM-04 (Phân quyền hybrid):** Role và quyền lưu trong DB như `pps-education`, cấp thêm hoặc chặn quyền riêng từng người; giao diện và mô tả quyền gọn hơn. Sửa được vai trò; chỉ xóa được vai trò tự tạo chưa gán cho ai (D-222).  
 * **FR-ADM-05 (Nhật ký thao tác):** Ghi lại mọi thay đổi của nhân sự nội bộ.  
-* **FR-ADM-06 (Đề thi, đề đầu vào, bảng quy đổi band):** Phòng Đào tạo soạn đề và bảng quy đổi trong CMS; tạo link làm bài và ca thi đầu vào. Giáo viên chấm Viết, Nói đầu vào (D-262).
+* **FR-ADM-06 (Đề thi, đề đầu vào, bảng quy đổi band):** Phòng Đào tạo soạn đề và bảng quy đổi trong CMS; tạo ca thi đầu vào, mỗi ca có link làm bài và link phòng họp (D-263). Giáo viên chấm Viết, Nói đầu vào (D-262).
 * **FR-ADM-08 (Thư viện media):** Kho ảnh, audio, video, link YouTube dùng chung khi soạn bài.
 
 ## **5.9. Phân hệ 9: Thi (Exams)**

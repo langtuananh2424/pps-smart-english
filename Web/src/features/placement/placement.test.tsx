@@ -13,7 +13,7 @@ const ielts: PlacementTest = { id: 1, kind: 'IELTS', title: 'IELTS 1', questionC
 const cefr: PlacementTest = { id: 3, kind: 'CEFR', title: 'CEFR 1', questionCount: 10, timeLimitSec: 600, questionsBySkill: { READING: 10 } }
 const list = { '/api/placement/tests': () => json(200, [ielts, { ...ielts, id: 2, title: 'IELTS 2' }, cefr]) }
 const question = { id: 11, skill: 'READING', type: 'CHOICE_ONE', prompt: 'Chọn đáp án đúng', payload: null, choices: [{ id: 1, label: 'A', content: 'Alpha' }, { id: 2, label: 'B', content: 'Beta' }] }
-const started = (over: Partial<Started> = {}): Started => ({ attemptId: 7, guestToken: 'tok', title: 'Kiểm tra đầu vào', startedAt: 'x', deadlineAt: 'y', timeLimitSec: 900, remainingSec: 900, questions: [question], ...over })
+const started = (over: Partial<Started> = {}): Started => ({ attemptId: 7, live: false, guestToken: 'tok', title: 'Kiểm tra đầu vào', startedAt: 'x', deadlineAt: 'y', timeLimitSec: 900, remainingSec: 900, questions: [question], ...over })
 const result: PlacementResult = {
   attemptId: 7, testId: 1, testTitle: ielts.title, kind: 'IELTS', submittedAt: 'x', overallBand: 4.5, overallLevel: null, recommendedCourse: { courseId: 3, slug: 'pre-ielts', title: 'Pre IELTS' },
   skills: { READING: { correct: 2, total: 3, percent: 66.67, band: 5, level: null }, GRAMMAR: { correct: 1, total: 3, percent: 33.33, band: 3.5, level: null } },

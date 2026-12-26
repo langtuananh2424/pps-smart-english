@@ -1,6 +1,8 @@
 package com.pps.smartenglish.provision.excel;
 
 import com.pps.smartenglish.exercise.bulk.ImportProperties;
+import com.pps.smartenglish.exercise.bulk.OfficeReadLimit;
+import com.pps.smartenglish.exercise.bulk.OpcPrecheck;
 import com.pps.smartenglish.provision.dto.ProvisionDtos.Preview;
 import com.pps.smartenglish.provision.dto.ProvisionDtos.StudentRow;
 import com.pps.smartenglish.shared.error.ApiException;
@@ -46,7 +48,10 @@ public class StudentSheetReader {
     private final ImportProperties props;
     private final ErrorMessages messages;
 
-    StudentSheetReader(ImportProperties props, ErrorMessages messages) {
+    private final OfficeReadLimit readLimit;
+
+    StudentSheetReader(ImportProperties props, ErrorMessages messages, OfficeReadLimit readLimit) {
+        this.readLimit = readLimit;
         this.props = props;
         this.messages = messages;
     }
@@ -59,10 +64,14 @@ public class StudentSheetReader {
         if (data.length > props.maxFileBytes()) {
             throw tooLarge(props.maxFileBytes());
         }
+        return readLimit.excel(() -> parse(data));
+    }
+
+    private Preview parse(byte[] data) {
         // Cấu hình tĩnh của POI; đặt lại mỗi lần để không phụ thuộc thứ tự khởi động.
         ZipSecureFile.setMinInflateRatio(props.minInflateRatio());
         ZipSecureFile.setMaxEntrySize(props.maxEntryBytes());
-        try (OPCPackage pkg = OPCPackage.open(new ByteArrayInputStream(data))) {
+        try (OPCPackage pkg = open(data)) {
             XSSFReader reader = new XSSFReader(pkg);
             var strings = new ReadOnlySharedStringsTable(pkg);
             var styles = reader.getStylesTable();
@@ -89,6 +98,11 @@ public class StudentSheetReader {
             throw ApiException.of(HttpStatus.BAD_REQUEST, "import_file_invalid").message("students_import_unreadable");
         }
         throw noUsernameColumn();
+    }
+
+    private OPCPackage open(byte[] data) throws Exception {
+        OpcPrecheck.check(data, props); // trước khi mở: mở gói đã dựng DOM
+        return OPCPackage.open(new ByteArrayInputStream(data));
     }
 
     private static ApiException noUsernameColumn() {

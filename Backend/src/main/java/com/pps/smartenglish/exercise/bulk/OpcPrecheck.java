@@ -25,22 +25,22 @@ import org.apache.poi.openxml4j.opc.internal.ZipHelper;
  * OPCPackage.open dựng DOM cho [Content_Types].xml, các .rels và core properties trước mọi kiểm tra của ta (cả xlsx lẫn docx),
  * nên đọc zip thô và chặn cỡ các phần đó trước. Đếm byte đọc thật, không tin cỡ khai trong zip.
  */
-final class OpcPrecheck {
+public final class OpcPrecheck {
 
     private static final String CONTENT_TYPES = "[Content_Types].xml";
-    /** Tổng cỡ giải nén: DOM tốn vài chục lần cỡ file. */
-    private static final long MAX_MANIFEST_BYTES = 1_048_576;
     private static final long MAX_CORE_BYTES = 65_536;
 
     private OpcPrecheck() {}
 
     private record Entry(PackagePartName name, long size) {}
 
-    static void check(byte[] data, ImportProperties props) throws Exception {
+    public static void check(byte[] data, ImportProperties props) throws Exception {
         // như luật tỷ lệ nén của POI, tính trên cả gói: nhiều phần nhỏ cộng lại cũng không giải nén quá mức
         long left = Math.max(props.maxEntryBytes(), (long) (data.length / props.minInflateRatio()));
         var coreNames = new HashSet<PackagePartName>();
         var coreExtensions = new HashSet<String>();
+        var styleNames = new HashSet<PackagePartName>();
+        var styleExtensions = new HashSet<String>();
         List<Entry> entries = new ArrayList<>();
         long manifests = 0;
         try (var zip = new ZipArchiveInputStream(new ByteArrayInputStream(data))) {
@@ -50,10 +50,10 @@ final class OpcPrecheck {
                 }
                 if (CONTENT_TYPES.equalsIgnoreCase(e.getName())) {
                     var bytes = new ByteArrayOutputStream();
-                    manifests += read(zip, MAX_MANIFEST_BYTES - manifests, bytes);
-                    coreParts(bytes.toByteArray(), coreNames, coreExtensions);
+                    manifests += read(zip, props.maxMetaPartBytes() - manifests, bytes);
+                    declaredParts(bytes.toByteArray(), coreNames, coreExtensions, styleNames, styleExtensions);
                 } else if (e.getName().toLowerCase(Locale.ROOT).endsWith(".rels")) {
-                    manifests += read(zip, MAX_MANIFEST_BYTES - manifests, null);
+                    manifests += read(zip, props.maxMetaPartBytes() - manifests, null);
                 } else {
                     long size = read(zip, Math.min(left, props.maxEntryBytes()), null);
                     left -= size;
@@ -65,16 +65,16 @@ final class OpcPrecheck {
                 }
             }
         }
-        long core = 0;
-        for (var entry : entries) {
-            if (coreNames.contains(entry.name())
-                    || coreExtensions.contains(entry.name().getExtension().toLowerCase(Locale.ROOT))) {
-                core += entry.size();
-            }
-        }
-        if (core > MAX_CORE_BYTES) {
+        if (total(entries, coreNames, coreExtensions) > MAX_CORE_BYTES
+                || total(entries, styleNames, styleExtensions) > props.maxMetaPartBytes()) {
             throw OfficeImportFile.invalid();
         }
+    }
+
+    private static long total(List<Entry> entries, Set<PackagePartName> names, Set<String> extensions) {
+        return entries.stream()
+                .filter(e -> names.contains(e.name()) || extensions.contains(e.name().getExtension().toLowerCase(Locale.ROOT)))
+                .mapToLong(Entry::size).sum();
     }
 
     private static long read(InputStream in, long max, ByteArrayOutputStream keep) throws IOException {
@@ -92,8 +92,9 @@ final class OpcPrecheck {
         return total;
     }
 
-    /** Phần core properties khai theo tên (Override) hoặc theo đuôi (Default). */
-    private static void coreParts(byte[] xml, Set<PackagePartName> names, Set<String> extensions) throws Exception {
+    /** Phần core properties, styles/theme khai theo tên (Override) hoặc theo đuôi (Default); POI tìm chúng theo ContentType. */
+    private static void declaredParts(byte[] xml, Set<PackagePartName> coreNames, Set<String> coreExtensions,
+                                      Set<PackagePartName> styleNames, Set<String> styleExtensions) throws Exception {
         var factory = XMLInputFactory.newFactory();
         factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
         factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
@@ -110,9 +111,13 @@ final class OpcPrecheck {
             for (int i = 0; i < reader.getAttributeCount(); i++) {
                 attributes.put(reader.getAttributeLocalName(i), reader.getAttributeValue(i));
             }
-            if (!ContentTypes.CORE_PROPERTIES_PART.equalsIgnoreCase(attributes.getOrDefault("ContentType", "").strip())) {
+            String type = attributes.getOrDefault("ContentType", "").strip().toLowerCase(Locale.ROOT);
+            boolean core = ContentTypes.CORE_PROPERTIES_PART.equalsIgnoreCase(type);
+            if (!core && !type.contains("styles") && !type.contains("theme")) {
                 continue;
             }
+            var names = core ? coreNames : styleNames;
+            var extensions = core ? coreExtensions : styleExtensions;
             if (attributes.containsKey("PartName")) {
                 names.add(PackagingURIHelper.createPartName(new URI(attributes.get("PartName"))));
             }

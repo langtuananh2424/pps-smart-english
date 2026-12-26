@@ -46,13 +46,18 @@ class CefrScale implements PlacementScale {
         var rows = rules.findByBankIdOrderBySkillAscMinPercentAsc(bankId);
         Map<String, Grade> skills = new HashMap<>();
         percents.forEach((skill, percent) -> skills.put(skill, new Grade(null, levelFor(rows, skill, percent))));
+        return new Outcome(skills, overall(skills.values()));
+    }
+
+    @Override
+    public Grade overall(Collection<Grade> skills) {
         CefrLevel overall = null;
-        if (!skills.isEmpty() && skills.values().stream().allMatch(g -> g.level() != null)) {
-            int sum = skills.values().stream().mapToInt(g -> g.level().ordinal()).sum();
+        if (!skills.isEmpty() && skills.stream().allMatch(g -> g.level() != null)) {
+            int sum = skills.stream().mapToInt(g -> g.level().ordinal()).sum();
             int index = BigDecimal.valueOf(sum).divide(BigDecimal.valueOf(skills.size()), 0, RoundingMode.HALF_UP).intValueExact();
             overall = CefrLevel.values()[index];
         }
-        return new Outcome(skills, new Grade(null, overall));
+        return new Grade(null, overall);
     }
 
     private static CefrLevel levelFor(List<PlacementLevelRule> rows, String skill, BigDecimal percent) {

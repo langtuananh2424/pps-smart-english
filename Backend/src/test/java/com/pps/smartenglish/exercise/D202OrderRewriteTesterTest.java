@@ -73,16 +73,22 @@ class D202OrderRewriteTesterTest extends AiTestSupport {
         var admin = admin();
         long bank = bank(true);
         var words = List.of("She", "has", "lived", "here", "since", "2010");
-        long qid = created(create(admin, bank, "ORDER", Map.of("units", units("u", words), "join", "SPACE"),
-                Map.of("accepted", List.of(String.join(" ", words)))));
+        // id ngẫu nhiên nên một câu có 1/720 khả năng tình cờ trùng thứ tự; ba câu cùng trùng thì mới là id lộ đáp án
+        var questions = new ArrayList<Long>();
+        for (int i = 0; i < 3; i++) {
+            questions.add(created(create(admin, bank, "ORDER", Map.of("units", units("u", words), "join", "SPACE"),
+                    Map.of("accepted", List.of(String.join(" ", words))))));
+        }
         var u = student(0);
         postJson("/api/banks/" + bank + "/attempts", u, Map.of()).andExpect(status().isCreated());
-        var shown = new ArrayList<JsonNode>();
-        shownQuestion(bank, u, qid).get("payload").get("units").forEach(shown::add);
-        shown.sort(Comparator.comparing(n -> n.get("id").asText()));
-        var byId = new ArrayList<String>();
-        shown.forEach(n -> byId.add(n.get("text").asText()));
-        assertNotEquals(words, byId, "sắp khối theo id ra đúng thứ tự đáp án: id lộ đáp án");
+        int revealed = 0;
+        for (long qid : questions) {
+            var shown = new ArrayList<JsonNode>();
+            shownQuestion(bank, u, qid).get("payload").get("units").forEach(shown::add);
+            shown.sort(Comparator.comparing(n -> n.get("id").asText()));
+            revealed += words.equals(shown.stream().map(n -> n.get("text").asText()).toList()) ? 1 : 0;
+        }
+        assertNotEquals(questions.size(), revealed, "sắp khối theo id ra đúng thứ tự đáp án: id lộ đáp án");
     }
 
     /**

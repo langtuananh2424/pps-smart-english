@@ -16,7 +16,14 @@ public record AiProperties(
         @DefaultValue("10") int concurrency,
         @DefaultValue("true") boolean redisNotify,
         @DefaultValue("5s") Duration redisRetryInterval,
+        @DefaultValue("60s") Duration requestTimeout,
+        @DefaultValue("2h") Duration maxDeferAge,
+        @DefaultValue("20s") Duration shutdownWait,
+        @DefaultValue Breaker breaker,
         @DefaultValue Price price) {
+
+    /** Dùng chung cho mọi đối tác (mỗi đối tác một mạch riêng). */
+    public record Breaker(@DefaultValue("5") int failures, @DefaultValue("30s") Duration open) {}
 
     public record Price(
             @DefaultValue("0.10") BigDecimal input,

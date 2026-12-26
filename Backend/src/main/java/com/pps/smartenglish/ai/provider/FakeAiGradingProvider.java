@@ -13,9 +13,11 @@ import com.pps.smartenglish.ai.dto.ScaffoldDraft;
 import com.pps.smartenglish.ai.dto.ScaffoldFollowup;
 import com.pps.smartenglish.ai.dto.SpeakingGrade;
 import com.pps.smartenglish.ai.dto.WritingGrade;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -66,6 +68,15 @@ public class FakeAiGradingProvider implements AiGradingProvider {
         failure = null;
         calls.set(0);
         lastUserPrompt = null;
+    }
+
+    /** Lỗi đã hẹn là AiJobDeferred nghĩa là đang ngắt mạch: mỗi lần hỏi tính một lần bị chặn. */
+    @Override
+    public Optional<Duration> unavailableFor() {
+        if (failure instanceof AiJobDeferred d && failures.getAndUpdate(n -> n > 0 ? n - 1 : 0) > 0) {
+            return Optional.of(d.delay());
+        }
+        return Optional.empty();
     }
 
     public String lastUserPrompt() { return lastUserPrompt; }

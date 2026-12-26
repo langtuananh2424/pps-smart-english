@@ -293,6 +293,7 @@ class RegradeTest extends AiTestSupport {
         submit(s3, bank, List.of()); // bỏ trống
         postJson("/api/banks/" + bank + "/attempts", s4, Map.of()).andExpect(status().isCreated()); // chưa nộp: không tính
         runner.runDueNow();
+        awaitPostCommit();
         call(get(ADMIN + "/questions/" + q + "/regrade-preview"), admin, null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.questionId").value(q)).andExpect(jsonPath("$.answerVersion").value(1))
                 .andExpect(jsonPath("$.affectedAnswers").value(3)).andExpect(jsonPath("$.affectedAttempts").value(3))
@@ -321,6 +322,7 @@ class RegradeTest extends AiTestSupport {
         long runId = runOf(q);
         regrade(admin, q, 2).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(runId)); // đang chạy: trả run cũ
         regrader.tick();
+        awaitPostCommit();
         regrade(admin, q, 2).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(runId)).andExpect(jsonPath("$.status").value("DONE"));
         assertEquals(1, count("select count(*) from regrade_runs where question_id = ?", q));
         assertEquals(1, count("select count(*) from regrade_items where run_id = ?", runId));
@@ -342,6 +344,7 @@ class RegradeTest extends AiTestSupport {
         editQuestion(admin, q1, mcqChoices("B")).andExpect(status().isOk());
         regrade(admin, q1, 2).andExpect(status().isAccepted());
         regrader.tick();
+        awaitPostCommit();
 
         assertEquals(1, score(a1)); // chỉ q1 đổi: điểm cộng dồn theo delta, q2 giữ nguyên
         assertEquals(2, score(a2));
@@ -388,6 +391,7 @@ class RegradeTest extends AiTestSupport {
         editQuestion(admin, q, Map.of("answerKey", Map.of("gaps", Map.of("b1", Map.of("accepted", List.of("coffee")))))).andExpect(status().isOk());
         regrade(admin, q, 2).andExpect(status().isAccepted());
         regrader.tick();
+        awaitPostCommit();
         assertEquals(0, score(a1));
         assertEquals(1, score(a2));
         assertEquals(Boolean.TRUE, correct(a2, q));
@@ -408,6 +412,7 @@ class RegradeTest extends AiTestSupport {
         editQuestion(admin, q, mcqChoices("B")).andExpect(status().isOk());
         regrade(admin, q, 2).andExpect(status().isAccepted());
         regrader.tick();
+        awaitPostCommit();
         assertEquals(1, score(a));
         assertEquals(20, xp(stu)); // EXERCISE_HIGH cộng đúng một lần
         assertEquals(1, xpEvents(stu, "EXERCISE_HIGH"));
@@ -417,6 +422,7 @@ class RegradeTest extends AiTestSupport {
         editQuestion(admin, q, mcqChoices("A")).andExpect(status().isOk());
         regrade(admin, q, 3).andExpect(status().isAccepted());
         regrader.tick();
+        awaitPostCommit();
         assertEquals(0, score(a));
         assertEquals(20, xp(stu)); // điểm giảm: không trừ XP, không thu hồi thưởng
         assertEquals(1, xpEvents(stu, "EXERCISE_HIGH"));
@@ -424,6 +430,7 @@ class RegradeTest extends AiTestSupport {
         editQuestion(admin, q, mcqChoices("B")).andExpect(status().isOk());
         regrade(admin, q, 4).andExpect(status().isAccepted());
         regrader.tick();
+        awaitPostCommit();
         assertEquals(1, score(a));
         assertEquals(20, xp(stu)); // đạt lại: không cộng trùng
         assertEquals(1, xpEvents(stu, "EXERCISE_HIGH"));
@@ -444,6 +451,7 @@ class RegradeTest extends AiTestSupport {
         long a2 = submit(s2, bank, List.of(text(q, "Although tough, we won.")));       // AI: đúng
         long a3 = submit(s3, bank, List.of(text(q, "Although wrong thing.")));         // AI: sai
         runner.runDueNow();
+        awaitPostCommit();
         assertEquals(1, score(a1));
         assertEquals(1, score(a2));
         assertEquals(0, score(a3));
@@ -459,6 +467,7 @@ class RegradeTest extends AiTestSupport {
         call(get(ADMIN + "/questions/" + q + "/regrade-preview"), admin, null).andExpect(jsonPath("$.maxAiCalls").value(3));
         regrade(admin, q, 2).andExpect(status().isAccepted());
         regrader.tick();
+        awaitPostCommit();
 
         // a1 và a3 do luật quyết ngay; a2 không khớp câu mẫu nào nên chờ AI
         assertEquals(1, score(a3));
@@ -481,7 +490,9 @@ class RegradeTest extends AiTestSupport {
         // AI chấm lại câu của a2 ra sai
         fake.override(RewriteGrades.class, new RewriteGrades(List.of(new RewriteGrades.Item(q, false, "Chưa đúng.", "Mẫu"))));
         assertEquals(1, runner.runDueNow());
+        awaitPostCommit();
         regrader.tick();
+        awaitPostCommit();
         assertEquals(0, score(a2));
         assertEquals(Boolean.FALSE, correct(a2, q));
         var run = run(admin, q);
@@ -516,6 +527,7 @@ class RegradeTest extends AiTestSupport {
         long q = createQuestion(admin, bank, rewriteBody("Although it was hard, we won."));
         submit(stu, bank, List.of(text(q, "Although tough, we won.")));
         runner.runDueNow();
+        awaitPostCommit();
         editQuestion(admin, q, Map.of("answerKey", Map.of("accepted", List.of("Although it was hard, we won.", "x although y")))).andExpect(status().isOk());
         regrade(admin, q, 2).andExpect(status().isAccepted());
         long item = jdbc.queryForObject("select id from regrade_items where run_id = ?", Long.class, runOf(q));
@@ -525,7 +537,7 @@ class RegradeTest extends AiTestSupport {
             rows.add(new Object[] {admin.id(), item});
         }
         jdbc.batchUpdate("insert into ai_jobs (user_id, kind, status, regrade_item_id, charged) values (?, 'REWRITE_GRADE', 'PENDING', ?, false)", rows);
-        guard.requireCapacity(); // không ném 503
+        guard.requireCapacity(com.pps.smartenglish.ai.domain.AiJobKind.WRITING_GRADE); // không ném 503
         guard.resetRateLimit(stu.id());
         long bank2 = bank(true);
         long q2 = createQuestion(admin, bank2, rewriteBody("Although it was hard, we won."));
@@ -543,6 +555,7 @@ class RegradeTest extends AiTestSupport {
         long q = createQuestion(admin, bank, rewriteBody("Although it was hard, we won."));
         long a = submit(stu, bank, List.of(text(q, "Although tough, we won.")));
         runner.runDueNow();
+        awaitPostCommit();
         editQuestion(admin, q, Map.of("answerKey", Map.of("accepted", List.of("Although it was hard, we won.", "Although other, we won.")))).andExpect(status().isOk());
         regrade(admin, q, 2).andExpect(status().isAccepted());
         long item = jdbc.queryForObject("select id from regrade_items where run_id = ?", Long.class, runOf(q));
@@ -552,10 +565,12 @@ class RegradeTest extends AiTestSupport {
         }
         jdbc.batchUpdate("insert into ai_jobs (user_id, kind, status, regrade_item_id, charged) values (?, 'REWRITE_GRADE', 'PENDING', ?, false)", rows);
         regrader.tick();
+        awaitPostCommit();
         assertEquals(20, regradeJobs(q)); // không tạo thêm job
         assertEquals("PENDING", itemStatus(a));
         jdbc.update("update ai_jobs set status = 'FAILED' where " + JOBS_OF_QUESTION, q);
         regrader.tick();
+        awaitPostCommit();
         assertEquals("AI_WAITING", itemStatus(a));
         assertEquals(21, regradeJobs(q));
         jdbc.update("update regrade_items set status = 'CANCELLED' where id = ?", item); // dọn: không để job rác chạy ở test khác
@@ -569,16 +584,20 @@ class RegradeTest extends AiTestSupport {
         long q = createQuestion(admin, bank, rewriteBody("Although it was hard, we won."));
         long a = submit(stu, bank, List.of(text(q, "Although tough, we won.")));
         runner.runDueNow();
+        awaitPostCommit();
         assertEquals(1, score(a));
         editQuestion(admin, q, Map.of("answerKey", Map.of("accepted", List.of("Although it was hard, we won.", "Although other, we won."))))
                 .andExpect(status().isOk());
         regrade(admin, q, 2).andExpect(status().isAccepted());
         regrader.tick();
+        awaitPostCommit();
         assertEquals("AI_WAITING", itemStatus(a));
 
         fake.failNext(5, new AiCallException(false, "boom", null, null));
         runner.runDueNow();
+        awaitPostCommit();
         regrader.tick();
+        awaitPostCommit();
         assertEquals("FAILED", itemStatus(a));
         assertEquals(1, score(a)); // điểm không đổi
         var failedRun = run(admin, q);
@@ -591,9 +610,12 @@ class RegradeTest extends AiTestSupport {
         assertEquals("PENDING", itemStatus(a));
         regrade(admin, q, 2).andExpect(status().isOk()); // bấm tiếp khi đang chạy: không tạo gì thêm
         regrader.tick();
+        awaitPostCommit();
         assertEquals("AI_WAITING", itemStatus(a));
         runner.runDueNow();
+        awaitPostCommit();
         regrader.tick();
+        awaitPostCommit();
         assertEquals("DONE", itemStatus(a));
         var done = run(admin, q);
         assertEquals("DONE", done.get("status").asText());
@@ -610,20 +632,25 @@ class RegradeTest extends AiTestSupport {
         long q = createQuestion(admin, bank, rewriteBody("Although it was hard, we won."));
         long a = submit(stu, bank, List.of(text(q, "Although tough, we won.")));
         runner.runDueNow();
+        awaitPostCommit();
         editQuestion(admin, q, Map.of("answerKey", Map.of("accepted", List.of("Although it was hard, we won.", "Although other, we won.")))).andExpect(status().isOk());
         regrade(admin, q, 2).andExpect(status().isAccepted());
         regrader.tick();
+        awaitPostCommit();
         assertEquals("AI_WAITING", itemStatus(a));
 
         editQuestion(admin, q, Map.of("answerKey", Map.of("accepted", List.of("Although it was hard, we won.", "Although third, we won."))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.answerVersion").value(3));
         regrader.tick(); // thấy phiên bản đã cũ: run SUPERSEDED, item CANCELLED
+        awaitPostCommit();
         assertEquals("SUPERSEDED", run(admin, q).get("status").asText());
         assertEquals("CANCELLED", itemStatus(a));
 
         fake.override(RewriteGrades.class, new RewriteGrades(List.of(new RewriteGrades.Item(q, false, "Chưa đúng.", "Mẫu"))));
         assertEquals(1, runner.runDueNow()); // job đến muộn: AI vẫn tốn token nhưng không đổi điểm
+        awaitPostCommit();
         regrader.tick();
+        awaitPostCommit();
         assertEquals(1, score(a));
         assertEquals(Boolean.TRUE, correct(a, q));
         assertEquals("CANCELLED", itemStatus(a));
@@ -645,13 +672,16 @@ class RegradeTest extends AiTestSupport {
         editQuestion(admin, q, Map.of("answerKey", Map.of("accepted", List.of("Although tough, we won.")))).andExpect(status().isOk());
         regrade(admin, q, 2).andExpect(status().isAccepted());
         regrader.tick();
+        awaitPostCommit();
         assertEquals("PENDING", itemStatus(a)); // hoãn: hai bên không cùng ghi
         assertEquals(0, regradeJobs(q));
         assertEquals("RUNNING", run(admin, q).get("status").asText());
 
         runner.runDueNow(); // chấm lần đầu xong
+        awaitPostCommit();
         assertEquals(1, score(a));
         regrader.tick();
+        awaitPostCommit();
         assertEquals("DONE", itemStatus(a)); // câu mẫu mới khớp: luật quyết, không cần AI
         assertEquals(1, score(a));
         assertEquals(0, regradeJobs(q));
@@ -669,6 +699,7 @@ class RegradeTest extends AiTestSupport {
         regrade(admin, q, 2).andExpect(status().isAccepted());
         for (int i = 0; i < 3; i++) {
             regrader.tick();
+            awaitPostCommit();
         }
         assertEquals(0, score(a)); // trừ đúng một lần
         Map<String, Integer> byStatus = new HashMap<>();

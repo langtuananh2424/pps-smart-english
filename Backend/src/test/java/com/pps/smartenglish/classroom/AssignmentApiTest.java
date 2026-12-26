@@ -7,6 +7,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.pps.smartenglish.classroom.service.AssignmentReminderService;
+import com.pps.smartenglish.retention.service.NotificationService;
+import org.mockito.Mockito;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import com.pps.smartenglish.support.ApiTestBase;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -29,6 +32,7 @@ class AssignmentApiTest extends ApiTestBase {
     private static final String PASSWORD = "mat-khau-1";
 
     @Autowired AssignmentReminderService reminders;
+    @MockitoSpyBean NotificationService notifications;
 
     /** Khóa có lớp, học tuần tự, hai unit: bankA (unit A, mở), bankB (unit B, bị khóa), bankR (unit B, có câu viết lại cần AI). */
     private record Fx(long course, long classId, long bankA, long bankB, long bankR, long qB, Account teacher) {}
@@ -313,5 +317,28 @@ class AssignmentApiTest extends ApiTestBase {
         assertEquals(0, count("select count(*) from notifications where user_id = ? and type = 'ASSIGNMENT_DUE'", done.id()));
         reminders.sendDue();
         assertEquals(1, count("select count(*) from notifications where user_id = ? and type = 'ASSIGNMENT_DUE'", pending.id()));
+    }
+
+    @Test
+    void oneFailingAssignmentDoesNotBlockOtherReminders() throws Exception {
+        var bad = fixture();
+        var good = fixture();
+        var s1 = student(bad);
+        var s2 = student(good);
+        long badAsg = create(bad, bad.bankA(), Instant.now().plus(2, ChronoUnit.HOURS), null);
+        create(good, good.bankA(), Instant.now().plus(3, ChronoUnit.HOURS), null);
+        Mockito.doThrow(new IllegalStateException("boom")).when(notifications)
+                .assignmentDue(Mockito.any(), Mockito.eq(bad.classId()), Mockito.eq(badAsg));
+        String count = "select count(*) from notifications where user_id = ? and type = 'ASSIGNMENT_DUE'";
+
+        reminders.sendDue();
+        assertEquals(1, count(count, s2.id()), "bài khác vẫn được nhắc");
+        assertEquals(0, count(count, s1.id()));
+
+        Mockito.reset(notifications);
+        reminders.sendDue();
+        reminders.sendDue();
+        assertEquals(1, count(count, s1.id()), "bài lỗi được thử lại");
+        assertEquals(1, count(count, s2.id()), "không gửi trùng");
     }
 }

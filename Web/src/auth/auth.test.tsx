@@ -205,10 +205,8 @@ test('callback Google gọi /oauth/google rồi vào app', async () => {
   expect(body).toEqual({ idToken: 'id-token' })
 })
 
-const tomorrow = () => {
-  const d = new Date(Date.now() + 864e5)
-  return d.toISOString().slice(0, 10)
-}
+// theo giờ VN như consent.tsx: tính bằng UTC thì từ 0h đến 7h sáng VN "ngày mai" lại là hôm nay
+const tomorrow = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(Date.now() + 864e5))
 
 test('dưới 18 tuổi hiện khối phụ huynh và gửi guardianConsent', async () => {
   let body: unknown

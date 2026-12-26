@@ -14,7 +14,7 @@ import { ResultCard } from './ResultCard'
 import { ResumeForm } from './ResumeForm'
 import { Session } from './Session'
 import { panelCard, Shell } from './Shell'
-import { clearLive, clearLocal, clearOtherWriting, clearResultRef, clearWritingLocal, isStaleGuest, loadLive, loadLocal, loadResultRef, loadWritingLocal, saveLive, saveLocal, saveResultRef, saveWritingLocal } from './store'
+import { clearLive, clearLocal, clearDrafts, clearOtherDrafts, clearResultRef, isStaleGuest, loadLive, loadLocal, loadResultRef, saveLive, saveLocal, saveResultRef, yieldDrafts } from './store'
 import type { AttemptRef, Contact, PlacementResult, Saved, Started, Submitted } from './types'
 
 type Playable = Saved & { started: Started }
@@ -130,21 +130,27 @@ export function PlacementPage() {
       clearResultRef()
       const prev = loadLocal()
       if (prev && prev.attemptId !== st.attemptId) clearLocal(prev.attemptId)
-      clearOtherWriting(st.attemptId)
+      clearOtherDrafts(st.attemptId)
+      if (linkToken) setParams({}, { replace: true }) // bỏ mã link khỏi URL
+      // Lượt bằng link: không có đề kèm theo, từng phần lấy ở LiveFlow.
+      if (st.live) {
+        const ref = { attemptId: st.attemptId, guestToken: st.guestToken }
+        if (ref.guestToken) {
+          saveResultRef(ref)
+          saveLive(ref)
+        } else clearLive()
+        setLive(ref)
+        setSkipLive(false)
+        setPreferLive(true)
+        setLocal(null)
+        return setView({ k: 'intro' })
+      }
       // Cùng một lượt thì bản trên máy mới hơn nháp server (mỗi thay đổi lưu ngay).
       const saved: Playable = prev?.attemptId === st.attemptId && !prev.submitted && prev.started
         ? { ...prev, started: prev.started }
         : { attemptId: st.attemptId, guestToken: st.guestToken, userId: st.guestToken ? undefined : user?.id, submitted: false, started: st, answers: fromItems(st.draftAnswers), deadlineMs: Date.now() + st.remainingSec * 1000 }
-      if (st.live) saved.started.live = true
       saveLocal(saved)
       if (saved.guestToken) saveResultRef(saved)
-      if (st.live) {
-        setLive({ attemptId: saved.attemptId, guestToken: saved.guestToken })
-        if (saved.guestToken) saveLive(saved)
-        else clearLive()
-        setSkipLive(false)
-      }
-      if (linkToken) setParams({}, { replace: true }) // bỏ mã link khỏi URL
       setLocal(saved)
       setView({ k: 'play', saved })
     } catch (e) {
@@ -178,12 +184,12 @@ export function PlacementPage() {
   }
 
   // Rời lượt đang thi: khách xóa khỏi máy, học viên chỉ tạm ẩn trong lần mở này.
-  // keepWriting: sắp nhập lại mã nên giữ chữ đã viết trên máy.
-  const leaveLive = (ref: AttemptRef, keepWriting = false) => {
+  // keepDrafts: sắp nhập lại mã nên giữ bài đang làm trên máy.
+  const leaveLive = (ref: AttemptRef, keepDrafts = false) => {
     if (ref.guestToken) {
       clearLive()
       clearResultRef()
-      if (!keepWriting) clearWritingLocal(ref.attemptId)
+      if (!keepDrafts) clearDrafts(ref.attemptId)
       if (local?.attemptId === ref.attemptId) discard(local)
     }
     setLive(null)
@@ -194,9 +200,7 @@ export function PlacementPage() {
   const resumed = (ref: AttemptRef) => {
     saveLive(ref)
     saveResultRef(ref)
-    // Vào bằng mã: bài có thể đã viết tiếp ở máy khác, nên bản của máy chủ thắng chữ cũ chưa gửi trên máy này.
-    const written = loadWritingLocal(ref.attemptId)
-    if (written) saveWritingLocal(ref.attemptId, written.texts, false)
+    yieldDrafts(ref.attemptId)
     const s = loadLocal()
     if (s?.attemptId === ref.attemptId) { // token cũ đã hết hiệu lực
       const next = { ...s, guestToken: ref.guestToken }
@@ -209,16 +213,6 @@ export function PlacementPage() {
   }
 
   const done = (s: Saved, r: Submitted) => {
-    if (s.started?.live) {
-      clearLocal(s.attemptId)
-      clearResultRef()
-      setLocal(null)
-      const ref = { attemptId: s.attemptId, guestToken: s.guestToken }
-      if (ref.guestToken) saveLive(ref)
-      else void qc.invalidateQueries({ queryKey: ['me'] })
-      setLive(ref)
-      return setView({ k: 'intro' })
-    }
     if (r.result) return finish(s, r.result)
     return readResult(s) // lượt đã được nộp ở nơi khác (tab khác, máy chủ tự nộp)
   }

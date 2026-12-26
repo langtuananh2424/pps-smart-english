@@ -81,10 +81,24 @@ test('đề đầu vào: câu Nói gửi skill SPEAKING, không có biến thể
   expect(screen.queryByText(/Cam chấm/)).not.toBeInTheDocument()
 })
 
-test('có Nói mà không có Viết thì không xuất bản được; Nói không đòi bảng band', async () => {
-  expect(publishBlockers(2, true, [q(1, 'READING'), q(2, 'SPEAKING')], [{ skill: 'READING', minPercent: 0, band: 1 }])).toEqual([])
+test('D-263: có Nói không bắt buộc có Viết', async () => {
   mock([], bank, [q(1, 'READING'), q(2, 'SPEAKING')])
   renderAt('/quan-tri/cms/de-thi/1')
-  expect(await screen.findByText('Có Nói thì cần thêm câu Viết.')).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Xuất bản' })).toBeDisabled()
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Xuất bản' })).toBeEnabled())
+  expect(screen.queryByText('Có Nói thì cần thêm câu Viết.')).not.toBeInTheDocument()
+})
+
+test('D-263: thời gian từng phần gửi giây, ô trống thì bỏ, có gợi ý mặc định', async () => {
+  const u = userEvent.setup()
+  const patches: unknown[] = []
+  mock(patches, { ...bank, skillTimeLimits: { GRAMMAR: 600 } }, [q(1, 'READING')])
+  renderAt('/quan-tri/cms/de-thi/1')
+  const listening = await screen.findByLabelText(/Thời gian Nghe/)
+  expect(screen.getByLabelText(/Thời gian Ngữ pháp/)).toHaveValue(10)
+  for (const hint of ['Để trống = 30.', 'Để trống = 60.']) expect(screen.getAllByText(hint).length).toBeGreaterThan(0)
+  expect(screen.getByText(/Thời gian từng phần dùng cho ca thi/)).toBeInTheDocument()
+  await u.type(listening, '25')
+  await u.clear(screen.getByLabelText(/Thời gian Ngữ pháp/))
+  await u.click(within(listening.closest('form')!).getByRole('button', { name: 'Lưu' }))
+  await waitFor(() => expect(patches).toEqual([{ title: 'IELTS 1', timeLimitSec: 1800, skillTimeLimits: { LISTENING: 1500 } }]))
 })
