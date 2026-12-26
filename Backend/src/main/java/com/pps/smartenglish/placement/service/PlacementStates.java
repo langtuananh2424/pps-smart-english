@@ -52,7 +52,7 @@ class PlacementStates {
         boolean canDefer = stage == PlacementStage.SPEAKING && steps.stream().filter(s -> !s.finished()).count() > 1;
         return new Live(stage, a.getExamCode(), views(steps),
                 stage == PlacementStage.RUNNING ? remainingSec(current, now) : null, canDefer,
-                speaking(a, steps, current, banded), now, refreshSec);
+                speaking(a, steps, current, banded), now, refreshSec, a.getListenLimit());
     }
 
     static List<StepView> views(List<PlacementStep> steps) {

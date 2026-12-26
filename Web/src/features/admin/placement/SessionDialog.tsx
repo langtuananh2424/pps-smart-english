@@ -14,6 +14,8 @@ import { fromVn, vnClock, vnDate } from './vnTime'
 
 const DEFAULT_PEOPLE = 10
 const MAX_PEOPLE = 1000
+const DEFAULT_LISTENS = 1
+const MAX_LISTENS = 10
 const DEFAULT_DAYS = 30
 // Mã lỗi máy chủ không kèm details thì gắn vào đúng ô.
 const CODE_FIELD: Record<string, string> = { placement_room_url_invalid: 'roomUrl', placement_session_capacity: 'maxUses' }
@@ -25,6 +27,7 @@ function initialValues(s: PlacementSession | null) {
     testId: s ? String(s.testId) : '',
     room: s?.roomUrl ?? '',
     maxUses: String(s?.maxUses ?? DEFAULT_PEOPLE),
+    listens: String(s?.listenLimit ?? DEFAULT_LISTENS),
     date: vnDate(expires),
     time: vnClock(expires),
     order: fullOrder(s?.skillOrder),
@@ -33,7 +36,7 @@ function initialValues(s: PlacementSession | null) {
 
 // FR-ADM-06 (D-263): tạo, sửa ca thi; tạo xong hiện ngay link làm bài.
 // Tên ô trên form khác khóa lỗi của máy chủ.
-const ERROR_KEY: Record<string, string> = { room: 'roomUrl', date: 'expiresAt', time: 'expiresAt' }
+const ERROR_KEY: Record<string, string> = { room: 'roomUrl', listens: 'listenLimit', date: 'expiresAt', time: 'expiresAt' }
 
 export function SessionDialog({ session, onClose }: { session: PlacementSession | null; onClose: () => void }) {
   const banks = usePlacementBanks()
@@ -69,11 +72,12 @@ export function SessionDialog({ session, onClose }: { session: PlacementSession 
     if (room && !isRoomUrl(room)) bad.roomUrl = ROOM_ERROR
     if (!/^\d+$/.test(v.maxUses.trim()) || people > MAX_PEOPLE) bad.maxUses = `Số người từ 0 đến ${MAX_PEOPLE}`
     else if (session && people > 0 && people < session.usedCount) bad.maxUses = `Đã có ${session.usedCount} người dùng`
+    if (!/^\d+$/.test(v.listens.trim()) || Number(v.listens) > MAX_LISTENS) bad.listenLimit = `Nhập từ 0 đến ${MAX_LISTENS}`
     if (!same && !(expires.getTime() > Date.now())) bad.expiresAt = 'Hạn phải ở tương lai'
     setLocal(bad)
     if (Object.keys(bad).length) return
     // Ngữ pháp ít đề có: không có thì bỏ khỏi thứ tự cho gọn. Kỹ năng khác giữ chỗ để thêm câu sau.
-    const body = { name, roomUrl: room || null, maxUses: people, expiresAt: same ? session.expiresAt : expires.toISOString(), skillOrder: v.order.filter((s) => s !== 'GRAMMAR' || !present || present.has(s)) }
+    const body = { name, roomUrl: room || null, maxUses: people, expiresAt: same ? session.expiresAt : expires.toISOString(), skillOrder: v.order.filter((s) => s !== 'GRAMMAR' || !present || present.has(s)), listenLimit: Number(v.listens) }
     write.mutate(
       () => placementWrites.saveSession(session?.id ?? null, session ? body : { ...body, testId: Number(v.testId) }),
       session ? { onSuccess: onClose } : undefined,
@@ -133,6 +137,14 @@ export function SessionDialog({ session, onClose }: { session: PlacementSession 
               0 là không giới hạn.
             </p>
             <FieldError id="ps-people-err" message={err('maxUses')} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="ps-listens">Số lần nghe</Label>
+            <Field id="ps-listens" inputMode="numeric" value={v.listens} onChange={set('listens')} {...aria('listenLimit', 'ps-listens', 'ps-listens-hint')} />
+            <p id="ps-listens-hint" className="text-xs text-ink-secondary">
+              0 là không giới hạn. {session ? 'Chỉ áp cho người bắt đầu sau khi lưu.' : 'Tạm dừng được, không tua được.'}
+            </p>
+            <FieldError id="ps-listens-err" message={err('listenLimit')} />
           </div>
           <fieldset className="flex flex-col gap-1.5">
             <legend className="mb-1.5 text-[13px] font-bold text-ink">Hạn dùng link (giờ Việt Nam)</legend>

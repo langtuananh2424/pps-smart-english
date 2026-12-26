@@ -30,7 +30,8 @@ export function TableView({ layout, cell, view = 'table' }: Props) {
     )
   }
   return (
-    <div className="overflow-x-auto md:overflow-visible rounded-[12px] border border-line bg-surface">
+    // Bảng rộng hơn cột thì cuộn ngang ngay trong khung, không tràn ra ngoài.
+    <div role="group" aria-label="Bảng, cuộn ngang nếu rộng" tabIndex={0} className="max-w-full overflow-x-auto overflow-y-hidden rounded-[12px] border border-line bg-surface">
       <table className="w-full border-separate border-spacing-0 text-left text-base text-ink">
         <thead className="bg-subtle text-sm font-extrabold text-ink">
           <tr>{layout.header.map((h, i) => <th key={i} scope="col" className="border-b border-r border-line px-4 py-3 first:rounded-tl-[11px] last:rounded-tr-[11px] last:border-r-0"><SlotText text={h} cell={cell} /></th>)}</tr>
