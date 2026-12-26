@@ -37,6 +37,7 @@ class LearnAccessZoneTest extends ApiTestBase {
             "POST /api/placement/links/resolve", "POST /api/placement/resume", "GET /api/placement/attempts/*/sessions", "GET /api/placement/attempts/*/speaking",
             "PUT /api/placement/attempts/*/session", "POST /api/placement/attempts/*/writing/start",
             "PUT /api/placement/attempts/*/writing/draft", "POST /api/placement/attempts/*/writing/submit",
+            "POST /api/placement/attempts/*/speaking/request", "DELETE /api/placement/attempts/*/speaking/request",
             "POST /api/catalog/course-suggestions", "GET /api/products", "GET /api/activation-links/*",
             "GET /api/support/contact", "GET /api/qa/content",
             "POST /api/payments/webhook/*");

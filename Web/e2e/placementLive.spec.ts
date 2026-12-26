@@ -186,6 +186,7 @@ async function toSpeaking(page: Page, s: Awaited<ReturnType<typeof mockFour>>) {
   expect(s.speakingCalls).toBe(0)
   await page.getByRole('button', { name: 'Nộp bài' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Nộp bài' }).click()
+  await expect(page.getByRole('heading', { name: 'Thi Nói', level: 1 })).toBeFocused()
   await expect(page.getByRole('heading', { name: 'Hoặc chọn ca' })).toBeVisible()
   await expect(page.getByText('why you enjoyed it')).toBeVisible()
   await fits(page)

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ApiError } from '../../lib/api'
 import { pillNeutral, pillPrimary } from '../practice/questions/ui'
 import { fetchAttempt, startWriting } from './api'
@@ -70,6 +70,16 @@ export function LiveFlow({ attempt, onLeave, onReenter, onContinue }: Props) {
     return () => clearTimeout(t)
   }, [live, dataUpdatedAt, refetch])
 
+  // Nộp Viết xong màn viết biến mất: đưa focus về tiêu đề màn mới.
+  const justWrote = useRef(false)
+  useEffect(() => {
+    if (!justWrote.current || writing) return
+    justWrote.current = false
+    const title = document.querySelector<HTMLElement>('h1')
+    title?.setAttribute('tabindex', '-1')
+    title?.focus()
+  }, [writing])
+
   const gone = lost || isLostError(state.error)
   const leave = (
     <button type="button" onClick={onLeave} className={`${pillNeutral} self-center`}>{guestToken && live?.stage !== 'DONE' ? 'Không phải bài của tôi' : 'Làm bài khác'}</button>
@@ -117,7 +127,7 @@ export function LiveFlow({ attempt, onLeave, onReenter, onContinue }: Props) {
         attempt={attempt}
         data={writing}
         onData={setWriting}
-        onDone={() => void refetch().then(() => setWriting(null))}
+        onDone={() => void refetch().then(() => { justWrote.current = true; setWriting(null) })}
         onLost={() => setLost(true)}
       />
     )
@@ -143,7 +153,7 @@ export function LiveFlow({ attempt, onLeave, onReenter, onContinue }: Props) {
     <>
       {state.isError && <p role="status" className="text-center text-sm font-bold text-ink-secondary">Mất kết nối, đang thử lại.</p>}
       {issue && (
-        <p role="alert" className="mx-auto w-full max-w-2xl rounded-md bg-danger-bg px-4 py-3 text-sm font-bold text-danger">
+        <p role="alert" className="mx-auto w-full max-w-2xl rounded-md bg-danger-bg px-4 py-3 text-sm font-bold text-danger-fg">
           {issue === 'DECLINED' && stage === 'WAITING' ? DECLINED_BOOKED : ISSUES[issue]}
         </p>
       )}

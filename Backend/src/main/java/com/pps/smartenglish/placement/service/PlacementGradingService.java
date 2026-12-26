@@ -232,6 +232,9 @@ public class PlacementGradingService {
         grade.grade(band.setScale(1, RoundingMode.UNNECESSARY), comment, userId, Instant.now(clock));
         grades.saveAndFlush(grade);
         a.overall(overall(a));
+        if (PlacementManualGrade.SPEAKING.equals(skill)) {
+            freeFutureSeat(a, Instant.now(clock));
+        }
         attempts.saveAndFlush(a);
         audit.record("PLACEMENT_GRADE", "PLACEMENT_ATTEMPT", attemptId, before, snapshot(grade));
         return detail(userId, attemptId);
@@ -250,13 +253,18 @@ public class PlacementGradingService {
         requireUngraded(a, grade);
         Instant now = Instant.now(clock);
         a.inviteSpeaking(now, url);
-        var session = session(a);
-        if (session != null && now.isBefore(session.getStartsAt())) {
-            a.releaseSession(); // thi ngay rồi thì trả chỗ ở ca
-        }
+        freeFutureSeat(a, now);
         attempts.saveAndFlush(a);
         audit.record("PLACEMENT_SPEAKING_INVITE", "PLACEMENT_ATTEMPT", attemptId, null, Map.of("hasRoom", url != null));
         return detail(userId, attemptId);
+    }
+
+    /** Thi ngay rồi thì trả chỗ ở ca chưa tới giờ. */
+    private void freeFutureSeat(PlacementAttempt a, Instant now) {
+        var session = session(a);
+        if (session != null && now.isBefore(session.getStartsAt())) {
+            a.releaseSession();
+        }
     }
 
     /** Hẹn ca khác: bỏ yêu cầu thi ngay, giữ ca đang có, nhả bài. */

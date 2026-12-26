@@ -1,9 +1,11 @@
 package com.pps.smartenglish.placement.service;
 
 import com.pps.smartenglish.placement.domain.PlacementAttempt;
+import com.pps.smartenglish.placement.domain.PlacementManualGrade;
 import com.pps.smartenglish.placement.dto.PlacementDtos.AttemptState;
 import com.pps.smartenglish.placement.dto.PlacementLiveDtos.SessionOption;
 import com.pps.smartenglish.placement.repository.PlacementAttemptRepository;
+import com.pps.smartenglish.placement.repository.PlacementManualGradeRepository;
 import com.pps.smartenglish.placement.repository.PlacementSessionRepository;
 import com.pps.smartenglish.shared.error.ApiException;
 import java.time.Clock;
@@ -25,14 +27,16 @@ public class PlacementSessionService {
 
     private final PlacementSessionRepository sessions;
     private final PlacementAttemptRepository attempts;
+    private final PlacementManualGradeRepository grades;
     private final PlacementAccess access;
     private final PlacementStates states;
     private final Clock clock;
 
-    PlacementSessionService(PlacementSessionRepository sessions, PlacementAttemptRepository attempts, PlacementAccess access,
-                            PlacementStates states, Clock clock) {
+    PlacementSessionService(PlacementSessionRepository sessions, PlacementAttemptRepository attempts, PlacementManualGradeRepository grades,
+                            PlacementAccess access, PlacementStates states, Clock clock) {
         this.sessions = sessions;
         this.attempts = attempts;
+        this.grades = grades;
         this.access = access;
         this.states = states;
         this.clock = clock;
@@ -71,6 +75,7 @@ public class PlacementSessionService {
         }
         a.chooseSession(sessionId);
         attempts.save(a);
+        freeGrader(a);
         return states.of(a, now);
     }
 
@@ -92,6 +97,7 @@ public class PlacementSessionService {
         }
         a.requestSpeaking(now);
         attempts.save(a);
+        freeGrader(a);
         return states.of(a, now);
     }
 
@@ -104,6 +110,7 @@ public class PlacementSessionService {
         if (states.speakingPending(a)) {
             a.withdrawSpeakingRequest();
             attempts.save(a);
+            freeGrader(a);
         }
         return states.of(a, Instant.now(clock));
     }
@@ -112,6 +119,15 @@ public class PlacementSessionService {
     private boolean canArrange(PlacementAttempt a, Instant now) {
         var stage = states.at(a, now).stage();
         return stage == PlacementStage.CHOOSE_SESSION || stage == PlacementStage.WAITING;
+    }
+
+    /** Khách đổi cách thi thì người nhận chấm trước đó không giữ lượt Nói nữa, để giáo viên khác nhận được. */
+    private void freeGrader(PlacementAttempt a) {
+        grades.findByAttemptIdAndSkill(a.getId(), PlacementManualGrade.SPEAKING)
+                .filter(g -> g.getBand() == null && g.getGraderId() != null).ifPresent(g -> {
+                    g.release();
+                    grades.save(g);
+                });
     }
 
     private static ApiException locked() {

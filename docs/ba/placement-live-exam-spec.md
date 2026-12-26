@@ -416,7 +416,9 @@ Thay hẳn bản cũ rồi mới xuất bản đề có câu Nói: bản đợt 
 - Chỉ chọn ca sau khi nộp Viết. Lượt đã giữ ca từ trước bản này: làm Viết được ngay, ca giữ lại cho Nói; nộp Viết mà ca đã hết hạn vào hoặc bị hủy thì nhả ca.
 - Duyệt người đang giữ ca chưa tới giờ: nhả chỗ ở ca đó.
 - Bài Viết không gắn ca: lọc hàng chờ theo ca chỉ ra dòng Nói. Cột `writing_session_id` (`V105`) không dùng nữa, giữ lại trong DB.
-- Duyệt hoặc hẹn lại khi lượt Nói chưa ai giữ: người bấm tự nhận lượt đó. Người khác đang giữ thì 409 `placement_grade_claimed`. Hẹn lại xong thì tự nhả.
+- Duyệt hoặc hẹn lại khi lượt Nói chưa ai giữ: người bấm tự nhận lượt đó. Người khác đang giữ thì 409 `placement_grade_claimed`. Hẹn lại xong thì tự nhả. Khách bỏ yêu cầu, chọn ca hoặc xin lại thì người đang giữ lượt Nói cũng được nhả.
+- Chấm Nói mà chưa bấm Duyệt cũng nhả chỗ ở ca chưa tới giờ.
+- Lượt của khách không trả lời câu nào vẫn xóa sau 3 ngày như D-262, kể cả lượt có mã dự thi chưa bắt đầu Viết.
 
 ### 17.3. Dữ liệu (`V106`, chỉ thêm)
 

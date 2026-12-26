@@ -49,7 +49,7 @@ export function SessionPicker({ attempt, currentId, title, onChanged }: Props) {
   return (
     <section aria-label="Chọn ca thi" className="mx-auto flex w-full max-w-2xl flex-col gap-3">
       <h2 className="text-center text-xl font-black text-ink">{title}</h2>
-      {error && <p role="alert" className="rounded-md bg-danger-bg px-4 py-3 text-sm font-bold text-danger">{error}</p>}
+      {error && <p role="alert" className="rounded-md bg-danger-bg px-4 py-3 text-sm font-bold text-danger-fg">{error}</p>}
       {slots.isPending && <p role="status" className="text-center font-bold text-ink-secondary">Đang tải ca thi…</p>}
       {slots.isError && (
         <div role="alert" className="flex flex-col items-center gap-2">

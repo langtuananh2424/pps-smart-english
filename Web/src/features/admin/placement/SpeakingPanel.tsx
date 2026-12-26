@@ -142,7 +142,7 @@ export function SpeakingPanel({ attemptId, name, part, onDirty }: Props) {
             {part.retake && <p className="font-bold">Thi lại Nói.</p>}
             {vacant && <p className="font-bold text-danger-fg">Vắng lúc {vnFull(part.absentAt)}. Khách tới muộn thì bấm Nhận chấm để thi tiếp.</p>}
             {part.requestedAt && <p className="font-bold text-brand-strong">Xin thi ngay lúc {vnFull(part.requestedAt)}.</p>}
-            {!part.available && !part.requestedAt && !vacant && part.band == null && <p className="font-semibold text-ink-secondary">Chưa tới giờ thi Nói.</p>}
+            {!part.available && !part.requestedAt && !vacant && part.band == null && <p className="font-semibold text-ink-secondary">{part.sessionId == null ? 'Khách chưa hẹn thi Nói.' : 'Chưa tới giờ thi Nói.'}</p>}
             {part.invitedAt && <p>Đã mời lúc {vnFull(part.invitedAt)}. {part.roomUrl ? <RoomLink url={part.roomUrl} /> : 'Không kèm link.'}</p>}
             {!part.invitedAt && part.sessionRoomUrl && <p>Phòng của ca: <RoomLink url={part.sessionRoomUrl} /></p>}
             {part.band == null && <Room attemptId={attemptId} sessionId={part.sessionId} part={part} onAbsent={() => setAsking(true)} />}
@@ -159,7 +159,7 @@ export function SpeakingPanel({ attemptId, name, part, onDirty }: Props) {
           onClose={() => setAsking(false)}
           onConfirm={() => absent.mutate(() => placementWrites.absent(attemptId), { onSuccess: () => setAsking(false) })}
         >
-          Người này phải chọn ca khác để thi Nói. Điểm Viết được giữ.
+          Người này phải xin thi lại hoặc chọn ca khác. Điểm Viết được giữ.
         </ConfirmDialog>
       )}
     </div>
