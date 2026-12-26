@@ -7,14 +7,17 @@ import com.pps.smartenglish.ai.domain.AiJobKind;
 import com.pps.smartenglish.ai.provider.AiCallException;
 import com.pps.smartenglish.ai.provider.AiJobDeferred;
 import com.pps.smartenglish.shared.event.AiGradingFinished;
-import com.pps.smartenglish.shared.event.AiJobFailed;
 import com.pps.smartenglish.shared.event.AttemptGradingSettled;
 import jakarta.annotation.PreDestroy;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,8 +27,7 @@ import org.springframework.stereotype.Component;
 /**
  * Lấy job và chạy theo Strategy AiJobHandler. Bulkhead: executor giới hạn `app.ai.concurrency` luồng (mặc định 10),
  * mỗi vòng chỉ lấy đúng số chỗ trống nên sự cố nhà cung cấp không làm hàng đợi đổ ập vào khi họ sống lại.
- * Không giữ transaction trong lúc gọi mạng.
- * shortcut: chưa có ngắt mạch (5 lỗi liên tiếp/30 s); lỗi tạm thời đã giãn cách thử lại nhưng chưa dừng hẳn việc lấy job.
+ * Không giữ transaction trong lúc gọi mạng. Đối tác đang ngắt mạch thì job được hoãn, quá max-defer-age mới đánh hỏng.
  */
 @Component
 public class AiJobRunner {
@@ -43,9 +45,15 @@ public class AiJobRunner {
     private final int concurrency;
     private final ExecutorService executor;
     private final AtomicInteger inFlight = new AtomicInteger();
+    private final Duration maxDeferAge;
+    private final Duration shutdownWait;
+    private final Clock clock;
 
     AiJobRunner(AiJobClaimer claimer, AiJobFinisher finisher, UsageRecorder usage, ResultNotifier notifier, ObjectMapper mapper,
-                List<AiJobHandler> all, AiProperties props, ApplicationEventPublisher events) {
+                List<AiJobHandler> all, AiProperties props, ApplicationEventPublisher events, Clock clock) {
+        this.clock = clock;
+        this.maxDeferAge = props.maxDeferAge();
+        this.shutdownWait = props.shutdownWait();
         this.events = events;
         this.claimer = claimer;
         this.finisher = finisher;
@@ -58,7 +66,10 @@ public class AiJobRunner {
     }
 
     /** Một vòng poll của worker: lấy tối đa số chỗ trống và giao cho executor. */
-    public int tick() {
+    public synchronized int tick() {
+        if (executor.isShutdown()) {
+            return 0; // đang tắt: không nhận job mới
+        }
         int free = concurrency - inFlight.get();
         if (free <= 0) {
             return 0;
@@ -100,7 +111,12 @@ public class AiJobRunner {
                 }
             }
         } catch (AiJobDeferred e) {
-            finisher.defer(job, e.delay()); // chờ job khác: không phải lỗi, không ghi token
+            // chờ job khác hoặc chờ đối tác: không phải lỗi, không ghi token
+            if (job.getCreatedAt() != null && Instant.now(clock).isAfter(job.getCreatedAt().plus(maxDeferAge))) {
+                failed(job, false, e.getMessage()); // không để job nằm mãi
+            } else {
+                finisher.defer(job, e.delay());
+            }
         } catch (AiCallException e) {
             usage.record(job, e.usage());
             failed(job, e.isRetryable(), e.getMessage());
@@ -113,16 +129,21 @@ public class AiJobRunner {
 
     private void failed(AiJob job, boolean retryable, String error) {
         if (AiJob.FAILED.equals(finisher.fail(job, retryable, error))) {
-            notifier.publish(job.getId());
-            events.publishEvent(new AiJobFailed(job.getId(), job.getKind().name()));
-            if (job.getAttemptId() != null && job.getRegradeItemId() == null) {
-                events.publishEvent(new AttemptGradingSettled(job.getAttemptId(), job.getUserId()));
-            }
+            notifier.failed(job);
         }
     }
 
     @PreDestroy
     void shutdown() {
-        executor.shutdown();
+        synchronized (this) { // không để tick đang chạy giao job cho executor đã đóng
+            executor.shutdown();
+        }
+        try {
+            if (!executor.awaitTermination(shutdownWait.toMillis(), TimeUnit.MILLISECONDS)) {
+                log.warn("AI jobs still running at shutdown; they are picked up again when their lease expires");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 }

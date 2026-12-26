@@ -2,6 +2,8 @@ package com.pps.smartenglish.ai.speaking;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.pps.smartenglish.ai.config.AiProperties;
+import com.pps.smartenglish.ai.provider.CircuitBreaker;
 import com.pps.smartenglish.ai.speaking.EngineModels.Analysis;
 import com.pps.smartenglish.ai.speaking.EngineModels.Audio;
 import com.pps.smartenglish.ai.speaking.EngineModels.Transcript;
@@ -25,7 +27,8 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
 /**
- * HTTP multipart tới engine. Connect 5 s, read 180 s. Semaphore giới hạn request đồng thời vì engine dùng chung.
+ * HTTP multipart tới engine. Connect 5 s, read 180 s. Semaphore giới hạn request đồng thời vì engine dùng chung;
+ * hết chỗ thì hoãn job chứ không giữ luồng AI đứng chờ.
  * Không log token và không log nội dung phản hồi.
  */
 @Component
@@ -36,14 +39,19 @@ class HttpSpeakingEngineClient implements SpeakingEngineClient {
     private final String token;
     private final Semaphore slots;
     private final Duration waitForSlot;
+    private final Duration busyDefer;
+    private final CircuitBreaker breaker;
+    private final ThreadLocal<Boolean> reserved = new ThreadLocal<>();
     private final ObjectMapper mapper;
     private final RestClient http;
 
-    HttpSpeakingEngineClient(SpeakingProperties props, ObjectMapper mapper) {
+    HttpSpeakingEngineClient(SpeakingProperties props, ObjectMapper mapper, AiProperties ai) {
+        this.breaker = new CircuitBreaker(ai.breaker().failures(), ai.breaker().open());
+        this.busyDefer = props.busyDefer();
         this.baseUrl = props.engineUrl().replaceAll("/+$", "");
         this.token = props.engineToken();
         this.slots = new Semaphore(Math.max(1, props.maxConcurrent()), true);
-        this.waitForSlot = props.readTimeout();
+        this.waitForSlot = props.slotWait();
         this.mapper = mapper;
         // Engine chạy uvicorn: request kèm "Upgrade: h2c" (mặc định của JDK) bị mất body và trả 422.
         var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
@@ -94,37 +102,64 @@ class HttpSpeakingEngineClient implements SpeakingEngineClient {
         return form;
     }
 
-    private JsonNode post(String path, LinkedMultiValueMap<String, Object> form) throws SpeakingEngineException {
-        if (baseUrl.isEmpty()) {
-            throw new SpeakingEngineException(false, "ENGINE_URL is not configured", null);
-        }
+    @Override
+    public Reservation reserve() throws SpeakingEngineException {
         boolean acquired;
         try {
-            acquired = slots.tryAcquire(waitForSlot.toSeconds(), TimeUnit.SECONDS);
+            // shortcut: job bị hoãn không giữ thứ tự xếp hàng; quá tải kéo dài thì cần hàng đợi riêng cho Nói
+            acquired = slots.tryAcquire(waitForSlot.toMillis(), TimeUnit.MILLISECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new SpeakingEngineException(true, "Interrupted while waiting for the engine", e);
         }
         if (!acquired) {
-            throw new SpeakingEngineException(true, "Engine is busy", null);
+            throw SpeakingEngineException.deferred("Engine is busy", busyDefer);
         }
+        reserved.set(true);
+        return () -> {
+            reserved.remove();
+            slots.release();
+        };
+    }
+
+    private JsonNode post(String path, LinkedMultiValueMap<String, Object> form) throws SpeakingEngineException {
+        if (baseUrl.isEmpty()) {
+            throw new SpeakingEngineException(false, "ENGINE_URL is not configured", null);
+        }
+        if (reserved.get() != null) {
+            return send(path, form);
+        }
+        try (var slot = reserve()) {
+            return send(path, form);
+        }
+    }
+
+    private JsonNode send(String path, LinkedMultiValueMap<String, Object> form) throws SpeakingEngineException {
+        var open = breaker.tryAcquire();
+        if (open.isPresent()) {
+            throw SpeakingEngineException.deferred("Engine circuit is open", open.get());
+        }
+        boolean healthy = false;
         try {
             JsonNode body = http.post().uri(baseUrl + path).header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                     .contentType(MediaType.MULTIPART_FORM_DATA).body(form).retrieve().body(JsonNode.class);
             if (body == null) {
                 throw new SpeakingEngineException(true, "Engine returned an empty response", null);
             }
+            healthy = true;
             return body;
         } catch (RestClientResponseException e) {
             int s = e.getStatusCode().value();
-            throw new SpeakingEngineException(s == 429 || s >= 500, "Engine returned error " + s, e);
+            boolean transientError = s == 408 || s == 429 || s >= 500;
+            healthy = !transientError;
+            throw new SpeakingEngineException(transientError, "Engine returned error " + s, e);
         } catch (ResourceAccessException e) {
             throw new SpeakingEngineException(true, "Cannot reach the engine or timed out", e);
         } catch (RuntimeException e) {
             // phản hồi không đọc được thành JSON
             throw new SpeakingEngineException(true, "Unreadable engine response", e);
         } finally {
-            slots.release();
+            breaker.record(healthy);
         }
     }
 

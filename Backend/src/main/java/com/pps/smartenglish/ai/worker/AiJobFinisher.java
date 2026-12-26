@@ -7,11 +7,13 @@ import com.pps.smartenglish.ai.service.AiAutoRetry;
 import com.pps.smartenglish.ai.service.AiQuotaService;
 import com.pps.smartenglish.ai.service.AttemptAiScores;
 import com.pps.smartenglish.ai.service.AttemptLinks;
+import com.pps.smartenglish.shared.event.AiJobFailed;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,8 +34,11 @@ public class AiJobFinisher {
     private final AiAutoRetry autoRetry;
     private final AttemptAiScores scores;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
-    AiJobFinisher(AiJobRepository jobs, AiQuotaService quota, AttemptLinks attempts, AiAutoRetry autoRetry, AttemptAiScores scores, Clock clock) {
+    AiJobFinisher(AiJobRepository jobs, AiQuotaService quota, AttemptLinks attempts, AiAutoRetry autoRetry, AttemptAiScores scores, Clock clock,
+                  ApplicationEventPublisher events) {
+        this.events = events;
         this.attempts = attempts;
         this.autoRetry = autoRetry;
         this.scores = scores;
@@ -77,6 +82,7 @@ public class AiJobFinisher {
             quota.refund(job);
         }
         scores.onGradeFailed(job); // câu Viết/Nói của lượt đã nộp tính 0 kèm lý do, cùng transaction với hoàn lượt
+        events.publishEvent(new AiJobFailed(job.getId(), job.getKind().name())); // listener đồng bộ: cùng transaction
         return AiJob.FAILED;
     }
 

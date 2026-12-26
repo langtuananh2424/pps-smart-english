@@ -14,7 +14,6 @@ import com.anthropic.models.messages.StructuredMessageCreateParams;
 import com.anthropic.models.messages.TextBlockParam;
 import com.anthropic.models.messages.ThinkingConfigDisabled;
 import com.pps.smartenglish.ai.config.AiProperties;
-import java.time.Duration;
 import java.util.List;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -33,13 +32,16 @@ class AnthropicGradingProvider implements AiGradingProvider {
     private final AnthropicClient client;
     private final String model;
 
+    private final CircuitBreaker breaker;
+
     AnthropicGradingProvider(AiProperties props) {
+        this.breaker = new CircuitBreaker(props.breaker().failures(), props.breaker().open());
         if (props.apiKey() == null || props.apiKey().isBlank()) {
             throw new IllegalStateException("ANTHROPIC_API_KEY is required when AI_PROVIDER=anthropic");
         }
         this.model = props.model();
         this.client = AnthropicOkHttpClient.builder().apiKey(props.apiKey()).maxRetries(0)
-                .timeout(Duration.ofSeconds(60)).build();
+                .timeout(props.requestTimeout()).build();
     }
 
     @Override
@@ -54,16 +56,25 @@ class AnthropicGradingProvider implements AiGradingProvider {
                 .outputConfig(call.resultType())
                 .build();
         StructuredMessage<T> message;
+        var open = breaker.tryAcquire();
+        if (open.isPresent()) {
+            throw new AiJobDeferred("AI provider circuit is open", open.get());
+        }
+        boolean healthy = false;
         try {
             message = client.messages().create(params);
+            healthy = true;
         } catch (RateLimitException | AnthropicIoException e) {
             throw new AiCallException(true, "AI provider did not respond", null, e);
         } catch (AnthropicServiceException e) {
             int status = e.statusCode();
+            healthy = status < 500 && status != 408 && status != 429;
             throw new AiCallException(status >= 500 || status == 408 || status == 409,
                     "AI provider returned error " + status, null, e);
         } catch (AnthropicInvalidDataException e) {
             throw new AiCallException(true, "Unreadable AI response", null, e);
+        } finally {
+            breaker.record(healthy);
         }
 
         AiUsage usage = usageOf(message);
