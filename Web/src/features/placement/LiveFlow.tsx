@@ -147,7 +147,7 @@ export function LiveFlow({ attempt, onLeave, onReenter, onContinue }: Props) {
       {state.isError && <p role="status" className="text-center text-sm font-bold text-ink-secondary">Mất kết nối, đang thử lại.</p>}
       {stage !== 'DONE' && bar}
       {submitted && <Submitted skill={submitted} result={result} />}
-      {stage === 'READY' && current && <ReadyCard attempt={attempt} skill={current.skill} timeLimitSec={current.timeLimitSec} onPaper={(p) => { own(); setPaper(p) }} onStale={() => void refetch()} onLost={() => setLost(true)} />}
+      {stage === 'READY' && current && <ReadyCard attempt={attempt} skill={current.skill} timeLimitSec={current.timeLimitSec} listenLimit={current.skill === 'LISTENING' ? live.listenLimit : null} onPaper={(p) => { own(); setPaper(p) }} onStale={() => void refetch()} onLost={() => setLost(true)} />}
       {stage === 'SPEAKING' && (
         <SpeakingStep attempt={attempt} roomUrl={live.speaking?.roomUrl ?? null} canDefer={live.canDefer} last={last} onState={apply} onStale={() => void refetch()} onLost={() => setLost(true)} />
       )}
@@ -183,13 +183,14 @@ interface ReadyProps {
   attempt: AttemptRef
   skill: string
   timeLimitSec: number | null
+  listenLimit?: number | null
   onPaper: (p: StepPaper) => void
   onStale: () => void
   onLost: () => void
 }
 
 // Đồng hồ của mỗi phần chỉ chạy khi bấm bắt đầu.
-function ReadyCard({ attempt, skill, timeLimitSec, onPaper, onStale, onLost }: ReadyProps) {
+function ReadyCard({ attempt, skill, timeLimitSec, listenLimit, onPaper, onStale, onLost }: ReadyProps) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const start = async () => {
@@ -209,6 +210,7 @@ function ReadyCard({ attempt, skill, timeLimitSec, onPaper, onStale, onLost }: R
     <section className={`${panelCard} w-full`}>
       <h1 className="text-2xl font-black text-ink">Phần {label(skill)}</h1>
       {timeLimitSec != null && <p className="font-black text-ink">{timeLabel(timeLimitSec)}</p>}
+      {listenLimit != null && <p className="font-bold text-ink">{listenLimit > 0 ? `Mỗi đoạn nghe ${listenLimit} lần. ` : ''}Tạm dừng được, không tua được.</p>}
       <p className="font-semibold text-ink-secondary">Đồng hồ chạy khi bạn bấm bắt đầu.</p>
       {error && <p role="alert" className="text-sm font-bold text-danger">{error}</p>}
       <button type="button" onClick={() => void start()} disabled={busy} className={pillPrimary}>{busy ? 'Đang mở đề…' : 'Bắt đầu'}</button>

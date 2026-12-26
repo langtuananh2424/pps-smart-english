@@ -205,3 +205,72 @@ for (const [width, height] of [[1366, 850], [390, 844]]) {
     await expect(page.getByRole('heading', { name: 'Phần Đọc' })).toBeVisible()
   })
 }
+
+// WAV thật (tông 8 kHz) để kiểm trình duyệt phát, dừng, nghe tiếp đúng chỗ.
+function tone(sec: number) {
+  const n = 8000 * sec
+  const b = Buffer.alloc(44 + n, 128)
+  b.write('RIFF', 0); b.writeUInt32LE(36 + n, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16)
+  b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24); b.writeUInt32LE(8000, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34)
+  b.write('data', 36); b.writeUInt32LE(n, 40)
+  return b
+}
+
+for (const [width, height] of [[1366, 850], [390, 844]]) {
+  test(`ca thi nghe một lần: tạm dừng, tải lại nghe tiếp đúng chỗ, hết là khóa (D-265), ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    const server = await mock(page, ['LISTENING'])
+    // Máy chủ giả giữ vị trí như thật: chỉ tiến, hết thì khóa.
+    const play = { used: 0, positionMs: 0, active: false }
+    const view = () => ({ limit: 1, remaining: 1 - play.used, positionMs: play.active ? play.positionMs : 0, active: play.active })
+    const group = { id: 4, title: 'Part 1', instruction: null, passageHtml: null, sortOrder: 1, hasAudio: true, audioDurationMs: 8000 }
+    await page.route(`**${BASE}/steps/LISTENING/start`, (r) => {
+      server.started.add('LISTENING')
+      return r.fulfill(ok({ skill: 'LISTENING', deadlineAt: 'x', remainingSec: 1800, timeLimitSec: 1800, listenLimit: 1, groups: [group], draft: [], questions: [{ ...choice(11, 'What time does the class start?'), skill: 'LISTENING', groupId: 4 }] }))
+    })
+    await page.route(`**${BASE}/listening/4**`, (r) => r.fulfill(ok(view())))
+    await page.route(`**${BASE}/listening/4/play`, (r) => {
+      if (!play.active) {
+        if (play.used >= 1) return r.fulfill(fail(403, 'play_limit_reached'))
+        Object.assign(play, { used: 1, active: true, positionMs: 0 })
+      }
+      return r.fulfill(ok({ url: '/tone.wav', limit: 1, remaining: 0, positionMs: play.positionMs }))
+    })
+    await page.route(`**${BASE}/listening/4/progress`, (r) => {
+      const b = r.request().postDataJSON() as { positionMs: number; ended: boolean }
+      play.positionMs = Math.max(play.positionMs, b.positionMs)
+      if (b.ended) play.active = false
+      return r.fulfill(ok(view()))
+    })
+    await page.route('**/tone.wav', (r) => {
+      const body = tone(8)
+      const from = Number(/bytes=(\d+)/.exec(r.request().headers().range ?? '')?.[1] ?? 0)
+      return r.fulfill({ status: 206, contentType: 'audio/wav', headers: { 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${from}-${body.length - 1}/${body.length}` }, body: body.subarray(from) })
+    })
+
+    await begin(page)
+    await page.getByRole('button', { name: 'Bắt đầu' }).click()
+    const audio = page.getByRole('region', { name: 'Audio' })
+    await expect(audio.getByText('Còn 1 lần nghe')).toBeVisible()
+    await expect(audio.getByRole('slider')).toHaveCount(0)
+    await fits(page)
+    await audio.getByRole('button', { name: 'Phát' }).click()
+    await expect(audio.getByText('Lần nghe cuối')).toBeVisible()
+    await expect(audio.getByText('00:03 / 00:08')).toBeVisible()
+    await audio.getByRole('button', { name: 'Tạm dừng' }).click()
+    await expect.poll(() => play.positionMs).toBeGreaterThanOrEqual(3000)
+    await shot(page, '8-nghe-tam-dung')
+    const paused = play.positionMs
+    await page.reload()
+    await expect(audio.getByText('00:03 / 00:08')).toBeVisible()
+    const from = Date.now()
+    await audio.getByRole('button', { name: 'Tiếp tục' }).click()
+    await expect(audio.getByText('Hết lượt nghe')).toBeVisible({ timeout: 8000 })
+    expect(Date.now() - from).toBeLessThan(8000 - paused + 2000) // nghe phần còn lại, không nghe lại từ đầu
+    expect(play.positionMs).toBeGreaterThanOrEqual(7500)
+    await expect(audio.getByRole('button', { name: 'Nghe lại' })).toBeDisabled()
+    await page.reload()
+    await expect(audio.getByText('Hết lượt nghe')).toBeVisible()
+    await shot(page, '9-nghe-het-luot')
+  })
+}

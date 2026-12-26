@@ -3,15 +3,18 @@ import type { Marks } from '../practice/marks'
 import { GroupAudio } from '../practice/listening/GroupAudio'
 import { PartQuestions, type PartQuestionsProps } from './PartQuestions'
 import { QuestionSheet } from './QuestionSheet'
+import { SessionAudio } from './SessionAudio'
+import type { AttemptRef } from './types'
 
 interface Props extends PartQuestionsProps {
   attemptId: number
+  listen?: AttemptRef // ca thi đặt số lần nghe (D-265)
   marks?: Marks
   onMarks: (groupId: number, m: Marks) => void
 }
 
 // Một Part: audio cố định trên đầu; có bài đọc thì hai cột (điện thoại: khung câu hỏi ở dưới), không thì một cột cuộn.
-export function PartView({ attemptId, marks, onMarks, ...questions }: Props) {
+export function PartView({ attemptId, listen, marks, onMarks, ...questions }: Props) {
   const { part, disabled } = questions
   const shared = part.group
   const content = <PartQuestions {...questions} />
@@ -19,7 +22,12 @@ export function PartView({ attemptId, marks, onMarks, ...questions }: Props) {
   const wide = part.sections.some((s) => s.group?.layout?.kind === 'TABLE')
   return (
     <>
-      {shared?.audioUrl && (
+      {listen && shared?.hasAudio && (
+        <div className="shrink-0 px-3 pb-2 md:px-5">
+          <SessionAudio key={shared.id} attempt={listen} group={shared} disabled={disabled} />
+        </div>
+      )}
+      {!listen && shared?.audioUrl && (
         <div className="shrink-0 px-3 pb-2 md:px-5">
           <GroupAudio key={shared.id} attemptId={attemptId} group={shared} mode="FREE" src={shared.audioUrl} disabled={disabled} />
         </div>

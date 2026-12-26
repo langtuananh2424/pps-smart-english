@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { api, ApiError, postJson } from '../../lib/api'
+import { api, ApiError, postJson, sendKeepalive } from '../../lib/api'
 import { toItems } from '../practice/api'
 import type { Answers } from '../practice/types'
-import type { Attempt, AttemptRef, Contact, LinkInfo, LinkStarted, MyPlacement, PlacementTest, SpeakingSet, StepPaper, Started, Submitted, Texts } from './types'
+import type { Attempt, AttemptRef, Contact, LinkInfo, LinkStarted, ListenGrant, ListenState, MyPlacement, PlacementTest, SpeakingSet, StepPaper, Started, Submitted, Texts } from './types'
 
 // Khách xác thực lượt bằng header này (token chỉ nhận một lần lúc bắt đầu); học viên dùng Bearer.
 const withToken = (token?: string): RequestInit => ({ headers: token ? { 'X-Placement-Token': token } : {} })
@@ -55,3 +55,13 @@ export const submitStep = (id: number, skill: string, answers: unknown[], token?
 export const fetchSpeaking = (id: number, token?: string) => api<SpeakingSet>(`/placement/attempts/${id}/speaking`, withToken(token))
 export const finishSpeaking = (id: number, token?: string) => post<Attempt>(`${id}/speaking/finish`, token)
 export const deferSpeaking = (id: number, token?: string) => post<Attempt>(`${id}/speaking/defer`, token)
+
+// Nghe theo số lần của ca thi (D-265).
+const listenPath = (a: AttemptRef, groupId: number) => `/placement/attempts/${a.attemptId}/listening/${groupId}`
+const progress = (a: AttemptRef, positionMs: number, ended: boolean): RequestInit => ({ ...withToken(a.guestToken), method: 'PUT', body: JSON.stringify({ positionMs, ended }) })
+export const fetchListen = (a: AttemptRef, groupId: number) => api<ListenState>(listenPath(a, groupId), withToken(a.guestToken))
+export const playListen = (a: AttemptRef, groupId: number) => api<ListenGrant>(`${listenPath(a, groupId)}/play`, { ...withToken(a.guestToken), method: 'POST' })
+export const reportListen = (a: AttemptRef, groupId: number, positionMs: number, ended: boolean) =>
+  api<ListenState>(`${listenPath(a, groupId)}/progress`, progress(a, positionMs, ended))
+export const reportListenOnExit = (a: AttemptRef, groupId: number, positionMs: number) =>
+  void sendKeepalive(`${listenPath(a, groupId)}/progress`, progress(a, positionMs, false)).catch(() => {})

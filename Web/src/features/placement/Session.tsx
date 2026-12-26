@@ -189,6 +189,7 @@ export function Session({ saved, onDone, io: given, submitLabel = 'Nộp bài', 
       <main key={part.key} onKeyDown={onEnter} className="flex min-h-0 flex-1 flex-col">
         <PartView
           attemptId={saved.attemptId}
+          listen={saved.started.listenLimit != null ? saved : undefined}
           part={part}
           answers={sync.answers}
           flags={ui.flags}

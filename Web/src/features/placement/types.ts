@@ -28,6 +28,7 @@ export interface Started {
   draftAnswers?: { questionId: number; answer: Record<string, unknown> }[]
   questions: PlacementQuestion[]
   groups?: PlacementGroup[] // vắng ở lượt lưu trên máy trước khi có phần Nghe
+  listenLimit?: number | null // ca thi đặt số lần nghe (D-265); vắng = nghe tự do
 }
 export interface SkillResult { correct: number; total: number; percent: number; band: number | null; level: Level | null }
 export interface CourseRef { courseId: number; slug: string; title: string }
@@ -60,7 +61,11 @@ export interface Live {
   speaking: { roomUrl: string | null } | null // phần Nói đang tới lượt, hoặc đã xong mà chưa có band
   serverNow: string
   refreshSec: number
+  listenLimit?: number | null // 0 = không giới hạn; vắng = nghe tự do
 }
+// remaining null = không giới hạn; active: có lần nghe đang dở, nghe tiếp từ positionMs.
+export interface ListenState { limit: number; remaining: number | null; positionMs: number; active: boolean }
+export interface ListenGrant { url: string; limit: number; remaining: number | null; positionMs: number }
 export interface LinkStep { skill: string; questionCount: number; timeLimitSec: number | null }
 export interface LinkInfo { testId: number; title: string; kind: PlacementKind; sessionName: string; steps: LinkStep[] }
 // Bắt đầu bằng link: chưa kèm đề, đề đi theo từng phần.
@@ -70,6 +75,7 @@ export interface StepPaper {
   deadlineAt: string
   remainingSec: number
   timeLimitSec: number
+  listenLimit?: number | null
   questions: PlacementQuestion[]
   groups?: PlacementGroup[]
   draft?: ({ questionId: number; answer: Record<string, unknown> } | { questionId: number; text: string })[]
