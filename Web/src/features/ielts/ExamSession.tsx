@@ -18,6 +18,7 @@ import { LeaveGuard } from '../practice/LeaveGuard'
 import { aiStageOf, buildParts, flatParts, navState, partLabel, skillTitle, type NavState } from './parts'
 import { PartNav } from './PartNav'
 import { GroupPassage } from '../practice/GroupPassage'
+import { SplitHandle, splitCols } from '../practice/SplitHandle'
 import { labelOf } from '../exercises/format'
 import { ListenAudio } from './ListenAudio'
 import { QuestionsPane } from './QuestionsPane'
@@ -198,12 +199,13 @@ function Session({ bank, attemptId, onDone, forcedPart, progress, syncedAt, ai }
             ))}
           </div>
         )}
-        <div className={hasLeft ? 'grid items-start gap-4 md:grid-cols-2 land:h-full land:grid-cols-2 land:items-stretch' : bank.skill === 'LISTENING' ? 'mx-auto max-w-[800px]' : 'mx-auto max-w-[900px]'}>
+        <div className={hasLeft ? `grid items-start gap-4 md:gap-x-0 ${splitCols} land:h-full land:grid-cols-2 land:items-stretch land:gap-4` : bank.skill === 'LISTENING' ? 'mx-auto max-w-[800px]' : 'mx-auto max-w-[900px]'}>
           {hasLeft && part.group && (
             <div id="ielts-panel-passage" role="tabpanel" aria-labelledby="ielts-tab-passage" className={`${tab === 'passage' ? '' : 'hidden'} md:sticky md:top-[88px] md:block md:max-h-[calc(100dvh-184px)] md:overflow-y-auto land:static land:block land:max-h-none land:min-h-0 land:overflow-y-auto`}>
               <GroupPassage key={part.key} group={part.group} variant="ielts" label={`Reading Passage ${partNo}`} marks={marks[part.group.id]} onMarks={(m) => setGroup(part.group!.id, m)} />
             </div>
           )}
+          {hasLeft && part.group && <SplitHandle className="sticky top-[88px] h-[calc(100dvh-184px)] land:!hidden" />}
           <div id="ielts-panel-questions" role={hasLeft ? 'tabpanel' : undefined} aria-labelledby={hasLeft ? 'ielts-tab-questions' : undefined} className={`${tab === 'questions' || !hasLeft ? '' : 'hidden'} md:block land:block land:min-h-0 land:overflow-y-auto land:pb-14`}>
             <QuestionsPane part={part} answers={answers} flagged={flags} currentId={currentId} disabled={paused || busy} onChange={onChange} onFocus={focusQuestion}
               retry={mode === 'PRACTICE' && retry.enabled ? { checks: retry.checks, pending: retry.pending, onCheck: (id) => void runCheck(id), onCheckMany: (ids) => void runCheckMany(ids), lastCheck, lastChecks, totalQuestions: ordered.length } : undefined} />

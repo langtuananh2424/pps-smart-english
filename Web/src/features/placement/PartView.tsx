@@ -1,5 +1,6 @@
 import { GroupPassage } from '../practice/GroupPassage'
 import type { Marks } from '../practice/marks'
+import { SplitHandle, splitCols } from '../practice/SplitHandle'
 import { GroupAudio } from '../practice/listening/GroupAudio'
 import { PartQuestions, type PartQuestionsProps } from './PartQuestions'
 import { QuestionSheet } from './QuestionSheet'
@@ -34,10 +35,11 @@ export function PartView({ attemptId, listen, onListened, marks, onMarks, ...que
         </div>
       )}
       {shared?.passageHtml ? (
-        <div className="flex min-h-0 flex-1 flex-col md:grid md:grid-cols-2 md:grid-rows-1 md:gap-4 md:px-5 md:pb-3">
+        <div className={`flex min-h-0 flex-1 flex-col md:grid md:grid-rows-1 md:px-5 md:pb-3 ${splitCols}`}>
           <section aria-label="Bài đọc" tabIndex={0} className="min-h-0 flex-1 overflow-y-auto bg-surface md:rounded-[20px] [&>section]:border-0">
             <GroupPassage group={shared} variant="ielts" marks={marks} onMarks={(m) => onMarks(shared.id, m)} />
           </section>
+          <SplitHandle />
           <QuestionSheet>{content}</QuestionSheet>
         </div>
       ) : (
