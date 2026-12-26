@@ -1,13 +1,16 @@
 package com.pps.smartenglish.auth.service;
 
 import com.pps.smartenglish.shared.error.ApiException;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
@@ -17,6 +20,7 @@ import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestTemplate;
 
 @Component
 class NimbusGoogleTokenVerifier implements IdentityTokenVerifier {
@@ -27,8 +31,15 @@ class NimbusGoogleTokenVerifier implements IdentityTokenVerifier {
     private final NimbusJwtDecoder decoder; // null khi chưa cấu hình client ID Google
 
     /** clientIds: danh sách phẩy (web, Android, iOS); clientId: biến cũ một giá trị, gộp chung (D-95). */
+    @Autowired
     NimbusGoogleTokenVerifier(@Value("${app.google.client-ids:}") String clientIds,
-                              @Value("${app.google.client-id:}") String clientId) {
+                              @Value("${app.google.client-id:}") String clientId,
+                              @Value("${app.google.jwks-connect-timeout:3s}") Duration connectTimeout,
+                              @Value("${app.google.jwks-read-timeout:5s}") Duration readTimeout) {
+        this(clientIds, clientId, JWKS_URI, connectTimeout, readTimeout);
+    }
+
+    NimbusGoogleTokenVerifier(String clientIds, String clientId, String jwksUri, Duration connectTimeout, Duration readTimeout) {
         Set<String> audiences = Stream.concat(Arrays.stream(clientIds.split(",")), Stream.of(clientId))
                 .map(String::trim).filter(v -> !v.isEmpty()).collect(Collectors.toSet());
         if (audiences.isEmpty()) {
@@ -39,7 +50,10 @@ class NimbusGoogleTokenVerifier implements IdentityTokenVerifier {
                 ? OAuth2TokenValidatorResult.success()
                 : OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Sai issuer", null));
         OAuth2TokenValidator<Jwt> audience = audienceValidator(audiences);
-        this.decoder = NimbusJwtDecoder.withJwkSetUri(JWKS_URI).build();
+        var http = new SimpleClientHttpRequestFactory();
+        http.setConnectTimeout(connectTimeout);
+        http.setReadTimeout(readTimeout);
+        this.decoder = NimbusJwtDecoder.withJwkSetUri(jwksUri).restOperations(new RestTemplate(http)).build();
         // createDefault() kiểm exp/nbf
         this.decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefault(), issuer, audience));
     }

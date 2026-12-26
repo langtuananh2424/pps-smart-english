@@ -140,6 +140,7 @@ class NotificationPushTest extends AiTestSupport {
                 UUID.randomUUID().toString()), "jobId");
 
         runner.runDueNow();
+        awaitPostCommit();
 
         assertEquals(1, count("select count(*) from notifications where user_id = ? and dedupe_key = ? and type = 'WRITING_GRADED'",
                 u.id(), "WRITING_GRADED:" + jobId));
@@ -156,6 +157,7 @@ class NotificationPushTest extends AiTestSupport {
 
         // cùng job báo lại: không tạo thêm, không push thêm
         publisher.publishEvent(new AiGradingFinished(jobId, u.id(), "WRITING_GRADE"));
+        awaitPostCommit();
         assertEquals(1, count("select count(*) from notifications where user_id = ?", u.id()));
         Awaitility.await().during(Duration.ofMillis(300)).atMost(Duration.ofSeconds(3)).until(() -> push.sentTo(endpoint).size() == 1);
     }
@@ -165,6 +167,7 @@ class NotificationPushTest extends AiTestSupport {
         var u = student(0);
         for (String kind : new String[] {"REWRITE_GRADE", "SCAFFOLD_FOLLOWUP", "SCAFFOLD_DRAFT"}) {
             publisher.publishEvent(new AiGradingFinished(500, u.id(), kind));
+            awaitPostCommit();
         }
         assertEquals(0, count("select count(*) from notifications where user_id = ?", u.id()));
     }
@@ -179,6 +182,7 @@ class NotificationPushTest extends AiTestSupport {
         push.resultFor(dead, PushSender.Result.GONE);
 
         publisher.publishEvent(new AiGradingFinished(900, u.id(), "WRITING_GRADE"));
+        awaitPostCommit();
 
         awaitSent(dead, 1);
         awaitSent(alive, 1);
@@ -193,6 +197,7 @@ class NotificationPushTest extends AiTestSupport {
         subscribe(w, failing);
         push.resultFor(failing, PushSender.Result.FAILED);
         publisher.publishEvent(new AiGradingFinished(901, w.id(), "WRITING_GRADE"));
+        awaitPostCommit();
         awaitSent(failing, 1);
         Awaitility.await().during(Duration.ofMillis(300)).atMost(Duration.ofSeconds(3)).until(() -> count(
                 "select count(*) from notifications where user_id = ? and sent_at is null", w.id()) == 1);

@@ -2,7 +2,6 @@ package com.pps.smartenglish.auth.service;
 
 import com.pps.smartenglish.auth.domain.EmailToken.Purpose;
 import com.pps.smartenglish.auth.domain.User;
-import com.pps.smartenglish.auth.repository.AccessRepository;
 import com.pps.smartenglish.auth.repository.EmailTokenRepository;
 import com.pps.smartenglish.auth.repository.UserRepository;
 import com.pps.smartenglish.shared.error.ApiException;
@@ -13,10 +12,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.IntStream;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -43,7 +40,7 @@ public class StudentAccounts {
     public record TempPassword(String plain, String hash) {}
 
     private final UserRepository users;
-    private final AccessRepository access;
+    private final PermissionService permissions;
     private final AccountFactory factory;
     private final EmailTokenRepository tokens;
     private final EmailTokenService emailTokens;
@@ -51,11 +48,11 @@ public class StudentAccounts {
     private final SessionService sessions;
     private final Clock clock;
 
-    StudentAccounts(UserRepository users, AccessRepository access, AccountFactory factory, EmailTokenRepository tokens,
+    StudentAccounts(UserRepository users, PermissionService permissions, AccountFactory factory, EmailTokenRepository tokens,
                     EmailTokenService emailTokens, PasswordEncoder encoder, SessionService sessions, Clock clock) {
         this.sessions = sessions;
         this.users = users;
-        this.access = access;
+        this.permissions = permissions;
         this.factory = factory;
         this.tokens = tokens;
         this.emailTokens = emailTokens;
@@ -75,16 +72,9 @@ public class StudentAccounts {
 
     private Map<String, Existing> index(List<User> found, java.util.function.Function<User, String> key) {
         Map<String, Existing> out = new HashMap<>();
-        Set<Long> staff = new HashSet<>();
-        if (!found.isEmpty()) {
-            access.roleCodesOfUsers(found.stream().map(User::getId).toList()).forEach(r -> {
-                if (!"STUDENT".equals(r[1])) {
-                    staff.add(((Number) r[0]).longValue());
-                }
-            });
-        }
         for (User u : found) {
-            Kind kind = staff.contains(u.getId()) ? Kind.STAFF : u.getStatus() == User.Status.LOCKED ? Kind.LOCKED : Kind.STUDENT;
+            // shortcut: 2 truy vấn mỗi tài khoản có sẵn; gộp một truy vấn nếu nhập lô lớn bị chậm
+            Kind kind = permissions.isStaff(u.getId()) ? Kind.STAFF : u.getStatus() == User.Status.LOCKED ? Kind.LOCKED : Kind.STUDENT;
             out.put(key.apply(u), new Existing(u.getId(), u.getUsername(), u.getEmail(), kind, u.isSetupPending()));
         }
         return out;
@@ -139,7 +129,7 @@ public class StudentAccounts {
     public Reset resetToTempPassword(String username, TempPassword password) {
         User u = users.findByUsername(username).filter(x -> !x.isDeleted())
                 .orElseThrow(() -> ApiException.invalid("username", "student_username_not_found"));
-        if (access.roleCodesOf(u.getId()).stream().anyMatch(r -> !"STUDENT".equals(r))) {
+        if (permissions.isStaff(u.getId())) {
             throw ApiException.invalid("username", "staff_password_reset_forbidden");
         }
         if (u.getStatus() == User.Status.LOCKED) {

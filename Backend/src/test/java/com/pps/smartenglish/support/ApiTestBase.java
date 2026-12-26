@@ -30,7 +30,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
  * Mỗi test dùng email và IP riêng vì DB và bộ đếm dùng chung giữa các test.
  */
 @SpringBootTest
-@Import(FakeStorageConfig.class)
+@Import({FakeStorageConfig.class, PostCommitWaitConfig.class})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 public abstract class ApiTestBase {
@@ -47,15 +47,25 @@ public abstract class ApiTestBase {
 
     /** Unit mở được ghi ở luồng nền: chờ (có hạn) cho mọi việc đã giao chạy xong. */
     protected void awaitUnitOpenings() {
-        var pool = (java.util.concurrent.ThreadPoolExecutor) org.springframework.test.util.ReflectionTestUtils
-                .getField(context.getBean("unitTasks"), "executor");
-        long deadline = System.nanoTime() + java.time.Duration.ofSeconds(10).toNanos();
-        while (pool.getCompletedTaskCount() < pool.getTaskCount()) {
-            if (System.nanoTime() > deadline) {
-                throw new AssertionError("Ghi unit mở chưa xong sau 10 giây");
-            }
-            java.util.concurrent.locks.LockSupport.parkNanos(5_000_000);
+        var pool = (com.pps.smartenglish.shared.config.BoundedTasks) org.springframework.test.util.ReflectionTestUtils
+                .getField(context.getBean("unitTasks"), "tasks");
+        if (!pool.awaitIdle(java.time.Duration.ofSeconds(10))) {
+            throw new AssertionError("Ghi unit mở chưa xong sau 10 giây");
         }
+    }
+
+    /** XP, thông báo chạy nền: sau khi phát sự kiện ngoài request (publisher, worker AI) thì chờ (có hạn). */
+    protected void awaitPostCommit() {
+        if (!context.getBean(com.pps.smartenglish.shared.config.PostCommitTasks.class).awaitIdle(java.time.Duration.ofSeconds(10))) {
+            throw new AssertionError("Việc sau commit chưa xong sau 10 giây");
+        }
+    }
+
+    /** AfterCommit giữ bean trong biến static: nhiều context cache trong một JVM thì trỏ lại về context của test đang chạy. */
+    @BeforeEach
+    void bindAfterCommit() throws ClassNotFoundException {
+        org.springframework.test.util.ReflectionTestUtils.setField(Class.forName("com.pps.smartenglish.classroom.service.AfterCommit"),
+                "tasks", context.getBean(com.pps.smartenglish.shared.config.PostCommitTasks.class));
     }
 
     @BeforeEach

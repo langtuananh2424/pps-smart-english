@@ -2,6 +2,7 @@ package com.pps.smartenglish.retention.service;
 
 import com.pps.smartenglish.retention.config.RetentionProperties;
 import com.pps.smartenglish.retention.service.badge.BadgeService;
+import com.pps.smartenglish.shared.config.PostCommitTasks;
 import com.pps.smartenglish.shared.event.AiGradingFinished;
 import com.pps.smartenglish.shared.event.AttemptGradingSettled;
 import com.pps.smartenglish.shared.event.ExerciseScored;
@@ -16,7 +17,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
  * Nghe sự kiện của lms, exercise, ai SAU KHI nơi phát đã commit (hoặc ngay nếu không có transaction) và ghi bằng
- * transaction riêng. Lỗi ở đây chỉ được log, không bao giờ làm hỏng bài học, lần nộp hay job đã thành công.
+ * transaction riêng trên luồng nền (PostCommitTasks). Lỗi ở đây chỉ được log, không bao giờ làm hỏng bài học, lần nộp hay job đã thành công.
  */
 @Component
 public class RetentionListener {
@@ -29,9 +30,11 @@ public class RetentionListener {
     private final NotificationService notifications;
     private final RetentionProperties props;
     private final BadgeService badges;
+    private final PostCommitTasks tasks;
 
     RetentionListener(StreakService streak, XpService xp, NotificationService notifications, RetentionProperties props,
-                      BadgeService badges) {
+                      BadgeService badges, PostCommitTasks tasks) {
+        this.tasks = tasks;
         this.streak = streak;
         this.xp = xp;
         this.notifications = notifications;
@@ -41,6 +44,10 @@ public class RetentionListener {
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onLessonCompleted(LessonCompleted e) {
+        tasks.submit("retention-lesson user=" + e.userId() + " lesson=" + e.lessonId(), e.userId(), () -> lessonCompleted(e));
+    }
+
+    private void lessonCompleted(LessonCompleted e) {
         safely("streak", () -> streak.recordActivity(e.userId()));
         safely("xp", () -> xp.grant(e.userId(), "LESSON", e.lessonId(), props.xp().lesson()));
         safely("badge", () -> badges.evaluate(e.userId())); // HV-GAME-07: sau streak và XP để thấy số mới
@@ -48,6 +55,10 @@ public class RetentionListener {
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onExerciseScored(ExerciseScored e) {
+        tasks.submit("retention-exercise user=" + e.userId() + " attempt=" + e.attemptId(), e.userId(), () -> exerciseScored(e));
+    }
+
+    private void exerciseScored(ExerciseScored e) {
         // D-152: Luyện thêm dùng chung một bộ neo nên XP khóa theo lượt; ref âm = mã lượt, không đụng mã bộ của bài thường
         long ref = e.extra() ? -e.attemptId() : e.bankId();
         if (e.initial()) {
@@ -67,13 +78,15 @@ public class RetentionListener {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onAiGradingFinished(AiGradingFinished e) {
         if (WRITING_GRADE.equals(e.kind())) {
-            safely("notify", () -> notifications.writingGraded(e.userId(), e.jobId()));
+            tasks.submit("notify-writing user=" + e.userId() + " job=" + e.jobId(), e.userId(),
+                    () -> safely("notify", () -> notifications.writingGraded(e.userId(), e.jobId())));
         }
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onAttemptGradingSettled(AttemptGradingSettled e) {
-        safely("notify-attempt", () -> notifications.exerciseGraded(e.userId(), e.attemptId()));
+        tasks.submit("notify-attempt user=" + e.userId() + " attempt=" + e.attemptId(), e.userId(),
+                () -> safely("notify-attempt", () -> notifications.exerciseGraded(e.userId(), e.attemptId())));
     }
 
     private void safely(String what, Runnable action) {

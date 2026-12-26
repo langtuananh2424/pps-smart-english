@@ -72,7 +72,8 @@ class D202OrderRewriteTesterTest extends AiTestSupport {
     void wordOrderIdsDoNotRevealTheCorrectOrder() throws Exception {
         var admin = admin();
         long bank = bank(true);
-        var words = List.of("She", "has", "lived", "here", "since", "2010");
+        // 12 khối: xác suất id ngẫu nhiên tình cờ xếp đúng đáp án là 1/12!, id sinh theo thứ tự thì vẫn lộ ngay
+        var words = List.of("She", "has", "lived", "in", "this", "small", "town", "with", "her", "family", "since", "2010");
         long qid = created(create(admin, bank, "ORDER", Map.of("units", units("u", words), "join", "SPACE"),
                 Map.of("accepted", List.of(String.join(" ", words)))));
         var u = student(0);
