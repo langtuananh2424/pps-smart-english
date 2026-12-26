@@ -16,7 +16,8 @@ import { PartBar } from './PartBar'
 import { PartView } from './PartView'
 import './placement.css'
 import { ReviewDialog } from './ReviewDialog'
-import { buildSkillParts } from './sections'
+import { UnansweredDialog } from './UnansweredDialog'
+import { buildSkillParts, missingIn } from './sections'
 import { SkillIntro } from './SkillIntro'
 import type { Saved, Started, Submitted } from './types'
 import { usePlacementUi } from './usePlacementUi'
@@ -43,6 +44,7 @@ export function Session({ saved, onDone, io: given, submitLabel = 'Nộp bài', 
   const [intro, setIntro] = useState<number | null>(null)
   const [tableCards, setTableCards] = useState(true)
   const [confirmExit, setConfirmExit] = useState(false)
+  const [unfinished, setUnfinished] = useState(false) // nghe hết Part mà còn câu trống
   const [busy, setBusy] = useState(false)
   const [waiting, setWaiting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -120,6 +122,7 @@ export function Session({ saved, onDone, io: given, submitLabel = 'Nộp bài', 
     update((u) => ({ partKey: target.key, introSeen: target.skill === part.skill ? u.introSeen : [...new Set([...u.introSeen, part.skill, target.skill])] }))
     setIntro(null)
     setReview(false)
+    setUnfinished(false)
     setPicked(questionId ?? target.questions[0].id)
     setJump(questionId == null ? null : { id: questionId, focus })
     if (questionId == null) heading.current?.focus({ preventScroll: true }) // Part cũ bị gỡ: đưa focus về tên Part mới
@@ -135,7 +138,7 @@ export function Session({ saved, onDone, io: given, submitLabel = 'Nộp bài', 
 
   useQuizKeys({
     article: current,
-    enabled: !busy && !review && intro == null && !confirmExit,
+    enabled: !busy && !review && !unfinished && intro == null && !confirmExit,
     index: ordered.findIndex((q) => q.id === currentId),
     count: ordered.length,
     onGo: (n) => {
@@ -160,6 +163,13 @@ export function Session({ saved, onDone, io: given, submitLabel = 'Nộp bài', 
 
   const onChange = (id: number, v: Answer | undefined) => sync.setAnswers({ ...sync.getAnswers(), [id]: v })
   const following = parts[index + 1]
+  const next = () => (following ? move(index + 1) : setReview(true))
+  // Ca thi: audio của Part phát hết thì tự sang Part sau như thi thật; còn câu trống thì hỏi trước (D-265).
+  const onListened = () => {
+    if (busy || review || confirmExit || intro != null) return
+    if (following && missingIn(part, sync.getAnswers()).length) setUnfinished(true)
+    else next()
+  }
   const range = part.questions.length === 1 ? `Câu ${part.first + 1}` : `Câu ${part.first + 1}–${part.first + part.questions.length}`
   const introPart = intro == null ? null : parts[intro]
 
@@ -189,6 +199,8 @@ export function Session({ saved, onDone, io: given, submitLabel = 'Nộp bài', 
       <main key={part.key} onKeyDown={onEnter} className="flex min-h-0 flex-1 flex-col">
         <PartView
           attemptId={saved.attemptId}
+          listen={saved.started.listenLimit != null ? saved : undefined}
+          onListened={onListened}
           part={part}
           answers={sync.answers}
           flags={ui.flags}
@@ -211,9 +223,12 @@ export function Session({ saved, onDone, io: given, submitLabel = 'Nộp bài', 
         onPart={move}
         onQuestion={open}
         nextLabel={following ? `Sang ${SKILL_TITLE[following.skill] ?? following.skill} Part ${following.no}` : 'Xem lại và nộp'}
-        onNext={() => (following ? move(index + 1) : setReview(true))}
+        onNext={next}
         onFlag={() => update((u) => ({ flags: u.flags.includes(currentId) ? u.flags.filter((x) => x !== currentId) : [...u.flags, currentId] }))}
       />
+      {unfinished && following && !busy && (
+        <UnansweredDialog part={part} missing={missingIn(part, sync.answers)} nextLabel={`Sang Part ${following.no}`} onGo={open} onNext={() => { setUnfinished(false); next() }} onClose={() => setUnfinished(false)} />
+      )}
       {review && (
         <ReviewDialog submitLabel={submitLabel} note={given ? 'Nộp rồi không quay lại phần này.' : undefined} parts={parts} answers={sync.answers} flags={ui.flags} busy={busy} waiting={waiting} error={error} onGo={open} onSubmit={() => void submit()} onClose={() => setReview(false)} />
       )}

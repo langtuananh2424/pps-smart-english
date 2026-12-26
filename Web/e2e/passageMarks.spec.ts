@@ -5,7 +5,7 @@ const ok = (body: unknown, status = 200) => ({ status, contentType: 'application
 const passageHtml = '<p>A. Honeybees live in large <strong>colonies</strong> that may hold thousands of workers.</p><p>B. Each worker visits hundreds of flowers a day, and the colony stores what it collects as honey.</p><p>C. In winter the bees gather in a tight cluster and shiver to keep the queen warm.</p>'
 const question = { id: 12, groupId: 5, skill: 'READING', type: 'CHOICE_ONE', prompt: 'What do bees store?', payload: null, choices: [{ id: 120, label: 'A', content: 'Honey' }, { id: 121, label: 'B', content: 'Water' }] }
 
-async function open(page: Page) {
+async function open(page: Page, extra?: { questions: unknown[]; groups: unknown[] }) {
   let started = false
   const state = () => ({
     status: 'IN_PROGRESS', remainingSec: 0, result: null,
@@ -17,7 +17,7 @@ async function open(page: Page) {
     if (path === '/api/placement/attempts/7') return route.fulfill(ok(state()))
     if (path.endsWith('/steps/READING/start')) {
       started = true
-      return route.fulfill(ok({ skill: 'READING', deadlineAt: 'x', remainingSec: 3600, timeLimitSec: 3600, questions: [question], groups: [{ id: 5, title: 'The life of honeybees', passageHtml }], draft: [] }))
+      return route.fulfill(ok({ skill: 'READING', deadlineAt: 'x', remainingSec: 3600, timeLimitSec: 3600, questions: extra?.questions ?? [question], groups: [{ id: 5, title: 'The life of honeybees', passageHtml }, ...(extra?.groups ?? [])], draft: [] }))
     }
     if (path.endsWith('/draft')) return route.fulfill(ok({ remainingSec: 3500 }))
     return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: { code: 'no', message: 'no' } }) })
@@ -82,4 +82,49 @@ test.describe('điện thoại', () => {
     await expect(page.locator('mark')).toHaveText(['colonies'])
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   })
+})
+
+const blank = (id: number, slot: string) => ({ id, groupId: 6, skill: 'READING', type: 'FILL_BLANK', prompt: null, payload: { slot, maxWords: 1 }, choices: [] })
+const table = {
+  questions: [blank(21, 'a'), blank(22, 'b'), blank(23, 'c')],
+  groups: [{
+    id: 6, partId: 5, title: 'Table', instruction: 'Complete the table below.', sortOrder: 2,
+    layout: {
+      kind: 'TABLE', title: 'Intensive farming versus aeroponic urban farming', header: ['Farming', 'Growth', 'Selection', 'Sale'],
+      rows: [['Intensive farming', '- wide range of {a} used\n- techniques pollute air', '- quality not good\n- varieties of fruit and vegetables chosen that can survive long {b}', '- {c} receive very little of overall income'], ['Aeroponic urban farming', '- no soil used', '- produce chosen because of its taste', '']],
+    },
+  }],
+}
+
+test('bảng rộng cuộn ngang trong khung, kéo thanh giữa đổi độ rộng và được nhớ', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 700 })
+  await open(page, table)
+  const scroller = page.getByRole('group', { name: 'Bảng, cuộn ngang nếu rộng' })
+  const width = () => scroller.evaluate((e) => ({ inner: e.scrollWidth, outer: e.clientWidth }))
+  // Khung bìa kẹp phải ôm trọn vùng bảng, cột câu hỏi không bị đẩy rộng.
+  const contained = () => scroller.evaluate((e) => {
+    const board = e.closest('.pps-board')!
+    const pane = board.closest('section[aria-label="Câu hỏi"] > div')!
+    return e.getBoundingClientRect().right <= board.getBoundingClientRect().right && pane.scrollWidth <= pane.clientWidth
+  })
+  await shot(page, 'table-50')
+  expect(await contained()).toBe(true)
+  const before = await width()
+  expect(before.inner).toBeGreaterThan(before.outer)
+  await scroller.evaluate((e) => { e.scrollLeft = 9999 })
+  await expect(page.getByText('receive very little of overall income')).toBeInViewport()
+  await shot(page, 'table-50-scrolled')
+
+  const bar = page.getByRole('separator', { name: 'Đổi độ rộng bài đọc' })
+  const box = (await bar.boundingBox())!
+  await page.mouse.move(box.x + 8, box.y + 200)
+  await page.mouse.down()
+  await page.mouse.move(box.x - 200, box.y + 200, { steps: 6 })
+  await page.mouse.up()
+  expect((await width()).outer).toBeGreaterThan(before.outer + 150)
+  expect(await contained()).toBe(true)
+  await shot(page, 'table-wide')
+  const moved = await bar.getAttribute('aria-valuenow')
+  await page.reload()
+  await expect(bar).toHaveAttribute('aria-valuenow', moved!)
 })

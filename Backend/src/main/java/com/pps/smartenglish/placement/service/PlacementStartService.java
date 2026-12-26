@@ -192,7 +192,7 @@ public class PlacementStartService {
             throw PlacementLinkService.invalid();
         }
         links.claim(link);
-        a.viaLink(link.getId(), newExamCode());
+        a.viaLink(link.getId(), newExamCode(), planner.listenLimit(link));
         var saved = attempts.save(a);
         var parts = new ArrayList<PlacementStep>();
         for (var part : plan) {
