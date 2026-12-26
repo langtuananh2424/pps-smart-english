@@ -86,6 +86,7 @@ class NotificationExerciseGradedTest extends AiTestSupport {
         assertEquals(0, graded(u)); // nộp lúc còn job chờ: chưa thông báo
 
         assertEquals(3, runner.runDueNow());
+        awaitPostCommit();
 
         assertEquals(1, graded(u));
         var payload = json.readTree(jdbc.queryForObject("select payload from notifications where user_id = ? and type = 'EXERCISE_GRADED'", String.class, u.id()));
@@ -94,6 +95,7 @@ class NotificationExerciseGradedTest extends AiTestSupport {
         assertEquals("Mở để xem kết quả.", payload.get("body").asText());
         assertEquals(0, count("select count(*) from notifications where user_id = ? and type = 'WRITING_GRADED'", u.id()));
         publisher.publishEvent(new AttemptGradingSettled(attempt, u.id())); // phát lại không trùng
+        awaitPostCommit();
         assertEquals(1, graded(u));
     }
 
@@ -104,6 +106,7 @@ class NotificationExerciseGradedTest extends AiTestSupport {
         long attempt = startAttempt(u, bank);
         gradeWriting(u, writingQuestion(bank), attempt);
         assertEquals(1, runner.runDueNow()); // lượt chưa nộp
+        awaitPostCommit();
         assertEquals(0, graded(u));
         submit(u, attempt); // lúc nộp không còn job chờ
         assertEquals(0, graded(u));
@@ -117,6 +120,7 @@ class NotificationExerciseGradedTest extends AiTestSupport {
         gradeWriting(u, writingQuestion(bank), attempt);
         submit(u, attempt);
         assertEquals(1, runner.runDueNow());
+        awaitPostCommit();
         assertEquals(1, graded(u));
     }
 
@@ -129,8 +133,10 @@ class NotificationExerciseGradedTest extends AiTestSupport {
         submit(u, attempt);
         fake.failNext(2, new AiCallException(false, "từ chối", null, null));
         assertEquals(1, runner.runDueNow()); // lỗi lần đầu: chấm lại một lần, chưa xong
+        awaitPostCommit();
         assertEquals(0, graded(u));
         assertEquals(1, runner.runDueNow());
+        awaitPostCommit();
         assertEquals("FAILED", jdbc.queryForObject("select status from ai_jobs where attempt_id = ?", String.class, attempt));
         assertEquals(1, graded(u));
     }
@@ -143,6 +149,7 @@ class NotificationExerciseGradedTest extends AiTestSupport {
         postJson("/api/writing/sessions/" + session + "/submit", u, Map.of("finalText", ESSAY), UUID.randomUUID().toString())
                 .andExpect(status().isAccepted());
         runner.runDueNow();
+        awaitPostCommit();
         assertEquals(1, count("select count(*) from notifications where user_id = ? and type = 'WRITING_GRADED'", u.id()));
         assertEquals(0, graded(u));
     }

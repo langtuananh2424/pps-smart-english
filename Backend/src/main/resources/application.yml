@@ -2,6 +2,14 @@ spring:
   application:
     name: pps-smart-english
   task:
+    execution: # executor của @Async (gửi thư): hàng có trần, tắt thì chờ hàng cạn
+      pool:
+        core-size: ${ASYNC_CORE_SIZE:4}
+        max-size: ${ASYNC_MAX_SIZE:8}
+        queue-capacity: ${ASYNC_QUEUE_CAPACITY:1000}
+      shutdown:
+        await-termination: true
+        await-termination-period: 30s
     scheduling:
       pool:
         size: 4 # job đối soát gọi cổng thanh toán có thể chậm, không được chặn các job khác

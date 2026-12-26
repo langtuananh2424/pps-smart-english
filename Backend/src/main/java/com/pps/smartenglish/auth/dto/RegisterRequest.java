@@ -12,7 +12,8 @@ public record RegisterRequest(
         @Pattern(regexp = com.pps.smartenglish.auth.service.Usernames.REGEX, message = "{username_invalid}")
         String username,
         @Email(message = "{email_invalid}") @Size(max = 255, message = "{email_max}") String email,
-        @NotBlank(message = "{password_required}") @Size(min = 8, message = "{password_min}") String password,
+        @NotBlank(message = "{password_required}") @Size(min = 8, message = "{password_min}")
+        @Size(max = 200, message = "{password_input_too_long}") String password,
         @NotBlank(message = "{display_name_required}") @Size(max = 100, message = "{display_name_max}") String displayName,
         java.time.LocalDate dateOfBirth, Boolean termsAccepted, Boolean guardianConsent) {
 

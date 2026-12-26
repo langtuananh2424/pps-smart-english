@@ -143,7 +143,7 @@ public class PlacementStartService {
         Instant now = Instant.now(clock);
         if (userId == null) {
             QuestionBank bank = openableBank(testId, link);
-            limitGuest(ip);
+            limitGuest(ip, link != null);
             String token = PlacementTokens.generate();
             var a = newAttempt(bank, link, null, PlacementTokens.hash(token), now, contact);
             return view(a, bank, token, now);
@@ -220,10 +220,15 @@ public class PlacementStartService {
         }
     }
 
-    /** Hai cửa sổ cố định theo giờ: theo IP, rồi toàn hệ thống (chặn xoay IP làm đầy bảng lượt). */
-    private void limitGuest(String ip) {
+    /**
+     * Hai cửa sổ cố định theo giờ: theo IP, rồi toàn hệ thống (chặn xoay IP làm đầy bảng lượt). Khách có link còn dùng được
+     * không bị trần chung: link đã có số lượt, hạn và thu hồi riêng, người khác spam không được chặn buổi thi.
+     */
+    private void limitGuest(String ip, boolean viaLink) {
         limitGuestIp("placement", ip, ipLimit);
-        limiter.requireHit("placement:global", globalLimit, WINDOW, "placement:global");
+        if (!viaLink) {
+            limiter.requireHit("placement:global", globalLimit, WINDOW, "placement:global");
+        }
     }
 
     private void limitGuestIp(String scope, String ip, int limit) {
