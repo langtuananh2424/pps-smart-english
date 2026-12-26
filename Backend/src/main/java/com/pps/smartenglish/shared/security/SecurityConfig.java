@@ -2,6 +2,7 @@ package com.pps.smartenglish.shared.security;
 
 import com.pps.smartenglish.auth.service.PermissionGuard;
 import jakarta.servlet.DispatcherType;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -35,8 +36,8 @@ public class SecurityConfig {
     }
 
     @Bean
-    PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder(12); // NFR-SEC-01
+    PasswordEncoder passwordEncoder(@Value("${app.security.bcrypt-strength:12}") int strength) {
+        return new BCryptPasswordEncoder(strength); // NFR-SEC-01: 12; chỉ test đặt thấp để chạy nhanh
     }
 
     @Bean

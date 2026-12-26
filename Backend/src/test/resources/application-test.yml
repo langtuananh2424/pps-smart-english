@@ -4,6 +4,8 @@ spring:
     locations: classpath:db/migration,classpath:db/migration-pg
 
 app:
+  security:
+    bcrypt-strength: 4 # production dùng 12 (NFR-SEC-01); test tạo hàng nghìn tài khoản
   storage:
     enabled: false # test dùng ObjectStorage giả
   ai:

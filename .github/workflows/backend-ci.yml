@@ -7,7 +7,14 @@ on:
     branches: [develop, "feat/**", "claude/**", "hotfix/**"]
     paths: ["Backend/**", ".github/workflows/backend-ci.yml"]
   pull_request:
+    # PR develop -> main cùng commit với push develop đã chạy CI, và docker-publish chạy lại trước khi deploy
+    branches: [develop, production]
     paths: ["Backend/**", ".github/workflows/backend-ci.yml"]
+
+# Push mới lên nhánh tính năng thì hủy lần chạy cũ; develop, main, production luôn chạy hết.
+concurrency:
+  group: backend-ci-${{ github.event_name }}-${{ contains(fromJSON('["develop","main","production"]'), github.ref_name) && github.run_id || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
