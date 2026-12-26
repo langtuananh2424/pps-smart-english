@@ -5,7 +5,7 @@ import { Loading, RetryError } from '../../ui'
 import { typeLabel } from '../questions/types'
 import { BankEditorModal, useBankModal } from '../questions/BankEditorModal'
 import { AttachPanel } from './AttachPanel'
-import { examApi, isPlacement, SKILL_LABEL, useBankDetail, useExamWrite, usePlacementConfig, type Bank, type BankQuestion } from './api'
+import { examApi, isPlacement, SKILL_LABEL, useBankDetail, useExamWrite, usePlacementConfig, type Bank, type BankPatch, type BankQuestion } from './api'
 import { BankBandRules } from './BankBandRules'
 import { LevelRules } from './LevelRules'
 import { PublishPanel } from './PublishPanel'
@@ -13,17 +13,22 @@ import { ErrorText, Field } from './ui'
 
 const minutesOf = (sec: number | null) => (sec ? String(Math.round((sec / 60) * 100) / 100) : '')
 
+// D-263: thời gian từng phần cho ca thi; để trống thì theo mặc định (phút).
+const PART_DEFAULTS: [string, number][] = [['LISTENING', 30], ['READING', 60], ['GRAMMAR', 30]]
+
 // Sửa tên và thời gian. Thời gian đã đặt thì không xóa về "không giới hạn" được (BE chỉ nhận số >= 1 giây).
 function PropsForm({ bank }: { bank: Bank }) {
   const [title, setTitle] = useState(bank.title)
   const [minutes, setMinutes] = useState(minutesOf(bank.timeLimitSec))
   const [writing, setWriting] = useState(minutesOf(bank.writingTimeLimitSec ?? null))
-  const write = useExamWrite((b: { title?: string; timeLimitSec?: number; writingTimeLimitSec?: number }) => examApi.patchBank(bank.id, b))
+  const [parts, setParts] = useState(() => Object.fromEntries(PART_DEFAULTS.map(([s]) => [s, minutesOf(bank.skillTimeLimits?.[s] ?? null)])))
+  const write = useExamWrite((b: BankPatch) => examApi.patchBank(bank.id, b))
   const mins = Number(minutes)
   const timeOk = minutes === '' ? bank.timeLimitSec === null : mins > 0
   const ielts = isPlacement(bank) && bank.placementKind === 'IELTS'
   const writingOk = writing === '' ? !bank.writingTimeLimitSec : Number(writing) > 0
-  const valid = title.trim() !== '' && timeOk && writingOk
+  const limits = Object.fromEntries(Object.entries(parts).filter(([, v]) => v !== '').map(([s, v]) => [s, Math.round(Number(v) * 60)]))
+  const valid = title.trim() !== '' && timeOk && writingOk && Object.values(limits).every((sec) => sec > 0)
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (!valid) return
@@ -31,6 +36,8 @@ function PropsForm({ bank }: { bank: Bank }) {
       title: title.trim(),
       ...(minutes === '' ? {} : { timeLimitSec: Math.round(mins * 60) }),
       ...(ielts && writing !== '' ? { writingTimeLimitSec: Math.round(Number(writing) * 60) } : {}),
+      // Gửi cả bảng: ô xóa trống thì phần đó về mặc định.
+      ...(ielts && (Object.keys(limits).length || Object.keys(bank.skillTimeLimits ?? {}).length) ? { skillTimeLimits: limits } : {}),
     })
   }
   return (
@@ -55,15 +62,31 @@ function PropsForm({ bank }: { bank: Bank }) {
             hint={bank.timeLimitSec ? 'Đã đặt giới hạn thì chỉ sửa được, không bỏ giới hạn.' : 'Để trống = không giới hạn.'}
           />
           {ielts && (
-            <Field
-              label="Thời gian Viết (phút)"
-              type="number"
-              min={1}
-              step="any"
-              value={writing}
-              onChange={(e) => setWriting(e.target.value)}
-              hint={bank.writingTimeLimitSec ? 'Đã đặt thì chỉ sửa được.' : 'Để trống = 60.'}
-            />
+            <fieldset className="flex min-w-0 flex-1 flex-col gap-3">
+              <legend className="mb-1 text-[13px] font-bold text-ink">Thời gian từng phần</legend>
+              <p className="text-xs text-ink-muted">Thời gian chung dùng cho bài mở cho mọi người. Thời gian từng phần dùng cho ca thi.</p>
+              {PART_DEFAULTS.map(([skill, fallback]) => (
+                <Field
+                  key={skill}
+                  label={`Thời gian ${SKILL_LABEL[skill]} (phút)`}
+                  type="number"
+                  min={1}
+                  step="any"
+                  value={parts[skill]}
+                  onChange={(e) => setParts((p) => ({ ...p, [skill]: e.target.value }))}
+                  hint={`Để trống = ${fallback}.`}
+                />
+              ))}
+              <Field
+                label="Thời gian Viết (phút)"
+                type="number"
+                min={1}
+                step="any"
+                value={writing}
+                onChange={(e) => setWriting(e.target.value)}
+                hint={bank.writingTimeLimitSec ? 'Đã đặt thì chỉ sửa được.' : 'Để trống = 60.'}
+              />
+            </fieldset>
           )}
         </div>
         <ErrorText error={write.error} />
@@ -148,7 +171,7 @@ export function ExamEditPage() {
       />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex min-w-0 flex-col gap-4 lg:order-last">
-          <PropsForm key={`${bank.id}-${bank.title}-${bank.timeLimitSec}-${bank.writingTimeLimitSec}`} bank={bank} />
+          <PropsForm key={`${bank.id}-${bank.title}-${bank.timeLimitSec}-${bank.writingTimeLimitSec}-${JSON.stringify(bank.skillTimeLimits)}`} bank={bank} />
           <PublishPanel detail={q.data} />
           {isPlacement(bank) ? <RetakeSummary /> : <AttachPanel bank={bank} />}
         </div>

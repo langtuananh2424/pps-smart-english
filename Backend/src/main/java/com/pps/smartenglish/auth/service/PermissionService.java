@@ -54,6 +54,13 @@ public class PermissionService {
         return access.roleCodesOf(userId);
     }
 
+    /** Có vai trò nhân sự, hoặc là học viên được cấp riêng thêm quyền ngoài quyền học: không được xử lý như học viên thường. */
+    @Transactional(readOnly = true)
+    public boolean isStaff(long userId) {
+        return roleCodes(userId).stream().anyMatch(r -> !"STUDENT".equals(r))
+                || effective(userId).stream().anyMatch(p -> !"learn.access".equals(p));
+    }
+
     /** D-250: giáo viên, trợ giảng chỉ thấy email học viên đã che, trừ khi một role khác của họ tự có student.view. */
     @Transactional(readOnly = true)
     public boolean seesMaskedStudentEmail(long userId) {

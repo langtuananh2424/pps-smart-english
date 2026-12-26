@@ -48,7 +48,7 @@ function CourseSuggestion({ course, cefr, scoreLabel, provisional, className, st
 
 // D-90: band tổng, từng kỹ năng (đúng/tổng, %, band) và khóa gợi ý; không hiện đáp án từng câu.
 // celebrate: vừa nộp xong thì bắn pháo giấy; xem lại kết quả cũ thì không.
-// writingSent: đã nộp Viết hay chưa (vắng: không biết).
+// writingSent: biết chắc đã nộp Viết (màn chờ chấm của lượt làm bằng link).
 export function ResultCard({ result, notice, celebrate = false, guest = false, writingSent }: { result: PlacementResult; notice?: string; celebrate?: boolean; guest?: boolean; writingSent?: boolean }) {
   const [lively] = useState(allowsMotion)
   const band = useCountUp(result.overallBand ?? 0, lively)
@@ -59,8 +59,7 @@ export function ResultCard({ result, notice, celebrate = false, guest = false, w
   const showBand = result.overallBand != null || waiting || manual.length > 0
   const title = waiting ? PENDING_TITLE : TITLE
   const Heading = waiting ? 'h2' : 'h1' // đang chờ thì màn đã có tiêu đề riêng ở trên
-  const pendingText = (skill: string) =>
-    writingSent === false ? 'Chưa thi' : writingSent && skill === 'WRITING' ? 'Giáo viên đang chấm bài' : 'Chưa có điểm'
+  const pendingText = (skill: string) => (writingSent && skill === 'WRITING' ? 'Giáo viên đang chấm bài' : 'Chưa có điểm')
   const scores = Object.values(result.skills)
   const correct = scores.reduce((sum, s) => sum + s.correct, 0)
   const total = scores.reduce((sum, s) => sum + s.total, 0)

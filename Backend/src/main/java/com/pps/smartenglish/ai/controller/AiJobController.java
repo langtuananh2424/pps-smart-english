@@ -6,6 +6,7 @@ import com.pps.smartenglish.ai.service.AiJobService;
 import com.pps.smartenglish.ai.stream.JobStreamService;
 import com.pps.smartenglish.shared.security.CurrentUser;
 import com.pps.smartenglish.shared.web.PathId;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,7 +35,8 @@ class AiJobController {
     }
 
     @GetMapping(value = "/{id}/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    SseEmitter stream(Authentication auth, @PathVariable String id) {
+    SseEmitter stream(Authentication auth, @PathVariable String id, HttpServletResponse response) {
+        response.setHeader("X-Accel-Buffering", "no"); // nginx đệm mặc định sẽ giữ sự kiện SSE
         return streams.open(CurrentUser.id(auth), jobId(id));
     }
 

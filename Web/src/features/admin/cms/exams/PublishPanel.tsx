@@ -43,8 +43,6 @@ export function PublishPanel({ detail }: { detail: BankDetail }) {
   const blockers = publishBlockers(bank.questionCount, needsBand, questions, rules.data ?? [], cefr ? levelRules.data : undefined)
   // D-262: đề đầu vào phải có ít nhất một câu tự chấm.
   if (placement && questions.length > 0 && questions.every(isManual)) blockers.push('Cần ít nhất 1 câu tự chấm.')
-  // Đề Nói chỉ mở sau khi nộp Viết.
-  if (placement && bySkill.has('SPEAKING') && !bySkill.has('WRITING')) blockers.push('Có Nói thì cần thêm câu Viết.')
   const run = (p: boolean) => write.mutate({ published: p }, { onSettled: () => setConfirm(false) })
 
   if (confirm) {

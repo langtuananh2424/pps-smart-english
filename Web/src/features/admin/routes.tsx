@@ -11,8 +11,7 @@ import { OrderDetailPage } from './OrderDetailPage'
 import { OrdersPage } from './OrdersPage'
 import { PlacementGradingDetailPage } from './placement/GradingDetailPage'
 import { PlacementGradingPage } from './placement/GradingPage'
-import { PlacementLinkDetailPage } from './placement/LinkDetailPage'
-import { PlacementLinksPage } from './placement/LinksPage'
+import { PlacementSessionDetailPage } from './placement/SessionDetailPage'
 import { PlacementSessionsPage } from './placement/SessionsPage'
 import { PlacementResultDetailPage } from './placement/PlacementResultDetailPage'
 import { PlacementResultsPage } from './placement/PlacementResultsPage'
@@ -69,9 +68,9 @@ export const adminRoutes: RouteObject = {
       ],
     },
     guarded('cms.manage', [
-      { path: 'dau-vao/link', element: <PlacementLinksPage /> },
-      { path: 'dau-vao/link/:id', element: <PlacementLinkDetailPage /> },
       { path: 'dau-vao/ca-thi', element: <PlacementSessionsPage /> },
+      { path: 'dau-vao/ca-thi/:id', element: <PlacementSessionDetailPage /> },
+      { path: 'dau-vao/link/*', element: <Navigate to="/quan-tri/dau-vao/ca-thi" replace /> }, // D-263: gộp vào Ca thi
     ]),
     guarded('placement.grade', [
       { path: 'dau-vao/cham', element: <PlacementGradingPage /> },

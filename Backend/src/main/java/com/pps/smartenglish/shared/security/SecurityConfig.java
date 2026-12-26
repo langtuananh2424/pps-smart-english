@@ -2,6 +2,7 @@ package com.pps.smartenglish.shared.security;
 
 import com.pps.smartenglish.auth.service.PermissionGuard;
 import jakarta.servlet.DispatcherType;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -35,8 +36,8 @@ public class SecurityConfig {
     }
 
     @Bean
-    PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder(12); // NFR-SEC-01
+    PasswordEncoder passwordEncoder(@Value("${app.security.bcrypt-strength:12}") int strength) {
+        return new BCryptPasswordEncoder(strength); // NFR-SEC-01: 12; chỉ test đặt thấp để chạy nhanh
     }
 
     @Bean
@@ -59,12 +60,12 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/placement/tests", "/api/placement/attempts/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/placement/attempts", "/api/placement/attempts/*/submit").permitAll()
                         .requestMatchers(HttpMethod.PUT, "/api/placement/attempts/*/draft").permitAll()
-                        // D-262: link, vào lại bằng mã, chọn ca, phần Viết; my-live cần đăng nhập
+                        // D-262, D-263: link, vào lại bằng mã, chọn ca, xin thi Nói, phần Viết; my-live cần đăng nhập
                         .requestMatchers(HttpMethod.POST, "/api/placement/links/resolve", "/api/placement/resume",
-                                "/api/placement/attempts/*/writing/start", "/api/placement/attempts/*/writing/submit").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/placement/attempts/*/sessions", "/api/placement/attempts/*/speaking").permitAll()
-                        .requestMatchers(HttpMethod.PUT, "/api/placement/attempts/*/session",
-                                "/api/placement/attempts/*/writing/draft").permitAll()
+                                "/api/placement/attempts/*/steps/*/start", "/api/placement/attempts/*/steps/*/submit",
+                                "/api/placement/attempts/*/speaking/finish", "/api/placement/attempts/*/speaking/defer").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/placement/attempts/*/speaking").permitAll()
+                        .requestMatchers(HttpMethod.PUT, "/api/placement/attempts/*/steps/*/draft").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/catalog/course-suggestions").permitAll() // khách làm Q&A
                         .requestMatchers(HttpMethod.GET, "/api/products").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/support/contact").permitAll() // D-128: khách xem Zalo/hotline
@@ -115,7 +116,6 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/roles/**", "/api/admin/permissions", "/api/admin/users/**")
                         .access(guard.require("rbac.manage"))
                         // D-262: các luật riêng đứng trước luật đọc chung của placement
-                        .requestMatchers("/api/admin/placement/links/**").access(guard.require("cms.manage"))
                         // D-262: giáo viên chấm sửa được riêng link phòng Nói
                         .requestMatchers(HttpMethod.PATCH, "/api/admin/placement/sessions/*/room")
                         .access(guard.requireAny("cms.manage", "placement.grade"))

@@ -2,6 +2,7 @@ package com.pps.smartenglish.retention.controller;
 
 import com.pps.smartenglish.retention.dto.AttemptXpView;
 import com.pps.smartenglish.retention.service.XpService;
+import com.pps.smartenglish.shared.config.PostCommitTasks;
 import com.pps.smartenglish.shared.security.CurrentUser;
 import com.pps.smartenglish.shared.security.LearnerApi;
 import java.util.Map;
@@ -19,18 +20,25 @@ class XpController {
 
     private final XpService xp;
 
-    XpController(XpService xp) {
+    private final PostCommitTasks tasks;
+
+    XpController(XpService xp, PostCommitTasks tasks) {
         this.xp = xp;
+        this.tasks = tasks;
     }
 
     @GetMapping("/attempts/{attemptId}")
     AttemptXpView byAttempt(@PathVariable long attemptId, Authentication auth) {
-        return xp.earnedByAttempt(CurrentUser.id(auth), attemptId);
+        long userId = CurrentUser.id(auth);
+        tasks.awaitUser(userId); // XP cộng ở luồng nền
+        return xp.earnedByAttempt(userId, attemptId);
     }
 
     /** Thẻ "Xem xong bài" báo +XP bài giảng (HV-GAME-01); xp = 0 khi chưa được cộng. */
     @GetMapping("/lessons/{lessonId}")
     Map<String, Integer> byLesson(@PathVariable long lessonId, Authentication auth) {
-        return Map.of("xp", xp.earnedByLesson(CurrentUser.id(auth), lessonId));
+        long userId = CurrentUser.id(auth);
+        tasks.awaitUser(userId);
+        return Map.of("xp", xp.earnedByLesson(userId, lessonId));
     }
 }

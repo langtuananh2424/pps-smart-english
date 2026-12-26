@@ -7,26 +7,22 @@ import com.pps.smartenglish.auth.service.PermissionService;
 import com.pps.smartenglish.exercise.api.BankReader;
 import com.pps.smartenglish.exercise.api.BankReader.PlacementBank;
 import com.pps.smartenglish.placement.domain.CefrLevel;
-import com.pps.smartenglish.placement.dto.AdminPlacementDtos.LinkOption;
-import com.pps.smartenglish.placement.dto.AdminPlacementDtos.LinkRef;
+import com.pps.smartenglish.placement.dto.AdminPlacementDtos.SessionOption;
+import com.pps.smartenglish.placement.dto.AdminPlacementDtos.SessionRef;
 import com.pps.smartenglish.placement.dto.AdminPlacementDtos.ResultDetail;
 import com.pps.smartenglish.placement.dto.AdminPlacementDtos.ResultRow;
 import com.pps.smartenglish.placement.dto.AdminPlacementDtos.TestOption;
-import com.pps.smartenglish.placement.dto.PlacementDtos.ManualSkill;
 import com.pps.smartenglish.placement.dto.PlacementDtos.SkillResult;
-import com.pps.smartenglish.placement.dto.PlacementLiveDtos.SessionRef;
 import com.pps.smartenglish.placement.repository.AdminPlacementResultRepository;
+import com.pps.smartenglish.placement.repository.PlacementAttemptRepository;
 import com.pps.smartenglish.placement.repository.AdminPlacementResultRepository.Filter;
-import com.pps.smartenglish.placement.repository.AdminPlacementResultRepository.LinkUsed;
+import com.pps.smartenglish.placement.repository.AdminPlacementResultRepository.SessionUsed;
 import com.pps.smartenglish.placement.repository.AdminPlacementResultRepository.Row;
-import com.pps.smartenglish.placement.repository.PlacementManualGradeRepository;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.web.CursorPage;
 import com.pps.smartenglish.shared.web.Cursors;
 import com.pps.smartenglish.shared.web.LikePattern;
 import com.pps.smartenglish.shared.web.ListPage;
-import java.time.Clock;
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -41,37 +37,38 @@ public class AdminPlacementResultService {
 
     private static final int DEFAULT_LIMIT = 20;
     private static final int MAX_LIMIT = 100;
-    private static final int MAX_LINK_OPTIONS = 200;
+    private static final int MAX_SESSION_OPTIONS = 200;
     private static final Pattern DIGITS = Pattern.compile("\\+?\\d+");
-    private static final Set<String> STATUSES = Set.of("IN_PROGRESS", "NEED_SESSION", "BOOKED", "WRITING", "GRADING",
-            "SPEAKING", "ABSENT", "DONE");
+    private static final Set<String> STATUSES = Set.of("IN_PROGRESS", "GRADING", "DONE");
     private static final TypeReference<Map<String, SkillResult>> SKILLS = new TypeReference<>() {};
 
     private final AdminPlacementResultRepository results;
-    private final PlacementManualGradeRepository grades;
+    private final PlacementProgress progress;
+    private final PlacementResultService attemptResults;
+    private final PlacementAttemptRepository attempts;
     private final PermissionService permissions;
     private final BankReader banks;
     private final ObjectMapper mapper;
-    private final Clock clock;
 
-    AdminPlacementResultService(AdminPlacementResultRepository results, PlacementManualGradeRepository grades,
-                                PermissionService permissions, BankReader banks, ObjectMapper mapper, Clock clock) {
+    AdminPlacementResultService(AdminPlacementResultRepository results, PlacementProgress progress, PlacementResultService attemptResults,
+                                PlacementAttemptRepository attempts, PermissionService permissions, BankReader banks,
+                                ObjectMapper mapper) {
         this.results = results;
-        this.grades = grades;
+        this.progress = progress;
+        this.attemptResults = attemptResults;
+        this.attempts = attempts;
         this.permissions = permissions;
         this.banks = banks;
         this.mapper = mapper;
-        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
-    public CursorPage<ResultRow> search(String q, String testId, String sessionId, String linkId, String status, String page,
-                                        String limit, String cursor) {
+    public CursorPage<ResultRow> search(String q, String testId, String sessionId, String status, String page, String limit,
+                                        String cursor) {
         var at = ListPage.of(page, limit, cursor, DEFAULT_LIMIT, MAX_LIMIT);
-        var filter = filter(q, testId, sessionId, linkId, status);
-        Instant now = Instant.now(clock);
-        var rows = results.search(filter, now, Cursors.decode(at.cursor()), at.fetch(), at.offset());
-        return at.result(rows, r -> Cursors.encode(r.id()), () -> results.count(filter, now), this::toRows);
+        var filter = filter(q, testId, sessionId, status);
+        var rows = results.search(filter, Cursors.decode(at.cursor()), at.fetch(), at.offset());
+        return at.result(rows, r -> Cursors.encode(r.id()), () -> results.count(filter), this::toRows);
     }
 
     @Transactional(readOnly = true)
@@ -82,24 +79,23 @@ public class AdminPlacementResultService {
     }
 
     @Transactional(readOnly = true)
-    public List<LinkOption> links() {
-        var used = results.usedLinks(MAX_LINK_OPTIONS);
-        var byId = banks.placementBanks(used.stream().map(LinkUsed::testId).distinct().toList());
-        return used.stream().map(l -> new LinkOption(l.id(), l.note(), byId.get(l.testId()).title())).toList();
+    public List<SessionOption> sessions() {
+        var used = results.usedSessions(MAX_SESSION_OPTIONS);
+        var byId = banks.placementBanks(used.stream().map(SessionUsed::testId).distinct().toList());
+        return used.stream().map(s -> new SessionOption(s.id(), s.name(), byId.get(s.testId()).title())).toList();
     }
 
     @Transactional(readOnly = true)
     public ResultDetail detail(long id, long viewerId) {
-        var r = results.find(id, Instant.now(clock)).orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "attempt_not_found"));
+        var r = results.find(id).orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "attempt_not_found"));
         var bank = banks.placementBanks(List.of(r.testId())).get(r.testId());
-        Map<String, ManualSkill> manual = !r.hasWriting() ? Map.of()
-                : PlacementResultService.manualSkills(grades.findByAttemptIdIn(List.of(r.id())));
-        var session = r.sessionId() == null ? null : new SessionRef(r.sessionId(), r.sessionStartsAt(), r.sessionEntryUntil());
+        var attempt = attempts.findById(id).orElseThrow(PlacementAccess::notFound);
+        var manual = attemptResults.manualSkills(attempt);
         String code = r.examCode() != null && permissions.has(viewerId, "student.support") ? r.examCode() : null;
+        var steps = r.stepped() && "IN_PROGRESS".equals(r.status()) ? PlacementStates.views(progress.steps(id)) : null;
         return new ResultDetail(r.id(), r.fullName(), r.phone(), VnPhone.mask(r.phone()), r.testId(), bank.title(), bank.kind(),
                 r.guest(), r.status(), r.startedAt(), r.submittedAt(), r.overallBand(), level(r),
-                skills(mapper, r.id(), r.skillResults()), session, manual,
-                PlacementResultService.pendingSkills(r.hasWriting(), r.hasSpeaking(), manual), code, link(r));
+                skills(mapper, r.id(), r.skillResults()), session(r), manual, attemptResults.pendingSkills(attempt, manual), code, steps);
     }
 
     private List<ResultRow> toRows(List<Row> rows) {
@@ -107,31 +103,30 @@ public class AdminPlacementResultService {
         return rows.stream().map(r -> {
             var bank = byId.get(r.testId());
             return new ResultRow(r.id(), r.fullName(), VnPhone.mask(r.phone()), r.testId(), bank.title(), bank.kind(), r.guest(),
-                    r.status(), r.startedAt(), r.submittedAt(), r.overallBand(), level(r), link(r));
+                    r.status(), r.startedAt(), r.submittedAt(), r.overallBand(), level(r), session(r));
         }).toList();
     }
 
-    private static LinkRef link(Row r) {
-        return r.linkId() == null ? null : new LinkRef(r.linkId(), r.linkNote());
+    private static SessionRef session(Row r) {
+        return r.sessionId() == null ? null : new SessionRef(r.sessionId(), r.sessionName());
     }
 
-    private static Filter filter(String q, String testId, String sessionId, String linkId, String status) {
+    private static Filter filter(String q, String testId, String sessionId, String status) {
         Long test = optionalId("testId", testId);
         Long session = optionalId("sessionId", sessionId);
-        Long link = optionalId("linkId", linkId);
         String state = status == null || status.isBlank() ? null : status;
         if (state != null && !STATUSES.contains(state)) {
             throw ApiException.invalid("status", "placement_status_invalid");
         }
         String name = q == null ? "" : PlacementContact.normalizeName(q);
         if (name.isEmpty()) {
-            return new Filter(test, session, link, state, null, null);
+            return new Filter(test, session, state, null, null);
         }
         String compact = VnPhone.stripSeparators(name);
         if (!DIGITS.matcher(compact).matches()) {
-            return new Filter(test, session, link, state, LikePattern.contains(name), null);
+            return new Filter(test, session, state, LikePattern.contains(name), null);
         }
-        return new Filter(test, session, link, state, null, phoneDigits(compact));
+        return new Filter(test, session, state, null, phoneDigits(compact));
     }
 
     static Long optionalId(String field, String raw) {

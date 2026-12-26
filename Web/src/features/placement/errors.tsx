@@ -8,6 +8,9 @@ export function inlineMessage(e: unknown): string {
   return e.message
 }
 
+// Token không còn dùng được (đã vào bài ở máy khác).
+export const isLostError = (e: unknown) => e instanceof ApiError && [401, 403, 404].includes(e.status)
+
 export type StartFailure = 'unavailable' | 'exhausted' | { text: string }
 
 // Lỗi lúc bắt đầu lượt: hai trường hợp có màn riêng, còn lại là câu thông báo.

@@ -1,50 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect } from 'react'
-import { pillNeutral, pillPrimary } from '../practice/questions/ui'
+import { pillNeutral } from '../practice/questions/ui'
 import { TABLE_HTML } from '../practice/html'
 import { QuestionStem } from '../practice/QuestionStem'
 import { fetchSpeaking } from './api'
 import { inlineMessage } from './errors'
-import { panelCard } from './Shell'
-import type { AttemptRef, Live, PlacementGroup, PlacementQuestion } from './types'
+import type { AttemptRef, PlacementGroup, PlacementQuestion } from './types'
 
-const INVITED_TITLE = 'Đến lượt bạn thi Nói'
-
-// Chỉ mở link https dù máy chủ đã kiểm: chặn javascript:, http:.
-function httpsUrl(url: string | null) {
-  try {
-    return url && new URL(url).protocol === 'https:' ? url : null
-  } catch {
-    return null
-  }
-}
-
-// Màn chuẩn bị Nói: trạng thái lời mời và đề. Chỉ dựng sau khi đã nộp Viết nên đề không bị gọi sớm.
-export function SpeakingPrep({ attempt, speaking }: { attempt: AttemptRef; speaking: Live['speaking'] }) {
-  const invited = !!speaking?.invited
-  const room = invited ? httpsUrl(speaking!.roomUrl) : null
-  useEffect(() => {
-    if (!invited) return
-    const previous = document.title
-    document.title = INVITED_TITLE // để nhận ra khi đang ở tab khác
-    return () => { document.title = previous }
-  }, [invited])
-
-  return (
-    <>
-      <section className={`${panelCard} w-full`}>
-        <h1 className="text-2xl font-black text-ink">Thi Nói</h1>
-        <p role="status" className={`font-bold ${invited ? 'text-lg text-brand-strong' : 'text-ink-secondary'}`}>
-          {!invited ? 'Chờ giáo viên mời thi Nói' : room ? `${INVITED_TITLE}.` : `${INVITED_TITLE}. Giáo viên sẽ hướng dẫn vào phòng.`}
-        </p>
-        {room && <a href={room} target="_blank" rel="noopener noreferrer" className={`${pillPrimary} inline-flex items-center justify-center`}>Vào phòng</a>}
-      </section>
-      <SpeakingQuestions attempt={attempt} />
-    </>
-  )
-}
-
-function SpeakingQuestions({ attempt }: { attempt: AttemptRef }) {
+// Đề Nói: chỉ dựng khi phần Nói đang tới lượt (hoặc mở xem lại ở màn chờ chấm) nên không bị gọi sớm.
+export function SpeakingQuestions({ attempt }: { attempt: AttemptRef }) {
   const set = useQuery({
     queryKey: ['placement', 'speaking', attempt.attemptId, attempt.guestToken ?? ''],
     queryFn: () => fetchSpeaking(attempt.attemptId, attempt.guestToken),

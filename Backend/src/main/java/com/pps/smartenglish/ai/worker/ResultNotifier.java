@@ -1,7 +1,10 @@
 package com.pps.smartenglish.ai.worker;
 
+import com.pps.smartenglish.ai.domain.AiJob;
+import com.pps.smartenglish.shared.event.AttemptGradingSettled;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
@@ -17,9 +20,19 @@ public class ResultNotifier {
     private static final Logger log = LoggerFactory.getLogger(ResultNotifier.class);
 
     private final StringRedisTemplate redis;
+    private final ApplicationEventPublisher events;
 
-    ResultNotifier(StringRedisTemplate redis) {
+    ResultNotifier(StringRedisTemplate redis, ApplicationEventPublisher events) {
         this.redis = redis;
+        this.events = events;
+    }
+
+    /** Job vừa FAILED (đã commit): đẩy kết quả và báo lượt làm bài chốt xong để người học được thông báo. */
+    void failed(AiJob job) {
+        publish(job.getId());
+        if (job.getAttemptId() != null && job.getRegradeItemId() == null) {
+            events.publishEvent(new AttemptGradingSettled(job.getAttemptId(), job.getUserId()));
+        }
     }
 
     void publish(long jobId) {

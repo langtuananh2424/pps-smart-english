@@ -129,7 +129,7 @@ public class AccountEditService {
             if (u.getStatus() == User.Status.LOCKED) {
                 throw ApiException.of(HttpStatus.CONFLICT, "account_locked").message("account_locked_unlock_first");
             }
-            Reset r = students.applyReset(u, pw, u.isSetupPending() || !isStaff(id));
+            Reset r = students.applyReset(u, pw, u.isSetupPending() || !permissions.isStaff(id));
             Map<String, Object> after = new LinkedHashMap<>();
             after.put("username", r.username());
             after.put("expiresAt", r.expiresAt() == null ? null : r.expiresAt().toString());
@@ -161,14 +161,8 @@ public class AccountEditService {
 
     /** Đổi email hay mật khẩu của nhân sự là chiếm được quyền của họ, nên người chỉ được cấp riêng user.lock không làm được. */
     private void requireRbacForStaff(long id) {
-        if (isStaff(id) && !permissions.has(AccountAdminService.actor(), RBAC)) {
+        if (permissions.isStaff(id) && !permissions.has(AccountAdminService.actor(), RBAC)) {
             throw ApiException.of(HttpStatus.FORBIDDEN, "staff_account").message("staff_account_edit_forbidden");
         }
-    }
-
-    /** Có vai trò nhân sự, hoặc là học viên được cấp riêng thêm quyền ngoài quyền học. */
-    private boolean isStaff(long id) {
-        return permissions.roleCodes(id).stream().anyMatch(r -> !"STUDENT".equals(r))
-                || permissions.effective(id).stream().anyMatch(p -> !"learn.access".equals(p));
     }
 }

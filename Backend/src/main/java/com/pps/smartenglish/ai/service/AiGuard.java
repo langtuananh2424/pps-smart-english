@@ -2,10 +2,12 @@ package com.pps.smartenglish.ai.service;
 
 import com.pps.smartenglish.ai.config.AiProperties;
 import com.pps.smartenglish.ai.domain.AiJob;
+import com.pps.smartenglish.ai.domain.AiJobKind;
 import com.pps.smartenglish.ai.repository.AiJobRepository;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.ratelimit.RateLimiter;
 import java.time.Duration;
+import java.util.Arrays;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
@@ -33,8 +35,10 @@ public class AiGuard {
     }
 
     /** Hàng đợi quá dài thì 503 kèm Retry-After, trước khi trừ lượt nên người dùng không mất gì. */
-    public void requireCapacity() {
-        if (jobs.countByStatusAndRegradeItemIdIsNull(AiJob.PENDING) > props.maxPending()) {
+    public void requireCapacity(AiJobKind kind) {
+        // tính riêng nhóm cần engine Nói: engine ngừng không được chặn bài Viết
+        var group = Arrays.stream(AiJobKind.values()).filter(k -> k.needsSpeakingEngine() == kind.needsSpeakingEngine()).map(Enum::name).toList();
+        if (jobs.countByStatusAndRegradeItemIdIsNullAndKindIn(AiJob.PENDING, group) > props.maxPending()) {
             throw ApiException.of(HttpStatus.SERVICE_UNAVAILABLE, "overloaded").retryAfter(RETRY_AFTER_SECONDS);
         }
     }

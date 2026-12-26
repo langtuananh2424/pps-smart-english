@@ -6,6 +6,7 @@ import com.pps.smartenglish.exercise.api.BankReader;
 import com.pps.smartenglish.exercise.api.BankReader.PlacementBank;
 import com.pps.smartenglish.placement.domain.PlacementAttempt;
 import com.pps.smartenglish.placement.domain.PlacementManualGrade;
+import com.pps.smartenglish.placement.domain.PlacementStep;
 import com.pps.smartenglish.placement.dto.PlacementDtos.CourseRef;
 import com.pps.smartenglish.placement.dto.PlacementDtos.ManualSkill;
 import com.pps.smartenglish.placement.dto.PlacementDtos.MyPlacement;
@@ -14,6 +15,7 @@ import com.pps.smartenglish.placement.dto.PlacementDtos.Result;
 import com.pps.smartenglish.placement.dto.PlacementDtos.SkillResult;
 import com.pps.smartenglish.placement.repository.PlacementAttemptRepository;
 import com.pps.smartenglish.placement.repository.PlacementManualGradeRepository;
+import com.pps.smartenglish.placement.repository.PlacementStepRepository;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,11 +38,13 @@ public class PlacementResultService {
     private final CourseRecommender recommender;
     private final PlacementScales scales;
     private final PlacementManualGradeRepository grades;
+    private final PlacementStepRepository steps;
     private final ObjectMapper mapper;
 
     PlacementResultService(PlacementAttemptRepository attempts, BankReader banks, CourseRecommender recommender, PlacementScales scales,
-                           PlacementManualGradeRepository grades, ObjectMapper mapper) {
+                           PlacementManualGradeRepository grades, PlacementStepRepository steps, ObjectMapper mapper) {
         this.grades = grades;
+        this.steps = steps;
         this.attempts = attempts;
         this.banks = banks;
         this.recommender = recommender;
@@ -48,7 +52,7 @@ public class PlacementResultService {
         this.mapper = mapper;
     }
 
-    /** Lượt phải đã nộp. Khách không được gợi ý khóa (D-262). */
+    /** Lượt đã nộp, hoặc lượt theo từng phần đã xong ít nhất một phần (submittedAt còn trống). Khách không được gợi ý khóa. */
     Result of(PlacementAttempt a) {
         var bank = banks.placementBanks(List.of(a.getBankId())).get(a.getBankId());
         var course = a.getUserId() == null ? null : scales.require(bank.kind()).recommend(List.of(a)).get(a.getId());
@@ -56,9 +60,9 @@ public class PlacementResultService {
     }
 
     private Result of(PlacementAttempt a, PlacementBank bank, CourseRef course) {
-        Map<String, SkillResult> skills = mapper.convertValue(a.getSkillResults(), SKILLS);
+        Map<String, SkillResult> skills = a.getSkillResults() == null ? Map.of() : mapper.convertValue(a.getSkillResults(), SKILLS);
         var manual = manualSkills(a);
-        var pending = pendingSkills(a.hasWriting(), a.hasSpeaking(), manual);
+        var pending = pendingSkills(a, manual);
         if (a.getUserId() != null && !pending.isEmpty()) {
             // D-262: trong lúc chờ chấm, gợi ý theo band tạm của phần tự chấm
             var provisional = Bands.overall(skills.values().stream().map(SkillResult::band).filter(Objects::nonNull).toList());
@@ -68,19 +72,21 @@ public class PlacementResultService {
                 a.getOverallLevel(), course, pending, manual);
     }
 
-    /** Điểm giáo viên đã chấm; rỗng với lượt không có phần Viết. */
+    /** Điểm giáo viên đã chấm; rỗng với lượt một đồng hồ. */
     Map<String, ManualSkill> manualSkills(PlacementAttempt a) {
-        return a.hasWriting() ? manualSkills(grades.findByAttemptIdIn(List.of(a.getId()))) : Map.of();
+        return a.isStepped() ? grades.findByAttemptIdIn(List.of(a.getId())).stream().filter(g -> g.getBand() != null)
+                .collect(Collectors.toMap(PlacementManualGrade::getSkill, g -> new ManualSkill(g.getBand(), g.getComment())))
+                : Map.of();
     }
 
-    static Map<String, ManualSkill> manualSkills(List<PlacementManualGrade> rows) {
-        return rows.stream().filter(g -> g.getBand() != null)
-                .collect(Collectors.toMap(PlacementManualGrade::getSkill, g -> new ManualSkill(g.getBand(), g.getComment())));
-    }
-
-    static List<String> pendingSkills(boolean hasWriting, boolean hasSpeaking, Map<String, ManualSkill> manual) {
-        return Stream.of(hasWriting ? PlacementParts.WRITING : null, hasSpeaking ? PlacementParts.SPEAKING : null)
-                .filter(skill -> skill != null && !manual.containsKey(skill)).toList();
+    /** Phần chấm tay của lượt còn thiếu band. */
+    List<String> pendingSkills(PlacementAttempt a, Map<String, ManualSkill> manual) {
+        if (!a.isStepped()) {
+            return List.of();
+        }
+        var own = steps.findByAttemptIdOrderByPositionAsc(a.getId()).stream().map(PlacementStep::getSkill).toList();
+        return Stream.of(PlacementParts.WRITING, PlacementParts.SPEAKING)
+                .filter(skill -> own.contains(skill) && !manual.containsKey(skill)).toList();
     }
 
     @Transactional(readOnly = true)

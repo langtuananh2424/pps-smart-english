@@ -5,7 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.pps.smartenglish.ai.config.AiProperties;
 import com.pps.smartenglish.ai.speaking.EngineModels.Audio;
 import com.pps.smartenglish.ai.speaking.EngineModels.Word;
 import com.sun.net.httpserver.HttpServer;
@@ -14,16 +18,21 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 class SpeakingUnitTest {
 
+    private static final AiProperties AI = new AiProperties("fake", "m", "", 200, true, 1, false, Duration.ofSeconds(5), Duration.ofSeconds(60), Duration.ofHours(2),
+            Duration.ofSeconds(20), new AiProperties.Breaker(5, Duration.ofSeconds(30)), null);
+
     private static SpeakingProperties props(String url) {
         return new SpeakingProperties("http", url, "secret-token", 2, Duration.ofSeconds(2), Duration.ofSeconds(5), Duration.ofMinutes(10),
                 Duration.ofHours(1), 30, false, new SpeakingProperties.Unclear(3, 5, 0.5, 0.5),
                 new SpeakingProperties.Bands(1.0, 0.6, 1.0, "0.95=9,0.9=8,0.85=7,0.78=6,0.7=5,0.6=4,0.5=3,0.4=2", "140=8,120=7,100=6,80=5,60=4,40=3,20=2",
-                        "1=8,2=7,4=6,6=5,8=4,12=3,16=2", "0.85=8,0.75=7,0.65=6,0.55=5,0.45=4,0.35=3,0.25=2"), 9.0);
+                        "1=8,2=7,4=6,6=5,8=4,12=3,16=2", "0.85=8,0.75=7,0.65=6,0.55=5,0.45=4,0.35=3,0.25=2"), 9.0,
+                Duration.ofSeconds(1), Duration.ofSeconds(5));
     }
 
     @Test
@@ -103,7 +112,7 @@ class SpeakingUnitTest {
         try {
             String base = "http://127.0.0.1:" + server.getAddress().getPort();
             var audio = new Audio(() -> new ByteArrayInputStream(new byte[100]), 100);
-            var client = new HttpSpeakingEngineClient(props(base), new ObjectMapper());
+            var client = new HttpSpeakingEngineClient(props(base), new ObjectMapper(), AI);
             var t = client.transcribe(audio);
             assertEquals("hello there", t.text());
             assertEquals(0.9, t.words().get(0).probability());
@@ -116,17 +125,67 @@ class SpeakingUnitTest {
             assertEquals(1.5, a.gopt());
 
             // 400 không retry, 503 retry; engine không phản hồi hoặc chưa cấu hình URL
-            var bad = assertThrows(SpeakingEngineException.class, () -> new HttpSpeakingEngineClient(props(base + "/bad"), new ObjectMapper()).transcribe(audio));
+            var bad = assertThrows(SpeakingEngineException.class, () -> new HttpSpeakingEngineClient(props(base + "/bad"), new ObjectMapper(), AI).transcribe(audio));
             assertFalse(bad.isRetryable());
-            var busy = assertThrows(SpeakingEngineException.class, () -> new HttpSpeakingEngineClient(props(base + "/busy"), new ObjectMapper()).transcribe(audio));
+            var busy = assertThrows(SpeakingEngineException.class, () -> new HttpSpeakingEngineClient(props(base + "/busy"), new ObjectMapper(), AI).transcribe(audio));
             assertTrue(busy.isRetryable());
-            assertFalse(assertThrows(SpeakingEngineException.class, () -> new HttpSpeakingEngineClient(props(""), new ObjectMapper()).transcribe(audio)).isRetryable());
+            assertFalse(assertThrows(SpeakingEngineException.class, () -> new HttpSpeakingEngineClient(props(""), new ObjectMapper(), AI).transcribe(audio)).isRetryable());
         } finally {
             server.stop(0);
         }
-        var down = assertThrows(SpeakingEngineException.class, () -> new HttpSpeakingEngineClient(props("http://127.0.0.1:1"), new ObjectMapper())
+        var down = assertThrows(SpeakingEngineException.class, () -> new HttpSpeakingEngineClient(props("http://127.0.0.1:1"), new ObjectMapper(), AI)
                 .transcribe(new Audio(() -> new ByteArrayInputStream(new byte[1]), 1)));
         assertTrue(down.isRetryable());
+    }
+
+    @Test
+    void fullEngineDefersInsteadOfWaiting() throws Exception {
+        var client = new HttpSpeakingEngineClient(props("http://127.0.0.1:1"), new ObjectMapper(), AI); // 2 chỗ
+        var audio = new Audio(() -> new ByteArrayInputStream(new byte[1]), 1);
+        var first = client.reserve();
+        var other = new Thread(() -> {
+            try {
+                client.reserve(); // không trả chỗ
+            } catch (SpeakingEngineException e) {
+                throw new AssertionError(e);
+            }
+        });
+        other.start();
+        other.join();
+        var elsewhere = new AtomicReference<SpeakingEngineException>();
+        var third = new Thread(() -> elsewhere.set(assertThrows(SpeakingEngineException.class, () -> client.transcribe(audio))));
+        third.start();
+        third.join(10_000);
+        assertEquals(Duration.ofSeconds(5), elsewhere.get().deferFor());
+        first.close();
+    }
+
+    @Test
+    void circuitOpensAfterFiveTransientErrorsButNotOnClientErrors() throws Exception {
+        var hits = new AtomicInteger();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/bad", ex -> reply(ex, 400, "{}"));
+        server.createContext("/down", ex -> {
+            hits.incrementAndGet();
+            reply(ex, 503, "{}");
+        });
+        server.start();
+        try {
+            String base = "http://127.0.0.1:" + server.getAddress().getPort();
+            var audio = new Audio(() -> new ByteArrayInputStream(new byte[10]), 10);
+            var bad = new HttpSpeakingEngineClient(props(base + "/bad"), new ObjectMapper(), AI);
+            var down = new HttpSpeakingEngineClient(props(base + "/down"), new ObjectMapper(), AI);
+            for (int i = 0; i < 7; i++) {
+                assertNull(assertThrows(SpeakingEngineException.class, () -> bad.transcribe(audio)).deferFor());
+            }
+            for (int i = 0; i < 5; i++) {
+                assertNull(assertThrows(SpeakingEngineException.class, () -> down.transcribe(audio)).deferFor());
+            }
+            assertNotNull(assertThrows(SpeakingEngineException.class, () -> down.transcribe(audio)).deferFor());
+            assertEquals(5, hits.get());
+        } finally {
+            server.stop(0);
+        }
     }
 
     private static void reply(com.sun.net.httpserver.HttpExchange ex, int code, String body) throws java.io.IOException {

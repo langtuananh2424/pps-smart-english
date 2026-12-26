@@ -20,6 +20,8 @@ import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.persistence.CmsWrites;
 import java.util.List;
+import java.util.Set;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
@@ -30,6 +32,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class CmsBankService {
 
+    private static final Set<String> TIMED_AUTO_SKILLS = Set.of("LISTENING", "READING", "GRAMMAR");
+    private static final int MAX_SKILL_SECONDS = 24 * 3600;
     private static final String CONFLICT = "bank_save_conflict";
 
     private final CmsBankAccess access;
@@ -164,6 +168,7 @@ public class CmsBankService {
         applyPlayback(bank, req.playbackMode(), req.playLimit());
         applyPassPct(bank, req.passPct());
         applyWritingTime(bank, req.writingTimeLimitSec());
+        applySkillTimes(bank, req.skillTimeLimits());
         var after = full(writes.save(banks, bank, CONFLICT), questions.countByBankId(id));
         audit.record("UPDATE", "BANK", id, before, after);
         return after;
@@ -189,6 +194,30 @@ public class CmsBankService {
             throw ApiException.invalid("writingTimeLimitSec", "placement_writing_ielts_only");
         }
         bank.setWritingTimeLimitSec(seconds);
+    }
+
+    /** D-263: thời gian phần tự chấm của đề đầu vào IELTS; gửi thì thay cả bảng (khóa vắng = mặc định), vắng = giữ nguyên. */
+    private void applySkillTimes(QuestionBank bank, Map<String, Integer> limits) {
+        if (limits == null) {
+            return;
+        }
+        if (!QuestionBank.IELTS.equals(bank.getPlacementKind())) {
+            throw ApiException.invalid("skillTimeLimits", "placement_skill_time_ielts_only");
+        }
+        var table = new HashMap<String, Integer>();
+        limits.forEach((skill, seconds) -> {
+            if (!TIMED_AUTO_SKILLS.contains(skill)) {
+                throw ApiException.invalid("skillTimeLimits", "placement_skill_invalid");
+            }
+            if (seconds == null) {
+                return;
+            }
+            if (seconds < 1 || seconds > MAX_SKILL_SECONDS) {
+                throw ApiException.invalid("skillTimeLimits", "placement_skill_time_range");
+            }
+            table.put(skill, seconds);
+        });
+        bank.setSkillTimeLimits(table.isEmpty() ? null : table);
     }
 
     /** D-135: chế độ phát audio và số lần nghe của chế độ Thi; đề kiểm tra đầu vào không có audio theo lượt nên chỉ FREE. */
@@ -282,12 +311,13 @@ public class CmsBankService {
     private static BankView with(BankView v, Object[] info) {
         return info == null ? v : new BankView(v.id(), v.topicId(), v.lessonId(), v.title(), v.isTrial(), v.status(), v.questionCount(),
                 v.timeLimitSec(), v.mode(), v.purpose(), v.playbackMode(), v.playLimit(), v.passPct(),
-                (com.pps.smartenglish.catalog.domain.TopicSkill) info[1], Boolean.TRUE.equals(info[2]), v.placementKind(), v.writingTimeLimitSec());
+                (com.pps.smartenglish.catalog.domain.TopicSkill) info[1], Boolean.TRUE.equals(info[2]), v.placementKind(), v.writingTimeLimitSec(),
+                v.skillTimeLimits());
     }
 
     public static BankView view(QuestionBank b, long questionCount) {
         return new BankView(b.getId(), b.getTopicId(), b.getLessonId(), b.getTitle(), b.isTrial(), b.getStatus(), questionCount,
                 b.getTimeLimitSec(), b.getMode(), b.getPurpose(), b.getPlaybackMode(), b.getPlayLimit(), b.getPassPct(), null, false,
-                b.getPlacementKind(), b.getWritingTimeLimitSec());
+                b.getPlacementKind(), b.getWritingTimeLimitSec(), b.getSkillTimeLimits());
     }
 }

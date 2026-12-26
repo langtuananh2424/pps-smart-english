@@ -64,11 +64,19 @@ public final class PlacementDtos {
     public record GroupOut(Long id, String title, String instruction, String passageHtml, int sortOrder, boolean hasAudio,
                            Integer audioDurationMs, String audioUrl, Long partId, JsonNode layout) {}
 
-    /** guestToken chỉ có ở lần tạo lượt của khách (server chỉ lưu hash). live = lượt có phần Viết thi theo ca. */
+    /**
+     * guestToken chỉ có ở lần tạo lượt của khách (server chỉ lưu hash). live = lượt qua ca thi: chỉ có attemptId,
+     * guestToken, live; đề lấy theo từng phần.
+     */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record Started(Long attemptId, String guestToken, String title, Instant startedAt, Instant deadlineAt, int timeLimitSec,
-                          long remainingSec, JsonNode draftAnswers, List<QuestionOut> questions, List<GroupOut> groups,
-                          boolean live) {
+    public record Started(Long attemptId, String guestToken, String title, Instant startedAt, Instant deadlineAt,
+                          Integer timeLimitSec, Long remainingSec, JsonNode draftAnswers, List<QuestionOut> questions,
+                          List<GroupOut> groups, boolean live) {
+
+        public static Started live(Long attemptId, String guestToken) {
+            return new Started(attemptId, guestToken, null, null, null, null, null, null, null, null, true);
+        }
+
         @Override
         public String toString() {
             return "Started[attemptId=" + attemptId + "]";
@@ -91,7 +99,10 @@ public final class PlacementDtos {
 
     public record Submitted(boolean submitted, Result result) {}
 
-    /** status của phần tự chấm: IN_PROGRESS hoặc SUBMITTED; result chỉ có khi đã nộp; live vắng với lượt không có phần Viết. */
+    /**
+     * status: IN_PROGRESS hoặc SUBMITTED (xong mọi phần); result có khi đã xong ít nhất một phần tự chấm; live chỉ có ở
+     * lượt qua ca thi.
+     */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record AttemptState(String status, long remainingSec, Result result, PlacementLiveDtos.Live live) {}
 

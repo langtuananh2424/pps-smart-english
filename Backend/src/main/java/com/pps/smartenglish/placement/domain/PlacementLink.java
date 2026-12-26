@@ -10,7 +10,10 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import org.hibernate.annotations.DynamicUpdate;
 
-/** Link làm đủ kỹ năng (D-262). Chỉ lưu hash của mã; used_count tăng bằng UPDATE có điều kiện nên entity không tự ghi đè. */
+/**
+ * Ca thi (D-263): một link làm bài và một link phòng. Tra theo hash; token đọc lại được chỉ để dựng url cho người soạn.
+ * used_count tăng bằng UPDATE có điều kiện nên entity không tự ghi đè.
+ */
 @Entity
 @Table(name = "placement_links")
 @DynamicUpdate
@@ -23,55 +26,85 @@ public class PlacementLink extends Auditable {
     @Column(name = "token_hash", nullable = false, updatable = false)
     private String tokenHash;
 
+    /** Trống với link tạo trước D-263. */
+    @Column(length = 64, updatable = false)
+    private String token;
+
     @Column(name = "bank_id", nullable = false, updatable = false)
     private Long bankId;
 
     /** 0 = không giới hạn. */
-    @Column(name = "max_uses", nullable = false, updatable = false)
+    @Column(name = "max_uses", nullable = false)
     private int maxUses;
 
     @Column(name = "used_count", nullable = false, updatable = false)
     private int usedCount;
 
-    @Column(name = "expires_at", nullable = false, updatable = false)
+    @Column(name = "expires_at", nullable = false)
     private Instant expiresAt;
 
+    /** Đóng ca. */
     @Column(name = "revoked_at")
     private Instant revokedAt;
 
-    @Column(length = 500, updatable = false)
-    private String note;
+    /** Tên ca. */
+    @Column(name = "note", length = 500)
+    private String name;
+
+    @Column(name = "room_url", length = 500)
+    private String roomUrl;
+
+    /** Danh sách kỹ năng cách nhau dấu phẩy; trống = mặc định. */
+    @Column(name = "skill_order", length = 100)
+    private String skillOrder;
 
     @Column(name = "created_by", nullable = false, updatable = false)
     private Long createdBy;
 
     protected PlacementLink() {}
 
-    public PlacementLink(String tokenHash, Long bankId, int maxUses, Instant expiresAt, String note, Long createdBy) {
+    public PlacementLink(String tokenHash, String token, Long bankId, Long createdBy) {
         this.tokenHash = tokenHash;
+        this.token = token;
         this.bankId = bankId;
-        this.maxUses = maxUses;
-        this.expiresAt = expiresAt;
-        this.note = note;
         this.createdBy = createdBy;
     }
 
     public Long getId() { return id; }
+    public String getToken() { return token; }
     public Long getBankId() { return bankId; }
     public int getMaxUses() { return maxUses; }
     public int getUsedCount() { return usedCount; }
     public Instant getExpiresAt() { return expiresAt; }
     public Instant getRevokedAt() { return revokedAt; }
-    public String getNote() { return note; }
+    public String getName() { return name; }
+    public String getRoomUrl() { return roomUrl; }
+    public String getSkillOrder() { return skillOrder; }
+
+    public void configure(String name, int maxUses, Instant expiresAt, String skillOrder) {
+        this.name = name;
+        this.maxUses = maxUses;
+        this.expiresAt = expiresAt;
+        this.skillOrder = skillOrder;
+    }
+
+    public void changeRoom(String roomUrl) {
+        this.roomUrl = roomUrl;
+    }
 
     public boolean usable(Instant now) {
         return revokedAt == null && expiresAt.isAfter(now) && (maxUses == 0 || usedCount < maxUses);
     }
 
-    /** Giữ thời điểm thu hồi đầu tiên. */
-    public void revoke(Instant now) {
+    /** Giữ thời điểm đóng đầu tiên. */
+    public void close(Instant now) {
         if (revokedAt == null) {
             revokedAt = now;
         }
+    }
+
+    @Override
+    public String toString() {
+        return "PlacementLink[id=" + id + "]";
     }
 }

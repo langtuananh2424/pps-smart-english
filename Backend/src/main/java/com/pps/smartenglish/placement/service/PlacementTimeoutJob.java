@@ -1,6 +1,7 @@
 package com.pps.smartenglish.placement.service;
 
 import com.pps.smartenglish.placement.repository.PlacementAttemptRepository;
+import com.pps.smartenglish.placement.repository.PlacementStepRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -20,17 +21,19 @@ public class PlacementTimeoutJob {
     private static final int BATCH = 200;
 
     private final PlacementAttemptRepository attempts;
+    private final PlacementStepRepository steps;
     private final PlacementSubmitService submits;
-    private final PlacementWritingService writing;
+    private final PlacementStepService stepped;
     private final Clock clock;
     private final boolean enabled;
 
-    PlacementTimeoutJob(PlacementAttemptRepository attempts, PlacementSubmitService submits, PlacementWritingService writing,
-                        Clock clock,
+    PlacementTimeoutJob(PlacementAttemptRepository attempts, PlacementStepRepository steps, PlacementSubmitService submits,
+                        PlacementStepService stepped, Clock clock,
                         @Value("${app.exercise.timeout-jobs-enabled:true}") boolean enabled) {
         this.attempts = attempts;
         this.submits = submits;
-        this.writing = writing;
+        this.steps = steps;
+        this.stepped = stepped;
         this.clock = clock;
         this.enabled = enabled;
     }
@@ -42,11 +45,11 @@ public class PlacementTimeoutJob {
         }
     }
 
-    /** Trả số phần đã tự nộp (tự chấm và Viết). Lỗi của một lượt không chặn các lượt khác. */
+    /** Trả số phần đã tự nộp (lượt một đồng hồ và từng phần). Lỗi của một lượt không chặn các lượt khác. */
     public int tick() {
         Instant cutoff = Instant.now(clock).minus(PlacementSubmitService.GRACE);
         return each(attempts.findOverdueIds(cutoff, PageRequest.of(0, BATCH)), submits::autoSubmit)
-                + each(attempts.findOverdueWritingIds(cutoff, PageRequest.of(0, BATCH)), writing::autoSubmit);
+                + each(steps.findOverdueAttemptIds(cutoff, PageRequest.of(0, BATCH)), stepped::autoSubmit);
     }
 
     private static int each(List<Long> ids, LongConsumer submit) {

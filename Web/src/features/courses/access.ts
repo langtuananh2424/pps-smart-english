@@ -19,4 +19,4 @@ export function isExpiring(expiresAt: string | null, now = Date.now()) {
   return (new Date(expiresAt).getTime() - now) / 86_400_000 <= EXPIRING_DAYS
 }
 
-export const formatDate = (iso: string) => new Date(iso).toLocaleDateString('vi-VN')
+export const formatDate = (iso: string) => new Date(iso).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })

@@ -15,6 +15,7 @@ import com.pps.smartenglish.classroom.repository.ClassSessionRepository;
 import com.pps.smartenglish.classroom.repository.ClassStaffRepository;
 import com.pps.smartenglish.retention.service.NotificationService;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
+import com.pps.smartenglish.shared.config.AfterCommit;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.persistence.CmsWrites;
 import java.net.URI;

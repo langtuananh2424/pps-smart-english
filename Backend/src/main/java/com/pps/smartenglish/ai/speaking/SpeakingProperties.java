@@ -22,7 +22,10 @@ public record SpeakingProperties(
         @DefaultValue("true") boolean cleanupEnabled,
         @DefaultValue Unclear unclear,
         @DefaultValue Bands bands,
-        @DefaultValue("9.0") double bandMax) {
+        @DefaultValue("9.0") double bandMax,
+        /** Chờ chỗ trống của engine rất ngắn rồi hoãn job busyDefer. */
+        @DefaultValue("1s") Duration slotWait,
+        @DefaultValue("5s") Duration busyDefer) {
 
     /** bandMax là mẫu số quy band thành credit (D-145); sai thì app không khởi động. */
     public SpeakingProperties {

@@ -16,7 +16,7 @@ public interface AiJobRepository extends JpaRepository<AiJob, Long> {
     Optional<AiJob> findByIdAndUserId(Long id, Long userId);
 
     /** Hàng đợi của học viên: không tính job chấm lại bài cũ (Admin yêu cầu), để học viên không bị 503 vì việc của Admin. */
-    long countByStatusAndRegradeItemIdIsNull(String status);
+    long countByStatusAndRegradeItemIdIsNullAndKindIn(String status, java.util.Collection<String> kinds);
 
     /** Job chấm lại đang chạy hoặc chờ: giới hạn app.regrade.max-ai-pending dựa trên số này. */
     @Query("select count(j) from AiJob j where j.regradeItemId is not null and j.status in ('PENDING', 'RUNNING')")

@@ -4,7 +4,6 @@ import com.pps.smartenglish.placement.dto.AdminPlacementLiveDtos.GradeInput;
 import com.pps.smartenglish.placement.dto.AdminPlacementLiveDtos.GradingDetail;
 import com.pps.smartenglish.placement.domain.PlacementManualGrade;
 import com.pps.smartenglish.placement.dto.AdminPlacementLiveDtos.GradingRow;
-import com.pps.smartenglish.placement.dto.AdminPlacementLiveDtos.RoomInput;
 import com.pps.smartenglish.placement.service.PlacementGradingService;
 import com.pps.smartenglish.shared.security.CurrentUser;
 import com.pps.smartenglish.shared.web.CursorPage;
@@ -20,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** D-262: chấm đầu vào, quyền placement.grade (SecurityConfig). */
+/** D-262, D-263: chấm đầu vào, quyền placement.grade (SecurityConfig). */
 @RestController
 @RequestMapping("/api/admin/placement/grading")
 class AdminPlacementGradingController {
@@ -66,16 +65,6 @@ class AdminPlacementGradingController {
     @PostMapping("/{id}/speaking/release")
     GradingDetail releaseSpeaking(Authentication auth, @PathVariable String id) {
         return service.release(CurrentUser.id(auth), id(id), PlacementManualGrade.SPEAKING);
-    }
-
-    @PostMapping("/{id}/speaking/invite")
-    GradingDetail invite(Authentication auth, @PathVariable String id, @RequestBody(required = false) RoomInput body) {
-        return service.invite(CurrentUser.id(auth), id(id), body == null ? null : body.roomUrl());
-    }
-
-    @PostMapping("/{id}/speaking/absent")
-    GradingDetail absent(Authentication auth, @PathVariable String id) {
-        return service.absent(CurrentUser.id(auth), id(id));
     }
 
     @PutMapping("/{id}/speaking")

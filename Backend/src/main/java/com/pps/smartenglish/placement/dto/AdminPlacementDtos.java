@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.pps.smartenglish.placement.domain.CefrLevel;
 import com.pps.smartenglish.placement.dto.PlacementDtos.ManualSkill;
 import com.pps.smartenglish.placement.dto.PlacementDtos.SkillResult;
-import com.pps.smartenglish.placement.dto.PlacementLiveDtos.SessionRef;
+import com.pps.smartenglish.placement.dto.PlacementLiveDtos.StepView;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -15,22 +15,23 @@ public final class AdminPlacementDtos {
 
     private AdminPlacementDtos() {}
 
-    /** Link mà lượt đến từ đó; không mang mã hay hash. */
-    public record LinkRef(Long id, String note) {}
+    /** Ca thi mà lượt đến từ đó; không mang mã hay hash. */
+    public record SessionRef(Long id, String name) {}
 
-    public record LinkOption(Long id, String note, String testTitle) {}
+    public record SessionOption(Long id, String name, String testTitle) {}
 
-    /** status: IN_PROGRESS, NEED_SESSION, BOOKED, WRITING, GRADING, DONE (đặc tả 15.4). */
+    /** status: IN_PROGRESS, GRADING, DONE (đặc tả 17.5). */
     public record ResultRow(Long id, String fullName, String phoneMasked, Long testId, String testTitle, String kind, boolean guest,
                             String status, Instant startedAt, Instant submittedAt, BigDecimal overallBand, CefrLevel overallLevel,
-                            LinkRef link) {}
+                            SessionRef session) {}
 
-    /** examCode chỉ có khi người xem có student.support. */
+    /** examCode chỉ có khi người xem có student.support; steps chỉ có ở lượt theo từng phần đang làm. */
     public record ResultDetail(Long id, String fullName, String phone, String phoneMasked, Long testId, String testTitle, String kind,
                                boolean guest, String status, Instant startedAt, Instant submittedAt, BigDecimal overallBand,
                                CefrLevel overallLevel, Map<String, SkillResult> skills, SessionRef session,
                                Map<String, ManualSkill> manualSkills, List<String> pendingSkills,
-                               @JsonInclude(JsonInclude.Include.NON_NULL) String examCode, LinkRef link) {
+                               @JsonInclude(JsonInclude.Include.NON_NULL) String examCode,
+                               @JsonInclude(JsonInclude.Include.NON_NULL) List<StepView> steps) {
         @Override
         public String toString() {
             return "ResultDetail[id=" + id + "]"; // không để số điện thoại, mã vào log
