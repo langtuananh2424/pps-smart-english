@@ -7,7 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.pps.smartenglish.ai.AiTestSupport;
-import jakarta.persistence.EntityManagerFactory;
+import com.pps.smartenglish.support.ThreadSqlCounter;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -15,9 +15,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
@@ -25,10 +23,8 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 /** FR-ASG-01, FR-CLS-05, FR-CLS-06: cây nội dung giao được, tên người mở sớm, số người nhận và số đã nộp; NFR-SEC-05. */
-@TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
+@TestPropertySource(properties = ThreadSqlCounter.PROPERTY)
 class AssignableApiTest extends AiTestSupport {
-
-    @Autowired EntityManagerFactory emf;
 
     private record Fx(long course, long classId, long topicA, long topicB, long bankA, long bankB, long qWrite, long qSpeak, Account teacher) {}
 
@@ -143,16 +139,15 @@ class AssignableApiTest extends AiTestSupport {
     void assignableQueryCountDoesNotGrowWithTopics() throws Exception {
         var f = fixture();
         call(HttpMethod.GET, "/api/classes/" + f.classId() + "/assignable", f.teacher().accessToken(), null).andExpect(status().isOk());
-        var stats = emf.unwrap(SessionFactory.class).getStatistics();
-        stats.clear();
+        ThreadSqlCounter.reset();
         call(HttpMethod.GET, "/api/classes/" + f.classId() + "/assignable", f.teacher().accessToken(), null).andExpect(status().isOk());
-        long before = stats.getPrepareStatementCount();
+        long before = ThreadSqlCounter.count();
         long lv = jdbc.queryForObject("select id from course_levels where course_id = ?", Long.class, f.course());
         for (int i = 0; i < 10; i++) writingQuestion(bank(topic(lv, "T" + i, "PUBLISHED", 10 + i), "PUBLISHED", "PRACTICE"));
-        stats.clear();
+        ThreadSqlCounter.reset();
         call(HttpMethod.GET, "/api/classes/" + f.classId() + "/assignable", f.teacher().accessToken(), null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.topics", hasSize(12)));
-        assertEquals(before, stats.getPrepareStatementCount());
+        assertEquals(before, ThreadSqlCounter.count());
     }
 
     @Test
