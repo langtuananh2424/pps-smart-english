@@ -421,7 +421,7 @@ Chưa có band Nói thì vẫn mở lại được đề Nói và link phòng �
 - Lượt chỉ có những phần mà đề có câu. Kỹ năng không nằm trong thứ tự của ca thì xếp sau cùng.
 - Chỉ phần đang tới lượt mới trả đề: gọi phần khác bị từ chối. Đề Nói trả khi phần Nói đang tới lượt hoặc đã xong. Đường mặc định (không link) giữ nguyên, một đồng hồ chung, không bao giờ trả câu Viết, Nói.
 - Link phòng chỉ trả cho lượt của ca đó, khi phần Nói đang tới lượt hoặc đã xong mà chưa có band. Không ghi link phòng, mã link, mã dự thi, số điện thoại vào nhật ký, log.
-- Hoãn Nói được khi còn phần khác chưa làm.
+- Hoãn Nói được khi còn phần khác chưa làm. Giáo viên đang giữ bài vẫn lưu được band; khách tới lượt Nói lại mà chưa có band thì bài được nhả cho người đang trực.
 - Thời gian mỗi phần đặt ở đề; để trống thì theo cấu hình `app.placement.skill-minutes.*`: Nghe 30, Đọc 60, Ngữ pháp 30, Viết 60. Đường mặc định vẫn dùng thời gian chung của đề.
 - Dọn lượt trống của khách như D-262: sau 3 ngày, không có câu trả lời ở phần nào, chưa xong phần Nói, chưa có band chấm tay.
 - Đề có Nói không còn bắt buộc phải có Viết.

@@ -76,8 +76,18 @@ class PlacementProgress {
             current.start(now);
             steps.save(current);
             ensureGrade(a.getId(), PlacementParts.SPEAKING);
+            freeGrader(a.getId());
         }
         attempts.save(a);
+    }
+
+    /** Nói tới lượt lại sau khi hoãn: người giữ cũ chưa chấm thì nhả để ai đang trực cũng nhận được. */
+    private void freeGrader(long attemptId) {
+        grades.findByAttemptIdAndSkill(attemptId, PlacementParts.SPEAKING)
+                .filter(g -> g.getBand() == null && g.getGraderId() != null).ifPresent(g -> {
+                    g.release();
+                    grades.save(g);
+                });
     }
 
     private void total(PlacementAttempt a, List<PlacementStep> all) {

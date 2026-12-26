@@ -4,14 +4,12 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pps.smartenglish.exercise.service.QuestionLoader;
 import com.pps.smartenglish.placement.domain.PlacementAttempt;
-import com.pps.smartenglish.placement.domain.PlacementManualGrade;
 import com.pps.smartenglish.placement.domain.PlacementStep;
 import com.pps.smartenglish.placement.dto.PlacementDtos.AttemptState;
 import com.pps.smartenglish.placement.dto.PlacementDtos.Progress;
 import com.pps.smartenglish.placement.dto.PlacementLiveDtos.StepAnswers;
 import com.pps.smartenglish.placement.dto.PlacementLiveDtos.StepStarted;
 import com.pps.smartenglish.placement.repository.PlacementAttemptRepository;
-import com.pps.smartenglish.placement.repository.PlacementManualGradeRepository;
 import com.pps.smartenglish.placement.repository.PlacementStepRepository;
 import com.pps.smartenglish.shared.error.ApiException;
 import java.time.Clock;
@@ -31,7 +29,6 @@ public class PlacementStepService {
 
     private final PlacementAttemptRepository attempts;
     private final PlacementStepRepository steps;
-    private final PlacementManualGradeRepository grades;
     private final PlacementAccess access;
     private final PlacementProgress progress;
     private final PlacementStates states;
@@ -42,12 +39,11 @@ public class PlacementStepService {
     private final ObjectMapper mapper;
     private final Clock clock;
 
-    PlacementStepService(PlacementAttemptRepository attempts, PlacementStepRepository steps, PlacementManualGradeRepository grades,
+    PlacementStepService(PlacementAttemptRepository attempts, PlacementStepRepository steps,
                          PlacementAccess access, PlacementProgress progress, PlacementStates states, List<PlacementTimedPart> parts,
                          QuestionLoader loader, PlacementContent content, PlacementGroups groups, ObjectMapper mapper, Clock clock) {
         this.attempts = attempts;
         this.steps = steps;
-        this.grades = grades;
         this.access = access;
         this.progress = progress;
         this.states = states;
@@ -124,7 +120,7 @@ public class PlacementStepService {
         return states.of(a, now);
     }
 
-    /** Chuyển Nói xuống cuối; người đang giữ mà chưa chấm thì nhả. */
+    /** Chuyển Nói xuống cuối. Người đang chấm vẫn giữ bài để lưu được; tới lượt lại mới nhả. */
     @Transactional
     public AttemptState deferSpeaking(long id, Long userId, String token) {
         var a = lock(id, userId, token);
@@ -136,11 +132,6 @@ public class PlacementStepService {
         }
         speaking.defer(all.getLast().getPosition() + 1);
         steps.saveAndFlush(speaking);
-        grades.findByAttemptIdAndSkill(a.getId(), PlacementManualGrade.SPEAKING)
-                .filter(g -> g.getBand() == null && g.getGraderId() != null).ifPresent(g -> {
-                    g.release();
-                    grades.save(g);
-                });
         progress.advance(a, now);
         return states.of(a, now);
     }

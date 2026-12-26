@@ -176,12 +176,15 @@ class PlacementLiveTest extends PlacementLiveFixtures {
         defer(t).andExpect(status().isOk()).andExpect(jsonPath("$.live.stage").value("READY"))
                 .andExpect(jsonPath("$.live.steps[2].skill").value("SPEAKING"))
                 .andExpect(jsonPath("$.live.speaking").value(nullValue()));
-        assertEquals(1, count("select count(*) from placement_manual_grades where attempt_id = ? and grader_id is null", t.id()));
+        // giáo viên đang chấm vẫn giữ bài; khách tới lượt Nói lại mới nhả
+        String free = "select count(*) from placement_manual_grades where attempt_id = ? and skill = 'SPEAKING' and grader_id is null";
+        assertEquals(0, count(free, t.id()));
         speakingPaper(t).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("placement_speaking_closed"));
         for (var call : List.of(defer(t), finishSpeaking(t))) {
             call.andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("placement_step_closed"));
         }
         walkTo(t, e, "SPEAKING");
+        assertEquals(1, count(free, t.id()));
         assertFalse(state(t).at("/live/canDefer").asBoolean());
         defer(t).andExpect(status().isConflict());
         speakingPaper(t).andExpect(status().isOk());
