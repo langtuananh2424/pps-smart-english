@@ -164,6 +164,15 @@ app:
     # false để tách vai api/worker
     worker-enabled: ${AI_WORKER_ENABLED:true}
     concurrency: ${AI_CONCURRENCY:10}
+    # timeout một lời gọi model; lease của job suy từ đây và timeout engine
+    request-timeout: 60s
+    # job bị hoãn (engine bận, mạch mở) quá tuổi này thì đánh hỏng và hoàn lượt
+    max-defer-age: ${AI_MAX_DEFER_AGE:2h}
+    shutdown-wait: ${AI_SHUTDOWN_WAIT:20s}
+    # ngắt mạch riêng từng đối tác (model, speaking engine, phone-gop)
+    breaker:
+      failures: ${AI_BREAKER_FAILURES:5}
+      open: ${AI_BREAKER_OPEN:30s}
     redis-notify: true
     # chu kỳ thử đăng ký lại kênh Redis khi Redis chưa sẵn sàng lúc khởi động
     redis-retry-interval: ${AI_REDIS_RETRY_INTERVAL:5s}
@@ -187,6 +196,9 @@ app:
     max-concurrent: ${SPEAKING_MAX_CONCURRENT:2}
     connect-timeout: 5s
     read-timeout: 180s
+    # hết chỗ: chờ rất ngắn rồi hoãn job, không giữ luồng AI
+    slot-wait: 1s
+    busy-defer: 5s
     upload-ttl: 10m
     # upload chưa xác nhận quá hạn + khoảng này thì xóa; audio đã chấm giữ audio-retention-days ngày (D-43)
     expire-after: 1h
