@@ -64,7 +64,7 @@ public abstract class ApiTestBase {
     /** AfterCommit giữ bean trong biến static: nhiều context cache trong một JVM thì trỏ lại về context của test đang chạy. */
     @BeforeEach
     void bindAfterCommit() throws ClassNotFoundException {
-        org.springframework.test.util.ReflectionTestUtils.setField(Class.forName("com.pps.smartenglish.classroom.service.AfterCommit"),
+        org.springframework.test.util.ReflectionTestUtils.setField(Class.forName("com.pps.smartenglish.shared.config.AfterCommit"),
                 "tasks", context.getBean(com.pps.smartenglish.shared.config.PostCommitTasks.class));
     }
 

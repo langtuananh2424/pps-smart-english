@@ -6,6 +6,7 @@ import com.pps.smartenglish.ai.domain.AiJob;
 import com.pps.smartenglish.ai.domain.AiJobKind;
 import com.pps.smartenglish.ai.config.SpeakingReflexProperties;
 import com.pps.smartenglish.ai.provider.AiCallException;
+import com.pps.smartenglish.ai.provider.AiGradingProvider;
 import com.pps.smartenglish.ai.provider.AiJobDeferred;
 import com.pps.smartenglish.ai.provider.AiUsage;
 import com.pps.smartenglish.ai.service.AiAutoRetry;
@@ -31,6 +32,7 @@ import org.springframework.stereotype.Component;
 class SpeakingGradeHandler implements AiJobHandler {
 
     private final SpeakingEngineClient engine;
+    private final AiGradingProvider provider;
     private final List<SpeakingGradingStrategy> strategies;
     private final SpeakingScorer scorer;
     private final ObjectStorage storage;
@@ -44,7 +46,7 @@ class SpeakingGradeHandler implements AiJobHandler {
     private final Clock clock;
     private final Duration maxEngineTime;
 
-    SpeakingGradeHandler(SpeakingEngineClient engine, List<SpeakingGradingStrategy> strategies, SpeakingScorer scorer,
+    SpeakingGradeHandler(SpeakingEngineClient engine, AiGradingProvider provider, List<SpeakingGradingStrategy> strategies, SpeakingScorer scorer,
                          ObjectStorage storage, SpeakingSubmissionRepository submissions, AiQuotaService quota,
                          ObjectMapper mapper, AttemptAiScores scores, AttemptLinks attempts, AiAutoRetry autoRetry, SpeakingReflexProperties reflexProps, Clock clock,
                          SpeakingProperties props) {
@@ -55,6 +57,7 @@ class SpeakingGradeHandler implements AiJobHandler {
         this.scores = scores;
         this.autoRetry = autoRetry;
         this.engine = engine;
+        this.provider = provider;
         this.strategies = strategies;
         this.scorer = scorer;
         this.storage = storage;
@@ -80,6 +83,14 @@ class SpeakingGradeHandler implements AiJobHandler {
         long submissionId = in.path("submissionId").asLong();
         double duration = in.path("durationSec").asDouble();
         Audio audio = new Audio(() -> storage.open(in.path("objectKey").asText()), in.path("sizeBytes").asLong());
+
+        var strategy = strategies.stream().filter(s -> s.supports(in)).findFirst().orElseThrow();
+        if (strategy.usesModel()) {
+            var open = provider.unavailableFor(); // hỏi trước: job hoãn không được chạy lại engine dùng chung
+            if (open.isPresent()) {
+                throw new AiJobDeferred("AI provider circuit is open", open.get());
+            }
+        }
 
         Transcript transcript;
         List<String> spoken;
@@ -119,8 +130,7 @@ class SpeakingGradeHandler implements AiJobHandler {
         }
 
         var pron = scorer.pronunciation(analysis);
-        var graded = strategies.stream().filter(s -> s.supports(in)).findFirst().orElseThrow()
-                .grade(new SpeakingGradingStrategy.Ctx(in, transcript, pron, duration));
+        var graded = strategy.grade(new SpeakingGradingStrategy.Ctx(in, transcript, pron, duration));
         var result = graded.result();
         return new Completion(result, graded.usage(), j -> {
             if (finish(submissionId, result)) { // kết quả đến trùng thì finish trả false, không cộng điểm lần hai

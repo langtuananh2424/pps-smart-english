@@ -40,7 +40,7 @@ class AiJobRunnerShutdownTest {
         var runner = new AiJobRunner(claimer, mock(AiJobFinisher.class), mock(UsageRecorder.class), mock(ResultNotifier.class),
                 new ObjectMapper(), List.of(handler), props, mock(ApplicationEventPublisher.class), Clock.systemUTC());
         runner.tick();
-        runner.shutdown();
+        runner.stop();
         assertTrue(done.get(), "shutdown phải chờ job đang chạy");
         assertEquals(0, runner.tick());
         verify(claimer, times(1)).claim(anyInt());

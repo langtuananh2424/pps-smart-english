@@ -1,6 +1,5 @@
-package com.pps.smartenglish.classroom.service;
+package com.pps.smartenglish.shared.config;
 
-import com.pps.smartenglish.shared.config.PostCommitTasks;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -12,7 +11,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * request thì vừa giữ vừa xin kết nối DB (bể tự khóa) và vướng khóa dòng users của transaction ngoài.
  */
 @Component
-final class AfterCommit {
+public final class AfterCommit {
 
     private static final Logger LOG = LoggerFactory.getLogger(AfterCommit.class);
 
@@ -23,7 +22,7 @@ final class AfterCommit {
         tasks = postCommit;
     }
 
-    static void run(Runnable task) {
+    public static void run(Runnable task) {
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
             submit(task);
             return;
@@ -38,7 +37,7 @@ final class AfterCommit {
 
     private static void submit(Runnable task) {
         // tên lớp lambda chứa service gọi, đủ để biết loại thông báo bị mất
-        tasks.submit("classroom-notification " + task.getClass().getName(), null, () -> safe(task));
+        tasks.submit("after-commit " + task.getClass().getName(), null, () -> safe(task));
     }
 
     /** Dữ liệu đã commit nên lỗi gửi thông báo chỉ ghi log, không lan thành 500. */

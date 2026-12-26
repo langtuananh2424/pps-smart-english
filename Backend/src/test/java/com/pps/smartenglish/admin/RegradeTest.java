@@ -537,7 +537,7 @@ class RegradeTest extends AiTestSupport {
             rows.add(new Object[] {admin.id(), item});
         }
         jdbc.batchUpdate("insert into ai_jobs (user_id, kind, status, regrade_item_id, charged) values (?, 'REWRITE_GRADE', 'PENDING', ?, false)", rows);
-        guard.requireCapacity(); // không ném 503
+        guard.requireCapacity(com.pps.smartenglish.ai.domain.AiJobKind.WRITING_GRADE); // không ném 503
         guard.resetRateLimit(stu.id());
         long bank2 = bank(true);
         long q2 = createQuestion(admin, bank2, rewriteBody("Although it was hard, we won."));

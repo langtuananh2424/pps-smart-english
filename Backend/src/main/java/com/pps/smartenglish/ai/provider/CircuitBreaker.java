@@ -27,8 +27,8 @@ public final class CircuitBreaker {
         this.nanos = nanos;
     }
 
-    /** Rỗng: được gọi. Có giá trị: mạch đang mở, nên đợi chừng đó. */
-    public synchronized Optional<Duration> tryAcquire() {
+    /** Chỉ đọc, không chiếm lượt thử: rỗng nghĩa là lúc này gọi được. */
+    public synchronized Optional<Duration> openFor() {
         if (failures < threshold) {
             return Optional.empty();
         }
@@ -36,11 +36,16 @@ public final class CircuitBreaker {
         if (left > 0) {
             return Optional.of(Duration.ofNanos(Math.max(left, 1_000_000_000L)));
         }
-        if (probing) {
-            return Optional.of(Duration.ofSeconds(5)); // chờ lời gọi thử có kết quả
+        return probing ? Optional.of(Duration.ofSeconds(5)) : Optional.empty(); // chờ lời gọi thử có kết quả
+    }
+
+    /** Rỗng: được gọi. Có giá trị: mạch đang mở, nên đợi chừng đó. */
+    public synchronized Optional<Duration> tryAcquire() {
+        var open = openFor();
+        if (open.isEmpty() && failures >= threshold) {
+            probing = true;
         }
-        probing = true;
-        return Optional.empty();
+        return open;
     }
 
     /** healthy: đối tác có trả lời đàng hoàng (kể cả từ chối 4xx khác 408/429). */

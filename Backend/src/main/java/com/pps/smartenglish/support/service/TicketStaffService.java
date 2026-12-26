@@ -2,6 +2,7 @@ package com.pps.smartenglish.support.service;
 
 import com.pps.smartenglish.retention.service.NotificationService;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
+import com.pps.smartenglish.shared.config.AfterCommit;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.web.CursorPage;
 import com.pps.smartenglish.shared.web.Cursors;
@@ -128,7 +129,9 @@ public class TicketStaffService {
     public MessageView reply(long staffId, long id, String body) {
         claimOrFail(staffId, row(id));
         var m = messenger.add(id, staffId, true, body);
-        notifications.ticketReply(row(id).studentId(), id, m.getId());
+        long studentId = row(id).studentId();
+        long messageId = m.getId();
+        AfterCommit.run(() -> notifications.ticketReply(studentId, id, messageId)); // ghi bằng transaction riêng
         return new MessageView(m.getId(), true, m.getBody(), m.getCreatedAt());
     }
 

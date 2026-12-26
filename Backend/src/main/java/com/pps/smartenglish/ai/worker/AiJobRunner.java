@@ -8,7 +8,6 @@ import com.pps.smartenglish.ai.provider.AiCallException;
 import com.pps.smartenglish.ai.provider.AiJobDeferred;
 import com.pps.smartenglish.shared.event.AiGradingFinished;
 import com.pps.smartenglish.shared.event.AttemptGradingSettled;
-import jakarta.annotation.PreDestroy;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -22,6 +21,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
 
 /**
@@ -30,7 +30,7 @@ import org.springframework.stereotype.Component;
  * Không giữ transaction trong lúc gọi mạng. Đối tác đang ngắt mạch thì job được hoãn, quá max-defer-age mới đánh hỏng.
  */
 @Component
-public class AiJobRunner {
+public class AiJobRunner implements SmartLifecycle {
 
     private static final Logger log = LoggerFactory.getLogger(AiJobRunner.class);
     private static final int INLINE_BATCH = 100;
@@ -43,7 +43,7 @@ public class AiJobRunner {
     private final ApplicationEventPublisher events;
     private final Map<AiJobKind, AiJobHandler> handlers = new EnumMap<>(AiJobKind.class);
     private final int concurrency;
-    private final ExecutorService executor;
+    private volatile ExecutorService executor;
     private final AtomicInteger inFlight = new AtomicInteger();
     private final Duration maxDeferAge;
     private final Duration shutdownWait;
@@ -62,7 +62,7 @@ public class AiJobRunner {
         this.mapper = mapper;
         all.forEach(h -> handlers.put(h.kind(), h));
         this.concurrency = props.concurrency();
-        this.executor = Executors.newFixedThreadPool(concurrency, Thread.ofPlatform().name("ai-job-", 0).daemon().factory());
+        this.executor = newExecutor();
     }
 
     /** Một vòng poll của worker: lấy tối đa số chỗ trống và giao cho executor. */
@@ -133,8 +133,19 @@ public class AiJobRunner {
         }
     }
 
-    @PreDestroy
-    void shutdown() {
+    private ExecutorService newExecutor() {
+        return Executors.newFixedThreadPool(concurrency, Thread.ofPlatform().name("ai-job-", 0).daemon().factory());
+    }
+
+    @Override
+    public synchronized void start() {
+        if (executor.isShutdown()) {
+            executor = newExecutor();
+        }
+    }
+
+    @Override
+    public void stop() {
         synchronized (this) { // không để tick đang chạy giao job cho executor đã đóng
             executor.shutdown();
         }
@@ -145,5 +156,16 @@ public class AiJobRunner {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
+    }
+
+    @Override
+    public boolean isRunning() {
+        return !executor.isShutdown();
+    }
+
+    /** Sau web server, trước PostCommitTasks (pha 0): job xong lúc tắt vẫn gửi được thông báo. */
+    @Override
+    public int getPhase() {
+        return 1;
     }
 }

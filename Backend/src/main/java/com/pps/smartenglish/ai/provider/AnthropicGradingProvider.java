@@ -14,7 +14,9 @@ import com.anthropic.models.messages.StructuredMessageCreateParams;
 import com.anthropic.models.messages.TextBlockParam;
 import com.anthropic.models.messages.ThinkingConfigDisabled;
 import com.pps.smartenglish.ai.config.AiProperties;
+import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
@@ -42,6 +44,11 @@ class AnthropicGradingProvider implements AiGradingProvider {
         this.model = props.model();
         this.client = AnthropicOkHttpClient.builder().apiKey(props.apiKey()).maxRetries(0)
                 .timeout(props.requestTimeout()).build();
+    }
+
+    @Override
+    public Optional<Duration> unavailableFor() {
+        return breaker.openFor();
     }
 
     @Override
