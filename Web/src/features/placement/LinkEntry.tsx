@@ -4,9 +4,10 @@ import { ApiError } from '../../lib/api'
 import { pillNeutral, pillPrimary } from '../practice/questions/ui'
 import { resolveLink } from './api'
 import { inlineMessage } from './errors'
-import { Intro } from './Intro'
+import { Intro, timeLabel } from './Intro'
+import { SKILL_LABEL } from './labels'
 import { panelCard } from './Shell'
-import type { Contact } from './types'
+import type { Contact, LinkStep } from './types'
 
 export const isBadLink = (e: unknown) => e instanceof ApiError && e.code === 'placement_link_invalid'
 
@@ -21,6 +22,23 @@ interface Props {
   resume: ReactNode // nút quay lại bài đang dở trên máy, nếu có
 }
 
+// Các phần theo thứ tự của ca thi, kèm số phút; Nói không đặt giờ.
+function StepSummary({ steps }: { steps: LinkStep[] }) {
+  return (
+    <div className="flex w-full flex-col gap-2">
+      <ol aria-label="Các phần theo thứ tự" className="flex flex-col gap-2 text-left">
+        {steps.map((s, i) => (
+          <li key={s.skill} className="flex items-baseline justify-between gap-3 rounded-md bg-subtle px-4 py-2">
+            <span className="font-black text-ink">{i + 1}. {SKILL_LABEL[s.skill] ?? s.skill}</span>
+            <span className="text-right text-sm font-bold text-ink-secondary">{s.timeLimitSec == null ? 'Thi với giáo viên' : timeLabel(s.timeLimitSec)}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="text-sm font-semibold text-ink-secondary">Làm lần lượt từng phần. Đã bấm bắt đầu thì không tạm dừng được.</p>
+    </div>
+  )
+}
+
 // ?link=: vào thẳng form của đề trong link.
 export function LinkEntry({ token, isGuest, contact, starting, error, onStart, onDefault, resume }: Props) {
   // Mỗi lần xem link tính vào hạn mức xem đề nên không tự gọi lại.
@@ -32,14 +50,13 @@ export function LinkEntry({ token, isGuest, contact, starting, error, onStart, o
       {resume}
       {link.data ? (
         <Intro
-          test={{ ...link.data, id: link.data.testId }}
+          test={link.data}
+          summary={<StepSummary steps={link.data.steps} />}
           isGuest={isGuest}
           contact={contact}
           retake={false}
           starting={starting}
           error={error}
-          writing={(link.data.questionsBySkill.WRITING ?? 0) > 0}
-          speaking={(link.data.questionsBySkill.SPEAKING ?? 0) > 0}
           onStart={(who) => onStart(link.data.testId, who)}
         />
       ) : (

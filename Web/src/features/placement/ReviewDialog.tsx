@@ -13,13 +13,15 @@ interface Props {
   busy: boolean
   waiting: boolean
   error: string | null
+  submitLabel?: string
+  note?: string
   onGo: (questionId: number) => void
   onSubmit: () => void
   onClose: () => void
 }
 
 // Xem lại theo kỹ năng trước khi nộp: đã làm, chưa làm, đang đánh dấu.
-export function ReviewDialog({ parts, answers, flags, busy, waiting, error, onGo, onSubmit, onClose }: Props) {
+export function ReviewDialog({ parts, answers, flags, busy, waiting, error, submitLabel = 'Nộp bài', note = 'Nộp bài để xem trình độ của bạn.', onGo, onSubmit, onClose }: Props) {
   const all = parts.flatMap((p) => p.questions.map((q, i) => ({ q, n: p.first + i + 1, skill: p.skill })))
   const done = (x: (typeof all)[number]) => isAnswered(x.q.type, answers[x.q.id])
   const missing = all.filter((x) => isAnswerable(x.q.type) && !done(x))
@@ -32,7 +34,7 @@ export function ReviewDialog({ parts, answers, flags, busy, waiting, error, onGo
         {missing.length ? `Còn ${missing.length} câu chưa làm` : `Bạn đã làm hết ${all.length} câu`}
       </h2>
       <p className="mt-2 font-semibold text-ink">
-        {missing.length || marked ? `Bấm vào số để quay lại câu đó.${marked ? ` ${marked} câu đang đánh dấu.` : ''}` : 'Nộp bài để xem trình độ của bạn.'}
+        {missing.length || marked ? `Bấm vào số để quay lại câu đó.${marked ? ` ${marked} câu đang đánh dấu.` : ''}` : note}
       </p>
       <div className="mt-4 text-left">
         {skills.map((s) => (
@@ -69,7 +71,7 @@ export function ReviewDialog({ parts, answers, flags, busy, waiting, error, onGo
           </>
         ) : (
           <>
-            <button type="button" data-autofocus onClick={onSubmit} className={pillPrimary}>Nộp bài</button>
+            <button type="button" data-autofocus onClick={onSubmit} className={pillPrimary}>{submitLabel}</button>
             <button type="button" onClick={onClose} className={pillNeutral}>Làm tiếp</button>
           </>
         )}

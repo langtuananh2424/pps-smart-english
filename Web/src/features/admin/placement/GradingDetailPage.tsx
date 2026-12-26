@@ -55,7 +55,8 @@ function useLeaveWarning() {
 
 function Grading({ data: d }: { data: GradingDetail }) {
   // Đề và bài nộp không đổi: giữ bản đầu để tự làm mới không đổi URL ảnh ký sẵn.
-  const [{ questions, groups }] = useState(d.writing)
+  const [writing, setWriting] = useState(d.writing)
+  if (!writing && d.writing) setWriting(d.writing)
   const onDirty = useLeaveWarning()
   const name = d.fullName || NO_NAME
 
@@ -67,24 +68,26 @@ function Grading({ data: d }: { data: GradingDetail }) {
           items={[
             { label: 'Số điện thoại', value: d.phone ? <a href={`tel:${d.phone}`} className="text-brand-strong underline">{d.phone}</a> : '—' },
             { label: 'Đề', value: d.testTitle },
-            { label: 'Ca thi Nói', value: vnFull(d.sessionStartsAt) },
+            { label: 'Ca', value: d.sessionName ?? '—' },
             { label: 'Nộp lúc', value: vnFull(d.submittedAt) },
             ...inSkillOrder(d.skills).map(([skill, s]) => ({ label: SKILL_LABEL[skill] ?? skill, value: scoreText(s.band, s.level) })),
           ]}
         />
       </Card>
-      <GradePanel
-        id="viet"
-        label="Viết"
-        part={d}
-        claim={() => placementWrites.claim(d.attemptId)}
-        release={() => placementWrites.release(d.attemptId)}
-        grade={(body) => placementWrites.grade(d.attemptId, body)}
-        onDirty={onDirty}
-      >
-        {questions.map((q, i) => <Answer key={q.id} q={q} group={groups?.find((g) => g.id === q.groupId)} no={i + 1} />)}
-      </GradePanel>
-      {d.speaking && <SpeakingPanel attemptId={d.attemptId} name={name} part={d.speaking} onDirty={onDirty} />}
+      {writing && (
+        <GradePanel
+          id="viet"
+          label="Viết"
+          part={d}
+          claim={() => placementWrites.claim(d.attemptId)}
+          release={() => placementWrites.release(d.attemptId)}
+          grade={(body) => placementWrites.grade(d.attemptId, body)}
+          onDirty={onDirty}
+        >
+          {writing.questions.map((q, i) => <Answer key={q.id} q={q} group={writing.groups?.find((g) => g.id === q.groupId)} no={i + 1} />)}
+        </GradePanel>
+      )}
+      {d.speaking && <SpeakingPanel attemptId={d.attemptId} sessionId={d.sessionId} part={d.speaking} onDirty={onDirty} />}
     </>
   )
 }

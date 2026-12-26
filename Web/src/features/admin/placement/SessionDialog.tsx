@@ -1,91 +1,152 @@
 import { useState, type FormEvent } from 'react'
-import { Button, Field, Label } from '../../../components/staff'
+import { Button, ButtonLink, Field, Label, Select } from '../../../components/staff'
 import { ApiError } from '../../../lib/api'
 import { AdminDialog, confirmDiscard, FieldError } from '../AdminDialog'
+import { useBankDetail, usePlacementBanks } from '../cms/exams/api'
 import { detailsOf } from '../cms/questions/util'
-import { WriteError } from '../ui'
+import { Loading, RetryError, WriteError } from '../ui'
 import { placementWrites, usePlacementWrite, type PlacementSession } from './api'
+import { CopyLink } from './CopyLink'
 import { isRoomUrl, ROOM_ERROR } from './roomUrl'
+import { fullOrder } from './sessionCells'
+import { SkillOrder } from './SkillOrder'
 import { fromVn, vnClock, vnDate } from './vnTime'
 
-const DEFAULT_CAPACITY = 10
-const MAX_CAPACITY = 500
+const DEFAULT_PEOPLE = 10
+const MAX_PEOPLE = 1000
+const DEFAULT_DAYS = 30
+// Mã lỗi máy chủ không kèm details thì gắn vào đúng ô.
+const CODE_FIELD: Record<string, string> = { placement_room_url_invalid: 'roomUrl', placement_session_capacity: 'maxUses' }
 
+function initialValues(s: PlacementSession | null) {
+  const expires = s ? s.expiresAt : new Date(Date.now() + DEFAULT_DAYS * 86_400_000)
+  return {
+    name: s?.name ?? '',
+    testId: s ? String(s.testId) : '',
+    room: s?.roomUrl ?? '',
+    maxUses: String(s?.maxUses ?? DEFAULT_PEOPLE),
+    date: vnDate(expires),
+    time: vnClock(expires),
+    order: fullOrder(s?.skillOrder),
+  }
+}
+
+// FR-ADM-06 (D-263): tạo, sửa ca thi; tạo xong hiện ngay link làm bài.
 export function SessionDialog({ session, onClose }: { session: PlacementSession | null; onClose: () => void }) {
-  const write = usePlacementWrite()
-  const [initial] = useState(() =>
-    session
-      ? { date: vnDate(session.startsAt), start: vnClock(session.startsAt), until: vnClock(session.entryUntil), capacity: String(session.capacity), room: session.roomUrl ?? '' }
-      : { date: '', start: '', until: '', capacity: String(DEFAULT_CAPACITY), room: '' },
-  )
+  const banks = usePlacementBanks()
+  const write = usePlacementWrite<PlacementSession>()
+  const [initial] = useState(() => initialValues(session))
   const [v, setV] = useState(initial)
   const [local, setLocal] = useState<Record<string, string>>({})
-  const set = (k: keyof typeof initial) => (e: { target: { value: string } }) => setV((x) => ({ ...x, [k]: e.target.value }))
-  const details = detailsOf(write.error)
-  // Máy chủ có thể chỉ trả mã lỗi khi số chỗ thấp hơn số đã chọn: gắn vào đúng ô.
-  const capacityCode = write.error instanceof ApiError && write.error.code === 'placement_session_capacity' ? write.error.message : undefined
-  const roomCode = write.error instanceof ApiError && write.error.code === 'placement_room_url_invalid' ? write.error.message : undefined
-  const errors: Record<string, unknown> = { ...(roomCode ? { roomUrl: roomCode } : {}), ...details, ...(capacityCode ? { capacity: capacityCode } : {}), ...local }
+  const detail = useBankDetail(v.testId)
+  const present = detail.data && new Set(detail.data.questions.map((q) => q.skill))
+  const set = (k: Exclude<keyof typeof initial, 'order'>) => (e: { target: { value: string } }) => setV((x) => ({ ...x, [k]: e.target.value }))
+  const coded = write.error instanceof ApiError ? CODE_FIELD[write.error.code] : undefined
+  const errors: Record<string, unknown> = { ...(coded ? { [coded]: (write.error as ApiError).message } : {}), ...detailsOf(write.error), ...local }
   const err = (k: string) => errors[k] as string | undefined
-  const close = () => confirmDiscard(JSON.stringify(v) !== JSON.stringify(initial)) && onClose()
+  const aria = (k: string, id: string, hint?: string) => ({ 'aria-invalid': !!err(k), 'aria-describedby': err(k) ? `${id}-err` : hint })
   const busy = write.isPending
+  const created = !session ? write.data : undefined
+  const close = () => confirmDiscard(!created && JSON.stringify(v) !== JSON.stringify(initial)) && onClose()
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    const startsAt = fromVn(v.date, v.start)
-    const entryUntil = fromVn(v.date, v.until)
-    const capacity = Number(v.capacity)
-    const bad: Record<string, string> = {}
-    if (!v.date) bad.date = 'Chọn ngày'
-    if (!v.start) bad.startsAt = 'Chọn giờ mở'
-    if (!v.until) bad.entryUntil = 'Chọn hạn chọn ca'
-    else if (entryUntil <= startsAt) bad.entryUntil = 'Hạn chọn ca phải sau giờ mở'
-    else if (entryUntil.getTime() <= Date.now()) bad.entryUntil = 'Hạn chọn ca phải ở tương lai'
-    if (!/^\d+$/.test(v.capacity.trim()) || capacity < 1 || capacity > MAX_CAPACITY) bad.capacity = `Số chỗ từ 1 đến ${MAX_CAPACITY}`
-    else if (session && capacity < session.booked) bad.capacity = `Đã có ${session.booked} người chọn`
+    const name = v.name.trim()
     const room = v.room.trim()
+    const people = Number(v.maxUses)
+    // Hạn không đổi thì giữ nguyên: ca đã hết hạn vẫn sửa được link phòng.
+    const same = !!session && v.date === initial.date && v.time === initial.time
+    const expires = same ? new Date(session.expiresAt) : fromVn(v.date, v.time)
+    const bad: Record<string, string> = {}
+    if (!name) bad.name = 'Nhập tên ca'
+    if (!v.testId) bad.testId = 'Chọn đề'
     if (room && !isRoomUrl(room)) bad.roomUrl = ROOM_ERROR
+    if (!/^\d+$/.test(v.maxUses.trim()) || people > MAX_PEOPLE) bad.maxUses = `Số người từ 0 đến ${MAX_PEOPLE}`
+    else if (session && people > 0 && people < session.usedCount) bad.maxUses = `Đã có ${session.usedCount} người dùng`
+    if (!same && !(expires.getTime() > Date.now())) bad.expiresAt = 'Hạn phải ở tương lai'
     setLocal(bad)
     if (Object.keys(bad).length) return
-    write.mutate(() => placementWrites.saveSession(session?.id ?? null, { startsAt: startsAt.toISOString(), entryUntil: entryUntil.toISOString(), capacity, roomUrl: room || null }), { onSuccess: onClose })
+    const body = { name, roomUrl: room || null, maxUses: people, expiresAt: same ? session.expiresAt : expires.toISOString(), skillOrder: v.order }
+    write.mutate(
+      () => placementWrites.saveSession(session?.id ?? null, session ? body : { ...body, testId: Number(v.testId) }),
+      session ? { onSuccess: onClose } : undefined,
+    )
   }
 
-  const field = (key: keyof typeof initial, errKey: string, label: string, type: string) => (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={`ps-${key}`}>{label}</Label>
-      <Field
-        id={`ps-${key}`}
-        type={type}
-        inputMode={type === 'text' ? 'numeric' : undefined}
-        value={v[key]}
-        onChange={set(key)}
-        aria-invalid={!!err(errKey)}
-        aria-describedby={err(errKey) ? `ps-${key}-err` : undefined}
-      />
-      <FieldError id={`ps-${key}-err`} message={err(errKey)} />
-    </div>
-  )
-
-  return (
-    <AdminDialog title={session ? 'Sửa ca thi Nói' : 'Tạo ca thi Nói'} subtitle="Giờ Việt Nam." onClose={close} busy={busy}>
-      <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-        {field('date', 'date', 'Ngày', 'date')}
-        <div className="grid grid-cols-2 items-start gap-3">
-          {field('start', 'startsAt', 'Giờ mở', 'time')}
-          {field('until', 'entryUntil', 'Hạn chọn ca', 'time')}
-        </div>
-        {field('capacity', 'capacity', 'Số chỗ', 'text')}
-        {field('room', 'roomUrl', 'Link phòng Nói', 'url')}
-        {write.error != null && !capacityCode && !roomCode && <WriteError error={write.error} hideDetails />}
+  if (created) {
+    return (
+      <AdminDialog title="Đã tạo ca" onClose={onClose}>
+        {created.url && <CopyLink url={created.url} />}
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-          <Button onClick={close} disabled={busy}>
-            Hủy
-          </Button>
-          <Button type="submit" variant="primary" disabled={busy}>
-            {session ? 'Lưu' : 'Tạo ca'}
-          </Button>
+          <ButtonLink to={`/quan-tri/dau-vao/ca-thi/${created.id}`} onClick={onClose}>
+            Chi tiết
+          </ButtonLink>
+          <Button onClick={onClose}>Đóng</Button>
         </div>
-      </form>
+      </AdminDialog>
+    )
+  }
+
+  const tests = banks.data?.filter((b) => b.status === 'PUBLISHED' && b.placementKind === 'IELTS') ?? []
+  return (
+    <AdminDialog title={session ? 'Sửa ca thi' : 'Tạo ca thi'} onClose={close} busy={busy}>
+      {!session && banks.isPending ? (
+        <Loading text="Đang tải đề…" />
+      ) : !session && banks.isError ? (
+        <RetryError error={banks.error} onRetry={() => banks.refetch()} title="Không thể tải đề" />
+      ) : !session && tests.length === 0 ? (
+        <p className="font-semibold text-ink-secondary">Chưa có đề IELTS đang xuất bản.</p>
+      ) : (
+        <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="ps-name">Tên ca</Label>
+            <Field id="ps-name" maxLength={200} value={v.name} onChange={set('name')} {...aria('name', 'ps-name')} />
+            <FieldError id="ps-name-err" message={err('name')} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="ps-test">Đề</Label>
+            <Select id="ps-test" value={v.testId} onChange={set('testId')} disabled={!!session} {...aria('testId', 'ps-test')}>
+              <option value="">Chọn đề</option>
+              {session ? <option value={session.testId}>{session.testTitle}</option> : tests.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
+            </Select>
+            <FieldError id="ps-test-err" message={err('testId')} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="ps-room">Link phòng họp</Label>
+            <Field id="ps-room" type="url" value={v.room} onChange={set('room')} {...aria('roomUrl', 'ps-room', 'ps-room-hint')} />
+            <p id="ps-room-hint" className="text-xs text-ink-secondary">
+              Bật phòng chờ của Meet hoặc Zoom để gọi từng người.
+            </p>
+            <FieldError id="ps-room-err" message={err('roomUrl')} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="ps-people">Số người</Label>
+            <Field id="ps-people" inputMode="numeric" value={v.maxUses} onChange={set('maxUses')} {...aria('maxUses', 'ps-people', 'ps-people-hint')} />
+            <p id="ps-people-hint" className="text-xs text-ink-secondary">
+              0 là không giới hạn.
+            </p>
+            <FieldError id="ps-people-err" message={err('maxUses')} />
+          </div>
+          <fieldset className="flex flex-col gap-1.5">
+            <legend className="mb-1.5 text-[13px] font-bold text-ink">Hạn dùng link (giờ Việt Nam)</legend>
+            <div className="grid grid-cols-2 gap-2">
+              <Field type="date" aria-label="Ngày hết hạn" value={v.date} onChange={set('date')} {...aria('expiresAt', 'ps-exp')} />
+              <Field type="time" aria-label="Giờ hết hạn" value={v.time} onChange={set('time')} {...aria('expiresAt', 'ps-exp')} />
+            </div>
+            <FieldError id="ps-exp-err" message={err('expiresAt')} />
+          </fieldset>
+          <SkillOrder order={v.order} present={present} onChange={(order) => setV((x) => ({ ...x, order }))} error={err('skillOrder')} />
+          {write.error != null && !coded && <WriteError error={write.error} hideDetails />}
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            <Button onClick={close} disabled={busy}>
+              Hủy
+            </Button>
+            <Button type="submit" variant="primary" disabled={busy}>
+              {session ? 'Lưu' : 'Tạo ca'}
+            </Button>
+          </div>
+        </form>
+      )}
     </AdminDialog>
   )
 }

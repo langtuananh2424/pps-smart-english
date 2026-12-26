@@ -1,7 +1,6 @@
 import { inSkillOrder } from '../../placement/labels'
-import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { Button, Card, DataTable, KeyValue, PageHeader } from '../../../components/staff'
+import { Card, DataTable, KeyValue, PageHeader, Status } from '../../../components/staff'
 import { ApiError } from '../../../lib/api'
 import { percent } from '../../exercises/format'
 import { formatBand } from '../../courses/format'
@@ -9,30 +8,16 @@ import { formatScore } from '../../practice/ResultView'
 import { useMyPermissions } from '../api'
 import { SKILL_LABEL } from '../cms/exams/api'
 import { Loading, RetryError } from '../ui'
-import { placementWrites, usePlacementDetail, usePlacementWrite, type PlacementDetail } from './api'
-import { AttemptStatus, linkName, NO_NAME, scoreText } from './cells'
-import { ConfirmDialog } from './ConfirmDialog'
-import { sessionLabel, vnFull } from './vnTime'
+import { usePlacementDetail } from './api'
+import { AttemptStatus, NO_NAME, scoreText } from './cells'
+import { vnFull } from './vnTime'
 
 const LIST_CRUMB = { label: 'Kết quả đầu vào', to: '/quan-tri/dau-vao/ket-qua' }
-const SEATED: PlacementDetail['status'][] = ['NEED_WRITING', 'WRITING', 'BOOKED', 'SPEAKING']
-
-function RemoveSeat({ detail: d, onClose }: { detail: PlacementDetail; onClose: () => void }) {
-  const write = usePlacementWrite()
-  return (
-    <ConfirmDialog
-      title="Gỡ khỏi ca?"
-      subtitle={`${d.fullName || NO_NAME} · ${sessionLabel(d.session!)}`}
-      confirmLabel="Gỡ chỗ"
-      busy={write.isPending}
-      error={write.error}
-      onClose={onClose}
-      onConfirm={() => write.mutate(() => placementWrites.removeFromSession(d.session!.id, d.id), { onSuccess: onClose })}
-    >
-      Người này phải chọn ca khác. Hãy gọi báo cho họ.
-    </ConfirmDialog>
-  )
-}
+const STEP_STATE = {
+  DONE: { label: 'Xong', tone: 'success' },
+  CURRENT: { label: 'Đang làm', tone: 'warning' },
+  TODO: { label: 'Chưa làm', tone: 'neutral' },
+} as const
 
 // FR-ADM-06 (D-262): chi tiết một lượt, hiện đủ số điện thoại; không có câu trả lời.
 export function PlacementResultDetailPage() {
@@ -40,7 +25,6 @@ export function PlacementResultDetailPage() {
   const q = usePlacementDetail(id)
   const r = q.data
   const canManage = useMyPermissions().data?.has('cms.manage')
-  const [removing, setRemoving] = useState(false)
 
   if (q.isPending) return <Loading text="Đang tải kết quả…" />
   if (q.error instanceof ApiError && q.error.status === 404) {
@@ -60,8 +44,6 @@ export function PlacementResultDetailPage() {
         breadcrumb={[LIST_CRUMB, { label: name }]}
         title={name}
         status={<AttemptStatus status={r.status} />}
-        // Còn giữ chỗ và chưa có band Nói; đã được mời thì máy chủ từ chối.
-        actions={canManage && r.session && SEATED.includes(r.status) && r.manualSkills?.SPEAKING?.band == null && <Button variant="danger" onClick={() => setRemoving(true)}>Gỡ chỗ</Button>}
       />
       <Card title="Thông tin">
         <KeyValue
@@ -72,22 +54,35 @@ export function PlacementResultDetailPage() {
             { label: 'Bắt đầu', value: vnFull(r.startedAt) },
             { label: 'Nộp lúc', value: vnFull(r.submittedAt) },
             { label: 'Kết quả chung', value: scoreText(r.overallBand, r.overallLevel) },
-            ...(r.link
+            ...(r.session
               ? [{
-                  label: 'Link',
+                  label: 'Ca',
                   value: canManage ? (
-                    <Link to={`/quan-tri/dau-vao/link/${r.link.id}`} className="break-words text-brand-strong underline">{linkName(r.link)}</Link>
+                    <Link to={`/quan-tri/dau-vao/ca-thi/${r.session.id}`} className="break-words text-brand-strong underline">{r.session.name}</Link>
                   ) : (
-                    <span className="break-words">{linkName(r.link)}</span>
+                    <span className="break-words">{r.session.name}</span>
                   ),
                 }]
               : []),
-            ...(r.session ? [{ label: 'Ca thi Nói', value: sessionLabel(r.session) }] : []),
             ...(r.pendingSkills?.length ? [{ label: 'Chờ điểm', value: r.pendingSkills.map((k) => SKILL_LABEL[k] ?? k).join(', ') }] : []),
             ...(r.examCode ? [{ label: 'Mã dự thi', value: <span className="font-mono tracking-wider">{r.examCode}</span> }] : []),
           ]}
         />
       </Card>
+      {r.status === 'IN_PROGRESS' && !!r.steps?.length && (
+        <Card title="Tiến độ" flush>
+          <DataTable
+            bare
+            caption="Tiến độ từng phần"
+            rows={r.steps}
+            rowKey={(p) => p.skill}
+            columns={[
+              { key: 'skill', header: 'Phần', render: (p) => <span className="font-bold">{SKILL_LABEL[p.skill] ?? p.skill}</span> },
+              { key: 'state', header: 'Trạng thái', render: (p) => <Status tone={STEP_STATE[p.status].tone}>{STEP_STATE[p.status].label}</Status> },
+            ]}
+          />
+        </Card>
+      )}
       <Card title="Từng kỹ năng" flush>
         <DataTable
           bare
@@ -109,7 +104,6 @@ export function PlacementResultDetailPage() {
           {m?.comment && <p className="mt-2 whitespace-pre-wrap break-words text-[14px] text-ink">{m.comment}</p>}
         </Card>
       ))}
-      {removing && <RemoveSeat detail={r} onClose={() => setRemoving(false)} />}
     </>
   )
 }

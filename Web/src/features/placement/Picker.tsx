@@ -1,6 +1,6 @@
 import { Link, Navigate, useSearchParams } from 'react-router'
 import { pillNeutral } from '../practice/questions/ui'
-import { Intro, PlacementUnavailable, timeLabel } from './Intro'
+import { Intro, PlacementUnavailable, TestSummary, timeLabel } from './Intro'
 import { ResultCard } from './ResultCard'
 import { panelCard } from './Shell'
 import type { ApiError } from '../../lib/api'
@@ -31,7 +31,7 @@ export function Picker({ tests, results, isGuest, contact, starting, error, onSt
   const selected = choices.find((test) => String(test.id) === rawId)
 
   const intro = (test: PlacementTest, retake: boolean) => (
-    <Intro key={test.id} test={test} isGuest={isGuest} contact={contact} retake={retake} starting={starting} error={error} onStart={(who) => onStart(test.id, who)} />
+    <Intro key={test.id} test={test} summary={<TestSummary test={test} />} isGuest={isGuest} contact={contact} retake={retake} starting={starting} error={error} onStart={(who) => onStart(test.id, who)} />
   )
   // Chỉ một đề đang mở thì vào thẳng, không qua bước chọn (D-262).
   if (tests.length === 1) {

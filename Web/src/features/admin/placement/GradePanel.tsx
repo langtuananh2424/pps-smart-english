@@ -13,8 +13,6 @@ export interface GradePanelProps {
   id: 'viet' | 'noi'
   label: 'Viết' | 'Nói'
   part: PartState
-  canClaim?: boolean
-  absent?: boolean
   claim: () => Promise<unknown>
   release: () => Promise<unknown>
   grade: (body: GradeBody) => Promise<unknown>
@@ -23,7 +21,7 @@ export interface GradePanelProps {
 }
 
 // FR-ADM-06 (D-262): một kỹ năng chấm tay, có người giữ, bản nháp và lỗi riêng.
-export function GradePanel({ id, label, part, canClaim = true, absent, claim, release, grade, onDirty, children }: GradePanelProps) {
+export function GradePanel({ id, label, part, claim, release, grade, onDirty, children }: GradePanelProps) {
   const write = usePlacementWrite()
   const releasing = usePlacementWrite()
   const claiming = usePlacementWrite()
@@ -53,9 +51,9 @@ export function GradePanel({ id, label, part, canClaim = true, absent, claim, re
     <section id={id} aria-label={`Phần ${label}`} className="flex scroll-mt-20 flex-col gap-3">
       <header className="flex flex-wrap items-center gap-3">
         <h2 className="text-[20px] font-extrabold text-ink">{label}</h2>
-        <GradeState row={part} absent={absent} />
+        <GradeState row={part} />
         <span className="ml-auto flex gap-2">
-          {!part.holder && canClaim && (
+          {!part.holder && (
             <Button variant="primary" disabled={claiming.isPending} onClick={() => claiming.mutate(claim)}>
               Nhận chấm
             </Button>
@@ -109,7 +107,7 @@ export function GradePanel({ id, label, part, canClaim = true, absent, claim, re
             {part.comment && <p className="whitespace-pre-wrap break-words text-[14px] text-ink">{part.comment}</p>}
           </div>
         ) : (
-          <p className="text-[13px] font-semibold text-ink-secondary">{part.holder || !canClaim ? 'Chưa có điểm.' : 'Nhận chấm để nhập điểm.'}</p>
+          <p className="text-[13px] font-semibold text-ink-secondary">{part.holder ? 'Chưa có điểm.' : 'Nhận chấm để nhập điểm.'}</p>
         )}
       </Card>
     </section>

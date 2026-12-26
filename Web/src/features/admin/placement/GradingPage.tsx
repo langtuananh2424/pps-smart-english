@@ -4,12 +4,11 @@ import { SKILL_LABEL } from '../cms/exams/api'
 import { Loading, RetryError } from '../ui'
 import { useGradingRows, useSessionOptions, type GradingRow } from './api'
 import { NO_NAME } from './cells'
-import { sessionLabel, vnFull } from './vnTime'
+import { vnFull } from './vnTime'
 
-export function GradeState({ row, absent }: { row: Pick<GradingRow, 'band' | 'holder' | 'requestedAt'>; absent?: boolean }) {
-  if (absent) return <Status tone="danger">Vắng</Status>
+export function GradeState({ row }: { row: { band: number | null; holder: GradingRow['holder']; inRoom?: boolean } }) {
   if (row.band != null) return <Status tone="success">Đã chấm</Status>
-  if (row.requestedAt) return <Status tone="brand">Xin thi ngay</Status>
+  if (row.inRoom) return <Status tone="brand">Đang chờ thi Nói</Status>
   return row.holder ? <Status tone="warning">Đang chấm</Status> : <Status tone="neutral">Chờ chấm</Status>
 }
 
@@ -23,9 +22,9 @@ export function PlacementGradingPage() {
     <>
       <PageHeader title="Chấm đầu vào" subtitle="Chưa chấm đứng trước." />
       <FilterBar>
-        <Select aria-label="Ca thi Nói" value={f.params.sessionId} onChange={(e) => f.set('sessionId', e.target.value)} className="w-full sm:w-64">
-          <option value="">Ca thi Nói</option>
-          {sessions.data?.map((s) => <option key={s.id} value={s.id}>{sessionLabel(s)}</option>)}
+        <Select aria-label="Ca" value={f.params.sessionId} onChange={(e) => f.set('sessionId', e.target.value)} className="w-full sm:w-64">
+          <option value="">Ca</option>
+          {sessions.data?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           {sessions.data && f.params.sessionId && !sessions.data.some((s) => String(s.id) === f.params.sessionId) && <option value={f.params.sessionId}>Ca #{f.params.sessionId}</option>}
         </Select>
         <Select aria-label="Kỹ năng" value={f.params.skill} onChange={(e) => f.set('skill', e.target.value)} className="w-full sm:w-44">
@@ -35,11 +34,9 @@ export function PlacementGradingPage() {
         </Select>
         <Select aria-label="Trạng thái" value={f.params.status} onChange={(e) => f.set('status', e.target.value)} className="w-full sm:w-44">
           <option value="">Trạng thái</option>
-          <option value="REQUESTED">Xin thi ngay</option>
           <option value="WAITING">Chờ chấm</option>
           <option value="CLAIMED">Đang chấm</option>
           <option value="GRADED">Đã chấm</option>
-          <option value="ABSENT">Vắng</option>
         </Select>
       </FilterBar>
 
@@ -63,11 +60,12 @@ export function PlacementGradingPage() {
               ),
             },
             { key: 'skill', header: 'Kỹ năng', render: (r) => SKILL_LABEL[r.skill] ?? r.skill },
+            { key: 'session', header: 'Ca', render: (r) => r.sessionName ?? '—' },
             { key: 'test', header: 'Đề', render: (r) => r.testTitle },
             { key: 'submitted', header: 'Nộp lúc', render: (r) => vnFull(r.submittedAt) },
             { key: 'holder', header: 'Người chấm', render: (r) => (r.mine ? 'Bạn' : (r.holder?.name ?? '—')) },
             { key: 'band', header: 'Band', numeric: true, render: (r) => (r.band != null ? formatBand(r.band) : '—') },
-            { key: 'status', header: 'Trạng thái', render: (r) => <GradeState row={r} absent={f.params.status === 'ABSENT'} /> },
+            { key: 'status', header: 'Trạng thái', render: (r) => <GradeState row={r} /> },
           ]}
         />
       ) : list.isError ? (

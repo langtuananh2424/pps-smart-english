@@ -6,7 +6,7 @@ import { fetchSpeaking } from './api'
 import { inlineMessage } from './errors'
 import type { AttemptRef, PlacementGroup, PlacementQuestion } from './types'
 
-// Đề Nói: chỉ dựng sau khi đã nộp Viết nên không bị gọi sớm; giữ nguyên qua các chặng Nói nên không tải lại.
+// Đề Nói: chỉ dựng khi phần Nói đang tới lượt (hoặc mở xem lại ở màn chờ chấm) nên không bị gọi sớm.
 export function SpeakingQuestions({ attempt }: { attempt: AttemptRef }) {
   const set = useQuery({
     queryKey: ['placement', 'speaking', attempt.attemptId, attempt.guestToken ?? ''],

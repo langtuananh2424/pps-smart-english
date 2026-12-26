@@ -24,7 +24,6 @@ export interface Started {
   deadlineAt: string
   timeLimitSec: number
   remainingSec: number
-  live?: boolean // lượt làm bằng link có phần Viết (D-262 đợt 2)
   draftAnswers?: { questionId: number; answer: Record<string, unknown> }[]
   questions: PlacementQuestion[]
   groups?: PlacementGroup[] // vắng ở lượt lưu trên máy trước khi có phần Nghe
@@ -45,31 +44,34 @@ export interface PlacementResult {
   manualSkills?: Record<string, { band: number; comment: string | null }>
 }
 export interface MyPlacement { result: PlacementResult | null; results: PlacementResult[] }
-export interface Submitted { submitted: boolean; result?: PlacementResult }
+export interface Submitted { submitted: boolean; result?: PlacementResult; state?: Attempt } // state: nộp một phần của lượt làm bằng link
 export interface Attempt { status: 'IN_PROGRESS' | 'SUBMITTED'; remainingSec: number; result?: PlacementResult; live?: Live }
 
-export type Stage = 'AUTO' | 'CHOOSE_SESSION' | 'WAITING' | 'READY' | 'WRITING' | 'SPEAKING' | 'GRADING' | 'DONE'
+// D-263: lượt làm bằng link đi từng phần theo thứ tự của ca (đặc tả 17.5).
+export type Stage = 'READY' | 'RUNNING' | 'SPEAKING' | 'GRADING' | 'DONE'
+export interface LiveStep { skill: string; status: 'DONE' | 'CURRENT' | 'TODO'; timeLimitSec: number | null }
 export interface Live {
   stage: Stage
   code: string
-  session: { id: number; startsAt: string; entryUntil: string } | null
-  sessionIssue: 'CANCELLED' | 'ABSENT' | 'DECLINED' | null
-  writingRemainingSec: number | null
-  writingTimeLimitSec: number
+  steps: LiveStep[]
+  remainingSec: number | null
+  canDefer: boolean
+  speaking: { roomUrl: string | null } | null // phần Nói đang tới lượt, hoặc đã xong mà chưa có band
   serverNow: string
   refreshSec: number
-  speaking?: { invited: boolean; roomUrl: string | null; requested: boolean } | null // chỉ sau khi nộp Viết, lượt có Nói
-  retake?: boolean // thi lại riêng phần Nói
 }
-export interface ExamSlot { id: number; startsAt: string; entryUntil: string; seatsLeft: number }
-export interface LinkInfo extends Omit<PlacementTest, 'id'> { testId: number; writingTimeLimitSec: number }
-export interface WritingStart {
+export interface LinkStep { skill: string; questionCount: number; timeLimitSec: number | null }
+export interface LinkInfo { testId: number; title: string; kind: PlacementKind; sessionName: string; steps: LinkStep[] }
+// Bắt đầu bằng link: chưa kèm đề, đề đi theo từng phần.
+export interface LinkStarted { attemptId: number; guestToken?: string; live: true }
+export interface StepPaper {
+  skill: string
   deadlineAt: string
   remainingSec: number
   timeLimitSec: number
   questions: PlacementQuestion[]
   groups?: PlacementGroup[]
-  draft?: { questionId: number; text: string }[]
+  draft?: ({ questionId: number; answer: Record<string, unknown> } | { questionId: number; text: string })[]
 }
 export type Texts = Record<number, string>
 export interface SpeakingSet { questions: PlacementQuestion[]; groups?: PlacementGroup[] }

@@ -12,13 +12,13 @@ const base = (perms: string[]) => ({
   '/api/auth/refresh': () => json(200, { ...auth, user: { ...auth.user, role: 'TEACHER' } }),
   '/api/me/permissions': () => json(200, { permissions: perms }),
   '/api/admin/placement/results/tests': () => json(200, [{ id: 1, title: 'IELTS 1' }]),
+  '/api/admin/placement/results/sessions': () => json(200, []),
 })
 // URL có tham số lọc, phân trang: khớp theo phần đường dẫn.
 function mockList(perms: string[]) {
   const urls: string[] = []
   const handlers: Record<string, () => Response> = base(perms)
   vi.stubGlobal('fetch', async (url: string) => {
-    if (url.startsWith('/api/admin/placement/sessions?')) return json(200, { data: [], nextCursor: null, total: 0 })
     if (url.startsWith('/api/admin/placement/results?')) {
       urls.push(url)
       return json(200, { data: [row, old], nextCursor: null, total: 2 })
