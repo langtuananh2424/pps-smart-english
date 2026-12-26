@@ -110,7 +110,7 @@ public class PlacementListenService {
 
     private static ListenState view(int limit, PlacementAudioPlay play) {
         boolean active = play != null && !play.finished();
-        return new ListenState(limit, remaining(limit, play), active ? play.getPositionMs() : 0, active);
+        return new ListenState(limit, remaining(limit, play), play == null ? 0 : play.getPlayNo(), active ? play.getPositionMs() : 0, active);
     }
 
     /** Số lần còn được bắt đầu mới; null = không giới hạn. */

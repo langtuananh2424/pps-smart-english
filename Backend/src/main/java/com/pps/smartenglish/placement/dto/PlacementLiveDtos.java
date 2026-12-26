@@ -81,8 +81,8 @@ public final class PlacementLiveDtos {
     public record StepStarted(String skill, Instant deadlineAt, long remainingSec, int timeLimitSec, List<QuestionOut> questions,
                               List<GroupOut> groups, JsonNode draft, Integer listenLimit) {}
 
-    /** limit 0 = không giới hạn (remaining null). active: có lần nghe đang dở, phát tiếp từ positionMs. */
-    public record ListenState(int limit, Integer remaining, long positionMs, boolean active) {}
+    /** limit 0 = không giới hạn (remaining null). used: số lần đã bắt đầu; 0 thì web tự phát. active: có lần nghe đang dở, phát tiếp từ positionMs. */
+    public record ListenState(int limit, Integer remaining, int used, long positionMs, boolean active) {}
 
     public record ListenGrant(String url, int limit, Integer remaining, long positionMs) {
         @Override

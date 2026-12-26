@@ -65,11 +65,11 @@ class PlacementListenTest extends PlacementLiveFixtures {
         assertTrue(paper.at("/groups/0/hasAudio").asBoolean());
         assertFalse(paper.toString().contains("fake-storage"), "link audio chỉ đưa khi bấm phát");
 
-        listen(t, group).andExpect(jsonPath("$.remaining").value(1)).andExpect(jsonPath("$.active").value(false));
+        listen(t, group).andExpect(jsonPath("$.remaining").value(1)).andExpect(jsonPath("$.used").value(0)).andExpect(jsonPath("$.active").value(false));
         progress(t, group, 5, false).andExpect(status().isConflict());
         play(t, group).andExpect(status().isOk()).andExpect(jsonPath("$.remaining").value(0)).andExpect(jsonPath("$.positionMs").value(0))
                 .andExpect(jsonPath("$.url").isNotEmpty());
-        progress(t, group, 20000, false).andExpect(status().isOk()).andExpect(jsonPath("$.active").value(true));
+        progress(t, group, 20000, false).andExpect(status().isOk()).andExpect(jsonPath("$.active").value(true)).andExpect(jsonPath("$.used").value(1));
         progress(t, group, 1000, false).andExpect(jsonPath("$.positionMs").value(20000)); // không lùi
         play(t, group).andExpect(status().isOk()).andExpect(jsonPath("$.positionMs").value(20000)); // tải lại trang: nghe tiếp
         progress(t, group, 999999, false).andExpect(jsonPath("$.active").value(false)); // quá thời lượng là hết
