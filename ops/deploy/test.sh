@@ -146,15 +146,17 @@ prod_env() { # <tên project> <biến môi trường backend, mỗi dòng một 
 good='      APP_BASE_URL: https://a.example
       MINIO_PUBLIC_URL: https://m.example
       MAIL_HOST: smtp.example
+      MAIL_FROM: no-reply@a.example
       PAYMENT_FAKE_ENABLED: "false"'
 prod_env pps-english-staging "$good"
 if dep prod-aaaaaaa; then fail "APP_ENV sai phải bị từ chối"; else grep -q "APP_ENV" "$work/out" && pass "production từ chối APP_ENV của staging" || fail "sai lý do: $(cat "$work/out")"; fi
 prod_env pps-english-production '      APP_BASE_URL: http://a.example
       JWT_SECRET: change-me-bi-mat
       MAIL_HOST: localhost
+      MAIL_FROM: no-reply@localhost
       PAYMENT_FAKE_ENABLED: "true"'
 if dep prod-aaaaaaa; then fail "giá trị mẫu phải bị từ chối"; else pass "production từ chối giá trị mẫu"; fi
-for v in APP_BASE_URL JWT_SECRET MAIL_HOST PAYMENT_FAKE_ENABLED; do grep -q "ERROR.*$v" "$work/out" && pass "báo tên $v" || fail "không báo $v"; done
+for v in APP_BASE_URL JWT_SECRET MAIL_HOST MAIL_FROM PAYMENT_FAKE_ENABLED; do grep -q "ERROR.*$v" "$work/out" && pass "báo tên $v" || fail "không báo $v"; done
 grep -q "bi-mat" "$work/out" && fail "log lộ giá trị bí mật" || pass "log không in giá trị"
 prod_env pps-english-production "$good"
 if dep prod-aaaaaaa; then fail "tag prod không có trên registry phải lỗi"; else grep -q "trong .env production" "$work/out" && fail ".env hợp lệ bị từ chối: $(cat "$work/out")" || pass ".env production hợp lệ qua bước kiểm"; fi

@@ -35,7 +35,7 @@ check_prod_env() {
   local conf bad
   conf="$(dc config)" || die "docker-compose.yml hoặc .env không hợp lệ"
   grep -qx 'name: pps-english-production' <<<"$conf" || die "APP_ENV trong .env phải là production"
-  bad="$(grep -E '^ +[A-Z_]+: .*change-me|^ +PAYMENT_FAKE_ENABLED: "?true"?$|^ +(AI_PROVIDER|SPEAKING_ENGINE|PRONUNCIATION_ENGINE|PAYMENT_PROVIDER): "?fake"?$|^ +MAIL_HOST: "?localhost"?$' <<<"$conf" \
+  bad="$(grep -E '^ +[A-Z_]+: .*change-me|^ +PAYMENT_FAKE_ENABLED: "?true"?$|^ +(AI_PROVIDER|SPEAKING_ENGINE|PRONUNCIATION_ENGINE|PAYMENT_PROVIDER): "?fake"?$|^ +MAIL_HOST: "?localhost"?$|^ +MAIL_FROM: .*@localhost' <<<"$conf" \
     | sed -E 's/^ +([A-Z_]+):.*/\1/' | sort -u | tr '\n' ' ' || true)"
   bad+="$(grep -E '^ +(APP_BASE_URL|MINIO_PUBLIC_URL): ' <<<"$conf" | grep -v ': https://' | sed -E 's/^ +([A-Z_]+):.*/\1/' | sort -u | tr '\n' ' ' || true)"
   [ -z "$bad" ] || die "giá trị mẫu, giả hoặc chưa phải https trong .env production: $bad"

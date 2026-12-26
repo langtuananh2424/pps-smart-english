@@ -70,7 +70,7 @@ services:
     image: ${IMAGE_PREFIX:?set IMAGE_PREFIX}/backend:${TAG:-latest}
     restart: unless-stopped
     mem_limit: ${BACKEND_MEM_LIMIT:-3g} # heap = 75% (Backend/Dockerfile)
-    stop_grace_period: 60s # dài hơn 30 giây Spring chờ request, cộng phần chờ job nền
+    stop_grace_period: 120s # các bước chờ nối tiếp nhau: request 30 giây, job AI 20 giây, việc sau commit 30 giây, cộng dư
     logging: *logging
     environment:
       # tắt chi tiết lỗi của driver: "Key (email)=(...) already exists" sẽ đưa email vào log
