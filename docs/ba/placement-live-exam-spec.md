@@ -473,3 +473,12 @@ Làm trọn theo thứ tự mặc định và theo thứ tự khác; sửa thứ
 ### 17.8. Triển khai
 
 Thay hẳn bản cũ, không chạy song song hai bản: bản cũ không hiểu lượt `stepped`. Quay lui: ngừng xuất bản đề có Viết, Nói trước (mục 15), lượt `stepped` đang dở thì không làm tiếp được ở bản cũ. Link và ca tạo trên staging trước bản này không chép lại được link, tạo ca mới.
+
+## 18. Nghe theo số lần trong ca thi (D-265)
+
+- Ca có `listenLimit` (0–10; 0 = không giới hạn; không gửi khi tạo thì lấy `app.placement.listen-limit`, mặc định 1; không gửi khi sửa thì giữ). Lượt chụp lại lúc bắt đầu. Trống ở lượt cũ: nghe tự do như trước.
+- Phần Nghe của ca không kèm link audio trong đề; link ký chỉ trả khi bấm phát.
+- `GET attempts/{id}/listening/{groupId}` → `{limit, remaining|null, positionMs, active}`. `POST .../play` → `{url, limit, remaining|null, positionMs}`: đang có lần nghe dở thì trả chỗ dở, không tính thêm; hết lần: 403 `play_limit_reached`. `PUT .../progress` `{positionMs, ended}`: vị trí chỉ tiến; tới hết thời lượng thì lần nghe kết thúc. Chỉ dùng được khi phần Nghe đang chạy, đoạn thuộc đúng đề và đúng phần (404 `audio_not_found`).
+- Web báo vị trí mỗi 10 giây khi đang phát, khi tạm dừng, rời trang và khi hết. Tua bằng phím media hay màn khóa bị kéo về chỗ đang nghe.
+- Dữ liệu (`V107`, chỉ thêm): `placement_links.listen_limit`, `placement_attempts.listen_limit`, bảng `placement_audio_plays`.
+- Giới hạn đã biết: máy khách tự báo vị trí, nên người rành kỹ thuật chặn báo cáo hoặc tải file từ link ký thì nghe lại được.
