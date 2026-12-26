@@ -5,7 +5,10 @@ import type { PlacementSession } from './api'
 // Mặc định D-263: Nói, Nghe, Đọc, Viết; kỹ năng ngoài danh sách (Ngữ pháp) xếp cuối.
 const DEFAULT_ORDER = ['SPEAKING', 'LISTENING', 'READING', 'WRITING', 'GRAMMAR']
 export const fullOrder = (order?: string[] | null) => [...(order ?? []), ...DEFAULT_ORDER.filter((s) => !order?.includes(s))]
-export const orderText = (order?: string[] | null) => fullOrder(order).map((s) => SKILL_LABEL[s] ?? s).join(' → ')
+export const orderText = (order: string[] | null) => (order ?? DEFAULT_ORDER.slice(0, 4)).map((s) => SKILL_LABEL[s] ?? s).join(' → ')
+
+// Ca cũ có thể không có tên.
+export const sessionTitle = (id: number, name: string | null | undefined) => name || `Ca #${id}`
 
 export const usesText = (s: PlacementSession) => `${s.usedCount}/${s.maxUses || 'không giới hạn'}`
 

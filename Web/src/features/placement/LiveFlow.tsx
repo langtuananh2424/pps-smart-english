@@ -31,7 +31,6 @@ export function LiveFlow({ attempt, onLeave, onReenter, onContinue }: Props) {
   const { attemptId, guestToken } = attempt
   const [lost, setLost] = useState(false)
   const [paper, setPaper] = useState<StepPaper | null>(null)
-  const [ran, setRan] = useState<string>() // phần vừa làm trên màn này, để hiện band ngay khi nộp
   // Mở lại ở tab khác: có thể là người khác trên máy dùng chung nên hỏi trước khi hiện bài.
   const [sameTab, setSameTab] = useState(() => !guestToken || loadResultRef()?.attemptId === attemptId)
   const own = () => {
@@ -62,7 +61,6 @@ export function LiveFlow({ attempt, onLeave, onReenter, onContinue }: Props) {
   const current = live?.steps.find((s) => s.status === 'CURRENT')
   const open = current && paper?.skill === current.skill && (stage === 'READY' || stage === 'RUNNING') ? paper : null
   const running = stage === 'RUNNING' || (stage === 'READY' && !!open)
-  if (running && current && current.skill !== ran) setRan(current.skill)
 
   const apply = (next?: Attempt) => {
     if (!next) return void refetch()
@@ -80,8 +78,10 @@ export function LiveFlow({ attempt, onLeave, onReenter, onContinue }: Props) {
   useEffect(() => {
     if (!screen) return
     const title = document.querySelector<HTMLElement>('h1')
-    title?.setAttribute('tabindex', '-1')
-    title?.focus()
+    if (!title) return
+    title.tabIndex = -1
+    title.style.outline = 'none' // không phải nút, chỉ để trình đọc màn hình bắt đầu từ đây
+    title.focus()
   }, [screen])
 
   const leave = (
@@ -140,7 +140,7 @@ export function LiveFlow({ attempt, onLeave, onReenter, onContinue }: Props) {
   }
 
   const index = live.steps.findIndex((s) => s.status === 'CURRENT')
-  const submitted = index > 0 && live.steps[index - 1].skill === ran ? ran : undefined
+  const submitted = index > 0 ? live.steps[index - 1].skill : undefined // phần vừa xong, kể cả sau khi tải lại trang
   const last = live.steps.every((s) => s.status === 'DONE' || s.status === 'CURRENT')
   return frame(
     <>

@@ -144,7 +144,7 @@ test('tạo ca: mặc định 10 người, 30 ngày, đổi thứ tự bằng b�
   expect(await screen.findByDisplayValue(session.url!)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Chép link' })).toBeInTheDocument()
   const body = api.writes()[1].body!
-  expect(body).toMatchObject({ name: 'Ca A', testId: 1, maxUses: 10, roomUrl: null, skillOrder: ['LISTENING', 'READING', 'SPEAKING', 'WRITING', 'GRAMMAR'] })
+  expect(body).toMatchObject({ name: 'Ca A', testId: 1, maxUses: 10, roomUrl: null, skillOrder: ['LISTENING', 'READING', 'SPEAKING', 'WRITING'] })
   const days = (Date.parse(body.expiresAt as string) - Date.now()) / 86_400_000
   expect(days).toBeGreaterThan(29.9)
   expect(days).toBeLessThan(30.01)
@@ -167,7 +167,7 @@ test('chi tiết ca: link, người làm, sửa giữ đề, đóng ca có hỏi
   renderAt('/quan-tri/dau-vao/ca-thi/3')
   expect(await screen.findByDisplayValue(session.url!)).toBeInTheDocument()
   expect(screen.getByRole('link', { name: session.roomUrl! })).toHaveAttribute('rel', 'noopener noreferrer')
-  expect(screen.getByText('Nói → Nghe → Đọc → Viết → Ngữ pháp')).toBeInTheDocument()
+  expect(screen.getByText('Nói → Nghe → Đọc → Viết')).toBeInTheDocument()
   expect(await screen.findByRole('link', { name: 'Nguyễn An' })).toHaveAttribute('href', '/quan-tri/dau-vao/ket-qua/9')
 
   await u.click(screen.getByRole('button', { name: 'Sửa' }))

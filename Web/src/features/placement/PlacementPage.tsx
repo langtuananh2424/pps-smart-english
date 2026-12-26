@@ -133,7 +133,7 @@ export function PlacementPage() {
       clearOtherDrafts(st.attemptId)
       if (linkToken) setParams({}, { replace: true }) // bỏ mã link khỏi URL
       // Lượt bằng link: không có đề kèm theo, từng phần lấy ở LiveFlow.
-      if ('live' in st) {
+      if (st.live) {
         const ref = { attemptId: st.attemptId, guestToken: st.guestToken }
         if (ref.guestToken) {
           saveResultRef(ref)

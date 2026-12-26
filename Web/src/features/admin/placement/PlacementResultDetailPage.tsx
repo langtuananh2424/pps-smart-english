@@ -11,6 +11,7 @@ import { Loading, RetryError } from '../ui'
 import { usePlacementDetail } from './api'
 import { AttemptStatus, NO_NAME, scoreText } from './cells'
 import { vnFull } from './vnTime'
+import { sessionTitle } from './sessionCells'
 
 const LIST_CRUMB = { label: 'Kết quả đầu vào', to: '/quan-tri/dau-vao/ket-qua' }
 const STEP_STATE = {
@@ -58,9 +59,9 @@ export function PlacementResultDetailPage() {
               ? [{
                   label: 'Ca',
                   value: canManage ? (
-                    <Link to={`/quan-tri/dau-vao/ca-thi/${r.session.id}`} className="break-words text-brand-strong underline">{r.session.name}</Link>
+                    <Link to={`/quan-tri/dau-vao/ca-thi/${r.session.id}`} className="break-words text-brand-strong underline">{sessionTitle(r.session.id, r.session.name)}</Link>
                   ) : (
-                    <span className="break-words">{r.session.name}</span>
+                    <span className="break-words">{sessionTitle(r.session.id, r.session.name)}</span>
                   ),
                 }]
               : []),

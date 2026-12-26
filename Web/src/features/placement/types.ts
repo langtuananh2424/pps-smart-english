@@ -18,6 +18,7 @@ export interface PlacementTest {
 }
 export interface Started {
   attemptId: number
+  live?: false // máy chủ luôn gửi; vắng ở lượt lưu trên máy từ bản cũ
   guestToken?: string
   title: string
   startedAt: string

@@ -32,6 +32,9 @@ function initialValues(s: PlacementSession | null) {
 }
 
 // FR-ADM-06 (D-263): tạo, sửa ca thi; tạo xong hiện ngay link làm bài.
+// Tên ô trên form khác khóa lỗi của máy chủ.
+const ERROR_KEY: Record<string, string> = { room: 'roomUrl', date: 'expiresAt', time: 'expiresAt' }
+
 export function SessionDialog({ session, onClose }: { session: PlacementSession | null; onClose: () => void }) {
   const banks = usePlacementBanks()
   const write = usePlacementWrite<PlacementSession>()
@@ -40,7 +43,10 @@ export function SessionDialog({ session, onClose }: { session: PlacementSession 
   const [local, setLocal] = useState<Record<string, string>>({})
   const detail = useBankDetail(v.testId)
   const present = detail.data && new Set(detail.data.questions.map((q) => q.skill))
-  const set = (k: Exclude<keyof typeof initial, 'order'>) => (e: { target: { value: string } }) => setV((x) => ({ ...x, [k]: e.target.value }))
+  const set = (k: Exclude<keyof typeof initial, 'order'>) => (e: { target: { value: string } }) => {
+    setV((x) => ({ ...x, [k]: e.target.value }))
+    setLocal((x) => ({ ...x, [ERROR_KEY[k] ?? k]: '' })) // đang sửa thì bỏ lỗi cũ của ô
+  }
   const coded = write.error instanceof ApiError ? CODE_FIELD[write.error.code] : undefined
   const errors: Record<string, unknown> = { ...(coded ? { [coded]: (write.error as ApiError).message } : {}), ...detailsOf(write.error), ...local }
   const err = (k: string) => errors[k] as string | undefined
@@ -66,7 +72,8 @@ export function SessionDialog({ session, onClose }: { session: PlacementSession 
     if (!same && !(expires.getTime() > Date.now())) bad.expiresAt = 'Hạn phải ở tương lai'
     setLocal(bad)
     if (Object.keys(bad).length) return
-    const body = { name, roomUrl: room || null, maxUses: people, expiresAt: same ? session.expiresAt : expires.toISOString(), skillOrder: v.order }
+    // Ngữ pháp ít đề có: không có thì bỏ khỏi thứ tự cho gọn. Kỹ năng khác giữ chỗ để thêm câu sau.
+    const body = { name, roomUrl: room || null, maxUses: people, expiresAt: same ? session.expiresAt : expires.toISOString(), skillOrder: v.order.filter((s) => s !== 'GRAMMAR' || !present || present.has(s)) }
     write.mutate(
       () => placementWrites.saveSession(session?.id ?? null, session ? body : { ...body, testId: Number(v.testId) }),
       session ? { onSuccess: onClose } : undefined,

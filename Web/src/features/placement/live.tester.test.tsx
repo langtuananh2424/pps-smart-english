@@ -75,3 +75,41 @@ test.each([['không có đề nào đang mở', []], ['từ hai đề trở lên
   await screen.findByRole('heading', { level: 1 })
   expect(screen.getByRole('link', { name: 'Đã có mã dự thi?' })).toBeInTheDocument()
 })
+
+// D-263: máy chủ thật luôn gửi trường live, đường mặc định và lượt kiểu cũ là live: false kèm đề.
+const whole = {
+  attemptId: 9, title: 'Đề 1', startedAt: '2026-12-26T00:00:00Z', deadlineAt: '2026-12-26T00:30:00Z', timeLimitSec: 1800, remainingSec: 1800, groups: [], live: false,
+  questions: [{ id: 11, skill: 'READING', type: 'CHOICE_ONE', prompt: 'Câu của đường mặc định', payload: null, choices: [{ id: 1, label: 'A', content: 'Alpha' }, { id: 2, label: 'B', content: 'Beta' }] }],
+}
+const enter = async (u: ReturnType<typeof userEvent.setup>) => {
+  await u.type(await screen.findByLabelText('Họ và tên'), 'Người Thử')
+  await u.type(screen.getByLabelText('Số điện thoại'), '0912345678')
+  await u.click(screen.getByRole('button', { name: 'Bắt đầu' }))
+}
+
+test('đường mặc định: máy chủ trả live: false thì vào làm bài ngay', async () => {
+  const u = userEvent.setup()
+  localStorage.clear()
+  mockApi({
+    '/api/placement/tests': () => json(200, [test1]),
+    '/api/placement/attempts': () => json(201, { ...whole, guestToken: 'tok9' }),
+    '/api/placement/attempts/9': () => json(200, { status: 'IN_PROGRESS', remainingSec: 1800 }),
+  })
+  renderAt(PATH)
+  await enter(u)
+  expect(await screen.findByText('Câu của đường mặc định')).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Bài đang làm dở' })).not.toBeInTheDocument()
+})
+
+test('mở lại link khi lượt là kiểu cũ (live: false): làm tiếp được đề kèm theo', async () => {
+  const u = userEvent.setup()
+  localStorage.clear()
+  mockApi({
+    '/api/placement/links/resolve': () => json(200, { testId: 1, title: 'x', kind: 'IELTS', sessionName: null, steps: [{ skill: 'READING', questionCount: 1, timeLimitSec: 900 }] }),
+    '/api/placement/attempts': () => json(201, { ...whole, guestToken: 'tok9' }),
+    '/api/placement/attempts/9': () => json(200, { status: 'IN_PROGRESS', remainingSec: 1800 }),
+  })
+  renderAt(`${PATH}?link=L`)
+  await enter(u)
+  expect(await screen.findByText('Câu của đường mặc định')).toBeInTheDocument()
+})

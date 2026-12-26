@@ -10,7 +10,7 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { CopyLink } from './CopyLink'
 import { RoomLink } from './RoomLink'
 import { SessionDialog } from './SessionDialog'
-import { orderText, SessionState, usesText } from './sessionCells'
+import { orderText, SessionState, sessionTitle, usesText } from './sessionCells'
 import { vnFull } from './vnTime'
 
 const LIST_CRUMB = { label: 'Ca thi', to: '/quan-tri/dau-vao/ca-thi' }
@@ -20,7 +20,7 @@ function CloseDialog({ session: s, onClose }: { session: PlacementSession; onClo
   return (
     <ConfirmDialog
       title="Đóng ca?"
-      subtitle={`${s.name} · đã dùng ${usesText(s)}`}
+      subtitle={`${sessionTitle(s.id, s.name)} · đã dùng ${usesText(s)}`}
       confirmLabel="Đóng ca"
       busy={write.isPending}
       error={write.error}
@@ -57,8 +57,8 @@ export function PlacementSessionDetailPage() {
   return (
     <>
       <PageHeader
-        breadcrumb={[LIST_CRUMB, { label: s.name }]}
-        title={s.name}
+        breadcrumb={[LIST_CRUMB, { label: sessionTitle(s.id, s.name) }]}
+        title={sessionTitle(s.id, s.name)}
         status={<SessionState session={s} />}
         actions={
           <>

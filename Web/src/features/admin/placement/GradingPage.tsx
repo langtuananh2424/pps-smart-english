@@ -5,6 +5,7 @@ import { Loading, RetryError } from '../ui'
 import { useGradingRows, useSessionOptions, type GradingRow } from './api'
 import { NO_NAME } from './cells'
 import { vnFull } from './vnTime'
+import { sessionTitle } from './sessionCells'
 
 export function GradeState({ row }: { row: { band: number | null; holder: GradingRow['holder']; inRoom?: boolean } }) {
   if (row.band != null) return <Status tone="success">Đã chấm</Status>
@@ -24,7 +25,7 @@ export function PlacementGradingPage() {
       <FilterBar>
         <Select aria-label="Ca" value={f.params.sessionId} onChange={(e) => f.set('sessionId', e.target.value)} className="w-full sm:w-64">
           <option value="">Ca</option>
-          {sessions.data?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          {sessions.data?.map((s) => <option key={s.id} value={s.id}>{sessionTitle(s.id, s.name)}</option>)}
           {sessions.data && f.params.sessionId && !sessions.data.some((s) => String(s.id) === f.params.sessionId) && <option value={f.params.sessionId}>Ca #{f.params.sessionId}</option>}
         </Select>
         <Select aria-label="Kỹ năng" value={f.params.skill} onChange={(e) => f.set('skill', e.target.value)} className="w-full sm:w-44">
@@ -60,7 +61,7 @@ export function PlacementGradingPage() {
               ),
             },
             { key: 'skill', header: 'Kỹ năng', render: (r) => SKILL_LABEL[r.skill] ?? r.skill },
-            { key: 'session', header: 'Ca', render: (r) => r.sessionName ?? '—' },
+            { key: 'session', header: 'Ca', render: (r) => r.sessionId == null ? '—' : sessionTitle(r.sessionId, r.sessionName) },
             { key: 'test', header: 'Đề', render: (r) => r.testTitle },
             { key: 'submitted', header: 'Nộp lúc', render: (r) => vnFull(r.submittedAt) },
             { key: 'holder', header: 'Người chấm', render: (r) => (r.mine ? 'Bạn' : (r.holder?.name ?? '—')) },

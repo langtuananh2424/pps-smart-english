@@ -3,6 +3,7 @@ import { Loading, RetryError } from '../ui'
 import { usePlacementResultTests, usePlacementRows, useResultSessions } from './api'
 import { ATTEMPT_STATE, AttemptStatus, NO_NAME, scoreText } from './cells'
 import { vnFull } from './vnTime'
+import { sessionTitle } from './sessionCells'
 
 // FR-ADM-06 (D-262): các lượt làm kiểm tra đầu vào, mới nhất trước; số điện thoại đã che ở máy chủ.
 export function PlacementResultsPage() {
@@ -24,7 +25,7 @@ export function PlacementResultsPage() {
         </Select>
         <Select aria-label="Ca" value={f.params.sessionId} onChange={set('sessionId')} className="w-full sm:w-44">
           <option value="">Ca</option>
-          {sessions.data?.map((s) => <option key={s.id} value={s.id}>{`${s.name} · ${s.testTitle}`}</option>)}
+          {sessions.data?.map((s) => <option key={s.id} value={s.id}>{`${sessionTitle(s.id, s.name)} · ${s.testTitle}`}</option>)}
           {sessions.data && f.params.sessionId && !sessions.data.some((s) => String(s.id) === f.params.sessionId) && <option value={f.params.sessionId}>Ca #{f.params.sessionId}</option>}
         </Select>
         <Select aria-label="Trạng thái" value={f.params.status} onChange={set('status')} className="w-full sm:w-44">
@@ -65,7 +66,7 @@ export function PlacementResultsPage() {
               render: (r) => (
                 <span className="flex min-w-0 flex-col text-right leading-tight md:text-left">
                   <span>{r.testTitle}</span>
-                  {r.session && <span className="max-w-[220px] truncate text-xs text-ink-secondary md:max-w-[280px]">{r.session.name}</span>}
+                  {r.session && <span className="max-w-[220px] truncate text-xs text-ink-secondary md:max-w-[280px]">{sessionTitle(r.session.id, r.session.name)}</span>}
                 </span>
               ),
             },

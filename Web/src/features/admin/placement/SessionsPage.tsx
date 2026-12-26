@@ -4,7 +4,7 @@ import { Loading, RetryError } from '../ui'
 import { usePlacementSessions } from './api'
 import { CopyButton } from './CopyLink'
 import { SessionDialog } from './SessionDialog'
-import { SessionState, usesText } from './sessionCells'
+import { SessionState, sessionTitle, usesText } from './sessionCells'
 import { vnFull } from './vnTime'
 
 // FR-ADM-06 (D-263): ca thi = link làm bài và phòng họp (cms.manage).
@@ -40,12 +40,12 @@ export function PlacementSessionsPage() {
           twoLine
           empty={<p className="font-semibold text-ink-secondary">{f.params.q ? 'Không có ca nào khớp từ khóa.' : 'Chưa có ca thi.'}</p>}
           columns={[
-            { key: 'name', header: 'Tên ca', render: (s) => <span className="whitespace-normal break-words font-bold">{s.name}</span> },
+            { key: 'name', header: 'Tên ca', render: (s) => <span className="whitespace-normal break-words font-bold">{sessionTitle(s.id, s.name)}</span> },
             { key: 'test', header: 'Đề', render: (s) => s.testTitle },
             { key: 'used', header: 'Số người', numeric: true, render: usesText },
             { key: 'expires', header: 'Hạn', render: (s) => vnFull(s.expiresAt) },
             { key: 'state', header: 'Trạng thái', render: (s) => <SessionState session={s} /> },
-            { key: 'link', header: 'Link', render: (s) => (s.url ? <CopyButton url={s.url} name={s.name} /> : '—') },
+            { key: 'link', header: 'Link', render: (s) => (s.url ? <CopyButton url={s.url} name={sessionTitle(s.id, s.name)} /> : '—') },
           ]}
         />
       )}

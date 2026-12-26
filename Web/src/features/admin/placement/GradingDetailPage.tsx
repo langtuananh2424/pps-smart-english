@@ -13,6 +13,7 @@ import { QuestionContent } from './QuestionContent'
 import { SpeakingPanel } from './SpeakingPanel'
 import { inSkillOrder } from '../../placement/labels'
 import { vnFull } from './vnTime'
+import { sessionTitle } from './sessionCells'
 
 const LIST_CRUMB = { label: 'Chấm đầu vào', to: '/quan-tri/dau-vao/cham' }
 
@@ -68,7 +69,7 @@ function Grading({ data: d }: { data: GradingDetail }) {
           items={[
             { label: 'Số điện thoại', value: d.phone ? <a href={`tel:${d.phone}`} className="text-brand-strong underline">{d.phone}</a> : '—' },
             { label: 'Đề', value: d.testTitle },
-            { label: 'Ca', value: d.sessionName ?? '—' },
+            { label: 'Ca', value: d.sessionId == null ? '—' : sessionTitle(d.sessionId, d.sessionName) },
             { label: 'Nộp lúc', value: vnFull(d.submittedAt) },
             ...inSkillOrder(d.skills).map(([skill, s]) => ({ label: SKILL_LABEL[skill] ?? skill, value: scoreText(s.band, s.level) })),
           ]}

@@ -145,7 +145,7 @@ for (const [width, height] of [[1366, 850], [390, 844]]) {
     await shot(page, '11-ca-tao')
     await dialog.getByRole('button', { name: 'Tạo ca' }).click()
     await expect(dialog.getByLabel('Link làm bài')).toHaveValue(url)
-    expect(writes.at(-1)!.body).toMatchObject({ testId: 1, maxUses: 10, skillOrder: ['LISTENING', 'READING', 'WRITING', 'SPEAKING', 'GRAMMAR'] })
+    expect(writes.at(-1)!.body).toMatchObject({ testId: 1, maxUses: 10, skillOrder: ['LISTENING', 'READING', 'WRITING', 'SPEAKING'] })
     await dialog.getByRole('button', { name: 'Chép link' }).click()
     await expect(dialog.getByText('Đã chép.')).toBeVisible()
     await noOverflow(page)
