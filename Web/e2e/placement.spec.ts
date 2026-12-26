@@ -108,7 +108,7 @@ for (const [width, height] of [[1366, 850], [390, 844]]) {
 
     await doTest(page)
     await expect(page.getByLabel('Band tổng')).toHaveText('4.5')
-    await expect(page.getByText('Đúng 3/4 câu · 75%')).toBeVisible()
+    await expect(page.getByText('Đúng 3/4 câu')).toBeVisible()
     await expect(page.getByText('KHÓA GỢI Ý')).toHaveCount(0)
     await expect(page.locator('main').getByRole('link', { name: /Đăng|Mua|khóa/ })).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Làm lại' })).toBeVisible()

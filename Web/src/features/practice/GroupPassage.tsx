@@ -1,5 +1,7 @@
-import { useMemo } from 'react'
+import { memo, useMemo } from 'react'
 import { TABLE_HTML } from './html'
+import { MarkedPassage } from './MarkedPassage'
+import { NO_MARKS, type Marks } from './marks'
 import type { BankGroup } from './types'
 
 interface Props {
@@ -7,12 +9,18 @@ interface Props {
   // ielts: thẻ trắng, nhãn bài đọc, chữ cái đoạn ở cột riêng (Figma 283:822); mặc định như khung PPS
   variant?: 'default' | 'ielts'
   label?: string
+  // có onMarks thì học viên tô, gạch chân được (chỉ variant ielts)
+  marks?: Marks
+  onMarks?: (m: Marks) => void
 }
 
 // Tailwind xóa kiểu mặc định của tiêu đề và khoảng cách đoạn trong HTML bài đọc.
 const PASSAGE_HTML = `${TABLE_HTML} text-base leading-7 text-ink [&_p+p]:mt-3 [&_:is(h2,h3,h4)]:mb-2 [&_:is(h2,h3,h4)]:text-xl [&_:is(h2,h3,h4)]:font-black`
 // Tên chỉ là số thứ tự thì trùng với nhãn "Reading Passage 1" phía trên.
 const NUMBER_ONLY = /^((reading )?passage|part)\s*\d+$/i
+
+// memo: React 19 ghi lại innerHTML mỗi lần vẽ, làm mất thẻ đánh dấu. html do máy chủ đã làm sạch.
+const Html = memo(({ html, className }: { html: string; className: string }) => <div data-passage className={className} dangerouslySetInnerHTML={{ __html: html }} />)
 
 interface Block { letter?: string; html: string }
 
@@ -40,25 +48,23 @@ export function splitLettered(html: string): Block[] | null {
 }
 
 // Bài đọc dùng chung của nhóm câu (Figma 10.15).
-export function GroupPassage({ group, variant = 'default', label }: Props) {
+export function GroupPassage({ group, variant = 'default', label, marks = NO_MARKS, onMarks }: Props) {
   const blocks = useMemo(() => (variant === 'ielts' && group.passageHtml ? splitLettered(group.passageHtml) : null), [variant, group.passageHtml])
   if (!group.passageHtml && !group.title) return null
   if (variant === 'ielts') {
+    const body = blocks
+      ? blocks.map((b, i) => (
+          <div key={i} className={b.letter ? 'flex gap-3' : undefined}>
+            {b.letter && <span className="w-5 shrink-0 select-none font-extrabold leading-7 text-brand-strong">{b.letter}</span>}
+            <Html html={b.html} className={`min-w-0 flex-1 ${PASSAGE_HTML}`} />
+          </div>
+        ))
+      : group.passageHtml && <Html html={group.passageHtml} className={PASSAGE_HTML} />
     return (
       <section className="flex flex-col gap-3 rounded-lg border-[1.5px] border-line bg-surface p-5 md:p-6">
         {label && <p className="text-xs font-extrabold uppercase tracking-wide text-brand-strong">{label}</p>}
         {group.title && !(label && NUMBER_ONLY.test(group.title.trim())) && <h2 className="text-2xl font-black text-ink">{group.title}</h2>}
-        {/* passageHtml do máy chủ đã làm sạch */}
-        {blocks ? (
-          blocks.map((b, i) => (
-            <div key={i} className={b.letter ? 'flex gap-3' : undefined}>
-              {b.letter && <span className="w-5 shrink-0 font-extrabold leading-7 text-brand-strong">{b.letter}</span>}
-              <div className={`min-w-0 flex-1 ${PASSAGE_HTML}`} dangerouslySetInnerHTML={{ __html: b.html }} />
-            </div>
-          ))
-        ) : (
-          group.passageHtml && <div className={PASSAGE_HTML} dangerouslySetInnerHTML={{ __html: group.passageHtml }} />
-        )}
+        {onMarks && group.passageHtml ? <MarkedPassage marks={marks} onMarks={onMarks} html={group.passageHtml}>{body}</MarkedPassage> : body}
       </section>
     )
   }
