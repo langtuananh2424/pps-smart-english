@@ -4,8 +4,8 @@ import { useDismiss } from '../useDismiss'
 export const iconBtn = 'grid size-8 shrink-0 place-items-center rounded-full bg-surface text-xs font-extrabold text-ink disabled:opacity-45'
 
 // Âm lượng của thanh audio; điện thoại dùng phím cứng nên ẩn.
-export function VolumeButton({ onVolume }: { onVolume: (v: number) => void }) {
-  const [vol, setVol] = useState(1)
+export function VolumeButton({ onVolume, initial = 1 }: { onVolume: (v: number) => void; initial?: number }) {
+  const [vol, setVol] = useState(initial)
   const [volOpen, setVolOpen] = useState(false)
   const volRoot = useRef<HTMLDivElement>(null)
   const volBtn = useRef<HTMLButtonElement>(null)

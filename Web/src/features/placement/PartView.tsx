@@ -9,12 +9,13 @@ import type { AttemptRef } from './types'
 interface Props extends PartQuestionsProps {
   attemptId: number
   listen?: AttemptRef // ca thi đặt số lần nghe (D-265)
+  onListened?: () => void
   marks?: Marks
   onMarks: (groupId: number, m: Marks) => void
 }
 
 // Một Part: audio cố định trên đầu; có bài đọc thì hai cột (điện thoại: khung câu hỏi ở dưới), không thì một cột cuộn.
-export function PartView({ attemptId, listen, marks, onMarks, ...questions }: Props) {
+export function PartView({ attemptId, listen, onListened, marks, onMarks, ...questions }: Props) {
   const { part, disabled } = questions
   const shared = part.group
   const content = <PartQuestions {...questions} />
@@ -24,7 +25,7 @@ export function PartView({ attemptId, listen, marks, onMarks, ...questions }: Pr
     <>
       {listen && shared?.hasAudio && (
         <div className="shrink-0 px-3 pb-2 md:px-5">
-          <SessionAudio key={shared.id} attempt={listen} group={shared} disabled={disabled} />
+          <SessionAudio key={shared.id} attempt={listen} group={shared} disabled={disabled} onFinished={onListened} />
         </div>
       )}
       {!listen && shared?.audioUrl && (

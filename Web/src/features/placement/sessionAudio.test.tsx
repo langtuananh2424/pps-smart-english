@@ -42,15 +42,14 @@ test('một lần nghe: tạm dừng rồi nghe tiếp không tốn lượt, kh�
   const grants = vi.fn(() => json(200, { url: 'u.mp3', limit: 1, remaining: 0, positionMs: 0 }))
   const sent: unknown[] = []
   mockApi({
-    [URL]: () => json(200, { limit: 1, remaining: 1, positionMs: 0, active: false }),
+    [URL]: () => json(200, { limit: 1, remaining: 1, used: 0, positionMs: 0, active: false }),
     [`${URL}/play`]: grants,
-    [`${URL}/progress`]: (body) => { sent.push(body); return json(200, { limit: 1, remaining: 0, positionMs: 0, active: false }) },
+    [`${URL}/progress`]: (body) => { sent.push(body); return json(200, { limit: 1, remaining: 0, used: 1, positionMs: 0, active: false }) },
   })
   show()
-  expect(await screen.findByText('Còn 1 lần nghe')).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Tạm dừng' })).toBeInTheDocument() // tự phát
   expect(screen.queryByRole('slider')).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Tốc độ phát' })).not.toBeInTheDocument()
-  await u.click(screen.getByRole('button', { name: 'Phát' }))
   expect(await screen.findByText('Lần nghe cuối')).toBeInTheDocument()
   at(12)
   await u.click(screen.getByRole('button', { name: 'Tạm dừng' }))
@@ -68,9 +67,9 @@ test('một lần nghe: tạm dừng rồi nghe tiếp không tốn lượt, kh�
 test('tải lại trang: nghe tiếp từ chỗ dở; tua bằng phím media bị kéo về', async () => {
   const u = userEvent.setup()
   mockApi({
-    [URL]: () => json(200, { limit: 1, remaining: 0, positionMs: 25_000, active: true }),
+    [URL]: () => json(200, { limit: 1, remaining: 0, used: 1, positionMs: 25_000, active: true }),
     [`${URL}/play`]: () => json(200, { url: 'u.mp3', limit: 1, remaining: 0, positionMs: 25_000 }),
-    [`${URL}/progress`]: () => json(200, { limit: 1, remaining: 0, positionMs: 25_000, active: true }),
+    [`${URL}/progress`]: () => json(200, { limit: 1, remaining: 0, used: 1, positionMs: 25_000, active: true }),
   })
   show()
   await u.click(await screen.findByRole('button', { name: 'Tiếp tục' }))
@@ -85,25 +84,73 @@ test('tải lại trang: nghe tiếp từ chỗ dở; tua bằng phím media b�
 })
 
 test('máy chủ báo hết lượt thì khóa nút, không hiện lỗi', async () => {
-  const u = userEvent.setup()
-  mockApi({ [URL]: () => json(200, { limit: 1, remaining: 1, positionMs: 0, active: false }), [`${URL}/play`]: () => err(403, 'play_limit_reached') })
+  mockApi({ [URL]: () => json(200, { limit: 1, remaining: 1, used: 0, positionMs: 0, active: false }), [`${URL}/play`]: () => err(403, 'play_limit_reached') })
   show()
-  await screen.findByText('Còn 1 lần nghe')
-  await u.click(screen.getByRole('button', { name: 'Phát' }))
   expect(await screen.findByText('Hết lượt nghe')).toBeInTheDocument()
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
 
-test('ca có đặt số lần nghe: báo trước khi bắt đầu, vào phần Nghe dùng thanh nghe của ca', async () => {
+test('trình duyệt chặn tự phát: báo bấm để nghe, bấm là phát, không tính thêm lượt', async () => {
   const u = userEvent.setup()
+  const grants = vi.fn(() => json(200, { url: 'u.mp3', limit: 1, remaining: 0, positionMs: 0 }))
+  mockApi({ [URL]: () => json(200, { limit: 1, remaining: 1, used: 0, positionMs: 0, active: false }), [`${URL}/play`]: grants, [`${URL}/progress`]: () => json(200, { limit: 1, remaining: 0, used: 1, positionMs: 0, active: true }) })
+  vi.mocked(HTMLMediaElement.prototype.play).mockImplementationOnce(() => Promise.reject(new DOMException('x', 'NotAllowedError')))
+  show()
+  expect(await screen.findByText('Trình duyệt chặn tự phát, bấm để nghe.')).toBeInTheDocument()
+  await u.click(screen.getByRole('button', { name: 'Tiếp tục' }))
+  expect(await screen.findByRole('button', { name: 'Tạm dừng' })).toBeInTheDocument()
+  expect(screen.queryByText('Trình duyệt chặn tự phát, bấm để nghe.')).not.toBeInTheDocument()
+  expect(grants).toHaveBeenCalledTimes(1)
+})
+
+// Hai Part, mỗi Part một câu; máy chủ giả nhớ từng đoạn đã nghe.
+async function twoParts(u: ReturnType<typeof userEvent.setup>) {
   guest()
+  const q = (id: number, groupId: number) => ({ id, groupId, skill: 'LISTENING', type: 'CHOICE_ONE', prompt: `Câu hỏi ${id}`, payload: null, choices: [{ id: id * 10, label: 'A', content: 'Alpha' }] })
+  const used: Record<number, number> = { 4: 0, 5: 0 }
+  const parts = Object.fromEntries([4, 5].flatMap((id) => {
+    const url = `${ATT}/listening/${id}`
+    const view = (active: boolean) => json(200, { limit: 1, remaining: 1 - used[id], used: used[id], positionMs: 0, active })
+    return [[url, () => view(false)], [`${url}/play`, () => { used[id] = 1; return json(200, { url: `${id}.mp3`, limit: 1, remaining: 0, positionMs: 0 }) }], [`${url}/progress`, () => view(false)]]
+  }))
   mockApi({
-    [ATT]: () => json(200, attempt(live('READY', 'LISTENING', ['SPEAKING'], { listenLimit: 2 }))),
-    [`${step('LISTENING')}/start`]: paper('LISTENING', { listenLimit: 2, groups: [group], questions: [{ id: 11, groupId: 4, skill: 'LISTENING', type: 'CHOICE_ONE', prompt: 'Câu 1', payload: null, choices: [{ id: 110, label: 'A', content: 'Alpha' }] }] }),
-    [URL]: () => json(200, { limit: 2, remaining: 2, positionMs: 0, active: false }),
+    [ATT]: () => json(200, attempt(live('READY', 'LISTENING', ['SPEAKING'], { listenLimit: 1 }))),
+    [`${step('LISTENING')}/start`]: paper('LISTENING', { listenLimit: 1, groups: [group, { ...group, id: 5, title: 'Part 2', sortOrder: 2 }], questions: [q(11, 4), q(12, 5)] }),
+    [`${step('LISTENING')}/draft`]: () => json(200, { remainingSec: 1700 }),
+    ...parts,
   })
   renderAt(PATH)
-  expect(await screen.findByText('Mỗi đoạn nghe 2 lần. Tạm dừng được, không tua được.')).toBeInTheDocument()
+  expect(await screen.findByText('Mỗi đoạn nghe 1 lần. Audio tự phát, tạm dừng được, không tua được.')).toBeInTheDocument()
   await u.click(screen.getByRole('button', { name: 'Bắt đầu' }))
-  expect(await screen.findByText('Còn 2 lần nghe')).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Tạm dừng' })).toBeInTheDocument()
+}
+
+test('nghe hết, đủ câu: tự sang Part sau và phát tiếp; Part cuối thì mở bảng xem lại', async () => {
+  const u = userEvent.setup()
+  await twoParts(u)
+  await u.click(screen.getByRole('radio', { name: /Alpha/ }))
+  fireEvent.ended(media)
+  expect(await screen.findByRole('heading', { name: 'Listening Part 2' })).toBeInTheDocument()
+  await waitFor(() => expect(media.src).toContain('5.mp3'))
+  expect(await screen.findByRole('button', { name: 'Tạm dừng' })).toBeInTheDocument()
+  await u.click(screen.getByRole('radio', { name: /Alpha/ }))
+  fireEvent.ended(media)
+  expect(await screen.findByRole('heading', { name: 'Bạn đã làm hết 2 câu' })).toBeInTheDocument() // không tự nộp
+})
+
+test('nghe hết, còn câu trống: popup cho xem lại hoặc sang Part sau', async () => {
+  const u = userEvent.setup()
+  await twoParts(u)
+  fireEvent.ended(media)
+  const dialog = await screen.findByRole('alertdialog', { name: 'Còn 1 câu chưa làm' })
+  expect(dialog).toHaveTextContent('Listening Part 1 đã phát xong.')
+  await u.click(screen.getByRole('button', { name: 'Xem lại' }))
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Listening Part 1' })).toBeInTheDocument()
+  await u.click(screen.getByRole('button', { name: 'Sang Listening Part 2' }))
+  expect(await screen.findByRole('heading', { name: 'Listening Part 2' })).toBeInTheDocument()
+  await waitFor(() => expect(media.src).toContain('5.mp3'))
+  await screen.findByRole('button', { name: 'Tạm dừng' })
+  await u.click(screen.getByRole('button', { name: /^Listening 1/ })) // quay lại Part đã nghe: không phát lại
+  expect(await screen.findByText('Hết lượt nghe')).toBeInTheDocument()
 })

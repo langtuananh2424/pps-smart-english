@@ -63,8 +63,8 @@ export interface Live {
   refreshSec: number
   listenLimit?: number | null // 0 = không giới hạn; vắng = nghe tự do
 }
-// remaining null = không giới hạn; active: có lần nghe đang dở, nghe tiếp từ positionMs.
-export interface ListenState { limit: number; remaining: number | null; positionMs: number; active: boolean }
+// remaining null = không giới hạn; used 0 = chưa nghe lần nào, tự phát; active: có lần nghe đang dở, nghe tiếp từ positionMs.
+export interface ListenState { limit: number; remaining: number | null; used: number; positionMs: number; active: boolean }
 export interface ListenGrant { url: string; limit: number; remaining: number | null; positionMs: number }
 export interface LinkStep { skill: string; questionCount: number; timeLimitSec: number | null }
 export interface LinkInfo { testId: number; title: string; kind: PlacementKind; sessionName: string; steps: LinkStep[] }

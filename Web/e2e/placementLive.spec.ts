@@ -217,12 +217,12 @@ function tone(sec: number) {
 }
 
 for (const [width, height] of [[1366, 850], [390, 844]]) {
-  test(`ca thi nghe một lần: tạm dừng, tải lại nghe tiếp đúng chỗ, hết là khóa (D-265), ${width}px`, async ({ page }) => {
+  test(`ca thi nghe một lần: tự phát, tạm dừng, tải lại nghe tiếp đúng chỗ, hết là khóa (D-265), ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     const server = await mock(page, ['LISTENING'])
     // Máy chủ giả giữ vị trí như thật: chỉ tiến, hết thì khóa.
     const play = { used: 0, positionMs: 0, active: false }
-    const view = () => ({ limit: 1, remaining: 1 - play.used, positionMs: play.active ? play.positionMs : 0, active: play.active })
+    const view = () => ({ limit: 1, remaining: 1 - play.used, used: play.used, positionMs: play.active ? play.positionMs : 0, active: play.active })
     const group = { id: 4, title: 'Part 1', instruction: null, passageHtml: null, sortOrder: 1, hasAudio: true, audioDurationMs: 8000 }
     await page.route(`**${BASE}/steps/LISTENING/start`, (r) => {
       server.started.add('LISTENING')
@@ -251,11 +251,9 @@ for (const [width, height] of [[1366, 850], [390, 844]]) {
     await begin(page)
     await page.getByRole('button', { name: 'Bắt đầu' }).click()
     const audio = page.getByRole('region', { name: 'Audio' })
-    await expect(audio.getByText('Còn 1 lần nghe')).toBeVisible()
     await expect(audio.getByRole('slider')).toHaveCount(0)
     await fits(page)
-    await audio.getByRole('button', { name: 'Phát' }).click()
-    await expect(audio.getByText('Lần nghe cuối')).toBeVisible()
+    await expect(audio.getByText('Lần nghe cuối')).toBeVisible() // tự phát, không bấm gì
     await expect(audio.getByText('00:03 / 00:08')).toBeVisible()
     await audio.getByRole('button', { name: 'Tạm dừng' }).click()
     await expect.poll(() => play.positionMs).toBeGreaterThanOrEqual(3000)
@@ -266,7 +264,8 @@ for (const [width, height] of [[1366, 850], [390, 844]]) {
     const from = Date.now()
     await audio.getByRole('button', { name: 'Tiếp tục' }).click()
     await expect(audio.getByText('Hết lượt nghe')).toBeVisible({ timeout: 8000 })
-    expect(Date.now() - from).toBeLessThan(8000 - paused + 2000) // nghe phần còn lại, không nghe lại từ đầu
+    await expect(page.getByRole('heading', { name: 'Còn 1 câu chưa làm' })).toBeVisible() // Part cuối: bảng xem lại
+    expect(Date.now() - from).toBeLessThan(8000 - paused + 3000) // nghe phần còn lại, không nghe lại từ đầu
     expect(play.positionMs).toBeGreaterThanOrEqual(7500)
     await expect(audio.getByRole('button', { name: 'Nghe lại' })).toBeDisabled()
     await page.reload()

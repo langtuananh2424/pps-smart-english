@@ -1,6 +1,7 @@
 import { buildParts } from '../ielts/parts'
 import type { Section } from '../ielts/types'
-import type { Bank } from '../practice/types'
+import { isAnswerable, isAnswered } from '../practice/questions/registry'
+import type { Answers, Bank } from '../practice/types'
 import type { PlacementGroup, PlacementQuestion, Started } from './types'
 
 export interface SkillPart {
@@ -37,3 +38,7 @@ export function buildSkillParts(started: Started): SkillPart[] {
   }
   return out
 }
+
+// Câu còn trống của một Part, n là số câu hiện trên màn.
+export const missingIn = (part: SkillPart, answers: Answers) =>
+  part.questions.map((q, i) => ({ q, n: part.first + i + 1 })).filter(({ q }) => isAnswerable(q.type) && !isAnswered(q.type, answers[q.id]))
