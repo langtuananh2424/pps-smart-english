@@ -1,5 +1,6 @@
 package com.pps.smartenglish.auth.service;
 
+import java.time.Duration;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
@@ -26,12 +27,16 @@ class GoogleAudienceTest {
         assertThat(v.validate(jwtWithAud("other-id")).hasErrors()).isTrue();
     }
 
+    private static NimbusGoogleTokenVerifier verifier(String clientIds, String clientId) {
+        return new NimbusGoogleTokenVerifier(clientIds, clientId, Duration.ofSeconds(3), Duration.ofSeconds(5));
+    }
+
     @Test
     void mergesBothPropertiesAndBlankMeans503() {
-        assertThatThrownBy(() -> new NimbusGoogleTokenVerifier(" , ", "").verify("x"))
+        assertThatThrownBy(() -> verifier(" , ", "").verify("x"))
                 .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
         // có cấu hình (chỉ biến cũ hoặc chỉ biến mới) thì không còn 503: token rác bị từ chối 401
-        for (var v : new NimbusGoogleTokenVerifier[] {new NimbusGoogleTokenVerifier("", "old"), new NimbusGoogleTokenVerifier("a, b", "")}) {
+        for (var v : new NimbusGoogleTokenVerifier[] {verifier("", "old"), verifier("a, b", "")}) {
             assertThatThrownBy(() -> v.verify("rac")).isInstanceOfSatisfying(ApiException.class,
                     e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED));
         }

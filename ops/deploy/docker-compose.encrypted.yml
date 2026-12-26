@@ -1,0 +1,22 @@
+# Đặt dữ liệu lên vùng LUKS (NFR-SEC-08, D-250). Chép thành docker-compose.override.yml trong thư mục môi trường:
+# docker compose tự gộp file này, còn job deploy chỉ ghi đè docker-compose.yml.
+# create_host_path false: chưa mở khóa ổ thì container không lên, thay vì ghi dữ liệu mới xuống ổ chưa mã hóa.
+services:
+  db:
+    volumes:
+      - type: bind
+        source: ${DATA_DIR:?set DATA_DIR}/db
+        target: /var/lib/postgresql/data
+        bind: { create_host_path: false }
+  redis:
+    volumes:
+      - type: bind
+        source: ${DATA_DIR:?set DATA_DIR}/redis
+        target: /data
+        bind: { create_host_path: false }
+  minio:
+    volumes:
+      - type: bind
+        source: ${DATA_DIR:?set DATA_DIR}/media
+        target: /data
+        bind: { create_host_path: false }

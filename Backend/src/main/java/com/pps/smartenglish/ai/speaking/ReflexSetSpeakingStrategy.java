@@ -32,6 +32,11 @@ class ReflexSetSpeakingStrategy implements SpeakingGradingStrategy {
     }
 
     @Override
+    public boolean usesModel() {
+        return false;
+    }
+
+    @Override
     public Graded grade(Ctx c) throws AiCallException {
         var words = c.transcript().words();
         Integer ms = c.in().path("reflexMs").isInt() ? c.in().path("reflexMs").asInt() : null;

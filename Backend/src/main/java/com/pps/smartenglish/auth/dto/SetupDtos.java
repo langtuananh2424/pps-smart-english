@@ -10,7 +10,8 @@ public final class SetupDtos {
     private SetupDtos() {}
 
     public record CompleteSetup(
-            @NotBlank(message = "{new_password_mandatory}") @Size(min = 8, message = "{password_min}") String newPassword,
+            @NotBlank(message = "{new_password_mandatory}") @Size(min = 8, message = "{password_min}")
+            @Size(max = 200, message = "{password_input_too_long}") String newPassword,
             LocalDate dateOfBirth, Boolean termsAccepted, Boolean guardianConsent) {
 
         public ConsentInput consent() {
@@ -20,7 +21,8 @@ public final class SetupDtos {
 
     public record CompleteInvite(
             @NotBlank(message = "{invite_link_invalid}") @Size(max = 200, message = "{invite_link_invalid}") String token,
-            @NotBlank(message = "{new_password_mandatory}") @Size(min = 8, message = "{password_min}") String newPassword,
+            @NotBlank(message = "{new_password_mandatory}") @Size(min = 8, message = "{password_min}")
+            @Size(max = 200, message = "{password_input_too_long}") String newPassword,
             LocalDate dateOfBirth, Boolean termsAccepted, Boolean guardianConsent) {
 
         public ConsentInput consent() {

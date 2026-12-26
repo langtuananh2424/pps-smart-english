@@ -18,6 +18,8 @@ class AuthMailListener {
         this.baseUrl = baseUrl;
     }
 
+    /** Gửi nền: SMTP chậm không được giữ kết nối DB của request. */
+    @Async
     @TransactionalEventListener(fallbackExecution = true, condition = "#e.purpose.name() == 'VERIFY'")
     public void onVerification(EmailTokenIssued e) {
         send(e);

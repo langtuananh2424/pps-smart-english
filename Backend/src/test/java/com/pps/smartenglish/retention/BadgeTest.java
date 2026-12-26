@@ -58,6 +58,7 @@ class BadgeTest extends AiTestSupport {
         jdbc.update("insert into lesson_progress (user_id, lesson_id, watched_sec, max_position_sec, completed_at) values (?, ?, 60, 60, ?)",
                 u.id(), lessonId, java.sql.Timestamp.from(Instant.now()));
         publisher.publishEvent(new LessonCompleted(u.id(), lessonId));
+        awaitPostCommit();
     }
 
     @Test

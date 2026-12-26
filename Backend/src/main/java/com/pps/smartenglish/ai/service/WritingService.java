@@ -115,7 +115,7 @@ public class WritingService {
             sessions.save(s);
             return new AnswerAccepted(null, WritingSession.READY);
         }
-        guard.requireCapacity();
+        guard.requireCapacity(AiJobKind.SCAFFOLD_FOLLOWUP);
         sessions.save(s);
         ObjectNode in = baseInput(s, q).put("asked", s.getStep());
         in.set("turns", s.getTurns());
@@ -132,7 +132,7 @@ public class WritingService {
         WritingQuestion q = questions.find(s.getQuestionId(), userId, s.getAssignmentId() != null, s.getAttemptId());
         requireAllowance(s, q, userId);
         requireIdle(s);
-        guard.requireCapacity();
+        guard.requireCapacity(AiJobKind.SCAFFOLD_DRAFT);
         ObjectNode in = baseInput(s, q);
         in.set("turns", s.getTurns());
         return new DraftAccepted(aiJobs.enqueue(userId, AiJobKind.SCAFFOLD_DRAFT, in, s.getId()).getId());
