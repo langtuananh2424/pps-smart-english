@@ -15,7 +15,7 @@ class PlacementUnlimitedLinkTest extends PlacementLiveFixtures {
     @Test
     void unlimitedLinkIsStillCapped() throws Exception {
         var bank = writingBank();
-        String token = link(bank.bank(), 0).token();
+        String token = session(bank.bank()).token();
         guest(bank.bank(), token); // trần chung = 1: khách sau phải bị chặn
         post(PL, startBody(bank.bank(), token), newIp()).andExpect(status().isTooManyRequests());
     }

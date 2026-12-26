@@ -81,53 +81,9 @@ public class PlacementAttempt {
     @Column(name = "exam_code", length = 8, updatable = false)
     private String examCode;
 
-    @Column(name = "session_id")
-    private Long sessionId;
-
-    /** Chụp lúc bắt đầu lượt; khác null = lượt có phần Viết. */
-    @Column(name = "writing_time_limit_sec", updatable = false)
-    private Integer writingTimeLimitSec;
-
-    @Column(name = "writing_started_at")
-    private Instant writingStartedAt;
-
-    @Column(name = "writing_deadline_at")
-    private Instant writingDeadlineAt;
-
-    @Column(name = "writing_submitted_at")
-    private Instant writingSubmittedAt;
-
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "writing_draft")
-    private JsonNode writingDraft;
-
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "writing_answers")
-    private JsonNode writingAnswers;
-
-    /** Chụp lúc bắt đầu lượt. */
-    @Column(name = "has_speaking", nullable = false)
-    private boolean hasSpeaking;
-
-    @Column(name = "speaking_invited_at")
-    private Instant speakingInvitedAt;
-
-    @Column(name = "speaking_room_url", length = 500)
-    private String speakingRoomUrl;
-
-    @Column(name = "speaking_absent_at")
-    private Instant speakingAbsentAt;
-
-    /** Đã xin thi ngay; giữ sau khi mời hoặc vắng để gỡ dấu vắng thì trở lại hàng chờ. */
-    @Column(name = "speaking_requested_at")
-    private Instant speakingRequestedAt;
-
-    @Column(name = "speaking_declined_at")
-    private Instant speakingDeclinedAt;
-
-    /** Thi lại Nói sau khi vắng. */
-    @Column(name = "speaking_retake", nullable = false)
-    private boolean speakingRetake;
+    /** Làm theo từng phần (D-263); submitted_at là lúc xong mọi phần. */
+    @Column(nullable = false, updatable = false)
+    private boolean stepped;
 
     protected PlacementAttempt() {}
 
@@ -153,117 +109,36 @@ public class PlacementAttempt {
     public BigDecimal getOverallBand() { return overallBand; }
     public CefrLevel getOverallLevel() { return overallLevel; }
 
+    public String getFullName() { return fullName; }
     public String getPhone() { return phone; }
     public Long getLinkId() { return linkId; }
     public String getExamCode() { return examCode; }
-    public Long getSessionId() { return sessionId; }
-    public Integer getWritingTimeLimitSec() { return writingTimeLimitSec; }
-    public Instant getWritingStartedAt() { return writingStartedAt; }
-    public Instant getWritingDeadlineAt() { return writingDeadlineAt; }
-    public Instant getWritingSubmittedAt() { return writingSubmittedAt; }
-    public JsonNode getWritingDraft() { return writingDraft; }
-    public JsonNode getWritingAnswers() { return writingAnswers; }
+    public boolean isStepped() { return stepped; }
 
-    public boolean hasSpeaking() { return hasSpeaking; }
-    public Instant getSpeakingInvitedAt() { return speakingInvitedAt; }
-    public String getSpeakingRoomUrl() { return speakingRoomUrl; }
-    public Instant getSpeakingAbsentAt() { return speakingAbsentAt; }
-    public boolean isSpeakingRetake() { return speakingRetake; }
-    public Instant getSpeakingRequestedAt() { return speakingRequestedAt; }
-    public Instant getSpeakingDeclinedAt() { return speakingDeclinedAt; }
-
-    /** Đang chờ duyệt; người gọi còn phải loại lượt đã có band Nói. */
-    public boolean speakingPending() {
-        return speakingRequestedAt != null && speakingInvitedAt == null && speakingAbsentAt == null;
-    }
-
-    public void withSpeaking() {
-        this.hasSpeaking = true;
-    }
-
-    /** Gọi lại để đổi link; url null = mời không kèm link. */
-    public void inviteSpeaking(Instant now, String url) {
-        this.speakingInvitedAt = now;
-        this.speakingRoomUrl = url;
-    }
-
-    /** null = gỡ dấu vắng. Lời mời cũ bỏ theo: thi tiếp thì giáo viên mời lại. */
-    public void markSpeakingAbsent(Instant now) {
-        this.speakingAbsentAt = now;
-        this.speakingInvitedAt = null;
-        this.speakingRoomUrl = null;
-    }
-
-    public void requestSpeaking(Instant now) {
-        clearAbsence();
-        this.speakingRequestedAt = now;
-        this.speakingDeclinedAt = null;
-    }
-
-    public void withdrawSpeakingRequest() {
-        this.speakingRequestedAt = null;
-    }
-
-    public void declineSpeaking(Instant now) {
-        this.speakingRequestedAt = null;
-        this.speakingDeclinedAt = now;
-    }
-
-    /** Chọn ca thi Nói: bỏ yêu cầu thi ngay, dấu hẹn lại và dấu vắng. */
-    public void chooseSession(Long sessionId) {
-        clearAbsence();
-        this.sessionId = sessionId;
-        this.speakingRequestedAt = null;
-        this.speakingDeclinedAt = null;
-    }
-
-    /** Nhả chỗ ở ca. */
-    public void releaseSession() {
-        this.sessionId = null;
-    }
-
-    /** Vắng rồi thi tiếp là thi lại; lời mời cũ đã bỏ lúc đánh vắng. */
-    private void clearAbsence() {
-        if (speakingAbsentAt != null) {
-            this.speakingRetake = true;
-            this.speakingAbsentAt = null;
-        }
-    }
-
-    public boolean hasWriting() {
-        return writingTimeLimitSec != null;
-    }
-
-    public void viaLink(Long linkId) {
+    /** Gọi trước khi lưu lần đầu: lượt qua ca thi luôn làm theo từng phần. */
+    public void viaLink(Long linkId, String examCode) {
         this.linkId = linkId;
-    }
-
-    public void withWriting(int timeLimitSec, String examCode) {
-        this.writingTimeLimitSec = timeLimitSec;
         this.examCode = examCode;
+        this.stepped = true;
     }
 
     public void renewGuestToken(String hash) {
         this.guestTokenHash = hash;
     }
 
-    public void startWriting(Instant now) {
-        this.writingStartedAt = now;
-        this.writingDeadlineAt = now.plusSeconds(writingTimeLimitSec);
+    /** Gộp kết quả của phần tự chấm vừa nộp. */
+    public void skillResults(JsonNode merged) {
+        this.skillResults = merged;
     }
 
-    public void saveWritingDraft(JsonNode answers) {
-        this.writingDraft = answers;
+    /** Xong mọi phần; band tổng tính riêng vì còn chờ chấm. */
+    public void complete(Instant now) {
+        this.submittedAt = now;
     }
 
-    public void submitWriting(Instant now, JsonNode answers) {
-        this.writingSubmittedAt = now;
-        this.writingAnswers = answers;
-    }
-
-    /** Band tổng sau khi có điểm chấm tay. */
-    public void overall(BigDecimal band) {
+    public void overall(BigDecimal band, CefrLevel level) {
         this.overallBand = band;
+        this.overallLevel = level;
     }
 
     public boolean submitted() {

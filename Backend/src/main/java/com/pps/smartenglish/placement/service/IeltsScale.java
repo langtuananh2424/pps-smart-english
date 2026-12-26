@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import org.springframework.stereotype.Component;
 
@@ -32,7 +33,12 @@ class IeltsScale implements PlacementScale {
         var bandRules = rules.findAllByOrderBySkillAscMinPercentAsc();
         Map<String, Grade> skills = new HashMap<>();
         percents.forEach((skill, percent) -> skills.put(skill, new Grade(Bands.bandFor(bandRules, skill, percent), null)));
-        return new Outcome(skills, new Grade(Bands.overall(skills.values().stream().map(Grade::band).toList()), null));
+        return new Outcome(skills, overall(skills.values()));
+    }
+
+    @Override
+    public Grade overall(Collection<Grade> skills) {
+        return new Grade(Bands.overall(skills.stream().map(Grade::band).filter(Objects::nonNull).toList()), null);
     }
 
     @Override

@@ -10,21 +10,18 @@ import com.pps.smartenglish.placement.dto.PlacementDtos.StartRequest;
 import com.pps.smartenglish.placement.dto.PlacementDtos.Started;
 import com.pps.smartenglish.placement.dto.PlacementDtos.Submitted;
 import com.pps.smartenglish.placement.dto.PlacementDtos.TestSummary;
-import com.pps.smartenglish.placement.dto.PlacementLiveDtos.ChooseSession;
 import com.pps.smartenglish.placement.dto.PlacementLiveDtos.LinkTest;
 import com.pps.smartenglish.placement.dto.PlacementLiveDtos.MyLive;
 import com.pps.smartenglish.placement.dto.PlacementLiveDtos.ResolveRequest;
 import com.pps.smartenglish.placement.dto.PlacementLiveDtos.ResumeRequest;
 import com.pps.smartenglish.placement.dto.PlacementLiveDtos.Resumed;
-import com.pps.smartenglish.placement.dto.PlacementLiveDtos.SessionOption;
 import com.pps.smartenglish.placement.dto.PlacementLiveDtos.SpeakingPaper;
-import com.pps.smartenglish.placement.dto.PlacementLiveDtos.WritingAnswers;
-import com.pps.smartenglish.placement.dto.PlacementLiveDtos.WritingStarted;
+import com.pps.smartenglish.placement.dto.PlacementLiveDtos.StepAnswers;
+import com.pps.smartenglish.placement.dto.PlacementLiveDtos.StepStarted;
 import com.pps.smartenglish.placement.service.PlacementResultService;
 import com.pps.smartenglish.placement.service.PlacementResumeService;
-import com.pps.smartenglish.placement.service.PlacementSessionService;
 import com.pps.smartenglish.placement.service.PlacementSpeakingService;
-import com.pps.smartenglish.placement.service.PlacementWritingService;
+import com.pps.smartenglish.placement.service.PlacementStepService;
 import com.pps.smartenglish.placement.service.PlacementStartService;
 import com.pps.smartenglish.placement.service.PlacementSubmitService;
 import com.pps.smartenglish.shared.security.CurrentUser;
@@ -35,7 +32,6 @@ import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -46,7 +42,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * FR-TEST-01/02, FR-GOAL-03. start, đọc lượt, draft, submit mở cho khách (SecurityConfig): quyền được kiểm trong service bằng
+ * FR-TEST-01/02, FR-GOAL-03. API làm bài mở cho khách (SecurityConfig): quyền được kiểm trong service bằng
  * user hoặc header X-Placement-Token. /api/me/* cần đăng nhập.
  */
 @RestController
@@ -57,21 +53,18 @@ class PlacementController {
     private final PlacementStartService start;
     private final PlacementSubmitService submits;
     private final PlacementResultService results;
-    private final PlacementSessionService sessions;
-    private final PlacementWritingService writing;
+    private final PlacementStepService steps;
     private final PlacementResumeService resumes;
     private final PlacementSpeakingService speaking;
 
     PlacementController(PlacementStartService start, PlacementSubmitService submits, PlacementResultService results,
-                        PlacementSessionService sessions, PlacementWritingService writing, PlacementResumeService resumes,
-                        PlacementSpeakingService speaking) {
-        this.speaking = speaking;
-        this.sessions = sessions;
-        this.writing = writing;
-        this.resumes = resumes;
+                        PlacementStepService steps, PlacementResumeService resumes, PlacementSpeakingService speaking) {
         this.start = start;
         this.submits = submits;
         this.results = results;
+        this.steps = steps;
+        this.resumes = resumes;
+        this.speaking = speaking;
     }
 
     @GetMapping("/api/placement/tests")
@@ -119,51 +112,41 @@ class PlacementController {
         return new MyLive(results.unfinishedLink(CurrentUser.id(auth)));
     }
 
-    @GetMapping("/api/placement/attempts/{id}/sessions")
-    List<SessionOption> sessions(@PathVariable String id, Authentication auth, @RequestHeader(value = TOKEN, required = false) String token) {
-        return sessions.available(attemptId(id), CurrentUser.idOrNull(auth), token);
-    }
-
-    @PutMapping("/api/placement/attempts/{id}/session")
-    AttemptState chooseSession(@PathVariable String id, Authentication auth,
-                               @RequestHeader(value = TOKEN, required = false) String token, @Valid @RequestBody ChooseSession body) {
-        return sessions.choose(attemptId(id), CurrentUser.idOrNull(auth), token, body.sessionId());
-    }
-
     @GetMapping("/api/placement/attempts/{id}/speaking")
     SpeakingPaper speaking(@PathVariable String id, Authentication auth, @RequestHeader(value = TOKEN, required = false) String token) {
         return speaking.paper(attemptId(id), CurrentUser.idOrNull(auth), token);
     }
 
-    @PostMapping("/api/placement/attempts/{id}/speaking/request")
-    AttemptState requestSpeaking(@PathVariable String id, Authentication auth,
-                                 @RequestHeader(value = TOKEN, required = false) String token) {
-        return sessions.requestSpeaking(attemptId(id), CurrentUser.idOrNull(auth), token);
-    }
-
-    @DeleteMapping("/api/placement/attempts/{id}/speaking/request")
-    AttemptState withdrawSpeaking(@PathVariable String id, Authentication auth,
-                                  @RequestHeader(value = TOKEN, required = false) String token) {
-        return sessions.withdrawSpeaking(attemptId(id), CurrentUser.idOrNull(auth), token);
-    }
-
-    @PostMapping("/api/placement/attempts/{id}/writing/start")
-    WritingStarted startWriting(@PathVariable String id, Authentication auth,
+    @PostMapping("/api/placement/attempts/{id}/speaking/finish")
+    AttemptState finishSpeaking(@PathVariable String id, Authentication auth,
                                 @RequestHeader(value = TOKEN, required = false) String token) {
-        return writing.start(attemptId(id), CurrentUser.idOrNull(auth), token);
+        return steps.finishSpeaking(attemptId(id), CurrentUser.idOrNull(auth), token);
     }
 
-    @PutMapping("/api/placement/attempts/{id}/writing/draft")
-    Progress writingDraft(@PathVariable String id, Authentication auth, @RequestHeader(value = TOKEN, required = false) String token,
-                          @Valid @RequestBody WritingAnswers body) {
-        return writing.saveDraft(attemptId(id), CurrentUser.idOrNull(auth), token, body);
+    @PostMapping("/api/placement/attempts/{id}/speaking/defer")
+    AttemptState deferSpeaking(@PathVariable String id, Authentication auth,
+                               @RequestHeader(value = TOKEN, required = false) String token) {
+        return steps.deferSpeaking(attemptId(id), CurrentUser.idOrNull(auth), token);
+    }
+
+    @PostMapping("/api/placement/attempts/{id}/steps/{skill}/start")
+    StepStarted startStep(@PathVariable String id, @PathVariable String skill, Authentication auth,
+                          @RequestHeader(value = TOKEN, required = false) String token) {
+        return steps.start(attemptId(id), CurrentUser.idOrNull(auth), token, skill);
+    }
+
+    @PutMapping("/api/placement/attempts/{id}/steps/{skill}/draft")
+    Progress stepDraft(@PathVariable String id, @PathVariable String skill, Authentication auth,
+                       @RequestHeader(value = TOKEN, required = false) String token, @Valid @RequestBody StepAnswers body) {
+        return steps.saveDraft(attemptId(id), CurrentUser.idOrNull(auth), token, skill, body);
     }
 
     /** Không gửi body = nộp theo nháp. */
-    @PostMapping("/api/placement/attempts/{id}/writing/submit")
-    AttemptState submitWriting(@PathVariable String id, Authentication auth, @RequestHeader(value = TOKEN, required = false) String token,
-                               @Valid @RequestBody(required = false) WritingAnswers body) {
-        return writing.submit(attemptId(id), CurrentUser.idOrNull(auth), token, body);
+    @PostMapping("/api/placement/attempts/{id}/steps/{skill}/submit")
+    AttemptState submitStep(@PathVariable String id, @PathVariable String skill, Authentication auth,
+                            @RequestHeader(value = TOKEN, required = false) String token,
+                            @Valid @RequestBody(required = false) StepAnswers body) {
+        return steps.submit(attemptId(id), CurrentUser.idOrNull(auth), token, skill, body);
     }
 
     @LearnerApi

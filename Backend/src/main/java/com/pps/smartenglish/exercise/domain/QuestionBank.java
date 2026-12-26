@@ -7,6 +7,9 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.util.Map;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "question_banks")
@@ -57,6 +60,11 @@ public class QuestionBank extends Auditable {
     /** Chỉ đề đầu vào IELTS (D-262); trống = mặc định cấu hình. */
     @Column(name = "writing_time_limit_sec")
     private Integer writingTimeLimitSec;
+
+    /** Đề đầu vào IELTS (D-263): giây theo kỹ năng tự chấm; trống = mặc định cấu hình. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "skill_time_limits")
+    private Map<String, Integer> skillTimeLimits;
 
     private String mode = PRACTICE;
 
@@ -125,6 +133,8 @@ public class QuestionBank extends Auditable {
     public String getStatus() { return status; }
     public Integer getTimeLimitSec() { return timeLimitSec; }
     public Integer getWritingTimeLimitSec() { return writingTimeLimitSec; }
+    public Map<String, Integer> getSkillTimeLimits() { return skillTimeLimits; }
+    public void setSkillTimeLimits(Map<String, Integer> skillTimeLimits) { this.skillTimeLimits = skillTimeLimits; }
     public void setWritingTimeLimitSec(Integer writingTimeLimitSec) { this.writingTimeLimitSec = writingTimeLimitSec; }
     public String getMode() { return mode; }
     public String getPurpose() { return purpose; }
