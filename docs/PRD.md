@@ -22,7 +22,8 @@ NỀN TẢNG BÁN KHÓA HỌC & HỆ THỐNG BÀI TẬP THÔNG MINH
 * **Cập nhật v1.2 (2026-12-22):** Thêm dạng Clip phản xạ ba bước: viết trả lời dạng chat, tập nói theo kịch bản, nói theo clip (FR-EX-04, D-248, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.19.
 * **Cập nhật v1.3 (2026-12-24):** Rà soát theo hệ thống hiện tại: thêm Trang chủ học viên, Huy hiệu, Bảng xếp hạng, Thư viện media, Cài đặt hỗ trợ; bổ sung và sửa các mục đã có quyết định (chủ dự án cho phép). Đặc tả chi tiết: SRS v1.20.
 * **Cập nhật v1.4 (2026-12-25):** Kiểm tra đầu vào 4 kỹ năng: khách xem kết quả không cần đăng nhập, Viết và Nói thi theo ca do giáo viên chấm (FR-TEST-01, FR-TEST-02, FR-ADM-06, D-262, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.22.  
-* **Cập nhật v1.5 (2026-12-26):** Kiểm tra đầu vào: ca thi gộp link làm bài và link phòng họp; khách làm một mạch bốn kỹ năng theo thứ tự chỉnh được (FR-TEST-01, FR-ADM-06, D-263, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.23.
+* **Cập nhật v1.5 (2026-12-26):** Kiểm tra đầu vào: ca thi gộp link làm bài và link phòng họp; khách làm một mạch bốn kỹ năng theo thứ tự chỉnh được (FR-TEST-01, FR-ADM-06, D-263, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.23.  
+* **Cập nhật v1.6 (2026-12-26):** Học viên tô vàng, gạch chân được chữ trong bài đọc khi làm bài IELTS và kiểm tra đầu vào (FR-EX-05, FR-TEST-01, D-264, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.24.
 
 # **2\. TẦM NHÌN SẢN PHẨM & GIÁ TRỊ CỐT LÕI (PRODUCT VISION)**
 
