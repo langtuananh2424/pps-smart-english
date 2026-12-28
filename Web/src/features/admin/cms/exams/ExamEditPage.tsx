@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
-import { Button, Card, DataTable, PageHeader, Pager, Status, staffIcon, usePageSize } from '../../../../components/staff'
+import { Button, ButtonLink, Card, DataTable, PageHeader, Pager, Status, staffIcon, usePageSize } from '../../../../components/staff'
 import { Loading, RetryError } from '../../ui'
 import { typeLabel } from '../questions/types'
 import { BankEditorModal, useBankModal } from '../questions/BankEditorModal'
@@ -164,9 +164,14 @@ export function ExamEditPage() {
         status={<Status tone={bank.status === 'PUBLISHED' ? 'success' : 'neutral'}>{bank.status === 'PUBLISHED' ? 'Xuất bản' : 'Nháp'}</Status>}
         subtitle={`${isPlacement(bank) ? `Đầu vào · ${bank.placementKind}` : 'Đề trong khóa'} · ${bank.questionCount} câu`}
         actions={
-          <Button icon={staffIcon.edit} onClick={() => modal.open(1)}>
-            Soạn câu hỏi
-          </Button>
+          <>
+            <ButtonLink to={`/quan-tri/cms/ngan-hang/${bank.id}/nhap-hang-loat`} icon={staffIcon.upload}>
+              Nhập hàng loạt
+            </ButtonLink>
+            <Button icon={staffIcon.edit} onClick={() => modal.open(1)}>
+              Soạn câu hỏi
+            </Button>
+          </>
         }
       />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">

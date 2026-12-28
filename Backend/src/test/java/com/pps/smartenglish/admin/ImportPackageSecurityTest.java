@@ -196,13 +196,9 @@ class ImportPackageSecurityTest extends ImportPackageSupport {
     }
 
     @Test
-    void placementAndMissingBanksAreRejected() throws Exception {
+    void missingBanksAreRejected() throws Exception {
         var admin = admin();
-        long bank = bank(admin);
-        jdbc.update("update question_banks set purpose = 'PLACEMENT', topic_id = null, mode = 'EXAM', time_limit_sec = 600 where id = ?", bank);
         var pkg = pkgOf(choiceOne("Q1", "Câu"));
-        previewJson(admin, bank, pkg).andExpect(status().isBadRequest());
-        confirmJson(admin, bank, pkg).andExpect(status().isBadRequest());
         previewJson(admin, 987_654_321L, pkg).andExpect(status().isNotFound());
         confirmJson(admin, 987_654_321L, pkg).andExpect(status().isNotFound());
         call(MockMvcRequestBuilders.post(CMS + "/imports/987654321/undo"), admin, null).andExpect(status().isNotFound());

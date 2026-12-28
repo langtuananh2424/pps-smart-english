@@ -1,6 +1,5 @@
 package com.pps.smartenglish.exercise.bulk;
 
-import com.pps.smartenglish.shared.error.Msg;
 import com.pps.smartenglish.exercise.bulk.PlanModel.Entry;
 import com.pps.smartenglish.exercise.bulk.PlanModel.GroupWork;
 import com.pps.smartenglish.exercise.bulk.PlanModel.Kind;
@@ -139,7 +138,7 @@ class GroupPlanner {
         }
         Long id = PlanSupport.mediaId(code);
         if (id == null) {
-            e.error(field, "import_media_code", Msg.of("import_media_number"));
+            PlanSupport.mediaError(e, field, code);
         }
         return id;
     }

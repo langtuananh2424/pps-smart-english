@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, api, postJson, rawFetch } from '../../../../lib/api'
 import { importTemplateTypes } from '../../../exercises/questionTypes'
+import { uploadRefs, type Picked } from './mediaFiles'
 
 // FR-ADM-02, D-133: nhập hàng loạt câu hỏi; hình dạng khớp ImportDtos của backend.
 export interface RowError {
@@ -42,6 +43,8 @@ export interface PreviewResult {
   skipped: number
   // Gói pps-bank/1: gửi lại nguyên khi xác nhận nhập file.
   pkg: unknown
+  // Tên file ghi trong Excel mà chưa có mã media (D-252).
+  mediaFiles?: string[]
 }
 export interface SkippedRow {
   line: number
@@ -84,11 +87,20 @@ export type ConfirmBody =
 export const MAX_FILE_BYTES = 2 * 1024 * 1024
 const base = (bankId: string) => `/admin/cms/banks/${bankId}`
 
-export const previewImport = (bankId: string, input: ImportInput) => {
+export const previewImport = (bankId: string, input: ImportInput, media?: Record<string, number>) => {
   const form = new FormData()
   if (input.kind === 'PASTE') form.set('text', input.text)
   else form.set('file', input.file)
+  if (media) form.set('media', new Blob([JSON.stringify(media)], { type: 'application/json' }))
   return api<PreviewResult>(`${base(bankId)}/imports/preview`, { method: 'POST', body: form })
+}
+
+// D-252: chỉ tải lên file mà Excel nhắc tới, rồi kiểm tra lại kèm mã của chúng.
+export async function previewWithMedia(bankId: string, input: ImportInput, picked: Picked[], onStatus: (s: string) => void) {
+  const first = await previewImport(bankId, input)
+  if (!first.mediaFiles?.length || !picked.length) return first
+  const ids = await uploadRefs(first.mediaFiles, picked, onStatus)
+  return Object.keys(ids).length ? previewImport(bankId, input, ids) : first
 }
 
 export const confirmImport = (bankId: string, body: ConfirmBody) => postJson<ImportResult>(`${base(bankId)}/imports`, body)

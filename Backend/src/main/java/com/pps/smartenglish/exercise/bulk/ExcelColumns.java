@@ -39,9 +39,9 @@ final class ExcelColumns {
             TAGS + " (tùy chọn): mã yếu tố ngữ pháp, ngăn bằng dấu phẩy (vd PASSIVE, INVERSION)",
             TOPIC_TAGS + " (tùy chọn): Từ nối, Ngữ pháp; ngăn bằng dấu phẩy",
             SKILL + " (tùy chọn): LISTENING (Nghe), READING (Đọc) hoặc GRAMMAR (Ngữ pháp); chỉ cho câu tự chấm trong bộ thi khóa, "
-                    + "bắt buộc khi bộ đã có bảng band",
-            MEDIA + " (tùy chọn): ảnh của câu, mỗi ảnh một dòng trong ô dạng mã|vai trò|cỡ|mô tả, vd M58|DIAGRAM|MD|Sơ đồ "
-                    + "(vai trò INLINE hoặc DIAGRAM, cỡ SM, MD, LG, FULL)",
+                    + "bắt buộc với đề đầu vào và khi bộ đã có bảng band",
+            MEDIA + " (tùy chọn): ảnh của câu, mỗi ảnh một dòng trong ô dạng mã|vai trò|cỡ|mô tả, vd M58|DIAGRAM|MD|Sơ đồ; "
+                    + "thay mã bằng tên file cũng được, vd hinh/so-do.png|DIAGRAM|MD|Sơ đồ, rồi chọn file hoặc thư mục khi nhập (vai trò INLINE hoặc DIAGRAM, cỡ SM, MD, LG, FULL)",
             DATA + " (tùy chọn, nâng cao): {\"payload\", \"answerKey\", \"choices\", \"instruction\", \"transcriptExcerpt\"} theo gói "
                     + "pps-bank/1; có thì bỏ qua các cột riêng của dạng. File xuất dùng cột này cho câu mà cột riêng không diễn tả được");
 
@@ -71,7 +71,8 @@ final class ExcelColumns {
             G_PART + " (chỉ sheet Nhóm, tùy chọn): khóa Phần chứa nhóm; nhóm con của Phần không có bài đọc, audio, lời thoại, video riêng",
             TITLE + ", " + INSTRUCTION + " (tùy chọn): tiêu đề và lời hướng dẫn (đề) của nhóm",
             PASSAGE + ", " + TRANSCRIPT + " (tùy chọn): HTML đơn giản, được làm sạch như CMS",
-            AUDIO + ", " + VIDEO + " (tùy chọn): mã media M{số} chép từ Thư viện media (Video nhận cả mã của link YouTube); "
+            AUDIO + ", " + VIDEO + " (tùy chọn): mã media M{số} chép từ Thư viện media (Video nhận cả mã của link YouTube) "
+                    + "hoặc tên file, vd audio/part1.mp3, rồi chọn file hoặc thư mục khi nhập; "
                     + PLAY_LIMIT + ": số lần nghe tối đa",
             YOUTUBE + " (tùy chọn): mã hoặc link video YouTube; " + VIDEO_SEC + ": độ dài video",
             LAYOUT + " (tùy chọn, IELTS): đối tượng bố cục như CMS, vd {\"kind\":\"TABLE\",\"header\":[...],\"rows\":[[...]]}",

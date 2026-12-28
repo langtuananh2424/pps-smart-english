@@ -177,7 +177,7 @@ class BankExportTest extends ImportPackageSupport {
     }
 
     @Test
-    void exportNeedsCmsRightsAndAnImportableBank() throws Exception {
+    void exportNeedsCmsRightsAndAnExistingBank() throws Exception {
         var admin = admin();
         long bank = bank(admin);
         confirmJson(admin, bank, pkgOf(choiceOne("A1", "Một"))).andExpect(status().isCreated());
@@ -186,11 +186,8 @@ class BankExportTest extends ImportPackageSupport {
         send(get(CMS + "/banks/" + bank + "/export.xlsx"), learner.accessToken()).andExpect(status().isForbidden());
         send(get(CMS + "/banks/987654321/export.xlsx"), admin.accessToken()).andExpect(status().isNotFound());
         send(get(CMS + "/banks/abc/export.xlsx"), admin.accessToken()).andExpect(status().isNotFound());
-        long placement = body(call(MockMvcRequestBuilders.post(CMS + "/placement/banks"), admin, Map.of("title", "Đầu vào", "timeLimitSec", 600))).get("id").asLong();
-        send(get(CMS + "/banks/" + placement + "/export.xlsx"), admin.accessToken()).andExpect(status().isBadRequest());
         // không ghi nhật ký cho lần xuất bị từ chối, không gán khóa
-        assertEquals(0, count("select count(*) from audit_logs where action = 'EXPORT_BANK' and target_id in (?, ?)", String.valueOf(placement),
-                "987654321"));
+        assertEquals(0, count("select count(*) from audit_logs where action = 'EXPORT_BANK' and target_id = ?", "987654321"));
     }
 
     // ---- đọc/sửa file xuất ----

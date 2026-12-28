@@ -3,12 +3,12 @@ import { btnOutline, btnPrimary, Block } from '../staffForm'
 import { errorReportCsv, saveBlob, type ImportResult } from './api'
 
 interface Props {
-  bankId: string
+  bankHref: string
   result: ImportResult
   onAgain: () => void
 }
 
-export function ResultStep({ bankId, result, onAgain }: Props) {
+export function ResultStep({ bankHref, result, onAgain }: Props) {
   const report = () => saveBlob(new Blob([errorReportCsv(result.skipped)], { type: 'text/csv;charset=utf-8' }), 'bao-cao-loi-nhap.csv')
   return (
     <Block title="Nhập câu hỏi thành công">
@@ -29,7 +29,7 @@ export function ResultStep({ bankId, result, onAgain }: Props) {
         </>
       )}
       <div className="flex flex-wrap gap-2">
-        <Link to={`/quan-tri/cms/ngan-hang/${bankId}`} className={btnPrimary}>
+        <Link to={bankHref} className={btnPrimary}>
           Mở bộ câu hỏi
         </Link>
         {result.skipped.length > 0 && (
