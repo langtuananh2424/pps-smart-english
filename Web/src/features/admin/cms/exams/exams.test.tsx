@@ -100,6 +100,27 @@ describe('bảng quy đổi điểm', () => {
     expect(puts).toEqual([])
   })
 
+  test('lưu bị 409 thì hiện lý do và giữ mốc đang sửa', async () => {
+    const message = 'Đề “A” đang xuất bản dùng bảng chung cho kỹ năng READING. Hãy đặt bảng riêng hoặc ngừng xuất bản đề'
+    mockApi({
+      ...handlers([]),
+      [`${B}/placement/band-rules`]: (_: unknown, init?: RequestInit) =>
+        method(init) === 'PUT'
+          ? json(409, { error: { code: 'placement_band_rules_in_use', message } })
+          : json(200, [{ skill: 'READING', minPercent: 50, band: 5.5 }]),
+    })
+    renderAt('/de-thi/quy-doi')
+    const user = userEvent.setup()
+    await screen.findByText('Từ 50% đúng')
+    await user.type(screen.getByLabelText('Từ % câu đúng'), '80')
+    await user.type(screen.getByLabelText('Band'), '7.5')
+    await user.click(screen.getByRole('button', { name: 'Thêm mốc' }))
+    await user.click(screen.getByRole('button', { name: 'Lưu bảng quy đổi' }))
+    expect(await screen.findByText(message)).toBeInTheDocument()
+    expect(screen.getByText('Từ 80% đúng')).toBeInTheDocument()
+    expect(screen.queryByText('Đã lưu bảng quy đổi.')).not.toBeInTheDocument()
+  })
+
   test('thêm mốc rồi lưu thay toàn bộ bảng', async () => {
     const puts: unknown[] = []
     mockApi(handlers(puts))

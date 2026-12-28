@@ -37,6 +37,7 @@ class PlacementBankBandTest extends ApiTestBase {
     @BeforeEach
     void setUp() throws Exception {
         sharedBefore = jdbc.queryForList("select skill, min_percent, band from placement_band_rules");
+        jdbc.update("update question_banks set status = 'DRAFT' where purpose = 'PLACEMENT'");
         jdbc.update("delete from placement_band_rules");
         jdbc.update("update placement_config set max_retakes = null");
         var u = student();
