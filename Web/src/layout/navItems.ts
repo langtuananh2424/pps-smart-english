@@ -19,8 +19,8 @@ export const navItems: NavItem[] = [
   { to: '/', label: 'Trang chủ', mobileLabel: 'Học', icon: home },
   { to: '/khoa-hoc', label: 'Khóa học', icon: courses, also: ['/goi-y-khoa', '/kiem-tra-dau-vao', '/thanh-toan', '/lop-cua-toi'] },
   { to: '/bai-giang', label: 'Bài giảng', icon: lessons },
-  { to: '/bai-tap', label: 'Bài tập', icon: exercises, also: ['/ielts', '/viet', '/noi', '/bai-giao'] },
-  { to: '/ho-so', label: 'Hồ sơ', icon: profile, also: ['/don-hang', '/chuoi-hoc', '/muc-tieu', '/vi-luot', '/lop'] },
+  { to: '/bai-tap', label: 'Bài tập', icon: exercises, also: ['/ielts', '/viet', '/noi', '/bai-giao', '/lop'] },
+  { to: '/ho-so', label: 'Hồ sơ', icon: profile, also: ['/don-hang', '/chuoi-hoc', '/muc-tieu', '/vi-luot'] },
   { to: '/cai-dat', label: 'Cài đặt', icon: settings },
 ]
 

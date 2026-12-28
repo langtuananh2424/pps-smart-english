@@ -40,7 +40,7 @@ function SkillTable({ a, bands }: { a: AttemptDetail; bands: ExamBands | null })
         const tail = s.band != null ? ` · Band ${band(s.band)}` : bands.gradingPending ? ' · Đang chấm' : ''
         return [{ key, name, value: `${pct(s.percent)}${tail}` }]
       })
-    : (a.breakdown?.bySkill ?? []).map((m) => ({ key: m.key, name: m.label, value: `${m.correct}/${m.answered} câu đúng` }))
+    : (a.breakdown?.bySkill ?? []).filter((m) => m.key !== 'UNSPECIFIED').map((m) => ({ key: m.key, name: m.label, value: `${m.correct}/${m.answered} câu đúng` }))
   if (!rows.length) return null
   return (
     <section aria-label="Điểm theo kỹ năng" className={card}>

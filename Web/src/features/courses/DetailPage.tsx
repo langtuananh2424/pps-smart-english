@@ -182,7 +182,7 @@ function Panel({ tab, course, access }: { tab: TabId; course: CourseDetail; acce
     <div className="flex flex-col gap-4">
       <BandCard course={course} />
       {course.deliveryMode === 'CLASS_BASED' && <HowToLearn />}
-      <RoadmapSummary course={course} />
+      {access !== 'ACTIVE' && <RoadmapSummary course={course} />}
     </div>
   )
 }

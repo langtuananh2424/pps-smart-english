@@ -80,7 +80,7 @@ function ExcelSource({ hasRows, onReplace }: { hasRows: boolean; onReplace: (row
   return (
     <div className="flex flex-col gap-2">
       <p className="text-[13px] text-ink-secondary">
-        File gồm cột Email, Họ và tên, Ngày sinh (dd/mm/yyyy), tối đa {MAX_ROWS} học viên, 2 MB.{hasRows && ' Chọn file mới sẽ thay danh sách hiện tại.'}
+        Cột bắt buộc: Tên đăng nhập, Họ và tên. Có thể thêm Email, Ngày sinh (dd/mm/yyyy). Tối đa {MAX_ROWS} học viên, 2 MB.{hasRows && ' Chọn file mới sẽ thay danh sách hiện tại.'}
       </p>
       <div className="flex flex-wrap gap-2">
         <Button variant="primary" onClick={() => input.current?.click()} disabled={busy}>

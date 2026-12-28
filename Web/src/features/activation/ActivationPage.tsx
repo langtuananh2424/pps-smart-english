@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import { useAuth } from '../../auth/AuthContext'
 import { LoadError, LoadingState, StateCard, stateBtnPrimary, stateBtnSecondary } from '../../components/states'
 import { api, ApiError } from '../../lib/api'
+import { formatDate } from '../courses/access'
 import { useLinkPreview, useRedeem, type LinkPreview } from './api'
 
 // Backend chỉ trả 404 chung cho mã sai/hết hạn/thu hồi nên ba trạng thái này chung một thông báo [cần chốt nếu muốn tách].
@@ -74,7 +75,7 @@ export function ActivationPage() {
   const me = useQuery({ queryKey: ['me'], queryFn: () => api<{ emailVerified?: boolean }>('/me'), enabled: !!user })
 
   if (redeem.isSuccess) {
-    const until = redeem.data.expiresAt && new Date(redeem.data.expiresAt).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
+    const until = redeem.data.expiresAt && formatDate(redeem.data.expiresAt)
     return (
       <StateCard
         tone="success"

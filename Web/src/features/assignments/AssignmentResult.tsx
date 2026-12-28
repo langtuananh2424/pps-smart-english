@@ -31,7 +31,7 @@ export function AssignmentResult({ a, r }: { a: Assignment; r: MyResult }) {
     <div className="flex flex-col gap-4">
       <header>
         <h1 className="text-[28px] font-black leading-9 text-ink">Kết quả bài được giao</h1>
-        <p className="font-semibold text-ink-secondary">{graded ? 'Giáo viên đã cập nhật điểm và nhận xét.' : 'Điểm minh họa sau khi hệ thống chấm xong.'}</p>
+        <p className="font-semibold text-ink-secondary">{graded ? 'Giáo viên đã cập nhật điểm và nhận xét.' : scored ? 'Cam đã chấm xong bài của bạn.' : 'Bài của bạn đã được nộp.'}</p>
       </header>
       {isCancelled(a) && <p role="status" className="rounded-xl bg-muted p-3 font-bold text-ink-secondary">{CANCELLED_NOTE}</p>}
       <div className="grid gap-4 md:grid-cols-2">

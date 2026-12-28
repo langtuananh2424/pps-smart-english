@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { setAccessToken } from '../../lib/api'
 import { auth, json, mockApi, renderAt } from '../../testUtils'
@@ -90,7 +90,7 @@ test('khóa có lớp, chưa mua: Cách học, lộ trình, dòng giá/lượt A
   mockApi(member([], detail({ deliveryMode: 'CLASS_BASED' })))
   const r = renderAt('/khoa-hoc/ae1')
   expect(await screen.findByText('Có lớp')).toBeInTheDocument()
-  expect(screen.getByText('Học ngay phần tự học sau khi mua. Giáo vụ xếp lớp và gửi lịch qua email hoặc thông báo.')).toBeInTheDocument()
+  expect(screen.getByText('Học ngay phần tự học sau khi mua. Giáo vụ xếp lớp và gửi lịch qua thông báo.')).toBeInTheDocument()
   expect(screen.getByText('Topic đầu tiên')).toBeInTheDocument()
   expect(screen.getByText('Các Topic còn lại')).toBeInTheDocument()
   expect(screen.getByText('Theo tiến độ khóa')).toBeInTheDocument()
@@ -118,6 +118,14 @@ test('đang học, còn xa hạn: chip, quyền học, Vào học; không banner
   expect(screen.queryByRole('link', { name: 'Gia hạn' })).not.toBeInTheDocument()
   expect(screen.queryByText(/Khóa sắp hết hạn/)).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Mua khóa' })).not.toBeInTheDocument()
+})
+
+test('đang học: không còn lộ trình "Mở khi mua khóa"', async () => {
+  mockApi(member(mine('ACTIVE', inDays(100))))
+  renderAt('/khoa-hoc/ae1')
+  expect(await screen.findByRole('link', { name: 'Vào học' })).toBeInTheDocument()
+  expect(screen.queryByText('Mở khi mua khóa')).not.toBeInTheDocument()
+  expect(screen.getByRole('tab', { name: 'Lộ trình' })).toBeInTheDocument()
 })
 
 test('đang học, còn ≤30 ngày: banner và Gia hạn vào thanh toán', async () => {
@@ -159,4 +167,25 @@ test('404: không tìm thấy khóa học', async () => {
   mockApi({ '/api/catalog/courses/none': () => json(404, { error: { code: 'course_not_found', message: 'x' } }) })
   renderAt('/khoa-hoc/none')
   expect(await screen.findByRole('heading', { name: 'Không tìm thấy khóa học' })).toBeInTheDocument()
+})
+
+test('formatDate: hạn loại trừ 00:00 01/04 giờ VN hiện ngày cuối còn học 31/3', () => {
+  expect(formatDate('2027-03-31T17:00:00Z')).toBe('31/3/2027')
+})
+
+test.each([
+  ['2027-03-31T16:59:59Z', '31/3/2027'], // 23:59:59 ngày 31/3
+  ['2027-03-31T17:00:01Z', '1/4/2027'], // 00:00:01 ngày 1/4: còn học được trong ngày 1/4
+  ['2027-04-01T05:00:00Z', '1/4/2027'], // giữa ngày (mua gói: giờ mua + số ngày)
+  ['2026-12-31T17:00:00Z', '31/12/2026'], // qua năm
+])('formatDate quanh nửa đêm giờ VN: %s', (iso, text) => expect(formatDate(iso)).toBe(text))
+
+test('hạn 00:00 giờ VN: trang khóa và trang gia hạn hiện cùng ngày cuối còn học', async () => {
+  mockApi(member(mine('ACTIVE', '2099-03-31T17:00:00Z')))
+  renderAt('/khoa-hoc/ae1')
+  expect(await screen.findByText('31/3/2099')).toBeInTheDocument()
+  cleanup()
+  renderAt('/gia-han/ae1')
+  expect(await screen.findByText('31/3/2099')).toBeInTheDocument()
+  expect(screen.getByText('29/6/2099')).toBeInTheDocument() // 31/3 + 90 ngày
 })

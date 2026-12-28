@@ -76,6 +76,7 @@ test('tạo lớp: validate phía client, lỗi field của máy chủ hiện d�
     '/api/admin/classes': () => apiError(400, 'Dữ liệu không hợp lệ', { name: 'Tên lớp tối đa 150 ký tự' }),
   })
   renderAt('/giao-vu/lop/moi')
+  expect(within(await screen.findByRole('group', { name: 'Hình thức' })).getAllByRole('radio').map((r) => r.closest('label')?.textContent)).toEqual(['Trực tuyến', 'Tại lớp'])
   await userEvent.click(await screen.findByRole('button', { name: 'Lưu lớp' }))
   expect(await screen.findByText('Vui lòng chọn khóa học')).toBeInTheDocument()
   expect(screen.getByText('Tên lớp là bắt buộc')).toBeInTheDocument()

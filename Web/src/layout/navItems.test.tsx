@@ -15,6 +15,7 @@ test.each([
   ['/thanh-toan', 'Khóa học'],
   ['/bai-giang/khoa/2', 'Bài giảng'],
   ['/bai-tap/khoa/2', 'Bài tập'],
+  ['/lop/5/bai-giao/3', 'Bài tập'],
 ])('%s sáng mục %s', async (path, label) => {
   mockApi({ '/api/auth/refresh': () => json(200, auth) })
   renderAt(path)
