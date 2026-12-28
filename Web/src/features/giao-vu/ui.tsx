@@ -3,6 +3,7 @@ import type { FieldError, UseFormRegisterReturn } from 'react-hook-form'
 import { Link } from 'react-router'
 import { Button, Field as KitField, Select, labelClass } from '../../components/staff'
 import { ApiError } from '../../lib/api'
+import { MODE_LABEL } from '../teaching/format'
 import type { ClassRow, WeeklySlot } from './api'
 
 export const GV = '/giao-vu'
@@ -50,15 +51,12 @@ export function Field({ id, label, reg, error, type = 'text', placeholder, child
   )
 }
 
-// Hai thẻ chọn Online/Offline.
+// Hai thẻ chọn hình thức học.
 export function ModePick({ reg }: { reg: UseFormRegisterReturn }) {
   return (
     <fieldset className="grid gap-2 sm:grid-cols-2">
-      <legend className="sr-only">Hình thức</legend>
-      {[
-        ['ONLINE', 'Online'],
-        ['OFFLINE', 'Offline'],
-      ].map(([v, l]) => (
+      <legend className={`mb-1.5 ${fieldLabel}`}>Hình thức</legend>
+      {Object.entries(MODE_LABEL).map(([v, l]) => (
         <label key={v} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[8px] border border-line-input px-3 text-[13px] font-bold has-[:checked]:border-brand has-[:checked]:bg-subtle md:min-h-9">
           <input type="radio" value={v} className="accent-brand" {...reg} />
           {l}

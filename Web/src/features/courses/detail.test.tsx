@@ -120,6 +120,14 @@ test('đang học, còn xa hạn: chip, quyền học, Vào học; không banner
   expect(screen.queryByRole('link', { name: 'Mua khóa' })).not.toBeInTheDocument()
 })
 
+test('đang học: không còn lộ trình "Mở khi mua khóa"', async () => {
+  mockApi(member(mine('ACTIVE', inDays(100))))
+  renderAt('/khoa-hoc/ae1')
+  expect(await screen.findByRole('link', { name: 'Vào học' })).toBeInTheDocument()
+  expect(screen.queryByText('Mở khi mua khóa')).not.toBeInTheDocument()
+  expect(screen.getByRole('tab', { name: 'Lộ trình' })).toBeInTheDocument()
+})
+
 test('đang học, còn ≤30 ngày: banner và Gia hạn vào thanh toán', async () => {
   mockApi(member(mine('ACTIVE', inDays(10))))
   renderAt('/khoa-hoc/ae1')
