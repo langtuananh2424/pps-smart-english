@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
+import org.springframework.transaction.annotation.Transactional;
 
 /** FR-ADM-03, D-38: GET /api/admin/orders và /export.csv. Mỗi test dùng một năm riêng vì DB dùng chung. */
 class AdminOrderExportTest extends ApiTestBase {
@@ -82,7 +83,9 @@ class AdminOrderExportTest extends ApiTestBase {
                 .getContentAsString(StandardCharsets.UTF_8);
     }
 
+    /** Trong transaction để OrderExpiryJob chạy nền mỗi phút không thấy đơn và không đổi trạng thái giữa chừng. */
     @Test
+    @Transactional
     void overduePendingShowsAsExpiredInListFiltersAndDetail() throws Exception {
         var acc = staff("SUPPORT");
         long u = buyer("qh-" + UUID.randomUUID() + "@example.com", "Quá hạn");
