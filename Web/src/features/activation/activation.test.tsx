@@ -20,11 +20,12 @@ test('đã đăng nhập: kích hoạt thành công', async () => {
     '/api/auth/refresh': () => json(200, auth),
     '/api/me': () => json(200, { displayName: 'Lan', emailVerified: true }),
     [P]: () => json(200, preview),
-    [P + '/redeem']: () => json(200, { productName: 'IELTS Foundation', expiresAt: '2027-01-01T00:00:00Z' }),
+    [P + '/redeem']: () => json(200, { productName: 'IELTS Foundation', expiresAt: '2027-03-31T17:00:00Z' }),
   })
   renderAt('/activate/tok')
   await userEvent.click(await screen.findByRole('button', { name: 'Kích hoạt' }))
   expect(await screen.findByText('Khóa học đã được mở')).toBeInTheDocument()
+  expect(screen.getByText(/hết hạn ngày 31\/3\/2027/)).toBeInTheDocument() // hạn loại trừ 00:00 1/4 giờ VN
 })
 
 test('email chưa xác thực: hiện nút gửi lại', async () => {

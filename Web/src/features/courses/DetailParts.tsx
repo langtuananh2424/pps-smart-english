@@ -44,7 +44,7 @@ export function HowToLearn() {
   return (
     <section className={cardCls}>
       <h2 className="text-lg font-black text-ink">Cách học</h2>
-      <p className="font-semibold text-ink-secondary">Học ngay phần tự học sau khi mua. Giáo vụ xếp lớp và gửi lịch qua email hoặc thông báo.</p>
+      <p className="font-semibold text-ink-secondary">Học ngay phần tự học sau khi mua. Giáo vụ xếp lớp và gửi lịch qua thông báo.</p>
     </section>
   )
 }
