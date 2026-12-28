@@ -20,6 +20,7 @@ import com.pps.smartenglish.exercise.dto.ImportDtos.ImportResult;
 import com.pps.smartenglish.exercise.dto.ImportDtos.PreviewResult;
 import com.pps.smartenglish.exercise.dto.ImportDtos.PreviewRow;
 import com.pps.smartenglish.exercise.dto.ImportDtos.SkippedRow;
+import com.pps.smartenglish.exercise.port.PublishedBankCheck;
 import com.pps.smartenglish.exercise.repository.ImportBatchRepository;
 import com.pps.smartenglish.exercise.repository.QuestionBankRepository;
 import com.pps.smartenglish.exercise.service.CmsQuestionService;
@@ -66,13 +67,16 @@ public class ImportService {
     private final ErrorMessages messages;
 
     private final CmsBankAccess access;
+    private final PublishedBankCheck published;
     private final Semaphore wordReads;
     private final OfficeReadLimit readLimit;
 
     ImportService(QuestionBankRepository banks, ImportBatchRepository batches, CmsQuestionService cms,
                   PackagePlanner planner, PackageWriter writer, PackageJson packageJson, DuplicateFinder duplicates,
                   TemplateRegistry templates, ImportProperties props, AuditRecorder audit, Clock clock,
-                  PayloadPreparers preparers, ErrorMessages messages, CmsBankAccess access, OfficeReadLimit readLimit) {
+                  PayloadPreparers preparers, ErrorMessages messages, CmsBankAccess access, OfficeReadLimit readLimit,
+                  PublishedBankCheck published) {
+        this.published = published;
         this.readLimit = readLimit;
         this.access = access;
         this.wordReads = new Semaphore(props.maxWordReads());
@@ -206,6 +210,7 @@ public class ImportService {
         }
         var batch = batches.save(new ImportBatch(bankId, userId, req.source(), created + updated, updated, Instant.now(clock)));
         writer.write(bank, batch.getId(), plan);
+        published.requireStillPublishable(bankId);
         audit.record("IMPORT", "IMPORT_BATCH", batch.getId(), null, view(batch));
         return new ImportResult(batch.getId(), created + updated, skipped, created, updated, unchanged);
     }

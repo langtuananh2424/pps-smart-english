@@ -143,7 +143,7 @@ Màn CMS **Thư viện media** (`/quan-tri/cms/thu-vien-media`, quyền `cms.con
 | `format` khác `pps-bank/1` hoặc thiếu | 400 `import_format` |
 | Quá `max-rows` (500) câu | 400 `import_too_many_rows` |
 | Quá `max-groups` (200) Phần + Nhóm | 400 `import_too_many_groups` |
-| Bộ kiểm tra đầu vào (D-252) | Nhập được, cần thêm quyền `cms.manage` (thiếu: 404); Phần, Nhóm như bộ khác. Câu thiếu kỹ năng hoặc sai dạng: lỗi dòng. Nhóm có video thì chưa xuất bản được. Bộ không có: 404 |
+| Bộ kiểm tra đầu vào (D-252) | Nhập được, cần thêm quyền `cms.manage` (thiếu: 404); Phần, Nhóm như bộ khác. Câu thiếu kỹ năng hoặc sai dạng: lỗi dòng. Nhóm có video thì chưa xuất bản được. Đề đang xuất bản mà nhập hoặc hoàn tác xong không còn đạt luật xuất bản: 409 `placement_published_invalid`, không ghi gì. Bộ không có: 404 |
 
 Bước xác nhận đọc thân request qua `ConfirmBodyConverter`, cùng trần với file: lồng 40 tầng tính trong gói (41 kể cả trường `pkg` bao ngoài), chuỗi 200.000 ký tự, số 30 chữ số, lỗi trả 400 `import_json`. Thân request lớn hơn `app.import.max-confirm-bytes` (mặc định 4 MB) trả 400 `import_too_large`, chặn theo `Content-Length` trước khi đọc, và đếm khi đọc nếu thân gửi kiểu chunked. Trần dung lượng rộng hơn file vì gói gửi lại do server dựng ở bước xem trước (có cả trường rỗng), còn dòng Excel đã giải nén lớn hơn file xlsx. Bước xác nhận không từ chối trường lạ như khi tải file. Chỉ người có `cms.content` gọi được.
 

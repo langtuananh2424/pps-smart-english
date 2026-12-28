@@ -18,6 +18,7 @@ import com.pps.smartenglish.exercise.dto.CmsQuestionDtos.CreateQuestion;
 import com.pps.smartenglish.exercise.dto.CmsQuestionDtos.PatchQuestion;
 import com.pps.smartenglish.exercise.dto.CmsQuestionDtos.QuestionDetail;
 import com.pps.smartenglish.exercise.grading.GraderRegistry;
+import com.pps.smartenglish.exercise.port.PublishedBankCheck;
 import com.pps.smartenglish.exercise.repository.ExamBandRuleRepository;
 import com.pps.smartenglish.exercise.repository.GrammarElementRepository;
 import com.pps.smartenglish.exercise.repository.QuestionBankRepository;
@@ -78,6 +79,7 @@ public class CmsQuestionService {
     private final MediaProperties media;
     private final PayloadPreparers preparers;
     private final PracticeOnlyRule practiceOnly;
+    private final PublishedBankCheck published;
 
     private final CmsBankAccess access;
 
@@ -86,7 +88,9 @@ public class CmsQuestionService {
                        QuestionValidators validators, QuestionDetails details, CmsWrites writes, AuditRecorder audit,
                        GraderRegistry graders, QuestionGroupRepository groups, RichText rich,
                        GroupLayoutCheck layoutCheck, ExamBandRuleRepository bandRules, ReflexSetRules reflexRules,
-                       MediaProperties media, PayloadPreparers preparers, PracticeOnlyRule practiceOnly, CmsBankAccess access) {
+                       MediaProperties media, PayloadPreparers preparers, PracticeOnlyRule practiceOnly, CmsBankAccess access,
+                       PublishedBankCheck published) {
+        this.published = published;
         this.access = access;
         this.preparers = preparers;
         this.practiceOnly = practiceOnly;
@@ -113,6 +117,7 @@ public class CmsQuestionService {
     public QuestionDetail create(long bankId, CreateQuestion req) {
         QuestionBank bank = access.lockBank(bankId, "bank_not_found");
         var question = insert(bank, prepare(bank, req, elements()), req.sortOrder() == null ? 0 : req.sortOrder(), null);
+        published.requireStillPublishable(bankId);
         var after = one(question);
         audit.record("CREATE", "QUESTION", question.getId(), null, after);
         return after;
@@ -340,6 +345,7 @@ public class CmsQuestionService {
         layoutCheck.checkQuestion(q.getType(), q.getVariant(), q.getPayload(), q.getAnswerKey(), q.getGroupId(), id, q.getSortOrder());
         var after = one(writes.save(questions, q, "question_save_conflict"));
         reflexRules.requireStillValid(bank.getId(), bank.getStatus());
+        published.requireStillPublishable(bank.getId());
         audit.record("UPDATE", "QUESTION", id, before, after);
         return after;
     }
@@ -354,6 +360,7 @@ public class CmsQuestionService {
         choices.flush();
         writes.delete(questions, q);
         banks.findById(q.getBankId()).ifPresent(b -> reflexRules.requireStillValid(b.getId(), b.getStatus()));
+        published.requireStillPublishable(q.getBankId());
     }
 
     /**
