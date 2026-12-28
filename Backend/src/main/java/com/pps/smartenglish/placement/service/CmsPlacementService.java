@@ -3,6 +3,7 @@ package com.pps.smartenglish.placement.service;
 import com.pps.smartenglish.exercise.domain.Question;
 import com.pps.smartenglish.exercise.domain.QuestionBank;
 import com.pps.smartenglish.exercise.dto.CmsQuestionDtos.BankView;
+import com.pps.smartenglish.exercise.port.PublishedBankCheck;
 import com.pps.smartenglish.exercise.repository.QuestionBankRepository;
 import com.pps.smartenglish.exercise.repository.QuestionRepository;
 import com.pps.smartenglish.exercise.service.CmsBankService;
@@ -31,7 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
  * chung CmsQuestionService. Chạy cho quyền cms.content.
  */
 @Service
-public class CmsPlacementService {
+public class CmsPlacementService implements PublishedBankCheck {
 
     private static final BigDecimal TWO = BigDecimal.valueOf(2);
 
@@ -60,10 +61,17 @@ public class CmsPlacementService {
     public BankView publish(long id) {
         banks.lockById(id);
         QuestionBank bank = placementBank(id);
-        List<Question> qs = questions.findByBankIdOrderBySortOrderAscIdAsc(id).stream()
-                .filter(q -> q.getArchivedAt() == null).toList();
+        return setStatus(bank, QuestionBank.PUBLISHED, "PUBLISH", requirePublishable(bank));
+    }
+
+    /** @return số câu của đề. */
+    private int requirePublishable(QuestionBank bank) {
+        List<Question> qs = questions.findActiveByBankId(bank.getId());
         if (qs.isEmpty()) {
             throw ApiException.invalid("questions", "publish_questions_required");
+        }
+        if (qs.stream().anyMatch(q -> q.getSkill() == null)) { // dữ liệu cũ: nhập lại câu Viết từng làm mất kỹ năng
+            throw ApiException.invalid("skill", "placement_skill_missing");
         }
         // câu Viết do giáo viên chấm: không cần bảng band, nhưng đề phải còn phần tự chấm
         var autoSkills = qs.stream().map(Question::getSkill).filter(s -> !PlacementParts.manual(s))
@@ -71,9 +79,24 @@ public class CmsPlacementService {
         if (autoSkills.isEmpty()) {
             throw ApiException.invalid("questions", "placement_auto_question_required");
         }
-        scales.require(bank.getPlacementKind()).requirePublishable(id, autoSkills);
-        groups.requirePlayable(id, qs);
-        return setStatus(bank, QuestionBank.PUBLISHED, "PUBLISH", qs.size());
+        scales.require(bank.getPlacementKind()).requirePublishable(bank.getId(), autoSkills);
+        groups.requirePlayable(bank.getId(), qs);
+        return qs.size();
+    }
+
+    @Override
+    public void requireStillPublishable(long bankId) {
+        var bank = banks.findById(bankId).filter(b -> b.isPlacement() && QuestionBank.PUBLISHED.equals(b.getStatus())).orElse(null);
+        if (bank == null) {
+            return;
+        }
+        try {
+            requirePublishable(bank);
+        } catch (ApiException e) {
+            // form soạn câu chỉ hiện error.message nên lý do phải nằm trong đó
+            var reason = e.getFields().isEmpty() ? e.getMsg() : e.getFields().values().iterator().next();
+            throw ApiException.of(HttpStatus.CONFLICT, "placement_published_invalid", reason);
+        }
     }
 
     @Transactional

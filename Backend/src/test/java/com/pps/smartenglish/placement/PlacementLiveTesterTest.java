@@ -41,10 +41,11 @@ class PlacementLiveTesterTest extends PlacementLiveFixtures {
         assertFalse(started.contains(SECRET_PASSAGE), started);
     }
 
-    /** Lúc đề đang mở có thể thêm câu Viết vào Part hoặc nhóm của phần Đọc (chỉ bị chặn khi xuất bản lại): vẫn phải ẩn. */
+    /** Đề đang mở từ trước issue #265 có thể có câu Viết trong Part hoặc nhóm của phần Đọc (nay bị chặn lúc sửa): vẫn phải ẩn. */
     @Test
     void writingAddedInsideReadingPartIsNotLeaked() throws Exception {
         long bank = publishedBank();
+        jdbc.update("update question_banks set status = 'DRAFT' where id = ?", bank);
         long part = body(asAdmin(MockMvcRequestBuilders.post(CMS + "/banks/" + bank + "/groups"),
                 Map.of("title", "Part Đọc", "passageHtml", "<p>bài đọc</p>")).andExpect(status().isCreated())).get("id").asLong();
         long reading = jdbc.queryForObject("select id from questions where bank_id = ? and skill = 'READING'", Long.class, bank);
@@ -55,6 +56,7 @@ class PlacementLiveTesterTest extends PlacementLiveFixtures {
                 Map.of("title", SECRET_PASSAGE, "partId", part)).andExpect(status().isCreated())).get("id").asLong();
         writingQuestion(bank, writingChild, SECRET_PROMPT);
         writingQuestion(bank, readingChild, SECRET_PROMPT + " 2");
+        jdbc.update("update question_banks set status = 'PUBLISHED' where id = ?", bank);
         String started = startDefault(bank);
         assertTrue(started.contains("bài đọc") && started.contains("Con đọc"), started);
         assertFalse(started.contains(SECRET_PROMPT) || started.contains(SECRET_PASSAGE), started);
