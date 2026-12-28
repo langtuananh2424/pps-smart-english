@@ -86,23 +86,21 @@ public class BankService {
         var examNow = open.map(a -> !modes.practiceAllowed(a)).orElseGet(() -> modes.examAssigned(userId, bankId));
         // D-210: lượt làm lại theo part chỉ thấy câu của các part đã chọn
         var set = open.filter(StudentAttempt::isPartRetry).map(loader::load).orElseGet(() -> loader.load(bankId));
-        return build(bank, set, examNow, open.orElse(null));
+        return build(bank.id(), set, examNow, open.orElse(null));
     }
 
-    /** D-174: đề của một lượt đã nộp cho giáo viên (người gọi đã kiểm lớp và bài giao, không qua BankGate); không gợi ý, cùng thứ tự lựa chọn của lượt. */
+    /** D-174: đề của một lượt đã nộp cho giáo viên (người gọi đã kiểm lớp và bài giao, không qua BankGate), kể cả nội dung đã gỡ xuất bản; không gợi ý, cùng thứ tự lựa chọn của lượt. */
     @Transactional(readOnly = true)
     public BankResponse forReview(StudentAttempt a, java.util.Collection<Long> answeredQuestionIds) {
-        var bank = banks.findInfo(a.getBankId()).orElseThrow();
-        return build(bank, loader.loadForHistory(a, answeredQuestionIds), true, a);
+        return build(a.getBankId(), loader.loadForHistory(a, answeredQuestionIds), true, a);
     }
 
-    private BankResponse build(com.pps.smartenglish.exercise.dto.BankInfo bank, QuestionSet set, boolean examNow, StudentAttempt attempt) {
+    private BankResponse build(Long bankId, QuestionSet set, boolean examNow, StudentAttempt attempt) {
         long attemptId = attempt == null ? 0L : attempt.getId(); // chưa có lượt mở: seed 0, vẫn khác thứ tự soạn
-        var bankId = bank.id();
-        var playback = banks.findById(bankId).orElseThrow(); // findInfo vừa tìm thấy bộ này
-        var hintsByQuestion = examNow || QuestionBank.LOCKED.equals(playback.getPlaybackMode())
+        var bank = banks.findById(bankId).orElseThrow(); // người gọi vừa kiểm, hoặc lượt đã nộp giữ khóa ngoại tới bộ
+        var hintsByQuestion = examNow || QuestionBank.LOCKED.equals(bank.getPlaybackMode())
                 || attempt != null && attempt.isCountOnly() // D-224: Luyện ép không gắn gợi ý vào câu, kể cả lượt đã chốt ép mà bộ vừa đổi về FREE
-                ? Map.<Long, List<HintView>>of() : hintsOf(bank.mode(), set.questions());
+                ? Map.<Long, List<HintView>>of() : hintsOf(bank.getMode(), set.questions());
         var groupRows = groups.findByBankIdOrderBySortOrderAscIdAsc(bankId);
         // một lần gọi kho ảnh cho mọi HTML của đề (đề bài, lựa chọn, bài đọc)
         var html = rich.render(Stream.of(set.questions().stream().map(Question::getPromptHtml),
@@ -111,15 +109,15 @@ public class BankService {
         var durations = audio.durations(groupRows.stream().map(QuestionGroup::getAudioAssetId).filter(java.util.Objects::nonNull).toList());
         var videoUrls = video.signedUrls(groupRows.stream().map(QuestionGroup::getVideoAssetId).filter(java.util.Objects::nonNull).toList());
         var layoutByGroup = layouts.render(groupRows);
-        return new BankResponse(bank.id(), bank.title(), bank.lessonId(), bank.trial(), bank.mode(),
-                bank.timeLimitSec(), withReflexAudio(questionViews(set, hintsByQuestion,
+        return new BankResponse(bank.getId(), bank.getTitle(), bank.getLessonId(), bank.isTrial(), bank.getMode(),
+                bank.getTimeLimitSec(), withReflexAudio(questionViews(set, hintsByQuestion,
                         media.forQuestions(set.questions().stream().map(Question::getId).toList()), html, attemptId)),
                 groupRows.stream().map(g -> new GroupView(g.getId(), g.getTitle(), g.getInstruction(),
                         rendered(html, g.getPassageHtml()), g.getSortOrder(), g.getAudioAssetId() != null && durations.containsKey(g.getAudioAssetId()),
                         g.getAudioAssetId() == null ? null : durations.getOrDefault(g.getAudioAssetId(), java.util.Optional.empty()).orElse(null),
                         g.getVideoAssetId() == null ? null : videoUrls.get(g.getVideoAssetId()), g.getVideoYoutubeId(),
                         layoutByGroup.get(g.getId()), g.getPartId(), g.getPlayLimit(), g.hasVideo())).toList(),
-                playback.getPlaybackMode(), audioPlays.limitOf(playback, attempt), banks.findSkill(bankId).orElse(null),
+                bank.getPlaybackMode(), audioPlays.limitOf(bank, attempt), banks.findSkill(bankId).orElse(null),
                 banks.findIelts(bankId).orElse(false));
     }
 

@@ -18,6 +18,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
@@ -157,6 +159,31 @@ class D174AttemptResultTest extends AiTestSupport {
         long attempt = submit(f, s, asg);
         jdbc.update("update class_members set status = 'WITHDRAWN', live_key = null where class_id = ? and user_id = ?", f.cls(), s.id());
         call(HttpMethod.GET, url(f.cls(), asg, attempt), f.teacher(), null).andExpect(status().isOk());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"question_banks", "topics", "course_levels", "courses"})
+    void unpublishedContentKeepsSubmittedAttemptReadable(String table) throws Exception { // #274
+        var f = fixture(2);
+        var s = member(f);
+        var late = member(f);
+        long asg = assign(f, Map.of("bankId", f.bank().id()));
+        long attempt = submit(f, s, asg);
+        long topic = jdbc.queryForObject("select topic_id from question_banks where id = ?", Long.class, f.bank().id());
+        long level = jdbc.queryForObject("select level_id from topics where id = ?", Long.class, topic);
+        long id = switch (table) {
+            case "question_banks" -> f.bank().id();
+            case "topics" -> topic;
+            case "course_levels" -> level;
+            default -> f.course();
+        };
+        jdbc.update("update " + table + " set status = 'DRAFT' where id = ?", id);
+
+        call(HttpMethod.GET, url(f.cls(), asg, attempt), f.teacher(), null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.bank.questions.length()").value(2)).andExpect(jsonPath("$.answers.length()").value(2));
+        // nội dung đã gỡ vẫn đóng với học viên chưa làm
+        call(HttpMethod.POST, base(f) + "/" + asg + "/start", late, null).andExpect(status().isNotFound());
+        getJson("/api/banks/" + f.bank().id(), late).andExpect(status().isNotFound());
     }
 
     @Test
