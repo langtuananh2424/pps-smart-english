@@ -128,7 +128,7 @@ public class AssignmentProgressService {
         return out;
     }
 
-    /** Dòng [user, tên, attempt id, nộp lúc, điểm AI, điểm tối đa] của AssignmentRepository.progress; null nếu chưa nộp. */
+    /** Dòng [user, tên, attempt id, nộp lúc, điểm máy, điểm tối đa] của AssignmentRepository.progress; null nếu chưa nộp. */
     private static AssignmentSubmission attempt(Object[] r) {
         return r[2] == null ? null : new AssignmentSubmission(((Number) r[0]).longValue(), ((Number) r[2]).longValue(),
                 SqlTimes.instant(r[3]), (BigDecimal) r[4], r[5] == null ? null : ((Number) r[5]).intValue());

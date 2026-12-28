@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.pps.smartenglish.ai.AiTestSupport;
 import com.pps.smartenglish.ai.dto.RewriteGrades;
 import com.pps.smartenglish.ai.provider.AiCallException;
+import com.pps.smartenglish.exercise.service.RegradeRunner;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -19,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
@@ -31,6 +33,8 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 class D166TeacherScoreTesterTest extends AiTestSupport {
 
     private static final String HOWEVER = "It rained. However, we went out.";
+
+    @Autowired RegradeRunner regrader;
 
     private record Fx(long course, long cls, long bank, long mcq, long right, long rewrite, Account teacher) {}
 
@@ -134,6 +138,7 @@ class D166TeacherScoreTesterTest extends AiTestSupport {
         assertEquals(0, new BigDecimal("0.50").compareTo(score(attempt)), "AI chấm xong ghi đè điểm giáo viên");
         assertEquals(0, new BigDecimal("2").compareTo(machine(attempt)), "machine_score phải là điểm máy sau khi AI chấm xong");
         getJson("/api/attempts/" + attempt, s).andExpect(jsonPath("$.score").value(0.5)).andExpect(jsonPath("$.passed").value(false));
+        expectScores(f, asg, s, 2.0, 0.5);
     }
 
     /** Học viên tự sửa điểm, giáo viên lớp khác, dùng bài giao của lớp mình với lượt của lớp khác, điểm vượt maxScore: đều bị chặn, điểm lượt không đổi. */
@@ -167,6 +172,101 @@ class D166TeacherScoreTesterTest extends AiTestSupport {
         call(HttpMethod.PUT, gradeUrl(f.cls(), asg, attempt), assistant, Map.of("score", 2)).andExpect(status().isCreated());
         assertEquals(0, new BigDecimal("2").compareTo(score(attempt)));
         assertEquals(0, before.compareTo(machine(attempt)));
+    }
+
+    /** Sửa điểm nhiều lần: aiScore vẫn là điểm máy, finalScore và điểm trung bình lớp theo lần sửa mới nhất. */
+    @Test
+    void aiScoreStaysMachineScoreAfterTeacherRegrades() throws Exception {
+        var f = fixture("PRACTICE");
+        var s = member(f, f.cls(), 0);
+        long asg = assign(f, f.cls(), f.teacher(), f.bank());
+        long attempt = startAssigned(f.cls(), asg, s);
+        guard.resetRateLimit(s.id());
+        postJson("/api/attempts/" + attempt + "/submit", s, Map.of("answers", List.of(Map.of("questionId", f.mcq(), "answer", Map.of("choiceId", f.right())))))
+                .andExpect(status().isOk());
+        String base = "/api/classes/" + f.cls() + "/assignments/" + asg;
+
+        call(HttpMethod.PUT, gradeUrl(f.cls(), asg, attempt), f.teacher(), Map.of("score", 1.5)).andExpect(status().isCreated());
+        call(HttpMethod.PUT, gradeUrl(f.cls(), asg, attempt), f.teacher(), Map.of("score", 2)).andExpect(status().isCreated());
+
+        call(HttpMethod.GET, base + "/progress", f.teacher(), null)
+                .andExpect(jsonPath("$[0].aiScore").value(1.0)).andExpect(jsonPath("$[0].finalScore").value(2.0));
+        call(HttpMethod.GET, base + "/mine", s, null)
+                .andExpect(jsonPath("$.aiScore").value(1.0)).andExpect(jsonPath("$.finalScore").value(2.0));
+        call(HttpMethod.GET, "/api/classes/" + f.cls() + "/progress", f.teacher(), null)
+                .andExpect(jsonPath("$.students[0].avgPercent").value(100));
+    }
+
+    /** aiScore, finalScore mà giáo viên (tiến độ) và học viên (/mine) thấy phải khớp nhau. */
+    private void expectScores(Fx f, long asg, Account s, double ai, double fin) throws Exception {
+        String base = "/api/classes/" + f.cls() + "/assignments/" + asg;
+        call(HttpMethod.GET, base + "/progress", f.teacher(), null).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.userId == " + s.id() + ")].aiScore").value(ai))
+                .andExpect(jsonPath("$[?(@.userId == " + s.id() + ")].finalScore").value(fin));
+        call(HttpMethod.GET, base + "/mine", s, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.aiScore").value(ai)).andExpect(jsonPath("$.finalScore").value(fin));
+    }
+
+    /** Chỉ nhận xét: điểm giữ nguyên; sửa về 0 là điểm thật (không coi như chưa sửa); nhận xét sau đó không xóa điểm sửa; bạn cùng lớp không thấy. */
+    @Test
+    void commentOnlyZeroScoreAndLaterCommentKeepBothScores() throws Exception {
+        var f = fixture("PRACTICE");
+        var s = member(f, f.cls(), 0);
+        var classmate = member(f, f.cls(), 0);
+        long asg = assign(f, f.cls(), f.teacher(), f.bank());
+        long attempt = startAssigned(f.cls(), asg, s);
+        guard.resetRateLimit(s.id());
+        postJson("/api/attempts/" + attempt + "/submit", s, Map.of("answers", List.of(Map.of("questionId", f.mcq(), "answer", Map.of("choiceId", f.right())))))
+                .andExpect(status().isOk());
+        String grade = gradeUrl(f.cls(), asg, attempt);
+
+        call(HttpMethod.PUT, grade, f.teacher(), Map.of("comment", "Khá")).andExpect(status().isCreated());
+        expectScores(f, asg, s, 1.0, 1.0);
+        assertNull(machine(attempt));
+
+        call(HttpMethod.PUT, grade, f.teacher(), Map.of("score", 0)).andExpect(status().isCreated());
+        expectScores(f, asg, s, 1.0, 0.0);
+        getJson("/api/attempts/" + attempt, s).andExpect(jsonPath("$.passed").value(false)); // 1/2 đạt ngưỡng 50, 0/2 thì không
+
+        call(HttpMethod.PUT, grade, f.teacher(), Map.of("comment", "Xem lại")).andExpect(status().isCreated());
+        expectScores(f, asg, s, 1.0, 0.0);
+        String base = "/api/classes/" + f.cls() + "/assignments/" + asg;
+        call(HttpMethod.GET, base + "/mine", s, null).andExpect(jsonPath("$.teacherComment").value("Xem lại"));
+        call(HttpMethod.GET, "/api/classes/" + f.cls() + "/progress", f.teacher(), null)
+                .andExpect(jsonPath("$.students[?(@.userId == " + s.id() + ")].avgPercent").value(0));
+
+        call(HttpMethod.GET, base + "/mine", classmate, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.attemptId").doesNotExist()).andExpect(jsonPath("$.aiScore").doesNotExist())
+                .andExpect(jsonPath("$.finalScore").doesNotExist()).andExpect(jsonPath("$.teacherComment").doesNotExist());
+        call(HttpMethod.GET, base + "/progress", classmate, null).andExpect(r -> assertTrue(
+                r.getResponse().getStatus() == 403 || r.getResponse().getStatus() == 404, "học viên xem được tiến độ cả lớp"));
+    }
+
+    /** Admin sửa đáp án rồi chấm lại sau khi giáo viên sửa điểm: aiScore theo điểm máy mới, finalScore giữ điểm giáo viên. */
+    @Test
+    void regradeAfterTeacherGradeMovesAiScoreOnly() throws Exception {
+        var f = fixture("PRACTICE");
+        var s = member(f, f.cls(), 0);
+        long asg = assign(f, f.cls(), f.teacher(), f.bank());
+        long attempt = startAssigned(f.cls(), asg, s);
+        guard.resetRateLimit(s.id());
+        postJson("/api/attempts/" + attempt + "/submit", s, Map.of("answers", List.of(Map.of("questionId", f.mcq(), "answer", Map.of("choiceId", f.right())))))
+                .andExpect(status().isOk());
+        call(HttpMethod.PUT, gradeUrl(f.cls(), asg, attempt), f.teacher(), Map.of("score", 1.5)).andExpect(status().isCreated());
+        expectScores(f, asg, s, 1.0, 1.5);
+
+        var u = register(newEmail(), PASSWORD);
+        jdbc.update("insert into user_roles (user_id, role_id) select ?, id from roles where code = 'ADMIN'", u.id());
+        var admin = login(u.email(), PASSWORD);
+        call(HttpMethod.PATCH, "/api/admin/cms/questions/" + f.mcq(), admin, Map.of("choices", List.of(
+                Map.of("label", "A", "content", "although", "isCorrect", false), Map.of("label", "B", "content", "so", "isCorrect", true))))
+                .andExpect(status().isOk());
+        int version = jdbc.queryForObject("select answer_version from questions where id = ?", Integer.class, f.mcq());
+        call(HttpMethod.POST, "/api/admin/questions/" + f.mcq() + "/regrade", admin, Map.of("answerVersion", version)).andExpect(status().isAccepted());
+        regrader.tick();
+        awaitPostCommit();
+
+        expectScores(f, asg, s, 0.0, 1.5);
     }
 
     // ---- D-147: câu viết lại ----

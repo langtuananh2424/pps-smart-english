@@ -14,6 +14,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface AssignmentRepository extends JpaRepository<Assignment, Long> {
+    // "điểm máy" = coalesce(machine_score, score): score đã bị điểm giáo viên sửa ghi đè (D-166), điểm cuối lấy từ grade_overrides.
 
     Optional<Assignment> findByIdAndClassId(Long id, Long classId);
 
@@ -113,11 +114,11 @@ public interface AssignmentRepository extends JpaRepository<Assignment, Long> {
     List<Long> recipientIds(@Param("id") Long id, @Param("classId") Long classId);
 
     /**
-     * [user_id, tên hiển thị, attempt id, nộp lúc, điểm AI, điểm tối đa, result_mode của lượt] của từng người nhận; lượt đã nộp ĐẦU TIÊN có completes_bank (bài thường chỉ có một; bài Luyện ép làm lại được, D-143; lượt theo phần chỉ tính khi đã đủ mọi phần, D-224), null nếu chưa nộp.
+     * [user_id, tên hiển thị, attempt id, nộp lúc, điểm máy, điểm tối đa, result_mode của lượt] của từng người nhận; lượt đã nộp ĐẦU TIÊN có completes_bank (bài thường chỉ có một; bài Luyện ép làm lại được, D-143; lượt theo phần chỉ tính khi đã đủ mọi phần, D-224), null nếu chưa nộp.
      * Người nhận tính như recipientIds.
      */
     @Query(nativeQuery = true, value = """
-            SELECT u.user_id, p.display_name, x.id, x.submitted_at, x.score, x.max_score, x.result_mode FROM (
+            SELECT u.user_id, p.display_name, x.id, x.submitted_at, coalesce(x.machine_score, x.score), x.max_score, x.result_mode FROM (
               SELECT t.user_id FROM assignment_targets t WHERE t.assignment_id = :id
               UNION
               SELECT m.user_id FROM class_members m WHERE m.class_id = :classId AND m.status = 'ACTIVE'
@@ -151,9 +152,9 @@ public interface AssignmentRepository extends JpaRepository<Assignment, Long> {
             """)
     List<Object[]> recipientCounts(@Param("ids") Collection<Long> ids);
 
-    /** [attempt id, user id, điểm AI, điểm tối đa, nộp lúc]: lượt đã nộp của bài này. */
+    /** [attempt id, user id, điểm máy, điểm tối đa, nộp lúc]: lượt đã nộp của bài này. */
     @Query(nativeQuery = true, value = """
-            SELECT a.id, a.user_id, a.score, a.max_score, a.submitted_at FROM student_exercise_attempts a
+            SELECT a.id, a.user_id, coalesce(a.machine_score, a.score), a.max_score, a.submitted_at FROM student_exercise_attempts a
             WHERE a.id = :attemptId AND a.assignment_id = :assignmentId AND a.submitted_at IS NOT NULL
             """)
     List<Object[]> submittedAttempt(@Param("attemptId") Long attemptId, @Param("assignmentId") Long assignmentId);
@@ -162,30 +163,30 @@ public interface AssignmentRepository extends JpaRepository<Assignment, Long> {
     @Query(nativeQuery = true, value = "SELECT a.result_mode FROM student_exercise_attempts a WHERE a.id = :attemptId")
     List<String> resultModeOf(@Param("attemptId") Long attemptId);
 
-    /** [attempt id, nộp lúc, điểm AI, điểm tối đa] lượt đã nộp ĐẦU TIÊN của một học viên cho bài này (D-143: trạng thái nộp theo lượt đầu). */
+    /** [attempt id, nộp lúc, điểm máy, điểm tối đa] lượt đã nộp ĐẦU TIÊN của một học viên cho bài này (D-143: trạng thái nộp theo lượt đầu). */
     @Query(nativeQuery = true, value = """
-            SELECT a.id, a.submitted_at, a.score, a.max_score FROM student_exercise_attempts a
+            SELECT a.id, a.submitted_at, coalesce(a.machine_score, a.score), a.max_score FROM student_exercise_attempts a
             WHERE a.assignment_id = :id AND a.user_id = :userId AND a.submitted_at IS NOT NULL AND a.completes_bank ORDER BY a.submitted_at ASC, a.id ASC LIMIT 1
             """)
     List<Object[]> latestSubmitted(@Param("id") Long id, @Param("userId") Long userId);
 
-    /** [assignment id, user id, attempt id, nộp lúc, điểm, điểm tối đa] mọi lượt đã nộp của các bài, cũ đến mới (D-177: bài giao có Video làm lại được). */
+    /** [assignment id, user id, attempt id, nộp lúc, điểm máy, điểm tối đa] mọi lượt đã nộp của các bài, cũ đến mới (D-177: bài giao có Video làm lại được). */
     @Query(nativeQuery = true, value = """
-            SELECT a.assignment_id, a.user_id, a.id, a.submitted_at, a.score, a.max_score FROM student_exercise_attempts a
+            SELECT a.assignment_id, a.user_id, a.id, a.submitted_at, coalesce(a.machine_score, a.score), a.max_score FROM student_exercise_attempts a
             WHERE a.assignment_id IN (:ids) AND a.submitted_at IS NOT NULL AND a.completes_bank ORDER BY a.submitted_at ASC, a.id ASC
             """)
     List<Object[]> submittedAttempts(@Param("ids") Collection<Long> ids);
 
     /** Như submittedAttempts nhưng chỉ của một học viên. */
     @Query(nativeQuery = true, value = """
-            SELECT a.assignment_id, a.user_id, a.id, a.submitted_at, a.score, a.max_score FROM student_exercise_attempts a
+            SELECT a.assignment_id, a.user_id, a.id, a.submitted_at, coalesce(a.machine_score, a.score), a.max_score FROM student_exercise_attempts a
             WHERE a.assignment_id IN (:ids) AND a.user_id = :userId AND a.submitted_at IS NOT NULL AND a.completes_bank ORDER BY a.submitted_at ASC, a.id ASC
             """)
     List<Object[]> submittedAttemptsOfUser(@Param("ids") Collection<Long> ids, @Param("userId") Long userId);
 
     /** Như submittedAttempts nhưng chỉ của người nhận còn hiệu lực (tính như recipientCounts). */
     @Query(nativeQuery = true, value = """
-            SELECT a.assignment_id, a.user_id, a.id, a.submitted_at, a.score, a.max_score FROM student_exercise_attempts a
+            SELECT a.assignment_id, a.user_id, a.id, a.submitted_at, coalesce(a.machine_score, a.score), a.max_score FROM student_exercise_attempts a
             WHERE a.assignment_id IN (:ids) AND a.submitted_at IS NOT NULL AND a.completes_bank AND (
                 EXISTS (SELECT 1 FROM assignment_targets t WHERE t.assignment_id = a.assignment_id AND t.user_id = a.user_id)
                 OR (NOT EXISTS (SELECT 1 FROM assignment_targets t2 WHERE t2.assignment_id = a.assignment_id)
