@@ -36,25 +36,28 @@ import org.springframework.transaction.annotation.Transactional;
 public class AdminPlacementSessionService {
 
     private static final int MAX_USES = 1000;
+    private static final int MAX_LISTENS = 10;
     private static final Duration DEFAULT_TTL = Duration.ofDays(30);
 
     private final PlacementLinkRepository links;
     private final AdminPlacementResultRepository results;
     private final BankReader banks;
     private final PermissionService permissions;
+    private final PlacementPlan planner;
     private final AuditRecorder audit;
     private final Clock clock;
     private final String baseUrl;
     private final int defaultCapacity;
 
     AdminPlacementSessionService(PlacementLinkRepository links, AdminPlacementResultRepository results, BankReader banks,
-                                 PermissionService permissions, AuditRecorder audit, Clock clock,
+                                 PermissionService permissions, PlacementPlan planner, AuditRecorder audit, Clock clock,
                                  @Value("${app.base-url}") String baseUrl,
                                  @Value("${app.placement.session-capacity:10}") int defaultCapacity) {
         this.links = links;
         this.results = results;
         this.banks = banks;
         this.permissions = permissions;
+        this.planner = planner;
         this.audit = audit;
         this.clock = clock;
         this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
@@ -74,6 +77,7 @@ public class AdminPlacementSessionService {
         Instant now = Instant.now(clock);
         Instant expiresAt = req.expiresAt() == null ? now.plus(DEFAULT_TTL) : requireFuture(req.expiresAt(), now);
         link.configure(name(req.name()), maxUses(req.maxUses(), defaultCapacity), expiresAt, skillOrder(req.skillOrder()));
+        link.limitListening(listenLimit(req.listenLimit(), planner.listenLimit(link)));
         applyRoom(link, req.roomUrl());
         links.save(link);
         audit.record("CREATE", "PLACEMENT_SESSION", link.getId(), null, snapshot(link));
@@ -98,6 +102,7 @@ public class AdminPlacementSessionService {
         var before = snapshot(link);
         link.configure(name(req.name()), maxUses, expiresAt,
                 req.skillOrder() == null ? link.getSkillOrder() : skillOrder(req.skillOrder()));
+        link.limitListening(listenLimit(req.listenLimit(), planner.listenLimit(link)));
         applyRoom(link, req.roomUrl());
         links.save(link);
         audit.record("UPDATE", "PLACEMENT_SESSION", id, before, snapshot(link));
@@ -185,6 +190,14 @@ public class AdminPlacementSessionService {
         return uses;
     }
 
+    private static int listenLimit(Integer requested, int fallback) {
+        int listens = requested == null ? fallback : requested;
+        if (listens < 0 || listens > MAX_LISTENS) {
+            throw ApiException.invalid("listenLimit", "placement_listen_limit_range");
+        }
+        return listens;
+    }
+
     private static Instant requireFuture(Instant expiresAt, Instant now) {
         if (!expiresAt.isAfter(now)) {
             throw ApiException.invalid("expiresAt", "expires_in_future");
@@ -216,13 +229,14 @@ public class AdminPlacementSessionService {
     }
 
     /** Nhật ký chỉ ghi có hay không có link phòng; không ghi mã link. */
-    private static Map<String, Object> snapshot(PlacementLink link) {
+    private Map<String, Object> snapshot(PlacementLink link) {
         var out = new LinkedHashMap<String, Object>();
         out.put("name", link.getName());
         out.put("testId", link.getBankId());
         out.put("maxUses", link.getMaxUses());
         out.put("expiresAt", link.getExpiresAt());
         out.put("skillOrder", PlacementParts.order(link.getSkillOrder()));
+        out.put("listenLimit", planner.listenLimit(link));
         out.put("hasRoom", link.getRoomUrl() != null);
         out.put("closedAt", link.getRevokedAt());
         return out;
@@ -238,6 +252,6 @@ public class AdminPlacementSessionService {
         return found.stream().map(l -> new SessionRow(l.getId(), l.getName(), l.getBankId(), byId.get(l.getBankId()).title(),
                 manage && l.getToken() != null ? baseUrl + "/kiem-tra-dau-vao?link=" + l.getToken() : null, l.getRoomUrl(),
                 l.getMaxUses(), l.getUsedCount(), l.getExpiresAt(), l.getRevokedAt(), PlacementParts.order(l.getSkillOrder()),
-                l.getCreatedAt())).toList();
+                planner.listenLimit(l), l.getCreatedAt())).toList();
     }
 }

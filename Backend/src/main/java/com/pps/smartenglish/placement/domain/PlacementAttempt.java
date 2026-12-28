@@ -85,6 +85,10 @@ public class PlacementAttempt {
     @Column(nullable = false, updatable = false)
     private boolean stepped;
 
+    /** Số lần nghe mỗi đoạn, chụp lúc bắt đầu lượt; null = nghe tự do, 0 = không giới hạn lần. */
+    @Column(name = "listen_limit", updatable = false)
+    private Integer listenLimit;
+
     protected PlacementAttempt() {}
 
     public PlacementAttempt(Long bankId, Long userId, String guestTokenHash, Instant startedAt, int timeLimitSec) {
@@ -114,10 +118,12 @@ public class PlacementAttempt {
     public Long getLinkId() { return linkId; }
     public String getExamCode() { return examCode; }
     public boolean isStepped() { return stepped; }
+    public Integer getListenLimit() { return listenLimit; }
 
     /** Gọi trước khi lưu lần đầu: lượt qua ca thi luôn làm theo từng phần. */
-    public void viaLink(Long linkId, String examCode) {
+    public void viaLink(Long linkId, String examCode, int listenLimit) {
         this.linkId = linkId;
+        this.listenLimit = listenLimit;
         this.examCode = examCode;
         this.stepped = true;
     }

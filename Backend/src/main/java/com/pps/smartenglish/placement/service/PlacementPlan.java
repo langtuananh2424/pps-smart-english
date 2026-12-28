@@ -15,11 +15,14 @@ import org.springframework.stereotype.Component;
 class PlacementPlan {
 
     private final Map<String, Integer> defaultMinutes;
+    private final int defaultListens;
 
     PlacementPlan(@Value("${app.placement.skill-minutes.listening:30}") int listening,
                   @Value("${app.placement.skill-minutes.reading:60}") int reading,
                   @Value("${app.placement.skill-minutes.grammar:30}") int grammar,
-                  @Value("${app.placement.skill-minutes.writing:60}") int writing) {
+                  @Value("${app.placement.skill-minutes.writing:60}") int writing,
+                  @Value("${app.placement.listen-limit:1}") int defaultListens) {
+        this.defaultListens = defaultListens;
         this.defaultMinutes = Map.of(PlacementParts.LISTENING, listening, PlacementParts.READING, reading,
                 PlacementParts.GRAMMAR, grammar, PlacementParts.WRITING, writing);
     }
@@ -30,6 +33,11 @@ class PlacementPlan {
                 .collect(Collectors.toMap(QuestionBankSkillCount::skill, QuestionBankSkillCount::count));
         return PlacementParts.ordered(link.getSkillOrder()).stream().filter(bySkill::containsKey)
                 .map(skill -> new StepPreview(skill, bySkill.get(skill), seconds(bank, skill))).toList();
+    }
+
+    /** Số lần nghe mỗi đoạn của ca; 0 = không giới hạn. */
+    int listenLimit(PlacementLink link) {
+        return link.getListenLimit() != null ? link.getListenLimit() : defaultListens;
     }
 
     /** Null = không tính giờ (Nói). */

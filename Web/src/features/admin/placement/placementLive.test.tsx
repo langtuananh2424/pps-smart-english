@@ -38,7 +38,7 @@ const banks = [
 ]
 const session = {
   id: 3, name: 'Ca tối thứ Sáu', testId: 1, testTitle: 'IELTS 1', url: 'https://x/kiem-tra-dau-vao?link=abc' as string | null, roomUrl: 'https://meet.example.com/ca' as string | null,
-  maxUses: 10, usedCount: 4, expiresAt: '2099-01-01T00:00:00Z', closedAt: null as string | null, skillOrder: ['SPEAKING', 'LISTENING', 'READING', 'WRITING'], createdAt: '2026-12-25T01:00:00Z',
+  maxUses: 10, usedCount: 4, expiresAt: '2099-01-01T00:00:00Z', closedAt: null as string | null, skillOrder: ['SPEAKING', 'LISTENING', 'READING', 'WRITING'], listenLimit: 2, createdAt: '2026-12-25T01:00:00Z',
 }
 const paperBank = () => json(200, { bank: banks[0], questions: ['SPEAKING', 'LISTENING', 'READING'].map((skill, i) => ({ id: i, skill })) })
 const orderNames = (dialog: ReturnType<typeof within>) => within(dialog.getByRole('group', { name: 'Thứ tự kỹ năng' })).getAllByRole('listitem').map((li) => li.textContent!.replace(/[↑↓]/g, ''))
@@ -144,7 +144,7 @@ test('tạo ca: mặc định 10 người, 30 ngày, đổi thứ tự bằng b�
   expect(await screen.findByDisplayValue(session.url!)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Chép link' })).toBeInTheDocument()
   const body = api.writes()[1].body!
-  expect(body).toMatchObject({ name: 'Ca A', testId: 1, maxUses: 10, roomUrl: null, skillOrder: ['LISTENING', 'READING', 'SPEAKING', 'WRITING'] })
+  expect(body).toMatchObject({ name: 'Ca A', testId: 1, maxUses: 10, roomUrl: null, listenLimit: 1, skillOrder: ['LISTENING', 'READING', 'SPEAKING', 'WRITING'] })
   const days = (Date.parse(body.expiresAt as string) - Date.now()) / 86_400_000
   expect(days).toBeGreaterThan(29.9)
   expect(days).toBeLessThan(30.01)
@@ -179,10 +179,17 @@ test('chi tiết ca: link, người làm, sửa giữ đề, đóng ca có hỏi
   expect(dialog.getByText('Đã có 4 người dùng')).toBeInTheDocument()
   await u.clear(dialog.getByLabelText('Số người'))
   await u.type(dialog.getByLabelText('Số người'), '0')
+  await u.clear(dialog.getByLabelText('Số lần nghe'))
+  await u.type(dialog.getByLabelText('Số lần nghe'), '11')
+  await u.click(dialog.getByRole('button', { name: 'Lưu' }))
+  expect(dialog.getByText('Nhập từ 0 đến 10')).toBeInTheDocument()
+  await u.clear(dialog.getByLabelText('Số lần nghe'))
+  await u.type(dialog.getByLabelText('Số lần nghe'), '3')
   await u.click(dialog.getByRole('button', { name: 'Lưu' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   // Hạn đã qua mà không đổi thì gửi nguyên, không gửi testId.
-  expect(api.writes()[0].body).toEqual({ name: session.name, roomUrl: session.roomUrl, maxUses: 0, expiresAt: '2020-01-01T00:00:00Z', skillOrder: ['SPEAKING', 'LISTENING', 'READING', 'WRITING', 'GRAMMAR'] })
+  expect(api.writes()[0].body).toEqual({ name: session.name, roomUrl: session.roomUrl, maxUses: 0, expiresAt: '2020-01-01T00:00:00Z', skillOrder: ['SPEAKING', 'LISTENING', 'READING', 'WRITING', 'GRAMMAR'], listenLimit: 3 })
+  expect(await screen.findByText('3 lần mỗi đoạn')).toBeInTheDocument()
 
   await u.click(screen.getByRole('button', { name: 'Đóng ca' }))
   expect(api.writes()).toHaveLength(1)

@@ -11,6 +11,9 @@ import com.pps.smartenglish.placement.dto.PlacementDtos.Started;
 import com.pps.smartenglish.placement.dto.PlacementDtos.Submitted;
 import com.pps.smartenglish.placement.dto.PlacementDtos.TestSummary;
 import com.pps.smartenglish.placement.dto.PlacementLiveDtos.LinkTest;
+import com.pps.smartenglish.placement.dto.PlacementLiveDtos.ListenGrant;
+import com.pps.smartenglish.placement.dto.PlacementLiveDtos.ListenProgress;
+import com.pps.smartenglish.placement.dto.PlacementLiveDtos.ListenState;
 import com.pps.smartenglish.placement.dto.PlacementLiveDtos.MyLive;
 import com.pps.smartenglish.placement.dto.PlacementLiveDtos.ResolveRequest;
 import com.pps.smartenglish.placement.dto.PlacementLiveDtos.ResumeRequest;
@@ -21,6 +24,7 @@ import com.pps.smartenglish.placement.dto.PlacementLiveDtos.StepStarted;
 import com.pps.smartenglish.placement.service.PlacementResultService;
 import com.pps.smartenglish.placement.service.PlacementResumeService;
 import com.pps.smartenglish.placement.service.PlacementSpeakingService;
+import com.pps.smartenglish.placement.service.PlacementListenService;
 import com.pps.smartenglish.placement.service.PlacementStepService;
 import com.pps.smartenglish.placement.service.PlacementStartService;
 import com.pps.smartenglish.placement.service.PlacementSubmitService;
@@ -54,15 +58,17 @@ class PlacementController {
     private final PlacementSubmitService submits;
     private final PlacementResultService results;
     private final PlacementStepService steps;
+    private final PlacementListenService listening;
     private final PlacementResumeService resumes;
     private final PlacementSpeakingService speaking;
 
     PlacementController(PlacementStartService start, PlacementSubmitService submits, PlacementResultService results,
-                        PlacementStepService steps, PlacementResumeService resumes, PlacementSpeakingService speaking) {
+                        PlacementStepService steps, PlacementListenService listening, PlacementResumeService resumes, PlacementSpeakingService speaking) {
         this.start = start;
         this.submits = submits;
         this.results = results;
         this.steps = steps;
+        this.listening = listening;
         this.resumes = resumes;
         this.speaking = speaking;
     }
@@ -129,6 +135,24 @@ class PlacementController {
         return steps.deferSpeaking(attemptId(id), CurrentUser.idOrNull(auth), token);
     }
 
+    @GetMapping("/api/placement/attempts/{id}/listening/{groupId}")
+    ListenState listenState(@PathVariable String id, @PathVariable String groupId, Authentication auth,
+                            @RequestHeader(value = TOKEN, required = false) String token) {
+        return listening.state(attemptId(id), CurrentUser.idOrNull(auth), token, groupId(groupId));
+    }
+
+    @PostMapping("/api/placement/attempts/{id}/listening/{groupId}/play")
+    ListenGrant playAudio(@PathVariable String id, @PathVariable String groupId, Authentication auth,
+                          @RequestHeader(value = TOKEN, required = false) String token) {
+        return listening.play(attemptId(id), CurrentUser.idOrNull(auth), token, groupId(groupId));
+    }
+
+    @PutMapping("/api/placement/attempts/{id}/listening/{groupId}/progress")
+    ListenState listenProgress(@PathVariable String id, @PathVariable String groupId, Authentication auth,
+                               @RequestHeader(value = TOKEN, required = false) String token, @Valid @RequestBody ListenProgress body) {
+        return listening.progress(attemptId(id), CurrentUser.idOrNull(auth), token, groupId(groupId), body);
+    }
+
     @PostMapping("/api/placement/attempts/{id}/steps/{skill}/start")
     StepStarted startStep(@PathVariable String id, @PathVariable String skill, Authentication auth,
                           @RequestHeader(value = TOKEN, required = false) String token) {
@@ -159,6 +183,10 @@ class PlacementController {
     @GetMapping("/api/me/recommendation")
     Recommendation recommendation(Authentication auth) {
         return results.recommendation(CurrentUser.id(auth));
+    }
+
+    private static long groupId(String raw) {
+        return PathId.parse(raw, "audio_not_found");
     }
 
     private static long attemptId(String raw) {

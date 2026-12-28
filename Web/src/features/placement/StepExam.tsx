@@ -80,7 +80,7 @@ function AutoStep({ attempt, paper, onDone, onLost, top }: Pick<Props, 'attempt'
     const title = `Phần ${SKILL_LABEL[skill] ?? skill}`
     const saved: Saved & { started: Started } = {
       attemptId, guestToken, submitted: false, answers, deadlineMs: Date.now() + paper.remainingSec * 1000,
-      started: { attemptId, title, startedAt: '', deadlineAt: paper.deadlineAt, timeLimitSec: paper.timeLimitSec, remainingSec: paper.remainingSec, questions: paper.questions, groups: paper.groups },
+      started: { attemptId, title, startedAt: '', deadlineAt: paper.deadlineAt, timeLimitSec: paper.timeLimitSec, remainingSec: paper.remainingSec, questions: paper.questions, groups: paper.groups, listenLimit: paper.listenLimit },
     }
     const io: ExamIo = {
       persist: (value, _ms, pending) => saveStepDraft(attemptId, skill, value, pending),

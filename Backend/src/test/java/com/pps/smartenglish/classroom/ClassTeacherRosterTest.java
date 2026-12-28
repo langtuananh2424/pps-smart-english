@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.pps.smartenglish.classroom.service.ClassService;
+import com.pps.smartenglish.support.ThreadSqlCounter;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -16,24 +17,13 @@ import java.time.DayOfWeek;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.UUID;
-import org.hibernate.resource.jdbc.spi.StatementInspector;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.test.context.TestPropertySource;
 
 /** FR-CLS-09 (D-245): danh sách người dạy cho giáo vụ. Mỗi test dùng một thẻ riêng trong tên để cô lập với dữ liệu test khác. */
-@TestPropertySource(properties = "spring.jpa.properties.hibernate.session_factory.statement_inspector=com.pps.smartenglish.classroom.ClassTeacherRosterTest$SqlCounter")
+@TestPropertySource(properties = ThreadSqlCounter.PROPERTY)
 class ClassTeacherRosterTest extends ClassTestBase {
-
-    public static class SqlCounter implements StatementInspector {
-        static final ThreadLocal<long[]> COUNT = ThreadLocal.withInitial(() -> new long[1]);
-
-        @Override
-        public String inspect(String sql) {
-            COUNT.get()[0]++;
-            return sql;
-        }
-    }
 
     private static String tag() {
         return "Qx" + UUID.randomUUID().toString().replace("-", "").substring(0, 10);
@@ -231,10 +221,10 @@ class ClassTeacherRosterTest extends ClassTestBase {
             session(cls, p.id(), Instant.now().plus(1 + i, ChronoUnit.DAYS), 60, "GROUP", "SCHEDULED");
         }
         call(HttpMethod.GET, "/api/admin/classes/teachers?q=" + t, mgr.accessToken(), null).andExpect(status().isOk());
-        SqlCounter.COUNT.get()[0] = 0;
+        ThreadSqlCounter.reset();
         var rows = body(call(HttpMethod.GET, "/api/admin/classes/teachers?q=" + t + "&limit=100", mgr.accessToken(), null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data", hasSize(people)))).get("data");
         assertEquals(people, rows.size());
-        return SqlCounter.COUNT.get()[0];
+        return ThreadSqlCounter.count();
     }
 }

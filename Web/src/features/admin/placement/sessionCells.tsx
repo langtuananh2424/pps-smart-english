@@ -12,6 +12,8 @@ export const sessionTitle = (id: number, name: string | null | undefined) => nam
 
 export const usesText = (s: PlacementSession) => `${s.usedCount}/${s.maxUses || 'không giới hạn'}`
 
+export const listenText = (limit: number) => (limit > 0 ? `${limit} lần mỗi đoạn` : 'Không giới hạn')
+
 export function SessionState({ session: s }: { session: PlacementSession }) {
   if (s.closedAt) return <Status tone="danger">Đã đóng</Status>
   if (Date.parse(s.expiresAt) <= Date.now()) return <Status tone="neutral">Hết hạn</Status>

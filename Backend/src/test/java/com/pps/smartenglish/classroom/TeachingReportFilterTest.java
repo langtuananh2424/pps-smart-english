@@ -12,7 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.pps.smartenglish.support.ApiTestBase;
-import jakarta.persistence.EntityManagerFactory;
+import com.pps.smartenglish.support.ThreadSqlCounter;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -21,9 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
 import org.springframework.test.context.TestPropertySource;
@@ -31,7 +29,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 /** FR-CLS-05, FR-CLS-07, D-176: lọc báo cáo số buổi dạy theo vai trò và lớp, giới hạn 366 ngày, danh sách lớp của giáo viên. */
-@TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
+@TestPropertySource(properties = ThreadSqlCounter.PROPERTY)
 class TeachingReportFilterTest extends ApiTestBase {
 
     private static final String PASSWORD = "mat-khau-1";
@@ -40,8 +38,6 @@ class TeachingReportFilterTest extends ApiTestBase {
     private static final LocalDate DAY_FILTER = LocalDate.of(2021, 5, 10);
     private static final LocalDate DAY_MARK = LocalDate.of(2021, 6, 10);
     private static final LocalDate DAY_ROLE = LocalDate.of(2021, 7, 10);
-
-    @Autowired EntityManagerFactory emf;
 
     private long insert(String table, Map<String, Object> cols) {
         return new SimpleJdbcInsert(jdbc).withTableName(table).usingGeneratedKeyColumns("id")
@@ -316,9 +312,8 @@ class TeachingReportFilterTest extends ApiTestBase {
         staff(cls, t, "TEACHER");
         for (int i = 0; i < students; i++) member(cls, course);
         get("/api/teaching/classes", t.accessToken()).andExpect(status().isOk()); // khởi động
-        var stats = emf.unwrap(SessionFactory.class).getStatistics();
-        stats.clear();
+        ThreadSqlCounter.reset();
         get("/api/teaching/classes", t.accessToken()).andExpect(status().isOk());
-        return stats.getPrepareStatementCount();
+        return ThreadSqlCounter.count();
     }
 }

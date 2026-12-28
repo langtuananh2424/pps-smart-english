@@ -12,7 +12,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.pps.smartenglish.ai.AiTestSupport;
 import com.pps.smartenglish.catalog.repository.LessonRepository;
-import jakarta.persistence.EntityManagerFactory;
+import com.pps.smartenglish.support.ThreadSqlCounter;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -23,7 +23,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -35,10 +34,9 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /** Tester (FR-LMS-06, D-226, #183): đồng thời, phân quyền, lộ nội dung nháp/khóa, học tuần tự và tải lớn của phần học. */
-@TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
+@TestPropertySource(properties = ThreadSqlCounter.PROPERTY)
 class TopicLayoutTesterTest extends AiTestSupport {
 
-    @Autowired EntityManagerFactory emf;
     @Autowired TransactionTemplate tx;
     @Autowired LessonRepository lessonRepo;
 
@@ -325,11 +323,10 @@ class TopicLayoutTesterTest extends AiTestSupport {
     // ---- 5. tải lớn ----
 
     private long statements(String url, Account who) throws Exception {
-        var stats = emf.unwrap(SessionFactory.class).getStatistics();
-        stats.clear();
+        ThreadSqlCounter.reset();
         var r = who == null ? mvc.perform(get(url)) : getJson(url, who);
         r.andExpect(status().isOk());
-        return stats.getPrepareStatementCount();
+        return ThreadSqlCounter.count();
     }
 
     @Test

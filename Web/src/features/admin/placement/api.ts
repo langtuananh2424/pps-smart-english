@@ -66,6 +66,7 @@ export interface PlacementSession {
   expiresAt: string
   closedAt: string | null
   skillOrder: string[] | null
+  listenLimit: number // 0 = không giới hạn
   createdAt: string
 }
 export type SessionAttempt = Pick<PlacementRow, 'id' | 'fullName' | 'phoneMasked' | 'startedAt' | 'status'>
@@ -142,7 +143,7 @@ export const useGradingDetail = (id: string) =>
 const send = <T,>(method: string, path: string, body?: unknown) => api<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) })
 
 export type GradeBody = { band: number; comment: string }
-export type SessionBody = { name: string; testId?: number; roomUrl: string | null; maxUses: number; expiresAt: string; skillOrder: string[] }
+export type SessionBody = { name: string; testId?: number; roomUrl: string | null; maxUses: number; expiresAt: string; skillOrder: string[]; listenLimit: number }
 export const placementWrites = {
   saveSession: (id: number | null, body: SessionBody) => send<PlacementSession>(id ? 'PUT' : 'POST', id ? `${SESSIONS}/${id}` : SESSIONS, body),
   closeSession: (id: number) => send<unknown>('POST', `${SESSIONS}/${id}/close`),

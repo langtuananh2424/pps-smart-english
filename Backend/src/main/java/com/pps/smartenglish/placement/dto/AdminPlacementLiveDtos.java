@@ -24,7 +24,7 @@ public final class AdminPlacementLiveDtos {
      */
     public record SessionInput(@NotBlank(message = "{not_blank}") @Size(max = 200, message = "{text_max}") String name, Long testId,
                                JsonNode roomUrl, Integer maxUses, Instant expiresAt,
-                               @Size(max = 5, message = "{items_max}") List<String> skillOrder) {
+                               @Size(max = 5, message = "{items_max}") List<String> skillOrder, Integer listenLimit) {
         @Override
         public String toString() {
             return "SessionInput[testId=" + testId + "]"; // không để link phòng vào log
@@ -41,7 +41,8 @@ public final class AdminPlacementLiveDtos {
 
     /** url chứa mã link: chỉ có khi người xem có cms.manage, null với link tạo trước D-263. */
     public record SessionRow(Long id, String name, Long testId, String testTitle, String url, String roomUrl, int maxUses,
-                             int usedCount, Instant expiresAt, Instant closedAt, List<String> skillOrder, Instant createdAt) {
+                             int usedCount, Instant expiresAt, Instant closedAt, List<String> skillOrder, int listenLimit,
+                             Instant createdAt) {
         @Override
         public String toString() {
             return "SessionRow[id=" + id + "]";

@@ -9,6 +9,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.pps.smartenglish.classroom.service.ClassService;
 import com.pps.smartenglish.support.MutableClockConfig;
 import com.pps.smartenglish.support.MutableClockConfig.MutableClock;
+import com.pps.smartenglish.support.ThreadSqlCounter;
 import java.sql.Timestamp;
 import java.time.DayOfWeek;
 import java.time.Instant;
@@ -36,7 +37,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
  * Cùng cấu hình context với ClassBulkTesterTest để dùng lại context.
  */
 @Import(MutableClockConfig.class)
-@TestPropertySource(properties = "spring.jpa.properties.hibernate.session_factory.statement_inspector=com.pps.smartenglish.classroom.D180ScheduleQueryCountTesterTest$ThreadSqlCounter")
+@TestPropertySource(properties = ThreadSqlCounter.PROPERTY)
 class ClassTeacherRosterTesterTest extends ClassTestBase {
 
     private static final String URL = "/api/admin/classes/teachers";
