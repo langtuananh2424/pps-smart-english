@@ -1,6 +1,6 @@
 package com.pps.smartenglish.placement.service;
 
-import com.pps.smartenglish.placement.domain.PlacementBandRule;
+import com.pps.smartenglish.placement.domain.BandThreshold;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Collection;
@@ -15,9 +15,9 @@ public final class Bands {
     private Bands() {}
 
     /** Band của dòng có min_percent lớn nhất không vượt percent; không dòng nào thỏa thì 0. */
-    static BigDecimal bandFor(List<PlacementBandRule> rules, String skill, BigDecimal percent) {
+    static BigDecimal bandFor(List<? extends BandThreshold> rules, String skill, BigDecimal percent) {
         return rules.stream().filter(r -> r.getSkill().equals(skill) && BigDecimal.valueOf(r.getMinPercent()).compareTo(percent) <= 0)
-                .max(Comparator.comparingInt(PlacementBandRule::getMinPercent)).map(PlacementBandRule::getBand)
+                .max(Comparator.comparingInt(BandThreshold::getMinPercent)).map(BandThreshold::getBand)
                 .orElse(BigDecimal.ZERO).setScale(1, RoundingMode.UNNECESSARY);
     }
 

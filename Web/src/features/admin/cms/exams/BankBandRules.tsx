@@ -1,9 +1,11 @@
+import type { UseMutationResult } from '@tanstack/react-query'
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { Loading, RetryError } from '../../ui'
 import { Button, IconButton, staffIcon } from '../../../../components/staff'
 import { Block, inputCls } from '../staffForm'
 import { detailsOf } from '../questions/util'
-import { BANK_SKILLS, examApi, SKILL_LABEL, useBankBandRules, useExamWrite, type BandRule } from './api'
+import { BANK_SKILLS, examApi, SKILL_LABEL, SKILLS, useBankBandRules, useExamWrite, usePlacementBankRules, type BandRule } from './api'
 import { ErrorText } from './ui'
 
 interface Row {
@@ -34,12 +36,17 @@ const Alert = ({ text }: { text: string }) => (
   </p>
 )
 
-function Editor({ bankId, initial }: { bankId: number; initial: BandRule[] }) {
+interface EditorProps {
+  skills: readonly string[]
+  initial: BandRule[]
+  save: UseMutationResult<BandRule[], Error, BandRule[]>
+}
+
+function Editor({ skills, initial, save }: EditorProps) {
   const [rows, setRows] = useState<Row[]>(initial.map(toRow))
   const [clientErr, setClientErr] = useState('')
-  const save = useExamWrite((rules: BandRule[]) => examApi.putBankRules(bankId, rules))
   // Thứ tự gửi = nhóm theo kỹ năng; chỉ số lỗi của BE khớp thứ tự này.
-  const flat = BANK_SKILLS.flatMap((s) => rows.filter((r) => r.skill === s))
+  const flat = skills.flatMap((s) => rows.filter((r) => r.skill === s))
   const { byRow, general } = errorsByRow(save.error, flat)
   const hasDetails = Object.keys(detailsOf(save.error)).length > 0
   // Mọi thay đổi bảng làm chỉ số lỗi cũ lệch dòng, nên xóa lỗi đã nhận.
@@ -73,7 +80,7 @@ function Editor({ bankId, initial }: { bankId: number; initial: BandRule[] }) {
 
   return (
     <>
-      {BANK_SKILLS.map((s) => (
+      {skills.map((s) => (
         <div key={s} className="flex flex-col gap-2">
           <h3 className="text-[13px] font-extrabold text-ink">{SKILL_LABEL[s]}</h3>
           {flat.map((r, i) => {
@@ -117,12 +124,24 @@ function Editor({ bankId, initial }: { bankId: number; initial: BandRule[] }) {
   )
 }
 
-// FR-EXAM-03, FR-ADM-06, D-12, D-167 (Figma "CMS đề thi · Quy đổi điểm"): mỗi kỹ năng một bảng "% điểm tối thiểu -> band". Bảng rỗng = xóa bảng.
-export function BankBandRules({ bankId }: { bankId: number }) {
-  const q = useBankBandRules(bankId)
+// FR-EXAM-03, FR-ADM-06, D-12, D-167, D-267 (Figma "CMS đề thi · Quy đổi điểm"): mỗi kỹ năng một bảng "% điểm tối thiểu -> band". Bảng rỗng = xóa bảng.
+export function BankBandRules({ bankId, placement = false }: { bankId: number; placement?: boolean }) {
+  const course = useBankBandRules(bankId, !placement)
+  const own = usePlacementBankRules(bankId, placement)
+  const q = placement ? own : course
+  // Đặt ngoài Editor: tải lại dữ liệu làm Editor dựng lại, thông báo đã lưu phải còn.
+  const save = useExamWrite((rules: BandRule[]) => (placement ? examApi.putPlacementBankRules : examApi.putBankRules)(bankId, rules))
   return (
     <Block title="Bảng quy đổi band của đề">
-      {q.isPending ? <Loading /> : q.isError ? <RetryError error={q.error} onRetry={() => q.refetch()} /> : <Editor key={JSON.stringify(q.data)} bankId={bankId} initial={q.data} />}
+      {placement && (
+        <p className="text-[13px] text-ink-secondary">
+          Kỹ năng để trống dùng{' '}
+          <Link to="/quan-tri/cms/de-thi/quy-doi" className="font-bold text-brand-strong hover:underline">
+            bảng chung
+          </Link>.
+        </p>
+      )}
+      {q.isPending ? <Loading /> : q.isError ? <RetryError error={q.error} onRetry={() => q.refetch()} /> : <Editor key={JSON.stringify(q.data)} skills={placement ? SKILLS : BANK_SKILLS} initial={q.data} save={save} />}
     </Block>
   )
 }

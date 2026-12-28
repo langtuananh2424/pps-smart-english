@@ -7,6 +7,7 @@ import com.pps.smartenglish.placement.dto.PlacementDtos.BandRuleView;
 import com.pps.smartenglish.placement.dto.PlacementDtos.ConfigUpdate;
 import com.pps.smartenglish.placement.dto.PlacementDtos.ConfigView;
 import com.pps.smartenglish.placement.dto.PlacementDtos.ReplaceBandRules;
+import com.pps.smartenglish.placement.service.CmsPlacementBandService;
 import com.pps.smartenglish.placement.service.CmsPlacementService;
 import com.pps.smartenglish.shared.web.PathId;
 import jakarta.validation.Valid;
@@ -31,10 +32,12 @@ class CmsPlacementController {
 
     private final CmsBankService banks;
     private final CmsPlacementService placement;
+    private final CmsPlacementBandService bankBands;
 
-    CmsPlacementController(CmsBankService banks, CmsPlacementService placement) {
+    CmsPlacementController(CmsBankService banks, CmsPlacementService placement, CmsPlacementBandService bankBands) {
         this.banks = banks;
         this.placement = placement;
+        this.bankBands = bankBands;
     }
 
     @GetMapping("/banks")
@@ -76,6 +79,16 @@ class CmsPlacementController {
     @PutMapping("/band-rules")
     List<BandRuleView> replaceBandRules(@Valid @RequestBody ReplaceBandRules req) {
         return placement.replaceBandRules(req.rules());
+    }
+
+    @GetMapping("/banks/{id}/band-rules")
+    List<BandRuleView> bankBandRules(@PathVariable String id) {
+        return bankBands.bankBandRules(id(id));
+    }
+
+    @PutMapping("/banks/{id}/band-rules")
+    List<BandRuleView> replaceBankBandRules(@PathVariable String id, @Valid @RequestBody ReplaceBandRules req) {
+        return bankBands.replaceBankBandRules(id(id), req.rules());
     }
 
     private static long id(String raw) {

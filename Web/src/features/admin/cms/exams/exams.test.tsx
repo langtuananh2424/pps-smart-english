@@ -116,11 +116,12 @@ describe('bảng quy đổi điểm', () => {
 })
 
 describe('xuất bản đề', () => {
-  const setup = (opts: { rules: unknown[]; placementKind?: 'IELTS' | 'CEFR'; levelRules?: LevelRule[]; published?: unknown[]; publish?: () => Response }) => {
+  const setup = (opts: { ownRules?: unknown[]; rules: unknown[]; placementKind?: 'IELTS' | 'CEFR'; levelRules?: LevelRule[]; published?: unknown[]; publish?: () => Response }) => {
     const posts: string[] = []
     mockApi({
       [`${B}/banks/1`]: () => json(200, { bank: bank({ placementKind: opts.placementKind ?? 'IELTS' }), questions: [q(1, 'READING'), q(2, 'LISTENING')], groups: [] }),
       [`${B}/placement/band-rules`]: () => json(200, opts.rules),
+      [`${B}/placement/banks/1/band-rules`]: () => json(200, opts.ownRules ?? []),
       [`${B}/placement/banks/1/level-rules`]: () => json(200, opts.levelRules ?? []),
       [`${B}/placement/banks`]: () => json(200, [bank(), ...(opts.published ?? [])]),
       [`${B}/placement/config`]: () => json(200, { maxRetakes: null }),
@@ -139,6 +140,13 @@ describe('xuất bản đề', () => {
     expect(await screen.findByText('Thiếu bảng quy đổi band cho kỹ năng LISTENING.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Xuất bản' })).toBeDisabled()
     expect(posts).toEqual([])
+  })
+
+  test('bảng riêng của đề bù kỹ năng thiếu ở bảng chung (D-267)', async () => {
+    setup({ rules: [both[0]], ownRules: [both[1]] })
+    renderAt('/de-thi/1')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Xuất bản' })).toBeEnabled())
+    expect(screen.queryByText(/Thiếu bảng quy đổi band/)).not.toBeInTheDocument()
   })
 
   test('đề đầu vào khác đang xuất bản: có thể xuất bản ngay', async () => {
@@ -343,6 +351,7 @@ test('sửa đề: câu hỏi chia trang, số thứ tự nối tiếp', async (
     [`${B}/banks/1`]: () => json(200, { bank: bank({ questionCount: 25 }), questions }),
     [`${B}/placement/config`]: () => json(200, { maxRetakes: 2 }),
     [`${B}/placement/band-rules`]: () => json(200, []),
+    [`${B}/placement/banks/1/band-rules`]: () => json(200, []),
   })
   renderAt('/de-thi/1')
   const table = await screen.findByRole('table', { name: 'Câu hỏi của đề' })
