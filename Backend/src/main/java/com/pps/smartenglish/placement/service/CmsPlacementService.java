@@ -128,6 +128,19 @@ public class CmsPlacementService implements PublishedBankCheck {
     /** Thay toàn bộ bảng: band bước 0.5, mỗi (kỹ năng, minPercent) một dòng. */
     @Transactional
     public List<BandRuleView> replaceBandRules(List<BandRuleInput> input) {
+        requireValidBandRules(input);
+        var before = bandRules();
+        rules.deleteAll(rules.findAll());
+        rules.flush();
+        rules.saveAll(input.stream().map(r -> new PlacementBandRule(r.skill(), r.minPercent(), r.band().setScale(1))).toList());
+        rules.flush();
+        var after = bandRules();
+        audit.record("UPDATE", "PLACEMENT_BAND_RULES", PlacementConfig.ID, before, after);
+        return after;
+    }
+
+    /** Band bước 0.5, mỗi (kỹ năng, minPercent) một dòng; dùng cho cả bảng chung và bảng riêng của đề. */
+    static void requireValidBandRules(List<BandRuleInput> input) {
         Set<String> seen = new HashSet<>();
         for (BandRuleInput r : input) {
             if (r.band().multiply(TWO).stripTrailingZeros().scale() > 0) {
@@ -137,14 +150,6 @@ public class CmsPlacementService implements PublishedBankCheck {
                 throw ApiException.invalid("rules", "placement_rule_duplicate", r.skill(), r.minPercent());
             }
         }
-        var before = bandRules();
-        rules.deleteAll(rules.findAll());
-        rules.flush();
-        rules.saveAll(input.stream().map(r -> new PlacementBandRule(r.skill(), r.minPercent(), r.band().setScale(1))).toList());
-        rules.flush();
-        var after = bandRules();
-        audit.record("UPDATE", "PLACEMENT_BAND_RULES", PlacementConfig.ID, before, after);
-        return after;
     }
 
     private BankView setStatus(QuestionBank bank, String status, String action, long count) {

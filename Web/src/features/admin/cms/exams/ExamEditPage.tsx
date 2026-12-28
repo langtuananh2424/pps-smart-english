@@ -182,7 +182,7 @@ export function ExamEditPage() {
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <QuestionsCard questions={questions} />
-          {!isPlacement(bank) && <BankBandRules bankId={bank.id} />}
+          {(!isPlacement(bank) || bank.placementKind === 'IELTS') && <BankBandRules key={bank.id} bankId={bank.id} placement={isPlacement(bank)} />}
           {isPlacement(bank) && bank.placementKind === 'CEFR' && <LevelRules bankId={bank.id} skills={[...new Set(questions.map((q) => q.skill))]} />}
         </div>
       </div>

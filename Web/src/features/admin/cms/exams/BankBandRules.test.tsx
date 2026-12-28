@@ -113,3 +113,46 @@ describe('bảng quy đổi band đề thi khóa', () => {
     expect(puts).toEqual([{ rules: [] }])
   })
 })
+
+describe('bảng quy đổi band riêng của đề đầu vào (D-267)', () => {
+  const open = (placementKind: string, puts: unknown[] = []) => {
+    mockApi({
+      [`${B}/banks/3`]: () => json(200, { bank: { ...bank, topicId: null, purpose: 'PLACEMENT', placementKind }, questions: [], groups: [] }),
+      [`${B}/placement/banks/3/band-rules`]: (body, init) => {
+        if (init?.method === 'PUT') {
+          puts.push(body)
+          return json(200, (body as { rules: unknown[] }).rules)
+        }
+        return json(200, [])
+      },
+      [`${B}/placement/banks/3/level-rules`]: () => json(200, []),
+      [`${B}/placement/band-rules`]: () => json(200, []),
+      [`${B}/placement/config`]: () => json(200, { maxRetakes: null }),
+    })
+    render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <RouterProvider router={createMemoryRouter(examRoutes, { initialEntries: ['/de-thi/3'] })} />
+      </QueryClientProvider>,
+    )
+  }
+
+  test('đề IELTS có ba kỹ năng và lưu vào đường dẫn đề đầu vào', async () => {
+    const puts: unknown[] = []
+    open('IELTS', puts)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Thêm mốc Đọc' }))
+    expect(screen.queryByRole('button', { name: 'Thêm mốc Viết' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'bảng chung' })).toHaveAttribute('href', '/quan-tri/cms/de-thi/quy-doi')
+    await user.type(screen.getByLabelText('Đọc dòng 1 từ %'), '50')
+    await user.type(screen.getByLabelText('Đọc dòng 1 band'), '6')
+    await user.click(screen.getByRole('button', { name: 'Lưu bảng quy đổi' }))
+    await screen.findByText('Đã lưu bảng quy đổi.')
+    expect(puts).toEqual([{ rules: [{ skill: 'READING', minPercent: 50, band: 6 }] }])
+  })
+
+  test('đề CEFR không có khối bảng band', async () => {
+    open('CEFR')
+    expect(await screen.findByText('Bảng quy đổi trình độ')).toBeInTheDocument()
+    expect(screen.queryByText('Bảng quy đổi band của đề')).not.toBeInTheDocument()
+  })
+})
