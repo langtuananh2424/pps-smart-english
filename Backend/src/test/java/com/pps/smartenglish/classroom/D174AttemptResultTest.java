@@ -7,7 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.pps.smartenglish.ai.AiTestSupport;
-import jakarta.persistence.EntityManagerFactory;
+import com.pps.smartenglish.support.ThreadSqlCounter;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -17,9 +17,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
@@ -27,10 +25,8 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 /** D-174 (FR-ASG-03/04, NFR-SEC-05): giáo viên xem kết quả từng câu của lượt nộp bài giao bộ câu; chỉ đọc, ngoài phạm vi thì 404. */
-@TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
+@TestPropertySource(properties = ThreadSqlCounter.PROPERTY)
 class D174AttemptResultTest extends AiTestSupport {
-
-    @Autowired EntityManagerFactory emf;
 
     private record Bank(long id, List<Long> questions, List<Long> rights) {}
 
@@ -213,9 +209,8 @@ class D174AttemptResultTest extends AiTestSupport {
         long asg = assign(f, Map.of("bankId", f.bank().id()));
         long attempt = submit(f, s, asg);
         call(HttpMethod.GET, url(f.cls(), asg, attempt), f.teacher(), null).andExpect(status().isOk()); // khởi động
-        var stats = emf.unwrap(SessionFactory.class).getStatistics();
-        stats.clear();
+        ThreadSqlCounter.reset();
         call(HttpMethod.GET, url(f.cls(), asg, attempt), f.teacher(), null).andExpect(status().isOk());
-        return stats.getPrepareStatementCount();
+        return ThreadSqlCounter.count();
     }
 }

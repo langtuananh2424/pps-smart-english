@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.pps.smartenglish.support.ThreadSqlCounter;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -32,7 +33,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
  * Tester #197 (D-246, FR-CLS-02, FR-CLS-03, FR-SES-03): phân quyền cài đặt, nhật ký, payload cũ, luật xếp ở hai chế độ,
  * nhiều bản ghi COMPLETED, đua nhau khi bật (P0), phân trang danh sách chờ và không N+1 khi lô có nhiều lý do.
  */
-@TestPropertySource(properties = "spring.jpa.properties.hibernate.session_factory.statement_inspector=com.pps.smartenglish.classroom.D180ScheduleQueryCountTesterTest$ThreadSqlCounter")
+@TestPropertySource(properties = ThreadSqlCounter.PROPERTY)
 class ClassReassignCompletedTesterTest extends ClassTestBase {
 
     private static final String SETTINGS = "/api/admin/classes/settings";
@@ -397,9 +398,9 @@ class ClassReassignCompletedTesterTest extends ClassTestBase {
     // ---------- Không N+1 khi lô có nhiều lý do ----------
 
     private long bulkSql(Account mgr, long cls, List<Long> ids) throws Exception {
-        D180ScheduleQueryCountTesterTest.ThreadSqlCounter.COUNT.get()[0] = 0;
+        ThreadSqlCounter.reset();
         bulk(mgr, cls, ids).andExpect(status().isConflict()).andExpect(jsonPath("$.error.details.rejected", hasSize(ids.size() - ids.size() / 5)));
-        return D180ScheduleQueryCountTesterTest.ThreadSqlCounter.COUNT.get()[0];
+        return ThreadSqlCounter.count();
     }
 
     /** n người, chia đều 5 nhóm: chưa mua, đang học lớp khác, đã học xong (cài đặt tắt), đã xóa, hợp lệ. */

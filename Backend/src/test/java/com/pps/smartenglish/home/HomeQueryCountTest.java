@@ -9,14 +9,13 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.pps.smartenglish.ai.AiTestSupport;
 import com.pps.smartenglish.support.MutableClockConfig;
 import com.pps.smartenglish.support.MutableClockConfig.MutableClock;
-import jakarta.persistence.EntityManagerFactory;
+import com.pps.smartenglish.support.ThreadSqlCounter;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,9 +23,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.TestPropertySource;
 
 @Import(MutableClockConfig.class)
-@TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
+@TestPropertySource(properties = ThreadSqlCounter.PROPERTY)
 class HomeQueryCountTest extends AiTestSupport {
-    @Autowired EntityManagerFactory emf;
     @Autowired MutableClock clock;
 
     private record Read(JsonNode body, long statements) {}
@@ -118,11 +116,10 @@ class HomeQueryCountTest extends AiTestSupport {
     }
 
     private Read read(String url, Account account) throws Exception {
-        var statistics = emf.unwrap(SessionFactory.class).getStatistics();
-        statistics.clear();
+        ThreadSqlCounter.reset();
         String body = getJson(url, account).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        return new Read(json.readTree(body), statistics.getPrepareStatementCount());
+        return new Read(json.readTree(body), ThreadSqlCounter.count());
     }
 
     private static void sameQueryCount(String path, Read single, Read multiple) {

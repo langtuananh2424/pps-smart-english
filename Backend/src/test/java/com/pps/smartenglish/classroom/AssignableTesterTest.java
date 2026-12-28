@@ -9,7 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.pps.smartenglish.ai.AiTestSupport;
-import jakarta.persistence.EntityManagerFactory;
+import com.pps.smartenglish.support.ThreadSqlCounter;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -18,9 +18,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
@@ -29,10 +27,8 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
  * Tester đợt khu giảng dạy (#61, #62): nhánh SQL Viết/Nói của recipientCounts, người nhận rời lớp, quyền gọi /assignable
  * (trợ giảng hết hạn, giáo vụ, kế toán, học viên đã xong lớp), khớp luật với POST /assignments, số câu SQL theo số bài.
  */
-@TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
+@TestPropertySource(properties = ThreadSqlCounter.PROPERTY)
 class AssignableTesterTest extends AiTestSupport {
-
-    @Autowired EntityManagerFactory emf;
 
     private record Fx(long course, long level, long topic, long bank, long qW, long qS, long classId, Account teacher) {}
 
@@ -292,18 +288,17 @@ class AssignableTesterTest extends AiTestSupport {
         for (int i = 0; i < 3; i++) member(f);
         bankAssignment(f, Instant.now().plus(1, ChronoUnit.DAYS));
         aiAssignment(f, f.qW(), "WRITING");
-        var stats = emf.unwrap(SessionFactory.class).getStatistics();
         staffList(f);
-        stats.clear();
+        ThreadSqlCounter.reset();
         staffList(f);
-        long few = stats.getPrepareStatementCount();
+        long few = ThreadSqlCounter.count();
         for (int i = 0; i < 20; i++) {
             bankAssignment(f, Instant.now().plus(2 + i, ChronoUnit.DAYS));
             aiAssignment(f, i % 2 == 0 ? f.qW() : f.qS(), i % 2 == 0 ? "WRITING" : "SPEAKING");
         }
-        stats.clear();
+        ThreadSqlCounter.reset();
         assertEquals(42, staffList(f).size());
-        assertEquals(few, stats.getPrepareStatementCount());
+        assertEquals(few, ThreadSqlCounter.count());
     }
 
     /** P0 checklist: GET /unlocks một truy vấn tên cho mọi dòng; POST mở cho nhiều học viên không thêm một câu SQL tên mỗi học viên. */
@@ -311,20 +306,19 @@ class AssignableTesterTest extends AiTestSupport {
     void unlockGrantorNamesAreLoadedOnce() throws Exception {
         var f = fixture();
         long t2 = insert("topics", Map.of("level_id", f.level(), "title", "Unit B", "is_free_trial", false, "status", "PUBLISHED", "sort_order", 1));
-        var stats = emf.unwrap(SessionFactory.class).getStatistics();
         String url = "/api/classes/" + f.classId() + "/unlocks";
         var one = member(f);
         postJson(url, f.teacher(), Map.of("topicId", f.topic(), "studentIds", List.of(one.id()))).andExpect(status().isCreated());
-        stats.clear();
+        ThreadSqlCounter.reset();
         postJson(url, f.teacher(), Map.of("topicId", t2, "studentIds", List.of(one.id()))).andExpect(status().isCreated());
-        long single = stats.getPrepareStatementCount();
+        long single = ThreadSqlCounter.count();
         List<Long> many = new java.util.ArrayList<>();
         for (int i = 0; i < 10; i++) many.add(member(f).id());
         long t3 = insert("topics", Map.of("level_id", f.level(), "title", "Unit C", "is_free_trial", false, "status", "PUBLISHED", "sort_order", 2));
-        stats.clear();
+        ThreadSqlCounter.reset();
         postJson(url, f.teacher(), Map.of("topicId", t3, "studentIds", many)).andExpect(status().isCreated())
                 .andExpect(jsonPath("$", hasSize(10)));
-        long ten = stats.getPrepareStatementCount();
+        long ten = ThreadSqlCounter.count();
         // mỗi học viên 1 INSERT; phần tên người mở không được thêm câu nào theo số học viên
         self(single, ten);
     }
