@@ -177,6 +177,7 @@ class PlacementBankBandTesterTest extends PlacementLiveFixtures {
     @Test
     void clearingRacingPublishNeverPublishesWithoutATable() throws Exception {
         long bank = publishedBank();
+        replace(bank, rule("READING", 0, 5)).andExpect(status().isOk()); // có bảng riêng thì mới bỏ được bảng chung (#270)
         shared();
         for (int i = 0; i < ROUNDS; i++) {
             publish(bank, "unpublish").andExpect(status().isOk());

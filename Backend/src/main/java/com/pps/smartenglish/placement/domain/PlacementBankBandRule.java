@@ -35,6 +35,7 @@ public class PlacementBankBandRule implements BandThreshold {
         this.band = band;
     }
 
+    public Long getBankId() { return bankId; }
     @Override public String getSkill() { return skill; }
     @Override public int getMinPercent() { return minPercent; }
     @Override public BigDecimal getBand() { return band; }

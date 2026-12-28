@@ -13,6 +13,7 @@ import com.pps.smartenglish.placement.dto.PlacementDtos.BandRuleInput;
 import com.pps.smartenglish.placement.dto.PlacementDtos.BandRuleView;
 import com.pps.smartenglish.placement.dto.PlacementDtos.ConfigView;
 import com.pps.smartenglish.placement.repository.PlacementBandRuleRepository;
+import com.pps.smartenglish.placement.repository.PlacementBankBandRuleRepository;
 import com.pps.smartenglish.placement.repository.PlacementConfigRepository;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
@@ -40,17 +41,20 @@ public class CmsPlacementService implements PublishedBankCheck {
     private final QuestionRepository questions;
     private final PlacementConfigRepository config;
     private final PlacementBandRuleRepository rules;
+    private final PlacementBankBandRuleRepository bankRules;
     private final PlacementGroups groups;
     private final PlacementScales scales;
     private final CmsWrites writes;
     private final AuditRecorder audit;
 
     CmsPlacementService(QuestionBankRepository banks, QuestionRepository questions, PlacementConfigRepository config,
-                        PlacementBandRuleRepository rules, PlacementGroups groups, PlacementScales scales, CmsWrites writes, AuditRecorder audit) {
+                        PlacementBandRuleRepository rules,
+                        PlacementBankBandRuleRepository bankRules, PlacementGroups groups, PlacementScales scales, CmsWrites writes, AuditRecorder audit) {
         this.banks = banks;
         this.questions = questions;
         this.config = config;
         this.rules = rules;
+        this.bankRules = bankRules;
         this.groups = groups;
         this.scales = scales;
         this.writes = writes;
@@ -78,6 +82,9 @@ public class CmsPlacementService implements PublishedBankCheck {
                 .collect(Collectors.toCollection(TreeSet::new));
         if (autoSkills.isEmpty()) {
             throw ApiException.invalid("questions", "placement_auto_question_required");
+        }
+        if (QuestionBank.IELTS.equals(bank.getPlacementKind())) {
+            config.lockCurrent().orElseThrow(); // đợi lần lưu bảng chung đang chạy; thứ tự khóa: dòng đề rồi config
         }
         scales.require(bank.getPlacementKind()).requirePublishable(bank.getId(), autoSkills);
         groups.requirePlayable(bank.getId(), qs);
@@ -128,8 +135,10 @@ public class CmsPlacementService implements PublishedBankCheck {
     /** Thay toàn bộ bảng: band bước 0.5, mỗi (kỹ năng, minPercent) một dòng. */
     @Transactional
     public List<BandRuleView> replaceBandRules(List<BandRuleInput> input) {
+        config.lockCurrent().orElseThrow(); // tuần tự với xuất bản đề (#270)
         requireValidBandRules(input);
         var before = bandRules();
+        requireRemovedSkillsUnused(before, input);
         rules.deleteAll(rules.findAll());
         rules.flush();
         rules.saveAll(input.stream().map(r -> new PlacementBandRule(r.skill(), r.minPercent(), r.band().setScale(1))).toList());
@@ -137,6 +146,33 @@ public class CmsPlacementService implements PublishedBankCheck {
         var after = bandRules();
         audit.record("UPDATE", "PLACEMENT_BAND_RULES", PlacementConfig.ID, before, after);
         return after;
+    }
+
+    /** Kỹ năng bị bỏ khỏi bảng chung không được còn đề IELTS đang xuất bản nào dựa vào; chỉ xét phần bỏ ở lần lưu này. */
+    private void requireRemovedSkillsUnused(List<BandRuleView> before, List<BandRuleInput> input) {
+        var removed = before.stream().map(BandRuleView::skill).collect(Collectors.toCollection(TreeSet::new));
+        input.forEach(r -> removed.remove(r.skill()));
+        if (removed.isEmpty()) {
+            return;
+        }
+        var published = banks.findAllByPurposeAndStatusOrderByIdAsc(QuestionBank.PLACEMENT, QuestionBank.PUBLISHED).stream()
+                .filter(b -> QuestionBank.IELTS.equals(b.getPlacementKind())).toList();
+        if (published.isEmpty()) {
+            return;
+        }
+        var ids = published.stream().map(QuestionBank::getId).toList();
+        var used = questions.countActiveByBankAndSkill(ids).stream()
+                .map(c -> c.bankId() + ":" + c.skill()).collect(Collectors.toSet());
+        var own = bankRules.findByBankIdIn(ids).stream()
+                .map(r -> r.getBankId() + ":" + r.getSkill()).collect(Collectors.toSet());
+        for (QuestionBank bank : published) {
+            for (String skill : removed) {
+                String key = bank.getId() + ":" + skill;
+                if (used.contains(key) && !own.contains(key)) {
+                    throw ApiException.of(HttpStatus.CONFLICT, "placement_band_rules_in_use", bank.getTitle(), skill);
+                }
+            }
+        }
     }
 
     /** Band bước 0.5, mỗi (kỹ năng, minPercent) một dòng; dùng cho cả bảng chung và bảng riêng của đề. */
