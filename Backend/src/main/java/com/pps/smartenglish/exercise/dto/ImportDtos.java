@@ -25,8 +25,9 @@ public final class ImportDtos {
                              List<Duplicate> duplicates, CreateQuestion question, String kind, String key, String action, String ref) {}
 
     /** pkg có với nguồn JSON và Excel: giao diện gửi lại nguyên gói ở bước xác nhận, server kiểm lại từ đầu. */
+    // mediaFiles: tên file ghi trong ô media mà chưa có id (D-252); giao diện tải lên rồi gọi xem trước lại kèm bảng id.
     public record PreviewResult(String source, int total, int valid, int invalid, List<PreviewRow> rows, List<String> warnings, List<String> warningCodes,
-                                int created, int updated, int skipped, BankPackage pkg) {}
+                                int created, int updated, int skipped, BankPackage pkg, List<String> mediaFiles) {}
 
     public record ConfirmRow(int line, @NotNull(message = "{required}") CreateQuestion question) {}
 

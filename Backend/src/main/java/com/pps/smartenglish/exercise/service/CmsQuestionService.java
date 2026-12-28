@@ -120,7 +120,7 @@ public class CmsQuestionService {
 
     /** Kết quả kiểm tra một câu: đủ để ghi mà không phải kiểm lại. Nhập hàng loạt dùng chung với create (cùng một bộ luật). */
     public record Prepared(CreateQuestion req, QuestionType type, String prompt, String promptHtml, QuestionDraft draft,
-                           Set<Long> tagIds) {}
+                           Set<Long> tagIds, String skill) {}
 
     /** Danh mục yếu tố ngữ pháp theo mã; nạp một lần cho cả lô thay vì mỗi câu. */
     public Map<String, GrammarElement> grammarElements() {
@@ -164,7 +164,8 @@ public class CmsQuestionService {
         if (groupInDb) {
             layoutCheck.checkQuestion(type, draft.variant(), draft.payload(), draft.answerKey(), req.groupId(), null, null);
         }
-        return new Prepared(req, type, prompt.plain(), prompt.html(), draft, tagIds(req.grammarElementCodes(), elements));
+        return new Prepared(req, type, prompt.plain(), prompt.html(), draft, tagIds(req.grammarElementCodes(), elements),
+                skillOf(bank, type, req.skill()));
     }
 
     /** Ghi câu đã kiểm tra; không ghi nhật ký (người gọi ghi một lần cho cả thao tác). batchId null = soạn tay. */
@@ -179,7 +180,7 @@ public class CmsQuestionService {
         var req = p.req();
         var entity = new Question(bank.getId(), p.type(), p.prompt(), p.draft().payload(), p.draft().answerKey(), req.explanation(),
                 sortOrder);
-        entity.setSkill(skillOf(bank, p.type(), req.skill()));
+        entity.setSkill(p.skill());
         entity.setVariant(p.draft().variant());
         if (p.draft().topicTags() != null) {
             entity.setTopicTags(p.draft().topicTags());
@@ -217,7 +218,7 @@ public class CmsQuestionService {
         q.setPayload(p.draft().payload());
         q.setAnswerKey(p.draft().answerKey());
         q.setExplanation(req.explanation());
-        q.setSkill(req.skill());
+        q.setSkill(p.skill());
         q.setGroupId(groupId);
         q.setInstruction(blankToNull(req.instruction()));
         q.setTranscriptExcerpt(blankToNull(req.transcriptExcerpt()));
@@ -242,7 +243,7 @@ public class CmsQuestionService {
                 || !Objects.equals(q.getTranscriptExcerpt(), blankToNull(req.transcriptExcerpt()))
                 || !Objects.equals(QuestionValidators.normalize(q.getPayload()), p.draft().payload())
                 || !Objects.equals(QuestionValidators.normalize(q.getAnswerKey()), p.draft().answerKey())
-                || !Objects.equals(q.getExplanation(), req.explanation()) || !Objects.equals(q.getSkill(), req.skill())
+                || !Objects.equals(q.getExplanation(), req.explanation()) || !Objects.equals(q.getSkill(), p.skill())
                 || q.getSortOrder() != sortOrder || !oldTagIds.equals(p.tagIds()) || !sameChoices(p.draft().choices(), oldChoices);
     }
 

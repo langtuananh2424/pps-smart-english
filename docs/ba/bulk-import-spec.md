@@ -10,7 +10,7 @@ Phiên bản 2026-12-11: chủ dự án đã trả lời mục 13 (D-204); dạn
 - **Xuất ngược** bộ ra Excel cùng định dạng.
 - Dùng chung bộ luật kiểm tra với CMS soạn tay: câu nào soạn tay không lưu được thì nhập cũng không qua.
 
-Ngoài phạm vi: nhập từ Word (giai đoạn 3), nhập đề kiểm tra đầu vào và bộ luyện thêm (giữ như hiện tại: không cho nhập).
+Ngoài phạm vi: nhập từ Word (giai đoạn 3), nhập bộ luyện thêm (giữ như hiện tại: không cho nhập). Đề kiểm tra đầu vào nhập được từ D-252.
 
 ## 2. Hiện trạng giữ lại
 

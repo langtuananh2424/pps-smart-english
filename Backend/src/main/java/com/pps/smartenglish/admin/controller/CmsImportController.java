@@ -23,6 +23,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -34,6 +35,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
@@ -71,16 +73,20 @@ class CmsImportController {
         this.exporter = exporter;
     }
 
-    /** Gửi đúng một trong hai: text (dán nhanh) hoặc file (.xlsx, .docx, .json). Chưa ghi gì. */
+    /**
+     * Gửi đúng một trong hai: text (dán nhanh) hoặc file (.xlsx, .docx, .json). Chưa ghi gì.
+     * media (JSON, tùy chọn): tên file ghi trong ô media -> id media đã tải lên thư viện (D-252).
+     */
     @PostMapping("/banks/{id}/imports/preview")
     PreviewResult preview(@PathVariable String id, @RequestParam(required = false) String text,
-                          @RequestParam(required = false) MultipartFile file) throws IOException {
+                          @RequestParam(required = false) MultipartFile file,
+                          @RequestPart(required = false) Map<String, Long> media) throws IOException {
         long bankId = bankId(id);
         if ((text == null) == (file == null)) {
             throw ApiException.invalid("text", "import_one_source");
         }
         if (text != null) {
-            return imports.preview(bankId, imports.pasteSource(text));
+            return imports.preview(bankId, imports.pasteSource(text), media);
         }
         if (file.getSize() > props.maxFileBytes()) { // chặn trước khi đọc vào RAM
             throw ApiException.of(HttpStatus.BAD_REQUEST, "import_file_too_large")
@@ -88,9 +94,9 @@ class CmsImportController {
         }
         String name = file.getOriginalFilename();
         if (name != null && name.toLowerCase(Locale.ROOT).endsWith(".json")) {
-            return imports.previewJson(bankId, file.getBytes());
+            return imports.previewJson(bankId, file.getBytes(), media);
         }
-        return imports.previewOffice(bankId, file.getBytes());
+        return imports.previewOffice(bankId, file.getBytes(), media);
     }
 
     @PostMapping("/banks/{id}/imports")
