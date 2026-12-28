@@ -40,7 +40,7 @@ function RulesEditor({ initial }: { initial: BandRule[] }) {
           </Button>
         }
       >
-        <p className="mb-3 text-[13px] text-ink-secondary">Mỗi kỹ năng: đạt từ mốc % câu đúng trở lên thì được band tương ứng.</p>
+        <p className="mb-3 text-[13px] text-ink-secondary">Mỗi kỹ năng: đạt từ mốc % câu đúng trở lên thì được band tương ứng. Áp dụng cho đề không có bảng riêng.</p>
         <DataTable
           caption="Các mốc quy đổi IELTS"
           rows={rows.map((r, i) => ({ r, i }))}

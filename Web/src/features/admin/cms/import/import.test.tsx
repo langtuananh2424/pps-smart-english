@@ -105,6 +105,40 @@ describe('nhập hàng loạt', () => {
     expect(confirm.body).toEqual({ source: 'PASTE', mode: 'SKIP_INVALID', rows: [{ line: 1, question: q }] })
   })
 
+  test('chọn cả thư mục: tự nhận file Excel, chỉ tải lên media Excel nhắc tới rồi kiểm tra lại kèm mã', async () => {
+    const uploads: string[] = []
+    const maps: unknown[] = []
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+      if (url === BASE) return json(200, { bank: { id: 5, title: 'Đầu vào', purpose: 'PLACEMENT' }, questions: [], groups: [], topicLessons: [] })
+      if (url === `${BASE}/imports`) return json(200, [])
+      if (url === '/api/admin/cms/media/audio') {
+        uploads.push(JSON.parse(String(init.body)).fileName)
+        return json(201, { assetId: 42, url: 'http://storage/up', fields: {}, maxBytes: 1000 })
+      }
+      if (url === 'http://storage/up') return new Response(null, { status: 204 })
+      if (url === '/api/admin/cms/media/42/complete-audio') return json(200, { id: 42 })
+      if (url === `${BASE}/imports/preview`) {
+        const map = (init.body as FormData).get('media') as Blob | null
+        // Response của Node không đọc được Blob của jsdom
+        maps.push(map && (await new Promise((done) => { const r = new FileReader(); r.onload = () => done(r.result); r.readAsText(map) })))
+        return json(200, { ...preview, source: 'EXCEL', pkg: {}, mediaFiles: map ? [] : ['audio/part1.mp3'] })
+      }
+      return json(404)
+    })
+    mount()
+    expect(await screen.findByRole('link', { name: 'Đầu vào' })).toHaveAttribute('href', '/quan-tri/cms/de-thi/5')
+    await userEvent.click(screen.getByRole('button', { name: 'Excel / Word' }))
+    const inDir = (path: string) => Object.defineProperty(new File(['x'], path.split('/').pop()!), 'webkitRelativePath', { value: path })
+    await userEvent.upload(screen.getByLabelText('Chọn thư mục'), [inDir('De/de.xlsx'), inDir('De/~$de.xlsx'), inDir('De/audio/part1.mp3'), inDir('De/audio/thua.mp3')])
+    expect(screen.getByText('de.xlsx')).toBeInTheDocument()
+    expect(screen.getByText('2 file media')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Kiểm tra dữ liệu' }))
+    await screen.findByText('2 tạo, 0 cập nhật, 1 lỗi')
+    expect(uploads).toEqual(['part1.mp3'])
+    expect(maps[0]).toBeNull()
+    expect(JSON.parse(String(maps[1]))).toEqual({ 'audio/part1.mp3': 42 })
+  })
+
   test('hoàn tác lô trong lịch sử báo số xóa và ẩn', async () => {
     stub([{ id: 2, bankId: 5, userId: 1, source: 'WORD', status: 'DONE', questionCount: 5, updatedCount: 2, createdAt: '2026-11-20T01:00:00Z', undoneAt: null }])
     mount()

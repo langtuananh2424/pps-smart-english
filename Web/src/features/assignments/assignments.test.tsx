@@ -132,6 +132,18 @@ describe('Bài được giao', () => {
     expect(screen.getByText('Điểm cuối')).toBeInTheDocument() // có điểm thì luôn là Điểm cuối
   })
 
+  test.each([
+    [{}, 'Cam đã chấm xong bài của bạn.'],
+    [{ aiScore: null, finalScore: null }, 'Bài của bạn đã được nộp.'],
+    [{ aiScore: null, finalScore: null, maxScore: null }, 'Bài của bạn đã được nộp.'], // Nghe ép
+    [{ aiScore: 0, finalScore: 0 }, 'Cam đã chấm xong bài của bạn.'],
+    [{ aiScore: 1, finalScore: 0 }, 'Giáo viên đã cập nhật điểm và nhận xét.'],
+  ])('giáo viên chưa sửa: câu dẫn theo có điểm hay chưa', async (extra, text) => {
+    mockApi({ ...member, ...one(list[3]), '/api/classes/3/assignments/4/mine': () => json(200, result(extra)) })
+    renderAt('/lop/3/bai-giao/4')
+    expect(await screen.findByText(text)).toBeInTheDocument()
+  })
+
   test('còn câu AI chấm dở: ẩn điểm', async () => {
     mockApi({ ...member, ...one(list[3]), '/api/classes/3/assignments/4/mine': () => json(200, result({ aiScore: null, finalScore: null })) })
     renderAt('/lop/3/bai-giao/4')

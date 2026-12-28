@@ -84,17 +84,17 @@ export function TopicSection({ topic, lessons, open, onToggle, courseSlug, cours
 
   return (
     <section className="rounded-lg border-2 border-line bg-surface p-5 shadow-edge-card max-lg:p-4">
-      <div className="flex items-center gap-3.5">
+      <div className="flex items-center gap-3.5 max-sm:flex-wrap">
         {locked ? (
           <>
-            <div className="flex min-w-0 flex-1 items-center gap-3.5">{head}</div>
+            <div className="flex min-w-0 flex-1 items-center gap-3.5 max-sm:basis-full">{head}</div>
             {topic.lockReason === 'SEQUENTIAL' ? (
-              <Link to={`/bai-giang/khoa/${courseId}/unit/${topic.id}`} className={`${btnNeutral} gap-2`}>
+              <Link to={`/bai-giang/khoa/${courseId}/unit/${topic.id}`} className={`${btnNeutral} gap-2 max-sm:w-full`}>
                 <Icon src={lock} size={16} />
                 Xem điều kiện mở
               </Link>
             ) : (
-              <Link to={`/thanh-toan?khoa=${courseSlug}`} className={`${btnNeutral} gap-2`}>
+              <Link to={`/thanh-toan?khoa=${courseSlug}`} className={`${btnNeutral} gap-2 max-sm:w-full`}>
                 <Icon src={lock} size={16} />
                 Mua khóa học
               </Link>

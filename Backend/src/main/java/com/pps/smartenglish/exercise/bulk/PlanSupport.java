@@ -3,6 +3,7 @@ package com.pps.smartenglish.exercise.bulk;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.pps.smartenglish.exercise.bulk.PlanModel.Entry;
 import com.pps.smartenglish.exercise.service.CmsQuestionService.Prepared;
+import com.pps.smartenglish.shared.error.Msg;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -47,6 +48,15 @@ final class PlanSupport {
         }
         var m = MEDIA.matcher(code.strip());
         return m.matches() ? Long.parseLong(m.group(1)) : null;
+    }
+
+    /** Báo lỗi ô media: tên file chưa tải lên khác với mã sai dạng. */
+    static void mediaError(Entry e, String field, String code) {
+        if (MediaFiles.isFile(code)) {
+            e.error(field, "import_media_file", code.strip());
+        } else {
+            e.error(field, "import_media_code", Msg.of("import_media_number"));
+        }
     }
 
     static String abbreviate(String s) {

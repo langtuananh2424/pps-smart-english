@@ -100,6 +100,27 @@ describe('bảng quy đổi điểm', () => {
     expect(puts).toEqual([])
   })
 
+  test('lưu bị 409 thì hiện lý do và giữ mốc đang sửa', async () => {
+    const message = 'Đề “A” đang xuất bản dùng bảng chung cho kỹ năng READING. Hãy đặt bảng riêng hoặc ngừng xuất bản đề'
+    mockApi({
+      ...handlers([]),
+      [`${B}/placement/band-rules`]: (_: unknown, init?: RequestInit) =>
+        method(init) === 'PUT'
+          ? json(409, { error: { code: 'placement_band_rules_in_use', message } })
+          : json(200, [{ skill: 'READING', minPercent: 50, band: 5.5 }]),
+    })
+    renderAt('/de-thi/quy-doi')
+    const user = userEvent.setup()
+    await screen.findByText('Từ 50% đúng')
+    await user.type(screen.getByLabelText('Từ % câu đúng'), '80')
+    await user.type(screen.getByLabelText('Band'), '7.5')
+    await user.click(screen.getByRole('button', { name: 'Thêm mốc' }))
+    await user.click(screen.getByRole('button', { name: 'Lưu bảng quy đổi' }))
+    expect(await screen.findByText(message)).toBeInTheDocument()
+    expect(screen.getByText('Từ 80% đúng')).toBeInTheDocument()
+    expect(screen.queryByText('Đã lưu bảng quy đổi.')).not.toBeInTheDocument()
+  })
+
   test('thêm mốc rồi lưu thay toàn bộ bảng', async () => {
     const puts: unknown[] = []
     mockApi(handlers(puts))
@@ -116,11 +137,12 @@ describe('bảng quy đổi điểm', () => {
 })
 
 describe('xuất bản đề', () => {
-  const setup = (opts: { rules: unknown[]; placementKind?: 'IELTS' | 'CEFR'; levelRules?: LevelRule[]; published?: unknown[]; publish?: () => Response }) => {
+  const setup = (opts: { ownRules?: unknown[]; rules: unknown[]; placementKind?: 'IELTS' | 'CEFR'; levelRules?: LevelRule[]; published?: unknown[]; publish?: () => Response }) => {
     const posts: string[] = []
     mockApi({
       [`${B}/banks/1`]: () => json(200, { bank: bank({ placementKind: opts.placementKind ?? 'IELTS' }), questions: [q(1, 'READING'), q(2, 'LISTENING')], groups: [] }),
       [`${B}/placement/band-rules`]: () => json(200, opts.rules),
+      [`${B}/placement/banks/1/band-rules`]: () => json(200, opts.ownRules ?? []),
       [`${B}/placement/banks/1/level-rules`]: () => json(200, opts.levelRules ?? []),
       [`${B}/placement/banks`]: () => json(200, [bank(), ...(opts.published ?? [])]),
       [`${B}/placement/config`]: () => json(200, { maxRetakes: null }),
@@ -139,6 +161,13 @@ describe('xuất bản đề', () => {
     expect(await screen.findByText('Thiếu bảng quy đổi band cho kỹ năng LISTENING.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Xuất bản' })).toBeDisabled()
     expect(posts).toEqual([])
+  })
+
+  test('bảng riêng của đề bù kỹ năng thiếu ở bảng chung (D-267)', async () => {
+    setup({ rules: [both[0]], ownRules: [both[1]] })
+    renderAt('/de-thi/1')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Xuất bản' })).toBeEnabled())
+    expect(screen.queryByText(/Thiếu bảng quy đổi band/)).not.toBeInTheDocument()
   })
 
   test('đề đầu vào khác đang xuất bản: có thể xuất bản ngay', async () => {
@@ -343,6 +372,7 @@ test('sửa đề: câu hỏi chia trang, số thứ tự nối tiếp', async (
     [`${B}/banks/1`]: () => json(200, { bank: bank({ questionCount: 25 }), questions }),
     [`${B}/placement/config`]: () => json(200, { maxRetakes: 2 }),
     [`${B}/placement/band-rules`]: () => json(200, []),
+    [`${B}/placement/banks/1/band-rules`]: () => json(200, []),
   })
   renderAt('/de-thi/1')
   const table = await screen.findByRole('table', { name: 'Câu hỏi của đề' })

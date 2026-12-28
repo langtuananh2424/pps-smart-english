@@ -1,6 +1,5 @@
 package com.pps.smartenglish.exercise.bulk;
 
-import com.pps.smartenglish.shared.error.Msg;
 import com.pps.smartenglish.exercise.bulk.PlanModel.Action;
 import com.pps.smartenglish.exercise.bulk.PlanModel.Entry;
 import com.pps.smartenglish.exercise.bulk.PlanModel.Plan;
@@ -205,7 +204,7 @@ class QuestionPlanner {
                 String at = "choices[" + i + "].image";
                 Long id = PlanSupport.mediaId(c.image().media());
                 if (id == null) {
-                    e.error(at + ".media", "import_media_code", Msg.of("import_media_number"));
+                    PlanSupport.mediaError(e, at + ".media", c.image().media());
                 } else {
                     imageAt.put(id, i);
                 }
@@ -245,7 +244,7 @@ class QuestionPlanner {
             MediaItem m = list.get(j);
             Long id = m == null ? null : PlanSupport.mediaId(m.media());
             if (id == null) {
-                e.error("media[" + j + "].media", "import_media_code", Msg.of("import_media_number"));
+                PlanSupport.mediaError(e, "media[" + j + "].media", m == null ? null : m.media());
                 continue;
             }
             var in = new MediaInput(id, m.role(), m.size() == null ? "MD" : m.size(), m.alt());

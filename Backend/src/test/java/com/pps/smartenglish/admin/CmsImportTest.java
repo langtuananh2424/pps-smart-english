@@ -659,7 +659,7 @@ class CmsImportTest extends ApiTestBase {
     // ---- quyền và phạm vi ----
 
     @Test
-    void requiresContentPermissionAndRejectsPlacementBanks() throws Exception {
+    void requiresContentPermission() throws Exception {
         var admin = withRole("ADMIN");
         var student = register(newEmail(), PASSWORD);
         long bank = bank(admin, topic());
@@ -674,8 +674,6 @@ class CmsImportTest extends ApiTestBase {
         mvc.perform(multipart(CMS + "/banks/" + bank + "/imports/preview").param("text", PASTE)).andExpect(status().isUnauthorized());
         assertEquals("APPLIED", jdbc.queryForObject("select status from import_batches where id = ?", String.class, batch));
 
-        var placement = idOf(call(post(CMS + "/placement/banks"), admin, Map.of("title", "Đầu vào", "timeLimitSec", 600)));
-        previewPaste(admin, placement, PASTE).andExpect(status().isBadRequest());
         call(get(CMS + "/banks/999999999/imports"), admin, null).andExpect(status().isNotFound());
         previewPaste(admin, 999999999L, PASTE).andExpect(status().isNotFound());
     }

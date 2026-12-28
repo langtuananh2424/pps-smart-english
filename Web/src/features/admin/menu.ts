@@ -135,7 +135,7 @@ const ALL_STAFF_GROUPS: StaffGroup[] = [
     icon: teaching,
     match: (p) => p.startsWith('/giang-day'),
     items: [
-      { to: '/giang-day', icon: I.users, label: 'Lớp của tôi', desc: 'Các lớp đang được phân công dạy', perm: 'class.teach', match: (p) => p === '/giang-day' },
+      { to: '/giang-day', icon: I.users, label: 'Lớp của tôi', desc: 'Các lớp đang được phân công dạy', perm: 'class.teach', match: (p) => p === '/giang-day' || p.startsWith('/giang-day/lop/') },
       { to: '/giang-day/lich', icon: I.calendar, label: 'Lịch dạy', desc: 'Lịch buổi dạy nhóm và kèm 1-1', perm: 'class.teach' },
       { to: '/giang-day/bai-giao', icon: I.edit, label: 'Bài đã giao', desc: 'Giao bài tập và chấm bài cho lớp', perm: 'class.teach' },
     ],

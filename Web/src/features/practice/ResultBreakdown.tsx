@@ -13,7 +13,7 @@ const short = (s: string) => (s.length > 60 ? `${s.slice(0, 60)}…` : s)
 export function ResultBreakdown({ breakdown: b, bank, elementName }: Props) {
   if (!b) return null
   const groups: [string, Metric[], (m: Metric) => string][] = [
-    ['Theo kỹ năng', b.bySkill, (m) => skillName[m.key] ?? (m.label || m.key)],
+    ['Theo kỹ năng', b.bySkill.filter((m) => m.key !== 'UNSPECIFIED'), (m) => skillName[m.key] ?? (m.label || m.key)],
     ['Theo dạng câu', b.byType, (m) => (labelOf(m.key) !== m.key ? labelOf(m.key) : m.label || m.key)],
     ['Theo yếu tố ngữ pháp', b.byGrammar, (m) => m.label || elementName(m.key)],
   ]

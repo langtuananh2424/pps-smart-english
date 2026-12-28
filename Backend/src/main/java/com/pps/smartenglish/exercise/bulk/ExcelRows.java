@@ -179,7 +179,7 @@ final class ExcelRows {
         if (f.size() < 2 || f.get(1).isEmpty()) {
             throw new RowException(column, "import_image_needs_alt");
         }
-        return new Image(f.get(0).toUpperCase(Locale.ROOT), f.get(1), upper(f, 2), f.size() > 3 && !f.get(3).isEmpty() ? f.get(3).toLowerCase(Locale.ROOT) : null);
+        return new Image(mediaRef(f.get(0)), f.get(1), upper(f, 2), f.size() > 3 && !f.get(3).isEmpty() ? f.get(3).toLowerCase(Locale.ROOT) : null);
     }
 
     static String imageCell(Image img) {
@@ -201,7 +201,7 @@ final class ExcelRows {
             if (f.get(0).isEmpty() || (role != null && !ROLES.contains(role))) {
                 throw new RowException(ExcelColumns.MEDIA, "import_media_line");
             }
-            out.add(new MediaItem(f.get(0).toUpperCase(Locale.ROOT), role == null ? "INLINE" : role, upper(f, 2), f.size() > 3 ? blankToNull(f.get(3)) : null));
+            out.add(new MediaItem(mediaRef(f.get(0)), role == null ? "INLINE" : role, upper(f, 2), f.size() > 3 ? blankToNull(f.get(3)) : null));
         }
         return out;
     }
@@ -209,6 +209,11 @@ final class ExcelRows {
     static String mediaCell(List<MediaItem> media) {
         return media.stream().map(m -> String.join("|", m.media(), m.role(), m.size() == null ? "MD" : m.size(), m.alt() == null ? "" : m.alt()))
                 .collect(Collectors.joining("\n"));
+    }
+
+    /** Mã m42 viết hoa lại; tên file giữ nguyên chữ hoa, thường. */
+    private static String mediaRef(String ref) {
+        return MediaFiles.isFile(ref) ? ref : ref.toUpperCase(Locale.ROOT);
     }
 
     // ---- tiện ích ----

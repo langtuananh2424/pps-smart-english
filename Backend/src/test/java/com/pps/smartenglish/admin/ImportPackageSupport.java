@@ -18,6 +18,12 @@ import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequ
 /** Hàm dùng chung của test gói nhập pps-bank/1 (PR 7b). */
 abstract class ImportPackageSupport extends ApiTestBase {
 
+    /** DB dùng chung: đề đầu vào lớp khác để lại đang xuất bản sẽ chặn việc PUT bảng band chung (#270). */
+    @org.junit.jupiter.api.BeforeEach
+    void draftLeftoverPlacementBanks() {
+        jdbc.update("update question_banks set status = 'DRAFT' where purpose = 'PLACEMENT'");
+    }
+
     static final String PASSWORD = "Password123!";
     static final String CMS = "/api/admin/cms";
 

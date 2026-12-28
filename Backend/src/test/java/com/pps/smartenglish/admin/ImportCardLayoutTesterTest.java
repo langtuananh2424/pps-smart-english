@@ -2,7 +2,6 @@ package com.pps.smartenglish.admin;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -23,15 +22,19 @@ class ImportCardLayoutTesterTest extends ImportPackageSupport {
                 "payload", Map.of("slot", slot, "mode", "TYPE"), "answerKey", Map.of("accepted", List.of("x"))));
     }
 
-    /** Hồi quy: đề đầu vào vẫn không nhập hàng loạt được, báo lỗi rõ chứ không 500 (quy định có từ trước D-261). */
+    /** D-252: đề đầu vào nhập được nhóm có bố cục như bộ khác. */
     @Test
-    void placementBankStillRejectsPackagesWithLayouts() throws Exception {
+    void placementBankTakesPackagesWithLayouts() throws Exception {
         var admin = admin();
         long bank = bank(admin);
         jdbc.update("update question_banks set purpose = 'PLACEMENT', topic_id = null, mode = 'EXAM', time_limit_sec = 600 where id = ?", bank);
-        var pkg = pkg(List.of(), List.of(group("{\"kind\":\"CARD\",\"style\":\"AD\",\"html\":\"<p>a</p>\"}")), List.of(choiceOne("Q", "Câu")));
-        previewJson(admin, bank, pkg).andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.details.bank").exists());
-        confirmJson(admin, bank, pkg).andExpect(status().isBadRequest());
+        var q = choiceOne("Q", "Câu");
+        q.put("group", "G");
+        q.put("skill", "READING");
+        var pkg = pkg(List.of(), List.of(group("{\"kind\":\"CARD\",\"style\":\"AD\",\"html\":\"<p>a</p>\"}")), List.of(q));
+        JsonNode preview = body(previewJson(admin, bank, pkg).andExpect(status().isOk()));
+        assertEquals(0, preview.get("invalid").asInt(), preview::toString);
+        confirmJson(admin, bank, pkg).andExpect(status().isCreated());
     }
 
     @Test

@@ -11,7 +11,7 @@ import java.math.BigDecimal;
 /** Một dòng bảng quy đổi: % đúng của kỹ năng >= minPercent thì đạt band này (lấy dòng minPercent lớn nhất thỏa). */
 @Entity
 @Table(name = "placement_band_rules")
-public class PlacementBandRule {
+public class PlacementBandRule implements BandThreshold {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

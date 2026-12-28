@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.pps.smartenglish.exercise.domain.Question;
 import com.pps.smartenglish.exercise.domain.QuestionGroup;
 import com.pps.smartenglish.exercise.dto.ImportDtos.UndoResult;
+import com.pps.smartenglish.exercise.port.PublishedBankCheck;
 import com.pps.smartenglish.exercise.repository.ImportBatchRepository;
 import com.pps.smartenglish.exercise.repository.QuestionChoiceRepository;
 import com.pps.smartenglish.exercise.repository.QuestionGroupRepository;
@@ -46,10 +47,12 @@ public class ImportUndoService {
     private final Clock clock;
 
     private final CmsBankAccess access;
+    private final PublishedBankCheck published;
 
     ImportUndoService(ImportBatchRepository batches, QuestionRepository questions, QuestionGroupRepository groups,
                       QuestionChoiceRepository choices, QuestionTagRepository tags, ImportSnapshots snapshots, AuditRecorder audit,
-                      Clock clock, CmsBankAccess access) {
+                      Clock clock, CmsBankAccess access, PublishedBankCheck published) {
+        this.published = published;
         this.access = access;
         this.batches = batches;
         this.questions = questions;
@@ -77,6 +80,7 @@ public class ImportUndoService {
         int[] kept = restoreGroupsAndQuestions(batchId, now);
         int[] removed = removeCreatedQuestions(batchId, now);
         removeCreatedGroups(batchId);
+        published.requireStillPublishable(batch.getBankId());
         batch.undo(now);
         batches.save(batch);
         var result = new UndoResult(batchId, removed[0], removed[1] + kept[2], kept[0], kept[1]);

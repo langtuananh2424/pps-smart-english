@@ -39,6 +39,7 @@ function mock(patches: unknown[], data: object, questions: ReturnType<typeof q>[
       return json(200, { bank: data, questions })
     }
     if (url === '/api/admin/cms/placement/band-rules') return json(200, [{ skill: 'READING', minPercent: 0, band: 1 }])
+    if (url === '/api/admin/cms/placement/banks/1/band-rules') return json(200, [])
     if (url === '/api/admin/cms/placement/config') return json(200, { maxRetakes: 1 })
     return json(404)
   })

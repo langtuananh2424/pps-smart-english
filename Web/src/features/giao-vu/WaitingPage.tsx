@@ -42,7 +42,7 @@ export function WaitingPage() {
     })
   const filtered = !!f.params.courseId
   return (
-    <div className={chosen.size ? 'pb-2' : ''}>
+    <>
       <PageHeader title="Chờ xếp lớp" subtitle={q.data ? `${q.data.total ?? rows.length} học viên đã mua khóa, chưa có lớp` : 'Học viên đã mua khóa có lớp và chưa có lớp'} />
       <FilterBar>
         <SearchInput aria-label="Tên, tên đăng nhập hoặc email" placeholder="Tên, tên đăng nhập hoặc email" value={f.text} onChange={(e) => f.setText(e.target.value)} className="w-full sm:w-[260px]" />
@@ -56,18 +56,18 @@ export function WaitingPage() {
         </Select>
       </FilterBar>
       {notice && (
-        <p role="status" className="mb-3 rounded-[8px] bg-success-bg p-3 text-[13px] font-bold text-success-fg">
+        <p role="status" className="rounded-[8px] bg-success-bg p-3 text-[13px] font-bold text-success-fg">
           {notice}
         </p>
       )}
       {rows.length > 0 &&
         (filtered ? (
-          <label className="mb-2 flex min-h-11 items-center gap-2 text-[13px] font-bold md:min-h-9">
+          <label className="flex min-h-11 items-center gap-2 text-[13px] font-bold md:min-h-9">
             <input type="checkbox" className={box} checked={allOnPage} onChange={togglePage} />
             Chọn hết trang
           </label>
         ) : (
-          <p className="mb-2 text-[13px] text-ink-secondary">Chọn khóa học để xếp nhiều người cùng lúc.</p>
+          <p className="text-[13px] text-ink-secondary">Chọn khóa học để xếp nhiều người cùng lúc.</p>
         ))}
       {q.isPending && <Loading />}
       {q.isError && <RetryError error={q.error} onRetry={() => q.refetch()} />}
@@ -146,7 +146,7 @@ export function WaitingPage() {
         <div
           role="region"
           aria-label="Thao tác với học viên đã chọn"
-          className="sticky bottom-0 z-20 mt-3 flex flex-wrap items-center gap-2 rounded-[8px] border border-line bg-surface px-3 py-2 text-[13px] font-bold shadow-2xl"
+          className="sticky bottom-0 z-20 flex flex-wrap items-center gap-2 rounded-[8px] border border-line bg-surface px-3 py-2 text-[13px] font-bold shadow-2xl"
         >
           <span className="flex-1">
             Đã chọn {chosen.size} học viên
@@ -158,6 +158,6 @@ export function WaitingPage() {
           </Button>
         </div>
       )}
-    </div>
+    </>
   )
 }
