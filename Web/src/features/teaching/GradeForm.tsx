@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { ApiError } from '../../lib/api'
 import { Button, Card, Field, Textarea } from '../../components/staff'
 import { WriteError } from '../admin/ui'
+import { LeaveGuard } from '../practice/LeaveGuard'
 import { useGrade } from './api'
 import { Labeled } from './ui'
 
@@ -33,7 +34,7 @@ export function GradeForm({ classId, id, attemptId, max, speaking, readOnly, onC
   const schema = useMemo(() => gradeSchema(max, speaking), [max, speaking])
   const form = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { score: '', comment: '' } })
   const [saved, setSaved] = useState(false)
-  const { errors } = form.formState
+  const { errors, isDirty } = form.formState
   const e = grade.error
   const submit = form.handleSubmit((v) => {
     setSaved(false)
@@ -62,6 +63,7 @@ export function GradeForm({ classId, id, attemptId, max, speaking, readOnly, onC
       {e && (e instanceof ApiError && e.code === 'grade_not_supported'
         ? <p role="alert" className="font-bold text-danger-fg">Bài giao Luyện ép không có điểm nên không sửa điểm được.</p>
         : e instanceof ApiError && e.code === 'assignment_cancelled' ? null : <WriteError error={e} />)}
+      <LeaveGuard active={isDirty && !grade.isPending} title="Rời trang khi chưa lưu?" note="Điểm và nhận xét chưa lưu sẽ mất." />
       {saved && <p role="status" className="font-bold text-success-fg">Đã lưu nhận xét.</p>}
     </form>
   )
