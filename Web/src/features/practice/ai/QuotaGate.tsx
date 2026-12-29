@@ -8,6 +8,11 @@ import { pillNeutral, pillPrimary } from '../questions/ui'
 // Màn mua thêm lượt (A5); từ đó xem ví/lịch sử.
 export const WALLET_PATH = '/vi-luot/mua-them'
 
+// Mở tab mới để không mất chỗ đang làm.
+export const BuyMoreLink = () => <Link to={WALLET_PATH} target="_blank" rel="noopener" className="underline">Mua thêm lượt</Link>
+// Câu báo hết lượt đặt trong ô báo lỗi của màn.
+export const QuotaText = () => <>Bạn đã dùng hết lượt chấm bài kỳ này. <BuyMoreLink /></>
+
 // Hết lượt: máy chủ trả 402, hoặc /me/quota cho thấy pool và mọi ví khóa đều 0. Lấy lại số liệu (đổi tab về) thì bỏ cờ 402 cũ.
 export function useQuotaGate() {
   const quota = useQuota()

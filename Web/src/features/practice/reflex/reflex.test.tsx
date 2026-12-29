@@ -2,7 +2,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createRef } from 'react'
+import { MemoryRouter } from 'react-router'
 import { vi } from 'vitest'
+import { ApiError } from '../../../lib/api'
 import * as writingApi from '../../writing/api'
 import type { BankGroup, Question } from '../types'
 import * as reflexApi from './api'
@@ -36,7 +38,7 @@ function mount(variant: string, onSpoken = vi.fn()) {
   vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
   Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: vi.fn().mockResolvedValue({ getTracks: () => [{ stop: vi.fn() }] }) }, configurable: true })
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(<QueryClientProvider client={qc}><ReflexSession attemptId={5} group={group} questions={qs(variant)} refs={{}} onSpoken={onSpoken} /></QueryClientProvider>)
+  render(<QueryClientProvider client={qc}><ReflexSession attemptId={5} group={group} questions={qs(variant)} refs={{}} onSpoken={onSpoken} /></QueryClientProvider>, { wrapper: MemoryRouter })
   return onSpoken
 }
 const start = async () => {
@@ -123,6 +125,19 @@ test('Câu ngắn: bước Nói chỉ mở sau khi viết đạt; chữ giao di�
   expect(await screen.findByRole('button', { name: 'Bắt đầu ghi âm' }, { timeout: 4000 })).toBeEnabled()
   expect(document.body.textContent).not.toMatch(/\bAI\b/)
 }, 15000)
+
+test('Câu ngắn: nộp câu viết khi hết lượt thì báo kèm link mua thêm lượt, giữ bài đã gõ', async () => {
+  vi.spyOn(reflexApi, 'fetchReflex').mockResolvedValue(progress({ writingFirst: true, speakOpen: false }))
+  vi.spyOn(writingApi, 'createSession').mockRejectedValue(Object.assign(Object.create(ApiError.prototype), { status: 402, code: 'quota_exhausted', message: 'hết' }))
+  mount('VIDEO_SHORT')
+  await start()
+  reachMark(45)
+  await screen.findByText(/Đã nộp 0\/3 lần/) // ô nhập mở khi đã có tiến độ
+  await userEvent.type(screen.getByLabelText('Câu trả lời của bạn'), 'I went home.')
+  await userEvent.click(screen.getByRole('button', { name: 'Nộp câu viết' }))
+  expect(await screen.findByRole('link', { name: 'Mua thêm lượt' })).toHaveAttribute('href', '/vi-luot/mua-them')
+  expect(screen.getByLabelText('Câu trả lời của bạn')).toHaveValue('I went home.')
+})
 
 test('Câu ngắn: lần viết cuối chưa đạt hiện bản sửa và cách luyện, học viên tự bấm sang bước Nói (D-177)', async () => {
   const hint = { correctedAnswer: 'I went home after school and did my homework.', practiceTip: 'Luyện chia động từ quá khứ ở went, did.' }

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { BuyMoreLink } from './ai/QuotaGate'
 import { allowsMotion } from './QuestionFeedback'
 import { playSfx } from './sfx'
 import { chip } from '../lectures/ui'
@@ -114,8 +115,8 @@ export function ResultView({ bank, initial, answers, onRetry, onExit, embedded =
   const byQuestion = new Map((r.results ?? []).map((x) => [x.questionId, x]))
   const quotaNotice = r.aiQuotaRequired && (
     <p role="alert" className="rounded-md bg-reward-bg px-4 py-2 text-sm font-bold text-reward-fg">
-      Bạn đã dùng hết lượt chấm bài kỳ này nên một số câu chưa được chấm. Mua thêm lượt để Cam chấm tiếp nhé.
-      {r.products && r.products.length > 0 && ` Gói bổ sung: ${r.products.map((p) => p.name).join(', ')}.`}
+      Bạn đã dùng hết lượt chấm bài kỳ này nên một số câu chưa được chấm.
+      {r.products && r.products.length > 0 && ` Gói bổ sung: ${r.products.map((p) => p.name).join(', ')}.`} <BuyMoreLink />
     </p>
   )
   const failed = (r.results ?? []).filter((x) => x.aiFailure).length
