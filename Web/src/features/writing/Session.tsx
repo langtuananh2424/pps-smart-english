@@ -66,7 +66,8 @@ function Steps({ s, reload, onRewrite, rewrite, assignmentId }: { s: SessionView
   if (quota) return <Frame left={<PromptCard question={s.question} />}><QuotaCard error={quota} /></Frame>
 
   const waiter = wait && <JobWaiter key={wait.jobId} jobId={wait.jobId} label={wait.label} onDone={done} />
-  const alert = notice && <p role="alert" className="rounded-md bg-danger-bg p-3 text-sm font-bold text-danger-fg">{notice}</p>
+  const message = rewrite?.error ?? notice
+  const alert = message && <p role="alert" className="rounded-md bg-danger-bg p-3 text-sm font-bold text-danger-fg">{message}</p>
 
   if (s.status === 'SUBMITTED') {
     return (

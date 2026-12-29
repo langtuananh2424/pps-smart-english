@@ -196,6 +196,30 @@ describe('màn Viết', () => {
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
   })
 
+  test('Viết lại khi hết lượt: báo kèm link mua thêm lượt, bài cũ vẫn hiện', async () => {
+    wire({
+      ...latest('SUBMITTED'),
+      '/api/writing/sessions/3': () => json(200, session({ status: 'SUBMITTED', finalText: 'Mine', gradeJobId: 9, grade })),
+      '/api/writing/sessions': () => apiError(402, 'hết'),
+    })
+    renderAt('/viet/8')
+    await userEvent.click(await screen.findByRole('button', { name: 'Viết lại' }))
+    expect(await screen.findByRole('link', { name: 'Mua thêm lượt' })).toHaveAttribute('href', '/vi-luot/mua-them')
+    expect(screen.getByText('Mine')).toBeInTheDocument()
+  })
+
+  test('chấm lỗi rồi Viết lại không được: báo lý do ngay trên màn', async () => {
+    wire({
+      ...latest('SUBMITTED'),
+      '/api/writing/sessions/3': () => json(200, session({ status: 'SUBMITTED', finalText: 'Mine', gradeJobId: 9 })),
+      '/api/ai/jobs/9/stream': () => sse([['result', job({ id: 9, status: 'FAILED', quotaRefunded: true })]]),
+      '/api/writing/sessions': () => apiError(503, 'bận'),
+    })
+    renderAt('/viet/8')
+    await userEvent.click(await screen.findByRole('button', { name: 'Viết lại' }))
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Hệ thống đang bận'))
+  })
+
   test('402 hiện thẻ hết lượt kèm tên gói', async () => {
     wire({
       ...latest(null),

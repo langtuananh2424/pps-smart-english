@@ -33,6 +33,7 @@ describe('kết quả khi API ẩn điểm tạm', () => {
     expect(screen.queryByLabelText('Điểm')?.textContent).not.toMatch(/\/1/)
     expect(screen.queryByText(/Chưa chấm/)).not.toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent('hết lượt chấm bài kỳ này')
+    expect(screen.getByRole('link', { name: 'Mua thêm lượt' })).toHaveAttribute('href', '/vi-luot/mua-them')
   })
 
   test('câu chấm lỗi hiện lý do, đã hoàn lượt và tính 0', async () => {
