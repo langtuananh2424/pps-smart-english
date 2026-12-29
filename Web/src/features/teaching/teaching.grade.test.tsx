@@ -67,6 +67,22 @@ describe('chấm bài (FR-ASG-03)', () => {
     expect(await screen.findByText('Đã lưu nhận xét.')).toBeInTheDocument()
   })
 
+  test('còn chữ chưa lưu thì hỏi khi rời, lưu xong thì không hỏi', async () => {
+    mockApi({ ...base, '/api/classes/3/assignments/5/attempts/91/grade': () => json(201, grade) })
+    const user = userEvent.setup()
+    const router = renderAt(URL)
+    await user.type(await screen.findByLabelText('Nhận xét'), 'Khá')
+    void router.navigate('/giang-day/lop/3/bai-giao/5')
+    const dialog = await screen.findByRole('alertdialog', { name: 'Rời trang khi chưa lưu?' })
+    expect(dialog).toHaveTextContent('Điểm và nhận xét chưa lưu sẽ mất.')
+    await user.click(within(dialog).getByRole('button', { name: 'Ở lại' }))
+    expect(router.state.location.pathname).toBe(URL)
+    await user.click(screen.getByRole('button', { name: 'Lưu nhận xét' }))
+    expect(await screen.findByText('Đã lưu nhận xét.')).toBeInTheDocument()
+    void router.navigate('/giang-day/lop/3/bai-giao/5')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/giang-day/lop/3/bai-giao/5'))
+  })
+
   test('trống cả điểm lẫn nhận xét, hoặc điểm quá thang: chặn, không gọi PUT', async () => {
     let puts = 0
     mockApi({ ...base, '/api/classes/3/assignments/5/attempts/91/grade': () => (puts++, json(201, grade)) })
