@@ -675,3 +675,33 @@
     width: 100% !important; /* cỡ SM/MD/LG chỉ dùng khi xếp dọc */
   }
 }
+
+/* Vùng chạm 48px trên màn cảm ứng, cả khi xoay ngang (SRS 3.1); khu nhân sự giữ mật độ riêng (D-194).
+   :where để nút đã đặt cao hơn giữ nguyên; luật thứ hai nâng các nút tự đặt mức nhỏ hơn 48px. */
+@media (pointer: coarse) {
+  :where(:root:not(:has(main[data-shell='staff'])) :is(button:not([role='switch']), a, select, textarea, input:not([type='checkbox'], [type='radio'], [type='color'], [type='file'], [type='hidden']), label:has(> input:is([type='checkbox'], [type='radio'])))) {
+    min-height: 48px;
+  }
+  :where(:root:not(:has(main[data-shell='staff'])) button:not([role='switch'])) {
+    min-width: 48px;
+  }
+  :root:not(:has(main[data-shell='staff'])) :is(button, a, select, input):is([class*='min-h-8'], [class*='min-h-9'], [class*='min-h-10'], [class*='min-h-11'], [class*='min-h-[38px]'], [class*='min-h-[44px]'], [class*='min-h-[46px]']) {
+    min-height: 48px;
+  }
+  :root:not(:has(main[data-shell='staff'])) button:is([class*='min-w-8'], [class*='min-w-9'], [class*='min-w-10'], [class*='min-w-11']) {
+    min-width: 48px;
+  }
+  /* Công tắc và đường dẫn: giữ hình dạng, chỉ nới vùng bấm. */
+  :root:not(:has(main[data-shell='staff'])) :is(button[role='switch'], nav:is([aria-label='Điều hướng'], [aria-label='Đường dẫn']) a) {
+    position: relative;
+  }
+  :root:not(:has(main[data-shell='staff'])) :is(button[role='switch'], nav:is([aria-label='Điều hướng'], [aria-label='Đường dẫn']) a)::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 48px);
+    height: 48px;
+    transform: translate(-50%, -50%);
+  }
+}
