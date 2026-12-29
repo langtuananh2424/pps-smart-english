@@ -11,7 +11,7 @@ import type { ExtraKind } from './types'
 import { inLevel, KIND_LABEL, reviewCount } from './view'
 
 const chipBtn = (on: boolean) =>
-  `min-h-10 rounded-full border-2 px-4 text-sm font-extrabold ${on ? 'border-brand bg-subtle text-brand-strong' : 'border-line bg-surface text-ink-secondary'}`
+  `min-h-12 rounded-full md:min-h-10 border-2 px-4 text-sm font-extrabold ${on ? 'border-brand bg-subtle text-brand-strong' : 'border-line bg-surface text-ink-secondary'}`
 
 // FR-EX-07, D-152: Luyện thêm theo Topic (Figma 10): lọc Level và dạng bài, Ôn lại, Thử thách.
 export function ExtraPracticePage() {

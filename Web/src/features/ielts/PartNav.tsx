@@ -52,7 +52,7 @@ export function PartNav({ skill, parts, currentId, states, flaggedNow, onGo, onF
         <span className="shrink-0 text-xs font-extrabold text-ink-secondary">{partLabel(skill, partNo ?? idx + 1)}</span>
         {parts.length > 1 && <button type="button" aria-label="Phần sau" disabled={disabled || idx === parts.length - 1} onClick={() => step(idx + 1)} className={arrow}>›</button>}
         </div>
-        <div className="flex max-h-[84px] min-w-0 flex-wrap items-center gap-1.5 overflow-y-auto py-1 md:max-h-none md:flex-nowrap md:overflow-x-auto md:overflow-y-visible land:max-h-none land:flex-nowrap land:overflow-x-auto">
+        <div className="flex max-h-[104px] min-w-0 flex-wrap items-center gap-1.5 overflow-y-auto py-1 md:max-h-none md:flex-nowrap md:overflow-x-auto md:overflow-y-visible land:max-h-none land:flex-nowrap land:overflow-x-auto">
           {part?.questions.map((q, j) => (
             <button
               key={q.id}
@@ -61,7 +61,7 @@ export function PartNav({ skill, parts, currentId, states, flaggedNow, onGo, onF
               aria-label={`Câu ${part.first + j + 1}`}
               aria-current={q.id === currentId ? 'step' : undefined}
               onClick={() => onGo(q.id)}
-              className={`grid size-9 shrink-0 md:size-10 land:size-8 place-items-center rounded-[10px] border text-sm font-extrabold ${tone[states[q.id] ?? 'empty']} ${q.id === currentId ? 'border-2 border-brand' : 'border-line'}`}
+              className={`grid size-11 shrink-0 md:size-10 land:size-8 place-items-center rounded-[10px] border text-sm font-extrabold ${tone[states[q.id] ?? 'empty']} ${q.id === currentId ? 'border-2 border-brand' : 'border-line'}`}
             >
               {part.first + j + 1}
             </button>
@@ -70,7 +70,7 @@ export function PartNav({ skill, parts, currentId, states, flaggedNow, onGo, onF
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <div ref={root} className="relative">
-          <button ref={opener} type="button" aria-label="Câu đã đánh dấu" aria-expanded={open} disabled={disabled} onClick={() => setOpen((o) => !o)} className="min-h-11 land:min-h-9 rounded-full bg-amber-100 px-3 text-sm font-extrabold text-ink disabled:opacity-60">
+          <button ref={opener} type="button" aria-label="Câu đã đánh dấu" aria-expanded={open} disabled={disabled} onClick={() => setOpen((o) => !o)} className="min-h-11 min-w-11 land:min-h-9 rounded-full bg-amber-100 px-3 text-sm font-extrabold text-ink disabled:opacity-60">
             <span aria-hidden="true" className="md:hidden">⚑</span>
             <span aria-hidden="true" className="hidden md:inline">Câu đã đánh dấu</span>
             {flagged.length > 0 && <span aria-hidden="true"> · {flagged.length}</span>}

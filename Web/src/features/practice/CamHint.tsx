@@ -46,7 +46,7 @@ export function CamHint({ hints, notice, openKey, closeKey, faqBankId, reveal, m
   if (!hasContent && !praise && !showMascot) return null
   const inHeader = !embedded && small && !!slot
   const button = (
-    <button ref={trigger} type="button" aria-expanded={open} aria-label="Hỏi Cam" onClick={() => setOpen((v) => !v)} className={`grid ${inHeader ? 'size-10' : 'size-14 md:size-[96px] md:p-1'} shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-surface p-0.5 shadow-edge-card`}>
+    <button ref={trigger} type="button" aria-expanded={open} aria-label="Hỏi Cam" onClick={() => setOpen((v) => !v)} className={`grid ${inHeader ? 'size-12' : 'size-14 md:size-[96px] md:p-1'} shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-surface p-0.5 shadow-edge-card`}>
       <CamMascot mood={mood} />
     </button>
   )

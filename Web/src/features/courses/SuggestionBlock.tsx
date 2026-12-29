@@ -54,7 +54,7 @@ export function SuggestionBlock({ answers, suggestions: s, error, onRetry, trial
       <img
         src={banner}
         alt=""
-        className={`pointer-events-none absolute top-0 h-[120px] w-[150px] max-w-none object-cover opacity-80 lg:h-full ${
+        className={`pointer-events-none absolute top-0 h-[120px] w-[150px] max-w-none object-cover opacity-30 lg:h-full lg:opacity-80 ${
           showPrimaryCard ? 'right-0 lg:right-[410px] lg:w-[340px]' : 'right-0 lg:w-[460px]'
         }`}
       />

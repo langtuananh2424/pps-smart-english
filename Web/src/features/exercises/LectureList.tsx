@@ -54,7 +54,7 @@ export function LectureList({ roadmap, query }: { roadmap: Roadmap; query: strin
               type="button"
               aria-pressed={t.id === topic.id}
               onClick={() => setPicked(t.id)}
-              className={`min-h-9 shrink-0 rounded-full border-2 px-3 text-sm font-extrabold ${t.id === topic.id ? 'border-brand bg-[#fff8f1] text-brand-strong' : 'border-line bg-surface text-ink-secondary'}`}
+              className={`min-h-12 shrink-0 md:min-h-9 rounded-full border-2 px-3 text-sm font-extrabold ${t.id === topic.id ? 'border-brand bg-[#fff8f1] text-brand-strong' : 'border-line bg-surface text-ink-secondary'}`}
             >
               {t.title}
             </button>

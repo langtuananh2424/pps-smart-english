@@ -165,7 +165,7 @@ function Session({ bank, attemptId, onDone, forcedPart, progress, syncedAt, ai }
   const lastCheck = !lock && retry.lastCheck && motionQuestionIds.includes(retry.lastCheck.questionId) ? retry.lastCheck : undefined
   const lastChecks = !lock ? Object.fromEntries(Object.entries(retry.lastChecks).filter(([id]) => motionQuestionIds.includes(Number(id)))) : undefined
   return (
-    <div className="flex flex-1 flex-col bg-page land:h-[calc(100dvh-7rem)] land:flex-none land:overflow-hidden">
+    <div className="flex flex-1 flex-col bg-page land:h-[calc(100dvh-0.5rem)] land:flex-none land:overflow-hidden">
       {guard}
       <ExamHeader title={bank.title} mode={mode} secondsLeft={secondsLeft} canPause={canPause} paused={paused} onPause={() => void toggleRun(pauseAttempt)} onFont={() => setFont((f) => (f + 1) % FONTS.length)} />
       <main className={`relative mx-auto w-full max-w-[1440px] px-4 py-4 md:px-7 land:min-h-0 land:flex-1 land:overflow-y-auto land:py-2 ${FONTS[font]}`}>
@@ -199,7 +199,7 @@ function Session({ bank, attemptId, onDone, forcedPart, progress, syncedAt, ai }
             ))}
           </div>
         )}
-        <div className={hasLeft ? `grid items-start gap-4 md:gap-x-0 ${splitCols} land:h-full land:grid-cols-2 land:items-stretch land:gap-4` : bank.skill === 'LISTENING' ? 'mx-auto max-w-[800px]' : 'mx-auto max-w-[900px]'}>
+        <div className={hasLeft ? `grid grid-cols-1 items-start gap-4 md:gap-x-0 ${splitCols} land:h-full land:grid-cols-2 land:items-stretch land:gap-4` : bank.skill === 'LISTENING' ? 'mx-auto max-w-[800px]' : 'mx-auto max-w-[900px]'}>
           {hasLeft && part.group && (
             <div id="ielts-panel-passage" role="tabpanel" aria-labelledby="ielts-tab-passage" className={`${tab === 'passage' ? '' : 'hidden'} md:sticky md:top-[88px] md:block md:max-h-[calc(100dvh-184px)] md:overflow-y-auto land:static land:block land:max-h-none land:min-h-0 land:overflow-y-auto`}>
               <GroupPassage key={part.key} group={part.group} variant="ielts" label={`Reading Passage ${partNo}`} marks={marks[part.group.id]} onMarks={(m) => setGroup(part.group!.id, m)} />
