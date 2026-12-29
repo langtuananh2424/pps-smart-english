@@ -49,7 +49,7 @@ export function GradePage() {
           </Card>
           {row?.forced ? (
             <Card title="Chấm của giáo viên"><p role="status" className="text-[13px] text-ink-secondary">Bài Luyện ép không có điểm để sửa</p></Card>
-          ) : a && <GradeForm classId={classId} id={id} attemptId={attemptId} max={max} speaking={a.questionType === 'SPEAKING'} readOnly={cancelled || a.status === 'CANCELLED'} onCancelled={() => setCancelled(true)} />}
+          ) : a && <GradeForm key={attemptId} classId={classId} id={id} attemptId={attemptId} max={max} speaking={a.questionType === 'SPEAKING'} readOnly={cancelled || a.status === 'CANCELLED'} onCancelled={() => setCancelled(true)} />}
         </div>
       </div>
       <Gate q={grades}>{(g) => <GradeHistory grades={g} staff={detail.data?.staff ?? []} row={row} />}</Gate>

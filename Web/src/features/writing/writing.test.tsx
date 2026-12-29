@@ -109,6 +109,7 @@ describe('màn Viết', () => {
     expect(screen.getByText('3 từ · Bản nháp')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Gửi trả lời' }))
     expect(await screen.findByText('Ví dụ?')).toBeInTheDocument()
+    expect(await screen.findByLabelText('Câu trả lời của bạn')).toHaveValue('')
     expect(sessionStorage.getItem('writing:answer:3')).toBeNull()
   })
 
@@ -204,7 +205,9 @@ describe('màn Viết', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu viết' }))
     expect(await screen.findByRole('heading', { name: 'Bạn đã dùng hết lượt chấm bài kỳ này' })).toBeInTheDocument()
     expect(screen.getByText(/Nạp 20 lượt/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Mua thêm lượt' })).toHaveAttribute('href', '/vi-luot/mua-them')
     expect(screen.getByRole('link', { name: 'Đơn hàng của tôi' })).toHaveAttribute('href', '/don-hang')
+    expect(screen.queryByRole('link', { name: 'Xem khóa học' })).not.toBeInTheDocument()
   })
 
   test('429 báo thao tác nhanh, giữ nội dung đã gõ', async () => {
@@ -218,6 +221,26 @@ describe('màn Viết', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Gửi trả lời' }))
     expect(await screen.findByText('Bạn thao tác nhanh quá, thử lại sau ít giây.')).toBeInTheDocument()
     expect(screen.getByLabelText('Câu trả lời của bạn')).toHaveValue('abc')
+  })
+
+  test('đang gửi trả lời thì nút khóa, bấm đúp chỉ gửi một lần; mất mạng thì giữ chữ', async () => {
+    let fail!: (e: unknown) => void
+    const calls = wire({
+      ...latest('ACTIVE'),
+      '/api/writing/sessions/3': () => json(200, session()),
+      // Treo request để kiểm tra trạng thái đang gửi; wire trả thẳng promise cho fetch.
+      '/api/writing/sessions/3/answer': () => new Promise<Response>((_, rej) => { fail = rej }) as unknown as Response,
+    })
+    renderAt('/viet/8')
+    await userEvent.type(await screen.findByLabelText('Câu trả lời của bạn'), 'abc')
+    const send = screen.getByRole('button', { name: 'Gửi trả lời' })
+    await userEvent.dblClick(send)
+    expect(send).toBeDisabled()
+    expect(calls.filter((c) => c === 'POST /api/writing/sessions/3/answer')).toHaveLength(1)
+    fail(new TypeError('network'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Mất kết nối')
+    expect(screen.getByLabelText('Câu trả lời của bạn')).toHaveValue('abc')
+    expect(send).toBeEnabled()
   })
 
   test.each([

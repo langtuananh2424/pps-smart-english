@@ -139,7 +139,7 @@ public class NotificationService implements UnreadCounter {
     /** Nhân viên trả lời ticket (FR-SUP-02), dedupe theo tin nhắn. Nội dung tin nhắn không nằm trong thông báo. */
     public void ticketReply(long userId, long ticketId, long messageId) {
         notifyOnce(userId, Notification.Type.TICKET_REPLY, "Nhân viên đã trả lời", "Mở hỗ trợ để xem tin nhắn.",
-                "/ho-tro/" + ticketId, "TICKET_REPLY:" + messageId, WRITING_TTL);
+                "/ho-so/ticket/" + ticketId, "TICKET_REPLY:" + messageId, WRITING_TTL);
     }
 
     /** Giáo vụ xếp học viên vào lớp (FR-CLS-03), dedupe theo bản ghi thành viên. */
