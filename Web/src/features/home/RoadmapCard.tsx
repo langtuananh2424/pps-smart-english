@@ -16,10 +16,13 @@ const SKIN: Record<TopicStatus, { card: string; badge: string; chip?: string }> 
   LOCKED: { card: 'bg-muted', badge: 'bg-muted text-ink-secondary', chip: 'bg-reward-bg text-reward-fg' },
 }
 
+const sequential = (t: RoadmapTopic) => t.status === 'LOCKED' && t.lockReason === 'SEQUENTIAL'
+
 function subtitle(t: RoadmapTopic) {
   const progress = `${t.completedLessons}/${t.totalLessons} bài`
   if (t.status === 'DONE') return t.xpEarned > 0 ? `Hoàn thành · +${t.xpEarned} XP` : 'Hoàn thành'
   if (t.status === 'IN_PROGRESS') return `Đang học · ${progress}`
+  if (sequential(t)) return 'Hoàn thành Unit trước để mở'
   if (t.status === 'LOCKED') return 'Mở khóa khi mua khóa học'
   return `Chưa bắt đầu · ${progress}`
 }
@@ -41,7 +44,7 @@ function TopicItem({ topic, index }: { topic: RoadmapTopic; index: number }) {
         <p className={`truncate text-base font-extrabold leading-[22px] ${topic.status === 'LOCKED' ? 'text-ink-secondary' : 'text-ink'}`}>{topic.title}</p>
         <p className="text-sm font-semibold leading-5 text-ink-secondary">{subtitle(topic)}</p>
       </div>
-      {skin.chip && <span className={`shrink-0 rounded-full px-3 py-[5px] text-xs font-extrabold leading-4 ${skin.chip}`}>{chipText[topic.status]}</span>}
+      {skin.chip && !sequential(topic) && <span className={`shrink-0 rounded-full px-3 py-[5px] text-xs font-extrabold leading-4 ${skin.chip}`}>{chipText[topic.status]}</span>}
     </li>
   )
 }

@@ -112,6 +112,18 @@ test('thẻ gợi ý: còn từ 20% hạn mức thì ẩn link mua thêm', async
   expect(screen.queryByRole('link', { name: 'Mua thêm lượt' })).not.toBeInTheDocument()
 })
 
+test.each([
+  ['SEQUENTIAL', 'Hoàn thành Unit trước để mở', 'Mở khóa khi mua khóa học', 0],
+  ['PAYWALL', 'Mở khóa khi mua khóa học', 'Hoàn thành Unit trước để mở', 1],
+])('lộ trình: unit khóa vì %s', async (lockReason, shown, hidden, paid) => {
+  const levels = [{ ...roadmap.levels[0], topics: [topic(4, 'LOCKED', { lockReason })] }]
+  mockApi({ ...full, '/api/me/courses/7/roadmap': () => json(200, { ...roadmap, levels }) })
+  renderAt('/')
+  expect(await screen.findByText(shown)).toBeInTheDocument()
+  expect(screen.queryByText(hidden)).not.toBeInTheDocument()
+  expect(screen.queryAllByText('Trả phí')).toHaveLength(paid)
+})
+
 test('chưa có khóa: thẻ mời, ẩn lộ trình, việc hôm nay và thẻ AI', async () => {
   mockApi({ ...full, '/api/me/courses': () => json(200, []) })
   renderAt('/')
