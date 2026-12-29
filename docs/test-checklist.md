@@ -102,7 +102,7 @@ Người thử: Học viên
 | AI-02 | P0 | Ghi âm và nộp một câu Nói | Có điểm phát âm, trôi chảy; nghe lại được bản ghi | FR-AI-03 | Đạt: Phát âm, trôi chảy chấm thật; từ vựng, ngữ pháp, nhận xét vẫn là bộ chấm giả |
 | AI-03 | P1 | Từ chối quyền micro | Báo rõ cách bật, không treo màn | FR-AI-03 | Đạt |
 | AI-04 | P0 | Xem ví lượt trước và sau khi chấm | Trừ đúng một lần, đúng khóa | FR-AI-04 | Đạt |
-| AI-05 | P0 | Nộp khi hết lượt | Bị từ chối rõ ràng, bài viết không mất, có lối mua thêm | FR-AI-04 | Đạt: Sửa ở #279, thử lại phần Viết trên staging sau #285; link mua ở "Viết lại" và các bài phản xạ sửa ở #286, chưa thử trên staging |
+| AI-05 | P0 | Nộp khi hết lượt | Bị từ chối rõ ràng, bài viết không mất, có lối mua thêm | FR-AI-04 | Đạt: Sửa ở #279, thử lại phần Viết trên staging sau #285; link mua ở "Viết lại" sửa ở #286, đã xem trên staging sau #291 với phản hồi hết lượt giả lập; các bài phản xạ chưa thử vì staging chưa có bộ đang xuất bản |
 | AI-06 | P1 | Đọc một từ trong popup giải nghĩa | Có điểm từng âm, không trừ lượt | FR-AI-05 | Đạt |
 | AI-07 | P1 | Mở gợi ý và câu hỏi soạn sẵn của Cam khi luyện tập | Có ở luyện tập, không có ở chế độ thi | FR-AI-06, FR-AI-07 | Đạt |
 | AI-08 | P1 | Rời trang khi đang chấm | Chấm xong có thông báo, mở lại thấy kết quả | FR-RET-03 | Đạt: Bài Viết có thông báo; bài Nói mở lại thấy kết quả nhưng không có thông báo, xem mục 6 |
@@ -210,7 +210,7 @@ Người thử: Mọi vai trò
 |---|---|---|---|
 | UI-01 | P0 | Không màn nào bị tràn ngang, chữ hay nút không bị cắt ở 375px | Đạt: Sửa ở #283, đo lại Ngân hàng câu hỏi ở 375, 768, 1024, 1280px trên staging sau #285 |
 | UI-02 | P1 | Mỗi màn có đúng một tiêu đề chính; menu sáng đúng mục, kể cả ở trang con | Lỗi: Trang link kích hoạt không hợp lệ thiếu tiêu đề chính |
-| UI-03 | P1 | Vùng chạm trên điện thoại từ 48×48px (SRS 3.1). Nhiều nút hiện là 44px, ghi lại để quyết định | Lỗi: Phần lớn nút 44px, breadcrumb và link 19–28px; chờ quyết định 48 hay 44 |
+| UI-03 | P1 | Vùng chạm trên điện thoại từ 48×48px (SRS 3.1). Chủ dự án chốt giữ 48px ngày 2026-12-29 | Đã sửa ở #289: nút, ô nhập, số câu, bộ lọc màn học viên từ 48px trên màn cảm ứng, cả dọc và ngang; đo bằng Chrome giả lập với bản dev. Chờ phát hành rồi thử lại trên staging |
 | UI-04 | P1 | Chữ và nền đủ tương phản (WCAG AA), kể cả nút mờ, nhãn trạng thái, chữ trên ảnh | Lỗi: Khóa học 3,58; bài giảng 4,36; CMS khóa học 4,19 (cần 4,5) |
 | UI-05 | P1 | Khoảng cách tiêu đề, bộ lọc, bảng, phân trang đều giữa các màn cùng khu | Đạt |
 | UI-06 | P1 | Bảng dài chuyển thành thẻ trên điện thoại, đọc được mà không phải kéo ngang | Đạt |
