@@ -1,9 +1,10 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
 import { vi } from 'vitest'
 import { makeQueryClient } from '../../../lib/queryClient'
-import { json, mockApi } from '../../../testUtils'
+import { apiError, json, mockApi } from '../../../testUtils'
 import type { BankGroup } from '../types'
 import type { ClipView } from './api'
 import { ReflexClipSession } from './ReflexClipSession'
@@ -12,6 +13,8 @@ const h = vi.hoisted(() => ({
   onRecorded: null as null | ((b: Blob) => void),
   recStart: vi.fn(), recStop: vi.fn(), level: 0, recording: false,
   audioStart: vi.fn(),
+  onQuota: null as null | (() => void),
+  audio: null as unknown, send: vi.fn(),
   mark: null as null | (() => void),
 }))
 vi.mock('../../speaking/useRecorder', () => ({
@@ -22,7 +25,7 @@ vi.mock('../../speaking/useRecorder', () => ({
   },
 }))
 vi.mock('../ai/useAudioAnswer', () => ({
-  useAudioAnswer: () => ({ audio: null, converting: false, progress: null, error: null, reset: vi.fn(), send: vi.fn(), cancel: vi.fn(), convert: vi.fn(),
+  useAudioAnswer: (p: { onQuota: () => void }) => (h.onQuota = p.onQuota, { audio: h.audio, converting: false, progress: null, error: null, reset: vi.fn(), send: h.send, cancel: vi.fn(), convert: vi.fn(),
     rec: { recording: false, elapsed: 0, level: 0, start: h.audioStart, stop: vi.fn(), error: null } }),
 }))
 vi.mock('../reflex/ReflexVideo', () => ({
@@ -42,10 +45,10 @@ const base = (o: Partial<ClipView>): ClipView => ({
 const finished = vi.fn()
 const mount = () => {
   Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: vi.fn().mockResolvedValue({ getTracks: () => [{ stop: vi.fn() }] }) }, configurable: true })
-  render(<QueryClientProvider client={makeQueryClient()}><ReflexClipSession attemptId={5} group={group} refs={{}} onSpoken={vi.fn()} onFinished={finished} /></QueryClientProvider>)
+  render(<QueryClientProvider client={makeQueryClient()}><ReflexClipSession attemptId={5} group={group} refs={{}} onSpoken={vi.fn()} onFinished={finished} /></QueryClientProvider>, { wrapper: MemoryRouter })
 }
 
-beforeEach(() => { h.recStart.mockClear(); h.audioStart.mockClear(); h.level = 0; h.recording = false; finished.mockClear() })
+beforeEach(() => { h.audio = null; h.recStart.mockClear(); h.audioStart.mockClear(); h.level = 0; h.recording = false; finished.mockClear() })
 afterEach(() => vi.unstubAllGlobals())
 
 test('bước viết: Cam hỏi lần lượt, trả lời xong câu cuối thì nộp cả vòng một lần và báo đang chấm', async () => {
@@ -64,6 +67,31 @@ test('bước viết: Cam hỏi lần lượt, trả lời xong câu cuối thì
   await userEvent.click(screen.getByRole('button', { name: 'Gửi để Cam chấm' }))
   expect(await screen.findByText(/Cam đang chấm bài/)).toBeInTheDocument()
   expect(sent).toEqual([{ answers: [{ questionId: 1, text: 'I like football.' }, { questionId: 2, text: 'Because it is fun.' }] }])
+})
+
+test('bước viết hết lượt: báo kèm link mua thêm lượt, vẫn gửi lại được', async () => {
+  mockApi({
+    '/api/attempts/5/reflex-clip': () => json(200, base({ openQuestionIds: [1] })),
+    '/api/attempts/5/reflex-clip/rounds': () => apiError(402, 'hết'),
+  })
+  mount()
+  await userEvent.type(await screen.findByLabelText('Câu trả lời của bạn'), 'I like football.{Enter}')
+  expect(await screen.findByRole('link', { name: 'Mua thêm lượt' })).toHaveAttribute('href', '/vi-luot/mua-them')
+  expect(screen.getByRole('button', { name: 'Gửi lại' })).toBeEnabled()
+})
+
+test('bước nói theo clip hết lượt: báo kèm link mua thêm lượt, mua xong gửi lại được bản ghi', async () => {
+  mockApi({ '/api/attempts/5/reflex-clip': () => json(200, base({ stage: 'PERFORM', openQuestionIds: [] })) })
+  mount()
+  await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu' }))
+  await screen.findByLabelText('Video đề')
+  h.audio = { wav: new Blob(), url: 'blob:x', seconds: 2 }
+  act(() => h.onQuota?.())
+  expect(screen.getByRole('link', { name: 'Mua thêm lượt' })).toHaveAttribute('href', '/vi-luot/mua-them')
+  h.send.mockClear()
+  await userEvent.click(screen.getByRole('button', { name: 'Gửi lại' }))
+  expect(h.send).toHaveBeenCalledTimes(1)
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
 
 test('vòng sau chỉ hỏi lại câu chưa đạt, kèm kết quả vòng trước', async () => {

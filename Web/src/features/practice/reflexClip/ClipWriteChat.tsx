@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import camAvatar from '../../../assets/exercises/cam-kinh-lup.webp'
 import { ApiError } from '../../../lib/api'
+import { QuotaText } from '../ai/QuotaGate'
 import { pillNeutral, pillPrimary } from '../questions/ui'
 import { clipKey, submitRound, type ClipView } from './api'
 
@@ -30,7 +31,7 @@ export function ClipWriteChat({ attemptId, view, disabled, onListen }: Props) {
   const [texts, setTexts] = useState<Record<number, string>>({})
   const [idx, setIdx] = useState(0)
   const [draft, setDraft] = useState('')
-  const [notice, setNotice] = useState<string | null>(null)
+  const [notice, setNotice] = useState<ReactNode>(null)
   const end = useRef<HTMLDivElement>(null)
   const roundKey = `${view.round}:${view.openQuestionIds.join(',')}`
   useEffect(() => { setTexts({}); setIdx(0); setDraft('') }, [roundKey])
@@ -39,7 +40,7 @@ export function ClipWriteChat({ attemptId, view, disabled, onListen }: Props) {
   const send = useMutation({
     mutationFn: (answers: { questionId: number; text: string }[]) => submitRound(attemptId, answers),
     onSuccess: (v) => { setNotice(null); qc.setQueryData(clipKey(attemptId), v) },
-    onError: (e) => setNotice(e instanceof ApiError && e.status === 402 ? 'Bạn đã hết lượt chấm. Nạp thêm lượt rồi gửi lại nhé.' : e instanceof ApiError ? e.message : 'Chưa gửi được, thử lại nhé.'),
+    onError: (e) => setNotice(e instanceof ApiError && e.status === 402 ? <QuotaText /> : e instanceof ApiError ? e.message : 'Chưa gửi được, thử lại nhé.'),
   })
 
   const graded = view.questions.filter((q) => q.passed != null)

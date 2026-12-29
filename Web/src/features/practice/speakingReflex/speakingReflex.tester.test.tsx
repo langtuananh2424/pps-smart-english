@@ -1,5 +1,6 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
 import { vi } from 'vitest'
 import type { AiSession, Bank, Question } from '../types'
 import type { AiOutcome } from '../useAiOutcomes'
@@ -29,7 +30,7 @@ const bank: Bank = { id: 1, title: 'B', lessonId: null, isTrial: false, mode: 'P
 function mount(refs: Record<number, AiSession | undefined> = {}) {
   Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: vi.fn().mockResolvedValue({ getTracks: () => [{ stop: vi.fn() }] }) }, configurable: true })
   const onSpoken = vi.fn()
-  const view = render(<ReflexSetSession attemptId={5} questions={qs} refs={refs} onSpoken={onSpoken} />)
+  const view = render(<ReflexSetSession attemptId={5} questions={qs} refs={refs} onSpoken={onSpoken} />, { wrapper: MemoryRouter })
   return { onSpoken, view }
 }
 const begin = async () => userEvent.click(await screen.findByRole('button', { name: /Bắt đầu|Làm tiếp/ }))
@@ -91,8 +92,14 @@ test('hết lượt khi gửi bản ghi: báo hết lượt', async () => {
   mount()
   await begin()
   fireEvent.ended(screen.getByLabelText('Câu hỏi'))
+  h.state = { ...h.state, audio: { wav: new Blob(), url: 'blob:x', seconds: 2 } }
   act(() => h.props!.onQuota({ status: 402 }))
   expect(screen.getByRole('alert')).toHaveTextContent(/hết lượt/)
+  expect(screen.getByRole('link', { name: 'Mua thêm lượt' })).toHaveAttribute('href', '/vi-luot/mua-them')
+  h.state.send.mockClear()
+  await userEvent.click(screen.getByRole('button', { name: 'Gửi lại' }))
+  expect(h.state.send).toHaveBeenCalledTimes(1)
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
 
 test('nút điều khiển có tên truy cập được bằng bàn phím', async () => {

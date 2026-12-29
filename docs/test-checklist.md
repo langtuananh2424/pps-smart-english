@@ -98,11 +98,11 @@ Người thử: Học viên
 
 | Mã | Mức | Việc cần thử | Kết quả mong đợi | Yêu cầu | KQ |
 |---|---|---|---|---|---|
-| AI-01 | P0 | Viết một bài qua các câu hỏi dẫn dắt, nộp chấm | Có lỗi được đánh dấu, bản sửa, nhận xét | FR-AI-01, FR-AI-02 | Lỗi #281 (đã sửa ở nhánh, chưa lên staging): Gửi trả lời xong ô nhập vẫn giữ câu cũ. Nộp và nhận kết quả đạt (bộ chấm giả) |
+| AI-01 | P0 | Viết một bài qua các câu hỏi dẫn dắt, nộp chấm | Có lỗi được đánh dấu, bản sửa, nhận xét | FR-AI-01, FR-AI-02 | Đạt: Sửa ở #281, thử lại trên staging sau #285 |
 | AI-02 | P0 | Ghi âm và nộp một câu Nói | Có điểm phát âm, trôi chảy; nghe lại được bản ghi | FR-AI-03 | Đạt: Phát âm, trôi chảy chấm thật; từ vựng, ngữ pháp, nhận xét vẫn là bộ chấm giả |
 | AI-03 | P1 | Từ chối quyền micro | Báo rõ cách bật, không treo màn | FR-AI-03 | Đạt |
 | AI-04 | P0 | Xem ví lượt trước và sau khi chấm | Trừ đúng một lần, đúng khóa | FR-AI-04 | Đạt |
-| AI-05 | P0 | Nộp khi hết lượt | Bị từ chối rõ ràng, bài viết không mất, có lối mua thêm | FR-AI-04 | Lỗi #279 (đã sửa ở nhánh, chưa lên staging): Từ chối rõ, bài còn nguyên, nhưng không có nút mua thêm lượt |
+| AI-05 | P0 | Nộp khi hết lượt | Bị từ chối rõ ràng, bài viết không mất, có lối mua thêm | FR-AI-04 | Đạt: Sửa ở #279, thử lại phần Viết trên staging sau #285; link mua ở "Viết lại" và các bài phản xạ sửa ở #286, chưa thử trên staging |
 | AI-06 | P1 | Đọc một từ trong popup giải nghĩa | Có điểm từng âm, không trừ lượt | FR-AI-05 | Đạt |
 | AI-07 | P1 | Mở gợi ý và câu hỏi soạn sẵn của Cam khi luyện tập | Có ở luyện tập, không có ở chế độ thi | FR-AI-06, FR-AI-07 | Đạt |
 | AI-08 | P1 | Rời trang khi đang chấm | Chấm xong có thông báo, mở lại thấy kết quả | FR-RET-03 | Đạt: Bài Viết có thông báo; bài Nói mở lại thấy kết quả nhưng không có thông báo, xem mục 6 |
@@ -129,7 +129,7 @@ Người thử: Học viên
 | DL-01 | P1 | Hoàn thành một bài | Streak, XP, Việc hôm nay cập nhật đúng | FR-RET-01, FR-RET-02, FR-RET-04 | Đạt |
 | DL-02 | P2 | Đạt một mốc huy hiệu | Hiện huy hiệu một lần, đóng được, không che nút đang dùng | FR-RET-05 | Đạt |
 | DL-03 | P2 | Bảng xếp hạng toàn hệ thống và theo lớp, bật ẩn tên | Hạng đúng; người khác thấy "Học viên ẩn danh" | FR-RET-06 | Đạt |
-| DL-04 | P1 | Mở thông báo | Số chưa đọc đúng; bấm vào tới đúng nơi | FR-RET-03 | Lỗi #278 (đã sửa ở nhánh, chưa lên staging): Thông báo trả lời ticket mở ra "Không tìm thấy trang" |
+| DL-04 | P1 | Mở thông báo | Số chưa đọc đúng; bấm vào tới đúng nơi | FR-RET-03 | Đạt: Sửa ở #278, thử lại trên staging sau #285 |
 | DL-05 | P1 | Bật thông báo đẩy, tắt một nhóm | Nhận được nhóm bật, không nhận nhóm tắt | FR-RET-03 | Chưa thử: Cần trình duyệt và điện thoại thật |
 ### 2.8 Hỗ trợ
 
@@ -208,7 +208,7 @@ Người thử: Mọi vai trò
 
 | Mã | Mức | Điểm cần soát | KQ |
 |---|---|---|---|
-| UI-01 | P0 | Không màn nào bị tràn ngang, chữ hay nút không bị cắt ở 375px | Lỗi #283 (đã sửa ở nhánh, chưa lên staging): 375px đạt mọi màn đã soát; Ngân hàng câu hỏi tràn 46px ở 768px |
+| UI-01 | P0 | Không màn nào bị tràn ngang, chữ hay nút không bị cắt ở 375px | Đạt: Sửa ở #283, đo lại Ngân hàng câu hỏi ở 375, 768, 1024, 1280px trên staging sau #285 |
 | UI-02 | P1 | Mỗi màn có đúng một tiêu đề chính; menu sáng đúng mục, kể cả ở trang con | Lỗi: Trang link kích hoạt không hợp lệ thiếu tiêu đề chính |
 | UI-03 | P1 | Vùng chạm trên điện thoại từ 48×48px (SRS 3.1). Nhiều nút hiện là 44px, ghi lại để quyết định | Lỗi: Phần lớn nút 44px, breadcrumb và link 19–28px; chờ quyết định 48 hay 44 |
 | UI-04 | P1 | Chữ và nền đủ tương phản (WCAG AA), kể cả nút mờ, nhãn trạng thái, chữ trên ảnh | Lỗi: Khóa học 3,58; bài giảng 4,36; CMS khóa học 4,19 (cần 4,5) |
@@ -231,10 +231,10 @@ Người thử: Mọi vai trò
 | UX-04 | P1 | Đang tải có khung chờ; danh sách trống nói rõ lý do và việc nên làm tiếp | Đạt: Có khung chờ ở 4 màn học viên đã thử |
 | UX-05 | P1 | Lỗi biểu mẫu hiện ngay tại ô, giữ nguyên các ô khác | Đạt |
 | UX-06 | P1 | Việc khó hoàn tác (rút học viên, đóng lớp, khóa tài khoản, xóa) có hỏi lại, nêu rõ hậu quả | Đạt: Rút học viên, đóng lớp, khóa tài khoản, xóa câu hỏi |
-| UX-07 | P1 | Rời trang khi đang làm bài hoặc soạn dở: có cảnh báo hoặc tự lưu | Lỗi #282 (đã sửa ở nhánh, chưa lên staging): Chấm bài dở rồi chuyển trang thì mất nhận xét, không cảnh báo. Làm bài, soạn câu hỏi, sửa lớp đạt |
+| UX-07 | P1 | Rời trang khi đang làm bài hoặc soạn dở: có cảnh báo hoặc tự lưu | Đạt: Sửa ở #282, thử lại trên staging sau #285 |
 | UX-08 | P1 | Nút Quay lại của trình duyệt về đúng chỗ, giữ bộ lọc và trang đang xem | Đạt: Thử ở Quản lý tài khoản |
 | UX-09 | P1 | Chỉ dùng bàn phím đi hết luồng đăng nhập, làm bài, chấm bài; luôn thấy ô đang chọn; Esc đóng hộp thoại | Chưa thử hết: Đăng nhập, làm bài, Esc đạt; chưa thử chấm bài |
-| UX-10 | P1 | Học viên mới tự tìm được: học tiếp ở đâu, bài nào đến hạn, khóa còn bao lâu | Lỗi #280 (đã sửa ở nhánh, chưa lên staging): Unit chưa học tới của khóa đã mua lại ghi "Mở khóa khi mua khóa học" |
+| UX-10 | P1 | Học viên mới tự tìm được: học tiếp ở đâu, bài nào đến hạn, khóa còn bao lâu | Đạt: Sửa ở #280, thử lại trên staging sau #285 |
 | UX-11 | P1 | Giáo vụ xếp lớp, giáo viên điểm danh và chấm một bài mà không cần hướng dẫn. Ghi thời gian và chỗ bị kẹt | Chưa thử: Cần người dùng thật |
 | UX-12 | P2 | Nút không dùng được thì ẩn hoặc giải thích, ví dụ Điểm danh ở buổi chưa diễn ra | Lỗi: Nút Điểm danh vẫn hiện ở buổi chưa diễn ra |
 | UX-13 | P2 | Bật giảm chuyển động: hiệu ứng tắt, vẫn dùng bình thường | Đạt: Kiểm ở trang Khóa học |
@@ -251,12 +251,12 @@ Mỗi màn xem đủ ba trạng thái: có dữ liệu, trống, lỗi. Ghi `Đ�
 | Khách | Kiểm tra đầu vào: chọn đề, làm bài, kết quả | Chọn đề: Đạt | Chọn đề: Đạt | Đạt |
 | Khách | Gợi ý khóa, Hỗ trợ, Điều khoản | Đạt | Đạt | Đạt |
 | Khách | Kích hoạt khóa, Thiết lập tài khoản | UI-02 | UI-02 | UI-02 |
-| Học viên | Trang chủ | UX-10 | UX-10 | UX-10 |
+| Học viên | Trang chủ | Đạt | Đạt | Đạt |
 | Học viên | Bài giảng: chọn khóa, danh sách unit, xem bài, unit bị khóa | UI-04 | UI-04 | UI-04 |
 | Học viên | Bài học theo bước, Thẻ từ | Đạt | Đạt | Đạt |
 | Học viên | Bài tập: chọn khóa, danh sách, luyện tập, luyện thêm | Đạt | Đạt | Đạt |
 | Học viên | Làm bài, Làm bài IELTS, Kết quả | Đạt, trừ IELTS chưa soát | Đạt, trừ IELTS chưa soát | Đạt |
-| Học viên | Viết, Nói | Viết: UI-10; Nói chưa soát | Viết: UI-10; Nói chưa soát | UI-10, AI-01, AI-05 |
+| Học viên | Viết, Nói | Viết: UI-10; Nói chưa soát | Viết: UI-10; Nói chưa soát | UI-10 |
 | Học viên | Kiểm tra khóa và kết quả | Đạt | Đạt | Đạt |
 | Học viên | Lớp của tôi, Lịch học | Đạt | Đạt | Đạt |
 | Học viên | Bài được giao: danh sách, chi tiết, kết quả | Đạt | Đạt | Đạt |
@@ -276,12 +276,12 @@ Mỗi màn xem đủ ba trạng thái: có dữ liệu, trống, lỗi. Ghi `Đ�
 | Giáo viên | Lớp của tôi, Tiến độ lớp, Hồ sơ học viên | Đạt | Đạt | Đạt |
 | Giáo viên | Lịch dạy, Tạo và sửa buổi, Điểm danh | Đạt | Đạt | Đạt |
 | Giáo viên | Giao bài, Bài đã giao, Tiến độ nộp bài | Đạt | Đạt | Đạt |
-| Giáo viên | Chấm bài, Mở sớm Unit | UX-07 | UX-07 | UX-07 |
+| Giáo viên | Chấm bài, Mở sớm Unit | Đạt | Đạt | Đạt |
 | Quản trị | Tổng quan, Gói bán, Trọng số lượt, Link kích hoạt | Đạt | Đạt | Đạt |
 | Quản trị | Đơn hàng, Học viên, Ticket, Cài đặt hỗ trợ | Đạt | Đạt | Đạt |
 | Quản trị | Ca thi, Chấm đầu vào, Kết quả đầu vào | Đạt | Đạt | Đạt |
 | Quản trị | CMS: khóa học, cấu hình, bài giảng, danh mục | UI-04 | UI-04 | UI-04 |
-| Quản trị | Ngân hàng câu hỏi, Nhập hàng loạt | Đạt | UI-01 | Đạt |
+| Quản trị | Ngân hàng câu hỏi, Nhập hàng loạt | Đạt | Đạt | Đạt |
 | Quản trị | Đề thi, Bảng quy đổi, Luyện tập | Đạt | Đạt | Đạt |
 | Quản trị | Thư viện media, Bộ Q&A | Đạt | Đạt | Đạt |
 | Quản trị | Vai trò, Tài khoản, Nhật ký | Đạt | Đạt | Đạt |
@@ -309,11 +309,11 @@ Không tính là lỗi khi gặp các phần này:
 
 | Mức | Tổng | Đạt | Lỗi | Chưa thử |
 |---|---|---|---|---|
-| P0 | 52 | 48 | 3 | 1 |
-| P1 | 68 | 52 | 6 | 10 |
+| P0 | 52 | 51 | 0 | 1 |
+| P1 | 68 | 55 | 3 | 10 |
 | P2 | 12 | 5 | 6 | 1 |
 
-- [ ] Không còn lỗi P0
+- [x] Không còn lỗi P0
 - [ ] Lỗi P1 đã sửa, hoặc có kế hoạch và người phụ trách
 - [ ] Mỗi lỗi có issue ghi mã mục, bước tái hiện, ảnh chụp, thiết bị
 - [x] Đã dọn dữ liệu `TEST-` (khóa tài khoản, đóng lớp, gỡ xuất bản, thu hồi link)

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import cam from '../../assets/exercises/cam-kinh-lup.webp'
 import { useGrammarElements } from '../practice/elements'
@@ -20,7 +21,7 @@ const STATUS: Record<ElementStatus, [string, string]> = {
 }
 
 // Kết quả Viết luyện tập (D-81): điểm % theo backend, không quy đổi band. Bố cục đối chiếu theo Figma 294:15245.
-export interface RewriteState { busy: boolean; error: string | null; cancelled?: boolean }
+export interface RewriteState { busy: boolean; error: ReactNode; cancelled?: boolean }
 
 export function WritingResult({ s, onRewrite, rewrite }: { s: SessionView; onRewrite: () => void; rewrite?: RewriteState }) {
   const g = s.grade as WritingGrade
