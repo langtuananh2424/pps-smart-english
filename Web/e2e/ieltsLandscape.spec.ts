@@ -132,3 +132,19 @@ test.describe('không đổi ở dọc và desktop', () => {
     expect((await box(page, page.locator('main header'))).height).toBe(80)
   })
 })
+
+test.describe('màn cảm ứng: vùng chạm tối thiểu 48px (SRS 3.1)', () => {
+  test.use({ hasTouch: true, isMobile: true })
+  for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+    test(`${viewport.width}x${viewport.height}`, async ({ page }) => {
+      await page.setViewportSize(viewport)
+      await open(page)
+      await expect(page.getByRole('button', { name: 'Câu 2', exact: true })).toBeVisible()
+      const small = await page.locator('main button:visible').evaluateAll((els) =>
+        els.map((e) => ({ name: e.getAttribute('aria-label') ?? e.textContent, r: e.getBoundingClientRect() }))
+          .filter(({ r }) => r.width < 47.5 || r.height < 47.5)
+          .map(({ name, r }) => `${name} ${Math.round(r.width)}x${Math.round(r.height)}`))
+      expect(small).toEqual([])
+    })
+  }
+})

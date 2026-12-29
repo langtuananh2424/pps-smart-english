@@ -32,7 +32,7 @@ export function WritingResult({ s, onRewrite, rewrite }: { s: SessionView; onRew
     <>
       {rewrite?.cancelled
         ? <p role="status" className="font-bold text-ink-secondary">{CANCELLED_NOTE}</p> // D-153: bài đã hủy chỉ xem
-        : <button type="button" onClick={onRewrite} disabled={rewrite?.busy} className={pillNeutral}>{rewrite?.busy ? 'Đang tạo…' : 'Viết lại'}</button>}
+        : <button type="button" onClick={onRewrite} disabled={rewrite?.busy} className={`${pillNeutral} shrink-0`}>{rewrite?.busy ? 'Đang tạo…' : 'Viết lại'}</button>}
       <button type="button" onClick={finish} className={`${pillPrimary} w-[220px]`}>Hoàn thành →</button>
     </>
   )
