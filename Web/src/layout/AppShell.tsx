@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, matchPath, Navigate, NavLink, Outlet, useLocation, useMatch } from 'react-router'
-import settingsIcon from '../assets/icons/nav-settings.svg'
+import moreIcon from '../assets/icons/nav-more.svg'
 import logo from '../assets/logo-pps.png'
 import { VerifyEmailBanner } from '../auth/VerifyEmailBanner'
 import { Icon } from '../components/Icon'
@@ -488,7 +488,7 @@ export function AppShell() {
   return (
     // --tab-h: chiều cao thanh tab mobile mà các thanh dính đáy phải né; màn tập trung không có thanh tab.
     <QuickSettingsContext.Provider value={effectiveMode === 'bubble' ? null : () => setQuickOpen((v) => !v)}>
-    <div className={`min-h-dvh bg-page md:flex ${isBookmark ? 'md:gap-0' : 'md:gap-3'} md:p-4 ${shellDir} ${focus ? '[--tab-h:0px]' : '[--tab-h:68px] md:[--tab-h:0px]'}`}>
+    <div className={`min-h-dvh bg-page md:flex ${isBookmark ? 'md:gap-0' : 'md:gap-3'} md:p-4 ${shellDir} ${focus ? 'land:p-0 [--tab-h:0px]' : '[--tab-h:68px] md:[--tab-h:0px]'}`}>
       {effectiveMode === 'bubble' ? (
         <DraggableNavBubble items={items} pathname={pathname} compactSettings={isStudying} swap={swapTarget} />
       ) : isBookmark ? (
@@ -539,7 +539,7 @@ export function AppShell() {
           </div>
         </header>
       ) : (
-        <aside ref={asideRef} className={`${mobileWrap} ${desktopWrap} ${qa || focus ? 'hidden md:flex' : ''}`}>
+        <aside ref={asideRef} className={`${mobileWrap} ${desktopWrap} ${qa ? 'hidden md:flex' : focus ? 'hidden md:flex land:hidden' : ''}`}>
           <div className={isTop ? 'flex flex-1 items-center gap-4' : 'md:flex md:flex-col md:gap-7'}>
             <Link to="/" className={`hidden self-center md:block`}>
               <img src={logo} alt="PPS Smart English" className={`w-auto ${isCompact ? 'h-8' : 'h-10'}`} />
@@ -552,7 +552,7 @@ export function AppShell() {
                 }`}
               >
                 {items.map((item) => (
-                  <li key={item.to} className="min-w-0 flex-1 md:flex-none">
+                  <li key={item.to} className={`min-w-0 flex-1 md:flex-none ${item.to === '/cai-dat' ? 'max-md:hidden' : ''}`}>
                     {item.to === '/cai-dat' && isStudying ? (
                       <button
                         type="button"
@@ -590,17 +590,17 @@ export function AppShell() {
                     )}
                   </li>
                 ))}
-                {/* Mobile "Khác": Swap sang Quản trị/Giảng dạy + Đăng xuất nằm cùng vị trí như StaffNav */}
+                {/* Mobile "Khác": Cài đặt, Swap sang Quản trị/Giảng dạy + Đăng xuất, để thanh tab chỉ còn 6 mục */}
                 <li className="min-w-0 flex-1 md:hidden">
                   <button
                     type="button"
                     aria-expanded={mobileMore}
                     onClick={() => setMobileMore((cur) => !cur)}
                     className={`flex min-h-12 w-full flex-col items-center justify-center gap-1 rounded-[24px] px-1 py-1.5 text-[11px] font-extrabold leading-tight ${
-                      mobileMore ? 'bg-brand-soft text-brand-strong' : 'text-ink-secondary'
+                      mobileMore || inPath(pathname, '/cai-dat') ? 'bg-brand-soft text-brand-strong' : 'text-ink-secondary'
                     }`}
                   >
-                    <Icon src={settingsIcon} size={20} />
+                    <Icon src={moreIcon} size={22} />
                     <span>Khác</span>
                   </button>
                 </li>
@@ -613,11 +613,16 @@ export function AppShell() {
           {mobileMore && (
             <div className="fixed inset-x-3 bottom-[74px] z-40 rounded-lg border-[1.5px] border-line bg-surface p-3 shadow-2xl md:hidden">
               <div className="flex flex-col gap-1.5">
+                {isStudying ? (
+                  <button type="button" onClick={() => { setMobileMore(false); setQuickOpen(true) }} className="min-h-12 rounded-md px-3 text-left text-sm font-extrabold text-ink hover:bg-subtle">Cài đặt nhanh</button>
+                ) : (
+                  <Link to="/cai-dat" onClick={() => setMobileMore(false)} className="flex min-h-12 items-center rounded-md px-3 text-sm font-extrabold text-ink hover:bg-subtle">Cài đặt</Link>
+                )}
                 {swapTarget && (
                   <Link
                     to={swapTarget.to}
                     onClick={() => setMobileMore(false)}
-                    className="flex items-center gap-2 rounded-md px-3 py-2.5 text-sm font-extrabold text-ink hover:bg-subtle"
+                    className="flex min-h-12 items-center gap-2 rounded-md px-3 text-sm font-extrabold text-ink hover:bg-subtle"
                   >
                     <SwapGlyph size={16} />
                     <span>Đổi sang giao diện {swapTarget.label}</span>
@@ -626,7 +631,7 @@ export function AppShell() {
                 <button
                   type="button"
                   onClick={() => void doLogout()}
-                  className="rounded-md px-3 py-2.5 text-left text-sm font-extrabold text-danger-fg hover:bg-danger-bg/60"
+                  className="min-h-12 rounded-md px-3 text-left text-sm font-extrabold text-danger-fg hover:bg-danger-bg/60"
                 >
                   Đăng xuất
                 </button>

@@ -31,7 +31,7 @@ export function useAiEstimate({ kind, questionId, attemptId, assignmentId }: Tar
   })
 }
 
-export const costText = (e: Pick<AiEstimate, 'cost' | 'available'>) => `Chấm AI trừ ${e.cost} lượt · còn ${e.available} lượt`
+export const costText = (e: Pick<AiEstimate, 'cost' | 'available'>) => `Chấm bài trừ ${e.cost} lượt · còn ${e.available} lượt`
 
 // Dòng nhỏ cạnh nút gửi chấm. Lỗi hoặc đang tải thì không hiện gì: nút vẫn dùng được, backend vẫn chặn khi hết lượt.
 export function AiCostNote({ target, enabled = true, className = '' }: { target: Target; enabled?: boolean; className?: string }) {

@@ -5,7 +5,7 @@ import { Icon } from '../../components/Icon'
 import { useMeStats } from '../home/api'
 import { formatXp } from '../home/format'
 
-const pill = 'inline-flex min-h-9 items-center gap-1 rounded-full border-[1.5px] px-3 text-sm font-black tabular-nums transition-colors'
+const pill = 'inline-flex min-h-12 md:min-h-9 items-center gap-1 rounded-full border-[1.5px] px-3 text-sm font-black tabular-nums transition-colors'
 
 // HV-GAME-02, 04: chuỗi ngày và XP luôn trong tầm mắt ở mọi màn học viên (trang chủ đã có thanh riêng).
 // Lỗi hoặc đang tải thì không hiện gì: thanh này chỉ để nhắc, không chặn nội dung trang.

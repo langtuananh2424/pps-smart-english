@@ -216,7 +216,7 @@ export function MatchLines({ question, value, onChange, disabled, checkState }: 
                 aria-pressed={active}
                 aria-describedby={partner ? descriptionId : undefined}
                 onClick={(e) => choose(side, option, e.currentTarget)}
-                className={`relative min-h-16 w-full break-words rounded-md border px-3 py-2.5 text-left text-base font-extrabold leading-5 text-ink enabled:hover:border-brand motion-safe:transition-[transform,colors] motion-safe:active:scale-[0.985] sm:px-4 ${style} ${active ? 'focus-halo-pulse' : ''}`}
+                className={`relative min-h-16 w-full break-words rounded-md border ${side === 'left' ? 'pl-2 pr-3' : 'pl-3 pr-2'} py-2.5 text-left text-[15px] font-extrabold leading-5 sm:text-base text-ink enabled:hover:border-brand motion-safe:transition-[transform,colors] motion-safe:active:scale-[0.985] sm:px-4 ${style} ${active ? 'focus-halo-pulse' : ''}`}
               >
                 {option.text}
                 <span
@@ -243,7 +243,7 @@ export function MatchLines({ question, value, onChange, disabled, checkState }: 
         {complete ? 'Chọn lại một mục đã nối để đổi cặp.' : 'Chọn một mục ở mỗi cột để nối cặp.'}
       </p>
       <span id={`${instructionId}-remove`} className="sr-only">Chọn lại hai mục của một cặp để bỏ nối.</span>
-      <div className="relative grid grid-cols-2 items-start gap-x-[clamp(54px,15%,152px)]">
+      <div className="relative grid grid-cols-2 items-start gap-x-6 sm:gap-x-[clamp(54px,15%,152px)]">
         {column('left', left)}
         {column('right', right)}
         {links.size > 0 && <Matches links={links} left={left} right={right} results={results} />}

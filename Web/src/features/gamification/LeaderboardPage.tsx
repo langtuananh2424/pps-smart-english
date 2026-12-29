@@ -94,7 +94,7 @@ export function LeaderboardPage() {
               type="button"
               aria-pressed={classId === t.id}
               onClick={() => setClassId(t.id)}
-              className={`h-10 rounded-full border px-4 text-sm font-extrabold ${
+              className={`h-12 rounded-full border md:h-10 px-4 text-sm font-extrabold ${
                 classId === t.id ? 'border-brand-strong bg-brand-strong text-white' : 'border-line bg-surface text-ink'
               }`}
             >

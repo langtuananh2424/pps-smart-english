@@ -88,7 +88,7 @@ export function PracticeGroupPage() {
               type="button"
               aria-pressed={status === id}
               onClick={() => setStatus(id)}
-              className={`min-h-10 rounded-full border-2 px-3.5 text-sm font-extrabold ${
+              className={`min-h-12 rounded-full md:min-h-10 border-2 px-3.5 text-sm font-extrabold ${
                 status === id ? 'border-brand bg-brand-soft text-brand-strong' : 'border-line bg-surface text-ink-secondary'
               }`}
             >

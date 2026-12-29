@@ -152,7 +152,7 @@ export function Identify({ question, value, onChange, disabled }: QuestionProps)
               disabled={disabled || !range}
               onClick={(ev) => { popBounce(ev.currentTarget); assign(e.code) }}
               style={{ color: e.colorHex ?? elementColor(e.code) }}
-              className="min-h-10 rounded-full border border-line bg-surface px-4 text-[13px] font-bold shadow-sm hover:border-brand hover:bg-brand-soft disabled:border-transparent disabled:bg-muted disabled:opacity-45 disabled:shadow-none motion-safe:transition-[transform,opacity,colors] motion-safe:active:scale-95"
+              className="min-h-12 rounded-full md:min-h-10 border border-line bg-surface px-4 text-[13px] font-bold shadow-sm hover:border-brand hover:bg-brand-soft disabled:border-transparent disabled:bg-muted disabled:opacity-45 disabled:shadow-none motion-safe:transition-[transform,opacity,colors] motion-safe:active:scale-95"
             >
               {e.name}
             </button>
@@ -168,7 +168,7 @@ export function Identify({ question, value, onChange, disabled }: QuestionProps)
             {spans.map((s, i) => (
               <li key={i} ref={(el) => { spanRefs.current[i] = el }} className={`flex items-center justify-between gap-2 rounded-[12px] bg-muted px-3 py-2 text-[15px] font-bold text-ink ${answerResultRing}`}>
                 <span>{spanText(tokens, s)} → {elementName(s.element)}</span>
-                <button type="button" disabled={disabled} aria-label={`Xóa cụm ${spanText(tokens, s)}`} onClick={() => emit(spans.filter((_, j) => j !== i))} className="min-h-9 shrink-0 rounded-full px-3 text-[13px] font-bold text-danger-fg hover:bg-danger-bg">
+                <button type="button" disabled={disabled} aria-label={`Xóa cụm ${spanText(tokens, s)}`} onClick={() => emit(spans.filter((_, j) => j !== i))} className="min-h-12 shrink-0 rounded-full md:min-h-9 px-3 text-[13px] font-bold text-danger-fg hover:bg-danger-bg">
                   Xóa
                 </button>
               </li>
