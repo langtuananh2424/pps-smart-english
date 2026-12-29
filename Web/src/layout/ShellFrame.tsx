@@ -75,11 +75,8 @@ export function ShellMain({
       : ui.density === 'comfortable'
         ? 'px-5 pt-6 md:px-11 md:py-10'
         : 'px-4 pt-5 md:px-9 md:py-8'
-  // Lề md: của densityPad viết lại cho điện thoại ngang (land, rộng ≥ md): sân không áp ở đó để thanh dưới không lấn chỗ của Cam nổi
-  const landPad =
-    ui.density === 'compact' ? 'land:px-6 land:py-6' : ui.density === 'comfortable' ? 'land:px-11 land:py-10' : 'land:px-9 land:py-8'
-  // Sân làm bài: mobile giữ lề như cũ (chỉ phần không có md:), desktop lề mỏng md:p-3
-  const pad = stage ? `${densityPad.split(' ').filter((c) => !c.startsWith('md:')).join(' ')} md:p-3 ${landPad}` : densityPad
+  // Sân làm bài: điện thoại ngang (land) thấp nên lề tối thiểu, ExamSession trừ đúng 2 × py-1; mobile giữ lề như cũ (chỉ phần không có md:), desktop lề mỏng md:p-3
+  const pad = stage ? `${densityPad.split(' ').filter((c) => !c.startsWith('md:')).join(' ')} md:p-3 land:px-2 land:py-1` : densityPad
 
   return (
     <main

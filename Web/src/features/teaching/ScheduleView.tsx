@@ -59,12 +59,12 @@ export function WeekSchedule({ classId, initialDay, student, actions }: { classI
   return (
     <>
       <Section title={`Tuần ${addDays(start, 0).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })} – ${addDays(start, 6).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })}`}>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 max-sm:[&>button]:flex-1 max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1">
           <button type="button" className={btnOutline} onClick={() => go(addDays(start, -7), null)}>Tuần trước</button>
           <button type="button" className={btnOutline} onClick={() => go(weekStart(new Date()), today)}>Hôm nay</button>
           <button type="button" className={btnOutline} onClick={() => go(addDays(start, 7), null)}>Tuần sau</button>
         </div>
-        <div className="flex gap-1" role="group" aria-label="Ngày trong tuần">
+        <div className="grid grid-cols-4 gap-1.5 sm:flex sm:gap-1" role="group" aria-label="Ngày trong tuần">
           {days.map((d) => (
             <button key={d.key} type="button" aria-pressed={day === d.key} aria-label={`${d.label} ngày ${d.num}`} onClick={() => setDay(d.key)} className={chip(day === d.key)}>
               {d.label}

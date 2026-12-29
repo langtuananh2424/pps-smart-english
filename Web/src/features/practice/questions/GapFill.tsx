@@ -24,7 +24,7 @@ export const isSingleTyped = (q: Question) => !isSlotQuestion(q) && !q.payload?.
 export const gapFillAnswered = (v: Answer | undefined) =>
   typeof v?.value === 'string' ? v.value.trim() !== '' : Object.values(gapsOf(v)).some((s) => s && s.trim())
 
-const chip = 'inline-flex min-h-10 items-center rounded-[12px] px-4 py-1.5 text-[15px] font-bold text-ink motion-safe:transition-[transform,colors,opacity] motion-safe:active:scale-95 disabled:opacity-60'
+const chip = 'inline-flex min-h-12 items-center md:min-h-10 rounded-[12px] px-4 py-1.5 text-[15px] font-bold text-ink motion-safe:transition-[transform,colors,opacity] motion-safe:active:scale-95 disabled:opacity-60'
 const PLACEHOLDER = /(\{[^}]+\})/g
 
 export function GapFill(props: QuestionProps) {
@@ -126,7 +126,7 @@ function GapText({ question, gaps, value, onChange, disabled }: { question: Ques
           aria-label={label}
           aria-pressed={isActive}
           onClick={() => { sfx('pop'); setSelected(g.id) }}
-          className={`mx-1 my-0.5 inline-flex h-10 min-w-[108px] items-center justify-center rounded-[12px] border-2 border-dashed px-3 align-baseline text-sm font-bold transition-colors ${
+          className={`mx-1 my-0.5 inline-flex h-11 min-w-[108px] items-center justify-center rounded-[12px] border-2 border-dashed md:h-10 px-3 align-baseline text-sm font-bold transition-colors ${
             isActive ? 'border-brand bg-brand-soft text-brand-strong focus-halo-pulse' : 'border-line-input bg-muted text-ink-muted hover:border-line-brand'
           }`}
         >
@@ -145,7 +145,7 @@ function GapText({ question, gaps, value, onChange, disabled }: { question: Ques
         placeholder="…"
         style={{ width: `${chars}ch` }}
         onChange={(e) => set(g.id, e.target.value)}
-        className={`mx-1 my-0.5 inline-block h-10 rounded-[10px] border-[1.5px] border-line-input bg-input px-3 align-baseline text-center text-base font-bold text-ink outline-none placeholder:font-semibold placeholder:text-ink-muted focus:border-brand disabled:opacity-60 ${val.trim() ? answerResult : ''}`}
+        className={`mx-1 my-0.5 inline-block h-11 rounded-[10px] md:h-10 border-[1.5px] border-line-input bg-input px-3 align-baseline text-center text-base font-bold text-ink outline-none placeholder:font-semibold placeholder:text-ink-muted focus:border-brand disabled:opacity-60 ${val.trim() ? answerResult : ''}`}
       />
     )
   }

@@ -11,7 +11,7 @@ export function TopicSelect({ topics, value, onChange }: { topics: { id: number;
   return (
     <label className="flex items-center gap-2 text-sm font-extrabold text-ink">
       Chủ đề
-      <DropdownSelect value={value} onChange={(e) => onChange(e.target.value)} className="min-h-11 rounded-sm border border-line-input bg-input px-3 font-semibold">
+      <DropdownSelect value={value} onChange={(e) => onChange(e.target.value)} className="min-h-12 min-w-0 rounded-sm border border-line-input bg-input px-3 text-base font-semibold md:min-h-11 md:text-sm">
         <option value="">Tất cả</option>
         {topics.map((t) => (
           <option key={t.id} value={t.id}>

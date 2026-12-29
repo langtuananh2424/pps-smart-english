@@ -9,7 +9,9 @@ import { useMyCourses, useRoadmap } from './api'
 import { BlockError, Skeleton } from './BlockState'
 
 const shell = 'relative overflow-hidden rounded-lg border border-line border-b-4 border-b-brand bg-brand-soft shadow-edge-card'
-const pill = 'inline-block self-start rounded-full bg-surface/90 px-3 py-[5px] text-xs font-extrabold leading-4 text-brand-ink'
+// max-md:mr-24: chừa chỗ cho Cam ở góc phải trên thẻ
+const title = 'text-2xl font-black leading-[30px] text-ink max-md:mr-24 lg:text-[30px] lg:leading-[38px]'
+const pill = 'inline-block self-start max-md:mr-24 rounded-full bg-surface/90 px-3 py-[5px] text-xs font-extrabold leading-4 text-brand-ink'
 const secondaryBtn = 'inline-flex min-h-[52px] items-center justify-center gap-[10px] rounded-full bg-surface px-7 text-lg font-black text-brand-strong shadow-edge-card'
 
 function ResumeDecoration() {
@@ -48,7 +50,7 @@ export function ResumeCard() {
   else if (!course)
     body = (
       <>
-        <h2 className="text-2xl font-black leading-[30px] text-ink lg:text-[30px] lg:leading-[38px]">Bắt đầu hành trình</h2>
+        <h2 className={title}>Bắt đầu hành trình</h2>
         <p className="font-semibold text-ink-secondary">Chọn khóa học hoặc làm bài kiểm tra đầu vào để biết trình độ của bạn.</p>
         <div className="flex flex-wrap gap-3">
           <Link to="/khoa-hoc" className={secondaryBtn}>Xem khóa học</Link>
@@ -62,7 +64,7 @@ export function ResumeCard() {
   else if (!resume)
     body = (
       <>
-        <h2 className="text-2xl font-black leading-[30px] text-ink lg:text-[30px] lg:leading-[38px]">Hôm nay bạn học gì?</h2>
+        <h2 className={title}>Hôm nay bạn học gì?</h2>
         <p className="text-lg font-extrabold text-ink">Bạn đã học xong khóa này.</p>
         <Link to={`/khoa-hoc/${course.slug}`} className={secondaryBtn}>Xem lộ trình</Link>
       </>
@@ -73,7 +75,7 @@ export function ResumeCard() {
         <span className={pill}>
           {resume.topicTitle} · {resume.levelTitle}
         </span>
-        <h2 className="text-2xl font-black leading-[30px] text-ink lg:text-[30px] lg:leading-[38px]">Hôm nay bạn học gì?</h2>
+        <h2 className={title}>Hôm nay bạn học gì?</h2>
         <p className="text-lg font-extrabold leading-6 text-ink">
           Bài {resume.lessonOrder} · {resume.lessonTitle}
         </p>

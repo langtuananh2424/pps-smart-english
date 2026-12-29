@@ -19,7 +19,7 @@ export function LessonThumb({ durationSec, positionSec, big, className = '' }: {
         <img src={big ? playLg : play} alt="" className={big ? 'size-4 lg:size-[33px]' : 'size-[19px] max-lg:size-2.5'} />
       </span>
       {durationSec != null && (
-        <span className="absolute left-[69%] top-[72%] rounded-md bg-ink/80 px-[7px] py-0.5 text-[11px] font-extrabold leading-[15px] text-white max-lg:rounded-[3px] max-lg:px-1 max-lg:text-[8px] max-lg:leading-[10px]">
+        <span className="absolute left-[69%] top-[72%] rounded-md bg-ink/80 px-[7px] py-0.5 text-[11px] font-extrabold leading-[15px] text-white max-lg:rounded-[3px] max-lg:px-1 max-lg:text-[10px] max-lg:leading-3">
           {formatClock(durationSec)}
         </span>
       )}
@@ -50,7 +50,7 @@ export function LessonCard({ lesson, bank }: { lesson: RoadmapLesson; bank?: Roa
           </Link>
         </h3>
         {bank && (
-          <Link to={`/bai-giang/${lesson.id}?baiTap=${bank.id}`} className={`${btnNeutral} relative z-[1] min-h-[38px] py-[7px] max-lg:px-3.5`}>
+          <Link to={`/bai-giang/${lesson.id}?baiTap=${bank.id}`} className={`${btnNeutral} relative z-[1] min-h-12 py-[7px] md:min-h-[38px] max-lg:px-3.5`}>
             Làm bài tập →
           </Link>
         )}
