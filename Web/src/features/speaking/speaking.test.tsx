@@ -205,6 +205,7 @@ describe('màn Nói', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Nộp bản ghi/ }))
     expect(await screen.findByText('Bạn đã dùng hết lượt chấm bài kỳ này')).toBeInTheDocument()
     expect(screen.getByText(/Gói 20 lượt/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Mua thêm lượt' })).toHaveAttribute('href', '/vi-luot/mua-them')
   })
 
   test('vào trang có bản UNCLEAR: báo lý do, không trừ lượt, Nói lại quay về ghi âm', async () => {
