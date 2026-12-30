@@ -31,7 +31,9 @@ class PlacementPlan {
     List<StepPreview> of(QuestionBank bank, PlacementLink link, List<QuestionBankSkillCount> counts) {
         var bySkill = counts.stream().filter(c -> c.skill() != null && c.count() > 0)
                 .collect(Collectors.toMap(QuestionBankSkillCount::skill, QuestionBankSkillCount::count));
-        return PlacementParts.ordered(link.getSkillOrder()).stream().filter(bySkill::containsKey)
+        var chosen = link.getSkills() == null ? PlacementParts.ALL : List.of(link.getSkills().split(","));
+        return PlacementParts.ordered(link.getSkillOrder()).stream()
+                .filter(skill -> bySkill.containsKey(skill) && chosen.contains(skill))
                 .map(skill -> new StepPreview(skill, bySkill.get(skill), seconds(bank, skill))).toList();
     }
 

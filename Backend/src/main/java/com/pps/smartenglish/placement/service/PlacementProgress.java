@@ -92,7 +92,8 @@ class PlacementProgress {
 
     private void total(PlacementAttempt a, List<PlacementStep> all) {
         var manual = graded(a.getId());
-        if (PlacementStage.of(all, manual.keySet()) != PlacementStage.DONE) {
+        // D-269: thiếu kỹ năng của đề thì không có band tổng
+        if (a.isPartial() || PlacementStage.of(all, manual.keySet()) != PlacementStage.DONE) {
             a.overall(null, null);
             return;
         }

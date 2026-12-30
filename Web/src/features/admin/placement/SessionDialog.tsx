@@ -31,6 +31,7 @@ function initialValues(s: PlacementSession | null) {
     date: vnDate(expires),
     time: vnClock(expires),
     order: fullOrder(s?.skillOrder),
+    skills: s?.skills ? fullOrder().filter((k) => s.skills!.includes(k)) : null, // null = bật hết
   }
 }
 
@@ -46,9 +47,17 @@ export function SessionDialog({ session, onClose }: { session: PlacementSession 
   const [local, setLocal] = useState<Record<string, string>>({})
   const detail = useBankDetail(v.testId)
   const present = detail.data && new Set(detail.data.questions.map((q) => q.skill))
-  const set = (k: Exclude<keyof typeof initial, 'order'>) => (e: { target: { value: string } }) => {
-    setV((x) => ({ ...x, [k]: e.target.value }))
+  const set = (k: Exclude<keyof typeof initial, 'order' | 'skills'>) => (e: { target: { value: string } }) => {
+    setV((x) => ({ ...x, [k]: e.target.value, ...(k === 'testId' && { skills: null }) }))
     setLocal((x) => ({ ...x, [ERROR_KEY[k] ?? k]: '' })) // đang sửa thì bỏ lỗi cũ của ô
+  }
+  const toggle = (skill: string, on: boolean) => {
+    setV((x) => {
+      const next = fullOrder().filter((s) => (s === skill ? on : (x.skills?.includes(s) ?? true)))
+      // Bật lại đủ thì về null để không bị coi là đã sửa.
+      return { ...x, skills: present && [...present].every((s) => next.includes(s)) && !initial.skills ? null : next }
+    })
+    setLocal((x) => ({ ...x, skills: '' }))
   }
   const coded = write.error instanceof ApiError ? CODE_FIELD[write.error.code] : undefined
   const errors: Record<string, unknown> = { ...(coded ? { [coded]: (write.error as ApiError).message } : {}), ...detailsOf(write.error), ...local }
@@ -74,10 +83,14 @@ export function SessionDialog({ session, onClose }: { session: PlacementSession 
     else if (session && people > 0 && people < session.usedCount) bad.maxUses = `Đã có ${session.usedCount} người dùng`
     if (!/^\d+$/.test(v.listens.trim()) || Number(v.listens) > MAX_LISTENS) bad.listenLimit = `Nhập từ 0 đến ${MAX_LISTENS}`
     if (!same && !(expires.getTime() > Date.now())) bad.expiresAt = 'Hạn phải ở tương lai'
+    const skills = present && v.order.filter((s) => present.has(s) && (v.skills?.includes(s) ?? true))
+    if (skills && !skills.length) bad.skills = 'Chọn ít nhất 1 kỹ năng'
     setLocal(bad)
     if (Object.keys(bad).length) return
+    // Không đổi lựa chọn thì không gửi: chi tiết đề có thể đã cũ, gửi lên sẽ biến ca đủ thành ca thiếu kỹ năng.
+    const chosen = skills && JSON.stringify(v.skills) !== JSON.stringify(initial.skills) && { skills }
     // Ngữ pháp ít đề có: không có thì bỏ khỏi thứ tự cho gọn. Kỹ năng khác giữ chỗ để thêm câu sau.
-    const body = { name, roomUrl: room || null, maxUses: people, expiresAt: same ? session.expiresAt : expires.toISOString(), skillOrder: v.order.filter((s) => s !== 'GRAMMAR' || !present || present.has(s)), listenLimit: Number(v.listens) }
+    const body = { name, roomUrl: room || null, maxUses: people, expiresAt: same ? session.expiresAt : expires.toISOString(), skillOrder: v.order.filter((s) => s !== 'GRAMMAR' || !present || present.has(s)), listenLimit: Number(v.listens), ...chosen }
     write.mutate(
       () => placementWrites.saveSession(session?.id ?? null, session ? body : { ...body, testId: Number(v.testId) }),
       session ? { onSuccess: onClose } : undefined,
@@ -154,7 +167,14 @@ export function SessionDialog({ session, onClose }: { session: PlacementSession 
             </div>
             <FieldError id="ps-exp-err" message={err('expiresAt')} />
           </fieldset>
-          <SkillOrder order={v.order} present={present} onChange={(order) => setV((x) => ({ ...x, order }))} error={err('skillOrder')} />
+          <SkillOrder order={v.order} present={present} selected={v.skills} onSelect={toggle} onChange={(order) => setV((x) => ({ ...x, order }))} error={err('skills') ?? err('skillOrder')} />
+          {detail.isError && (
+            <div role="alert" className="flex flex-wrap items-center gap-3 text-xs font-bold text-danger-fg">
+              Không tải được kỹ năng của đề.
+              <Button onClick={() => void detail.refetch()}>Thử lại</Button>
+            </div>
+          )}
+          {session && <p className="text-xs text-ink-secondary">Chỉ áp cho người bắt đầu sau khi lưu.</p>}
           {write.error != null && !coded && <WriteError error={write.error} hideDetails />}
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             <Button onClick={close} disabled={busy}>

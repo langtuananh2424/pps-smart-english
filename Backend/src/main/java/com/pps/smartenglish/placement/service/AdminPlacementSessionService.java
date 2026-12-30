@@ -43,13 +43,15 @@ public class AdminPlacementSessionService {
     private final BankReader banks;
     private final PermissionService permissions;
     private final PlacementPlan planner;
+    private final PlacementStartService start;
     private final AuditRecorder audit;
     private final Clock clock;
     private final String baseUrl;
     private final int defaultCapacity;
 
     AdminPlacementSessionService(PlacementLinkRepository links, AdminPlacementResultRepository results, BankReader banks,
-                                 PermissionService permissions, PlacementPlan planner, AuditRecorder audit, Clock clock,
+                                 PermissionService permissions, PlacementPlan planner, PlacementStartService start,
+                                 AuditRecorder audit, Clock clock,
                                  @Value("${app.base-url}") String baseUrl,
                                  @Value("${app.placement.session-capacity:10}") int defaultCapacity) {
         this.links = links;
@@ -57,6 +59,7 @@ public class AdminPlacementSessionService {
         this.banks = banks;
         this.permissions = permissions;
         this.planner = planner;
+        this.start = start;
         this.audit = audit;
         this.clock = clock;
         this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
@@ -78,6 +81,7 @@ public class AdminPlacementSessionService {
         link.configure(name(req.name()), maxUses(req.maxUses(), defaultCapacity), expiresAt, skillOrder(req.skillOrder()));
         link.limitListening(listenLimit(req.listenLimit(), planner.listenLimit(link)));
         applyRoom(link, req.roomUrl());
+        applySkills(link, req.skills());
         links.save(link);
         audit.record("CREATE", "PLACEMENT_SESSION", link.getId(), null, snapshot(link));
         return row(link, adminId);
@@ -103,6 +107,7 @@ public class AdminPlacementSessionService {
                 req.skillOrder() == null ? link.getSkillOrder() : skillOrder(req.skillOrder()));
         link.limitListening(listenLimit(req.listenLimit(), planner.listenLimit(link)));
         applyRoom(link, req.roomUrl());
+        applySkills(link, req.skills());
         links.save(link);
         audit.record("UPDATE", "PLACEMENT_SESSION", id, before, snapshot(link));
         return row(link, adminId);
@@ -217,6 +222,21 @@ public class AdminPlacementSessionService {
         return String.join(",", order);
     }
 
+    /** Vắng = giữ (ca mới: trống = đủ). Chọn hết kỹ năng đề đang có cũng lưu trống. */
+    private void applySkills(PlacementLink link, List<String> requested) {
+        if (requested == null) {
+            return;
+        }
+        var seen = new HashSet<String>();
+        boolean known = requested.stream().allMatch(s -> s != null && PlacementParts.ALL.contains(s) && seen.add(s));
+        var available = start.skillsOf(link.getBankId());
+        var chosen = PlacementParts.ALL.stream().filter(s -> seen.contains(s) && available.contains(s)).toList();
+        if (!known || chosen.isEmpty()) {
+            throw ApiException.invalid("skills", "placement_session_skills_invalid");
+        }
+        link.chooseSkills(chosen.size() == available.size() ? null : String.join(",", chosen));
+    }
+
     private static void applyRoom(PlacementLink link, JsonNode roomUrl) {
         if (roomUrl == null) {
             return;
@@ -236,6 +256,7 @@ public class AdminPlacementSessionService {
         out.put("expiresAt", link.getExpiresAt());
         out.put("skillOrder", PlacementParts.order(link.getSkillOrder()));
         out.put("listenLimit", planner.listenLimit(link));
+        out.put("skills", skills(link));
         out.put("hasRoom", link.getRoomUrl() != null);
         out.put("closedAt", link.getRevokedAt());
         return out;
@@ -251,6 +272,10 @@ public class AdminPlacementSessionService {
         return found.stream().map(l -> new SessionRow(l.getId(), l.getName(), l.getBankId(), byId.get(l.getBankId()).title(),
                 manage && l.getToken() != null ? baseUrl + "/kiem-tra-dau-vao?link=" + l.getToken() : null, l.getRoomUrl(),
                 l.getMaxUses(), l.getUsedCount(), l.getExpiresAt(), l.getRevokedAt(), PlacementParts.order(l.getSkillOrder()),
-                planner.listenLimit(l), l.getCreatedAt())).toList();
+                planner.listenLimit(l), l.getCreatedAt(), skills(l))).toList();
+    }
+
+    private static List<String> skills(PlacementLink link) {
+        return link.getSkills() == null ? null : List.of(link.getSkills().split(","));
     }
 }

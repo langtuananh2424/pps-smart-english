@@ -99,7 +99,8 @@ public final class PlacementDtos {
     /** pendingSkills, manualSkills rỗng với lượt thường; còn kỹ năng chờ chấm thì overallBand, overallLevel null. */
     public record Result(Long attemptId, Long testId, String testTitle, String kind, Instant submittedAt,
                          Map<String, SkillResult> skills, BigDecimal overallBand, CefrLevel overallLevel,
-                         CourseRef recommendedCourse, List<String> pendingSkills, Map<String, ManualSkill> manualSkills) {}
+                         CourseRef recommendedCourse, List<String> pendingSkills, Map<String, ManualSkill> manualSkills,
+                         boolean partial) {}
 
     public record Submitted(boolean submitted, Result result) {}
 
