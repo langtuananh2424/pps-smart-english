@@ -484,3 +484,11 @@ Thay hẳn bản cũ, không chạy song song hai bản: bản cũ không hiểu
 - Web báo vị trí mỗi 10 giây khi đang phát, khi tạm dừng, rời trang và khi hết. Tua bằng phím media hay màn khóa bị kéo về chỗ đang nghe.
 - Dữ liệu (`V107`, chỉ thêm): `placement_links.listen_limit`, `placement_attempts.listen_limit`, bảng `placement_audio_plays`.
 - Giới hạn đã biết: máy khách tự báo vị trí, nên người rành kỹ thuật chặn báo cáo hoặc tải file từ link ký thì nghe lại được.
+
+## 19. Chọn kỹ năng cho ca thi (D-269)
+
+- `SessionInput.skills`: danh sách kỹ năng của ca. Không gửi: tạo thì đủ kỹ năng, sửa thì giữ. Phải có ít nhất một kỹ năng mà đề có câu, không trùng, không lạ; sai thì 400 ở trường `skills`. Gửi đủ mọi kỹ năng đề đang có thì lưu trống (= đủ, kể cả kỹ năng thêm vào đề sau này).
+- `SessionRow.skills`: null = đủ kỹ năng.
+- Lượt chỉ có các phần được chọn và chụp lại lúc bắt đầu; `placement_attempts.partial` = thiếu ít nhất một kỹ năng mà đề có câu lúc đó.
+- Lượt `partial`: chấm xong vẫn `DONE` nhưng `overallBand`, `overallLevel` trống. `Result.partial` và chi tiết ở trang quản trị cho biết điều này. Khóa gợi ý (chỉ học viên) tính trên các kỹ năng đã có điểm, kể cả điểm chấm tay; chưa có điểm nào thì trống.
+- Dữ liệu (`V111`, chỉ thêm): `placement_links.skills`, `placement_attempts.partial` mặc định false.
