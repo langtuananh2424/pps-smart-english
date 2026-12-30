@@ -15,18 +15,18 @@ public enum PlacementStage {
     public static final String ADMIN_STATUS_SQL = "CASE WHEN a.submitted_at IS NULL THEN 'IN_PROGRESS'"
             + " WHEN a.stepped AND EXISTS (SELECT 1 FROM placement_steps m WHERE m.attempt_id = a.id"
             + " AND m.skill IN ('WRITING', 'SPEAKING') AND NOT EXISTS (SELECT 1 FROM placement_manual_grades g"
-            + " WHERE g.attempt_id = m.attempt_id AND g.skill = m.skill AND g.band IS NOT NULL)) THEN 'GRADING' ELSE 'DONE' END";
+            + " WHERE g.attempt_id = m.attempt_id AND g.skill = m.skill AND g.graded_at IS NOT NULL)) THEN 'GRADING' ELSE 'DONE' END";
 
     /** Phần đang tới lượt: phần chưa xong đầu tiên; steps đã xếp theo position. */
     static PlacementStep current(List<PlacementStep> steps) {
         return steps.stream().filter(s -> !s.finished()).findFirst().orElse(null);
     }
 
-    /** banded: kỹ năng chấm tay đã có band. */
-    static PlacementStage of(List<PlacementStep> steps, Set<String> banded) {
+    /** graded: kỹ năng chấm tay đã có điểm. */
+    static PlacementStage of(List<PlacementStep> steps, Set<String> graded) {
         var current = current(steps);
         if (current == null) {
-            return steps.stream().anyMatch(s -> PlacementParts.manual(s.getSkill()) && !banded.contains(s.getSkill()))
+            return steps.stream().anyMatch(s -> PlacementParts.manual(s.getSkill()) && !graded.contains(s.getSkill()))
                     ? GRADING : DONE;
         }
         if (PlacementParts.SPEAKING.equals(current.getSkill())) {

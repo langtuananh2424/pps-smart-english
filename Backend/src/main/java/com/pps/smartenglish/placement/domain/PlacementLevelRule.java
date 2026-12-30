@@ -16,7 +16,7 @@ public class PlacementLevelRule {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "bank_id", nullable = false)
+    @Column(name = "bank_id")
     private Long bankId;
 
     private String skill;
@@ -30,13 +30,15 @@ public class PlacementLevelRule {
 
     protected PlacementLevelRule() {}
 
-    public PlacementLevelRule(long bankId, String skill, int minPercent, CefrLevel level) {
+    /** bankId null = bảng CEFR chung. */
+    public PlacementLevelRule(Long bankId, String skill, int minPercent, CefrLevel level) {
         this.bankId = bankId;
         this.skill = skill;
         this.minPercent = minPercent;
         this.level = level;
     }
 
+    public Long getBankId() { return bankId; }
     public String getSkill() { return skill; }
     public int getMinPercent() { return minPercent; }
     public CefrLevel getLevel() { return level; }

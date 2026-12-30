@@ -34,7 +34,7 @@ public interface PlacementAttemptRepository extends JpaRepository<PlacementAttem
     @Query("select a.id from PlacementAttempt a where a.userId = :userId and a.linkId is not null"
             + " and (a.submittedAt is null or (a.stepped = true and exists (select s.id from PlacementStep s where s.attemptId = a.id"
             + " and s.skill in ('WRITING', 'SPEAKING') and not exists (select g.id from PlacementManualGrade g"
-            + " where g.attemptId = a.id and g.skill = s.skill and g.band is not null)))) order by a.id desc")
+            + " where g.attemptId = a.id and g.skill = s.skill and g.gradedAt is not null)))) order by a.id desc")
     List<Long> findUnfinishedLinkIds(@Param("userId") Long userId, Pageable page);
 
     @Query("select a.id from PlacementAttempt a where a.examCode = :code")
@@ -59,14 +59,14 @@ public interface PlacementAttemptRepository extends JpaRepository<PlacementAttem
             + " order by a.id")
     List<Long> findOverdueIds(@Param("cutoff") Instant cutoff, Pageable page);
 
-    /** Không có câu trả lời ở phần nào, chưa xong phần Nói, chưa có band chấm tay (D-262, D-263). */
+    /** Không có câu trả lời ở phần nào, chưa xong phần Nói, chưa có điểm chấm tay (D-262, D-263). */
     String NO_ANSWERS = " (case when jsonb_typeof(draft_answers) = 'array' then jsonb_array_length(draft_answers) else 0 end) = 0"
             + " and (case when jsonb_typeof(answers) = 'array' then jsonb_array_length(answers) else 0 end) = 0"
             + " and not exists (select 1 from placement_steps s where s.attempt_id = placement_attempts.id"
             + " and ((case when jsonb_typeof(s.draft) = 'array' then jsonb_array_length(s.draft) else 0 end) > 0"
             + " or (case when jsonb_typeof(s.answers) = 'array' then jsonb_array_length(s.answers) else 0 end) > 0"
             + " or (s.skill = 'SPEAKING' and s.finished_at is not null)))"
-            + " and not exists (select 1 from placement_manual_grades g where g.attempt_id = placement_attempts.id and g.band is not null)";
+            + " and not exists (select 1 from placement_manual_grades g where g.attempt_id = placement_attempts.id and g.graded_at is not null)";
 
     /** Lượt trống của khách bắt đầu trước mốc cutoff. Khóa dòng để nháp không chen vào giữa lúc chọn và xóa. */
     @Query(value = "select id from placement_attempts where user_id is null and started_at < :cutoff and" + NO_ANSWERS

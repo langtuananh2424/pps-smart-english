@@ -95,14 +95,13 @@ class AdminPlacementLiveTest extends PlacementLiveFixtures {
 
         long cefr = body(asAdmin(MockMvcRequestBuilders.post(CMS + "/placement/banks"),
                 Map.of("title", "CEFR", "timeLimitSec", 600, "kind", "CEFR"))).get("id").asLong();
-        jdbc.update("update question_banks set status = 'PUBLISHED' where id = ?", cefr);
         var bad = new ArrayList<Map.Entry<String, Map<String, Object>>>();
         bad.add(Map.entry("name", Map.of("testId", e.bank())));
         bad.add(Map.entry("name", Map.of("name", " ", "testId", e.bank())));
         bad.add(Map.entry("name", Map.of("name", "a".repeat(201), "testId", e.bank())));
         bad.add(Map.entry("testId", Map.of("name", "x")));
         bad.add(Map.entry("testId", Map.of("name", "x", "testId", 999999999L)));
-        bad.add(Map.entry("testId", Map.of("name", "x", "testId", cefr)));
+        bad.add(Map.entry("testId", Map.of("name", "x", "testId", cefr))); // đề còn nháp
         bad.add(Map.entry("maxUses", Map.of("name", "x", "testId", e.bank(), "maxUses", 1001)));
         bad.add(Map.entry("maxUses", Map.of("name", "x", "testId", e.bank(), "maxUses", -1)));
         bad.add(Map.entry("expiresAt", Map.of("name", "x", "testId", e.bank(), "expiresAt", "2000-01-01T00:00:00Z")));
@@ -302,8 +301,9 @@ class AdminPlacementLiveTest extends PlacementLiveFixtures {
         }
         long cefr = body(asAdmin(MockMvcRequestBuilders.post(CMS + "/placement/banks"),
                 Map.of("title", "CEFR", "timeLimitSec", 600, "kind", "CEFR"))).get("id").asLong();
-        asAdmin(patch(CMS + "/banks/" + cefr), Map.of("skillTimeLimits", Map.of("READING", 60))).andExpect(status().isBadRequest());
-        asAdmin(patch(CMS + "/banks/" + cefr), Map.of("writingTimeLimitSec", 120)).andExpect(status().isBadRequest());
+        asAdmin(patch(CMS + "/banks/" + cefr), Map.of("skillTimeLimits", Map.of("READING", 60), "writingTimeLimitSec", 120))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.skillTimeLimits.READING").value(60))
+                .andExpect(jsonPath("$.writingTimeLimitSec").value(120));
 
         // đề có Nói không bắt buộc có Viết
         long noWriting = publishedBank();

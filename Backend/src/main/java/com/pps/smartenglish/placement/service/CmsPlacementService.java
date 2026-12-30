@@ -23,7 +23,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -77,16 +79,13 @@ public class CmsPlacementService implements PublishedBankCheck {
         if (qs.stream().anyMatch(q -> q.getSkill() == null)) { // dữ liệu cũ: nhập lại câu Viết từng làm mất kỹ năng
             throw ApiException.invalid("skill", "placement_skill_missing");
         }
-        // câu Viết do giáo viên chấm: không cần bảng band, nhưng đề phải còn phần tự chấm
-        var autoSkills = qs.stream().map(Question::getSkill).filter(s -> !PlacementParts.manual(s))
-                .collect(Collectors.toCollection(TreeSet::new));
-        if (autoSkills.isEmpty()) {
+        // phần Viết, Nói do giáo viên chấm nên đề vẫn phải còn phần tự chấm
+        var skills = qs.stream().map(Question::getSkill).collect(Collectors.toCollection(TreeSet::new));
+        if (skills.stream().allMatch(PlacementParts::manual)) {
             throw ApiException.invalid("questions", "placement_auto_question_required");
         }
-        if (QuestionBank.IELTS.equals(bank.getPlacementKind())) {
-            config.lockCurrent().orElseThrow(); // đợi lần lưu bảng chung đang chạy; thứ tự khóa: dòng đề rồi config
-        }
-        scales.require(bank.getPlacementKind()).requirePublishable(bank.getId(), autoSkills);
+        config.lockCurrent().orElseThrow(); // đợi lần lưu bảng chung đang chạy; thứ tự khóa: dòng đề rồi config
+        scales.require(bank.getPlacementKind()).requirePublishable(bank.getId(), skills);
         groups.requirePlayable(bank.getId(), qs);
         return qs.size();
     }
@@ -138,7 +137,11 @@ public class CmsPlacementService implements PublishedBankCheck {
         config.lockCurrent().orElseThrow(); // tuần tự với xuất bản đề (#270)
         requireValidBandRules(input);
         var before = bandRules();
-        requireRemovedSkillsUnused(before, input);
+        var removed = before.stream().map(BandRuleView::skill).collect(Collectors.toCollection(TreeSet::new));
+        input.forEach(r -> removed.remove(r.skill()));
+        requireRemovedSkillsUnused(QuestionBank.IELTS, removed,
+                ids -> bankRules.findByBankIdIn(ids).stream().map(r -> r.getBankId() + ":" + r.getSkill()),
+                "placement_band_rules_in_use");
         rules.deleteAll(rules.findAll());
         rules.flush();
         rules.saveAll(input.stream().map(r -> new PlacementBandRule(r.skill(), r.minPercent(), r.band().setScale(1))).toList());
@@ -148,28 +151,28 @@ public class CmsPlacementService implements PublishedBankCheck {
         return after;
     }
 
-    /** Kỹ năng bị bỏ khỏi bảng chung không được còn đề IELTS đang xuất bản nào dựa vào; chỉ xét phần bỏ ở lần lưu này. */
-    private void requireRemovedSkillsUnused(List<BandRuleView> before, List<BandRuleInput> input) {
-        var removed = before.stream().map(BandRuleView::skill).collect(Collectors.toCollection(TreeSet::new));
-        input.forEach(r -> removed.remove(r.skill()));
+    /**
+     * Kỹ năng bị bỏ khỏi bảng chung không được còn đề cùng thang đang xuất bản nào dựa vào; chỉ xét phần bỏ ở lần lưu này.
+     * ownKeys: "bankId:skill" đã có ở bảng riêng.
+     */
+    void requireRemovedSkillsUnused(String kind, Set<String> removed, Function<List<Long>, Stream<String>> ownKeys, String error) {
         if (removed.isEmpty()) {
             return;
         }
         var published = banks.findAllByPurposeAndStatusOrderByIdAsc(QuestionBank.PLACEMENT, QuestionBank.PUBLISHED).stream()
-                .filter(b -> QuestionBank.IELTS.equals(b.getPlacementKind())).toList();
+                .filter(b -> kind.equals(b.getPlacementKind())).toList();
         if (published.isEmpty()) {
             return;
         }
         var ids = published.stream().map(QuestionBank::getId).toList();
         var used = questions.countActiveByBankAndSkill(ids).stream()
                 .map(c -> c.bankId() + ":" + c.skill()).collect(Collectors.toSet());
-        var own = bankRules.findByBankIdIn(ids).stream()
-                .map(r -> r.getBankId() + ":" + r.getSkill()).collect(Collectors.toSet());
+        var own = ownKeys.apply(ids).collect(Collectors.toSet());
         for (QuestionBank bank : published) {
             for (String skill : removed) {
                 String key = bank.getId() + ":" + skill;
                 if (used.contains(key) && !own.contains(key)) {
-                    throw ApiException.of(HttpStatus.CONFLICT, "placement_band_rules_in_use", bank.getTitle(), skill);
+                    throw ApiException.of(HttpStatus.CONFLICT, error, bank.getTitle(), skill);
                 }
             }
         }

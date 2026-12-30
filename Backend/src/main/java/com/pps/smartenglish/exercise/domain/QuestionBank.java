@@ -57,11 +57,11 @@ public class QuestionBank extends Auditable {
     @Column(name = "time_limit_sec")
     private Integer timeLimitSec;
 
-    /** Chỉ đề đầu vào IELTS (D-262); trống = mặc định cấu hình. */
+    /** Chỉ đề đầu vào (D-262); trống = mặc định cấu hình. */
     @Column(name = "writing_time_limit_sec")
     private Integer writingTimeLimitSec;
 
-    /** Đề đầu vào IELTS (D-263): giây theo kỹ năng tự chấm; trống = mặc định cấu hình. */
+    /** Đề đầu vào (D-263): giây theo kỹ năng tự chấm; trống = mặc định cấu hình. */
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "skill_time_limits")
     private Map<String, Integer> skillTimeLimits;

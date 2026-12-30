@@ -1,6 +1,7 @@
 package com.pps.smartenglish.placement.dto;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.pps.smartenglish.placement.domain.CefrLevel;
 import com.pps.smartenglish.exercise.dto.QuestionMediaDtos.QuestionMediaView;
 import com.pps.smartenglish.placement.dto.PlacementDtos.GroupOut;
 import com.pps.smartenglish.placement.dto.PlacementDtos.QuestionOut;
@@ -56,7 +57,7 @@ public final class AdminPlacementLiveDtos {
     /** submittedAt: lúc nộp phần đó; null khi khách đang ở phần Nói (inRoom). */
     public record GradingRow(Long attemptId, String skill, String fullName, String phoneMasked, String testTitle, Long sessionId,
                              String sessionName, Instant submittedAt, Holder holder, boolean mine, BigDecimal band,
-                             Instant gradedAt, boolean inRoom) {}
+                             Instant gradedAt, boolean inRoom, String kind, Integer percent, CefrLevel level) {}
 
     public record GradingQuestion(Long id, Long groupId, String instruction, String prompt, String promptHtml, JsonNode payload, List<QuestionMediaView> media,
                                   String text, int wordCount) {}
@@ -65,7 +66,7 @@ public final class AdminPlacementLiveDtos {
 
     public record GradingSpeaking(List<QuestionOut> questions, List<GroupOut> groups, Holder holder, boolean mine, boolean canGrade,
                                   boolean canRelease, BigDecimal band, String comment, Instant gradedAt, String roomUrl,
-                                  boolean inRoom) {
+                                  boolean inRoom, Integer percent, CefrLevel level) {
         @Override
         public String toString() {
             return "GradingSpeaking[inRoom=" + inRoom + "]";
@@ -76,12 +77,14 @@ public final class AdminPlacementLiveDtos {
     public record GradingDetail(Long attemptId, String fullName, String phoneMasked, String testTitle, Long sessionId,
                                 String sessionName, Instant submittedAt, Holder holder, boolean mine, BigDecimal band,
                                 Instant gradedAt, String phone, Map<String, SkillResult> skills, GradingWriting writing, String comment,
-                                boolean canGrade, boolean canRelease, GradingSpeaking speaking) {
+                                boolean canGrade, boolean canRelease, GradingSpeaking speaking, String kind, Integer percent,
+                                CefrLevel level) {
         @Override
         public String toString() {
             return "GradingDetail[attemptId=" + attemptId + "]";
         }
     }
 
-    public record GradeInput(@NotNull(message = "{required}") BigDecimal band, @Size(max = 5000, message = "{text_max}") String comment) {}
+    /** Đề IELTS cần band, đề CEFR cần percent; thang của đề tự kiểm (D-268). */
+    public record GradeInput(BigDecimal band, BigDecimal percent, @Size(max = 5000, message = "{text_max}") String comment) {}
 }
