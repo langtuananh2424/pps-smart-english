@@ -200,3 +200,14 @@ describe('độ tương phản mục đang chọn', () => {
     expect(bad).toEqual([])
   })
 })
+
+test.each([
+  ['/giang-day', 'Lớp của tôi'],
+  ['/giang-day/lop/3/bai-giao/5', 'Lớp của tôi'],
+  ['/giang-day/bai-giao', 'Bài đã giao'],
+  ['/giang-day/lich', 'Lịch dạy'],
+])('khu giảng dạy: %s chỉ sáng mục %s', async (path, label) => {
+  const { subActive } = await import('./StaffTree')
+  const items = staffGroups(new Set(['class.teach'])).flatMap((g) => g.items)
+  expect(items.filter((i) => subActive(i, path)).map((i) => i.label)).toEqual([label])
+})

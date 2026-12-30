@@ -14,7 +14,7 @@ export function ExamCard({ status, courseId, slug }: { status: ExamStatus | null
   const here = useFromHere()
   if (view.kind === 'hidden') return null
   const open = view.kind === 'open'
-  const btn = 'gap-2 max-lg:size-9 max-lg:min-h-0 max-lg:p-0 max-lg:shadow-none lg:min-h-[50px] lg:px-[22px] lg:text-base'
+  const btn = 'gap-2 max-lg:size-12 max-lg:min-h-0 max-lg:p-0 max-lg:shadow-none lg:min-h-[50px] lg:px-[22px] lg:text-base'
   return (
     <section aria-label="Bài thi khóa" className="relative flex items-center gap-3 overflow-hidden rounded-md border border-line bg-[#fff1e3] p-3.5 lg:gap-5 lg:rounded-[28px] lg:border-line-subtle lg:px-6 lg:py-[22px]">
       <img src={laptop} alt="" className="size-11 shrink-0 rounded-[10px] object-cover lg:size-14 lg:rounded-md" />

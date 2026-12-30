@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { recorderMessage } from '../../speaking/errors'
+import { QuotaText } from '../ai/QuotaGate'
 import { useAudioAnswer } from '../ai/useAudioAnswer'
 import { pillNeutral, pillPrimary } from '../questions/ui'
 import type { Question } from '../types'
@@ -75,12 +76,13 @@ export function ReflexQuestion({ attemptId, question, index, total, onSent, onNe
   const replay = () => {
     if (a.rec.recording) { discard.current = true; a.rec.stop() } else a.reset()
     setSilent(false)
+    setOutOfQuota(false)
     playEnd.current = null
     setRound((r) => r + 1)
     setPhase('play')
   }
   const left = Math.max(0, Math.ceil(maxSeconds - a.rec.elapsed))
-  const err = a.rec.error ? recorderMessage(a.rec.error) : outOfQuota ? 'Bạn đã hết lượt chấm bài.' : a.error
+  const err = a.rec.error ? recorderMessage(a.rec.error) : outOfQuota ? <QuotaText /> : a.error
 
   return (
     <article aria-label={`Câu ${index + 1}`} className="flex flex-col gap-3 rounded-lg border-[1.5px] border-line bg-surface p-4 md:p-6">
@@ -109,7 +111,7 @@ export function ReflexQuestion({ attemptId, question, index, total, onSent, onNe
       )}
       {err && <p role="alert" className="rounded-md bg-danger-bg p-3 text-sm font-bold text-danger-fg">{err}</p>}
       <div className="flex flex-wrap gap-3">
-        {a.audio && a.progress == null && a.error && <button type="button" onClick={() => void a.send()} className={pillPrimary}>Gửi lại</button>}
+        {a.audio && a.progress == null && (a.error || outOfQuota) && <button type="button" onClick={() => { setOutOfQuota(false); void a.send() }} className={pillPrimary}>Gửi lại</button>}
         {phase === 'saved' ? (
           <button type="button" onClick={onNext} className={pillPrimary}>{index + 1 >= total ? 'Xong' : 'Câu tiếp'}</button>
         ) : (

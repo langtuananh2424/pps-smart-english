@@ -114,7 +114,7 @@ export function ExercisePickerPage() {
         aria-label="Chọn khóa học"
         value={current.courseId}
         onChange={(e) => setPickedId(Number(e.target.value))}
-        className="min-w-0 cursor-pointer truncate bg-transparent py-1.5 font-extrabold text-brand-strong outline-none"
+        className="min-w-0 cursor-pointer truncate bg-transparent py-3 text-base font-extrabold md:py-1.5 md:text-sm text-brand-strong outline-none"
       >
         {selectable.map((c) => (
           <option key={c.courseId} value={c.courseId}>

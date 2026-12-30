@@ -45,9 +45,11 @@ function Steps({ s, reload, onRewrite, rewrite, assignmentId }: { s: SessionView
       const w = await fn()
       await reload()
       setLocal(w)
+      return true
     } catch (e) {
       if (e instanceof ApiError && e.status === 402) setQuota(e)
       else setNotice(inlineMessage(e))
+      return false
     }
   }
 
@@ -64,7 +66,8 @@ function Steps({ s, reload, onRewrite, rewrite, assignmentId }: { s: SessionView
   if (quota) return <Frame left={<PromptCard question={s.question} />}><QuotaCard error={quota} /></Frame>
 
   const waiter = wait && <JobWaiter key={wait.jobId} jobId={wait.jobId} label={wait.label} onDone={done} />
-  const alert = notice && <p role="alert" className="rounded-md bg-danger-bg p-3 text-sm font-bold text-danger-fg">{notice}</p>
+  const message = rewrite?.error ?? notice
+  const alert = message && <p role="alert" className="rounded-md bg-danger-bg p-3 text-sm font-bold text-danger-fg">{message}</p>
 
   if (s.status === 'SUBMITTED') {
     return (
@@ -93,8 +96,15 @@ function Steps({ s, reload, onRewrite, rewrite, assignmentId }: { s: SessionView
 }
 
 // Phát triển ý (Figma 10.26 "Làm bài"): đề bên trái, chuỗi hỏi–đáp bên phải.
-function Develop({ s, busy, waiter, alert, onAnswer, onDraft }: { s: SessionView; busy: boolean; waiter: React.ReactNode; alert: React.ReactNode; onAnswer: (t: string) => void; onDraft: () => void }) {
+function Develop({ s, busy, waiter, alert, onAnswer, onDraft }: { s: SessionView; busy: boolean; waiter: React.ReactNode; alert: React.ReactNode; onAnswer: (t: string) => Promise<boolean>; onDraft: () => void }) {
   const [text, setText] = useStoredText(`writing:answer:${s.sessionId}`)
+  const [sending, setSending] = useState(false)
+  const send = async () => {
+    setSending(true)
+    // Chỉ xóa ô khi gửi được: lỗi thì giữ chữ để gửi lại.
+    if (await onAnswer(text.trim())) setText('')
+    setSending(false)
+  }
   const ready = s.status === 'READY'
   const last = s.turns.at(-1)
   const canAnswer = !ready && !busy && last !== undefined
@@ -118,9 +128,9 @@ function Develop({ s, busy, waiter, alert, onAnswer, onDraft }: { s: SessionView
         {waiter}
         {canAnswer && (
           <>
-            <textarea aria-label="Câu trả lời của bạn" className={area} value={text} maxLength={5000} onChange={(e) => setText(e.target.value)} placeholder="Viết câu trả lời tại đây…" />
+            <textarea aria-label="Câu trả lời của bạn" className={area} value={text} maxLength={5000} readOnly={sending} onChange={(e) => setText(e.target.value)} placeholder="Viết câu trả lời tại đây…" />
             <p className="text-[13px] font-extrabold text-ink-secondary">{wordCount(text)} từ · Bản nháp</p>
-            <button type="button" disabled={!text.trim()} onClick={() => onAnswer(text.trim())} className={`${pillPrimary} self-end`}>Gửi trả lời</button>
+            <button type="button" disabled={sending || !text.trim()} onClick={() => void send()} className={`${pillPrimary} self-end`}>Gửi trả lời</button>
           </>
         )}
         {alert}

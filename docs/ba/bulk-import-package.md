@@ -70,7 +70,7 @@ Quyền `cms.content` cho mọi đường dẫn; thiếu quyền 403, chưa đă
 
 | Việc | Gọi |
 |---|---|
-| Xem trước | `POST /api/admin/cms/banks/{id}/imports/preview`, multipart `file` đuôi `.json` (hoặc `.xlsx`, hoặc `text` dán nhanh). Không ghi gì vào CSDL. |
+| Xem trước | `POST /api/admin/cms/banks/{id}/imports/preview`, multipart `file` đuôi `.json` (hoặc `.xlsx`, hoặc `text` dán nhanh); kèm part JSON `media` khi ô media ghi tên file (mục 5). Không ghi gì vào CSDL. |
 | Xác nhận | `POST /api/admin/cms/banks/{id}/imports` thân `{ "source": "JSON" | "EXCEL", "mode": "ALL_OR_NOTHING" | "SKIP_INVALID", "pkg": {...}, "skip": ["groups[0]", "questions[3]"] }`. Server kiểm lại từ đầu, ghi trong một transaction và khóa bộ. Dán nhanh gửi `rows` thay cho `pkg`; gửi cả hai trả 400. |
 | Tải mẫu | `GET /api/admin/cms/import/templates.xlsx?type=` (bỏ `type` thì đủ 12 dạng). |
 | Xuất bộ | `GET /api/admin/cms/banks/{id}/export.xlsx` (mục 8). |
@@ -108,6 +108,8 @@ Trước khi cập nhật, lô lưu ảnh chụp bản cũ vào `import_batch_sn
 
 `M{id}` của `media_assets`, chữ M hoa và số dương (ví dụ `M42`). Sai dạng: "Mã media phải có dạng M{số}, ví dụ M42". Mã không có, chưa READY hoặc sai loại (ảnh ở chỗ cần audio) là lỗi của trường đó (`audio`, `video`, `choices[i].image.media`, `media`). Ảnh lựa chọn không dùng được: "Ảnh M{id} không tồn tại hoặc chưa sẵn sàng". Cột `Video` của nhóm nhận cả mã của một link YouTube trong thư viện: khi nhập, nhóm lưu link YouTube đó, thời lượng lấy theo thư viện nếu không điền; điền cả `Video` và `YouTube` là lỗi "Nhóm chỉ có một video".
 
+**Tên file thay cho mã (D-252):** ô `Media`, `Ảnh A`, `Audio`, `Video` ghi được tên file hoặc đường dẫn tương đối (`audio/part1.mp3`). Xem trước trả `mediaFiles` là các tên chưa có mã; giao diện ghép với file hoặc thư mục người soạn chọn, tải lên thư viện, rồi gọi xem trước lại kèm part `media` dạng `{ "audio/part1.mp3": 42 }`. Gói trả về đã đổi sang `M42` nên bước xác nhận không đổi. File chưa có trong bảng: lỗi "Chưa chọn file ... trong các file media". Ảnh trong `Bố cục (JSON)` vẫn dùng id. File đã tải lên nhưng không xác nhận nhập vẫn nằm trong thư viện.
+
 ### 5.1. Thư viện media (PR 7d)
 
 Màn CMS **Thư viện media** (`/quan-tri/cms/thu-vien-media`, quyền `cms.content`): tải lên ảnh, audio, video mp4 qua API tải lên có sẵn, dán link, tìm theo tên hoặc mã, lọc loại, xem trước, chép mã `M{id}`.
@@ -141,7 +143,7 @@ Màn CMS **Thư viện media** (`/quan-tri/cms/thu-vien-media`, quyền `cms.con
 | `format` khác `pps-bank/1` hoặc thiếu | 400 `import_format` |
 | Quá `max-rows` (500) câu | 400 `import_too_many_rows` |
 | Quá `max-groups` (200) Phần + Nhóm | 400 `import_too_many_groups` |
-| Bộ kiểm tra đầu vào | 400; bộ không có: 404 |
+| Bộ kiểm tra đầu vào (D-252) | Nhập được, cần thêm quyền `cms.manage` (thiếu: 404); Phần, Nhóm như bộ khác. Câu thiếu kỹ năng hoặc sai dạng: lỗi dòng. Nhóm có video thì chưa xuất bản được. Đề đang xuất bản mà nhập hoặc hoàn tác xong không còn đạt luật xuất bản: 409 `placement_published_invalid`, không ghi gì. Bộ không có: 404 |
 
 Bước xác nhận đọc thân request qua `ConfirmBodyConverter`, cùng trần với file: lồng 40 tầng tính trong gói (41 kể cả trường `pkg` bao ngoài), chuỗi 200.000 ký tự, số 30 chữ số, lỗi trả 400 `import_json`. Thân request lớn hơn `app.import.max-confirm-bytes` (mặc định 4 MB) trả 400 `import_too_large`, chặn theo `Content-Length` trước khi đọc, và đếm khi đọc nếu thân gửi kiểu chunked. Trần dung lượng rộng hơn file vì gói gửi lại do server dựng ở bước xem trước (có cả trường rỗng), còn dòng Excel đã giải nén lớn hơn file xlsx. Bước xác nhận không từ chối trường lạ như khi tải file. Chỉ người có `cms.content` gọi được.
 
@@ -163,7 +165,7 @@ Bước xác nhận đọc thân request qua `ConfirmBodyConverter`, cùng trầ
 
 **File mẫu.** Mỗi dạng 2–3 dòng ví dụ nhập được ngay, khóa `VD-{DẠNG}-{n}` để nhập lại file mẫu thì bỏ qua thay vì tạo trùng. Mẫu đủ dạng có thêm Phần `P1` và Nhóm `G1` (các ví dụ Trắc nghiệm một đáp án nằm trong `G1`).
 
-**Xuất bộ** (`GET .../export.xlsx`, quyền `cms.content`; bộ đầu vào trả 400, bộ không có hoặc id sai trả 404):
+**Xuất bộ** (`GET .../export.xlsx`, quyền `cms.content`; bộ không có hoặc id sai trả 404):
 - Ghi đúng định dạng trên, gồm Phần, Nhóm và câu chưa lưu trữ. Không xuất câu SPEAKING_REFLEX (không nhập được), sheet Hướng dẫn ghi số câu bị bỏ.
 - Câu, Phần, Nhóm chưa có khóa được gán và **lưu** mã `Q{id}`, `P{id}`, `G{id}` (trùng khóa sẵn có thì thêm `-2`, `-3`). Lần xuất sau giữ nguyên mã. Vì vậy endpoint GET này có ghi CSDL.
 - Mỗi dòng được kiểm bằng cách nhập thử (không ghi): cột riêng không dựng lại đúng câu thì dùng cột `Dữ liệu (JSON)`.
@@ -181,7 +183,8 @@ Bước xác nhận đọc thân request qua `ConfirmBodyConverter`, cùng trầ
 | `ImportPackageMediaTest` | Audio nhóm, ảnh lựa chọn, ảnh câu: sai dạng, không có, chưa READY, sai loại, thiếu mô tả, cỡ và vị trí sai; mã YouTube ở cột Video |
 | `MediaLibraryApiTest` | Thư viện: chỉ READY, mới nhất trước, lọc loại, tìm theo tên (escape `%` `_`) và mã, cursor, tham số sai, 401/403, lưu tên file gốc; link ngoài: YouTube, ảnh đổi WebP, audio, nội dung giả mạo MIME, ảnh hỏng, chặn IP nội bộ, metadata và chuyển hướng |
 | `ExternalFetcherTest`, `AddressGuardTest` | Tải link: chuyển hướng, quá số lần, DNS trả IP nội bộ hoặc lẫn, DNS rebinding, quá cỡ (Content-Length, chunked), máy chủ im lặng, nhỏ giọt quá tổng thời gian, 404, tên miền không có, chính sách https/443; bảng IP bị chặn và được phép |
-| `ImportPackageSecurityTest`, `ConfirmBodyConverterTest` | File và thân bước xác nhận quá cỡ (kể cả chunked), lồng sâu, chuỗi dài, số dài ở cả hai bước, gói sâu đúng 40 tầng qua được cả hai bước, JSON hỏng, trường lạ, giới hạn số mục, nguồn sai, phân quyền 401/403, cách ly giữa các bộ, bộ đầu vào và bộ không có |
+| `ImportPackageSecurityTest`, `ConfirmBodyConverterTest` | File và thân bước xác nhận quá cỡ (kể cả chunked), lồng sâu, chuỗi dài, số dài ở cả hai bước, gói sâu đúng 40 tầng qua được cả hai bước, JSON hỏng, trường lạ, giới hạn số mục, nguồn sai, phân quyền 401/403, cách ly giữa các bộ, bộ không có |
+| `ImportMediaFilesTest` | Tên file media thành mã, đề đầu vào: kỹ năng, nhóm dùng chung, xuất rồi nhập lại |
 | `ExcelPackageTest` | File mẫu xem trước sạch, liên kết P1/G1, nhập lại là Bỏ qua; sheet viết tay: lỗi từng dòng, ảnh lựa chọn, media câu, thẻ, cột JSON; gói giả trỏ nhóm bộ khác bị chặn |
 | `BankExportTest` | Xuất rồi nhập lại toàn Bỏ qua, sửa một ô thì Cập nhật; gán và giữ `Q{id}`/`P{id}`/`G{id}`, trùng khóa; bỏ câu lưu trữ và SPEAKING_REFLEX; 401/403/404/400; audit `EXPORT_BANK` |
 | `QuestionUsageCoverageTest`, `CmsDeleteBranchTest` | Điều kiện "đã dùng" đủ bảng; chấm lại không có lượt làm vẫn chặn xóa nhánh |

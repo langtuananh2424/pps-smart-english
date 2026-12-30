@@ -6,6 +6,7 @@ import { Modal } from '../practice/Modal'
 import { pillPrimary } from '../practice/questions/ui'
 import { fetchHints } from './api'
 import { CAM_DOCK_ID } from './ExamHeader'
+import { LAND, SMALL, useMedia } from './useMedia'
 
 // Cam gợi ý khi Luyện tập (FR-AI-06, Figma 07-09): bong bóng gợi ý soạn sẵn theo câu đang làm; gợi ý dài mở popup; kéo thả × để thu lên đầu trang.
 // Chỉ dựng ở lượt Luyện tập: lượt Mô phỏng thi không gọi và server từ chối (D-151).
@@ -13,7 +14,6 @@ import { CAM_DOCK_ID } from './ExamHeader'
 interface Props { bankId: number; attemptId: number; questionId: number; hidden: boolean; notice?: string | null; openKey?: number }
 
 // Màn ngang thấp (khớp screen `land`): bong bóng cao hơn khoảng trống phía trên Cam thì mở popup (Figma 290:1613).
-const LAND = '(orientation: landscape) and (max-height: 500px)'
 const isLand = () => typeof window.matchMedia === 'function' && window.matchMedia(LAND).matches
 const DRAG_MIN = 8 // dưới ngưỡng này coi là chạm, không phải kéo
 const DROP_R = 56 // bán kính vùng thả ×
@@ -23,6 +23,8 @@ type Drag = { x: number; y: number; over: boolean }
 export function IeltsCam({ attemptId, questionId, hidden, notice, openKey }: Props) {
   const [collapsed, setCollapsed] = useState(true)
   const [docked, setDocked] = useState(false)
+  const small = useMedia(SMALL)
+  const land = useMedia(LAND)
   const [popup, setPopup] = useState(false)
   const [long, setLong] = useState(false)
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -74,10 +76,11 @@ export function IeltsCam({ attemptId, questionId, hidden, notice, openKey }: Pro
   }
 
   // Docked: nằm trong luồng header (trước Tạm dừng) nên không chồng gì; không thấy slot thì Cam ở lại góc dưới.
-  const slot = docked ? document.getElementById(CAM_DOCK_ID) : null
+  // Điện thoại dọc: Cam thu gọn luôn đậu trên thanh đầu (D-190) để không che nút Kiểm tra.
+  const slot = docked || (small && !land && collapsed) ? document.getElementById(CAM_DOCK_ID) : null
   if (slot) {
     return createPortal(
-      <button type="button" aria-label="Đưa Cam về góc dưới" onClick={() => { setDocked(false); setCollapsed(false) }} className="grid size-11 shrink-0 place-items-center rounded-full border border-line bg-surface p-0.5">
+      <button type="button" aria-label={docked ? 'Đưa Cam về góc dưới' : 'Hỏi Cam'} onClick={() => { setDocked(false); setCollapsed(false) }} className="grid size-11 shrink-0 place-items-center rounded-full border border-line bg-surface p-0.5">
         <img src={cam} alt="" className="size-full object-contain" />
       </button>,
       slot,
@@ -85,7 +88,7 @@ export function IeltsCam({ attemptId, questionId, hidden, notice, openKey }: Pro
   }
   const modal = popup || (long && !collapsed)
   return (
-    <aside aria-label="Cam gợi ý" className="fixed bottom-[calc(136px+env(safe-area-inset-bottom))] right-3 z-10 flex max-w-[calc(100vw-1.5rem)] flex-col items-end gap-2 md:bottom-[88px] md:right-7 land:bottom-14">
+    <aside aria-label="Cam gợi ý" className="fixed bottom-[calc(152px+env(safe-area-inset-bottom))] right-3 z-10 flex max-w-[calc(100vw-1.5rem)] flex-col items-end gap-2 md:bottom-[88px] md:right-7 land:bottom-[60px]">
       {!collapsed && !long && !drag && (
         <section ref={panel} aria-label="Gợi ý của Cam" className="w-[282px] rounded-[20px] border border-line bg-surface p-3.5 shadow-edge-card md:w-[326px] max-h-[60dvh] overflow-y-auto land:w-[260px]">
           <div className="flex items-center justify-between">

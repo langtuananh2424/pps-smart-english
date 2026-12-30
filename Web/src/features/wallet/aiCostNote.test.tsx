@@ -25,7 +25,7 @@ afterEach(() => vi.unstubAllGlobals())
 test('báo số lượt sẽ trừ và còn lại, gửi đúng câu và lượt', async () => {
   const calls = mockApi({ [URL]: () => json(200, est({})) })
   mount()
-  expect(await screen.findByText('Chấm AI trừ 3 lượt · còn 12 lượt')).toBeInTheDocument()
+  expect(await screen.findByText('Chấm bài trừ 3 lượt · còn 12 lượt')).toBeInTheDocument()
   expect(calls).toContain(URL)
 })
 

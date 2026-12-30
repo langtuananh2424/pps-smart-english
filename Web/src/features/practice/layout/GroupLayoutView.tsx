@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { SMALL, useMedia } from '../../ielts/useMedia'
 import { popBounce } from '../motionFx'
 import { panel, panelTitle } from '../questions/ui'
 import { useSfx } from '../sfx'
@@ -19,7 +20,7 @@ interface Props {
   onChange: (questionId: number, v: Answer | undefined) => void
   onFocus?: (questionId: number) => void
   anchor?: (questionId: number) => string
-  tableView?: TableViewMode // chỉ cho bố cục bảng
+  tableView?: TableViewMode // chỉ cho bố cục bảng; bỏ trống thì điện thoại dùng thẻ để ô điền không bị cắt
 }
 
 const html = 'break-words text-base leading-8 text-ink [&_img]:h-auto [&_img]:max-w-full [&_p]:my-1 [&_ul]:list-disc [&_ul]:pl-5'
@@ -39,6 +40,7 @@ function layoutSlots(l: Inline): string[] {
 // D-154: dựng bảng, ghi chú, sơ đồ khối, phiếu, đoạn tóm tắt, sơ đồ có ô nhập đặt đúng chỗ {slot}; mỗi ô gắn một câu qua payload.slot.
 export function GroupLayoutView({ layout, items, tableView, ...rest }: Props) {
   const sfx = useSfx()
+  const small = useMedia(SMALL)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   // Hộp từ chỉ phục vụ các câu có mode BANK; câu gõ chữ hay chọn danh sách cùng nhóm không dùng.
   const bankItems = items.filter((i) => slotMode(i.question) === 'BANK')
@@ -97,7 +99,7 @@ export function GroupLayoutView({ layout, items, tableView, ...rest }: Props) {
           onPick={pickWord}
         />
       )}
-      <Body layout={layout} cell={cell} items={items} tableView={tableView} />
+      <Body layout={layout} cell={cell} items={items} tableView={tableView ?? (small ? 'cards' : 'table')} />
       {orphans.length > 0 && <div className="flex flex-col gap-2">{orphans.map((i) => <div key={i.question.id}><SlotCell item={i} layout={layout} {...rest} /></div>)}</div>}
     </section>
   )
@@ -116,7 +118,7 @@ function WordBox({ words, used, allowReuse, disabled, onPick }: {
               type="button"
               disabled={disabled || locked}
               onClick={(e) => { popBounce(e.currentTarget); onPick(w.id) }}
-              className={`inline-flex min-h-9 items-center rounded-[10px] border-[1.5px] px-3.5 py-1 text-[15px] font-bold text-ink motion-safe:transition-[transform,colors,opacity] motion-safe:active:scale-95 ${
+              className={`inline-flex min-h-12 items-center md:min-h-9 rounded-[10px] border-[1.5px] px-3.5 py-1 text-[15px] font-bold text-ink motion-safe:transition-[transform,colors,opacity] motion-safe:active:scale-95 ${
                 locked ? 'border-dashed border-line bg-muted/60 text-transparent shadow-none !opacity-45 select-none' : 'border-line bg-surface shadow-sm hover:border-brand'
               }`}
             >

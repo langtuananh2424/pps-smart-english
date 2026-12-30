@@ -35,6 +35,9 @@ export interface Course {
   examBankId: number | null
   examUnlockPercent: number
   examRetakes: number
+  bandFrom?: number | null
+  bandTo?: number | null
+  skills?: string[] // D-247: rỗng = khóa toàn diện
 }
 export interface Topic {
   id: number
@@ -78,10 +81,16 @@ export const useBankDetail = (id: string) => useQuery({ queryKey: [KEY, 'bank', 
 export const usePlacementConfig = () =>
   useQuery({ queryKey: [KEY, 'config'], queryFn: () => call<{ maxRetakes: number | null }>('GET', '/placement/config') })
 export const useBandRules = (enabled = true) => useQuery({ queryKey: [KEY, 'rules'], queryFn: () => call<BandRule[]>('GET', '/placement/band-rules'), enabled })
-export const useBankBandRules = (id: number) =>
-  useQuery({ queryKey: [KEY, 'bank-rules', id], queryFn: () => call<BandRule[]>('GET', `/banks/${id}/band-rules`) })
+export const useBankBandRules = (id: number, enabled = true) =>
+  useQuery({ queryKey: [KEY, 'bank-rules', id], queryFn: () => call<BandRule[]>('GET', `/banks/${id}/band-rules`), enabled })
+// D-267: bảng riêng của đề đầu vào IELTS.
+export const usePlacementBankRules = (id: number, enabled = true) =>
+  useQuery({ queryKey: [KEY, 'placement-bank-rules', id], queryFn: () => call<BandRule[]>('GET', `/placement/banks/${id}/band-rules`), enabled })
 export const useLevelRules = (id: number, enabled = true) =>
   useQuery({ queryKey: [KEY, 'level-rules', id], queryFn: () => call<LevelRule[]>('GET', `/placement/banks/${id}/level-rules`), enabled })
+// D-268: bảng CEFR chung, kỹ năng đề không đặt bảng riêng thì dùng bảng này.
+export const useCefrRules = (enabled = true) =>
+  useQuery({ queryKey: [KEY, 'cefr-rules'], queryFn: () => call<LevelRule[]>('GET', '/placement/level-rules'), enabled })
 export const useLevelCourses = () =>
   useQuery({ queryKey: [KEY, 'level-courses'], queryFn: () => call<LevelCourse[]>('GET', '/placement/level-courses') })
 // Một trang tối đa 100 khóa; shortcut: chưa phân trang tiếp, khi vượt 100 khóa thì thêm tìm kiếm.
@@ -113,8 +122,10 @@ export const examApi = {
   patchTopic: (id: number, b: Record<string, unknown>) => call<Topic>('PATCH', `/topics/${id}`, b),
   putConfig: (maxRetakes: number | null) => call<{ maxRetakes: number | null }>('PUT', '/placement/config', { maxRetakes }),
   putBankRules: (id: number, rules: BandRule[]) => call<BandRule[]>('PUT', `/banks/${id}/band-rules`, { rules }),
+  putPlacementBankRules: (id: number, rules: BandRule[]) => call<BandRule[]>('PUT', `/placement/banks/${id}/band-rules`, { rules }),
   putRules: (rules: BandRule[]) => call<BandRule[]>('PUT', '/placement/band-rules', { rules }),
   putLevelRules: (id: number, rules: LevelRule[]) => call<LevelRule[]>('PUT', `/placement/banks/${id}/level-rules`, { rules }),
+  putCefrRules: (rules: LevelRule[]) => call<LevelRule[]>('PUT', '/placement/level-rules', { rules }),
   putLevelCourses: (courses: Pick<LevelCourse, 'level' | 'courseId'>[]) => call<LevelCourse[]>('PUT', '/placement/level-courses', { courses }),
 }
 

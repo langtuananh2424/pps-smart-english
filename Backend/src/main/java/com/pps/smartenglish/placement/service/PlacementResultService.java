@@ -19,7 +19,6 @@ import com.pps.smartenglish.placement.repository.PlacementStepRepository;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -63,23 +62,30 @@ public class PlacementResultService {
         Map<String, SkillResult> skills = a.getSkillResults() == null ? Map.of() : mapper.convertValue(a.getSkillResults(), SKILLS);
         var manual = manualSkills(a);
         var pending = pendingSkills(a, manual);
-        if (a.getUserId() != null && !pending.isEmpty()) {
-            // D-262: trong lúc chờ chấm, gợi ý theo band tạm của phần tự chấm
-            var provisional = Bands.overall(skills.values().stream().map(SkillResult::band).filter(Objects::nonNull).toList());
-            course = recommender.recommend(provisional).orElse(null);
+        if (a.getUserId() != null && (a.isPartial() || !pending.isEmpty())) {
+            // D-262: chờ chấm thì gợi ý tạm theo phần tự chấm; D-269: lượt partial tính cả điểm chấm tay
+            var scale = scales.require(bank.kind());
+            var grades = Stream.concat(
+                    skills.values().stream().map(r -> new PlacementScale.Grade(r.band(), r.level())),
+                    a.isPartial() ? manual.values().stream().map(m -> new PlacementScale.Grade(m.band(), m.level())) : Stream.empty())
+                    .toList();
+            // overall của danh sách rỗng là band 0.0: chưa có điểm nào thì không gợi ý
+            course = grades.stream().allMatch(g -> g.band() == null && g.level() == null) ? null
+                    : scale.recommend(scale.overall(grades)).orElse(null);
         }
         return new Result(a.getId(), bank.id(), bank.title(), bank.kind(), a.getSubmittedAt(), skills, a.getOverallBand(),
-                a.getOverallLevel(), course, pending, manual);
+                a.getOverallLevel(), course, pending, manual, a.isPartial());
     }
 
     /** Điểm giáo viên đã chấm; rỗng với lượt một đồng hồ. */
     Map<String, ManualSkill> manualSkills(PlacementAttempt a) {
-        return a.isStepped() ? grades.findByAttemptIdIn(List.of(a.getId())).stream().filter(g -> g.getBand() != null)
-                .collect(Collectors.toMap(PlacementManualGrade::getSkill, g -> new ManualSkill(g.getBand(), g.getComment())))
+        return a.isStepped() ? grades.findByAttemptIdIn(List.of(a.getId())).stream().filter(PlacementManualGrade::graded)
+                .collect(Collectors.toMap(PlacementManualGrade::getSkill,
+                        g -> new ManualSkill(g.getBand(), g.getPercent(), g.getLevel(), g.getComment())))
                 : Map.of();
     }
 
-    /** Phần chấm tay của lượt còn thiếu band. */
+    /** Phần chấm tay của lượt còn thiếu điểm. */
     List<String> pendingSkills(PlacementAttempt a, Map<String, ManualSkill> manual) {
         if (!a.isStepped()) {
             return List.of();

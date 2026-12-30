@@ -24,7 +24,7 @@ class D180ScheduleQueryCountTesterTest extends ClassTestBase {
         for (int c = 0; c < classes; c++) {
             long cls = newClass(course);
             staffOf(cls, teacher, "TEACHER");
-            var s = memberOf(cls, course());
+            var s = memberOf(cls, course);
             for (int i = 0; i < perClass; i++) {
                 var start = at(60L * (c * perClass + i) + 60);
                 long id = insert("class_sessions", Map.of("class_id", cls, "kind", "GROUP", "mode", "OFFLINE", "starts_at", Timestamp.from(start),

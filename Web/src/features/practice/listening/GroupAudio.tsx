@@ -158,7 +158,7 @@ export function GroupAudio({ attemptId, group, mode, defaultLimit, disabled, par
                 type="range" aria-label="Tua audio" min={0} max={dur || 0} step={0.1} value={Math.min(time, dur || 0)} disabled={seekOff}
                 onChange={(e) => { el().currentTime = Number(e.target.value) }}
                 style={{ '--pct': `${pct}%` } as React.CSSProperties}
-                className="audio-range h-[18px] min-w-0 flex-1"
+                className="audio-range h-12 md:h-[18px] min-w-0 flex-1"
               />
               <button type="button" aria-label="Tới 5 giây" disabled={seekOff} onClick={() => seekBy(5)} className={`${iconBtn} !w-auto px-2`}>+5s</button>
             </>

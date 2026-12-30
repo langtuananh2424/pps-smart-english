@@ -6,6 +6,8 @@ import { examApi, SKILL_LABEL, SKILLS, useBandRules, useExamWrite, usePlacementC
 import { validateRules, type RuleRow } from './rules'
 import { ErrorText, Field } from './ui'
 import { LevelCourses } from './LevelCourses'
+import { CefrRules } from './LevelRules'
+import { IeltsCourses } from './IeltsCourses'
 
 const toRow = (r: BandRule): RuleRow => ({ skill: r.skill, minPercent: String(r.minPercent), band: String(r.band) })
 
@@ -40,7 +42,7 @@ function RulesEditor({ initial }: { initial: BandRule[] }) {
           </Button>
         }
       >
-        <p className="mb-3 text-[13px] text-ink-secondary">Mỗi kỹ năng: đạt từ mốc % câu đúng trở lên thì được band tương ứng.</p>
+        <p className="mb-3 text-[13px] text-ink-secondary">Mỗi kỹ năng: đạt từ mốc % câu đúng trở lên thì được band tương ứng. Áp dụng cho đề không có bảng riêng.</p>
         <DataTable
           caption="Các mốc quy đổi IELTS"
           rows={rows.map((r, i) => ({ r, i }))}
@@ -123,8 +125,16 @@ export function BandRulesPage() {
         title="Bảng quy đổi điểm"
         subtitle="Ánh xạ kết quả sang thang điểm của đề đầu vào."
       />
-      {rules.isPending ? <Loading /> : rules.isError ? <RetryError error={rules.error} onRetry={() => rules.refetch()} /> : <RulesEditor initial={rules.data} />}
-      <LevelCourses />
+      <section aria-labelledby="ielts-rules" className="flex flex-col gap-4">
+        <h2 id="ielts-rules" className="text-[18px] font-extrabold text-ink">Đề IELTS</h2>
+        {rules.isPending ? <Loading /> : rules.isError ? <RetryError error={rules.error} onRetry={() => rules.refetch()} /> : <RulesEditor initial={rules.data} />}
+        <IeltsCourses />
+      </section>
+      <section aria-labelledby="cefr-rules" className="flex flex-col gap-4">
+        <h2 id="cefr-rules" className="text-[18px] font-extrabold text-ink">Đề CEFR</h2>
+        <CefrRules />
+        <LevelCourses />
+      </section>
       {config.isPending ? <Loading /> : config.isError ? <RetryError error={config.error} onRetry={() => config.refetch()} /> : <RetakeConfig initial={config.data.maxRetakes} />}
     </div>
   )

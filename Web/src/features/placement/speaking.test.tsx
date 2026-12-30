@@ -128,7 +128,7 @@ test('chờ chấm chưa có band Nói: vào phòng được, đề Nói gập l
 })
 
 test('chấm Nói trước Viết: hiện band Nói, Viết đang chấm, không còn đề và phòng', async () => {
-  mockApi({ [ATT]: body(live('GRADING', null, ALL), result({ pendingSkills: ['WRITING'], manualSkills: { SPEAKING: { band: 7, comment: 'Phát âm rõ' } } })) })
+  mockApi({ [ATT]: body(live('GRADING', null, ALL), result({ pendingSkills: ['WRITING'], manualSkills: { SPEAKING: { band: 7, percent: null, level: null, comment: 'Phát âm rõ' } } })) })
   renderAt(PATH)
   expect(await screen.findByText('Band 7.0')).toBeInTheDocument()
   expect(screen.getByText('Phát âm rõ')).toBeInTheDocument()
@@ -139,7 +139,7 @@ test('chấm Nói trước Viết: hiện band Nói, Viết đang chấm, không
 })
 
 test('đủ band: band tổng, Viết và Nói, không còn mã', async () => {
-  mockApi({ [ATT]: body(live('DONE', null, ALL), result({ overallBand: 6.5, pendingSkills: [], manualSkills: { WRITING: { band: 6.5, comment: null }, SPEAKING: { band: 7, comment: null } } })) })
+  mockApi({ [ATT]: body(live('DONE', null, ALL), result({ overallBand: 6.5, pendingSkills: [], manualSkills: { WRITING: { band: 6.5, percent: null, level: null, comment: null }, SPEAKING: { band: 7, percent: null, level: null, comment: null } } })) })
   renderAt(PATH)
   expect(await screen.findByLabelText('Band tổng')).toBeInTheDocument()
   expect(screen.getByText('Band 7.0')).toBeInTheDocument()

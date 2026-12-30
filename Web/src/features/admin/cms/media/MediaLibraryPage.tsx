@@ -1,23 +1,12 @@
 import { useRef, useState } from 'react'
-import { ApiError } from '../../../../lib/api'
 import { Button, DataTable, FilterBar, PageHeader, Pager, SearchInput, Select, staffIcon, useListParams } from '../../../../components/staff'
 import { Loading, RetryError, WriteError } from '../../ui'
-import { uploadAudio, uploadImage, uploadVideo } from '../questions/upload'
 import { useMediaLibrary, useMediaWrite, type LibraryItem } from './api'
 import { ExternalLinkForm } from './ExternalLinkForm'
-import { details, KIND_LABEL, uploadKind } from './format'
+import { details, KIND_LABEL } from './format'
 import { MediaNameCell } from './MediaNameCell'
 import { MediaPreview, Thumb } from './MediaPreview'
-
-const ACCEPT = 'image/jpeg,image/png,image/webp,image/gif,audio/*,video/mp4'
-
-async function uploadOne(file: File, onProgress: (pct: number) => void): Promise<number> {
-  const kind = uploadKind(file)
-  if (kind === 'IMAGE') return (await uploadImage(file)).id
-  if (kind === 'AUDIO') return (await uploadAudio(file)).id
-  if (kind === 'VIDEO') return (await uploadVideo(file, onProgress)).id
-  throw new ApiError(400, 'upload_unsupported', `Không hỗ trợ tệp ${file.name}: chỉ nhận ảnh, audio hoặc video mp4.`)
-}
+import { MEDIA_ACCEPT, uploadMedia } from './uploadMedia'
 
 // bulk-import-spec mục 5: tải media lên một lần, chép mã M{id} để điền vào file nhập (cột Media, Audio, Video).
 export function MediaLibraryPage() {
@@ -34,7 +23,7 @@ export function MediaLibraryPage() {
     const ids: number[] = []
     for (const f of files) {
       setPct(null)
-      ids.push(await uploadOne(f, setPct))
+      ids.push(await uploadMedia(f, setPct))
     }
     return ids
   })
@@ -73,7 +62,7 @@ export function MediaLibraryPage() {
           </>
         }
       />
-      <input ref={input} type="file" multiple accept={ACCEPT} className="hidden" aria-label="Chọn tệp media" onChange={(e) => pickFiles(e.target.files)} />
+      <input ref={input} type="file" multiple accept={MEDIA_ACCEPT} className="hidden" aria-label="Chọn tệp media" onChange={(e) => pickFiles(e.target.files)} />
       {upload.isError && <WriteError error={upload.error} />}
       {notice && (
         <p role="status" className="font-bold text-success">

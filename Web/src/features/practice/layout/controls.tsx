@@ -31,7 +31,7 @@ export function pickOptions(layout?: GroupLayout | null): PickOption[] {
   return []
 }
 
-const cellCls = 'h-9 w-32 max-w-full rounded-sm border-[1.5px] border-line-input bg-input px-2.5 text-[15px] font-semibold text-ink outline-none focus:border-brand focus-halo-on disabled:opacity-60 aria-[invalid=true]:border-red-500'
+const cellCls = 'h-11 w-32 min-w-0 max-w-full rounded-sm border-[1.5px] border-line-input bg-input px-2.5 text-base md:h-9 md:text-[15px] land:text-base font-semibold text-ink outline-none focus:border-brand focus-halo-on disabled:opacity-60 aria-[invalid=true]:border-red-500'
 
 // codes: chỉ hiện mã (i, ii, A, B), dùng khi danh sách đầy đủ đã in ở đầu nhóm.
 export function PickSelect({ label, value, options, disabled, compact, codes, onChange }: { label: string; value?: string; options: PickOption[]; disabled?: boolean; compact?: boolean; codes?: boolean; onChange: (v: string | undefined) => void }) {
@@ -114,7 +114,7 @@ export function SlotCell({ item, layout, answers, onChange, onFocus, anchor, act
             onChange(q.id, undefined)
             onSelectSlot?.(q.id)
           }}
-          className={`inline-flex h-9 min-w-[100px] items-center justify-center rounded-[10px] border-[1.5px] border-line-brand bg-surface px-3 text-[15px] font-bold text-ink shadow-sm motion-safe:transition-transform motion-safe:active:scale-95 disabled:opacity-60 ${answerResult}`}
+          className={`inline-flex h-11 min-w-[100px] items-center justify-center rounded-[10px] border-[1.5px] md:h-9 border-line-brand bg-surface px-3 text-[15px] font-bold text-ink shadow-sm motion-safe:transition-transform motion-safe:active:scale-95 disabled:opacity-60 ${answerResult}`}
         >
           {wordText}
         </button>
@@ -128,7 +128,7 @@ export function SlotCell({ item, layout, answers, onChange, onFocus, anchor, act
             sfx('pop')
             onSelectSlot?.(q.id)
           }}
-          className={`inline-flex h-9 min-w-[100px] items-center justify-center rounded-[10px] border-2 border-dashed px-3 text-xs font-bold transition-colors disabled:opacity-60 ${
+          className={`inline-flex h-11 min-w-[100px] items-center justify-center rounded-[10px] border-2 md:h-9 border-dashed px-3 text-xs font-bold transition-colors disabled:opacity-60 ${
             activeSlot ? 'border-brand bg-brand-soft text-brand-strong focus-halo-pulse' : 'border-line-input bg-muted text-ink-muted hover:border-line-brand'
           }`}
         >
@@ -139,7 +139,7 @@ export function SlotCell({ item, layout, answers, onChange, onFocus, anchor, act
       <input aria-label={label} aria-invalid={over || undefined} aria-describedby={max != null ? hint : undefined} value={text} disabled={item.disabled} maxLength={200} onChange={(e) => onChange(q.id, e.target.value.trim() ? { value: e.target.value } : undefined)} className={`${cellCls} ${text.trim() ? answerResult : ''}`} />
     )
   return (
-    <span id={anchor?.(q.id)} data-check-result={feedback} onFocusCapture={() => onFocus?.(q.id)} onPointerDown={() => onFocus?.(q.id)} className={`group/question relative inline-flex items-center gap-1 align-middle ${item.flagged ? 'rounded-sm ring-2 ring-amber-400' : ''}`}>
+    <span id={anchor?.(q.id)} data-check-result={feedback} onFocusCapture={() => onFocus?.(q.id)} onPointerDown={() => onFocus?.(q.id)} className={`group/question relative inline-flex max-w-full items-center gap-1 align-middle ${item.flagged ? 'rounded-sm ring-2 ring-amber-400' : ''}`}>
       <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-sm bg-subtle text-xs font-extrabold text-brand-strong">{item.n}</span>
       {body}
       {max != null && <span id={hint} className={`sr-only`}>Tối đa {max} từ</span>}

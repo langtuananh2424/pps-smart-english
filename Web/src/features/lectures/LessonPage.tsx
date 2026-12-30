@@ -107,7 +107,7 @@ function Watch({ lesson, progress, topic, bankId, reload }: { lesson: LessonDeta
               <button
                 type="button"
                 onClick={() => setDrawerOpen(true)}
-                className="inline-flex min-h-9 items-center gap-1 rounded-xl border-[1.5px] border-line bg-surface px-2.5 text-xs font-extrabold text-brand-strong"
+                className="inline-flex min-h-12 items-center md:min-h-9 gap-1 rounded-xl border-[1.5px] border-line bg-surface px-2.5 text-xs font-extrabold text-brand-strong"
               >
                 {doneCount}/{totalItems} ▾
               </button>

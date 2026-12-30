@@ -63,7 +63,6 @@ test.describe('điện thoại ngang 844x390', () => {
     await expect(page.getByText('Paragraph 1.', { exact: false })).not.toBeInViewport()
     expect((await box(page, question)).y).toBe(qBefore)
     await expect(page.getByRole('button', { name: 'Xem lại' })).toBeInViewport()
-    await page.screenshot({ path: 'C:/Users/LangAnh/AppData/Local/Temp/claude/1e48dda6f3666599/827a31d1-cbb7-4f1e-978b-9da13f64a812/scratchpad/ielts-land-844x390.png' })
   })
 
   test('Cam nổi không che Câu đã đánh dấu, Xem lại và các ô số câu', async ({ page }) => {
@@ -71,7 +70,6 @@ test.describe('điện thoại ngang 844x390', () => {
     await page.getByRole('radio', { name: /True/ }).first().click()
     const cam = page.getByRole('complementary', { name: 'Cam gợi ý' })
     await expect(cam).toBeVisible()
-    await page.screenshot({ path: 'C:/Users/LangAnh/AppData/Local/Temp/claude/1e48dda6f3666599/827a31d1-cbb7-4f1e-978b-9da13f64a812/scratchpad/ielts-land-cam.png' })
     const c = await box(page, cam)
     for (const name of ['Câu đã đánh dấu', 'Xem lại', 'Câu 2']) {
       const b = await box(page, page.getByRole('button', { name, exact: true }))
@@ -101,7 +99,6 @@ test.describe('điện thoại ngang 844x390', () => {
     await page.mouse.wheel(0, 20000)
     await page.waitForTimeout(200)
     await check()
-    await page.screenshot({ path: 'C:/Users/LangAnh/AppData/Local/Temp/claude/1e48dda6f3666599/827a31d1-cbb7-4f1e-978b-9da13f64a812/scratchpad/ielts-land-cam-bottom.png' })
     expect(hits, 'lựa chọn bị Cam che').toEqual([])
   })
 })
@@ -116,7 +113,6 @@ test.describe('không đổi ở dọc và desktop', () => {
     await expect(page.getByText('Paragraph 1.', { exact: false })).toBeVisible()
     expect(await page.getByRole('navigation', { name: 'Điều hướng câu' }).evaluate((n) => getComputedStyle(n).position)).toBe('sticky')
     expect((await box(page, page.locator('main header'))).height).toBe(80)
-    await page.screenshot({ path: 'C:/Users/LangAnh/AppData/Local/Temp/claude/1e48dda6f3666599/827a31d1-cbb7-4f1e-978b-9da13f64a812/scratchpad/ielts-portrait-390x844.png' })
   })
 
   test('desktop 1440x900: hai cột, thanh dưới cố định, header 80px', async ({ page }) => {
@@ -135,4 +131,20 @@ test.describe('không đổi ở dọc và desktop', () => {
     await open(page)
     expect((await box(page, page.locator('main header'))).height).toBe(80)
   })
+})
+
+test.describe('màn cảm ứng: vùng chạm tối thiểu 48px (SRS 3.1)', () => {
+  test.use({ hasTouch: true, isMobile: true })
+  for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+    test(`${viewport.width}x${viewport.height}`, async ({ page }) => {
+      await page.setViewportSize(viewport)
+      await open(page)
+      await expect(page.getByRole('button', { name: 'Câu 2', exact: true })).toBeVisible()
+      const small = await page.locator('main button:visible').evaluateAll((els) =>
+        els.map((e) => ({ name: e.getAttribute('aria-label') ?? e.textContent, r: e.getBoundingClientRect() }))
+          .filter(({ r }) => r.width < 47.5 || r.height < 47.5)
+          .map(({ name, r }) => `${name} ${Math.round(r.width)}x${Math.round(r.height)}`))
+      expect(small).toEqual([])
+    })
+  }
 })

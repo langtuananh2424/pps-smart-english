@@ -24,6 +24,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -128,7 +129,20 @@ public class PlacementStartService {
         var link = links.find(token);
         var bank = openableBank(link.getBankId(), link);
         var plan = planner.of(bank, link, questions.countActiveByBankAndSkill(List.of(bank.getId())));
+        if (plan.isEmpty()) {
+            throw PlacementLinkService.invalid();
+        }
         return new LinkTest(bank.getId(), bank.getTitle(), bank.getPlacementKind(), link.getName(), plan);
+    }
+
+    /** Kỹ năng đề đang có câu. */
+    Set<String> skillsOf(long bankId) {
+        return withQuestions(questions.countActiveByBankAndSkill(List.of(bankId)));
+    }
+
+    private static Set<String> withQuestions(List<QuestionBankSkillCount> counts) {
+        return counts.stream().filter(c -> c.skill() != null && PlacementParts.ALL.contains(c.skill()) && c.count() > 0)
+                .map(QuestionBankSkillCount::skill).collect(Collectors.toSet());
     }
 
     static TestSummary summarize(QuestionBank bank, List<QuestionBankSkillCount> counts) {
@@ -187,12 +201,13 @@ public class PlacementStartService {
         if (link == null) {
             return attempts.save(a);
         }
-        var plan = planner.of(bank, link, questions.countActiveByBankAndSkill(List.of(bank.getId())));
+        var counts = questions.countActiveByBankAndSkill(List.of(bank.getId()));
+        var plan = planner.of(bank, link, counts);
         if (plan.isEmpty()) {
             throw PlacementLinkService.invalid();
         }
         links.claim(link);
-        a.viaLink(link.getId(), newExamCode(), planner.listenLimit(link));
+        a.viaLink(link.getId(), newExamCode(), planner.listenLimit(link), plan.size() < withQuestions(counts).size());
         var saved = attempts.save(a);
         var parts = new ArrayList<PlacementStep>();
         for (var part : plan) {

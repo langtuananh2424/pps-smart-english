@@ -6,7 +6,7 @@ import { usePagedList, type Page } from '../api'
 
 // FR-ADM-06 (D-262, D-263): API nhân viên của kiểm tra đầu vào (đặc tả mục 15.4, 17.5).
 export type AttemptState = 'IN_PROGRESS' | 'GRADING' | 'DONE'
-export type ManualSkills = Partial<Record<string, { band: number | null; comment: string | null }>>
+export type ManualSkills = NonNullable<PlacementResult['manualSkills']>
 export interface SessionRef {
   id: number
   name: string
@@ -35,6 +35,7 @@ export type PlacementDetail = Omit<PlacementRow, 'phoneMasked'> & {
   skills: PlacementResult['skills'] | null
   manualSkills?: ManualSkills | null
   pendingSkills?: string[]
+  partial?: boolean
   examCode?: string | null
   steps?: StepProgress[] | null
 }
@@ -66,6 +67,7 @@ export interface PlacementSession {
   expiresAt: string
   closedAt: string | null
   skillOrder: string[] | null
+  skills: string[] | null // null = đủ kỹ năng của đề (D-269)
   listenLimit: number // 0 = không giới hạn
   createdAt: string
 }
@@ -94,7 +96,10 @@ export interface GradingRow {
   submittedAt: string | null
   holder: { id: number; name: string } | null
   mine: boolean
+  kind: PlacementKind
   band: number | null
+  percent: number | null // D-268: đề CEFR chấm %, level quy ra lúc chấm
+  level: PlacementResult['overallLevel']
   gradedAt: string | null
   inRoom: boolean // khách đang ở phần Nói
 }
@@ -115,6 +120,8 @@ export interface PartState {
   mine: boolean
   canRelease: boolean
   band: number | null
+  percent: number | null
+  level: PlacementResult['overallLevel']
   comment: string | null
   inRoom?: boolean
 }
@@ -142,8 +149,8 @@ export const useGradingDetail = (id: string) =>
 
 const send = <T,>(method: string, path: string, body?: unknown) => api<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) })
 
-export type GradeBody = { band: number; comment: string }
-export type SessionBody = { name: string; testId?: number; roomUrl: string | null; maxUses: number; expiresAt: string; skillOrder: string[]; listenLimit: number }
+export type GradeBody = ({ band: number } | { percent: number }) & { comment: string }
+export type SessionBody = { name: string; testId?: number; roomUrl: string | null; maxUses: number; expiresAt: string; skillOrder: string[]; listenLimit: number; skills?: string[] }
 export const placementWrites = {
   saveSession: (id: number | null, body: SessionBody) => send<PlacementSession>(id ? 'PUT' : 'POST', id ? `${SESSIONS}/${id}` : SESSIONS, body),
   closeSession: (id: number) => send<unknown>('POST', `${SESSIONS}/${id}/close`),

@@ -20,6 +20,7 @@ import com.pps.smartenglish.exercise.dto.ImportDtos.ImportResult;
 import com.pps.smartenglish.exercise.dto.ImportDtos.PreviewResult;
 import com.pps.smartenglish.exercise.dto.ImportDtos.PreviewRow;
 import com.pps.smartenglish.exercise.dto.ImportDtos.SkippedRow;
+import com.pps.smartenglish.exercise.port.PublishedBankCheck;
 import com.pps.smartenglish.exercise.repository.ImportBatchRepository;
 import com.pps.smartenglish.exercise.repository.QuestionBankRepository;
 import com.pps.smartenglish.exercise.service.CmsQuestionService;
@@ -66,13 +67,16 @@ public class ImportService {
     private final ErrorMessages messages;
 
     private final CmsBankAccess access;
+    private final PublishedBankCheck published;
     private final Semaphore wordReads;
     private final OfficeReadLimit readLimit;
 
     ImportService(QuestionBankRepository banks, ImportBatchRepository batches, CmsQuestionService cms,
                   PackagePlanner planner, PackageWriter writer, PackageJson packageJson, DuplicateFinder duplicates,
                   TemplateRegistry templates, ImportProperties props, AuditRecorder audit, Clock clock,
-                  PayloadPreparers preparers, ErrorMessages messages, CmsBankAccess access, OfficeReadLimit readLimit) {
+                  PayloadPreparers preparers, ErrorMessages messages, CmsBankAccess access, OfficeReadLimit readLimit,
+                  PublishedBankCheck published) {
+        this.published = published;
         this.readLimit = readLimit;
         this.access = access;
         this.wordReads = new Semaphore(props.maxWordReads());
@@ -96,20 +100,20 @@ public class ImportService {
     }
 
     @Transactional(readOnly = true)
-    public PreviewResult previewOffice(long bankId, byte[] data) {
+    public PreviewResult previewOffice(long bankId, byte[] data, Map<String, Long> mediaIds) {
         QuestionBank bank = importableBank(bankId);
         return OfficeImportFile.read(data, props, (pkg, word) -> word
-                ? previewWord(bank, new WordSource(pkg, templates, props))
-                : readLimit.excel(() -> previewRows(bank, new ExcelSource(pkg, templates, props))));
+                ? previewWord(bank, new WordSource(pkg, templates, props), mediaIds)
+                : readLimit.excel(() -> previewRows(bank, new ExcelSource(pkg, templates, props), mediaIds)));
     }
 
     /** Dựng tài liệu Word tốn bộ nhớ: hết chỗ thì từ chối ngay, không xếp hàng giữ kết nối CSDL. */
-    private PreviewResult previewWord(QuestionBank bank, ImportSource source) {
+    private PreviewResult previewWord(QuestionBank bank, ImportSource source, Map<String, Long> mediaIds) {
         if (!wordReads.tryAcquire()) {
             throw ApiException.rateLimited(5);
         }
         try {
-            return previewRows(bank, source);
+            return previewRows(bank, source, mediaIds);
         } finally {
             wordReads.release();
         }
@@ -117,11 +121,11 @@ public class ImportService {
 
     /** Không ghi gì vào CSDL (kể cả dấu vân tay của câu cũ, xem DuplicateFinder). */
     @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
-    public PreviewResult preview(long bankId, ImportSource source) {
-        return previewRows(importableBank(bankId), source);
+    public PreviewResult preview(long bankId, ImportSource source, Map<String, Long> mediaIds) {
+        return previewRows(importableBank(bankId), source, mediaIds);
     }
 
-    private PreviewResult previewRows(QuestionBank bank, ImportSource source) {
+    private PreviewResult previewRows(QuestionBank bank, ImportSource source, Map<String, Long> mediaIds) {
         var parsed = source.read();
         if (parsed.rows().isEmpty()) {
             // Mọi sheet bị bỏ qua thường là file theo mẫu cũ: nói rõ để người soạn tải mẫu mới.
@@ -134,17 +138,20 @@ public class ImportService {
         }
         String name = source.name();
         Source mode = "PASTE".equals(name) ? Source.ROWS : Source.EXCEL;
-        return preview(bank, name, ExcelRows.build(parsed.rows()), mode, parsed.warnings());
+        return preview(bank, name, ExcelRows.build(parsed.rows()), mode, parsed.warnings(), mediaIds);
     }
 
     /** File JSON theo gói pps-bank/1; khóa bắt buộc. Trả lại cả gói để giao diện gửi lại khi xác nhận. */
     @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
-    public PreviewResult previewJson(long bankId, byte[] data) {
+    public PreviewResult previewJson(long bankId, byte[] data, Map<String, Long> mediaIds) {
         QuestionBank bank = importableBank(bankId);
-        return preview(bank, "JSON", packageJson.read(data), Source.JSON, List.of());
+        return preview(bank, "JSON", packageJson.read(data), Source.JSON, List.of(), mediaIds);
     }
 
-    private PreviewResult preview(QuestionBank bank, String source, BankPackage pkg, Source mode, List<Msg> warnings) {
+    private PreviewResult preview(QuestionBank bank, String source, BankPackage raw, Source mode, List<Msg> warnings,
+                                  Map<String, Long> mediaIds) {
+        var files = new MediaFiles(mediaIds);
+        BankPackage pkg = files.resolve(raw);
         Plan plan = planner.plan(bank, preparers.prepareAll(pkg), Set.of(), mode, cms.grammarElements());
         List<Entry> entries = plan.entries();
         Map<Integer, List<Duplicate>> dups = duplicates.find(bank, candidates(plan, entries));
@@ -157,7 +164,7 @@ public class ImportService {
         int valid = (int) entries.stream().filter(Entry::valid).count();
         return new PreviewResult(source, rows.size(), valid, rows.size() - valid, rows, warnings.stream().map(messages::text).toList(),
                 warnings.stream().map(Msg::code).toList(), count(plan, Action.CREATE),
-                count(plan, Action.UPDATE), count(plan, Action.SKIP), mode.positional ? pkg : null);
+                count(plan, Action.UPDATE), count(plan, Action.SKIP), mode.positional ? pkg : null, files.missing());
     }
 
     /** Chỉ câu sắp được tạo mới cần so trùng; câu cập nhật sẽ trùng chính nó. index = vị trí dòng trong danh sách xem trước. */
@@ -203,6 +210,7 @@ public class ImportService {
         }
         var batch = batches.save(new ImportBatch(bankId, userId, req.source(), created + updated, updated, Instant.now(clock)));
         writer.write(bank, batch.getId(), plan);
+        published.requireStillPublishable(bankId);
         audit.record("IMPORT", "IMPORT_BATCH", batch.getId(), null, view(batch));
         return new ImportResult(batch.getId(), created + updated, skipped, created, updated, unchanged);
     }
@@ -248,13 +256,8 @@ public class ImportService {
                 b.getCreatedAt(), b.getUndoneAt(), b.getUpdatedCount());
     }
 
-    /** Đề kiểm tra đầu vào bắt buộc skill và chỉ nhận dạng chấm tự động nên chưa nằm trong nhập hàng loạt. */
     QuestionBank importableBank(long bankId) {
-        QuestionBank bank = access.bank(bankId);
-        if (bank.isPlacement()) {
-            throw ApiException.invalid("bank", "import_placement_unsupported");
-        }
-        return bank;
+        return access.bank(bankId);
     }
 
     private Map<String, String> errorDetails(List<SkippedRow> skipped) {

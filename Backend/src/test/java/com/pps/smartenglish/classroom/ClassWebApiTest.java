@@ -112,14 +112,15 @@ class ClassWebApiTest extends ClassTestBase {
     void attendanceSummaryAndNotesWithNames() throws Exception {
         long course = course();
         long cls = newClass(course);
-        long other = newClass(course());
+        long otherCourse = course();
+        long other = newClass(otherCourse);
         var teacher = withRole("TEACHER");
         name(teacher, "Cô Hoa");
         staffOf(cls, teacher, "TEACHER");
         var s = memberOf(cls, course);
         var excusedOnly = memberOf(cls, course);
         var none = memberOf(cls, course);
-        var stranger = memberOf(other, course());
+        var stranger = memberOf(other, otherCourse);
         long[] sessions = new long[4];
         for (int i = 0; i < 4; i++) {
             sessions[i] = createGroup(teacher, cls, at(-(600 + i * 120)), 60);

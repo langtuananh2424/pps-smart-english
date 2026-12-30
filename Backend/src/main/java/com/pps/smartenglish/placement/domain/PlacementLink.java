@@ -58,6 +58,10 @@ public class PlacementLink extends Auditable {
     @Column(name = "skill_order", length = 100)
     private String skillOrder;
 
+    /** Kỹ năng của ca cách nhau dấu phẩy (D-269); trống = đủ, kể cả kỹ năng thêm vào đề sau này. */
+    @Column(length = 100)
+    private String skills;
+
     /** Số lần nghe mỗi đoạn; null = mặc định cấu hình, 0 = không giới hạn. */
     @Column(name = "listen_limit")
     private Integer listenLimit;
@@ -85,12 +89,17 @@ public class PlacementLink extends Auditable {
     public String getRoomUrl() { return roomUrl; }
     public String getSkillOrder() { return skillOrder; }
     public Integer getListenLimit() { return listenLimit; }
+    public String getSkills() { return skills; }
 
     public void configure(String name, int maxUses, Instant expiresAt, String skillOrder) {
         this.name = name;
         this.maxUses = maxUses;
         this.expiresAt = expiresAt;
         this.skillOrder = skillOrder;
+    }
+
+    public void chooseSkills(String skills) {
+        this.skills = skills;
     }
 
     public void limitListening(int listenLimit) {

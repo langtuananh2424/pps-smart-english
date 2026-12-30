@@ -31,6 +31,8 @@ export interface Started {
   listenLimit?: number | null // ca thi đặt số lần nghe (D-265); vắng = nghe tự do
 }
 export interface SkillResult { correct: number; total: number; percent: number; band: number | null; level: Level | null }
+// IELTS có band; CEFR có percent, level trống khi chưa có bảng quy đổi (D-268).
+export interface ManualSkill { band: number | null; percent: number | null; level: Level | null; comment: string | null }
 export interface CourseRef { courseId: number; slug: string; title: string }
 export interface PlacementResult {
   attemptId: number
@@ -43,7 +45,8 @@ export interface PlacementResult {
   overallLevel: Level | null
   recommendedCourse: CourseRef | null
   pendingSkills?: string[] // kỹ năng chưa có band; khác rỗng thì chưa có band tổng
-  manualSkills?: Record<string, { band: number; comment: string | null }>
+  manualSkills?: Record<string, ManualSkill>
+  partial?: boolean // ca chỉ thi một số kỹ năng: không có band tổng, trình độ chung (D-269)
 }
 export interface MyPlacement { result: PlacementResult | null; results: PlacementResult[] }
 export interface Submitted { submitted: boolean; result?: PlacementResult; state?: Attempt } // state: nộp một phần của lượt làm bằng link

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import cam from '../../assets/exercises/cam-kinh-lup.webp'
+import { QuotaText } from '../practice/ai/QuotaGate'
 import { pillNeutral, pillPrimary } from '../practice/questions/ui'
 import { Link } from 'react-router'
 import { useAssignmentCancelled } from '../assignments/api'
@@ -41,7 +42,7 @@ export function WritingPage() {
   const blocking = error as { status?: number } | null
   if (sessionId == null && blocking && (blocking.status === 402 || blocking.status === 403 || blocking.status === 404 || inOpenAttempt(error))) return <BlockingError error={error} />
 
-  if (sessionId != null) return <Session key={sessionId} sessionId={sessionId} assignmentId={assignmentId} onRewrite={() => void start()} rewrite={{ busy: starting, error: error != null ? inlineMessage(error) : null, cancelled }} />
+  if (sessionId != null) return <Session key={sessionId} sessionId={sessionId} assignmentId={assignmentId} onRewrite={() => void start()} rewrite={{ busy: starting, error: error == null ? null : error instanceof ApiError && error.status === 402 ? <QuotaText /> : inlineMessage(error), cancelled }} />
   return (
     <div className="flex flex-1 flex-col bg-page px-4">
       <section className="mx-auto mt-10 flex max-w-lg flex-col items-center gap-4 rounded-lg border border-line-subtle bg-surface p-6 text-center shadow-edge-card sm:p-8">

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { setAccessToken } from '../../lib/api'
 import { auth, json, mockApi, renderAt } from '../../testUtils'
@@ -82,4 +82,19 @@ test('kiểm tra chương: band lấy từ danh sách /tests', async () => {
   expect(await screen.findByText('Đã nộp')).toBeInTheDocument()
   expect(screen.getByText('80% · Band 6.5')).toBeInTheDocument()
   expect(screen.getByText('84.5% · Band 7.0')).toBeInTheDocument()
+})
+
+test('có kỹ năng thật kèm UNSPECIFIED: chỉ bỏ dòng UNSPECIFIED', async () => {
+  const bySkill = [...attempt.breakdown.bySkill, { key: 'UNSPECIFIED', label: 'Khác', answered: 1, correct: 1, accuracy: 100, ungraded: 0 }]
+  open(30, false, undefined, { ...attempt, breakdown: { ...attempt.breakdown, bySkill } })
+  const table = await screen.findByRole('region', { name: 'Điểm theo kỹ năng' })
+  expect(within(table).getByText('4/5 câu đúng')).toBeInTheDocument()
+  expect(within(table).queryByText('Khác')).toBeNull()
+})
+
+test('bảng kỹ năng bỏ UNSPECIFIED; chỉ có UNSPECIFIED thì không hiện bảng', async () => {
+  const bySkill = [{ key: 'UNSPECIFIED', label: 'Khác', answered: 1, correct: 1, accuracy: 100, ungraded: 0 }]
+  open(30, false, undefined, { ...attempt, breakdown: { ...attempt.breakdown, bySkill } })
+  expect(await screen.findByText('8/10 điểm')).toBeInTheDocument()
+  expect(screen.queryByText('Điểm theo kỹ năng')).toBeNull()
 })

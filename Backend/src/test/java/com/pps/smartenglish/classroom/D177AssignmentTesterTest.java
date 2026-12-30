@@ -98,6 +98,38 @@ class D177AssignmentTesterTest extends VideoReflexTestSupport {
         org.junit.jupiter.api.Assertions.assertTrue(m == 403 || m == 404, "mine " + m);
     }
 
+    /** Bộ có Video (lượt chọn qua VideoAssignmentPass): sửa điểm không đổi aiScore. */
+    @Test
+    void videoBankAiScoreStaysMachineScoreAfterTeacherGrade() throws Exception {
+        var f = fixture(true);
+        var s = enrolled(f);
+        long[] ids = assignAndSubmit(f, s);
+        String base = "/api/classes/" + f.classId() + "/assignments/" + ids[0];
+        call(HttpMethod.PUT, base + "/attempts/" + ids[1] + "/grade", f.teacher(), Map.of("score", 0.5)).andExpect(status().isCreated());
+        call(HttpMethod.GET, base + "/progress", f.teacher(), null)
+                .andExpect(jsonPath("$[0].aiScore").value(0.0)).andExpect(jsonPath("$[0].finalScore").value(0.5));
+        call(HttpMethod.GET, base + "/mine", s, null)
+                .andExpect(jsonPath("$.aiScore").value(0.0)).andExpect(jsonPath("$.finalScore").value(0.5));
+    }
+
+    /** Đạt/Chưa đạt của bộ có Video theo điểm sửa mới nhất, aiScore vẫn là điểm máy. */
+    @Test
+    void videoBankPassFollowsLatestTeacherScore() throws Exception {
+        var f = fixture(true);
+        var s = enrolled(f);
+        long[] ids = assignAndSubmit(f, s);
+        int max = jdbc.queryForObject("select max_score from student_exercise_attempts where id = ?", Integer.class, ids[1]);
+        String base = "/api/classes/" + f.classId() + "/assignments/" + ids[0];
+        for (var step : new Object[][] {{max, "SUBMITTED"}, {0, "NOT_PASSED"}}) {
+            call(HttpMethod.PUT, base + "/attempts/" + ids[1] + "/grade", f.teacher(), Map.of("score", step[0])).andExpect(status().isCreated());
+            double fin = ((Integer) step[0]).doubleValue();
+            call(HttpMethod.GET, base + "/progress", f.teacher(), null).andExpect(jsonPath("$[0].status").value(step[1]))
+                    .andExpect(jsonPath("$[0].aiScore").value(0.0)).andExpect(jsonPath("$[0].finalScore").value(fin));
+            call(HttpMethod.GET, base + "/mine", s, null).andExpect(jsonPath("$.status").value(step[1]))
+                    .andExpect(jsonPath("$.aiScore").value(0.0)).andExpect(jsonPath("$.finalScore").value(fin));
+        }
+    }
+
     private ResultActions start(Fx f, long asg, Account s) throws Exception {
         return call(HttpMethod.POST, "/api/classes/" + f.classId() + "/assignments/" + asg + "/start", s, null);
     }

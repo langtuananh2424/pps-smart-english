@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { recorderMessage } from '../../speaking/errors'
 import { canRecord, type RecorderError } from '../../speaking/useRecorder'
 import { isSent } from '../ai/answer'
+import { QuotaText } from '../ai/QuotaGate'
 import { useAudioAnswer } from '../ai/useAudioAnswer'
 import { pillPrimary } from '../questions/ui'
 import { ReflexVideo, type ReflexApi } from '../reflex/ReflexVideo'
@@ -34,7 +35,7 @@ export function ClipPerform({ attemptId, group, questions, refs, disabled, onSpo
     return i < 0 ? questions.length : i
   })
   const [phase, setPhase] = useState<Phase>('play')
-  const [notice, setNotice] = useState<string | null>(null)
+  const [notice, setNotice] = useState<ReactNode>(null)
   const q = questions[idx]
   const from = idx > 0 ? questions[idx - 1].at : 0
   const stoppedAt = useRef<number | null>(null) // lúc video dừng ở mốc: thời gian phản xạ tính từ đây
@@ -47,7 +48,7 @@ export function ClipPerform({ attemptId, group, questions, refs, disabled, onSpo
   }, [])
   const a = useAudioAnswer({
     questionId: q?.questionId ?? 0, attemptId, maxSeconds: q?.maxSeconds ?? 30, track,
-    onQuota: () => setNotice('Bạn đã hết lượt chấm bài.'),
+    onQuota: () => setNotice(<QuotaText />),
     reflexMs: () => getMs.current(),
     onSilent: () => { setNotice('Chưa nghe thấy giọng bạn, câu này tính 0 điểm.'); setPhase('saved') },
     onSent: (id) => { onSpoken(q.questionId, id); setPhase('saved') },
@@ -111,7 +112,7 @@ export function ClipPerform({ attemptId, group, questions, refs, disabled, onSpo
       )}
       {(a.converting || a.progress != null) && <p role="status" className="font-extrabold text-brand-ink">Đang lưu bản ghi…</p>}
       {err && <p role="alert" className="rounded-md bg-danger-bg p-3 text-sm font-bold text-danger-fg">{err}</p>}
-      {a.audio && a.progress == null && a.error && <button type="button" onClick={() => void a.send()} className={`${pillPrimary} self-start`}>Gửi lại</button>}
+      {a.audio && a.progress == null && (a.error || notice) && <button type="button" onClick={() => { setNotice(null); void a.send() }} className={`${pillPrimary} self-start`}>Gửi lại</button>}
     </div>
   )
 }

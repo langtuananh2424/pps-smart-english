@@ -9,10 +9,12 @@ import {
   downloadTemplate,
   exportBank,
   fetchGuide,
-  previewImport,
+  previewWithMedia,
   type ImportInput,
   type PreviewResult,
 } from './api'
+import { MEDIA_ACCEPT } from '../media/uploadMedia'
+import { mediaOnly, officeIn, toPicked, type Picked } from './mediaFiles'
 import { PASTE_SAMPLE } from './samples'
 import { pasteTypes } from '../../../exercises/questionTypes'
 
@@ -20,6 +22,8 @@ interface Props {
   bankId: string
   text: string
   onText: (t: string) => void
+  media: Picked[]
+  onMedia: (m: Picked[]) => void
   onPreview: (p: PreviewResult, input: ImportInput) => void
 }
 
@@ -27,8 +31,11 @@ const tab = (on: boolean) =>
   `inline-flex min-h-11 items-center rounded-[8px] border px-3.5 text-[13px] font-bold md:min-h-9 ${on ? 'border-brand bg-subtle text-ink' : 'border-line bg-surface text-ink-secondary'}`
 
 // Bước 1+2: chọn cách nhập rồi dán/tải lên; gửi xem trước, chưa ghi câu nào.
-export function InputStep({ bankId, text, onText, onPreview }: Props) {
+export function InputStep({ bankId, text, onText, media, onMedia, onPreview }: Props) {
   const fileRef = useRef<HTMLInputElement>(null)
+  const mediaRef = useRef<HTMLInputElement>(null)
+  const folderRef = useRef<HTMLInputElement>(null)
+  const [status, setStatus] = useState('')
   const [mode, setMode] = useState<'PASTE' | 'EXCEL' | 'JSON'>('PASTE')
   const [file, setFile] = useState<File | null>(null)
   const [fileErr, setFileErr] = useState('')
@@ -39,8 +46,9 @@ export function InputStep({ bankId, text, onText, onPreview }: Props) {
   const tpl = useMutation({ mutationFn: (format: 'xlsx' | 'docx') => downloadTemplate(tplType, format) })
   const exp = useMutation({ mutationFn: () => exportBank(bankId) })
   const preview = useMutation({
-    mutationFn: (input: ImportInput) => previewImport(bankId, input),
+    mutationFn: (input: ImportInput) => previewWithMedia(bankId, input, input.kind === 'EXCEL' ? media : [], setStatus),
     onSuccess: (p, input) => onPreview(p, input),
+    onSettled: () => setStatus(''),
   })
 
   const switchTo = (m: 'PASTE' | 'EXCEL' | 'JSON') => {
@@ -56,6 +64,18 @@ export function InputStep({ bankId, text, onText, onPreview }: Props) {
     if (f && mode === 'EXCEL' && !name.endsWith('.xlsx') && !name.endsWith('.docx')) return setFileErr('Chỉ nhận file .xlsx hoặc .docx.')
     if (f && f.size > MAX_FILE_BYTES) return setFileErr('File quá lớn (tối đa 2 MB).')
     setFile(f)
+  }
+  const pickMedia = (files: FileList | null) => files?.length && onMedia(mediaOnly(toPicked(files)))
+  const pickFolder = (files: FileList | null) => {
+    if (!files?.length) return
+    const all = toPicked(files)
+    onMedia(mediaOnly(all))
+    const books = officeIn(all)
+    if (books.length === 1) pick(books[0].file)
+    else if (books.length || !file) {
+      setFile(null)
+      setFileErr(books.length ? 'Thư mục có nhiều file Excel, Word. Hãy chọn riêng.' : 'Thư mục không có file Excel, Word. Hãy chọn riêng.')
+    }
   }
   const input: ImportInput | null = mode === 'PASTE' ? (text.trim() ? { kind: 'PASTE', text } : null) : file ? { kind: mode, file } : null
 
@@ -149,6 +169,20 @@ export function InputStep({ bankId, text, onText, onPreview }: Props) {
             <input ref={fileRef} type="file" hidden aria-label="Chọn file .xlsx hoặc .docx" accept=".xlsx,.docx" onChange={(e) => pick(e.target.files?.[0] ?? null)} />
             <span className="font-semibold text-ink-secondary">{file ? file.name : 'Chưa chọn file'}</span>
           </div>
+          <p className="text-[13px] text-ink-secondary">
+            Có media: ghi tên file ở cột media (vd audio/part1.mp3), rồi chọn các file hoặc cả thư mục.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className={btnOutline} onClick={() => mediaRef.current?.click()}>
+              Chọn media
+            </button>
+            <button type="button" className={btnOutline} onClick={() => folderRef.current?.click()}>
+              Chọn thư mục
+            </button>
+            <input ref={mediaRef} type="file" hidden multiple aria-label="Chọn media" accept={MEDIA_ACCEPT} onChange={(e) => { pickMedia(e.target.files); e.target.value = '' }} />
+            <input ref={folderRef} type="file" hidden multiple aria-label="Chọn thư mục" {...{ webkitdirectory: '' }} onChange={(e) => { pickFolder(e.target.files); e.target.value = '' }} />
+            <span className="font-semibold text-ink-secondary">{media.length ? `${media.length} file media` : 'Chưa chọn media'}</span>
+          </div>
           {fileErr && (
             <p role="alert" className="text-sm font-bold text-danger-fg">
               {fileErr}
@@ -160,7 +194,7 @@ export function InputStep({ bankId, text, onText, onPreview }: Props) {
       {preview.isError && <WriteError error={preview.error} />}
       <div>
         <button type="button" className={btnPrimary} disabled={!input || preview.isPending} onClick={() => input && preview.mutate(input)}>
-          {preview.isPending ? 'Đang kiểm tra...' : 'Kiểm tra dữ liệu'}
+          {preview.isPending ? status || 'Đang kiểm tra...' : 'Kiểm tra dữ liệu'}
         </button>
       </div>
     </>

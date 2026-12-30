@@ -3,6 +3,7 @@ package com.pps.smartenglish.placement.service;
 import com.pps.smartenglish.exercise.domain.Question;
 import com.pps.smartenglish.exercise.domain.QuestionBank;
 import com.pps.smartenglish.exercise.dto.CmsQuestionDtos.BankView;
+import com.pps.smartenglish.exercise.port.PublishedBankCheck;
 import com.pps.smartenglish.exercise.repository.QuestionBankRepository;
 import com.pps.smartenglish.exercise.repository.QuestionRepository;
 import com.pps.smartenglish.exercise.service.CmsBankService;
@@ -12,6 +13,7 @@ import com.pps.smartenglish.placement.dto.PlacementDtos.BandRuleInput;
 import com.pps.smartenglish.placement.dto.PlacementDtos.BandRuleView;
 import com.pps.smartenglish.placement.dto.PlacementDtos.ConfigView;
 import com.pps.smartenglish.placement.repository.PlacementBandRuleRepository;
+import com.pps.smartenglish.placement.repository.PlacementBankBandRuleRepository;
 import com.pps.smartenglish.placement.repository.PlacementConfigRepository;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
@@ -21,7 +23,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,7 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
  * chung CmsQuestionService. Chạy cho quyền cms.content.
  */
 @Service
-public class CmsPlacementService {
+public class CmsPlacementService implements PublishedBankCheck {
 
     private static final BigDecimal TWO = BigDecimal.valueOf(2);
 
@@ -39,17 +43,20 @@ public class CmsPlacementService {
     private final QuestionRepository questions;
     private final PlacementConfigRepository config;
     private final PlacementBandRuleRepository rules;
+    private final PlacementBankBandRuleRepository bankRules;
     private final PlacementGroups groups;
     private final PlacementScales scales;
     private final CmsWrites writes;
     private final AuditRecorder audit;
 
     CmsPlacementService(QuestionBankRepository banks, QuestionRepository questions, PlacementConfigRepository config,
-                        PlacementBandRuleRepository rules, PlacementGroups groups, PlacementScales scales, CmsWrites writes, AuditRecorder audit) {
+                        PlacementBandRuleRepository rules,
+                        PlacementBankBandRuleRepository bankRules, PlacementGroups groups, PlacementScales scales, CmsWrites writes, AuditRecorder audit) {
         this.banks = banks;
         this.questions = questions;
         this.config = config;
         this.rules = rules;
+        this.bankRules = bankRules;
         this.groups = groups;
         this.scales = scales;
         this.writes = writes;
@@ -60,20 +67,42 @@ public class CmsPlacementService {
     public BankView publish(long id) {
         banks.lockById(id);
         QuestionBank bank = placementBank(id);
-        List<Question> qs = questions.findByBankIdOrderBySortOrderAscIdAsc(id).stream()
-                .filter(q -> q.getArchivedAt() == null).toList();
+        return setStatus(bank, QuestionBank.PUBLISHED, "PUBLISH", requirePublishable(bank));
+    }
+
+    /** @return số câu của đề. */
+    private int requirePublishable(QuestionBank bank) {
+        List<Question> qs = questions.findActiveByBankId(bank.getId());
         if (qs.isEmpty()) {
             throw ApiException.invalid("questions", "publish_questions_required");
         }
-        // câu Viết do giáo viên chấm: không cần bảng band, nhưng đề phải còn phần tự chấm
-        var autoSkills = qs.stream().map(Question::getSkill).filter(s -> !PlacementParts.manual(s))
-                .collect(Collectors.toCollection(TreeSet::new));
-        if (autoSkills.isEmpty()) {
+        if (qs.stream().anyMatch(q -> q.getSkill() == null)) { // dữ liệu cũ: nhập lại câu Viết từng làm mất kỹ năng
+            throw ApiException.invalid("skill", "placement_skill_missing");
+        }
+        // phần Viết, Nói do giáo viên chấm nên đề vẫn phải còn phần tự chấm
+        var skills = qs.stream().map(Question::getSkill).collect(Collectors.toCollection(TreeSet::new));
+        if (skills.stream().allMatch(PlacementParts::manual)) {
             throw ApiException.invalid("questions", "placement_auto_question_required");
         }
-        scales.require(bank.getPlacementKind()).requirePublishable(id, autoSkills);
-        groups.requirePlayable(id, qs);
-        return setStatus(bank, QuestionBank.PUBLISHED, "PUBLISH", qs.size());
+        config.lockCurrent().orElseThrow(); // đợi lần lưu bảng chung đang chạy; thứ tự khóa: dòng đề rồi config
+        scales.require(bank.getPlacementKind()).requirePublishable(bank.getId(), skills);
+        groups.requirePlayable(bank.getId(), qs);
+        return qs.size();
+    }
+
+    @Override
+    public void requireStillPublishable(long bankId) {
+        var bank = banks.findById(bankId).filter(b -> b.isPlacement() && QuestionBank.PUBLISHED.equals(b.getStatus())).orElse(null);
+        if (bank == null) {
+            return;
+        }
+        try {
+            requirePublishable(bank);
+        } catch (ApiException e) {
+            // form soạn câu chỉ hiện error.message nên lý do phải nằm trong đó
+            var reason = e.getFields().isEmpty() ? e.getMsg() : e.getFields().values().iterator().next();
+            throw ApiException.of(HttpStatus.CONFLICT, "placement_published_invalid", reason);
+        }
     }
 
     @Transactional
@@ -105,6 +134,52 @@ public class CmsPlacementService {
     /** Thay toàn bộ bảng: band bước 0.5, mỗi (kỹ năng, minPercent) một dòng. */
     @Transactional
     public List<BandRuleView> replaceBandRules(List<BandRuleInput> input) {
+        config.lockCurrent().orElseThrow(); // tuần tự với xuất bản đề (#270)
+        requireValidBandRules(input);
+        var before = bandRules();
+        var removed = before.stream().map(BandRuleView::skill).collect(Collectors.toCollection(TreeSet::new));
+        input.forEach(r -> removed.remove(r.skill()));
+        requireRemovedSkillsUnused(QuestionBank.IELTS, removed,
+                ids -> bankRules.findByBankIdIn(ids).stream().map(r -> r.getBankId() + ":" + r.getSkill()),
+                "placement_band_rules_in_use");
+        rules.deleteAll(rules.findAll());
+        rules.flush();
+        rules.saveAll(input.stream().map(r -> new PlacementBandRule(r.skill(), r.minPercent(), r.band().setScale(1))).toList());
+        rules.flush();
+        var after = bandRules();
+        audit.record("UPDATE", "PLACEMENT_BAND_RULES", PlacementConfig.ID, before, after);
+        return after;
+    }
+
+    /**
+     * Kỹ năng bị bỏ khỏi bảng chung không được còn đề cùng thang đang xuất bản nào dựa vào; chỉ xét phần bỏ ở lần lưu này.
+     * ownKeys: "bankId:skill" đã có ở bảng riêng.
+     */
+    void requireRemovedSkillsUnused(String kind, Set<String> removed, Function<List<Long>, Stream<String>> ownKeys, String error) {
+        if (removed.isEmpty()) {
+            return;
+        }
+        var published = banks.findAllByPurposeAndStatusOrderByIdAsc(QuestionBank.PLACEMENT, QuestionBank.PUBLISHED).stream()
+                .filter(b -> kind.equals(b.getPlacementKind())).toList();
+        if (published.isEmpty()) {
+            return;
+        }
+        var ids = published.stream().map(QuestionBank::getId).toList();
+        var used = questions.countActiveByBankAndSkill(ids).stream()
+                .map(c -> c.bankId() + ":" + c.skill()).collect(Collectors.toSet());
+        var own = ownKeys.apply(ids).collect(Collectors.toSet());
+        for (QuestionBank bank : published) {
+            for (String skill : removed) {
+                String key = bank.getId() + ":" + skill;
+                if (used.contains(key) && !own.contains(key)) {
+                    throw ApiException.of(HttpStatus.CONFLICT, error, bank.getTitle(), skill);
+                }
+            }
+        }
+    }
+
+    /** Band bước 0.5, mỗi (kỹ năng, minPercent) một dòng; dùng cho cả bảng chung và bảng riêng của đề. */
+    static void requireValidBandRules(List<BandRuleInput> input) {
         Set<String> seen = new HashSet<>();
         for (BandRuleInput r : input) {
             if (r.band().multiply(TWO).stripTrailingZeros().scale() > 0) {
@@ -114,14 +189,6 @@ public class CmsPlacementService {
                 throw ApiException.invalid("rules", "placement_rule_duplicate", r.skill(), r.minPercent());
             }
         }
-        var before = bandRules();
-        rules.deleteAll(rules.findAll());
-        rules.flush();
-        rules.saveAll(input.stream().map(r -> new PlacementBandRule(r.skill(), r.minPercent(), r.band().setScale(1))).toList());
-        rules.flush();
-        var after = bandRules();
-        audit.record("UPDATE", "PLACEMENT_BAND_RULES", PlacementConfig.ID, before, after);
-        return after;
     }
 
     private BankView setStatus(QuestionBank bank, String status, String action, long count) {

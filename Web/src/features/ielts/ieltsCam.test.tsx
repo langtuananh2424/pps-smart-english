@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { makeQueryClient } from '../../lib/queryClient'
 import { json, mockApi } from '../../testUtils'
 import { CAM_DOCK_ID } from './ExamHeader'
+import { SMALL } from './useMedia'
 import { IeltsCam } from './IeltsCam'
 
 // D-163, Figma 286:9608 (kéo thu gọn), 290:1613 (gợi ý dài trên màn ngang).
@@ -64,6 +65,17 @@ describe('IeltsCam', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Thu Cam lên đầu trang' }))
     expect(screen.getByRole('button', { name: 'Đưa Cam về góc dưới' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Hỏi Cam' })).not.toBeInTheDocument()
+  })
+
+  test('điện thoại dọc: Cam thu gọn nằm trên thanh đầu, chạm thì mở bong bóng', async () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === SMALL, media: q, addEventListener() {}, removeEventListener() {} }))
+    mount()
+    const btn = await camBtn()
+    expect(document.getElementById(CAM_DOCK_ID)).toContainElement(btn)
+    await userEvent.click(btn)
+    expect(screen.getByRole('region', { name: 'Gợi ý của Cam' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Thu gọn Cam' }))
+    expect(document.getElementById(CAM_DOCK_ID)).toContainElement(await camBtn())
   })
 
   test('màn ngang: bong bóng cao hơn khoảng trống phía trên Cam thì mở popup có Quay lại bài', async () => {

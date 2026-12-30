@@ -1,11 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { ApiError } from '../../../lib/api'
 import { createSession, submitWriting } from '../../writing/api'
 import { inlineMessage } from '../../writing/errors'
 import { area } from '../../writing/Frame'
 import { useStoredText, wordCount } from '../../writing/useStoredText'
 import { writingKey } from '../ai/answer'
+import { QuotaText } from '../ai/QuotaGate'
 import { pillPrimary } from '../questions/ui'
 import { fetchReflex } from './api'
 
@@ -17,7 +18,7 @@ export function ReflexWrite({ attemptId, questionId, disabled, onContinue }: { a
   const p = useQuery({ queryKey: key, queryFn: () => fetchReflex(attemptId, questionId), retry: false, refetchInterval: (q) => (q.state.data?.writePending ? 3000 : false) })
   const [text, setText] = useStoredText(writingKey(attemptId, questionId))
   const [busy, setBusy] = useState(false)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [notice, setNotice] = useState<ReactNode>(null)
   const idem = useRef({ text: '', key: '' })
   const sending = useRef(false)
   const d = p.data
@@ -37,7 +38,7 @@ export function ReflexWrite({ attemptId, questionId, disabled, onContinue }: { a
       setText('')
       await qc.invalidateQueries({ queryKey: key })
     } catch (e) {
-      setNotice(e instanceof ApiError && e.status === 402 ? 'Bạn đã hết lượt chấm bài viết.' : inlineMessage(e))
+      setNotice(e instanceof ApiError && e.status === 402 ? <QuotaText /> : inlineMessage(e))
       void qc.invalidateQueries({ queryKey: key })
     } finally {
       sending.current = false

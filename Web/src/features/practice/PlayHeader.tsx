@@ -53,7 +53,7 @@ export function PlayHeader({ title, secondsLeft, draft, canPause, paused, onPaus
           {draftText[draft]}
         </span>
         {openQuick && (
-          <button type="button" onClick={openQuick} aria-label="Cài đặt nhanh" title="Cài đặt nhanh" className="grid size-10 shrink-0 place-items-center rounded-[10px] border border-line bg-input text-ink-secondary hover:border-line-brand hover:text-ink md:hidden">
+          <button type="button" onClick={openQuick} aria-label="Cài đặt nhanh" title="Cài đặt nhanh" className="grid size-12 shrink-0 place-items-center rounded-[10px] md:size-10 border border-line bg-input text-ink-secondary hover:border-line-brand hover:text-ink md:hidden">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="3" />
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />

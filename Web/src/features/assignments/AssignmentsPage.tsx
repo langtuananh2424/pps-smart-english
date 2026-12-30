@@ -8,7 +8,7 @@ import { detailPath, formatDue, needsAction, statusOf, titleOf, typeOf } from '.
 
 type Tab = 'todo' | 'done'
 const tabCls = (on: boolean) =>
-  `min-h-10 rounded-md border-2 px-4 text-sm font-extrabold ${on ? 'border-brand bg-subtle text-brand-strong' : 'border-line bg-surface text-ink-secondary'}`
+  `min-h-12 rounded-md md:min-h-10 border-2 px-4 text-sm font-extrabold ${on ? 'border-brand bg-subtle text-brand-strong' : 'border-line bg-surface text-ink-secondary'}`
 
 function StatusText({ a }: { a: Assignment }) {
   const s = statusOf(a)
@@ -21,7 +21,7 @@ export function AssignmentsPage() {
   const [tab, setTab] = useState<Tab>('todo')
   const rows = (q.data ?? []).filter((a) => needsAction(a) === (tab === 'todo')).sort((a, b) => a.dueAt.localeCompare(b.dueAt))
   const open = (a: Assignment, i: number) => (
-    <Link to={detailPath(a)} className={`${tab === 'todo' && i === 0 ? pillPrimary : pillNeutral} !h-10 !px-5 text-sm`}>Mở bài</Link>
+    <Link to={detailPath(a)} className={`${tab === 'todo' && i === 0 ? pillPrimary : pillNeutral} !h-12 !px-5 md:!h-10 text-sm`}>Mở bài</Link>
   )
   return (
     <div className="flex flex-col gap-5">

@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import cam from '../../../../assets/cam-chao.png'
 import { Button, Card, KeyValue, Status } from '../../../../components/staff'
-import { examApi, isPlacement, SKILL_LABEL, useBandRules, useExamWrite, useLevelRules, type BankDetail } from './api'
-import { isManual, publishBlockers } from './rules'
+import { examApi, isPlacement, SKILL_LABEL, useBandRules, useCefrRules, useExamWrite, useLevelRules, usePlacementBankRules, type BankDetail } from './api'
+import { RetryError } from '../../ui'
+import { isManual, missingSkills, publishBlockers } from './rules'
 import { ErrorText } from './ui'
 
 // Figma 482:17489: xác nhận ngừng xuất bản.
@@ -32,15 +33,24 @@ export function PublishPanel({ detail }: { detail: BankDetail }) {
   const placement = isPlacement(bank)
   const needsBand = placement && bank.placementKind === 'IELTS'
   const rules = useBandRules(needsBand)
+  const ownRules = usePlacementBankRules(bank.id, needsBand)
+  const bandTables = needsBand ? [rules, ownRules] : []
+  const bandsLoading = bandTables.some((r) => !r.isSuccess || r.isFetching)
+  const bandsReady = needsBand && rules.isSuccess && ownRules.isSuccess
   const cefr = placement && bank.placementKind === 'CEFR'
   const levelRules = useLevelRules(bank.id, cefr)
+  const cefrRules = useCefrRules(cefr)
+  const levelsLoading = cefr && [levelRules, cefrRules].some((r) => !r.isSuccess || r.isFetching)
+  const levelsReady = cefr && levelRules.isSuccess && cefrRules.isSuccess
   const write = useExamWrite(({ published }: { published: boolean }) => examApi.setPublished(bank, published))
   const [confirm, setConfirm] = useState(false)
 
   const published = bank.status === 'PUBLISHED'
   const bySkill = new Map<string, number>()
   questions.forEach((q) => bySkill.set(q.skill, (bySkill.get(q.skill) ?? 0) + 1))
-  const blockers = publishBlockers(bank.questionCount, needsBand, questions, rules.data ?? [], cefr ? levelRules.data : undefined)
+  const blockers = publishBlockers(bank.questionCount, bandsReady, questions, [...(rules.data ?? []), ...(ownRules.data ?? [])], levelsReady ? levelRules.data : undefined, cefrRules.data)
+  // Đề không có bảng riêng mà bảng chung còn thiếu: chỉ cảnh báo.
+  const unmapped = levelsReady && levelRules.data.length === 0 ? missingSkills(questions, cefrRules.data) : []
   // D-262: đề đầu vào phải có ít nhất một câu tự chấm.
   if (placement && questions.length > 0 && questions.every(isManual)) blockers.push('Cần ít nhất 1 câu tự chấm.')
   const run = (p: boolean) => write.mutate({ published: p }, { onSettled: () => setConfirm(false) })
@@ -78,14 +88,17 @@ export function PublishPanel({ detail }: { detail: BankDetail }) {
             ))}
           </ul>
         )}
-        {!published && cefr && levelRules.data?.length === 0 && <p className="rounded-[8px] bg-reward-bg p-3 text-[13px] text-reward-fg">Chưa có bảng quy đổi trình độ. Học viên chỉ thấy số câu đúng.</p>}
+        {!published && unmapped.length > 0 && <p className="rounded-[8px] bg-reward-bg p-3 text-[13px] text-reward-fg">Bảng chung chưa có mốc cho {unmapped.map((s) => SKILL_LABEL[s] ?? s).join(', ')}: chỉ có %, chưa có trình độ.</p>}
+        {!published && cefr && cefrRules.isError && <RetryError error={cefrRules.error} onRetry={() => cefrRules.refetch()} />}
         {published && <p className="rounded-[8px] bg-reward-bg p-3 text-[13px] text-reward-fg">Nếu thay đổi đáp án, hệ thống sẽ chấm lại bài đã nộp.</p>}
+        {/* Bảng riêng tải lỗi thì khối bảng riêng đã báo. */}
+        {!published && needsBand && rules.isError && <RetryError error={rules.error} onRetry={() => rules.refetch()} />}
         <ErrorText error={write.error} />
         <div className="flex flex-wrap gap-3">
           {published ? (
             <Button onClick={() => setConfirm(true)}>Ngừng xuất bản</Button>
           ) : (
-            <Button variant="primary" disabled={blockers.length > 0 || write.isPending || (cefr && (!levelRules.isSuccess || levelRules.isFetching))} onClick={() => run(true)}>
+            <Button variant="primary" disabled={blockers.length > 0 || write.isPending || bandsLoading || levelsLoading} onClick={() => run(true)}>
               Xuất bản
             </Button>
           )}

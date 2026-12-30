@@ -1,19 +1,27 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { Button, IconButton, Select, staffIcon } from '../../../../components/staff'
 import { levelLabel } from '../../../placement/labels'
 import { CEFR_LEVELS, type Level } from '../../../placement/types'
 import { Loading, RetryError } from '../../ui'
 import { Block, labelCls } from '../staffForm'
-import { examApi, SKILL_LABEL, useExamWrite, useLevelRules, type LevelRule } from './api'
+import { BANK_SKILLS, examApi, SKILL_LABEL, useCefrRules, useExamWrite, useLevelRules, type LevelRule } from './api'
 import { validateLevelRules, type LevelRow } from './rules'
 import { ErrorText, Field } from './ui'
 
 const toRow = (r: LevelRule): LevelRow => ({ ...r, minPercent: String(r.minPercent) })
 
-function Editor({ bankId, skills, initial }: { bankId: number; skills: string[]; initial: LevelRule[] }) {
+interface EditorProps {
+  skills: readonly string[]
+  initial: LevelRule[]
+  empty: string
+  put: (rules: LevelRule[]) => Promise<LevelRule[]>
+}
+
+function Editor({ skills, initial, empty, put }: EditorProps) {
   const [rows, setRows] = useState(initial.map(toRow))
   const [error, setError] = useState('')
-  const save = useExamWrite((rules: LevelRule[]) => examApi.putLevelRules(bankId, rules))
+  const save = useExamWrite(put)
   const flat = skills.flatMap((skill) => rows.filter((r) => r.skill === skill))
   const edit = (next: LevelRow[]) => {
     save.reset()
@@ -29,7 +37,7 @@ function Editor({ bankId, skills, initial }: { bankId: number; skills: string[];
 
   return (
     <fieldset disabled={save.isPending} className="flex min-w-0 flex-col gap-3">
-      {flat.length === 0 && <p className="text-[13px] text-ink-secondary">Chưa có bảng: học viên chỉ thấy số câu đúng.</p>}
+      {flat.length === 0 && <p className="text-[13px] text-ink-secondary">{empty}</p>}
       {skills.map((skill) => {
         const label = SKILL_LABEL[skill] ?? skill
         return (
@@ -64,7 +72,22 @@ export function LevelRules({ bankId, skills }: { bankId: number; skills: string[
   const q = useLevelRules(bankId)
   return (
     <Block title="Bảng quy đổi trình độ">
-      {q.isPending ? <Loading /> : q.isError ? <RetryError error={q.error} onRetry={() => q.refetch()} /> : <Editor key={bankId} bankId={bankId} skills={skills} initial={q.data} />}
+      <p className="text-[13px] text-ink-secondary">
+        Kỹ năng để trống thì dùng <Link to="/quan-tri/cms/de-thi/quy-doi" className="font-bold text-brand-strong hover:underline">bảng chung</Link>.
+      </p>
+      {q.isPending ? <Loading /> : q.isError ? <RetryError error={q.error} onRetry={() => q.refetch()} />
+        : <Editor key={bankId} skills={skills} initial={q.data} empty="Đề chưa có bảng riêng." put={(rules) => examApi.putLevelRules(bankId, rules)} />}
+    </Block>
+  )
+}
+
+export function CefrRules() {
+  const q = useCefrRules()
+  return (
+    <Block title="Bảng quy đổi trình độ chung">
+      <p className="text-[13px] text-ink-secondary">Đạt từ mốc % trở lên thì được trình độ tương ứng. Áp dụng cho kỹ năng đề không đặt bảng riêng.</p>
+      {q.isPending ? <Loading /> : q.isError ? <RetryError error={q.error} onRetry={() => q.refetch()} />
+        : <Editor skills={BANK_SKILLS} initial={q.data} empty="Chưa có mốc nào: kết quả chỉ có %, chưa có trình độ." put={examApi.putCefrRules} />}
     </Block>
   )
 }

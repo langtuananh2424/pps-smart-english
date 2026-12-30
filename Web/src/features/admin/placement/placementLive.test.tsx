@@ -38,10 +38,10 @@ const banks = [
 ]
 const session = {
   id: 3, name: 'Ca tối thứ Sáu', testId: 1, testTitle: 'IELTS 1', url: 'https://x/kiem-tra-dau-vao?link=abc' as string | null, roomUrl: 'https://meet.example.com/ca' as string | null,
-  maxUses: 10, usedCount: 4, expiresAt: '2099-01-01T00:00:00Z', closedAt: null as string | null, skillOrder: ['SPEAKING', 'LISTENING', 'READING', 'WRITING'], listenLimit: 2, createdAt: '2026-12-25T01:00:00Z',
+  maxUses: 10, usedCount: 4, expiresAt: '2099-01-01T00:00:00Z', closedAt: null as string | null, skillOrder: ['SPEAKING', 'LISTENING', 'READING', 'WRITING'], skills: null as string[] | null, listenLimit: 2, createdAt: '2026-12-25T01:00:00Z',
 }
 const paperBank = () => json(200, { bank: banks[0], questions: ['SPEAKING', 'LISTENING', 'READING'].map((skill, i) => ({ id: i, skill })) })
-const orderNames = (dialog: ReturnType<typeof within>) => within(dialog.getByRole('group', { name: 'Thứ tự kỹ năng' })).getAllByRole('listitem').map((li) => li.textContent!.replace(/[↑↓]/g, ''))
+const orderNames = (dialog: ReturnType<typeof within>) => within(dialog.getByRole('group', { name: 'Kỹ năng và thứ tự' })).getAllByRole('listitem').map((li) => li.textContent!.replace(/[↑↓]/g, ''))
 
 test('quyền và menu: giáo viên chỉ chấm, không vào ca thi; không còn Link đầu vào', async () => {
   const ops = (p: string[]) => staffGroups(new Set(p)).find((g) => g.id === 'ops')?.items.map((i) => i.label)
@@ -114,7 +114,7 @@ test('tạo ca: mặc định 10 người, 30 ngày, đổi thứ tự bằng b�
   expect(await dialog.findByLabelText('Số người')).toHaveValue('10')
   expect(dialog.getByText('Bật phòng chờ của Meet hoặc Zoom để gọi từng người.')).toBeInTheDocument()
   expect(dialog.queryByRole('option', { name: 'Nháp' })).not.toBeInTheDocument()
-  expect(dialog.queryByRole('option', { name: 'CEFR 1' })).not.toBeInTheDocument()
+  expect(dialog.getByRole('option', { name: 'CEFR 1 (CEFR)' })).toBeInTheDocument()
   expect(orderNames(dialog)).toEqual(['1. Nói', '2. Nghe', '3. Đọc', '4. Viết', '5. Ngữ pháp'])
 
   await u.click(dialog.getByRole('button', { name: 'Tạo ca' }))
@@ -122,7 +122,8 @@ test('tạo ca: mặc định 10 người, 30 ngày, đổi thứ tự bằng b�
   expect(dialog.getByText('Chọn đề', { selector: '[role=alert]' })).toBeInTheDocument()
   await u.type(dialog.getByLabelText('Tên ca'), 'Ca A')
   await u.selectOptions(dialog.getByRole('combobox', { name: 'Đề' }), '1')
-  await waitFor(() => expect(orderNames(dialog)).toContain('4. ViếtĐề không có'))
+  // Đề không có Viết: chỉ hiện ba kỹ năng, bật sẵn.
+  await waitFor(() => expect(orderNames(dialog)).toEqual(['1. Nói', '2. Nghe', '3. Đọc']))
 
   const down = dialog.getByRole('button', { name: 'Đưa Nói xuống' })
   down.focus()
@@ -145,6 +146,7 @@ test('tạo ca: mặc định 10 người, 30 ngày, đổi thứ tự bằng b�
   expect(screen.getByRole('button', { name: 'Chép link' })).toBeInTheDocument()
   const body = api.writes()[1].body!
   expect(body).toMatchObject({ name: 'Ca A', testId: 1, maxUses: 10, roomUrl: null, listenLimit: 1, skillOrder: ['LISTENING', 'READING', 'SPEAKING', 'WRITING'] })
+  expect(body).not.toHaveProperty('skills') // không chọn bớt: máy chủ hiểu là đủ
   const days = (Date.parse(body.expiresAt as string) - Date.now()) / 86_400_000
   expect(days).toBeGreaterThan(29.9)
   expect(days).toBeLessThan(30.01)
@@ -196,6 +198,70 @@ test('chi tiết ca: link, người làm, sửa giữ đề, đóng ca có hỏi
   await u.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Đóng ca' }))
   expect(await screen.findByText('Đã đóng')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Đóng ca' })).not.toBeInTheDocument()
+})
+
+const sessionMocks = (over: Partial<typeof session> = {}) =>
+  mock(['cms.manage'], {
+    'GET /admin/placement/sessions': () => page([]),
+    'GET /admin/cms/placement/banks': () => json(200, banks),
+    'GET /admin/cms/banks/1': paperBank,
+    'GET /admin/cms/banks/3': paperBank,
+    'GET /admin/placement/sessions/3': () => json(200, { ...session, ...over }),
+    'GET /admin/placement/sessions/3/attempts': () => page([]),
+    'POST /admin/placement/sessions': () => apiError(400, 'Sai', { skills: 'Đề không có kỹ năng này' }),
+    'PUT /admin/placement/sessions/3': () => json(200, session),
+  })
+
+test('tạo ca: tắt hết thì không gửi; bật tắt đổi body; đổi đề bật lại hết (D-269)', async () => {
+  const u = userEvent.setup()
+  const api = sessionMocks()
+  renderAt('/quan-tri/dau-vao/ca-thi')
+  await u.click(await screen.findByRole('button', { name: 'Tạo ca' }))
+  const dialog = within(screen.getByRole('dialog'))
+  await dialog.findByRole('option', { name: /IELTS 1/ })
+  expect(dialog.queryByRole('checkbox')).not.toBeInTheDocument()
+  await u.type(dialog.getByLabelText('Tên ca'), 'Ca A')
+  await u.selectOptions(dialog.getByRole('combobox', { name: 'Đề' }), '1')
+  await dialog.findByRole('checkbox', { name: 'Nói' })
+  for (const name of ['Nói', 'Nghe', 'Đọc']) await u.click(dialog.getByRole('checkbox', { name }))
+  await u.click(dialog.getByRole('button', { name: 'Tạo ca' }))
+  expect(dialog.getByText('Chọn ít nhất 1 kỹ năng')).toBeInTheDocument()
+  expect(api.writes()).toHaveLength(0)
+  await u.selectOptions(dialog.getByRole('combobox', { name: 'Đề' }), '3')
+  await waitFor(() => expect(dialog.getAllByRole('checkbox')).toHaveLength(3))
+  for (const box of dialog.getAllByRole('checkbox')) expect(box).toBeChecked()
+  await u.click(dialog.getByRole('checkbox', { name: 'Nghe' }))
+  await u.click(dialog.getByRole('button', { name: 'Tạo ca' }))
+  expect(await dialog.findByText('Đề không có kỹ năng này')).toBeInTheDocument()
+  expect(api.writes()[0].body).toMatchObject({ testId: 3, skills: ['SPEAKING', 'READING'] })
+})
+
+test('sửa ca: theo kỹ năng của ca, bật tắt rồi trả lại thì không hỏi bỏ thay đổi (D-269)', async () => {
+  const u = userEvent.setup()
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  const api = sessionMocks({ skills: ['READING', 'SPEAKING'] })
+  renderAt('/quan-tri/dau-vao/ca-thi/3')
+  expect(await screen.findByText('Nói → Đọc')).toBeInTheDocument()
+  await u.click(screen.getByRole('button', { name: 'Sửa' }))
+  const dialog = within(screen.getByRole('dialog'))
+  const listening = await dialog.findByRole('checkbox', { name: 'Nghe' })
+  expect(listening).not.toBeChecked()
+  expect(dialog.getByRole('checkbox', { name: 'Nói' })).toBeChecked()
+  expect(dialog.getByText('Chỉ áp cho người bắt đầu sau khi lưu.', { exact: true })).toBeInTheDocument()
+  await u.click(listening)
+  await u.click(listening)
+  await u.click(dialog.getByRole('button', { name: 'Hủy' }))
+  expect(confirm).not.toHaveBeenCalled()
+  await u.click(screen.getByRole('button', { name: 'Sửa' }))
+  await u.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Lưu' }))
+  await waitFor(() => expect(api.writes()).toHaveLength(1))
+  expect(api.writes()[0].body).not.toHaveProperty('skills') // không đổi thì giữ
+})
+
+test('kết quả lượt chỉ làm một số kỹ năng (D-269)', async () => {
+  mock(['student.view'], { 'GET /admin/placement/results/9': () => json(200, { ...detail, status: 'DONE', pendingSkills: [], partial: true }) })
+  renderAt('/quan-tri/dau-vao/ket-qua/9')
+  expect(await screen.findByText('Chỉ làm một số kỹ năng')).toBeInTheDocument()
 })
 
 test('ca cũ không chép lại được link', async () => {
@@ -306,6 +372,29 @@ test('tự làm mới 10 giây không mất chữ đang gõ; lỗi làm mới gi
   await router.navigate('/quan-tri/dau-vao/cham')
   expect(confirm).toHaveBeenCalled()
   expect(router.state.location.pathname).toBe('/quan-tri/dau-vao/cham/9')
+})
+
+test('D-268: đề CEFR nhập Điểm (%) nguyên 0–100, gửi percent, hiện kèm trình độ; 0% là đã chấm', async () => {
+  const u = userEvent.setup()
+  let data: object = { ...held, kind: 'CEFR', percent: null, level: null }
+  const api = mock(['placement.grade'], {
+    'GET /admin/placement/grading/9': () => json(200, data),
+    'PUT /admin/placement/grading/9/writing': (c) => ((data = { ...held, kind: 'CEFR', percent: c.body!.percent, level: 'B1' }), json(200, {})),
+  })
+  renderAt('/quan-tri/dau-vao/cham/9')
+  const input = await screen.findByRole('spinbutton', { name: 'Điểm (%)' })
+  expect(screen.queryByRole('combobox', { name: 'Band' })).not.toBeInTheDocument()
+  for (const bad of ['', '101', '7.5']) {
+    fireEvent.change(input, { target: { value: bad } })
+    await u.click(screen.getByRole('button', { name: 'Lưu điểm' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Nhập số nguyên 0–100')
+  }
+  expect(api.writes()).toHaveLength(0)
+  fireEvent.change(input, { target: { value: '0' } })
+  await u.click(screen.getByRole('button', { name: 'Lưu điểm' }))
+  expect(await screen.findByText('0% · B1')).toBeInTheDocument()
+  expect(screen.getByText('Đã chấm')).toBeInTheDocument()
+  expect(api.writes()[0].body).toEqual({ percent: 0, comment: '' })
 })
 
 const detail = {

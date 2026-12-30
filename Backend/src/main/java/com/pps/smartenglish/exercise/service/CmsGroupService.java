@@ -8,6 +8,7 @@ import com.pps.smartenglish.exercise.dto.QuestionGroupDtos.CreateGroup;
 import com.pps.smartenglish.exercise.dto.QuestionGroupDtos.GroupView;
 import com.pps.smartenglish.exercise.dto.QuestionGroupDtos.PatchGroup;
 import com.pps.smartenglish.exercise.listening.AudioMediaService;
+import com.pps.smartenglish.exercise.port.PublishedBankCheck;
 import com.pps.smartenglish.exercise.repository.QuestionBankRepository;
 import com.pps.smartenglish.exercise.repository.QuestionGroupRepository;
 import com.pps.smartenglish.exercise.repository.QuestionRepository;
@@ -45,12 +46,15 @@ public class CmsGroupService {
     private final com.pps.smartenglish.exercise.repository.StudentAnswerRepository answers;
 
     private final CmsBankAccess access;
+    private final PublishedBankCheck published;
 
     CmsGroupService(QuestionGroupRepository groups, com.pps.smartenglish.exercise.listening.GroupThresholdRepository thresholds, QuestionBankRepository banks, QuestionRepository questions, RichText rich,
                     CmsWrites writes, AuditRecorder audit, AudioMediaService audio, VideoMediaService video,
                     LayoutValidator layoutValidator, GroupLayoutCheck layoutCheck, LayoutRenderer layoutRenderer,
                     com.pps.smartenglish.exercise.config.VideoQuizProperties videoProps,
-                    com.pps.smartenglish.exercise.repository.StudentAnswerRepository answers, CmsBankAccess access) {
+                    com.pps.smartenglish.exercise.repository.StudentAnswerRepository answers, CmsBankAccess access,
+                    PublishedBankCheck published) {
+        this.published = published;
         this.access = access;
         this.answers = answers;
         this.videoProps = videoProps;
@@ -118,6 +122,7 @@ public class CmsGroupService {
         attach(group, req.partId());
         requireChildEmpty(p, group.getPartId() != null);
         var after = view(writes.save(groups, group, "group_save_conflict"));
+        published.requireStillPublishable(bankId);
         audit.record("CREATE", AUDIT_TYPE, after.id(), null, after);
         return after;
     }
@@ -224,6 +229,7 @@ public class CmsGroupService {
             g.setSortOrder(req.sortOrder());
         }
         var after = view(writes.save(groups, g, "group_save_conflict"));
+        published.requireStillPublishable(g.getBankId());
         audit.record("UPDATE", AUDIT_TYPE, id, before, after);
         return after;
     }

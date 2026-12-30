@@ -29,8 +29,6 @@ import com.pps.smartenglish.profile.api.ProfileReader;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.web.CursorPage;
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -58,7 +56,6 @@ public class PlacementGradingService {
 
     private static final Set<String> STATUSES = Set.of("WAITING", "CLAIMED", "GRADED");
     private static final Set<String> SKILLS = Set.of(PlacementManualGrade.WRITING, PlacementManualGrade.SPEAKING);
-    private static final BigDecimal MAX_BAND = BigDecimal.valueOf(9);
     private static final Duration MEDIA_TTL = Duration.ofHours(1);
 
     private final AdminPlacementGradingRepository rows;
@@ -67,6 +64,7 @@ public class PlacementGradingService {
     private final PlacementStepRepository steps;
     private final PlacementLinkRepository links;
     private final PlacementProgress progress;
+    private final PlacementScales scales;
     private final BankReader banks;
     private final QuestionLoader loader;
     private final PlacementContent content;
@@ -79,7 +77,7 @@ public class PlacementGradingService {
 
     PlacementGradingService(AdminPlacementGradingRepository rows, PlacementAttemptRepository attempts,
                             PlacementManualGradeRepository grades, PlacementStepRepository steps, PlacementLinkRepository links,
-                            PlacementProgress progress, BankReader banks, QuestionLoader loader, PlacementContent content,
+                            PlacementProgress progress, PlacementScales scales, BankReader banks, QuestionLoader loader, PlacementContent content,
                             PlacementGroups groups, ProfileReader profiles, PermissionService permissions, AuditRecorder audit,
                             ObjectMapper mapper, Clock clock) {
         this.rows = rows;
@@ -88,6 +86,7 @@ public class PlacementGradingService {
         this.steps = steps;
         this.links = links;
         this.progress = progress;
+        this.scales = scales;
         this.banks = banks;
         this.loader = loader;
         this.content = content;
@@ -111,7 +110,8 @@ public class PlacementGradingService {
         var data = found.stream().map(r -> new GradingRow(r.attemptId(), r.skill(), r.fullName(), VnPhone.mask(r.phone()),
                 titles.get(r.testId()).title(), r.sessionId(), r.sessionName(), r.submittedAt(),
                 r.graderId() == null ? null : holders.computeIfAbsent(r.graderId(), this::holder),
-                Objects.equals(r.graderId(), userId), r.band(), r.gradedAt(), r.inRoom())).toList();
+                Objects.equals(r.graderId(), userId), r.band(), r.gradedAt(), r.inRoom(),
+                titles.get(r.testId()).kind(), r.percent(), r.level())).toList();
         return new CursorPage<>(data, null, rows.count(filter));
     }
 
@@ -141,13 +141,14 @@ public class PlacementGradingService {
         Long holderId = writingGrade == null ? null : writingGrade.getGraderId();
         boolean mine = Objects.equals(holderId, userId);
         var speakingGrade = bySkill.get(PlacementManualGrade.SPEAKING);
-        return new GradingDetail(a.getId(), a.getFullName(), VnPhone.mask(a.getPhone()),
-                banks.placementBanks(List.of(a.getBankId())).get(a.getBankId()).title(), a.getLinkId(),
+        var bank = banks.placementBanks(List.of(a.getBankId())).get(a.getBankId());
+        return new GradingDetail(a.getId(), a.getFullName(), VnPhone.mask(a.getPhone()), bank.title(), a.getLinkId(),
                 link == null ? null : link.getName(), written == null ? null : written.getFinishedAt(),
                 holderId == null ? null : holder(holderId), mine, writingGrade == null ? null : writingGrade.getBand(),
                 writingGrade == null ? null : writingGrade.getGradedAt(), a.getPhone(), autoSkills(a),
                 written == null ? null : writing(a, written), writingGrade == null ? null : writingGrade.getComment(), mine,
-                canRelease(userId, holderId), speakingGrade == null ? null : speaking(userId, a, all, speakingGrade, link));
+                canRelease(userId, holderId), speakingGrade == null ? null : speaking(userId, a, all, speakingGrade, link), bank.kind(),
+                writingGrade == null ? null : writingGrade.getPercent(), writingGrade == null ? null : writingGrade.getLevel());
     }
 
     private static Optional<PlacementStep> step(List<PlacementStep> all, String skill) {
@@ -167,7 +168,8 @@ public class PlacementGradingService {
                 PlacementParts.groups(groups.of(a.getBankId(), MEDIA_TTL.toSeconds()), set.questions()),
                 grade.getGraderId() == null ? null : holder(grade.getGraderId()), mine, mine,
                 canRelease(userId, grade.getGraderId()), grade.getBand(), grade.getComment(), grade.getGradedAt(),
-                link == null ? null : link.getRoomUrl(), current != null && PlacementManualGrade.SPEAKING.equals(current.getSkill()));
+                link == null ? null : link.getRoomUrl(), current != null && PlacementManualGrade.SPEAKING.equals(current.getSkill()),
+                grade.getPercent(), grade.getLevel());
     }
 
     @Transactional
@@ -210,14 +212,9 @@ public class PlacementGradingService {
     /** Sửa điểm sau khi gửi được; band tổng tính lại và nhật ký giữ giá trị cũ, mới (FR-ADM-05). */
     @Transactional
     public GradingDetail grade(long userId, long attemptId, String skill, GradeInput req) {
-        BigDecimal band = req.band();
-        if (band.signum() < 0 || band.compareTo(MAX_BAND) > 0) {
-            throw ApiException.invalid("band", "placement_band_range");
-        }
-        if (band.multiply(BigDecimal.valueOf(2)).stripTrailingZeros().scale() > 0) {
-            throw ApiException.invalid("band", "band_half_step");
-        }
         var a = lock(attemptId);
+        var kind = banks.placementBanks(List.of(a.getBankId())).get(a.getBankId()).kind();
+        var score = scales.require(kind).manual(a.getBankId(), skill, req);
         var grade = grade(attemptId, skill);
         if (!Objects.equals(grade.getGraderId(), userId)) {
             throw ApiException.of(HttpStatus.CONFLICT, "placement_grade_not_holder");
@@ -225,10 +222,10 @@ public class PlacementGradingService {
         var before = snapshot(grade);
         String comment = req.comment() == null || req.comment().isBlank() ? null : req.comment().replace("\u0000", "");
         Instant now = Instant.now(clock);
-        grade.grade(band.setScale(1, RoundingMode.UNNECESSARY), comment, userId, now);
+        grade.grade(score.band(), score.percent(), score.level(), comment, userId, now);
         grades.saveAndFlush(grade);
         if (PlacementManualGrade.SPEAKING.equals(skill)) {
-            // khách đang ở phần Nói hoặc đã hoãn: có band là phần Nói xong
+            // khách đang ở phần Nói hoặc đã hoãn: có điểm là phần Nói xong
             step(progress.steps(attemptId), skill).filter(s -> !s.finished()).ifPresent(s -> {
                 s.finish(now, null);
                 steps.saveAndFlush(s);
@@ -243,6 +240,8 @@ public class PlacementGradingService {
         var out = new LinkedHashMap<String, Object>();
         out.put("skill", grade.getSkill());
         out.put("band", grade.getBand());
+        out.put("percent", grade.getPercent());
+        out.put("level", grade.getLevel());
         out.put("comment", grade.getComment());
         return out;
     }

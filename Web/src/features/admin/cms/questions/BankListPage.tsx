@@ -83,7 +83,7 @@ export function BankListPage() {
               <Button variant="primary" icon={staffIcon.plus} className="min-h-12 md:min-h-0" onClick={() => { setFormLessons(undefined); setForm('new') }}>Tạo bộ</Button>
             )}
           </div>
-          <SearchInput aria-label="Tìm bộ câu hỏi" maxLength={100} placeholder="Tìm theo tên bộ" value={f.text} onChange={(e) => f.setText(e.target.value)} className="w-full md:w-[320px]" />
+          <SearchInput aria-label="Tìm bộ câu hỏi" maxLength={100} placeholder="Tìm theo tên bộ" value={f.text} onChange={(e) => f.setText(e.target.value)} className="w-full md:max-w-[320px]" />
           <div role="group" aria-label="Lọc nhanh" className="flex flex-wrap gap-2">
             {QUICK_FILTERS.map((x) => (
               <button

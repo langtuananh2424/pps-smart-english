@@ -41,7 +41,7 @@ abstract class PlacementLiveFixtures extends PlacementFixtures {
     /** writing, speaking, listening = 0 khi đề không có phần đó. */
     record Exam(long bank, long reading, long listening, long writing, long speaking) {}
 
-    private long question(long bank, Map<String, Object> body) throws Exception {
+    long question(long bank, Map<String, Object> body) throws Exception {
         return body(asAdmin(MockMvcRequestBuilders.post(CMS + "/banks/" + bank + "/questions"), body).andExpect(status().isCreated()))
                 .get("id").asLong();
     }
@@ -56,14 +56,14 @@ abstract class PlacementLiveFixtures extends PlacementFixtures {
         return new Exam(bank, jdbc.queryForObject("select id from questions where bank_id = ? and skill = 'READING'", Long.class, bank), 0, 0, 0);
     }
 
-    private Exam withWriting(Exam e) throws Exception {
+    Exam withWriting(Exam e) throws Exception {
         long group = group(e.bank(), "Writing", SECRET_PASSAGE);
         long id = question(e.bank(), Map.of("type", "WRITING", "prompt", SECRET_PROMPT, "groupId", group,
                 "payload", Map.of("task", "Describe", "requiredWords", 150)));
         return new Exam(e.bank(), e.reading(), e.listening(), id, e.speaking());
     }
 
-    private Exam withSpeaking(Exam e) throws Exception {
+    Exam withSpeaking(Exam e) throws Exception {
         long group = group(e.bank(), "Speaking", SPEAK_PASSAGE);
         long id = question(e.bank(), Map.of("type", "SPEAKING", "prompt", SPEAK_PROMPT, "groupId", group,
                 "payload", Map.of("part", 2, "prompt", SPEAK_PROMPT, "cueCard", List.of("a"))));

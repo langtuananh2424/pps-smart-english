@@ -41,7 +41,7 @@ function ConfirmDialog({ username, hasPassword, onClose }: { username: string; h
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-3 flex flex-col gap-4">
         <ul className="list-disc space-y-1 pl-5 text-[15px] font-semibold text-ink-secondary">
           <li>Bạn bị đăng xuất khỏi mọi thiết bị và không đăng nhập lại tài khoản này được nữa.</li>
-          <li>Bạn mất quyền vào các khóa đã mua, lớp đang học và lượt chấm AI còn lại.</li>
+          <li>Bạn mất quyền vào các khóa đã mua, lớp đang học và lượt chấm còn lại.</li>
           <li>Đăng ký lại bằng tên đăng nhập hoặc email này sẽ là tài khoản mới, không có tiến độ cũ.</li>
         </ul>
         <TextField id="confirmIdentifier" label={`Nhập tên đăng nhập ${username} để xác nhận`} icon={user} autoComplete="off"

@@ -67,6 +67,13 @@ describe('nhóm dạng IELTS theo cờ khóa (D-161)', () => {
     await userEvent.selectOptions(sel, 'MATCH')
     expect(within(screen.getByLabelText('Biến thể')).getByRole('option', { name: 'Matching headings' })).toBeInTheDocument()
   })
+  test('D-268: đề đầu vào CEFR có Viết, Nói; không có dạng phản xạ', async () => {
+    const sel = await open({ purpose: 'PLACEMENT', placementKind: 'CEFR', ielts: false, mode: 'EXAM' })
+    const values = within(sel).getAllByRole('option').map((o) => (o as HTMLOptionElement).value)
+    expect(values).toEqual(expect.arrayContaining(['WRITING', 'SPEAKING']))
+    expect(values).not.toContain('REFLEX_CLIP')
+    expect(values).not.toContain('SPEAKING_REFLEX')
+  })
   test('D-240: bộ chế độ thi không có dạng Đọc to từ nên nhóm Từ vựng rỗng bị ẩn', async () => {
     const sel = await open({ mode: 'EXAM' })
     expect(within(sel).queryByRole('group', { name: 'Từ vựng' })).toBeNull()

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
-import { Button, Card, DataTable, PageHeader, Pager, Status, staffIcon, usePageSize } from '../../../../components/staff'
+import { Button, ButtonLink, Card, DataTable, PageHeader, Pager, Status, staffIcon, usePageSize } from '../../../../components/staff'
 import { Loading, RetryError } from '../../ui'
 import { typeLabel } from '../questions/types'
 import { BankEditorModal, useBankModal } from '../questions/BankEditorModal'
@@ -25,7 +25,7 @@ function PropsForm({ bank }: { bank: Bank }) {
   const write = useExamWrite((b: BankPatch) => examApi.patchBank(bank.id, b))
   const mins = Number(minutes)
   const timeOk = minutes === '' ? bank.timeLimitSec === null : mins > 0
-  const ielts = isPlacement(bank) && bank.placementKind === 'IELTS'
+  const placement = isPlacement(bank)
   const writingOk = writing === '' ? !bank.writingTimeLimitSec : Number(writing) > 0
   const limits = Object.fromEntries(Object.entries(parts).filter(([, v]) => v !== '').map(([s, v]) => [s, Math.round(Number(v) * 60)]))
   const valid = title.trim() !== '' && timeOk && writingOk && Object.values(limits).every((sec) => sec > 0)
@@ -35,9 +35,9 @@ function PropsForm({ bank }: { bank: Bank }) {
     write.mutate({
       title: title.trim(),
       ...(minutes === '' ? {} : { timeLimitSec: Math.round(mins * 60) }),
-      ...(ielts && writing !== '' ? { writingTimeLimitSec: Math.round(Number(writing) * 60) } : {}),
+      ...(placement && writing !== '' ? { writingTimeLimitSec: Math.round(Number(writing) * 60) } : {}),
       // Gửi cả bảng: ô xóa trống thì phần đó về mặc định.
-      ...(ielts && (Object.keys(limits).length || Object.keys(bank.skillTimeLimits ?? {}).length) ? { skillTimeLimits: limits } : {}),
+      ...(placement && (Object.keys(limits).length || Object.keys(bank.skillTimeLimits ?? {}).length) ? { skillTimeLimits: limits } : {}),
     })
   }
   return (
@@ -61,7 +61,7 @@ function PropsForm({ bank }: { bank: Bank }) {
             onChange={(e) => setMinutes(e.target.value)}
             hint={bank.timeLimitSec ? 'Đã đặt giới hạn thì chỉ sửa được, không bỏ giới hạn.' : 'Để trống = không giới hạn.'}
           />
-          {ielts && (
+          {placement && (
             <fieldset className="flex min-w-0 flex-1 flex-col gap-3">
               <legend className="mb-1 text-[13px] font-bold text-ink">Thời gian từng phần</legend>
               <p className="text-xs text-ink-muted">Thời gian chung dùng cho bài mở cho mọi người. Thời gian từng phần dùng cho ca thi.</p>
@@ -164,9 +164,14 @@ export function ExamEditPage() {
         status={<Status tone={bank.status === 'PUBLISHED' ? 'success' : 'neutral'}>{bank.status === 'PUBLISHED' ? 'Xuất bản' : 'Nháp'}</Status>}
         subtitle={`${isPlacement(bank) ? `Đầu vào · ${bank.placementKind}` : 'Đề trong khóa'} · ${bank.questionCount} câu`}
         actions={
-          <Button icon={staffIcon.edit} onClick={() => modal.open(1)}>
-            Soạn câu hỏi
-          </Button>
+          <>
+            <ButtonLink to={`/quan-tri/cms/ngan-hang/${bank.id}/nhap-hang-loat`} icon={staffIcon.upload}>
+              Nhập hàng loạt
+            </ButtonLink>
+            <Button icon={staffIcon.edit} onClick={() => modal.open(1)}>
+              Soạn câu hỏi
+            </Button>
+          </>
         }
       />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -177,7 +182,7 @@ export function ExamEditPage() {
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <QuestionsCard questions={questions} />
-          {!isPlacement(bank) && <BankBandRules bankId={bank.id} />}
+          {(!isPlacement(bank) || bank.placementKind === 'IELTS') && <BankBandRules key={bank.id} bankId={bank.id} placement={isPlacement(bank)} />}
           {isPlacement(bank) && bank.placementKind === 'CEFR' && <LevelRules bankId={bank.id} skills={[...new Set(questions.map((q) => q.skill))]} />}
         </div>
       </div>

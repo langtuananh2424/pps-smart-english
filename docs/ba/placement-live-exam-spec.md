@@ -257,7 +257,7 @@ Lượt không có link, hoặc đề không có câu Viết: nộp xong là `DO
 Quy tắc:
 
 - Câu Viết và **nhóm câu của phần Viết** không bao giờ có trong phản hồi của đường mặc định, của chặng `AUTO`, của danh sách đề hay của API xem link; chỉ API bắt đầu Viết trả về. Đường mặc định cũng không nhận câu trả lời cho câu Viết. Danh sách đề ở đường mặc định không đếm câu Viết.
-- Xuất bản đề phải có ít nhất một câu tự chấm. Viết không cần bảng band. Đề CEFR không nhận câu Viết; câu Viết trong đề đầu vào luôn có `skill = WRITING`.
+- Xuất bản đề phải có ít nhất một câu tự chấm. Viết không cần bảng band. Đề CEFR cũng nhận câu Viết, Nói, chấm theo % (D-268, thay quy định cũ); câu Viết trong đề đầu vào luôn có `skill = WRITING`.
 - `overall_band` của lượt có phần Viết để trống tới khi đủ band; tính lại mỗi lần sửa điểm. Trong lúc chờ: `pendingSkills` liệt kê kỹ năng chưa có band, khóa gợi ý của học viên tính theo band tạm.
 - Thứ tự khóa dòng: lượt, rồi ca, rồi link hoặc điểm.
 - Lượt đã chọn ca hoặc đã viết thì không bị dọn dù phần tự chấm trống.
@@ -484,3 +484,11 @@ Thay hẳn bản cũ, không chạy song song hai bản: bản cũ không hiểu
 - Web báo vị trí mỗi 10 giây khi đang phát, khi tạm dừng, rời trang và khi hết. Tua bằng phím media hay màn khóa bị kéo về chỗ đang nghe.
 - Dữ liệu (`V107`, chỉ thêm): `placement_links.listen_limit`, `placement_attempts.listen_limit`, bảng `placement_audio_plays`.
 - Giới hạn đã biết: máy khách tự báo vị trí, nên người rành kỹ thuật chặn báo cáo hoặc tải file từ link ký thì nghe lại được.
+
+## 19. Chọn kỹ năng cho ca thi (D-269)
+
+- `SessionInput.skills`: danh sách kỹ năng của ca. Không gửi: tạo thì đủ kỹ năng, sửa thì giữ. Phải có ít nhất một kỹ năng mà đề có câu, không trùng, không lạ; sai thì 400 ở trường `skills`. Gửi đủ mọi kỹ năng đề đang có thì lưu trống (= đủ, kể cả kỹ năng thêm vào đề sau này).
+- `SessionRow.skills`: null = đủ kỹ năng.
+- Lượt chỉ có các phần được chọn và chụp lại lúc bắt đầu; `placement_attempts.partial` = thiếu ít nhất một kỹ năng mà đề có câu lúc đó.
+- Lượt `partial`: chấm xong vẫn `DONE` nhưng `overallBand`, `overallLevel` trống. `Result.partial` và chi tiết ở trang quản trị cho biết điều này. Khóa gợi ý (chỉ học viên) tính trên các kỹ năng đã có điểm, kể cả điểm chấm tay; chưa có điểm nào thì trống.
+- Dữ liệu (`V111`, chỉ thêm): `placement_links.skills`, `placement_attempts.partial` mặc định false.
