@@ -28,7 +28,7 @@ public final class AdminPlacementDtos {
     /** examCode chỉ có khi người xem có student.support; steps chỉ có ở lượt theo từng phần đang làm. */
     public record ResultDetail(Long id, String fullName, String phone, String phoneMasked, Long testId, String testTitle, String kind,
                                boolean guest, String status, Instant startedAt, Instant submittedAt, BigDecimal overallBand,
-                               CefrLevel overallLevel, Map<String, SkillResult> skills, SessionRef session,
+                               CefrLevel overallLevel, Map<String, SkillResult> skills, SessionRef session, boolean partial,
                                Map<String, ManualSkill> manualSkills, List<String> pendingSkills,
                                @JsonInclude(JsonInclude.Include.NON_NULL) String examCode,
                                @JsonInclude(JsonInclude.Include.NON_NULL) List<StepView> steps) {

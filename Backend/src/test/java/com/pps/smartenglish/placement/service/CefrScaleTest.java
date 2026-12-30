@@ -89,7 +89,7 @@ class CefrScaleTest {
     }
 
     private PlacementLevelRule rule(String skill, int min, CefrLevel level) {
-        return new PlacementLevelRule(1, skill, min, level);
+        return new PlacementLevelRule(1L, skill, min, level);
     }
 
     private PlacementAttempt attempt(long id, CefrLevel level) {

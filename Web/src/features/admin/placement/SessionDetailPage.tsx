@@ -79,7 +79,7 @@ export function PlacementSessionDetailPage() {
           items={[
             { label: 'Đề', value: s.testTitle },
             { label: 'Link phòng họp', value: s.roomUrl ? <RoomLink url={s.roomUrl} /> : '—' },
-            { label: 'Thứ tự kỹ năng', value: orderText(s.skillOrder) },
+            { label: 'Thứ tự kỹ năng', value: orderText(s.skillOrder, s.skills) },
             { label: 'Số lần nghe', value: listenText(s.listenLimit) },
             { label: 'Số người', value: usesText(s) },
             { label: 'Hạn dùng link', value: vnFull(s.expiresAt) },

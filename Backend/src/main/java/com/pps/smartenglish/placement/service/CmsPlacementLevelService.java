@@ -37,15 +37,18 @@ public class CmsPlacementLevelService {
     private final PlacementConfigRepository config;
     private final CourseOutlineReader courses;
     private final AuditRecorder audit;
+    private final CmsPlacementService placement;
 
     CmsPlacementLevelService(BankReader banks, PlacementLevelRuleRepository rules, PlacementLevelCourseRepository levelCourses,
-                             PlacementConfigRepository config, CourseOutlineReader courses, AuditRecorder audit) {
+                             PlacementConfigRepository config, CourseOutlineReader courses, AuditRecorder audit,
+                             CmsPlacementService placement) {
         this.banks = banks;
         this.rules = rules;
         this.levelCourses = levelCourses;
         this.config = config;
         this.courses = courses;
         this.audit = audit;
+        this.placement = placement;
     }
 
     @Transactional(readOnly = true)
@@ -57,6 +60,45 @@ public class CmsPlacementLevelService {
     @Transactional
     public List<LevelRuleView> replaceLevelRules(long bankId, List<LevelRuleInput> input) {
         requireCefr(banks.lockPlacementBank(bankId).orElse(null));
+        var replacement = parse(bankId, input);
+        var existing = rules.findByBankIdOrderBySkillAscMinPercentAsc(bankId);
+        var after = save(existing, replacement, "PLACEMENT_LEVEL_RULES", bankId);
+        placement.requireStillPublishable(bankId); // lỗi thì cả giao dịch hoàn lại
+        return after;
+    }
+
+    @Transactional(readOnly = true)
+    public List<LevelRuleView> sharedLevelRules() {
+        return ruleViews(rules.findByBankIdIsNullOrderBySkillAscMinPercentAsc());
+    }
+
+    /** Thay toàn bộ bảng CEFR chung (D-268). */
+    @Transactional
+    public List<LevelRuleView> replaceSharedLevelRules(List<LevelRuleInput> input) {
+        config.lockCurrent().orElseThrow(); // tuần tự với xuất bản đề
+        var replacement = parse(null, input);
+        var existing = rules.findByBankIdIsNullOrderBySkillAscMinPercentAsc();
+        var removed = existing.stream().map(PlacementLevelRule::getSkill).collect(Collectors.toSet());
+        replacement.forEach(r -> removed.remove(r.getSkill()));
+        placement.requireRemovedSkillsUnused(QuestionBank.CEFR, removed,
+                ids -> rules.findByBankIdIn(ids).stream().map(r -> r.getBankId() + ":" + r.getSkill()),
+                "placement_level_rules_in_use");
+        return save(existing, replacement, "PLACEMENT_SHARED_LEVEL_RULES", PlacementConfig.ID);
+    }
+
+    private List<LevelRuleView> save(List<PlacementLevelRule> existing, List<PlacementLevelRule> replacement, String target,
+                                     Object targetId) {
+        var before = ruleViews(existing);
+        rules.deleteAll(existing);
+        rules.flush();
+        rules.saveAll(replacement);
+        rules.flush();
+        var after = ruleViews(replacement);
+        audit.record("UPDATE", target, targetId, before, after);
+        return after;
+    }
+
+    private static List<PlacementLevelRule> parse(Long bankId, List<LevelRuleInput> input) {
         List<PlacementLevelRule> replacement = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         for (var rule : input) {
@@ -77,15 +119,7 @@ public class CmsPlacementLevelService {
                 throw ApiException.invalid("rules", "placement_level_decreasing", next.getSkill(), next.getMinPercent());
             }
         }
-        var existing = rules.findByBankIdOrderBySkillAscMinPercentAsc(bankId);
-        var before = ruleViews(existing);
-        rules.deleteAll(existing);
-        rules.flush();
-        rules.saveAll(replacement);
-        rules.flush();
-        var after = ruleViews(replacement);
-        audit.record("UPDATE", "PLACEMENT_LEVEL_RULES", bankId, before, after);
-        return after;
+        return replacement;
     }
 
     @Transactional(readOnly = true)

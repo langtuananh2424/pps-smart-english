@@ -95,7 +95,7 @@ public class AdminPlacementResultService {
         var steps = r.stepped() && "IN_PROGRESS".equals(r.status()) ? PlacementStates.views(progress.steps(id)) : null;
         return new ResultDetail(r.id(), r.fullName(), r.phone(), VnPhone.mask(r.phone()), r.testId(), bank.title(), bank.kind(),
                 r.guest(), r.status(), r.startedAt(), r.submittedAt(), r.overallBand(), level(r),
-                skills(mapper, r.id(), r.skillResults()), session(r), manual, attemptResults.pendingSkills(attempt, manual), code, steps);
+                skills(mapper, r.id(), r.skillResults()), session(r), attempt.isPartial(), manual, attemptResults.pendingSkills(attempt, manual), code, steps);
     }
 
     private List<ResultRow> toRows(List<Row> rows) {

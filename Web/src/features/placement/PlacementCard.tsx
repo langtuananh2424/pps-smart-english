@@ -11,7 +11,9 @@ export function PlacementCard() {
   const { user, loading } = useAuth()
   const mine = useMyPlacement(!!user)
   const checking = loading || (!!user && mine.isPending)
-  const result = user ? mine.data?.result : null
+  const newest = user ? mine.data?.result : null
+  // D-269: lượt thiếu kỹ năng không có điểm chung thì vẫn nêu band tổng đã có.
+  const result = newest?.partial ? mine.data?.results.find((r) => !r.partial) ?? newest : newest
   const tests = usePlacementTests(!checking && !result)
 
   if (checking || (!result && (tests.isPending || tests.data?.length === 0))) return null

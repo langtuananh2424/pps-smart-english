@@ -34,6 +34,16 @@ class CmsPlacementLevelController {
         return levels.replaceLevelRules(PathId.parse(id, "bank_not_found"), req.rules());
     }
 
+    @GetMapping("/level-rules")
+    List<LevelRuleView> sharedLevelRules() {
+        return levels.sharedLevelRules();
+    }
+
+    @PutMapping("/level-rules")
+    List<LevelRuleView> replaceSharedLevelRules(@Valid @RequestBody ReplaceLevelRules req) {
+        return levels.replaceSharedLevelRules(req.rules());
+    }
+
     @GetMapping("/level-courses")
     List<LevelCourseView> levelCourses() {
         return levels.levelCourses();

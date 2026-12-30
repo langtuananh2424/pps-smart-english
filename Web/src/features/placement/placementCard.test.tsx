@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import { setAccessToken } from '../../lib/api'
 import { auth, json, mockApi, renderAt } from '../../testUtils'
 
@@ -51,6 +51,18 @@ test('lượt CEFR đã quy đổi: hiện trình độ hiện tại', async () 
   mockApi({ ...member, '/api/me/placement': () => json(200, { result: cefr, results: [cefr, result] }) })
   renderAt('/khoa-hoc')
   expect(await screen.findByRole('link', { name: /Trình độ hiện tại của bạn: Dưới A1.*Xem kết quả/ })).toBeInTheDocument()
+})
+
+test('D-269: lượt thiếu kỹ năng không che band tổng đã có, ở thẻ và ở trang kiểm tra', async () => {
+  const partial = { ...result, attemptId: 8, overallBand: null, partial: true }
+  const mine = { '/api/me/placement': () => json(200, { result: partial, results: [partial, result] }), '/api/placement/my-live': () => json(200, { attemptId: null }), [TESTS]: ready }
+  mockApi({ ...member, ...mine })
+  renderAt('/khoa-hoc')
+  expect(await screen.findByRole('link', { name: /Band hiện tại của bạn: 4\.5/ })).toBeInTheDocument()
+  cleanup()
+  renderAt('/kiem-tra-dau-vao')
+  expect(await screen.findByText('Kết quả tính riêng từng kỹ năng.')).toBeInTheDocument()
+  expect(screen.getByLabelText('Band tổng')).toBeInTheDocument()
 })
 
 test('học viên chưa làm thấy lời mời', async () => {

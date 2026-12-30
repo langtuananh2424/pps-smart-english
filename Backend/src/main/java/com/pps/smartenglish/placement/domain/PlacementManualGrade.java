@@ -2,6 +2,8 @@ package com.pps.smartenglish.placement.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -36,6 +38,12 @@ public class PlacementManualGrade {
 
     private BigDecimal band;
 
+    private Integer percent;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 8)
+    private CefrLevel level;
+
     private String comment;
 
     @Column(name = "graded_by")
@@ -55,6 +63,8 @@ public class PlacementManualGrade {
     public String getSkill() { return skill; }
     public Long getGraderId() { return graderId; }
     public BigDecimal getBand() { return band; }
+    public Integer getPercent() { return percent; }
+    public CefrLevel getLevel() { return level; }
     public String getComment() { return comment; }
     public Instant getGradedAt() { return gradedAt; }
 
@@ -68,8 +78,15 @@ public class PlacementManualGrade {
         this.claimedAt = null;
     }
 
-    public void grade(BigDecimal band, String comment, Long userId, Instant now) {
+    /** Đề CEFR không có band nên "đã chấm" là có giờ chấm. */
+    public boolean graded() {
+        return gradedAt != null;
+    }
+
+    public void grade(BigDecimal band, Integer percent, CefrLevel level, String comment, Long userId, Instant now) {
         this.band = band;
+        this.percent = percent;
+        this.level = level;
         this.comment = comment;
         this.gradedBy = userId;
         this.gradedAt = now;

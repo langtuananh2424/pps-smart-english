@@ -30,6 +30,9 @@ export function Picker({ tests, results, isGuest, contact, starting, error, onSt
   const choices = tests.filter((test) => test.kind === kind)
   const selected = choices.find((test) => String(test.id) === rawId)
 
+  const cards = (list: PlacementResult[]) => list.map((r) => <ResultCard key={r.attemptId} result={r} />)
+  // D-269: lượt thiếu kỹ năng đứng cạnh lượt đủ mà thẻ ở trang Khóa học nêu, không che band tổng cũ.
+  const withFull = (result: PlacementResult) => [result, ...(result.partial ? results.filter((r) => !r.partial).slice(0, 1) : [])]
   const intro = (test: PlacementTest, retake: boolean) => (
     <Intro key={test.id} test={test} summary={<TestSummary test={test} />} isGuest={isGuest} contact={contact} retake={retake} starting={starting} error={error} onStart={(who) => onStart(test.id, who)} />
   )
@@ -39,7 +42,7 @@ export function Picker({ tests, results, isGuest, contact, starting, error, onSt
     const previous = own ?? results[0]
     return (
       <div className="flex flex-col gap-4">
-        {previous && <ResultCard result={previous} />}
+        {previous && cards(withFull(previous))}
         {intro(tests[0], !!own)}
       </div>
     )
@@ -49,18 +52,19 @@ export function Picker({ tests, results, isGuest, contact, starting, error, onSt
   if (kind && choices.length === 0) return <Navigate replace to={PATH} />
   if (kind && rawId !== null && !selected) return <Navigate replace to={kindPath(kind)} />
   // Kết quả gần nhất luôn xem lại được ở bước đầu, kể cả khi đề đó đã ngừng xuất bản.
-  const latest = !kind && results[0] ? <ResultCard result={results[0]} /> : null
+  const latest = !kind && results[0] ? cards(withFull(results[0])) : null
   if (tests.length === 0) return <div className="flex flex-col gap-6">{latest}<PlacementUnavailable /></div>
 
   if (selected) {
-    const previous = results.find((result) => result.testId === selected.id)
+    const previous = results.filter((result) => result.testId === selected.id)
+    const retake = previous.length > 0
     return (
       <div className="flex flex-col gap-4">
-        <div className={`mx-auto flex w-full ${previous ? 'max-w-2xl' : 'max-w-lg'}`}>
+        <div className={`mx-auto flex w-full ${retake ? 'max-w-2xl' : 'max-w-lg'}`}>
           <Link to={kindPath(selected.kind)} className={pillNeutral}>Quay lại</Link>
         </div>
-        {previous && <ResultCard result={previous} />}
-        {intro(selected, !!previous)}
+        {cards(previous)}
+        {intro(selected, retake)}
       </div>
     )
   }
