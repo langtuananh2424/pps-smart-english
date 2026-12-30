@@ -44,11 +44,12 @@ public interface PlacementAttemptRepository extends JpaRepository<PlacementAttem
 
     Optional<PlacementAttempt> findFirstByUserIdAndSubmittedAtIsNotNullAndOverallBandIsNotNullOrderBySubmittedAtDescIdDesc(Long userId);
 
+    /** Lượt thiếu kỹ năng không che lượt đủ của cùng đề (D-269): mỗi loại lấy lượt mới nhất. */
     @Query("""
             select a from PlacementAttempt a
             where a.userId = :userId and a.submittedAt is not null and not exists (
                 select 1 from PlacementAttempt newer
-                where newer.userId = a.userId and newer.bankId = a.bankId
+                where newer.userId = a.userId and newer.bankId = a.bankId and newer.partial = a.partial
                   and (newer.submittedAt > a.submittedAt or (newer.submittedAt = a.submittedAt and newer.id > a.id))
             ) order by a.submittedAt desc, a.id desc
             """)

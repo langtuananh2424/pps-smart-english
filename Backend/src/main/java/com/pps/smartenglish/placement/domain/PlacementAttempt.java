@@ -89,6 +89,10 @@ public class PlacementAttempt {
     @Column(name = "listen_limit", updatable = false)
     private Integer listenLimit;
 
+    /** Thiếu kỹ năng mà đề có câu lúc bắt đầu (D-269): không có band tổng. */
+    @Column(nullable = false, updatable = false)
+    private boolean partial;
+
     protected PlacementAttempt() {}
 
     public PlacementAttempt(Long bankId, Long userId, String guestTokenHash, Instant startedAt, int timeLimitSec) {
@@ -119,9 +123,11 @@ public class PlacementAttempt {
     public String getExamCode() { return examCode; }
     public boolean isStepped() { return stepped; }
     public Integer getListenLimit() { return listenLimit; }
+    public boolean isPartial() { return partial; }
 
     /** Gọi trước khi lưu lần đầu: lượt qua ca thi luôn làm theo từng phần. */
-    public void viaLink(Long linkId, String examCode, int listenLimit) {
+    public void viaLink(Long linkId, String examCode, int listenLimit, boolean partial) {
+        this.partial = partial;
         this.linkId = linkId;
         this.listenLimit = listenLimit;
         this.examCode = examCode;

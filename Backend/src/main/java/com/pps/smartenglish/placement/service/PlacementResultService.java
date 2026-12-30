@@ -62,14 +62,19 @@ public class PlacementResultService {
         Map<String, SkillResult> skills = a.getSkillResults() == null ? Map.of() : mapper.convertValue(a.getSkillResults(), SKILLS);
         var manual = manualSkills(a);
         var pending = pendingSkills(a, manual);
-        if (a.getUserId() != null && !pending.isEmpty()) {
-            // D-262: trong lúc chờ chấm, gợi ý theo kết quả tạm của phần tự chấm
+        if (a.getUserId() != null && (a.isPartial() || !pending.isEmpty())) {
+            // D-262: chờ chấm thì gợi ý tạm theo phần tự chấm; D-269: lượt partial tính cả điểm chấm tay
             var scale = scales.require(bank.kind());
-            var provisional = scale.overall(skills.values().stream().map(r -> new PlacementScale.Grade(r.band(), r.level())).toList());
-            course = scale.recommend(provisional).orElse(null);
+            var grades = Stream.concat(
+                    skills.values().stream().map(r -> new PlacementScale.Grade(r.band(), r.level())),
+                    a.isPartial() ? manual.values().stream().map(m -> new PlacementScale.Grade(m.band(), m.level())) : Stream.empty())
+                    .toList();
+            // overall của danh sách rỗng là band 0.0: chưa có điểm nào thì không gợi ý
+            course = grades.stream().allMatch(g -> g.band() == null && g.level() == null) ? null
+                    : scale.recommend(scale.overall(grades)).orElse(null);
         }
         return new Result(a.getId(), bank.id(), bank.title(), bank.kind(), a.getSubmittedAt(), skills, a.getOverallBand(),
-                a.getOverallLevel(), course, pending, manual);
+                a.getOverallLevel(), course, pending, manual, a.isPartial());
     }
 
     /** Điểm giáo viên đã chấm; rỗng với lượt một đồng hồ. */
