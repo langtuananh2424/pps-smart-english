@@ -7,7 +7,7 @@ import { fetchAttempt, startStep } from './api'
 import { ExamCode } from './ExamCode'
 import { inlineMessage, isLostError } from './errors'
 import { timeLabel } from './Intro'
-import { SKILL_LABEL } from './labels'
+import { levelLabel, SKILL_LABEL } from './labels'
 import { ResultCard } from './ResultCard'
 import { SpeakingQuestions } from './SpeakingPrep'
 import { unlockPlayer } from './sessionPlayer'
@@ -168,14 +168,14 @@ export function LiveFlow({ attempt, onLeave, onReenter, onContinue }: Props) {
   )
 }
 
-// Band của phần vừa nộp, hiện ngay; phần giáo viên chấm chỉ báo đã nộp.
+// Band hoặc trình độ của phần vừa nộp, hiện ngay; phần giáo viên chấm chỉ báo đã nộp.
 function Submitted({ skill, result }: { skill: string; result?: PlacementResult }) {
   const score = result?.skills[skill]
   if (skill === 'SPEAKING') return null
   return (
     <p role="status" className="mx-auto w-full max-w-lg rounded-md bg-subtle px-4 py-3 text-center text-sm font-bold text-brand-ink">
       Đã nộp {label(skill)}.
-      {score && ` ${score.band != null ? `Band ${formatBand(score.band)} · ` : ''}Đúng ${formatScore(score.correct)}/${score.total} câu`}
+      {score && ` ${score.band != null ? `Band ${formatBand(score.band)} · ` : score.level ? `${levelLabel(score.level)} · ` : ''}Đúng ${formatScore(score.correct)}/${score.total} câu`}
     </p>
   )
 }

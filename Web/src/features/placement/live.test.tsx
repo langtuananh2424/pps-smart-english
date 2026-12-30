@@ -256,7 +256,7 @@ test('điểm tự hiện khi làm mới, nhận xét là chữ thuần giữ xu
   mockApi({ [ATT]: () => json(200, body) })
   renderAt(PATH)
   expect(await screen.findByText('Giáo viên đang chấm bài')).toBeInTheDocument()
-  body = attempt(live('DONE', null, ['SPEAKING', 'LISTENING', 'READING', 'WRITING']), result({ overallBand: 6, pendingSkills: [], manualSkills: { WRITING: { band: 6.5, comment: 'Tốt <b>lắm</b>\nDòng hai' } } }))
+  body = attempt(live('DONE', null, ['SPEAKING', 'LISTENING', 'READING', 'WRITING']), result({ overallBand: 6, pendingSkills: [], manualSkills: { WRITING: { band: 6.5, percent: null, level: null, comment: 'Tốt <b>lắm</b>\nDòng hai' } } }))
   await act(() => vi.advanceTimersByTimeAsync(10_500))
   expect(await screen.findByText('Band 6.5')).toBeInTheDocument()
   expect(screen.getByLabelText('Band tổng')).toBeInTheDocument()

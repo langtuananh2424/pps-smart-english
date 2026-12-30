@@ -1,5 +1,6 @@
 import { DataTable, FilterBar, PageHeader, Select, Status, useListParams, Pager } from '../../../components/staff'
 import { formatBand } from '../../courses/format'
+import { percentLevel } from '../../placement/labels'
 import { SKILL_LABEL } from '../cms/exams/api'
 import { Loading, RetryError } from '../ui'
 import { useGradingRows, useSessionOptions, type GradingRow } from './api'
@@ -7,8 +8,8 @@ import { NO_NAME } from './cells'
 import { vnFull } from './vnTime'
 import { sessionTitle } from './sessionCells'
 
-export function GradeState({ row }: { row: { band: number | null; holder: GradingRow['holder']; inRoom?: boolean } }) {
-  if (row.band != null) return <Status tone="success">Đã chấm</Status>
+export function GradeState({ row }: { row: { band: number | null; percent?: number | null; holder: GradingRow['holder']; inRoom?: boolean } }) {
+  if (row.band != null || row.percent != null) return <Status tone="success">Đã chấm</Status>
   if (row.inRoom) return <Status tone="brand">Đang chờ thi Nói</Status>
   return row.holder ? <Status tone="warning">Đang chấm</Status> : <Status tone="neutral">Chờ chấm</Status>
 }
@@ -65,7 +66,7 @@ export function PlacementGradingPage() {
             { key: 'test', header: 'Đề', render: (r) => r.testTitle },
             { key: 'submitted', header: 'Nộp lúc', render: (r) => vnFull(r.submittedAt) },
             { key: 'holder', header: 'Người chấm', render: (r) => (r.mine ? 'Bạn' : (r.holder?.name ?? '—')) },
-            { key: 'band', header: 'Band', numeric: true, render: (r) => (r.band != null ? formatBand(r.band) : '—') },
+            { key: 'score', header: 'Điểm', numeric: true, render: (r) => (r.band != null ? formatBand(r.band) : r.percent != null ? percentLevel(r.percent, r.level) : '—') },
             { key: 'status', header: 'Trạng thái', render: (r) => <GradeState row={r} /> },
           ]}
         />

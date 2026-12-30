@@ -65,11 +65,10 @@ test('đề chỉ có Viết thì không xuất bản được', async () => {
   expect(await screen.findByText('Cần ít nhất 1 câu tự chấm.')).toBeInTheDocument()
 })
 
-test('đề CEFR không có ô Thời gian Viết', async () => {
+test('đề CEFR cũng có ô Thời gian Viết', async () => {
   mock([], { ...bank, placementKind: 'CEFR' }, [q(1, 'READING')])
   renderAt('/quan-tri/cms/de-thi/1')
-  await screen.findByRole('heading', { name: 'IELTS 1' })
-  expect(screen.queryByLabelText(/Thời gian Viết/)).not.toBeInTheDocument()
+  expect(await screen.findByLabelText(/Thời gian Viết/)).toBeInTheDocument()
 })
 
 test('đề đầu vào: câu Nói gửi skill SPEAKING, không có biến thể và thời gian nói', () => {

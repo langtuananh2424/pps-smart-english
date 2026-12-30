@@ -1,4 +1,4 @@
-import { inSkillOrder } from '../../placement/labels'
+import { inSkillOrder, percentLevel } from '../../placement/labels'
 import { Link, useParams } from 'react-router'
 import { Card, DataTable, KeyValue, PageHeader, Status } from '../../../components/staff'
 import { ApiError } from '../../../lib/api'
@@ -101,7 +101,7 @@ export function PlacementResultDetailPage() {
       </Card>
       {inSkillOrder(r.manualSkills).map(([skill, m]) => (
         <Card key={skill} title={`Điểm ${SKILL_LABEL[skill] ?? skill}`}>
-          <p className="text-[15px] font-bold text-ink">{m?.band != null ? `Band ${formatBand(m.band)}` : 'Chưa có điểm.'}</p>
+          <p className="text-[15px] font-bold text-ink">{m.band != null ? `Band ${formatBand(m.band)}` : m.percent != null ? percentLevel(m.percent, m.level) : 'Chưa có điểm.'}</p>
           {m?.comment && <p className="mt-2 whitespace-pre-wrap break-words text-[14px] text-ink">{m.comment}</p>}
         </Card>
       ))}

@@ -74,7 +74,8 @@ export function ResultCard({ result, notice, celebrate = false, guest = false, w
     }).catch(() => {})
   }, [celebrate, lively])
   const level = result.overallLevel == null ? null : levelLabel(result.overallLevel)
-  const scoreLabel = result.overallBand != null ? `band ${formatBand(result.overallBand)}` : level != null ? `trình độ ${level}` : waiting && result.recommendedCourse ? 'band tạm tính' : null
+  const cefr = result.kind === 'CEFR'
+  const scoreLabel = result.overallBand != null ? `band ${formatBand(result.overallBand)}` : level != null ? `trình độ ${level}` : waiting && result.recommendedCourse ? (cefr ? 'trình độ tạm tính' : 'band tạm tính') : null
   return (
     <section aria-label="Kết quả kiểm tra đầu vào" className="mx-auto flex w-full max-w-2xl flex-col gap-4">
       {notice && <p role="status" className="rounded-md bg-subtle px-4 py-3 text-sm font-bold text-brand-ink">{notice}</p>}
@@ -92,7 +93,7 @@ export function ResultCard({ result, notice, celebrate = false, guest = false, w
           </Heading>
           <p className="w-full break-words font-extrabold text-ink">{result.testTitle}</p>
           {waiting ? (
-            <p className="font-semibold text-ink-secondary">Band tổng có khi đủ điểm mọi kỹ năng.</p>
+            <p className="font-semibold text-ink-secondary">{cefr ? 'Trình độ chung' : 'Band tổng'} có khi đủ điểm mọi kỹ năng.</p>
           ) : result.overallBand != null ? (
             <div className="flex items-baseline gap-3">
               <p aria-label="Band tổng" className="text-6xl font-black leading-[1.1] tabular-nums text-brand-strong">{formatBand(band)}</p>
@@ -117,23 +118,23 @@ export function ResultCard({ result, notice, celebrate = false, guest = false, w
         {skills.map((skill, i) => {
           const s = auto[skill]
           const m = pending.includes(skill) ? undefined : result.manualSkills?.[skill]
-          const score = m ? formatBand(m.band) : showBand && s?.band != null ? formatBand(s.band) : null
+          const bandValue = m ? m.band : showBand ? s?.band : null
+          const skillLevel = m ? m.level : s?.level
+          const pct = s ? s.percent : m?.percent
           return (
             <li key={skill} style={delay(500 + i * 120)} className={`flex min-w-0 flex-col gap-1 rounded-lg border bg-surface p-4 last:odd:max-sm:col-span-2 ${s || m ? `border-line ${riseClass}` : 'border-dashed border-line'}`}>
               <span className="font-black text-ink">{SKILL_LABEL[skill] ?? skill}</span>
-              {score != null && <span className="whitespace-nowrap text-2xl font-black tabular-nums text-brand-strong">Band {score}</span>}
-              {level != null && s?.level != null && <span className="text-2xl font-black text-brand-strong">{levelLabel(s.level)}</span>}
-              {s && (
-                <>
-                  <span className="flex items-center gap-2">
+              {bandValue != null && <span className="whitespace-nowrap text-2xl font-black tabular-nums text-brand-strong">Band {formatBand(bandValue)}</span>}
+              {skillLevel != null && <span className="text-2xl font-black text-brand-strong">{levelLabel(skillLevel)}</span>}
+              {pct != null && (
+                <span className="flex items-center gap-2">
                     <span aria-hidden="true" className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
-                      <span style={{ width: `${s.percent}%`, ...delay(700 + i * 120) }} className={`block h-full origin-left rounded-full bg-brand ${lively ? 'animate-bar-grow' : ''}`} />
+                      <span style={{ width: `${pct}%`, ...delay(700 + i * 120) }} className={`block h-full origin-left rounded-full bg-brand ${lively ? 'animate-bar-grow' : ''}`} />
                     </span>
-                    <span className="text-xs font-extrabold tabular-nums text-ink-secondary">{percent(s.percent)}</span>
-                  </span>
-                  <span className="text-sm font-semibold text-ink-secondary">Đúng {formatScore(s.correct)}/{s.total} câu</span>
-                </>
+                    <span className="text-xs font-extrabold tabular-nums text-ink-secondary">{percent(pct)}</span>
+                </span>
               )}
+              {s && <span className="text-sm font-semibold text-ink-secondary">Đúng {formatScore(s.correct)}/{s.total} câu</span>}
               {!s && <span className="text-sm font-semibold text-ink-secondary">{m ? 'Giáo viên chấm' : pendingText(skill)}</span>}
             </li>
           )
@@ -153,7 +154,7 @@ export function ResultCard({ result, notice, celebrate = false, guest = false, w
         </section>
       )}
       {scoreLabel != null && !guest && (
-        <CourseSuggestion provisional={waiting} course={result.recommendedCourse} cefr={level != null} scoreLabel={scoreLabel} className={riseClass} style={delay(900)} />
+        <CourseSuggestion provisional={waiting} course={result.recommendedCourse} cefr={cefr} scoreLabel={scoreLabel} className={riseClass} style={delay(900)} />
       )}
     </section>
   )

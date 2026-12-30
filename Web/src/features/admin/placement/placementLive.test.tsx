@@ -114,7 +114,7 @@ test('tạo ca: mặc định 10 người, 30 ngày, đổi thứ tự bằng b�
   expect(await dialog.findByLabelText('Số người')).toHaveValue('10')
   expect(dialog.getByText('Bật phòng chờ của Meet hoặc Zoom để gọi từng người.')).toBeInTheDocument()
   expect(dialog.queryByRole('option', { name: 'Nháp' })).not.toBeInTheDocument()
-  expect(dialog.queryByRole('option', { name: 'CEFR 1' })).not.toBeInTheDocument()
+  expect(dialog.getByRole('option', { name: 'CEFR 1 (CEFR)' })).toBeInTheDocument()
   expect(orderNames(dialog)).toEqual(['1. Nói', '2. Nghe', '3. Đọc', '4. Viết', '5. Ngữ pháp'])
 
   await u.click(dialog.getByRole('button', { name: 'Tạo ca' }))
@@ -306,6 +306,29 @@ test('tự làm mới 10 giây không mất chữ đang gõ; lỗi làm mới gi
   await router.navigate('/quan-tri/dau-vao/cham')
   expect(confirm).toHaveBeenCalled()
   expect(router.state.location.pathname).toBe('/quan-tri/dau-vao/cham/9')
+})
+
+test('D-268: đề CEFR nhập Điểm (%) nguyên 0–100, gửi percent, hiện kèm trình độ; 0% là đã chấm', async () => {
+  const u = userEvent.setup()
+  let data: object = { ...held, kind: 'CEFR', percent: null, level: null }
+  const api = mock(['placement.grade'], {
+    'GET /admin/placement/grading/9': () => json(200, data),
+    'PUT /admin/placement/grading/9/writing': (c) => ((data = { ...held, kind: 'CEFR', percent: c.body!.percent, level: 'B1' }), json(200, {})),
+  })
+  renderAt('/quan-tri/dau-vao/cham/9')
+  const input = await screen.findByRole('spinbutton', { name: 'Điểm (%)' })
+  expect(screen.queryByRole('combobox', { name: 'Band' })).not.toBeInTheDocument()
+  for (const bad of ['', '101', '7.5']) {
+    fireEvent.change(input, { target: { value: bad } })
+    await u.click(screen.getByRole('button', { name: 'Lưu điểm' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Nhập số nguyên 0–100')
+  }
+  expect(api.writes()).toHaveLength(0)
+  fireEvent.change(input, { target: { value: '0' } })
+  await u.click(screen.getByRole('button', { name: 'Lưu điểm' }))
+  expect(await screen.findByText('0% · B1')).toBeInTheDocument()
+  expect(screen.getByText('Đã chấm')).toBeInTheDocument()
+  expect(api.writes()[0].body).toEqual({ percent: 0, comment: '' })
 })
 
 const detail = {
