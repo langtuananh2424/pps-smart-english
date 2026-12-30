@@ -257,7 +257,7 @@ Lượt không có link, hoặc đề không có câu Viết: nộp xong là `DO
 Quy tắc:
 
 - Câu Viết và **nhóm câu của phần Viết** không bao giờ có trong phản hồi của đường mặc định, của chặng `AUTO`, của danh sách đề hay của API xem link; chỉ API bắt đầu Viết trả về. Đường mặc định cũng không nhận câu trả lời cho câu Viết. Danh sách đề ở đường mặc định không đếm câu Viết.
-- Xuất bản đề phải có ít nhất một câu tự chấm. Viết không cần bảng band. Đề CEFR không nhận câu Viết; câu Viết trong đề đầu vào luôn có `skill = WRITING`.
+- Xuất bản đề phải có ít nhất một câu tự chấm. Viết không cần bảng band. Đề CEFR cũng nhận câu Viết, Nói, chấm theo % (D-268, thay quy định cũ); câu Viết trong đề đầu vào luôn có `skill = WRITING`.
 - `overall_band` của lượt có phần Viết để trống tới khi đủ band; tính lại mỗi lần sửa điểm. Trong lúc chờ: `pendingSkills` liệt kê kỹ năng chưa có band, khóa gợi ý của học viên tính theo band tạm.
 - Thứ tự khóa dòng: lượt, rồi ca, rồi link hoặc điểm.
 - Lượt đã chọn ca hoặc đã viết thì không bị dọn dù phần tự chấm trống.
