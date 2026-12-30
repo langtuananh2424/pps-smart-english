@@ -54,7 +54,7 @@ export function PlacementResultDetailPage() {
             { label: 'Đề', value: `${r.testTitle} (${r.kind})` },
             { label: 'Bắt đầu', value: vnFull(r.startedAt) },
             { label: 'Nộp lúc', value: vnFull(r.submittedAt) },
-            { label: 'Kết quả chung', value: scoreText(r.overallBand, r.overallLevel) },
+            { label: 'Kết quả chung', value: r.partial ? 'Chỉ làm một số kỹ năng' : scoreText(r.overallBand, r.overallLevel) },
             ...(r.session
               ? [{
                   label: 'Ca',

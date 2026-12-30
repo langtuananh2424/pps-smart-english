@@ -133,7 +133,7 @@ for (const [width, height] of [[1366, 850], [390, 844]]) {
     await expect(dialog.getByLabel('Số người')).toHaveValue('10')
     await dialog.getByLabel('Tên ca').fill(session.name)
     await dialog.getByRole('combobox').selectOption('1')
-    await expect(dialog.getByText('Đề không có')).toBeVisible()
+    await expect(dialog.getByRole('checkbox', { name: 'Nói' })).toBeChecked()
     const down = dialog.getByRole('button', { name: 'Đưa Nói xuống' })
     await down.focus()
     await page.keyboard.press('Enter')

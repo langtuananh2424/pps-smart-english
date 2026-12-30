@@ -58,7 +58,7 @@ export function ResultCard({ result, notice, celebrate = false, guest = false, w
   const auto = Object.fromEntries(Object.entries(result.skills).filter(([skill]) => !pending.includes(skill) && !result.manualSkills?.[skill]))
   const skills = inSkillOrder({ ...auto, ...result.manualSkills, ...Object.fromEntries(pending.map((skill) => [skill, true])) }).map(([skill]) => skill)
   const comments = manual.filter(([skill, m]) => m.comment && !pending.includes(skill))
-  const showBand = result.overallBand != null || waiting || manual.length > 0
+  const showBand = result.overallBand != null || result.partial || waiting || manual.length > 0
   const title = waiting ? PENDING_TITLE : TITLE
   const Heading = waiting ? 'h2' : 'h1' // đang chờ thì màn đã có tiêu đề riêng ở trên
   const pendingText = (skill: string) => (writingSent && skill === 'WRITING' ? 'Giáo viên đang chấm bài' : 'Chưa có điểm')
@@ -75,7 +75,9 @@ export function ResultCard({ result, notice, celebrate = false, guest = false, w
   }, [celebrate, lively])
   const level = result.overallLevel == null ? null : levelLabel(result.overallLevel)
   const cefr = result.kind === 'CEFR'
-  const scoreLabel = result.overallBand != null ? `band ${formatBand(result.overallBand)}` : level != null ? `trình độ ${level}` : waiting && result.recommendedCourse ? (cefr ? 'trình độ tạm tính' : 'band tạm tính') : null
+  // Lượt partial không có điểm chung: chỉ nói tới khóa khi máy chủ gợi ý được.
+  const provisional = waiting || !!result.partial
+  const scoreLabel = result.overallBand != null ? `band ${formatBand(result.overallBand)}` : level != null ? `trình độ ${level}` : provisional && result.recommendedCourse ? (cefr ? 'trình độ tạm tính' : 'band tạm tính') : null
   return (
     <section aria-label="Kết quả kiểm tra đầu vào" className="mx-auto flex w-full max-w-2xl flex-col gap-4">
       {notice && <p role="status" className="rounded-md bg-subtle px-4 py-3 text-sm font-bold text-brand-ink">{notice}</p>}
@@ -92,7 +94,9 @@ export function ResultCard({ result, notice, celebrate = false, guest = false, w
             ))}
           </Heading>
           <p className="w-full break-words font-extrabold text-ink">{result.testTitle}</p>
-          {waiting ? (
+          {result.partial ? (
+            <p className="font-semibold text-ink-secondary">Kết quả tính riêng từng kỹ năng.</p>
+          ) : waiting ? (
             <p className="font-semibold text-ink-secondary">{cefr ? 'Trình độ chung' : 'Band tổng'} có khi đủ điểm mọi kỹ năng.</p>
           ) : result.overallBand != null ? (
             <div className="flex items-baseline gap-3">
@@ -154,7 +158,7 @@ export function ResultCard({ result, notice, celebrate = false, guest = false, w
         </section>
       )}
       {scoreLabel != null && !guest && (
-        <CourseSuggestion provisional={waiting} course={result.recommendedCourse} cefr={cefr} scoreLabel={scoreLabel} className={riseClass} style={delay(900)} />
+        <CourseSuggestion provisional={provisional} course={result.recommendedCourse} cefr={cefr} scoreLabel={scoreLabel} className={riseClass} style={delay(900)} />
       )}
     </section>
   )

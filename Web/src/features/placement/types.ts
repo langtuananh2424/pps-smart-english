@@ -46,6 +46,7 @@ export interface PlacementResult {
   recommendedCourse: CourseRef | null
   pendingSkills?: string[] // kỹ năng chưa có band; khác rỗng thì chưa có band tổng
   manualSkills?: Record<string, ManualSkill>
+  partial?: boolean // ca chỉ thi một số kỹ năng: không có band tổng, trình độ chung (D-269)
 }
 export interface MyPlacement { result: PlacementResult | null; results: PlacementResult[] }
 export interface Submitted { submitted: boolean; result?: PlacementResult; state?: Attempt } // state: nộp một phần của lượt làm bằng link

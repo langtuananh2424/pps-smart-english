@@ -83,7 +83,8 @@ export function PlacementPage() {
   const showExhausted = useCallback(async (testId: number | undefined, notice: string) => {
     setView({ k: 'busy' })
     const mine = testId === undefined ? null : await fetchMine().catch(() => null)
-    const result = mine?.results.find((r) => r.testId === testId) ?? null
+    const own = mine?.results.filter((r) => r.testId === testId) ?? []
+    const result = own.find((r) => !r.partial) ?? own[0] ?? null // D-269: lượt thiếu kỹ năng không che band tổng
     setView({ k: 'result', result, notice, retryTestId: result ? undefined : testId })
   }, [])
 
