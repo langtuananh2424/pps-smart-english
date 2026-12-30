@@ -46,7 +46,10 @@ class PlacementCefrTest extends PlacementLiveFixtures {
         var t = guest(e);
         walkTo(t, e, "");
         assertEquals("GRADING", stage(t));
-        asAdmin(get(ADMIN + "/grading?status=WAITING"), null).andExpect(jsonPath("$.total").value(2))
+        // các lớp test dùng chung DB: chỉ đếm trong ca của bài này
+        String queue = ADMIN + "/grading?sessionId="
+                + jdbc.queryForObject("select link_id from placement_attempts where id = ?", Long.class, t.id()) + "&status=";
+        asAdmin(get(queue + "WAITING"), null).andExpect(jsonPath("$.total").value(2))
                 .andExpect(jsonPath("$.data[0].kind").value("CEFR"));
         asAdmin(MockMvcRequestBuilders.post(grading(t) + "/claim"), null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.kind").value("CEFR"));
@@ -68,8 +71,8 @@ class PlacementCefrTest extends PlacementLiveFixtures {
         assertEquals(75, result.at("/manualSkills/SPEAKING/percent").asInt());
         assertEquals("B2", result.get("overallLevel").asText()); // (C1 + C1 + B1 + B2) / 4
         assertEquals(0, result.get("pendingSkills").size());
-        asAdmin(get(ADMIN + "/grading?status=GRADED"), null).andExpect(jsonPath("$.total").value(2));
-        asAdmin(get(ADMIN + "/grading?status=CLAIMED"), null).andExpect(jsonPath("$.total").value(0));
+        asAdmin(get(queue + "GRADED"), null).andExpect(jsonPath("$.total").value(2));
+        asAdmin(get(queue + "CLAIMED"), null).andExpect(jsonPath("$.total").value(0));
 
         // sửa bảng sau không đổi điểm cũ; chấm lại thì theo bảng hiện hành
         var changed = new ArrayList<>(shared("LISTENING", "READING", "SPEAKING"));
