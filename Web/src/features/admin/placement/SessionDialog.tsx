@@ -98,7 +98,7 @@ export function SessionDialog({ session, onClose }: { session: PlacementSession 
     )
   }
 
-  const tests = banks.data?.filter((b) => b.status === 'PUBLISHED' && b.placementKind === 'IELTS') ?? []
+  const tests = banks.data?.filter((b) => b.status === 'PUBLISHED') ?? []
   return (
     <AdminDialog title={session ? 'Sửa ca thi' : 'Tạo ca thi'} onClose={close} busy={busy}>
       {!session && banks.isPending ? (
@@ -106,7 +106,7 @@ export function SessionDialog({ session, onClose }: { session: PlacementSession 
       ) : !session && banks.isError ? (
         <RetryError error={banks.error} onRetry={() => banks.refetch()} title="Không thể tải đề" />
       ) : !session && tests.length === 0 ? (
-        <p className="font-semibold text-ink-secondary">Chưa có đề IELTS đang xuất bản.</p>
+        <p className="font-semibold text-ink-secondary">Chưa có đề đầu vào đang xuất bản.</p>
       ) : (
         <form noValidate onSubmit={submit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
@@ -118,7 +118,7 @@ export function SessionDialog({ session, onClose }: { session: PlacementSession 
             <Label htmlFor="ps-test">Đề</Label>
             <Select id="ps-test" value={v.testId} onChange={set('testId')} disabled={!!session} {...aria('testId', 'ps-test')}>
               <option value="">Chọn đề</option>
-              {session ? <option value={session.testId}>{session.testTitle}</option> : tests.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
+              {session ? <option value={session.testId}>{session.testTitle}</option> : tests.map((t) => <option key={t.id} value={t.id}>{`${t.title} (${t.placementKind})`}</option>)}
             </Select>
             <FieldError id="ps-test-err" message={err('testId')} />
           </div>

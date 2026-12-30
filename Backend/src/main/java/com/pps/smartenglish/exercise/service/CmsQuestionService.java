@@ -383,13 +383,9 @@ public class CmsQuestionService {
      */
     private void requireSkillRules(QuestionBank bank, QuestionType type, String skill) {
         String manual = placementSkill(bank, type);
-        if (manual != null) { // D-262: câu Viết, Nói đầu vào chỉ ở đề IELTS, skill do hệ thống đặt
-            boolean writing = WRITING.equals(manual);
-            if (!QuestionBank.IELTS.equals(bank.getPlacementKind())) {
-                throw ApiException.invalid("type", writing ? "placement_writing_ielts_only" : "placement_speaking_ielts_only");
-            }
+        if (manual != null) { // D-262: skill của câu Viết, Nói đầu vào do hệ thống đặt
             if (skill != null && !manual.equals(skill)) {
-                throw ApiException.invalid("skill", writing ? "placement_writing_skill" : "placement_speaking_skill");
+                throw ApiException.invalid("skill", WRITING.equals(manual) ? "placement_writing_skill" : "placement_speaking_skill");
             }
             return;
         }

@@ -13,7 +13,7 @@ test('kết quả xếp Viết trước Nói, không theo thứ tự khóa máy 
   const result = {
     attemptId: 7, testId: 1, testTitle: 'x', kind: 'IELTS', submittedAt: 'x', overallBand: 6, overallLevel: null, recommendedCourse: null, pendingSkills: [],
     skills: { READING: { correct: 2, total: 2, percent: 100, band: 6, level: null } },
-    manualSkills: { SPEAKING: { band: 6, comment: null }, WRITING: { band: 6, comment: null } },
+    manualSkills: { SPEAKING: { band: 6, percent: null, level: null, comment: null }, WRITING: { band: 6, percent: null, level: null, comment: null } },
   } as PlacementResult
   render(<ResultCard result={result} guest />)
   const text = document.body.textContent ?? ''

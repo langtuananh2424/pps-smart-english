@@ -48,9 +48,9 @@ class PlacementProgress {
         return found;
     }
 
-    /** Điểm chấm tay đã có band, theo kỹ năng. */
-    Map<String, PlacementManualGrade> banded(long attemptId) {
-        return grades.findByAttemptIdIn(List.of(attemptId)).stream().filter(g -> g.getBand() != null)
+    /** Điểm chấm tay đã chấm, theo kỹ năng. */
+    Map<String, PlacementManualGrade> graded(long attemptId) {
+        return grades.findByAttemptIdIn(List.of(attemptId)).stream().filter(PlacementManualGrade::graded)
                 .collect(Collectors.toMap(PlacementManualGrade::getSkill, g -> g));
     }
 
@@ -62,7 +62,7 @@ class PlacementProgress {
 
     /**
      * Gọi sau mỗi lần đổi phần hoặc điểm: phần Nói vừa tới lượt thì ghi giờ và đưa vào hàng chấm; xong hết thì nộp lượt
-     * và tính band tổng khi đủ band.
+     * và tính kết quả chung khi đủ điểm.
      */
     void advance(PlacementAttempt a, Instant now) {
         var all = steps(a.getId());
@@ -84,14 +84,14 @@ class PlacementProgress {
     /** Nói tới lượt lại sau khi hoãn: người giữ cũ chưa chấm thì nhả để ai đang trực cũng nhận được. */
     private void freeGrader(long attemptId) {
         grades.findByAttemptIdAndSkill(attemptId, PlacementParts.SPEAKING)
-                .filter(g -> g.getBand() == null && g.getGraderId() != null).ifPresent(g -> {
+                .filter(g -> !g.graded() && g.getGraderId() != null).ifPresent(g -> {
                     g.release();
                     grades.save(g);
                 });
     }
 
     private void total(PlacementAttempt a, List<PlacementStep> all) {
-        var manual = banded(a.getId());
+        var manual = graded(a.getId());
         if (PlacementStage.of(all, manual.keySet()) != PlacementStage.DONE) {
             a.overall(null, null);
             return;
@@ -102,7 +102,7 @@ class PlacementProgress {
                     .forEach(r -> parts.add(new PlacementScale.Grade(r.band(), r.level())));
         }
         all.stream().map(s -> manual.get(s.getSkill())).filter(g -> g != null)
-                .forEach(g -> parts.add(new PlacementScale.Grade(g.getBand(), null)));
+                .forEach(g -> parts.add(new PlacementScale.Grade(g.getBand(), g.getLevel())));
         var kind = banks.placementBanks(List.of(a.getBankId())).get(a.getBankId()).kind();
         var overall = scales.require(kind).overall(parts);
         a.overall(overall.band(), overall.level());

@@ -46,13 +46,13 @@ class PlacementStates {
 
     private Live live(PlacementAttempt a, Instant now) {
         var steps = progress.steps(a.getId());
-        Set<String> banded = progress.banded(a.getId()).keySet();
-        var stage = PlacementStage.of(steps, banded);
+        Set<String> graded = progress.graded(a.getId()).keySet();
+        var stage = PlacementStage.of(steps, graded);
         var current = PlacementStage.current(steps);
         boolean canDefer = stage == PlacementStage.SPEAKING && steps.stream().filter(s -> !s.finished()).count() > 1;
         return new Live(stage, a.getExamCode(), views(steps),
                 stage == PlacementStage.RUNNING ? remainingSec(current, now) : null, canDefer,
-                speaking(a, steps, current, banded), now, refreshSec, a.getListenLimit());
+                speaking(a, steps, current, graded), now, refreshSec, a.getListenLimit());
     }
 
     static List<StepView> views(List<PlacementStep> steps) {
@@ -62,8 +62,8 @@ class PlacementStates {
     }
 
     /** Link phòng chỉ đi theo lượt của ca đó, khi phần Nói tới lượt hoặc đã xong mà chưa có band. */
-    private SpeakingState speaking(PlacementAttempt a, List<PlacementStep> steps, PlacementStep current, Set<String> banded) {
-        boolean open = !banded.contains(PlacementParts.SPEAKING) && steps.stream()
+    private SpeakingState speaking(PlacementAttempt a, List<PlacementStep> steps, PlacementStep current, Set<String> graded) {
+        boolean open = !graded.contains(PlacementParts.SPEAKING) && steps.stream()
                 .anyMatch(s -> PlacementParts.SPEAKING.equals(s.getSkill()) && (s.finished() || s == current));
         return open ? new SpeakingState(links.findById(a.getLinkId()).map(PlacementLink::getRoomUrl).orElse(null)) : null;
     }

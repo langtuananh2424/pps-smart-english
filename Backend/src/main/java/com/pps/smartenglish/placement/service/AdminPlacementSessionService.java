@@ -4,7 +4,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.pps.smartenglish.auth.service.PermissionService;
 import com.pps.smartenglish.exercise.api.BankReader;
 import com.pps.smartenglish.exercise.api.BankReader.PlacementBank;
-import com.pps.smartenglish.exercise.domain.QuestionBank;
 import com.pps.smartenglish.placement.domain.PlacementLink;
 import com.pps.smartenglish.placement.dto.AdminPlacementLiveDtos.SessionAttempt;
 import com.pps.smartenglish.placement.dto.AdminPlacementLiveDtos.SessionInput;
@@ -69,7 +68,7 @@ public class AdminPlacementSessionService {
         if (req.testId() == null) {
             throw ApiException.invalid("testId", "required");
         }
-        if (!banks.isPublishedPlacement(req.testId()) || !QuestionBank.IELTS.equals(bank(req.testId()).kind())) {
+        if (!banks.isPublishedPlacement(req.testId())) {
             throw ApiException.invalid("testId", "placement_link_test_unpublished");
         }
         String token = PlacementTokens.generate(); // nhật ký, log không chứa mã

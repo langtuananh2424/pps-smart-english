@@ -1,4 +1,4 @@
-# **TÀI LIỆU YÊU CẦU SẢN PHẨM SƠ BỘ (PRD v1.3)**
+# **TÀI LIỆU YÊU CẦU SẢN PHẨM SƠ BỘ (PRD v1.7)**
 
 NỀN TẢNG BÁN KHÓA HỌC & HỆ THỐNG BÀI TẬP THÔNG MINH  
 *Dựa trên 24 Nguyên Tắc Vàng Khi Học Tiếng Anh — Chuyên gia Nguyễn Hữu Phúc*
@@ -24,6 +24,7 @@ NỀN TẢNG BÁN KHÓA HỌC & HỆ THỐNG BÀI TẬP THÔNG MINH
 * **Cập nhật v1.4 (2026-12-25):** Kiểm tra đầu vào 4 kỹ năng: khách xem kết quả không cần đăng nhập, Viết và Nói thi theo ca do giáo viên chấm (FR-TEST-01, FR-TEST-02, FR-ADM-06, D-262, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.22.  
 * **Cập nhật v1.5 (2026-12-26):** Kiểm tra đầu vào: ca thi gộp link làm bài và link phòng họp; khách làm một mạch bốn kỹ năng theo thứ tự chỉnh được (FR-TEST-01, FR-ADM-06, D-263, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.23.  
 * **Cập nhật v1.6 (2026-12-26):** Học viên tô vàng, gạch chân được chữ trong bài đọc khi làm bài IELTS và kiểm tra đầu vào (FR-EX-05, FR-TEST-01, D-264, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.24.
+* **Cập nhật v1.7 (2026-12-29):** Đề đầu vào CEFR có Viết, Nói và ca thi như đề IELTS, giáo viên chấm theo %; thêm bảng quy đổi CEFR chung (FR-TEST-01, FR-TEST-02, D-268, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.25.
 
 # **2\. TẦM NHÌN SẢN PHẨM & GIÁ TRỊ CỐT LÕI (PRODUCT VISION)**
 
@@ -95,7 +96,7 @@ Giáo viên vào danh sách lớp được phân công \-\> Xem tiến độ t�
   * Thiết kế Data Model: Hỗ trợ cấu trúc linh hoạt (target\_type và target\_value) gắn liền với metadata của khóa học, không bị bó cứng vào một hệ quy chiếu đơn lẻ.  
 * **FR-GOAL-03 (Điều hướng & Đề xuất khóa học):** Dựa trên level từ kiểm tra đầu vào (hoặc trình độ tự chọn) và nhu cầu từ Q&A, hệ thống đề xuất khóa theo lộ trình, và đề xuất thêm khóa luyện cho kỹ năng còn yếu.  
 * **FR-TEST-01 (Kiểm tra đầu vào \- Placement Test):** Có trong MVP, miễn phí. Đề do Phòng Đào tạo soạn, làm theo giao diện mô phỏng thi, có giới hạn thời gian, không tạm dừng. Có dạng IELTS và CEFR, mỗi dạng nhiều đề; người làm chọn dạng rồi chọn đề (D-254). Phần Nghe, Đọc, Ngữ pháp mở cho mọi người, hệ thống chấm ngay. Phần Viết, Nói cần link làm bài của ca thi, giáo viên chấm. Làm một mạch, mặc định Nói → Nghe → Đọc → Viết, thứ tự chỉnh được (D-263). Người làm nhập họ tên, số điện thoại trước khi làm, không cần tài khoản. Số lần làm lại của học viên cấu hình được (D-23, D-262).  
-* **FR-TEST-02 (Kết quả kiểm tra đầu vào):** Trả band ước tính từng kỹ năng và level tổng. Khách xem kết quả ngay, không cần đăng nhập, không được gợi ý khóa; với học viên thì lưu vào hồ sơ để gợi ý khóa. Trung tâm xem được kết quả của mọi lượt ở trang quản trị (D-262). Đề CEFR trả trình độ từ Dưới A1 đến C2 theo bảng quy đổi của từng đề (D-255).
+* **FR-TEST-02 (Kết quả kiểm tra đầu vào):** Trả band ước tính từng kỹ năng và level tổng. Khách xem kết quả ngay, không cần đăng nhập, không được gợi ý khóa; với học viên thì lưu vào hồ sơ để gợi ý khóa. Trung tâm xem được kết quả của mọi lượt ở trang quản trị (D-262). Đề CEFR trả trình độ từ Dưới A1 đến C2 theo bảng quy đổi của từng đề hoặc bảng CEFR chung; Viết, Nói giáo viên chấm theo % (D-255, D-268).
 
 ## **5.3. Phân hệ 3: Hệ thống bài giảng & Nội dung (Course & Video LMS)**
 

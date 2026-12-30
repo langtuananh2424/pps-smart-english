@@ -57,19 +57,23 @@ export function validateLevelRules(rows: LevelRow[]): { rules: LevelRule[]; erro
 
 export const isManual = (q: BankQuestion) => q.skill === 'WRITING' || q.skill === 'SPEAKING'
 
+// Kỹ năng của đề không có dòng nào trong các bảng.
+export function missingSkills(questions: BankQuestion[], rules: { skill: string }[]): string[] {
+  const have = new Set(rules.map((r) => r.skill))
+  return [...new Set(questions.map((q) => q.skill))].filter((s) => !have.has(s))
+}
+
 // Kiểm phía client vì chưa có API xem trước điều kiện xuất bản.
-export function publishBlockers(count: number, needsBand: boolean, questions: BankQuestion[], rules: BandRule[], levelRules: LevelRule[] = []): string[] {
+export function publishBlockers(count: number, needsBand: boolean, questions: BankQuestion[], rules: BandRule[], levelRules: LevelRule[] = [], cefrRules: LevelRule[] = []): string[] {
   const out: string[] = []
   if (count < 1) out.push('Cần ít nhất 1 câu hỏi trước khi xuất bản.')
-  // D-262: Viết, Nói do giáo viên chấm, không đòi bảng quy đổi.
-  questions = questions.filter((q) => !isManual(q))
   if (needsBand) {
-    const have = new Set(rules.map((r) => r.skill))
-    for (const s of new Set(questions.map((q) => q.skill))) if (!have.has(s)) out.push(`Thiếu bảng quy đổi band cho kỹ năng ${s}.`)
+    // D-262: Viết, Nói do giáo viên chấm band, không đòi bảng quy đổi.
+    for (const s of missingSkills(questions.filter((q) => !isManual(q)), rules)) out.push(`Thiếu bảng quy đổi band cho kỹ năng ${s}.`)
   }
+  // D-268: đề có bảng riêng thì mọi kỹ năng, kể cả Viết, Nói, phải có ở bảng riêng hoặc bảng chung.
   if (levelRules.length > 0) {
-    const have = new Set(levelRules.map((r) => r.skill))
-    for (const s of new Set(questions.map((q) => q.skill))) if (!have.has(s)) out.push(`Thiếu bảng quy đổi trình độ cho kỹ năng ${s}.`)
+    for (const s of missingSkills(questions, [...levelRules, ...cefrRules])) out.push(`Thiếu bảng quy đổi trình độ cho kỹ năng ${s}.`)
   }
   return out
 }

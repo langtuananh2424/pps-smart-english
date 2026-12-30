@@ -80,6 +80,7 @@ function Grading({ data: d }: { data: GradingDetail }) {
           id="viet"
           label="Viết"
           part={d}
+          cefr={d.kind === 'CEFR'}
           claim={() => placementWrites.claim(d.attemptId)}
           release={() => placementWrites.release(d.attemptId)}
           grade={(body) => placementWrites.grade(d.attemptId, body)}
@@ -88,7 +89,7 @@ function Grading({ data: d }: { data: GradingDetail }) {
           {writing.questions.map((q, i) => <Answer key={q.id} q={q} group={writing.groups?.find((g) => g.id === q.groupId)} no={i + 1} />)}
         </GradePanel>
       )}
-      {d.speaking && <SpeakingPanel attemptId={d.attemptId} sessionId={d.sessionId} part={d.speaking} onDirty={onDirty} />}
+      {d.speaking && <SpeakingPanel attemptId={d.attemptId} sessionId={d.sessionId} part={d.speaking} cefr={d.kind === 'CEFR'} onDirty={onDirty} />}
     </>
   )
 }

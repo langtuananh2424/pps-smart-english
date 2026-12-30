@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { Button, Card, Label, Select, Textarea } from '../../../components/staff'
+import { Button, Card, Field, Label, Select, Textarea } from '../../../components/staff'
 import { formatBand } from '../../courses/format'
+import { percentLevel } from '../../placement/labels'
 import { confirmDiscard, FieldError } from '../AdminDialog'
 import { detailsOf } from '../cms/questions/util'
 import { WriteError } from '../ui'
@@ -13,6 +14,7 @@ export interface GradePanelProps {
   id: 'viet' | 'noi'
   label: 'Viết' | 'Nói'
   part: PartState
+  cefr: boolean // D-268: đề CEFR nhập %, IELTS chọn band
   claim: () => Promise<unknown>
   release: () => Promise<unknown>
   grade: (body: GradeBody) => Promise<unknown>
@@ -21,16 +23,18 @@ export interface GradePanelProps {
 }
 
 // FR-ADM-06 (D-262): một kỹ năng chấm tay, có người giữ, bản nháp và lỗi riêng.
-export function GradePanel({ id, label, part, claim, release, grade, onDirty, children }: GradePanelProps) {
+export function GradePanel({ id, label, part, cefr, claim, release, grade, onDirty, children }: GradePanelProps) {
   const write = usePlacementWrite()
   const releasing = usePlacementWrite()
   const claiming = usePlacementWrite()
   // null = chưa sửa, hiện theo máy chủ; có chữ đang gõ thì tự làm mới không ghi đè.
-  const [draft, setDraft] = useState<{ band: string; comment: string } | null>(null)
-  const [bandError, setBandError] = useState('')
-  const saved = { band: part.band != null ? String(part.band) : '', comment: part.comment ?? '' }
+  const [draft, setDraft] = useState<{ score: string; comment: string } | null>(null)
+  const [scoreError, setScoreError] = useState('')
+  const score = cefr ? part.percent : part.band
+  const scoreText = score == null ? null : cefr ? percentLevel(score, part.level) : `Band ${formatBand(score)}`
+  const saved = { score: score != null ? String(score) : '', comment: part.comment ?? '' }
   const value = draft ?? saved
-  const dirty = !!draft && (draft.band !== saved.band || draft.comment !== saved.comment)
+  const dirty = !!draft && (draft.score !== saved.score || draft.comment !== saved.comment)
   useEffect(() => onDirty(id, dirty), [id, dirty, onDirty])
   const edit = (p: Partial<typeof saved>) => {
     write.reset()
@@ -38,13 +42,14 @@ export function GradePanel({ id, label, part, claim, release, grade, onDirty, ch
   }
   const errors = detailsOf(write.error)
   const busy = write.isPending || releasing.isPending
-  const bandMsg = bandError || (errors.band as string | undefined)
+  const scoreMsg = scoreError || ((cefr ? errors.percent : errors.band) as string | undefined)
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (value.band === '') return setBandError('Chọn band')
-    setBandError('')
+    const n = Number(value.score)
+    if (cefr ? !/^\d+$/.test(value.score) || n > 100 : value.score === '') return setScoreError(cefr ? 'Nhập số nguyên 0–100' : 'Chọn band')
+    setScoreError('')
     // mutateAsync: invalidate chạy xong mới bỏ bản nháp, không nháy về giá trị cũ.
-    write.mutateAsync(() => grade({ band: Number(value.band), comment: value.comment })).then(() => setDraft(null), () => {})
+    write.mutateAsync(() => grade({ ...(cefr ? { percent: n } : { band: n }), comment: value.comment })).then(() => setDraft(null), () => {})
   }
 
   return (
@@ -83,12 +88,17 @@ export function GradePanel({ id, label, part, claim, release, grade, onDirty, ch
         {part.mine || dirty ? (
           <form noValidate onSubmit={submit} aria-label={`Điểm ${label}`} className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5 sm:w-44">
-              <Label htmlFor={`g-${id}-band`}>Band</Label>
-              <Select id={`g-${id}-band`} value={value.band} disabled={busy} onChange={(e) => edit({ band: e.target.value })} aria-invalid={!!bandMsg} aria-describedby={bandMsg ? `g-${id}-band-err` : undefined}>
-                <option value="">Chọn band</option>
-                {BANDS.map((b) => <option key={b} value={b}>{formatBand(b)}</option>)}
-              </Select>
-              <FieldError id={`g-${id}-band-err`} message={bandMsg} />
+              <Label htmlFor={`g-${id}-score`}>{cefr ? 'Điểm (%)' : 'Band'}</Label>
+              {cefr ? (
+                <Field id={`g-${id}-score`} type="number" min={0} max={100} step={1} value={value.score} disabled={busy} onChange={(e) => edit({ score: e.target.value })} aria-invalid={!!scoreMsg} aria-describedby={scoreMsg ? `g-${id}-score-err` : undefined} />
+              ) : (
+                <Select id={`g-${id}-score`} value={value.score} disabled={busy} onChange={(e) => edit({ score: e.target.value })} aria-invalid={!!scoreMsg} aria-describedby={scoreMsg ? `g-${id}-score-err` : undefined}>
+                  <option value="">Chọn band</option>
+                  {BANDS.map((b) => <option key={b} value={b}>{formatBand(b)}</option>)}
+                </Select>
+              )}
+              <FieldError id={`g-${id}-score-err`} message={scoreMsg} />
+              {cefr && !dirty && scoreText && <p className="text-[13px] font-bold text-ink">{scoreText}</p>}
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor={`g-${id}-comment`}>Nhận xét</Label>
@@ -101,9 +111,9 @@ export function GradePanel({ id, label, part, claim, release, grade, onDirty, ch
               Lưu điểm
             </Button>
           </form>
-        ) : part.band != null ? (
+        ) : scoreText ? (
           <div className="flex flex-col gap-2">
-            <p className="text-[15px] font-bold text-ink">Band {formatBand(part.band)}</p>
+            <p className="text-[15px] font-bold text-ink">{scoreText}</p>
             {part.comment && <p className="whitespace-pre-wrap break-words text-[14px] text-ink">{part.comment}</p>}
           </div>
         ) : (

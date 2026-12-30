@@ -94,9 +94,9 @@ public final class PlacementDtos {
 
     public record CourseRef(Long courseId, String slug, String title) {}
 
-    public record ManualSkill(BigDecimal band, String comment) {}
+    public record ManualSkill(BigDecimal band, Integer percent, CefrLevel level, String comment) {}
 
-    /** pendingSkills, manualSkills rỗng với lượt thường; còn kỹ năng chờ chấm thì overallBand null. */
+    /** pendingSkills, manualSkills rỗng với lượt thường; còn kỹ năng chờ chấm thì overallBand, overallLevel null. */
     public record Result(Long attemptId, Long testId, String testTitle, String kind, Instant submittedAt,
                          Map<String, SkillResult> skills, BigDecimal overallBand, CefrLevel overallLevel,
                          CourseRef recommendedCourse, List<String> pendingSkills, Map<String, ManualSkill> manualSkills) {}
@@ -135,7 +135,7 @@ public final class PlacementDtos {
     public record BandRuleView(String skill, int minPercent, BigDecimal band) {}
 
     public record LevelRuleInput(
-            @NotNull(message = "{required}") @Pattern(regexp = "LISTENING|READING|GRAMMAR", message = "{placement_skill_invalid}") String skill,
+            @NotNull(message = "{required}") @Pattern(regexp = "LISTENING|READING|GRAMMAR|WRITING|SPEAKING", message = "{placement_level_skill_invalid}") String skill,
             @NotNull(message = "{required}") @DecimalMin(value = "0", message = "{placement_percent_range}")
             @DecimalMax(value = "100", message = "{placement_percent_range}") BigDecimal minPercent,
             @NotNull(message = "{required}") @Pattern(regexp = "PRE_A1|A1|A2|B1|B2|C1|C2", message = "{placement_level_invalid}") String level) {}

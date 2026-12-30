@@ -58,9 +58,9 @@ function RoomForm({ sessionId, roomUrl }: { sessionId: number; roomUrl: string |
   )
 }
 
-type Props = Pick<GradePanelProps, 'onDirty'> & { attemptId: number; sessionId: number | null; part: SpeakingPart }
+type Props = Pick<GradePanelProps, 'onDirty'> & { attemptId: number; sessionId: number | null; part: SpeakingPart; cefr: boolean }
 
-export function SpeakingPanel({ attemptId, sessionId, part, onDirty }: Props) {
+export function SpeakingPanel({ attemptId, sessionId, part, cefr, onDirty }: Props) {
   // Đề không đổi: giữ bản đầu để tự làm mới không đổi URL ảnh ký sẵn.
   const [{ questions, groups }] = useState({ questions: part.questions, groups: part.groups })
   const { hash } = useLocation()
@@ -75,6 +75,7 @@ export function SpeakingPanel({ attemptId, sessionId, part, onDirty }: Props) {
         id="noi"
         label="Nói"
         part={part}
+        cefr={cefr}
         claim={() => placementWrites.claimSpeaking(attemptId)}
         release={() => placementWrites.releaseSpeaking(attemptId)}
         grade={(body) => placementWrites.gradeSpeaking(attemptId, body)}

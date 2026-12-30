@@ -67,9 +67,9 @@ class PlacementStageMatchTest extends PlacementLiveFixtures {
                     + " where attempt_id = ? and skill = ?",
                     order[i], t.id(), SKILLS[i]);
         }
-        jdbc.update("update placement_manual_grades set band = " + (speakingBand ? "6" : "null")
+        jdbc.update("update placement_manual_grades set " + (speakingBand ? "band = 6, graded_at = now()" : "band = null, graded_at = null")
                 + " where attempt_id = ? and skill = 'SPEAKING'", t.id());
-        jdbc.update("update placement_manual_grades set band = " + (writingBand ? "6" : "null")
+        jdbc.update("update placement_manual_grades set " + (writingBand ? "band = 6, graded_at = now()" : "band = null, graded_at = null")
                 + " where attempt_id = ? and skill = 'WRITING'", t.id());
         jdbc.update("update placement_attempts set submitted_at = " + (finished == 7 ? "now()" : "null") + " where id = ?", t.id());
 

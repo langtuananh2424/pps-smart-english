@@ -83,7 +83,7 @@ class PlacementLevelTest extends ApiTestBase {
         call(get(rulesUrl(bank)), u, null).andExpect(status().isForbidden());
         call(put(rulesUrl(bank)), u, Map.of("rules", List.of())).andExpect(status().isForbidden());
         var invalids = List.of(
-                List.of(rule("SPEAKING", 20, "A1")),
+                List.of(rule("MATH", 20, "A1")),
                 List.of(rule("READING", -1, "A1")),
                 List.of(rule("READING", 101, "A1")),
                 List.of(rule("READING", 10.5, "A1")),
@@ -222,13 +222,10 @@ class PlacementLevelTest extends ApiTestBase {
         submit(start(bank, u), u, Set.of("READING")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.overallLevel").value((Object) null))
                 .andExpect(jsonPath("$.result.skills.READING.level").value((Object) null));
-        replaceRules(bank, List.of(rule("READING", 100, "B1"))).andExpect(status().isOk());
-        var another = student();
-        submit(start(bank, another), another, Set.of("READING")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.result.skills.READING.level").value("B1"))
-                .andExpect(jsonPath("$.result.skills.GRAMMAR.level").value((Object) null))
-                .andExpect(jsonPath("$.result.overallLevel").value((Object) null))
-                .andExpect(jsonPath("$.result.recommendedCourse").value((Object) null));
+        // D-268: đề đang xuất bản không nhận bảng riêng thiếu kỹ năng
+        replaceRules(bank, List.of(rule("READING", 100, "B1"))).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("placement_published_invalid"));
+        call(get(rulesUrl(bank)), admin, null).andExpect(jsonPath("$.length()").value(0));
     }
 
     private Account student() throws Exception {

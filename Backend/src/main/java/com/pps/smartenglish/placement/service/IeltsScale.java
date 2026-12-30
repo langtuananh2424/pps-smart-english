@@ -7,17 +7,22 @@ import com.pps.smartenglish.placement.dto.PlacementDtos.CourseRef;
 import com.pps.smartenglish.placement.repository.PlacementBankBandRuleRepository;
 import com.pps.smartenglish.placement.repository.PlacementBandRuleRepository;
 import com.pps.smartenglish.shared.error.ApiException;
+import com.pps.smartenglish.placement.dto.AdminPlacementLiveDtos.GradeInput;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import org.springframework.stereotype.Component;
 
 @Component
 class IeltsScale implements PlacementScale {
+    private static final BigDecimal MAX_BAND = BigDecimal.valueOf(9);
+
     private final PlacementBandRuleRepository rules;
     private final PlacementBankBandRuleRepository bankRules;
     private final CourseRecommender recommender;
@@ -53,10 +58,31 @@ class IeltsScale implements PlacementScale {
     public void requirePublishable(long bankId, Set<String> skills) {
         var own = bankRules.findByBankIdOrderBySkillAscMinPercentAsc(bankId);
         for (String skill : skills) {
-            if (!hasSkill(own, skill) && !rules.existsBySkill(skill)) {
+            // câu giáo viên chấm không cần bảng band
+            if (!PlacementParts.manual(skill) && !hasSkill(own, skill) && !rules.existsBySkill(skill)) {
                 throw ApiException.invalid("bandRules", "placement_band_rules_missing", skill);
             }
         }
+    }
+
+    @Override
+    public ManualScore manual(long bankId, String skill, GradeInput input) {
+        BigDecimal band = input.band();
+        if (band == null) {
+            throw ApiException.invalid("band", "required");
+        }
+        if (band.signum() < 0 || band.compareTo(MAX_BAND) > 0) {
+            throw ApiException.invalid("band", "placement_band_range");
+        }
+        if (band.multiply(BigDecimal.valueOf(2)).stripTrailingZeros().scale() > 0) {
+            throw ApiException.invalid("band", "band_half_step");
+        }
+        return new ManualScore(band.setScale(1, RoundingMode.UNNECESSARY), null, null);
+    }
+
+    @Override
+    public Optional<CourseRef> recommend(Grade overall) {
+        return recommender.recommend(overall.band());
     }
 
     private static boolean hasSkill(List<? extends BandThreshold> table, String skill) {

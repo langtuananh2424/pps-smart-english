@@ -185,24 +185,24 @@ public class CmsBankService {
         bank.setPassPct(passPct);
     }
 
-    /** D-262: thời gian phần Viết chỉ có ở đề đầu vào IELTS; vắng mặt = giữ nguyên. */
+    /** D-262: thời gian phần Viết chỉ có ở đề đầu vào; vắng mặt = giữ nguyên. */
     private void applyWritingTime(QuestionBank bank, Integer seconds) {
         if (seconds == null) {
             return;
         }
-        if (!QuestionBank.IELTS.equals(bank.getPlacementKind())) {
-            throw ApiException.invalid("writingTimeLimitSec", "placement_writing_ielts_only");
+        if (!bank.isPlacement()) {
+            throw ApiException.invalid("writingTimeLimitSec", "placement_writing_time_only");
         }
         bank.setWritingTimeLimitSec(seconds);
     }
 
-    /** D-263: thời gian phần tự chấm của đề đầu vào IELTS; gửi thì thay cả bảng (khóa vắng = mặc định), vắng = giữ nguyên. */
+    /** D-263: thời gian phần tự chấm của đề đầu vào; gửi thì thay cả bảng (khóa vắng = mặc định), vắng = giữ nguyên. */
     private void applySkillTimes(QuestionBank bank, Map<String, Integer> limits) {
         if (limits == null) {
             return;
         }
-        if (!QuestionBank.IELTS.equals(bank.getPlacementKind())) {
-            throw ApiException.invalid("skillTimeLimits", "placement_skill_time_ielts_only");
+        if (!bank.isPlacement()) {
+            throw ApiException.invalid("skillTimeLimits", "placement_skill_time_only");
         }
         var table = new HashMap<String, Integer>();
         limits.forEach((skill, seconds) -> {
