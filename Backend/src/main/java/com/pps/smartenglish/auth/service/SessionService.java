@@ -72,6 +72,8 @@ public class SessionService {
             throw ApiException.unauthenticated();
         }
         LoginResult result = tx.execute(status -> {
+            // Khóa user trước token: thu hồi hàng loạt (đặt lại mật khẩu, khóa) phải chờ, rồi thấy cả phiên mới sinh ở đây.
+            users.lockRow(row.getUserId());
             if (tokens.rotate(row.getId(), now) == 0) {
                 return null;
             }

@@ -440,10 +440,9 @@ public class CmsQuestionService {
     }
 
     private Question find(long id) {
-        var question = questions.findById(id)
-                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "question_not_found"));
-        access.lockBank(question.getBankId(), "question_not_found");
-        return question;
+        long bankId = questions.bankIdOf(id).orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "question_not_found"));
+        access.lockBank(bankId, "question_not_found");
+        return questions.findById(id).orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "question_not_found"));
     }
 
     private static QuestionType parseType(String raw) {

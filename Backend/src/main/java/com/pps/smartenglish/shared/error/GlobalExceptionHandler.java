@@ -10,6 +10,7 @@ import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
@@ -118,6 +119,13 @@ public class GlobalExceptionHandler {
             default -> "bad_request";
         };
         return ResponseEntity.status(s).body(ApiError.of(code, text(code), false, Map.of()));
+    }
+
+    /** Deadlock hoặc không lấy được khóa: PostgreSQL đã hủy trọn transaction nên gọi lại là an toàn. */
+    @ExceptionHandler(PessimisticLockingFailureException.class)
+    ResponseEntity<ApiError> lockFailed(PessimisticLockingFailureException e) {
+        log.warn("Lock conflict, transaction rolled back", e); // vẫn phải thấy trong log: thường là hai đường ghi khóa ngược thứ tự
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiError.of("lock_conflict", text("lock_conflict"), true, Map.of()));
     }
 
     @ExceptionHandler(Exception.class)

@@ -11,6 +11,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -44,7 +46,7 @@ public class OAuthService {
         IdentityTokenVerifier verifier = verifiers.stream().filter(v -> provider.equals(v.provider())).findFirst()
                 .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "oauth_provider_not_supported"));
         ExternalIdentity g = verifier.verify(idToken);
-        User user = tx.execute(status -> resolveUser(provider, g, consent));
+        User user = resolveOrRetry(provider, g, consent);
         if (user.isDeleted()) { // phòng hờ: liên kết của tài khoản đã xóa đã được gỡ khi xóa
             throw ApiException.unauthenticated();
         }
@@ -54,13 +56,30 @@ public class OAuthService {
         return sessions.open(user, deviceLabel);
     }
 
+    /** Bấm hai lần lúc chưa có tài khoản: lần trước vừa tạo xong thì chạy lại một lần để vào đúng tài khoản đó. */
+    private User resolveOrRetry(String provider, ExternalIdentity g, ConsentInput consent) {
+        try {
+            return tx.execute(status -> resolveUser(provider, g, consent));
+        } catch (DataIntegrityViolationException e) {
+            return tx.execute(status -> resolveUser(provider, g, consent));
+        }
+    }
+
     private User resolveUser(String provider, ExternalIdentity g, ConsentInput consent) {
-        var existing = identities.findByProviderAndProviderSubject(provider, g.subject());
+        var existing = linkedUser(provider, g);
         if (existing.isPresent()) {
-            return users.findById(existing.get().getUserId()).orElseThrow();
+            return existing.get();
         }
         String email = g.email().trim().toLowerCase(Locale.ROOT);
         Instant now = clock.instant();
+        var owner = users.idByEmail(email);
+        if (owner.isPresent()) {
+            users.lockRow(owner.get()); // khóa trước khi nạp: có thể sẽ ghi mật khẩu, xác thực email
+            var linked = linkedUser(provider, g); // bấm hai lần: lần trước vừa nối xong trong lúc chờ khóa
+            if (linked.isPresent()) {
+                return linked.get();
+            }
+        }
         User user = users.findByEmail(email).orElse(null);
         if (user == null) {
             // Tên đăng nhập tự sinh từ email Google; học viên vẫn đăng nhập Google hoặc bằng email như trước (D-208).
@@ -74,6 +93,10 @@ public class OAuthService {
         }
         identities.save(new UserIdentity(user.getId(), provider, g.subject()));
         return user;
+    }
+
+    private Optional<User> linkedUser(String provider, ExternalIdentity g) {
+        return identities.findByProviderAndProviderSubject(provider, g.subject()).map(i -> users.findById(i.getUserId()).orElseThrow());
     }
 
     private static String displayName(ExternalIdentity g, String email) {

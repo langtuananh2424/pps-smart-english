@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.pps.smartenglish.ai.dto.SpeakingGrade;
 import com.pps.smartenglish.ai.speaking.EngineModels.WordScore;
 import com.pps.smartenglish.ai.speaking.FakeSpeakingEngineClient;
+import com.pps.smartenglish.ai.speaking.HttpSpeakingContractTest;
 import com.pps.smartenglish.ai.speaking.SpeakingCleanupJob;
 import com.pps.smartenglish.ai.speaking.SpeakingEngineException;
 import com.pps.smartenglish.support.FakeStorageConfig.FakeStorage;
@@ -22,18 +23,21 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 /** FR-AI-03, D-27, D-43, D-47, D-48: xin quyền tải lên, xác nhận, chấm, hoàn lượt khi không rõ, dọn dẹp. */
 @Import(MutableClockConfig.class)
 class SpeakingFlowTest extends AiTestSupport {
 
     @Autowired FakeStorage storage;
-    @Autowired FakeSpeakingEngineClient engine;
+    @MockitoSpyBean FakeSpeakingEngineClient engine;
     @Autowired SpeakingCleanupJob cleanup;
     @Autowired MutableClock clock;
 
@@ -307,6 +311,40 @@ class SpeakingFlowTest extends AiTestSupport {
         assertEquals(3, count("select attempts from ai_jobs where id = ?", jobId));
         assertEquals("FAILED", subStatus(id));
         assertEquals(5, balance(u));
+    }
+
+    /** FR-AI-03, D-48: engine trả thiếu trường (đi qua đúng HTTP client) thử lại hết lượt rồi FAILED và hoàn lượt, không chấm 0. */
+    @Test
+    void brokenEngineResponseFailsAndRefunds() throws Exception {
+        var u = student(5);
+        long id = uploaded(u, speakingQuestion(bank(true), 1, null), 20);
+        long jobId = jdbc.queryForObject("select job_id from speaking_submissions where id = ?", Long.class, id);
+        try (var broken = HttpSpeakingContractTest.stub("application/json", "{\"text\":\"a\"}", 50)) {
+            doAnswer(i -> broken.client().transcribe(i.getArgument(0))).when(engine).transcribe(any());
+            for (int attempt = 1; attempt <= 3; attempt++) {
+                assertEquals(1, runner.runDueNow(), "lượt thử " + attempt);
+                jdbc.update("update ai_jobs set run_after = ? where id = ?", OffsetDateTime.parse("2000-01-01T00:00:00Z"), jobId);
+            }
+        }
+        assertEquals("FAILED", subStatus(id));
+        assertEquals(5, balance(u));
+        assertEquals(0, fake.calls());
+    }
+
+    /** D-48: engine báo không có tín hiệu thì UNCLEAR và hoàn lượt. */
+    @Test
+    void noSignalIsUnclearAndRefunded() throws Exception {
+        var u = student(5);
+        long id = uploaded(u, speakingQuestion(bank(true), 1, null), 20);
+        try (var silent = HttpSpeakingContractTest.stub("application/json", "{\"audio\":{},\"no_signal\":true}", 50)) {
+            doAnswer(i -> silent.client().analyze(i.getArgument(0), i.getArgument(1))).when(engine).analyze(any(), any());
+            runner.runDueNow();
+        }
+        assertEquals("UNCLEAR", subStatus(id));
+        getJson("/api/speaking/submissions/" + id, u).andExpect(jsonPath("$.result.reason").value("low_confidence"))
+                .andExpect(jsonPath("$.result.overall").doesNotExist());
+        assertEquals(5, balance(u));
+        assertEquals(0, fake.calls());
     }
 
     @Test

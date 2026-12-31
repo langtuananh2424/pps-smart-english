@@ -188,7 +188,7 @@ class CmsDeleteBranchTest extends ApiTestBase {
         assertEquals(1, count("select count(*) from topics where id = ?", t.topic));
         assertEquals(3, count("select count(*) from questions where bank_id in (?, ?)", t.bankOnLesson, t.bankDetached));
         assertEquals(1, count("select count(*) from question_groups where id = ?", t.group));
-        assertEquals(0, count("select count(*) from audit_logs where action = 'DELETE' and target_id = ?", String.valueOf(t.course)));
+        assertEquals(0, count("select count(*) from audit_logs where action = 'DELETE' and target_type = 'COURSE' and target_id = ?", String.valueOf(t.course)));
     }
 
     /** Bảng chỉ ghi lịch sử câu (chấm lại) mà không có lượt làm vẫn chặn xóa, cùng định nghĩa "đã dùng" với nhập lại và hoàn tác. */

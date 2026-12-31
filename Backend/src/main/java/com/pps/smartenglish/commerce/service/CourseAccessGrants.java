@@ -3,7 +3,10 @@ package com.pps.smartenglish.commerce.service;
 import com.pps.smartenglish.commerce.domain.Enrollment;
 import com.pps.smartenglish.commerce.repository.EnrollmentRepository;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 /**
@@ -24,9 +27,12 @@ public class CourseAccessGrants {
         this.enrollments = enrollments;
     }
 
-    /** Chỉ đọc, cho bước kiểm tra trước khi ghi. */
-    public Outcome preview(long userId, long courseId, Instant until, Instant now) {
-        return decide(enrollments.findByUserIdAndCourseId(userId, courseId), until, now);
+    /** Chỉ đọc, cho bước kiểm tra trước khi ghi; theo userId, một truy vấn cho cả lô. */
+    public Map<Long, Outcome> preview(Collection<Long> userIds, long courseId, Instant until, Instant now) {
+        Map<Long, Enrollment> found = userIds.isEmpty() ? Map.of() : enrollments.findByCourseIdAndUserIdIn(courseId, userIds).stream()
+                .collect(Collectors.toMap(Enrollment::getUserId, e -> e));
+        return userIds.stream().distinct()
+                .collect(Collectors.toMap(id -> id, id -> decide(Optional.ofNullable(found.get(id)), until, now)));
     }
 
     public Outcome grantUntil(long userId, long courseId, Instant until, Instant now) {

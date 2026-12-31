@@ -69,8 +69,8 @@ public class PlacementSubmitService {
         if (pastGrace(a, now)) {
             throw ApiException.of(HttpStatus.CONFLICT, "attempt_time_up");
         }
-        SubmissionService.indexAnswers(req.answers(), PlacementParts.auto(loader.load(a.getBankId())).questions());
-        a.saveDraft(mapper.valueToTree(req.answers()));
+        var questions = PlacementParts.auto(loader.load(a.getBankId())).questions();
+        a.saveDraft(mapper.valueToTree(loader.dropRemoved(req.answers(), questions)));
         attempts.save(a);
         return new Progress(remainingSec(a, now));
     }
@@ -110,7 +110,7 @@ public class PlacementSubmitService {
     /** req null = chấm theo nháp (bỏ câu không còn trong đề). */
     private void finish(PlacementAttempt a, Instant now, SubmitRequest req) {
         var set = PlacementParts.auto(loader.load(a.getBankId()));
-        List<AnswerInput> inputs = req != null ? req.answers() : draftOf(a, set.questions().stream().map(Question::getId).collect(Collectors.toSet()));
+        List<AnswerInput> inputs = req != null ? loader.dropRemoved(req.answers(), set.questions()) : draftOf(a, set.questions().stream().map(Question::getId).collect(Collectors.toSet()));
         var bank = banks.placementBanks(List.of(a.getBankId())).get(a.getBankId());
         var scored = scorer.score(set, SubmissionService.indexAnswers(inputs, set.questions()), a.getBankId(), bank.kind());
         a.submit(now, mapper.valueToTree(inputs), mapper.valueToTree(scored.skills()), scored.overallBand(), scored.overallLevel());

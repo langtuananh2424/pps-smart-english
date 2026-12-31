@@ -101,6 +101,7 @@ public class WritingService {
 
     @Transactional
     public AnswerAccepted answer(long userId, long sessionId, String text) {
+        sessions.lockOwnRow(sessionId, userId); // hai request song song tuần tự: bên sau thấy job của bên trước
         var s = load(userId, sessionId);
         if (!WritingSession.ACTIVE.equals(s.getStatus())) {
             throw ApiException.of(HttpStatus.CONFLICT, "session_not_active");
@@ -124,6 +125,7 @@ public class WritingService {
 
     @Transactional
     public DraftAccepted draft(long userId, long sessionId) {
+        sessions.lockOwnRow(sessionId, userId);
         var s = load(userId, sessionId);
         if (!WritingSession.READY.equals(s.getStatus())) {
             throw ApiException.of(HttpStatus.CONFLICT, "session_not_ready");

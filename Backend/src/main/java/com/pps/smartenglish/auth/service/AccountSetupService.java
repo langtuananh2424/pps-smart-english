@@ -61,17 +61,19 @@ public class AccountSetupService {
     public LoginResult complete(long userId, String newPassword, ConsentInput consentInput, String deviceLabel) {
         ConsentPolicy.Consent consent = consents.require(consentInput);
         PasswordRules.check(newPassword, "newPassword");
-        User user = tx.execute(status -> {
-            User u = users.findById(userId).orElseThrow(ApiException::unauthenticated);
+        String hash = encoder.encode(newPassword); // băm trước, không giữ khóa dòng user
+        return tx.execute(status -> {
+            users.lockRow(userId);
+            User u = users.findById(userId).filter(x -> !x.isDeleted()).orElseThrow(ApiException::unauthenticated);
+            requireNotLocked(u);
             requirePending(u);
             // Mật khẩu tạm đã qua tay người khác nên mật khẩu mới phải khác.
             if (u.getTempPasswordExpiresAt() != null && u.getPasswordHash() != null && encoder.matches(newPassword, u.getPasswordHash())) {
                 throw ApiException.invalid("newPassword", "new_password_same_as_temp");
             }
-            finish(u, newPassword, consent);
-            return u;
+            finish(u, hash, consent);
+            return sessions.open(u, deviceLabel); // còn giữ khóa: khóa tài khoản đến sau sẽ thu hồi cả phiên này
         });
-        return sessions.open(user, deviceLabel);
     }
 
     /** Thông tin điền sẵn cho màn thiết lập mở từ link mời; không dùng token. */
@@ -87,7 +89,9 @@ public class AccountSetupService {
     public LoginResult completeByInvite(String raw, String newPassword, ConsentInput consentInput, String deviceLabel) {
         ConsentPolicy.Consent consent = consents.require(consentInput);
         PasswordRules.check(newPassword, "newPassword");
-        User user = tx.execute(status -> {
+        emailTokens.requireUsable(raw, Purpose.INVITE);
+        String hash = encoder.encode(newPassword);
+        return tx.execute(status -> {
             long userId;
             try {
                 userId = emailTokens.consume(raw, Purpose.INVITE);
@@ -96,22 +100,25 @@ public class AccountSetupService {
             }
             User u = users.findById(userId).filter(x -> !x.isDeleted()).orElseThrow(AccountSetupService::invalidInvite);
             requirePending(u);
-            if (u.getStatus() == User.Status.LOCKED) {
-                throw ApiException.of(HttpStatus.FORBIDDEN, "account_locked");
-            }
+            requireNotLocked(u);
             if (u.getEmailVerifiedAt() == null) {
                 u.setEmailVerifiedAt(clock.instant());
             }
-            finish(u, newPassword, consent);
-            return u;
+            finish(u, hash, consent);
+            return sessions.open(u, deviceLabel);
         });
-        return sessions.open(user, deviceLabel);
     }
 
-    private void finish(User u, String newPassword, ConsentPolicy.Consent consent) {
+    private static void requireNotLocked(User u) {
+        if (u.getStatus() == User.Status.LOCKED) {
+            throw ApiException.of(HttpStatus.FORBIDDEN, "account_locked");
+        }
+    }
+
+    private void finish(User u, String passwordHash, ConsentPolicy.Consent consent) {
         Instant now = clock.instant();
         u.recordConsent(consent.dateOfBirth(), consent.termsVersion(), now);
-        u.completeSetup(encoder.encode(newPassword));
+        u.completeSetup(passwordHash);
         users.saveAndFlush(u);
         tokens.retireUnused(u.getId(), Purpose.INVITE, now);
         sessions.revokeAll(u.getId());

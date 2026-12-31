@@ -81,10 +81,9 @@ public class CmsFaqService {
     }
 
     private BankFaq find(long id) {
-        var faq = faqs.findById(id)
-                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "faq_not_found"));
-        access.lockBank(faq.getBankId(), "faq_not_found");
-        return faq;
+        long bankId = faqs.bankIdOf(id).orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "faq_not_found"));
+        access.lockBank(bankId, "faq_not_found");
+        return faqs.findById(id).orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "faq_not_found"));
     }
 
     private static FaqView view(BankFaq f) {

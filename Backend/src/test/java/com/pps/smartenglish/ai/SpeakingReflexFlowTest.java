@@ -114,6 +114,22 @@ class SpeakingReflexFlowTest extends VideoReflexTestSupport {
         assertEquals(0, count("select count(*) from student_answers where attempt_id = ? and credit is null", attempt));
     }
 
+    /** D-48: engine không có tín hiệu (analysis rỗng) thì câu phản xạ cũng "không chấm", không tính điểm phát âm 0. */
+    @Test
+    void noSignalAnalysisIsNotGradedInReflexSet() throws Exception {
+        var u = student(10);
+        long bank = bank(true);
+        long q = reflexQuestion(bank, 1);
+        long attempt = startAttempt(u, bank);
+        engine.setAnalysis(words -> new com.pps.smartenglish.ai.speaking.EngineModels.Analysis(List.of(), null));
+        long s = recordWith(u, q, attempt, 800);
+        submit(u, attempt);
+        runner.runDueNow();
+        runner.runDueNow();
+        assertEquals("UNCLEAR", jdbc.queryForObject("select status from speaking_submissions where id = ?", String.class, s));
+        assertEquals("low_confidence", result(s).path("reason").asText());
+    }
+
     @Test
     void silentRecordingIsNotGradedAndStillCountsAsAnAnswer() throws Exception {
         var u = student(10);

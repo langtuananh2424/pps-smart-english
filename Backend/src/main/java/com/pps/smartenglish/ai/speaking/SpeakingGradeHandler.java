@@ -103,6 +103,9 @@ class SpeakingGradeHandler implements AiJobHandler {
                     : transcript.words().isEmpty() ? Optional.of("too_few_words") : scorer.unclearReason(transcript, duration, spoken);
             if (unclear.isEmpty()) {
                 analysis = engine.analyze(audio, spoken);
+                if (analysis.words().isEmpty()) { // engine báo không có tín hiệu: không chấm, hoàn lượt như bản ghi không rõ
+                    unclear = Optional.of("low_confidence");
+                }
             }
         } catch (SpeakingEngineException e) {
             throw engineFailure(e);

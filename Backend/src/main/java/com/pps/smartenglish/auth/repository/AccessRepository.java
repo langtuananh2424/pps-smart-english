@@ -28,6 +28,20 @@ public interface AccessRepository extends JpaRepository<User, Long> {
             """, nativeQuery = true)
     List<String> effectivePermissions(@Param("userId") long userId, @Param("now") Instant now);
 
+    /** [user_id, mã quyền] hiệu lực của nhiều người: cùng luật với effectivePermissions. */
+    @Query(value = """
+            select ur.user_id, p.code from user_roles ur join role_permissions rp on rp.role_id = ur.role_id
+              join permissions p on p.id = rp.permission_id
+            where ur.user_id in (:ids)
+              and not exists (select 1 from user_permission_overrides o
+                              where o.user_id = ur.user_id and o.permission_id = p.id and o.effect = 'REVOKE'
+                                and (o.expires_at is null or o.expires_at > :now))
+            union
+            select o.user_id, p.code from user_permission_overrides o join permissions p on p.id = o.permission_id
+            where o.user_id in (:ids) and o.effect = 'GRANT' and (o.expires_at is null or o.expires_at > :now)
+            """, nativeQuery = true)
+    List<Object[]> effectivePermissionsOfUsers(@Param("ids") Collection<Long> ids, @Param("now") Instant now);
+
     /** Số tài khoản ACTIVE có quyền từ nguồn bền (role, hoặc GRANT không hết hạn), không bị REVOKE còn hiệu lực. GRANT có hạn không tính: hết hạn là mất người quản trị. */
     @Query(value = """
             select count(*) from users u

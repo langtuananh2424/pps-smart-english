@@ -23,13 +23,13 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import org.springframework.data.domain.PageRequest;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * FR-CLS-05: bảng tiến độ từng học viên của lớp và đánh dấu "tụt lại" theo ngưỡng giáo vụ cài cho khóa (D-124). Mỗi chỉ số được
- * gom bằng truy vấn theo cả lớp (không truy vấn riêng từng học viên) trừ vị trí unit.
+ * gom bằng truy vấn gộp theo tập lớp, không truy vấn riêng từng lớp, học viên hay bài giao.
  */
 @Service
 public class ClassProgressService {
@@ -65,87 +65,131 @@ public class ClassProgressService {
 
     @Transactional(readOnly = true)
     public ProgressBoard board(long callerId, long classId) {
-        return build(access.requireStaff(callerId, classId)).board();
-    }
-
-    /** Tóm tắt cho danh sách lớp của giáo viên (D-176): cùng quy tắc với bảng tiến độ. Người gọi tự kiểm quyền với lớp. */
-    @Transactional(readOnly = true)
-    public ClassSummary summary(ClassRoom room) {
-        Built b = build(room);
-        var students = b.board().students();
-        int lagging = (int) students.stream().filter(StudentProgress::lagging).count();
-        if (students.isEmpty() || b.lessonTotal() == 0) {
-            return new ClassSummary(null, lagging); // chưa có học viên đang học hoặc khóa chưa có bài giảng xuất bản
-        }
-        return new ClassSummary((int) Math.round(students.stream().mapToInt(StudentProgress::lessonPercent).average().orElse(0)), lagging);
-    }
-
-    public record ClassSummary(Integer avgLessonPercent, int laggingCount) {}
-
-    private record Built(ProgressBoard board, long lessonTotal) {}
-
-    // shortcut: tính từng lớp (bài giao theo từng bài vẫn truy vấn riêng), ổn với số lớp nhỏ của một giáo viên; gộp theo khóa nếu lớp nhiều.
-    private Built build(ClassRoom room) {
-        long classId = room.getId();
+        ClassRoom room = access.requireStaff(callerId, classId);
+        Gathered g = gather(List.of(room));
         long courseId = room.getCourseId();
-        Thresholds th = thresholds.get(courseId);
-        List<Long> ids = members.findByClassIdAndStatus(classId, ClassMember.ACTIVE).stream().map(ClassMember::getUserId).toList();
+        List<Long> ids = g.members().getOrDefault(classId, List.of());
         if (ids.isEmpty()) {
-            return new Built(new ProgressBoard(classId, courseId, th, 0, List.of()), 0);
+            return new ProgressBoard(classId, courseId, g.courses().get(courseId).thresholds(), 0, List.of());
         }
+        Course course = g.courses().get(courseId);
         Map<Long, String> names = new HashMap<>();
         classRepo.people(ids).forEach(r -> names.put(((Number) r[0]).longValue(), (String) r[1]));
-
-        long lessonTotal = reports.lessonTotal(courseId);
-        Map<Long, Long> lessonsDone = new HashMap<>();
-        reports.lessonsDone(courseId, ids).forEach(r -> lessonsDone.put(((Number) r[0]).longValue(), ((Number) r[1]).longValue()));
-
-        Map<Long, Position> positions = units.positions(ids, courseId);
-        int median = median(positions.values().stream().map(Position::index).toList());
         Map<Long, String> topicTitles = new HashMap<>();
-        var topicIds = positions.values().stream().map(Position::topicId).filter(t -> t != null).distinct().toList();
+        var topicIds = ids.stream().map(id -> course.positions().get(id).topicId()).filter(t -> t != null).distinct().toList();
         if (!topicIds.isEmpty()) {
             reports.topicTitles(topicIds).forEach(r -> topicTitles.put(((Number) r[0]).longValue(), (String) r[1]));
         }
-
-        Map<Long, Agg> assignmentAgg = new HashMap<>();
-        for (Assignment a : assignments.findByClassIdOrderByIdDesc(classId, PageRequest.of(0, ASSIGNMENT_WINDOW))) {
-            if (a.isActive()) {
-                assignmentProgress.rows(a).forEach(row -> assignmentAgg.computeIfAbsent(row.userId(), k -> new Agg()).add(row));
-            }
-        }
-
         Map<Long, List<ChapterTestScore>> chapter = new HashMap<>();
         reports.chapterTests(courseId, ids).forEach(r -> chapter.computeIfAbsent(((Number) r[0]).longValue(), k -> new ArrayList<>())
                 .add(chapterScore(((Number) r[1]).longValue(), (BigDecimal) r[2], r[3] == null ? null : ((Number) r[3]).intValue())));
 
-        Map<Long, Map<String, Integer>> attendance = new HashMap<>();
-        reports.attendance(classId, ids).forEach(r -> attendance.computeIfAbsent(((Number) r[0]).longValue(), k -> new HashMap<>())
-                .put((String) r[1], ((Number) r[2]).intValue()));
-
+        int median = median(course, ids);
         List<StudentProgress> out = new ArrayList<>();
         for (Long id : ids) {
-            Position pos = positions.get(id);
-            Agg agg = assignmentAgg.getOrDefault(id, new Agg());
-            Attendance att = attendance(attendance.getOrDefault(id, Map.of()));
-            Integer avg = agg.avgPercent();
-            List<String> reasons = new ArrayList<>();
-            if (agg.overdue >= th.overdueAssignments()) reasons.add(OVERDUE_ASSIGNMENT);
-            if (att.absent() >= th.absences()) reasons.add(ABSENCES);
-            if (median - pos.index() >= th.unitsBehind()) reasons.add(BEHIND_UNIT);
-            if (avg != null && avg < th.minAvgPercent()) reasons.add(LOW_SCORE);
-            long done = lessonsDone.getOrDefault(id, 0L);
-            out.add(new StudentProgress(id, names.get(id), lessonTotal == 0 ? 0 : (int) Math.min(100, done * 100 / lessonTotal),
-                    pos.index() + 1, pos.total(), pos.topicId(), topicTitles.get(pos.topicId()),
-                    new AssignmentCounts(agg.submitted, agg.late, agg.overdue, agg.pending, agg.notPassed), avg,
-                    chapter.getOrDefault(id, List.of()), att, !reasons.isEmpty(), reasons));
+            Position pos = course.positions().get(id);
+            Standing st = standing(g, room, id, median);
+            Agg agg = st.agg();
+            out.add(new StudentProgress(id, names.get(id), st.lessonPercent(), pos.index() + 1, pos.total(), pos.topicId(),
+                    topicTitles.get(pos.topicId()), new AssignmentCounts(agg.submitted, agg.late, agg.overdue, agg.pending, agg.notPassed),
+                    agg.avgPercent(), chapter.getOrDefault(id, List.of()), st.attendance(), !st.reasons().isEmpty(), st.reasons()));
         }
-        return new Built(new ProgressBoard(classId, courseId, th, median + 1, out), lessonTotal);
+        return new ProgressBoard(classId, courseId, course.thresholds(), median + 1, out);
+    }
+
+    /** Tóm tắt cho danh sách lớp của giáo viên (D-176), theo id lớp: cùng quy tắc với bảng tiến độ. Người gọi tự kiểm quyền với lớp. */
+    @Transactional(readOnly = true)
+    public Map<Long, ClassSummary> summaries(List<ClassRoom> rooms) {
+        Gathered g = gather(rooms);
+        Map<Long, ClassSummary> out = new HashMap<>();
+        for (ClassRoom room : rooms) {
+            List<Long> ids = g.members().getOrDefault(room.getId(), List.of());
+            if (ids.isEmpty()) {
+                out.put(room.getId(), new ClassSummary(null, 0)); // chưa có học viên đang học
+                continue;
+            }
+            Course course = g.courses().get(room.getCourseId());
+            int median = median(course, ids);
+            var students = ids.stream().map(id -> standing(g, room, id, median)).toList();
+            int lagging = (int) students.stream().filter(s -> !s.reasons().isEmpty()).count();
+            Integer avg = course.lessonTotal() == 0 ? null // khóa chưa có bài giảng xuất bản
+                    : (int) Math.round(students.stream().mapToInt(Standing::lessonPercent).average().orElse(0));
+            out.put(room.getId(), new ClassSummary(avg, lagging));
+        }
+        return out;
+    }
+
+    public record ClassSummary(Integer avgLessonPercent, int laggingCount) {}
+
+    /** Phần theo khóa: ngưỡng, tổng bài giảng, bài đã học và vị trí unit của học viên các lớp thuộc khóa. */
+    private record Course(Thresholds thresholds, long lessonTotal, Map<Long, Long> lessonsDone, Map<Long, Position> positions) {}
+
+    /** members theo lớp; agg và attendance theo lớp rồi học viên. */
+    private record Gathered(Map<Long, List<Long>> members, Map<Long, Course> courses, Map<Long, Map<Long, Agg>> agg,
+                            Map<Long, Map<Long, Map<String, Integer>>> attendance) {}
+
+    private record Standing(int lessonPercent, Agg agg, Attendance attendance, List<String> reasons) {}
+
+    /** Số truy vấn chỉ phụ thuộc số khóa khác nhau, không phụ thuộc số lớp, học viên, bài giao. */
+    private Gathered gather(List<ClassRoom> rooms) {
+        List<Long> classIds = rooms.stream().map(ClassRoom::getId).toList();
+        Map<Long, List<Long>> memberIds = new HashMap<>();
+        if (!classIds.isEmpty()) {
+            members.findByClassIdInAndStatus(classIds, ClassMember.ACTIVE)
+                    .forEach(m -> memberIds.computeIfAbsent(m.getClassId(), k -> new ArrayList<>()).add(m.getUserId()));
+        }
+        Map<Long, List<ClassRoom>> byCourse = rooms.stream().collect(Collectors.groupingBy(ClassRoom::getCourseId));
+        Map<Long, Course> courses = new HashMap<>();
+        byCourse.forEach((courseId, list) -> {
+            var ids = list.stream().flatMap(r -> memberIds.getOrDefault(r.getId(), List.of()).stream()).distinct().toList();
+            Thresholds th = thresholds.get(courseId);
+            if (ids.isEmpty()) {
+                courses.put(courseId, new Course(th, 0, Map.of(), Map.of()));
+                return;
+            }
+            long lessonTotal = reports.lessonTotal(courseId);
+            Map<Long, Long> done = new HashMap<>();
+            reports.lessonsDone(courseId, ids).forEach(r -> done.put(((Number) r[0]).longValue(), ((Number) r[1]).longValue()));
+            courses.put(courseId, new Course(th, lessonTotal, done, units.positions(ids, courseId)));
+        });
+
+        var withMembers = classIds.stream().filter(memberIds::containsKey).toList();
+        Map<Long, Map<Long, Agg>> agg = new HashMap<>();
+        Map<Long, Map<Long, Map<String, Integer>>> attendance = new HashMap<>();
+        if (withMembers.isEmpty()) {
+            return new Gathered(memberIds, courses, agg, attendance);
+        }
+        var active = assignments.latestPerClass(withMembers, ASSIGNMENT_WINDOW).stream().filter(Assignment::isActive).toList();
+        var rows = assignmentProgress.rows(active);
+        for (Assignment a : active) {
+            var byUser = agg.computeIfAbsent(a.getClassId(), k -> new HashMap<>());
+            rows.get(a.getId()).forEach(row -> byUser.computeIfAbsent(row.userId(), k -> new Agg()).add(row));
+        }
+        var allIds = memberIds.values().stream().flatMap(List::stream).distinct().toList();
+        reports.attendance(withMembers, allIds).forEach(r -> attendance.computeIfAbsent(((Number) r[0]).longValue(), k -> new HashMap<>())
+                .computeIfAbsent(((Number) r[1]).longValue(), k -> new HashMap<>()).put((String) r[2], ((Number) r[3]).intValue()));
+        return new Gathered(memberIds, courses, agg, attendance);
+    }
+
+    private static Standing standing(Gathered g, ClassRoom room, long userId, int median) {
+        Course course = g.courses().get(room.getCourseId());
+        Thresholds th = course.thresholds();
+        Agg agg = g.agg().getOrDefault(room.getId(), Map.of()).getOrDefault(userId, new Agg());
+        Attendance att = attendance(g.attendance().getOrDefault(room.getId(), Map.of()).getOrDefault(userId, Map.of()));
+        Integer avg = agg.avgPercent();
+        List<String> reasons = new ArrayList<>();
+        if (agg.overdue >= th.overdueAssignments()) reasons.add(OVERDUE_ASSIGNMENT);
+        if (att.absent() >= th.absences()) reasons.add(ABSENCES);
+        if (median - course.positions().get(userId).index() >= th.unitsBehind()) reasons.add(BEHIND_UNIT);
+        if (avg != null && avg < th.minAvgPercent()) reasons.add(LOW_SCORE);
+        long done = course.lessonsDone().getOrDefault(userId, 0L);
+        int percent = course.lessonTotal() == 0 ? 0 : (int) Math.min(100, done * 100 / course.lessonTotal());
+        return new Standing(percent, agg, att, reasons);
     }
 
     /** Trung vị thấp của các vị trí unit (0-based): mốc "chậm hơn lớp". */
-    private static int median(List<Integer> indices) {
-        var sorted = new ArrayList<>(indices);
+    private static int median(Course course, List<Long> ids) {
+        var sorted = new ArrayList<>(ids.stream().map(id -> course.positions().get(id).index()).toList());
         Collections.sort(sorted);
         return sorted.get((sorted.size() - 1) / 2);
     }

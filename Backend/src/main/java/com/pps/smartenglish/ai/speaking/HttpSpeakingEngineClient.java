@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpHeaders;
@@ -64,12 +65,12 @@ class HttpSpeakingEngineClient implements SpeakingEngineClient {
     public Transcript transcribe(Audio audio) throws SpeakingEngineException {
         var form = form(audio);
         form.add("language", "en");
-        JsonNode r = post("/v1/transcribe", form);
+        JsonNode r = post("/v1/transcribe", form, HttpSpeakingEngineClient::validTranscript);
         List<Word> words = new ArrayList<>();
         for (JsonNode w : r.path("words")) {
             words.add(new Word(w.path("word").asText(), w.path("start").asDouble(), w.path("end").asDouble(), w.path("probability").asDouble()));
         }
-        return new Transcript(r.path("text").asText(), words);
+        return new Transcript(r.path("text").isNull() ? "" : r.path("text").asText(), words);
     }
 
     @Override
@@ -79,7 +80,10 @@ class HttpSpeakingEngineClient implements SpeakingEngineClient {
         form.add("gopt_model", "");
         form.add("ipa_model", "");
         form.add("return_features", "0");
-        JsonNode r = post("/v1/analyze", form);
+        JsonNode r = post("/v1/analyze", form, HttpSpeakingEngineClient::validAnalysis);
+        if (noSignal(r)) {
+            return new Analysis(List.of(), null);
+        }
         List<WordScore> out = new ArrayList<>();
         JsonNode ipa = r.path("ipa").path("words");
         for (int i = 0; i < ipa.size(); i++) {
@@ -94,6 +98,41 @@ class HttpSpeakingEngineClient implements SpeakingEngineClient {
         }
         JsonNode g = r.path("gopt").path("utterance");
         return new Analysis(out, g.isNumber() ? g.asDouble() : null);
+    }
+
+    // Kiểm hợp đồng: path().asDouble() biến trường thiếu thành 0, tức chấm 0 và vẫn trừ lượt.
+    private static boolean validTranscript(JsonNode r) {
+        JsonNode words = r.path("words");
+        if (!words.isArray()) {
+            return false;
+        }
+        for (JsonNode w : words) {
+            if (!w.path("word").isTextual() || !w.path("start").isNumber() || !w.path("end").isNumber() || !w.path("probability").isNumber()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean validAnalysis(JsonNode r) {
+        if (noSignal(r)) {
+            return true;
+        }
+        JsonNode words = r.path("ipa").path("words");
+        if (!words.isArray() || words.isEmpty()) {
+            return false;
+        }
+        for (JsonNode w : words) {
+            JsonNode score = w.path("score");
+            if (!score.isNumber() || score.asDouble() < 0 || score.asDouble() > 100 || (w.hasNonNull("word") && !w.get("word").isTextual())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean noSignal(JsonNode r) {
+        return r.path("no_signal").asBoolean(false);
     }
 
     private LinkedMultiValueMap<String, Object> form(Audio audio) {
@@ -122,19 +161,19 @@ class HttpSpeakingEngineClient implements SpeakingEngineClient {
         };
     }
 
-    private JsonNode post(String path, LinkedMultiValueMap<String, Object> form) throws SpeakingEngineException {
+    private JsonNode post(String path, LinkedMultiValueMap<String, Object> form, Predicate<JsonNode> contract) throws SpeakingEngineException {
         if (baseUrl.isEmpty()) {
             throw new SpeakingEngineException(false, "ENGINE_URL is not configured", null);
         }
         if (reserved.get() != null) {
-            return send(path, form);
+            return send(path, form, contract);
         }
         try (var slot = reserve()) {
-            return send(path, form);
+            return send(path, form, contract);
         }
     }
 
-    private JsonNode send(String path, LinkedMultiValueMap<String, Object> form) throws SpeakingEngineException {
+    private JsonNode send(String path, LinkedMultiValueMap<String, Object> form, Predicate<JsonNode> contract) throws SpeakingEngineException {
         var open = breaker.tryAcquire();
         if (open.isPresent()) {
             throw SpeakingEngineException.deferred("Engine circuit is open", open.get());
@@ -145,6 +184,9 @@ class HttpSpeakingEngineClient implements SpeakingEngineClient {
                     .contentType(MediaType.MULTIPART_FORM_DATA).body(form).retrieve().body(JsonNode.class);
             if (body == null) {
                 throw new SpeakingEngineException(true, "Engine returned an empty response", null);
+            }
+            if (!contract.test(body)) { // ném trước healthy = true để ngắt mạch ghi là không khỏe
+                throw new SpeakingEngineException(true, "Engine response is missing required fields", null);
             }
             healthy = true;
             return body;

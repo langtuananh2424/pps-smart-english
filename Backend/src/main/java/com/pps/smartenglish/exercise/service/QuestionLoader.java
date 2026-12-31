@@ -3,11 +3,14 @@ package com.pps.smartenglish.exercise.service;
 import com.pps.smartenglish.exercise.domain.Question;
 import com.pps.smartenglish.exercise.domain.QuestionChoice;
 import com.pps.smartenglish.exercise.domain.StudentAttempt;
+import com.pps.smartenglish.exercise.dto.SubmitRequest.AnswerInput;
 import com.pps.smartenglish.exercise.repository.AttemptQuestionRepository;
 import com.pps.smartenglish.exercise.repository.QuestionChoiceRepository;
 import com.pps.smartenglish.exercise.repository.QuestionRepository;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
@@ -43,7 +46,22 @@ public class QuestionLoader {
     private List<Question> ofIds(Long attemptId) {
         var ids = extra.questionIds(attemptId);
         var byId = questions.findAllById(ids).stream().collect(Collectors.toMap(Question::getId, q -> q));
-        return ids.stream().map(byId::get).filter(java.util.Objects::nonNull).toList();
+        return ids.stream().map(byId::get).filter(Objects::nonNull).toList();
+    }
+
+    /**
+     * D-270: bỏ câu đã xóa hoặc lưu trữ trong lúc học viên đang mở bài; chỉ tra DB khi client gửi câu ngoài questions.
+     * Câu còn hoạt động mà ngoài bộ, hoặc câu trùng, vẫn 400 với chỉ số theo danh sách client gửi.
+     */
+    public List<AnswerInput> dropRemoved(List<AnswerInput> inputs, List<Question> questions) {
+        var strangers = inputs.stream().map(AnswerInput::questionId).filter(Objects::nonNull).collect(Collectors.toSet());
+        questions.forEach(q -> strangers.remove(q.getId()));
+        var removed = new HashSet<>(strangers);
+        if (!strangers.isEmpty()) {
+            this.questions.findActiveIds(strangers).forEach(removed::remove);
+        }
+        SubmissionService.indexAnswers(inputs, questions, removed);
+        return removed.isEmpty() ? inputs : inputs.stream().filter(i -> !removed.contains(i.questionId())).toList();
     }
 
     /** Câu còn hiệu lực: cho lượt làm mới, không có câu đã lưu trữ (D-138). */

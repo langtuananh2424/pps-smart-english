@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { api, ApiError, postJson, sendKeepalive } from '../../lib/api'
-import { toItems } from '../practice/api'
+import { DRAFT_SAVE_TIMEOUT_MS, toItems } from '../practice/api'
 import type { Answers } from '../practice/types'
 import type { Attempt, AttemptRef, Contact, LinkInfo, LinkStarted, ListenGrant, ListenState, MyPlacement, PlacementTest, SpeakingSet, StepPaper, Started, Submitted, Texts } from './types'
 
@@ -28,6 +28,7 @@ export const saveDraft = (id: number, answers: Answers, token?: string) =>
     ...withToken(token),
     method: 'PUT',
     body: JSON.stringify({ answers: toItems(answers) }),
+    signal: AbortSignal.timeout(DRAFT_SAVE_TIMEOUT_MS),
   })
 
 export const submitPlacement = (id: number, answers: Answers, token?: string) =>
@@ -49,7 +50,7 @@ const post = <T,>(path: string, token?: string, body?: string) => api<T>(`/place
 export const writingItems = (texts: Texts) => Object.entries(texts).map(([id, text]) => ({ questionId: Number(id), text }))
 export const startStep = (id: number, skill: string, token?: string) => post<StepPaper>(`${id}/steps/${skill}/start`, token)
 export const saveStep = (id: number, skill: string, answers: unknown[], token?: string) =>
-  api<{ remainingSec: number }>(`/placement/attempts/${id}/steps/${skill}/draft`, { ...withToken(token), method: 'PUT', body: JSON.stringify({ answers }) })
+  api<{ remainingSec: number }>(`/placement/attempts/${id}/steps/${skill}/draft`, { ...withToken(token), method: 'PUT', body: JSON.stringify({ answers }), signal: AbortSignal.timeout(DRAFT_SAVE_TIMEOUT_MS) })
 export const submitStep = (id: number, skill: string, answers: unknown[], token?: string) =>
   post<Attempt>(`${id}/steps/${skill}/submit`, token, JSON.stringify({ answers }))
 export const fetchSpeaking = (id: number, token?: string) => api<SpeakingSet>(`/placement/attempts/${id}/speaking`, withToken(token))

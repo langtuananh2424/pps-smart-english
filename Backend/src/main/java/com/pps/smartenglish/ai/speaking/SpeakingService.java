@@ -20,9 +20,7 @@ import com.pps.smartenglish.shared.web.Cursors;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -201,8 +199,9 @@ public class SpeakingService {
                 : submissions.findByUserIdAndQuestionIdAndIdLessThanOrderByIdDesc(userId, questionId, before, page);
         boolean more = rows.size() > size;
         List<SpeakingSubmission> shown = more ? rows.subList(0, size) : rows;
-        Map<Long, Boolean> sealed = new HashMap<>(); // một lượt nhiều bản nộp: hỏi cổng một lần
-        return new CursorPage<>(shown.stream().map(s -> toView(s, true, sealed)).toList(), more ? Cursors.encode(shown.get(size - 1).getId()) : null);
+        var sealed = gate.sessionSeals(userId, shown.stream().map(SpeakingSubmission::getQuestionId).toList(),
+                shown.stream().map(SpeakingSubmission::getAttemptId).toList());
+        return new CursorPage<>(shown.stream().map(s -> view(s, sealed.test(s.getQuestionId(), s.getAttemptId()))).toList(), more ? Cursors.encode(shown.get(size - 1).getId()) : null);
     }
 
     private record Inspected(long size, double duration) {}
@@ -247,14 +246,12 @@ public class SpeakingService {
         return new CompleteResponse(s.getId(), s.getStatus(), s.getJobId(), quota.available(s.getUserId(), s.getCourseId()));
     }
 
+    /** D-147: học viên chủ bản nộp gắn lượt chưa chốt điểm thì không thấy kết quả (band, nhận xét). */
     private SubmissionView toView(SpeakingSubmission s, boolean owner) {
-        return toView(s, owner, new HashMap<>());
+        return view(s, owner && gate.sealedSession(s.getUserId(), s.getQuestionId(), s.getAttemptId()));
     }
 
-    /** D-147: học viên chủ bản nộp gắn lượt chưa chốt điểm thì không thấy kết quả (band, nhận xét). */
-    private SubmissionView toView(SpeakingSubmission s, boolean owner, Map<Long, Boolean> sealed) {
-        boolean hide = owner && sealed.computeIfAbsent(s.getAttemptId() != null ? s.getAttemptId() : -s.getQuestionId(),
-                k -> gate.sealedSession(s.getUserId(), s.getQuestionId(), s.getAttemptId()));
+    private SubmissionView view(SpeakingSubmission s, boolean hide) {
         boolean hasAudio = s.getAudioDeletedAt() == null && s.getSizeBytes() != null
                 && !SpeakingSubmission.AWAITING_UPLOAD.equals(s.getStatus()) && !SpeakingSubmission.EXPIRED.equals(s.getStatus());
         return new SubmissionView(s.getId(), s.getQuestionId(), s.getStatus(), hide ? null : s.getResult(),

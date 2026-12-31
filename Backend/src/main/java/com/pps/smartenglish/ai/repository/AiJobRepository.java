@@ -27,6 +27,11 @@ public interface AiJobRepository extends JpaRepository<AiJob, Long> {
             + "and j.status in ('PENDING', 'RUNNING') order by j.id")
     List<Long> findPendingIdsByAttempt(@Param("attemptId") Long attemptId);
 
+    /** Trong attemptIds, những lượt còn job chấm lần đầu chưa xong (cùng điều kiện findPendingIdsByAttempt). */
+    @Query("select distinct j.attemptId from AiJob j where j.attemptId in :attemptIds and j.regradeItemId is null "
+            + "and j.status in ('PENDING', 'RUNNING')")
+    List<Long> findAttemptIdsWithPending(@Param("attemptIds") java.util.Collection<Long> attemptIds);
+
     /** D-198: job engine chấm từng câu của bộ phản xạ chưa xong; job chấm bộ phải chờ số này về 0. */
     @Query("select count(j) from AiJob j where j.attemptId = :attemptId and j.kind = 'SPEAKING_GRADE' and j.status in ('PENDING', 'RUNNING')")
     long countSpeakingInFlight(@Param("attemptId") Long attemptId);

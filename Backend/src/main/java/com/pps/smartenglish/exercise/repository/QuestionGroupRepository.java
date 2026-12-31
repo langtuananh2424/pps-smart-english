@@ -15,6 +15,10 @@ public interface QuestionGroupRepository extends JpaRepository<QuestionGroup, Lo
 
     List<QuestionGroup> findByPartId(Long partId);
 
+    /** Như QuestionRepository.bankIdOf. */
+    @Query("select g.bankId from QuestionGroup g where g.id = :id")
+    Optional<Long> bankIdOf(@Param("id") Long id);
+
     /** D-182: khóa dòng khi gắn nhóm vào Phần, để hai PATCH đồng thời không lồng hai cấp. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select g from QuestionGroup g where g.id = :id")
