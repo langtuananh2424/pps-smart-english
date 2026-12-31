@@ -98,6 +98,7 @@ services:
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-no-reply@localhost}
       APP_BASE_URL: ${APP_BASE_URL:?set APP_BASE_URL}
+      FORGOT_PASSWORD_IP_LIMIT: ${FORGOT_PASSWORD_IP_LIMIT:-30}
       PAYMENT_FAKE_ENABLED: ${PAYMENT_FAKE_ENABLED:-false} # cổng giả chỉ bật để thử trên staging, production luôn false
       PAYMENT_FAKE_SECRET: ${PAYMENT_FAKE_SECRET:-}
       PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-}
