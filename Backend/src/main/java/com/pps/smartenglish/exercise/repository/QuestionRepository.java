@@ -5,6 +5,7 @@ import com.pps.smartenglish.exercise.dto.QuestionBankSkillCount;
 import jakarta.persistence.LockModeType;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -19,6 +20,10 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
     /** Câu còn hiệu lực: đường cho lượt làm mới và màn soạn (D-138: câu archived_at bị ẩn). */
     @Query("select q from Question q where q.bankId = :bankId and q.archivedAt is null order by q.sortOrder, q.id")
     List<Question> findActiveByBankId(@Param("bankId") Long bankId);
+
+    /** Chỉ lấy bankId để khóa bộ TRƯỚC khi nạp entity (nạp trước thì người chờ khóa ghi đè bằng bản cũ). */
+    @Query("select q.bankId from Question q where q.id = :id")
+    Optional<Long> bankIdOf(@Param("id") Long id);
 
     /** Khóa dòng câu hỏi để đếm + chèn gợi ý của cùng một câu chạy tuần tự. Rỗng nếu không có câu. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
