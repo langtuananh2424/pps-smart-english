@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -45,7 +46,7 @@ public class OAuthService {
         IdentityTokenVerifier verifier = verifiers.stream().filter(v -> provider.equals(v.provider())).findFirst()
                 .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "oauth_provider_not_supported"));
         ExternalIdentity g = verifier.verify(idToken);
-        User user = tx.execute(status -> resolveUser(provider, g, consent));
+        User user = resolveOrRetry(provider, g, consent);
         if (user.isDeleted()) { // phòng hờ: liên kết của tài khoản đã xóa đã được gỡ khi xóa
             throw ApiException.unauthenticated();
         }
@@ -53,6 +54,15 @@ public class OAuthService {
             throw ApiException.of(HttpStatus.FORBIDDEN, "account_locked");
         }
         return sessions.open(user, deviceLabel);
+    }
+
+    /** Bấm hai lần lúc chưa có tài khoản: lần trước vừa tạo xong thì chạy lại một lần để vào đúng tài khoản đó. */
+    private User resolveOrRetry(String provider, ExternalIdentity g, ConsentInput consent) {
+        try {
+            return tx.execute(status -> resolveUser(provider, g, consent));
+        } catch (DataIntegrityViolationException e) {
+            return tx.execute(status -> resolveUser(provider, g, consent));
+        }
     }
 
     private User resolveUser(String provider, ExternalIdentity g, ConsentInput consent) {
