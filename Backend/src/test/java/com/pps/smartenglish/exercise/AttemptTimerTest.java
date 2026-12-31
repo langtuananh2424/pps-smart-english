@@ -208,10 +208,11 @@ class AttemptTimerTest extends ApiTestBase {
     @Test
     void draftRejectsQuestionsOutsideTheBank() throws Exception {
         var b = bank("PRACTICE", 60);
+        var other = bank("PRACTICE", 60); // câu phải còn hoạt động: câu không còn trong DB được bỏ qua (D-270)
         var u = register(newEmail(), PASSWORD);
         long id = startAttempt(b.id(), u.accessToken(), now());
         putAuth("/api/attempts/" + id + "/draft", u.accessToken(),
-                Map.of("answers", List.of(Map.of("questionId", 999_999_999L, "answer", Map.of("choiceId", b.right())))))
+                Map.of("answers", List.of(Map.of("questionId", other.question(), "answer", Map.of("choiceId", other.right())))))
                 .andExpect(status().isBadRequest());
     }
 
