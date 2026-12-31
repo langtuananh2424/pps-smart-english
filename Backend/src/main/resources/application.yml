@@ -63,6 +63,9 @@ app:
     client-id: ${GOOGLE_CLIENT_ID:}
     # danh sách phẩy: web, Android, iOS (D-95); gộp với client-id
     client-ids: ${GOOGLE_CLIENT_IDS:}
+  forgot-password:
+    # số lần quên mật khẩu tối đa mỗi IP mỗi giờ; cả trường thường chung một IP (D-271)
+    ip-limit: ${FORGOT_PASSWORD_IP_LIMIT:30}
   mail:
     from: ${MAIL_FROM:no-reply@localhost}
   storage:

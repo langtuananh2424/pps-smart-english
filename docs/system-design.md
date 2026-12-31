@@ -267,7 +267,7 @@ Tác nhân: Khách vãng lai. Hệ thống ngoài: Google, máy chủ SMTP. Ph�
 5. `POST /auth/verify-email {token}` đặt `email_verified_at`; token dùng một lần, hết hạn sau 24 giờ. `POST /auth/resend-verification` tối đa 3 lần/giờ/tài khoản.
 
 **Quên và đặt lại mật khẩu**
-1. `POST /auth/forgot-password {email}` luôn trả `202` dù email có tồn tại hay không (không lộ tài khoản). Nếu có: tạo `email_tokens(RESET)` hết hạn sau 30 phút và gửi thư. Tối đa 3 lần/giờ/email và theo IP.
+1. `POST /auth/forgot-password {email}` luôn trả `202` dù email có tồn tại hay không (không lộ tài khoản). Nếu có: tạo `email_tokens(RESET)` hết hạn sau 30 phút và gửi thư. Tối đa 3 lần/giờ/tài khoản và 30 lần/giờ/IP (`FORGOT_PASSWORD_IP_LIMIT`, D-271).
 2. `POST /auth/reset-password {token, newPassword}`: đổi mật khẩu, đánh dấu token đã dùng, **thu hồi mọi refresh token** của user, và coi email là đã xác thực (người dùng đã nhận được thư).
 
 **Đăng nhập Google**
