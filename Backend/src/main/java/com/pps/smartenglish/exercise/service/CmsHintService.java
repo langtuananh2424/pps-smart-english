@@ -88,9 +88,9 @@ public class CmsHintService {
     }
 
     private QuestionHint find(long id) {
-        var hint = hints.findById(id).orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "hint_not_found"));
-        access.lockBank(question(hint.getQuestionId(), "hint_not_found").getBankId(), "hint_not_found");
-        return hint;
+        long bankId = hints.bankIdOf(id).orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "hint_not_found"));
+        access.lockBank(bankId, "hint_not_found");
+        return hints.findById(id).orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "hint_not_found"));
     }
 
     private Question question(long id, String notFound) {

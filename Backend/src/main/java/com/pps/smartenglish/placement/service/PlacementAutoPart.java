@@ -42,8 +42,7 @@ class PlacementAutoPart implements PlacementTimedPart {
     @Override
     public JsonNode check(PlacementAttempt a, PlacementStep step, List<StepAnswer> answers) {
         var inputs = answers.stream().map(i -> new AnswerInput(i.questionId(), i.answer(), i.timeSpentMs())).toList();
-        SubmissionService.indexAnswers(inputs, questions(a, step).questions());
-        return mapper.valueToTree(inputs);
+        return mapper.valueToTree(loader.dropRemoved(inputs, questions(a, step).questions()));
     }
 
     @Override

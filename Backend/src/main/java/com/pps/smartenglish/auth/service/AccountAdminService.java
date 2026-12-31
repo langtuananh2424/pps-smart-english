@@ -119,6 +119,7 @@ public class AccountAdminService {
 
     /** Tài khoản học viên đã tự xóa không khóa hay mở khóa được (mở khóa sẽ làm nó hoạt động lại). */
     User requireNotDeleted(long id) {
+        users.lockRow(id); // mọi đường ghi: khóa trước lần nạp đầu tiên để không trộn với bản ghi của bên kia
         User user = require(id);
         if (user.isDeleted()) {
             throw ApiException.of(HttpStatus.CONFLICT, "account_deleted");

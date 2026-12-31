@@ -12,6 +12,20 @@ import org.springframework.transaction.annotation.Transactional;
 
 public interface UserRepository extends JpaRepository<User, Long> {
 
+    /**
+     * Khóa dòng đến hết transaction, không nạp entity: mọi đường ghi User gọi trước lần nạp đầu tiên. "no key update" vì
+     * "for update" chặn khóa ngoại (audit_logs.actor_id), hai admin khóa nhau sẽ deadlock.
+     */
+    @Query(value = "select id from users where id = :id for no key update", nativeQuery = true)
+    List<Long> lockRow(@Param("id") Long id);
+
+    /** Lấy id không nạp entity, để khóa dòng rồi mới nạp. */
+    @Query("select u.id from User u where u.email = :email")
+    Optional<Long> idByEmail(@Param("email") String email);
+
+    @Query("select u.id from User u where u.username = :username")
+    Optional<Long> idByUsername(@Param("username") String username);
+
     Optional<User> findByEmail(String email);
 
     Optional<User> findByUsername(String username);

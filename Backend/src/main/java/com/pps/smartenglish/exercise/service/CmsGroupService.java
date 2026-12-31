@@ -374,10 +374,9 @@ public class CmsGroupService {
     }
 
     private QuestionGroup find(long id) {
-        var group = groups.findById(id)
-                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "group_not_found"));
-        access.lockBank(group.getBankId(), "group_not_found");
-        return group;
+        long bankId = groups.bankIdOf(id).orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "group_not_found"));
+        access.lockBank(bankId, "group_not_found");
+        return groups.findById(id).orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "group_not_found"));
     }
 
     private static String blankToNull(String s) {

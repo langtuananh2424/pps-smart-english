@@ -92,6 +92,7 @@ public class SupportService {
 
     @Transactional
     public void unlock(long id, String reason) {
+        users.lockRow(id); // chờ học viên tự xóa commit, không ghi ACTIVE đè DELETED
         User user = requireLiveStudent(id);
         if (!user.unlock()) {
             throw ApiException.of(HttpStatus.CONFLICT, "not_locked");

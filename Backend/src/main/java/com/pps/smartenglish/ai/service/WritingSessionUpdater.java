@@ -22,6 +22,7 @@ public class WritingSessionUpdater {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void applyFollowup(long sessionId, boolean done, String question) {
+        sessions.lockRow(sessionId);
         sessions.findById(sessionId).filter(s -> WritingSession.ACTIVE.equals(s.getStatus())).ifPresent(s -> {
             if (done) {
                 s.setStatus(WritingSession.READY);
@@ -37,6 +38,7 @@ public class WritingSessionUpdater {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void applyDraft(long sessionId, String draft) {
+        sessions.lockRow(sessionId);
         sessions.findById(sessionId).ifPresent(s -> {
             s.setDraft(draft);
             sessions.save(s);

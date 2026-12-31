@@ -3,6 +3,7 @@ package com.pps.smartenglish.placement.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pps.smartenglish.exercise.service.QuestionLoader;
+import com.pps.smartenglish.exercise.service.SubmissionService;
 import com.pps.smartenglish.exercise.service.QuestionSet;
 import com.pps.smartenglish.placement.domain.PlacementAttempt;
 import com.pps.smartenglish.placement.domain.PlacementStep;
@@ -78,8 +79,17 @@ public class PlacementStepService {
         return new StepStarted(skill, step.getDeadlineAt(), remaining, step.getTimeLimitSec(),
                 content.questions(set, PlacementGroups.linkTtl(remaining), a.getId()),
                 groupsOf(a, set, remaining, listenLimit),
-                step.getDraft() != null ? step.getDraft() : mapper.createArrayNode(),
+                draftOf(step, set),
                 listenLimit);
+    }
+
+    /** D-270: không trả lại câu đã bỏ. Bài Viết giữ nguyên để không mất chữ đã gõ. */
+    private JsonNode draftOf(PlacementStep step, QuestionSet set) {
+        if (step.getDraft() == null) {
+            return mapper.createArrayNode();
+        }
+        return PlacementParts.WRITING.equals(step.getSkill()) ? step.getDraft()
+                : SubmissionService.currentDraft(step.getDraft(), set.questions());
     }
 
     /** Ca có đặt số lần nghe thì link audio chỉ đưa khi bấm phát (PlacementListenService). */
