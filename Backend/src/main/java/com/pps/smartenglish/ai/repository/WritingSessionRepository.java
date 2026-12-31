@@ -16,6 +16,14 @@ public interface WritingSessionRepository extends JpaRepository<WritingSession, 
     /** Luôn kèm userId: session của người khác coi như không tồn tại. */
     Optional<WritingSession> findByIdAndUserId(Long id, Long userId);
 
+    /** Khóa dòng phiên trước khi nạp entity, để không ghi đè SUBMITTED bằng bản đọc cũ. */
+    @Query(value = "select id from writing_sessions where id = :id for update", nativeQuery = true)
+    List<Long> lockRow(@Param("id") Long id);
+
+    /** Như trên, chỉ khóa phiên của chính học viên. */
+    @Query(value = "select id from writing_sessions where id = :id and user_id = :userId for update", nativeQuery = true)
+    List<Long> lockOwnRow(@Param("id") Long id, @Param("userId") Long userId);
+
     List<WritingSession> findByUserIdAndIdLessThanOrderByIdDesc(Long userId, Long before, Pageable page);
 
     /** Phiên gắn một bài giao của chính học viên (D-130), tách khỏi phiên tự luyện cùng câu. */
