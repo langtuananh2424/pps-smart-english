@@ -1,4 +1,4 @@
-# **TÀI LIỆU YÊU CẦU SẢN PHẨM SƠ BỘ (PRD v1.8)**
+# **TÀI LIỆU YÊU CẦU SẢN PHẨM SƠ BỘ (PRD v1.9)**
 
 NỀN TẢNG BÁN KHÓA HỌC & HỆ THỐNG BÀI TẬP THÔNG MINH  
 *Dựa trên 24 Nguyên Tắc Vàng Khi Học Tiếng Anh — Chuyên gia Nguyễn Hữu Phúc*
@@ -26,6 +26,7 @@ NỀN TẢNG BÁN KHÓA HỌC & HỆ THỐNG BÀI TẬP THÔNG MINH
 * **Cập nhật v1.6 (2026-12-26):** Học viên tô vàng, gạch chân được chữ trong bài đọc khi làm bài IELTS và kiểm tra đầu vào (FR-EX-05, FR-TEST-01, D-264, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.24.
 * **Cập nhật v1.7 (2026-12-29):** Đề đầu vào CEFR có Viết, Nói và ca thi như đề IELTS, giáo viên chấm theo %; thêm bảng quy đổi CEFR chung (FR-TEST-01, FR-TEST-02, D-268, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.25.
 * **Cập nhật v1.8 (2026-12-30):** Ca thi đầu vào chọn được kỹ năng; ca không đủ kỹ năng của đề thì chỉ trả điểm từng kỹ năng (FR-TEST-01, FR-TEST-02, FR-ADM-06, D-269, chủ dự án cho phép). Đặc tả chi tiết: SRS v1.27.
+* **Cập nhật v1.9 (2026-12-31):** Theo D-272 (chủ dự án cho phép): thêm FR-LMS-08 Luyện từ thẻ từ. Đặc tả: SRS v1.28.  
 
 # **2\. TẦM NHÌN SẢN PHẨM & GIÁ TRỊ CỐT LÕI (PRODUCT VISION)**
 
@@ -113,6 +114,7 @@ Giáo viên vào danh sách lớp được phân công \-\> Xem tiến độ t�
   * Gợi ý, báo sai và giải thích đều do Cam nói trong bong bóng.
 * **FR-LMS-06 (Phần học linh hoạt):** Unit chia thành các phần do người soạn đặt tên, theo kỹ năng (Từ vựng, Ngữ pháp, Nghe, Đọc, Viết, Nói) hoặc theo sách (Lesson 1, Lesson 2...); mọi khóa dùng chung một cấu trúc. Người soạn chọn phần nào có, sắp thứ tự và xen kẽ video, bài học theo bước, thẻ từ, bài tập trong từng phần. Không có cấu trúc bắt buộc: khóa toàn diện dùng nhiều phần, khóa luyện đọc có thể chỉ gồm Từ vựng và Đọc.
 * **FR-LMS-07 (Thẻ từ):** Học viên học từ của unit bằng thẻ lật có từ loại, phiên âm, âm thanh, nghĩa và ví dụ, rồi làm bài tập từ vựng.
+* **FR-LMS-08 (Luyện từ thẻ từ):** Học xong bộ thẻ từ, học viên luyện ngay các từ đó bằng bài tự sinh: chọn nghĩa, chọn ảnh, nối cặp, nghe chọn từ, xếp chữ, điền từ vào câu. Từ chưa thuộc được hỏi trước và hỏi dễ hơn.
 
 ## **5.4. Phân hệ 4: Hệ thống bài tập đa dạng (Exercise Engine)**
 

@@ -1,14 +1,14 @@
 # Đặc tả: Tự sinh bài luyện từ bộ thẻ từ
 
-> **Trạng thái:** nháp 2026-12-31, chờ chủ dự án duyệt. **Chưa code.** Duyệt thì ghi thành D-xx và bổ sung PRD/SRS (câu chữ đề xuất ở mục 11).
-> **Mã đề xuất:** FR-LMS-08 (mới). Liên quan: FR-LMS-04, FR-LMS-07, FR-RET-01, FR-RET-02, D-172, D-226, D-231, D-257.
+> **Trạng thái:** chủ dự án duyệt 2026-12-31 (D-272), đã đưa vào PRD v1.9 / SRS v1.28. **Chưa code.**
+> **Mã yêu cầu:** FR-LMS-08. Liên quan: FR-LMS-04, FR-LMS-07, FR-RET-01, FR-RET-02, D-172, D-226, D-231, D-257.
 > **Quan hệ với `vocab-practice-proposal.md`:** đây là một phần nhỏ, làm được riêng. Lịch ôn ngắt quãng, sổ từ cá nhân, trang `/tu-vung` không nằm trong đặc tả này.
 
 ## 1. Mục tiêu và phạm vi
 
 Người soạn nhập thẻ từ một lần. Học viên học thẻ xong thì có ngay bài luyện chính những từ đó, không ai phải soạn thêm câu.
 
-**Lệch tài liệu cần duyệt:** SRS FR-LMS-07 ghi thẻ từ "Không chấm điểm, không trừ lượt". Màn lật thẻ giữ nguyên như vậy. Bài luyện là chức năng mới đứng cạnh, có báo đúng/sai, vẫn không trừ lượt chấm và không gọi AI.
+**Quan hệ với thẻ từ:** SRS FR-LMS-07 ghi thẻ từ "Không chấm điểm, không trừ lượt". Màn lật thẻ giữ nguyên như vậy. Bài luyện là chức năng mới đứng cạnh, có báo đúng/sai, vẫn không trừ lượt chấm và không gọi AI.
 
 | Trong phạm vi | Ngoài phạm vi |
 |---|---|
@@ -243,27 +243,9 @@ Số lần đúng ở bảng riêng nên dọn phiên cũ không mất tiến đ
 
 Đợt 2 và 3 làm song song được sau khi chốt API ở đợt 1. Cả ba đợt xong mới đưa tới học viên, vì công tắc mặc định tắt.
 
-## 11. Câu chữ đề xuất cho PRD/SRS
+## 11. Quyết định của chủ dự án (D-272)
 
-Chỉ chép vào khi chủ dự án cho phép.
-
-**PRD, sau FR-LMS-07:**
-
-> * **FR-LMS-08 (Luyện từ thẻ từ):** Học xong bộ thẻ từ, học viên luyện ngay các từ đó bằng bài tự sinh: chọn nghĩa, chọn ảnh, nối cặp, nghe chọn từ, xếp chữ, điền từ vào câu. Từ chưa thuộc được hỏi trước và hỏi dễ hơn.
-
-**SRS, dòng mới sau FR-LMS-07:**
-
-> | **FR-LMS-08** | Luyện từ thẻ từ | **Tác nhân:** học viên; người soạn nội dung có quyền (FR-LMS-06). Hệ thống tự sinh câu từ dữ liệu của thẻ: Chọn nghĩa, Chọn ảnh, Nối cặp, Nghe chọn từ, Xếp chữ, Điền từ; thẻ thiếu dữ liệu của dạng nào thì bỏ dạng đó. **Điều kiện:** người soạn đã bật, học viên đã lật hết thẻ, bộ đủ số thẻ khác nghĩa (mặc định 4). **Luồng:** mỗi phiên mặc định 10 từ, ưu tiên từ sai và từ chưa luyện; từ đúng nhiều lần thì gặp dạng khó hơn; chấm ngay từng câu; từ sai quay lại một lần cuối phiên; kết quả tính theo lần trả lời đầu. Không gọi AI, không trừ lượt, không tính vào điều kiện xong unit. XP cộng một lần cho mỗi bộ. **Luồng soạn:** bật/tắt theo bộ, xem trước câu tự sinh, thấy thẻ thiếu dữ liệu. **Lỗi:** thoát giữa chừng thì làm tiếp; audio hoặc ảnh không tải được thì cho bỏ qua, không tính từ đó; người soạn sửa thẻ thì phiên đang mở giữ nội dung cũ. |
-
-FR-LMS-07 thêm một câu: "Luyện tập các từ của bộ: FR-LMS-08."
-
-## 12. Cần chủ dự án chốt
-
-Đặc tả đang viết theo cột Đề xuất.
-
-| # | Câu hỏi | Đề xuất | Nếu chọn khác |
-|---|---|---|---|
-| 1 | Người soạn phải bật từng bộ, hay tự bật cho mọi bộ? | Phải bật, vì máy không nhận ra hết từ đồng nghĩa, cần người xem trước | Tự bật: có bài ngay cho mọi bộ, chấp nhận có câu hai đáp án đúng |
-| 2 | Luyện có bắt buộc để xong unit không? | Không, giữ D-257 | Bắt buộc: phải sửa FR-LMS-04, và học viên đang học bị thêm điều kiện |
-| 3 | XP cộng thế nào? | Một lần mỗi bộ | Mỗi phiên: khuyến khích ôn lại, nhưng dễ cày điểm bảng xếp hạng |
-| 4 | Cho phép thêm FR-LMS-08 vào PRD/SRS theo mục 11? | Có | Chưa cho phép thì chưa code |
+1. Người soạn phải bật từng bộ, vì máy không nhận ra hết từ đồng nghĩa nên cần người xem trước.
+2. Luyện không bắt buộc để xong unit, giữ D-257.
+3. XP cộng một lần cho mỗi bộ, tránh cày điểm bảng xếp hạng.
+4. Đã thêm FR-LMS-08 vào PRD/SRS.
