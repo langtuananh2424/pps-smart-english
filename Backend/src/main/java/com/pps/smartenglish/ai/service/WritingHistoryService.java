@@ -96,10 +96,10 @@ public class WritingHistoryService {
         boolean more = rows.size() > size;
         List<WritingSession> shown = more ? rows.subList(0, size) : rows;
         Map<Long, Integer> scores = scores(shown);
-        Map<Long, Boolean> sealed = new HashMap<>(); // một lượt nhiều phiên: hỏi cổng một lần
+        var sealed = gate.sessionSeals(userId, shown.stream().map(WritingSession::getQuestionId).toList(),
+                shown.stream().map(WritingSession::getAttemptId).toList());
         return new CursorPage<>(shown.stream().map(s -> new SessionSummary(s.getId(), s.getQuestionId(), s.getStatus(),
-                sealed.computeIfAbsent(s.getAttemptId() != null ? s.getAttemptId() : -s.getQuestionId(),
-                        k -> gate.sealedSession(userId, s.getQuestionId(), s.getAttemptId())) ? null : scores.get(s.getGradeJobId()),
+                sealed.test(s.getQuestionId(), s.getAttemptId()) ? null : scores.get(s.getGradeJobId()),
                 s.getCreatedAt(), s.getAssignmentId())).toList(),
                 more ? Cursors.encode(shown.get(size - 1).getId()) : null);
     }

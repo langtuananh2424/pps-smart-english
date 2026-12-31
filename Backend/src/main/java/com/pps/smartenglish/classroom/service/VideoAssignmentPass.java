@@ -59,10 +59,13 @@ class VideoAssignmentPass {
         return all.stream().filter(a -> !a.isAiQuestion() && !a.isForcedListening() && banks.contains(a.getBankId())).toList();
     }
 
-    /** Theo học viên của một bài. */
-    Map<Long, Pick> byUser(Assignment a) {
-        Map<Long, Pick> out = new HashMap<>();
-        reduce(assignments.submittedAttempts(List.of(a.getId()))).forEach((k, p) -> out.put(k.userId(), p));
+    /** Theo bài rồi theo học viên; assigns phải là các bài đã qua tracked(). */
+    Map<Long, Map<Long, Pick>> byUser(Collection<Assignment> assigns) {
+        Map<Long, Map<Long, Pick>> out = new HashMap<>();
+        if (!assigns.isEmpty()) {
+            reduce(assignments.submittedAttempts(assigns.stream().map(Assignment::getId).toList()))
+                    .forEach((k, p) -> out.computeIfAbsent(k.assignmentId(), x -> new HashMap<>()).put(k.userId(), p));
+        }
         return out;
     }
 

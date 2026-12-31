@@ -4,6 +4,12 @@ import com.pps.smartenglish.ai.domain.AiJob;
 import com.pps.smartenglish.ai.repository.AiJobRepository;
 import com.pps.smartenglish.ai.repository.WritingSessionRepository;
 import com.pps.smartenglish.ai.speaking.SpeakingSubmissionRepository;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.BiPredicate;
 import org.springframework.stereotype.Component;
 
 /**
@@ -27,7 +33,7 @@ public class AttemptResultGate {
 
     /** true = phải giấu điểm. attemptId null (phiên luyện tập) thì không giấu. */
     public boolean sealed(Long attemptId) {
-        return attemptId != null && (attempts.isOpen(attemptId) || !jobs.findPendingIdsByAttempt(attemptId).isEmpty());
+        return attemptId != null && !sealedAttempts(List.of(attemptId)).isEmpty();
     }
 
     /**
@@ -35,8 +41,28 @@ public class AttemptResultGate {
      * lượt chưa nộp của chính học viên thì cũng giấu (phiên tạo trước khi mở lượt).
      */
     public boolean sealedSession(long userId, long questionId, Long attemptId) {
+        return sessionSeals(userId, List.of(questionId), attemptId == null ? List.of() : List.of(attemptId)).test(questionId, attemptId);
+    }
+
+    /**
+     * Bản gộp của sealedSession cho danh sách phiên: hỏi trước một lần, trả hàm (questionId, attemptId) -> phải giấu. Kết quả phụ
+     * thuộc cả câu lẫn lượt, không được nhớ theo riêng lượt.
+     */
+    public BiPredicate<Long, Long> sessionSeals(long userId, Collection<Long> questionIds, Collection<Long> attemptIds) {
+        var sealedIds = sealedAttempts(attemptIds.stream().filter(Objects::nonNull).distinct().toList());
         // D-152: câu có thể nằm đồng thời trong lượt Luyện thêm và lượt của bộ; còn lượt nào mở thì kết quả của lượt kia vẫn giấu
-        return (attemptId != null && sealed(attemptId)) || attempts.openAttemptForQuestion(userId, questionId) != null;
+        var openQuestions = attempts.questionsInOpenAttempts(userId, questionIds.stream().distinct().toList());
+        return (question, attempt) -> (attempt != null && sealedIds.contains(attempt)) || openQuestions.contains(question);
+    }
+
+    /** Lượt còn mở hoặc còn job chấm chưa xong. */
+    private Set<Long> sealedAttempts(Collection<Long> ids) {
+        if (ids.isEmpty()) {
+            return Set.of();
+        }
+        Set<Long> out = new HashSet<>(attempts.openAmong(ids));
+        out.addAll(jobs.findAttemptIdsWithPending(ids));
+        return out;
     }
 
     /** Job chấm Viết/Nói: theo lượt của job, hoặc theo câu của phiên khi job không gắn lượt. Job chấm lại của Admin không giấu. */

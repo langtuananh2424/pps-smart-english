@@ -327,10 +327,17 @@ public class AssignmentService {
 
     /**
      * Trạng thái của học viên cho từng bài. Bài của bộ có Video từ nối hoặc Video phản xạ (D-177) lấy lượt đạt (hoặc lượt mới nhất):
-     * đã nộp mà chưa đạt là NOT_PASSED (LATE_NOT_PASSED nếu nộp sau hạn), kèm số lần làm lại còn lại; một truy vấn gộp cho các bài đó.
+     * đã nộp mà chưa đạt là NOT_PASSED (LATE_NOT_PASSED nếu nộp sau hạn), kèm số lần làm lại còn lại. Truy vấn gộp theo danh sách bài.
      */
     private Map<Long, Mine> myStatuses(List<Assignment> rows, long userId, Instant now) {
         Map<Long, VideoAssignmentPass.Pick> picks = videoPass.byAssignment(videoPass.tracked(rows), userId);
+        var ai = aiSubmissions.latestOf(rows.stream().filter(Assignment::isAiQuestion).toList(), userId);
+        var others = rows.stream().filter(a -> !a.isAiQuestion() && !picks.containsKey(a.getId())).map(Assignment::getId).toList();
+        Map<Long, Instant> firstSubmitted = new HashMap<>(); // D-143: trạng thái nộp theo lượt đầu (dòng cũ trước)
+        if (!others.isEmpty()) {
+            assignments.submittedAttemptsOfUser(others, userId)
+                    .forEach(r -> firstSubmitted.putIfAbsent(((Number) r[0]).longValue(), SqlTimes.instant(r[3])));
+        }
         Map<Long, Mine> out = new HashMap<>();
         for (Assignment a : rows) {
             var pick = picks.get(a.getId());
@@ -338,9 +345,10 @@ public class AssignmentService {
             if (pick != null) {
                 submittedAt = pick.submittedAt();
             } else if (a.isAiQuestion()) {
-                submittedAt = aiSubmissions.latestOf(a, userId).map(AssignmentSubmission::submittedAt).orElse(null);
+                var sub = ai.get(a.getId());
+                submittedAt = sub == null ? null : sub.submittedAt();
             } else {
-                submittedAt = assignments.latestSubmitted(a.getId(), userId).stream().findFirst().map(r -> SqlTimes.instant(r[1])).orElse(null);
+                submittedAt = firstSubmitted.get(a.getId());
             }
             out.put(a.getId(), new Mine(AssignmentProgressService.status(a.getDueAt(), submittedAt, now, pick != null && pick.notPassed()),
                     pick == null ? null : videoPass.retriesLeft(pick, a, now)));

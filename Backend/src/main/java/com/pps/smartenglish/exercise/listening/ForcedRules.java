@@ -13,7 +13,10 @@ import com.pps.smartenglish.exercise.repository.QuestionGroupRepository;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.persistence.CmsWrites;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -78,8 +81,27 @@ public class ForcedRules {
     /** Luật của bài giao (bài giao ghi đè hoặc luật của bộ), dùng cho bảng tiến độ giáo viên. */
     @Transactional(readOnly = true)
     public RuleView forAssignment(long bankId, long assignmentId) {
-        Long id = ruleIdFor(bankId, assignmentId);
-        return id == null ? defaults() : rules.findById(id).map(this::view).orElseGet(this::defaults);
+        return forAssignments(Map.of(assignmentId, bankId)).get(assignmentId);
+    }
+
+    /** Như forAssignment cho nhiều bài (id bài giao -> id bộ) bằng hai truy vấn. */
+    @Transactional(readOnly = true)
+    public Map<Long, RuleView> forAssignments(Map<Long, Long> bankOfAssignment) {
+        Set<String> keys = new HashSet<>();
+        bankOfAssignment.forEach((assignment, bank) -> {
+            keys.add("A:" + assignment);
+            keys.add("B:" + bank);
+        });
+        Map<String, ForcedRule> found = rules.findByScopeKeyIn(keys).stream().collect(Collectors.toMap(r -> r.getScopeKey(), r -> r));
+        Map<Long, List<GroupThreshold>> parts = found.isEmpty() ? Map.of()
+                : thresholds.findByRuleIdIn(found.values().stream().map(ForcedRule::getId).toList()).stream()
+                        .collect(Collectors.groupingBy(GroupThreshold::getRuleId));
+        Map<Long, RuleView> out = new HashMap<>();
+        bankOfAssignment.forEach((assignment, bank) -> {
+            var rule = found.getOrDefault("A:" + assignment, found.get("B:" + bank));
+            out.put(assignment, rule == null ? defaults() : view(rule, parts.getOrDefault(rule.getId(), List.of())));
+        });
+        return out;
     }
 
     /** Id luật gắn vào lượt mới: bài giao trước, rồi bộ; null nếu chưa có dòng nào (dùng mặc định cấu hình). */
@@ -179,7 +201,11 @@ public class ForcedRules {
     }
 
     private RuleView view(ForcedRule r) {
-        var list = thresholds.findByRuleId(r.getId()).stream().map(t -> new ThresholdInput(t.getGroupId(), t.getPassPct()))
+        return view(r, thresholds.findByRuleId(r.getId()));
+    }
+
+    private static RuleView view(ForcedRule r, List<GroupThreshold> parts) {
+        var list = parts.stream().map(t -> new ThresholdInput(t.getGroupId(), t.getPassPct()))
                 .sorted(java.util.Comparator.comparing(ThresholdInput::groupId)).toList();
         return new RuleView(r.getId(), r.getPlayLimit(), r.getPassPctTotal(), r.getHintEveryN(), r.getWrongThreshold(), list, list.isEmpty() ? "TOTAL" : "PART");
     }

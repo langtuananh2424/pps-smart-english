@@ -3,7 +3,9 @@ package com.pps.smartenglish.auth.service;
 import com.pps.smartenglish.auth.repository.AccessRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -57,8 +59,27 @@ public class PermissionService {
     /** Có vai trò nhân sự, hoặc là học viên được cấp riêng thêm quyền ngoài quyền học: không được xử lý như học viên thường. */
     @Transactional(readOnly = true)
     public boolean isStaff(long userId) {
-        return roleCodes(userId).stream().anyMatch(r -> !"STUDENT".equals(r))
-                || effective(userId).stream().anyMatch(p -> !"learn.access".equals(p));
+        return !staffAmong(List.of(userId)).isEmpty();
+    }
+
+    /** Trong userIds, những người isStaff; hai truy vấn cho cả danh sách. */
+    @Transactional(readOnly = true)
+    public Set<Long> staffAmong(Collection<Long> userIds) {
+        if (userIds.isEmpty()) {
+            return Set.of();
+        }
+        Set<Long> staff = new HashSet<>();
+        for (Object[] r : access.roleCodesOfUsers(userIds)) {
+            if (!"STUDENT".equals(r[1])) {
+                staff.add(((Number) r[0]).longValue());
+            }
+        }
+        for (Object[] r : access.effectivePermissionsOfUsers(userIds, Instant.now(clock))) {
+            if (!"learn.access".equals(r[1])) {
+                staff.add(((Number) r[0]).longValue());
+            }
+        }
+        return staff;
     }
 
     /** D-250: giáo viên, trợ giảng chỉ thấy email học viên đã che, trừ khi một role khác của họ tự có student.view. */

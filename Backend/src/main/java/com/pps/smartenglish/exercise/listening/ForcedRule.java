@@ -66,6 +66,7 @@ public class ForcedRule extends Auditable {
     }
 
     public Long getId() { return id; }
+    public String getScopeKey() { return scopeKey; }
     public Long getBankId() { return bankId; }
     public Long getAssignmentId() { return assignmentId; }
     public int getPlayLimit() { return playLimit; }

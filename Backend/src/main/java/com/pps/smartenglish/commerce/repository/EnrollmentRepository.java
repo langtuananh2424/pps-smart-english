@@ -12,6 +12,8 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
 
     Optional<Enrollment> findByUserIdAndCourseId(Long userId, Long courseId);
 
+    List<Enrollment> findByCourseIdAndUserIdIn(Long courseId, java.util.Collection<Long> userIds);
+
     /** Trong userIds, những người có đăng ký khóa ở bất kỳ trạng thái nào (chỉ người liên quan khóa mới được lộ tên). */
     @Query("select e.userId from Enrollment e where e.courseId = :courseId and e.userId in :userIds")
     java.util.List<Long> enrolledUserIds(@Param("courseId") Long courseId, @Param("userIds") java.util.Collection<Long> userIds);
