@@ -25,6 +25,10 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
     @Query("select q.bankId from Question q where q.id = :id")
     Optional<Long> bankIdOf(@Param("id") Long id);
 
+    /** Trong ids, câu còn tồn tại và chưa lưu trữ (D-270). */
+    @Query("select q.id from Question q where q.id in :ids and q.archivedAt is null")
+    List<Long> findActiveIds(@Param("ids") Collection<Long> ids);
+
     /** Khóa dòng câu hỏi để đếm + chèn gợi ý của cùng một câu chạy tuần tự. Rỗng nếu không có câu. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select q.id from Question q where q.id = :id")

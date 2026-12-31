@@ -118,6 +118,7 @@ public class SubmissionService {
         if (req == null || attempt.expired(now.minusSeconds(props.submitGraceSec()))) {
             req = draftRequest(attempt, set.questions());
         }
+        req = new SubmitRequest(loader.dropRemoved(req.answers(), set.questions())); // D-270: lọc một lần trước mọi bước sau
         req = checkService.pinLocked(attemptId, req, set.questions()); // D-150: câu đã khóa dùng câu trả lời của lần kiểm tra cuối
         req = videoQuiz.pinAnswers(attemptId, req, set.questions()); // D-159: câu video chỉ lấy đáp án quiz đã chốt
         Map<Long, JsonNode> given = indexAnswers(req.answers(), set.questions());
@@ -278,8 +279,11 @@ public class SubmissionService {
         return new SubmitRequest(mapper.convertValue(draft, new TypeReference<List<AnswerInput>>() {}));
     }
 
-    /** Câu bị xóa, lưu trữ sau khi lưu nháp phải bỏ khi đọc lại, nếu không indexAnswers chặn mãi việc nộp lượt. */
-    static JsonNode currentDraft(JsonNode draft, List<Question> questions) {
+    /**
+     * Câu bị xóa, lưu trữ sau khi lưu nháp phải bỏ khi đọc lại. Nháp đã lưu nên bỏ mọi câu ngoài bộ, không báo lỗi
+     * (khác QuestionLoader.dropRemoved dành cho dữ liệu client gửi).
+     */
+    public static JsonNode currentDraft(JsonNode draft, List<Question> questions) {
         if (draft == null) {
             return null;
         }
@@ -307,10 +311,18 @@ public class SubmissionService {
 
     /** questionId phải thuộc bank và không lặp; answer null/JSON null = bỏ trống (lưu SQL NULL). */
     public static Map<Long, JsonNode> indexAnswers(List<AnswerInput> inputs, List<Question> questions) {
+        return indexAnswers(inputs, questions, Set.of());
+    }
+
+    /** removed: câu đã bỏ (D-270), bỏ qua nhưng vẫn giữ chỉ số answers[i] của các câu sau. */
+    static Map<Long, JsonNode> indexAnswers(List<AnswerInput> inputs, List<Question> questions, Set<Long> removed) {
         Set<Long> valid = questions.stream().map(Question::getId).collect(Collectors.toSet());
         Map<Long, JsonNode> out = new HashMap<>();
         for (int i = 0; i < inputs.size(); i++) {
             Long id = inputs.get(i).questionId();
+            if (id != null && removed.contains(id)) {
+                continue;
+            }
             String field = "answers[" + i + "].questionId";
             if (!valid.contains(id)) {
                 throw ApiException.invalid(field, "question_not_in_set");

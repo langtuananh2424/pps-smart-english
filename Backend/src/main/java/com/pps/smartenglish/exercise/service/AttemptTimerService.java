@@ -77,8 +77,8 @@ public class AttemptTimerService {
             throw timeUp();
         }
         var questions = loader.load(a).questions();
-        SubmissionService.indexAnswers(req.answers(), questions);
-        a.saveDraft(mapper.valueToTree(retry.pinLocked(attemptId, req, questions).answers())); // D-150: câu đã khóa giữ lần kiểm tra cuối
+        var kept = new SubmitRequest(loader.dropRemoved(req.answers(), questions)); // D-270
+        a.saveDraft(mapper.valueToTree(retry.pinLocked(attemptId, kept, questions).answers())); // D-150: câu đã khóa giữ lần kiểm tra cuối
         attempts.save(a);
         return progress(a, questions);
     }

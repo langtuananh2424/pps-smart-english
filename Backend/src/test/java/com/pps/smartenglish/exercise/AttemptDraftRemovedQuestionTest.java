@@ -147,7 +147,45 @@ class AttemptDraftRemovedQuestionTest extends ApiTestBase {
         deleteByCms(s.removed().id());
         get(s, "/progress").andExpect(status().isOk()).andExpect(jsonPath("$.answers.length()").value(1))
                 .andExpect(jsonPath("$.answers[0].questionId").value(s.kept().id()));
-        draft(s, answer(s.removed().id(), s.removed().right())).andExpect(status().isBadRequest());
-        submit(s, answer(s.removed().id(), s.removed().right())).andExpect(status().isBadRequest());
+    }
+
+    /** D-270: học viên đang mở bài vẫn gửi câu vừa bị bỏ, máy chủ bỏ qua và nhận các câu còn lại. */
+    @Test
+    void clientStillSendingDeletedQuestionCanSaveAndSubmit() throws Exception {
+        var s = start();
+        deleteByCms(s.removed().id());
+        expectRemovedIgnored(s);
+    }
+
+    @Test
+    void clientStillSendingArchivedQuestionCanSaveAndSubmit() throws Exception {
+        var s = start();
+        archive(s.removed().id());
+        expectRemovedIgnored(s);
+    }
+
+    private void expectRemovedIgnored(Started s) throws Exception {
+        Object gone = answer(s.removed().id(), s.removed().right());
+        Object kept = answer(s.kept().id(), s.kept().right());
+        draft(s, gone, kept).andExpect(status().isOk()).andExpect(jsonPath("$.answers.length()").value(1))
+                .andExpect(jsonPath("$.answers[0].questionId").value(s.kept().id()));
+        submit(s, gone, kept).andExpect(status().isOk()).andExpect(jsonPath("$.score").value(1))
+                .andExpect(jsonPath("$.maxScore").value(1));
+    }
+
+    /** Câu còn hoạt động của bộ khác vẫn 400, chỉ số theo danh sách client gửi (kể cả câu đã bỏ đứng trước). */
+    @Test
+    void foreignQuestionBesideRemovedOneIsStillRejectedAtItsClientIndex() throws Exception {
+        var s = start();
+        var other = start();
+        deleteByCms(s.removed().id());
+        Object gone = answer(s.removed().id(), s.removed().right());
+        Object foreign = answer(other.kept().id(), other.kept().right());
+        Object kept = answer(s.kept().id(), s.kept().right());
+        for (var call : List.of(draft(s, gone, foreign), submit(s, gone, foreign))) {
+            var body = call.andExpect(status().isBadRequest()).andReturn().getResponse().getContentAsString();
+            assertTrue(body.contains("answers[1].questionId"), body);
+        }
+        submit(s, gone, kept, kept).andExpect(status().isBadRequest()); // câu trùng vẫn lỗi
     }
 }
