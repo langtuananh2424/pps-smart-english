@@ -19,6 +19,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query(value = "select id from users where id = :id for no key update", nativeQuery = true)
     List<Long> lockRow(@Param("id") Long id);
 
+    /** Như lockRow cho nhiều người, luôn theo id tăng dần để hai transaction chung người không khóa ngược nhau. */
+    @Query(value = "select id from users where id in (:ids) order by id for no key update", nativeQuery = true)
+    List<Long> lockRows(@Param("ids") java.util.Collection<Long> ids);
+
     /** Lấy id không nạp entity, để khóa dòng rồi mới nạp. */
     @Query("select u.id from User u where u.email = :email")
     Optional<Long> idByEmail(@Param("email") String email);

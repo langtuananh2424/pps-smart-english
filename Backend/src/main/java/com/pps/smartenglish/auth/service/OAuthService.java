@@ -11,6 +11,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -55,13 +56,20 @@ public class OAuthService {
     }
 
     private User resolveUser(String provider, ExternalIdentity g, ConsentInput consent) {
-        var existing = identities.findByProviderAndProviderSubject(provider, g.subject());
+        var existing = linkedUser(provider, g);
         if (existing.isPresent()) {
-            return users.findById(existing.get().getUserId()).orElseThrow();
+            return existing.get();
         }
         String email = g.email().trim().toLowerCase(Locale.ROOT);
         Instant now = clock.instant();
-        users.idByEmail(email).ifPresent(users::lockRow); // khóa trước khi nạp: có thể sẽ ghi mật khẩu, xác thực email
+        var owner = users.idByEmail(email);
+        if (owner.isPresent()) {
+            users.lockRow(owner.get()); // khóa trước khi nạp: có thể sẽ ghi mật khẩu, xác thực email
+            var linked = linkedUser(provider, g); // bấm hai lần: lần trước vừa nối xong trong lúc chờ khóa
+            if (linked.isPresent()) {
+                return linked.get();
+            }
+        }
         User user = users.findByEmail(email).orElse(null);
         if (user == null) {
             // Tên đăng nhập tự sinh từ email Google; học viên vẫn đăng nhập Google hoặc bằng email như trước (D-208).
@@ -75,6 +83,10 @@ public class OAuthService {
         }
         identities.save(new UserIdentity(user.getId(), provider, g.subject()));
         return user;
+    }
+
+    private Optional<User> linkedUser(String provider, ExternalIdentity g) {
+        return identities.findByProviderAndProviderSubject(provider, g.subject()).map(i -> users.findById(i.getUserId()).orElseThrow());
     }
 
     private static String displayName(ExternalIdentity g, String email) {

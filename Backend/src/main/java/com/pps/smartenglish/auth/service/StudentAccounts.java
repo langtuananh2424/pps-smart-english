@@ -101,9 +101,16 @@ public class StudentAccounts {
         }).toList();
     }
 
+    /** Khóa mọi tài khoản có sẵn của lô theo id tăng dần trước khi ghi dòng đầu tiên; thứ tự dòng trong file là tùy ý. */
+    public void lockAll(Collection<Long> userIds) {
+        if (!userIds.isEmpty()) {
+            users.lockRows(userIds);
+        }
+    }
+
     /**
      * Khóa dòng rồi nạp lại: khi nhập lô, planner đã nạp entity trước đó nên phải refresh. Tài khoản bị khóa, tự xóa hoặc học viên
-     * vừa tự đặt mật khẩu (hết chờ thiết lập) sau lúc lập kế hoạch thì hủy cả lô, không đè. Thứ tự khóa theo dòng của file như cấp quyền khóa học đã làm, không thêm khóa mới.
+     * vừa tự đặt mật khẩu (hết chờ thiết lập) sau lúc lập kế hoạch thì hủy cả lô, không đè. Tài khoản có sẵn đã được lockAll khóa từ trước.
      */
     private User locked(long userId) {
         users.lockRow(userId);
