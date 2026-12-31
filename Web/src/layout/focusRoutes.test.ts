@@ -3,7 +3,7 @@ import { isFocusRoute } from './quickSettings'
 // D-190: chế độ tập trung chỉ ở màn làm bài; không áp cho bài giảng, trang kết quả, trang danh sách/giới thiệu lớp.
 describe('isFocusRoute (bổ sung)', () => {
   test.each([
-    '/bai-tap/7', '/bai-tap/luyen-them/4', '/ielts/7', '/viet/3', '/noi/3', '/lop/1/bai-giao/2/lam-bai/3',
+    '/the-tu/5/luyen', '/bai-tap/7', '/bai-tap/luyen-them/4', '/ielts/7', '/viet/3', '/noi/3', '/lop/1/bai-giao/2/lam-bai/3',
   ])('%s là màn làm bài', (p) => expect(isFocusRoute(p)).toBe(true))
 
   test.each([

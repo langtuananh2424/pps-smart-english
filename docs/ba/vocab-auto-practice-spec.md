@@ -1,6 +1,6 @@
 # Đặc tả: Tự sinh bài luyện từ bộ thẻ từ
 
-> **Trạng thái:** chủ dự án duyệt 2026-12-31 (D-272), đã đưa vào PRD v1.9 / SRS v1.28. **Đợt 1 (backend) đã code; đợt 2, 3 chưa** (issue #317).
+> **Trạng thái:** chủ dự án duyệt 2026-12-31 (D-272), đã đưa vào PRD v1.9 / SRS v1.28. **Đợt 1 (backend), đợt 2 (web) đã code; đợt 3 (CMS) chưa** (issue #317).
 > **Mã yêu cầu:** FR-LMS-08. Liên quan: FR-LMS-04, FR-LMS-07, FR-RET-01, FR-RET-02, D-172, D-226, D-231, D-257.
 > **Quan hệ với `vocab-practice-proposal.md`:** đây là một phần nhỏ, làm được riêng. Lịch ôn ngắt quãng, sổ từ cá nhân, trang `/tu-vung` không nằm trong đặc tả này.
 

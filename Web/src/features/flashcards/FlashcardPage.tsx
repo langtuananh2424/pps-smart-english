@@ -1,11 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { ApiError } from '../../lib/api'
 import { Skeleton } from '../home/BlockState'
 import { useUnitNext } from '../lectures/unitNext'
 import { btnNeutral, btnPrimary } from '../lectures/ui'
-import { saveCard, useStudy, type CardAction, type StudyView } from './api'
+import { fetchStudy, saveCard, useStudy, type CardAction, type StudyView } from './api'
 import { FlashcardFace } from './FlashcardFace'
 
 function Study({ data }: { data: StudyView }) {
@@ -20,6 +20,8 @@ function Study({ data }: { data: StudyView }) {
   const [revealed, setRevealed] = useState(false) // đã lật ít nhất một lần thì mới chọn nhớ/chưa nhớ
   const [completed, setCompleted] = useState(!!data.progress.completedAt)
   const [unsaved, setUnsaved] = useState<Map<number, CardAction>>(new Map())
+  const [practice, setPractice] = useState(data.practice)
+  const { search } = useLocation() // giữ ?khoa&unit để màn luyện còn nút sang mục kế tiếp
   const cardButton = useRef<HTMLButtonElement>(null)
   const moved = useRef(false)
   const card = data.cards.find((c) => c.id === queue[0])
@@ -36,6 +38,8 @@ function Study({ data }: { data: StudyView }) {
       const p = await saveCard(setId, cardId, action)
       setUnsaved((m) => new Map([...m].filter(([id]) => id !== cardId)))
       if (p.completedAt) {
+        // vừa lật hết thẻ: hỏi lại xem bộ này có bài luyện không (lỗi thì thôi, vào lại sẽ thấy)
+        if (!completed) fetchStudy(setId).then((v) => setPractice(v.practice), () => {})
         setCompleted(true)
         void qc.invalidateQueries({ queryKey: ['me', 'roadmap'] })
         void qc.invalidateQueries({ queryKey: ['me', 'unit-gate'] })
@@ -68,6 +72,11 @@ function Study({ data }: { data: StudyView }) {
     setQueue(data.cards.map((c) => c.id))
   }
 
+  const practiceLink = practice?.available && (
+    <Link to={`/the-tu/${setId}/luyen${search}`} className={`${btnPrimary} rounded-xl text-sm`}>
+      {practice.openSession ? 'Luyện tiếp' : 'Luyện từ'}
+    </Link>
+  )
   const onward = next ?? (
     <Link to={listHref} className={`${btnPrimary} rounded-xl text-sm`}>
       Danh sách bài
@@ -111,7 +120,7 @@ function Study({ data }: { data: StudyView }) {
               </button>
             </div>
           )}
-          {completed && <div className="flex flex-col gap-2 text-center text-sm font-bold text-success-fg">Đã hoàn thành bộ thẻ{onward}</div>}
+          {completed && <div className="flex flex-col gap-2 text-center text-sm font-bold text-success-fg">Đã hoàn thành bộ thẻ{practiceLink}{onward}</div>}
         </>
       ) : (
         <section aria-label="Học xong" className="flex flex-col gap-3 rounded-lg border-2 border-brand bg-page p-5 text-center">
@@ -119,6 +128,7 @@ function Study({ data }: { data: StudyView }) {
           <button type="button" onClick={restart} className={btnNeutral}>
             Học lại
           </button>
+          {practiceLink}
           {onward}
         </section>
       )}

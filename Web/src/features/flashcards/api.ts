@@ -20,11 +20,18 @@ export interface FlashcardProgress {
   completedAt: string | null
 }
 
+// FR-LMS-08: available = luyện được; openSession = đang có phiên dở.
+export interface PracticeState {
+  available: boolean
+  openSession: boolean
+}
+
 export interface StudyView {
   courseId: number
   set: { id: number; topicId: number; title: string }
   cards: Flashcard[]
   progress: FlashcardProgress
+  practice?: PracticeState
 }
 
 export interface CardAction {
@@ -32,11 +39,13 @@ export interface CardAction {
   remembered?: boolean
 }
 
+export const fetchStudy = (setId: number) => api<StudyView>(`/me/flashcard-sets/${setId}`)
+
 // gcTime 0: vào lại màn học luôn đọc tiến độ mới để khôi phục đúng.
 export const useStudy = (setId: number) =>
   useQuery({
     queryKey: ['me', 'flashcards', setId],
-    queryFn: () => api<StudyView>(`/me/flashcard-sets/${setId}`),
+    queryFn: () => fetchStudy(setId),
     gcTime: 0,
     staleTime: Infinity,
     retry: false,

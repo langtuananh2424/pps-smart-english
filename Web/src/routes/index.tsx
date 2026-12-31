@@ -16,6 +16,7 @@ import { LessonPage } from '../features/lectures/LessonPage'
 import { PickerPage } from '../features/lectures/PickerPage'
 import { UnitGatePage } from '../features/lectures/UnitGatePage'
 import { FlashcardPage } from '../features/flashcards/FlashcardPage'
+import { VocabPracticePage } from '../features/flashcards/VocabPracticePage'
 import { CourseDetailPage } from '../features/courses/DetailPage'
 import { CourseTestResult } from '../features/exercises/CourseTestResult'
 import { CourseTestsPage } from '../features/exercises/CourseTestsPage'
@@ -135,6 +136,7 @@ export const routes: RouteObject[] = [
               { path: '/tro-ly-ai', element: <Navigate to="/tro-ly-cam" replace /> }, // link cũ
               // Màn làm bài nằm trong AppShell nhưng ẩn thanh tab mobile và banner email (isFocusRoute); thoát giữa chừng có hộp hỏi (LeaveGuard).
               { path: '/the-tu/:setId', element: <FlashcardPage /> },
+              { path: '/the-tu/:setId/luyen', element: <VocabPracticePage /> },
               { path: '/bai-tap/:bankId', element: <PracticePage /> },
               { path: '/bai-tap/luyen-them/:attemptId', element: <ExtraRunPage /> },
               { path: '/lop/:classId/bai-giao/:assignmentId/lam-bai/:attemptId', element: <AssignmentRunPage /> },
