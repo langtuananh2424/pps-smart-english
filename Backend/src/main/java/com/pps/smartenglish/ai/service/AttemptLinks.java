@@ -1,5 +1,8 @@
 package com.pps.smartenglish.ai.service;
 
+import java.util.Collection;
+import java.util.Set;
+
 /** D-145: ai cần biết lượt làm bài hợp lệ để gắn phiên Viết/Nói vào; exercise cài đặt để ai không phụ thuộc ngược. */
 public interface AttemptLinks {
 
@@ -27,6 +30,12 @@ public interface AttemptLinks {
      * bị chặn lúc tạo và bị khóa kết quả lúc đọc, nếu không thì xem trước bản sửa AI rồi chép vào lượt đang mở.
      */
     Long openAttemptForQuestion(long userId, long questionId);
+
+    /** Trong attemptIds, những lượt còn mở (bản gộp của isOpen). */
+    Set<Long> openAmong(Collection<Long> attemptIds);
+
+    /** Trong questionIds, những câu có openAttemptForQuestion khác null (bản gộp, hai truy vấn). */
+    Set<Long> questionsInOpenAttempts(long userId, Collection<Long> questionIds);
 
     /** D-147: như trên nhưng ném 409 question_in_open_attempt kèm attemptId. */
     void requireNotInOpenAttempt(long userId, long questionId);

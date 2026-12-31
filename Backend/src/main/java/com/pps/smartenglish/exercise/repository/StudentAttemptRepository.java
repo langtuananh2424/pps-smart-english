@@ -148,4 +148,9 @@ public interface StudentAttemptRepository extends JpaRepository<StudentAttempt, 
             group by lv.courseId
             """)
     List<Object[]> lastActivityByCourse(@Param("userId") Long userId, @Param("courseIds") java.util.Collection<Long> courseIds);
+
+    /** Trong questionIds, những câu thuộc bộ mà người này đang có lượt mở (cùng điều kiện openOfBank). */
+    @Query("select distinct q.id from Question q, StudentAttempt a where a.bankId = q.bankId and q.id in :questionIds "
+            + "and a.userId = :userId and a.submittedAt is null and " + LIVE)
+    List<Long> questionsInOpenBankAttempts(@Param("userId") long userId, @Param("questionIds") java.util.Collection<Long> questionIds);
 }

@@ -111,6 +111,8 @@ class ProvisionPlanner {
         Map<Long, Long> activeClass = target == null ? Map.of()
                 : placements.activeClassOf(existing.values().stream().map(Existing::id).toList(), course.getId());
 
+        Map<Long, Outcome> accessOf = grants.preview(existing.values().stream().map(Existing::id).toList(), course.getId(), until, now);
+
         Map<String, Integer> firstRow = new HashMap<>();
         Map<String, Integer> firstEmailRow = new HashMap<>();
         List<RowPlan> rows = new ArrayList<>();
@@ -171,7 +173,7 @@ class ProvisionPlanner {
                 }
                 placement = current == null ? Placement.PLACE : Placement.ALREADY;
             }
-            Outcome access = grants.preview(ex.id(), course.getId(), until, now);
+            Outcome access = accessOf.get(ex.id());
             Credential cred = ex.setupPending() && b.reissuePending() ? credential(delivery) : Credential.NONE;
             if (cred == Credential.INVITE && ex.email() == null) {
                 rows.add(error(p, Msg.of("row_reissue_needs_email")));

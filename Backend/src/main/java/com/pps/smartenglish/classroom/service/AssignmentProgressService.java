@@ -15,13 +15,14 @@ import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.persistence.SqlTimes;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -100,32 +101,67 @@ public class AssignmentProgressService {
         return rows(assignmentService.require(classId, assignmentId));
     }
 
-    /** Tiến độ từng người nhận của một bài, không kiểm quyền: người gọi (bảng tiến độ lớp) đã kiểm. */
+    /** Tiến độ từng người nhận của một bài, không kiểm quyền: người gọi đã kiểm. */
     List<ProgressRow> rows(Assignment a) {
-        var rows = assignments.progress(a.getId(), a.getClassId());
+        return rows(List.of(a)).get(a.getId());
+    }
+
+    /** Như rows cho nhiều bài giao, theo id bài; số truy vấn không phụ thuộc số bài. */
+    Map<Long, List<ProgressRow>> rows(Collection<Assignment> all) {
+        Map<Long, List<ProgressRow>> out = new HashMap<>();
+        all.forEach(a -> out.put(a.getId(), new ArrayList<>()));
+        if (all.isEmpty()) {
+            return out;
+        }
+        Map<Long, List<Object[]>> byAssignment = new HashMap<>();
+        assignments.progress(all.stream().map(Assignment::getId).toList())
+                .forEach(r -> byAssignment.computeIfAbsent(((Number) r[7]).longValue(), k -> new ArrayList<>()).add(r));
         // bài giao Viết/Nói: query trên không có lượt làm bài nào, bài nộp lấy từ phiên viết và lượt nói
-        Map<Long, AssignmentSubmission> ai = a.isAiQuestion() ? aiSubmissions.latestByUser(a) : Map.of();
+        var ai = aiSubmissions.latestByUser(all.stream().filter(Assignment::isAiQuestion).toList());
         // D-177: bộ có Video: mỗi học viên lấy lượt đạt (hoặc lượt mới nhất), không phải lượt đầu
-        Map<Long, VideoAssignmentPass.Pick> picks = videoPass.tracked(a) ? videoPass.byUser(a) : Map.of();
-        List<AssignmentSubmission> subs = rows.stream().map(r -> a.isAiQuestion() ? ai.get(((Number) r[0]).longValue())
-                : picks.containsKey(((Number) r[0]).longValue()) ? picks.get(((Number) r[0]).longValue()).asSubmission() : attempt(r)).toList();
-        Map<Long, Latest> latest = latest(a, subs.stream().filter(Objects::nonNull).map(AssignmentSubmission::id).toList());
+        var picks = videoPass.byUser(videoPass.tracked(all));
+        // D-143: tiến độ Nghe ép chỉ dựng cho bài giao đã chốt Nghe ép lúc giao
+        var forcedProgress = forced.byUser(all.stream().filter(Assignment::isForcedListening)
+                .collect(Collectors.toMap(Assignment::getId, Assignment::getBankId)));
+        Map<Long, List<AssignmentSubmission>> subs = new HashMap<>();
+        Map<String, List<Long>> submittedByType = new HashMap<>(); // id bài nộp trùng nhau giữa các loại, gom riêng từng loại
+        for (Assignment a : all) {
+            var picked = picks.getOrDefault(a.getId(), Map.of());
+            var aiByUser = ai.getOrDefault(a.getId(), Map.of());
+            var list = byAssignment.getOrDefault(a.getId(), List.of()).stream().map(r -> {
+                long user = ((Number) r[0]).longValue();
+                return a.isAiQuestion() ? aiByUser.get(user) : picked.containsKey(user) ? picked.get(user).asSubmission() : attempt(r);
+            }).toList();
+            subs.put(a.getId(), list);
+            list.stream().filter(Objects::nonNull).forEach(x -> submittedByType.computeIfAbsent(type(a), k -> new ArrayList<>()).add(x.id()));
+        }
+        Map<String, Map<Long, Latest>> latest = new HashMap<>();
+        submittedByType.forEach((type, ids) -> latest.put(type, latest(type, ids)));
         Instant now = classes.now();
-        // D-143: tiến độ Nghe ép chỉ dựng cho bài giao đã chốt Nghe ép lúc giao; D-142: ẩn điểm theo result_mode của từng lượt
-        var forcedByUser = a.isForcedListening() ? forced.byUser(a.getBankId(), a.getId()) : Map.<Long, com.pps.smartenglish.exercise.listening.ListeningDtos.ForcedProgress>of();
-        List<ProgressRow> out = new ArrayList<>();
-        for (int i = 0; i < rows.size(); i++) {
-            Object[] r = rows.get(i);
-            AssignmentSubmission s = subs.get(i);
-            Latest l = s == null ? null : latest.get(s.id());
-            boolean noScore = !a.isAiQuestion() && "COUNT_ONLY".equals(r[6]);
-            BigDecimal fin = l != null && l.score != null ? l.score : s == null ? null : s.score();
-            out.add(new ProgressRow(((Number) r[0]).longValue(), (String) r[1], status(a.getDueAt(), s == null ? null : s.submittedAt(), now, s != null && picks.containsKey(s.userId()) && picks.get(s.userId()).notPassed()),
-                    s == null ? null : s.id(), s == null ? null : s.submittedAt(), noScore || s == null ? null : s.score(),
-                    noScore || s == null ? null : s.max(), noScore ? null : fin, l == null ? null : l.comment,
-                    forcedByUser.get(((Number) r[0]).longValue())));
+        for (Assignment a : all) {
+            var rows = byAssignment.getOrDefault(a.getId(), List.of());
+            var picked = picks.getOrDefault(a.getId(), Map.of());
+            var forcedByUser = forcedProgress.getOrDefault(a.getId(), Map.of());
+            for (int i = 0; i < rows.size(); i++) {
+                Object[] r = rows.get(i);
+                AssignmentSubmission s = subs.get(a.getId()).get(i);
+                Latest l = s == null ? null : latest.get(type(a)).get(s.id());
+                boolean noScore = !a.isAiQuestion() && "COUNT_ONLY".equals(r[6]); // D-142: ẩn điểm theo result_mode của từng lượt
+                BigDecimal fin = l != null && l.score != null ? l.score : s == null ? null : s.score();
+                boolean notPassed = s != null && picked.containsKey(s.userId()) && picked.get(s.userId()).notPassed();
+                out.get(a.getId()).add(new ProgressRow(((Number) r[0]).longValue(), (String) r[1],
+                        status(a.getDueAt(), s == null ? null : s.submittedAt(), now, notPassed),
+                        s == null ? null : s.id(), s == null ? null : s.submittedAt(), noScore || s == null ? null : s.score(),
+                        noScore || s == null ? null : s.max(), noScore ? null : fin, l == null ? null : l.comment,
+                        forcedByUser.get(((Number) r[0]).longValue())));
+            }
         }
         return out;
+    }
+
+    /** Loại bài nộp của bài giao: WRITING, SPEAKING hoặc SET (lượt làm bài). */
+    private static String type(Assignment a) {
+        return a.isAiQuestion() ? a.getQuestionType() : "SET";
     }
 
     /** Dòng [user, tên, attempt id, nộp lúc, điểm máy, điểm tối đa] của AssignmentRepository.progress; null nếu chưa nộp. */
@@ -149,7 +185,7 @@ public class AssignmentProgressService {
         AssignmentSubmission r = sub.get();
         boolean notPassed = pick.map(VideoAssignmentPass.Pick::notPassed).orElse(false);
         Integer retriesLeft = pick.map(p -> videoPass.retriesLeft(p, a, classes.now())).orElse(null);
-        Latest l = latest(a, List.of(r.id())).get(r.id());
+        Latest l = latest(type(a), List.of(r.id())).get(r.id());
         // D-142: lượt Nghe ép chỉ biết số câu đúng, không có điểm hệ thống; điểm giáo viên tự chấm (nếu có) vẫn hiện
         boolean noScore = !a.isAiQuestion() && assignments.resultModeOf(r.id()).contains("COUNT_ONLY");
         // D-147: bộ bài còn câu AI chưa chốt thì điểm hiện có chỉ là điểm tạm
@@ -222,27 +258,27 @@ public class AssignmentProgressService {
         access.requireStaff(callerId, classId);
         Assignment a = assignmentService.require(classId, assignmentId);
         submission(a, attemptId).orElseThrow(AssignmentProgressService::attemptNotFound);
-        return overridesOf(a, List.of(attemptId)).stream().map(AssignmentProgressService::view).toList();
+        return overridesOf(type(a), List.of(attemptId)).stream().map(AssignmentProgressService::view).toList();
     }
 
     /** Các lần sửa của những bài nộp, cũ đến mới. */
-    private List<GradeOverride> overridesOf(Assignment a, List<Long> ids) {
-        if (a.isAiQuestion()) {
-            return Assignment.WRITING.equals(a.getQuestionType()) ? overrides.findByWritingSessionIdInOrderByIdAsc(ids)
-                    : overrides.findBySpeakingSubmissionIdInOrderByIdAsc(ids);
-        }
-        return overrides.findByAttemptIdInOrderByIdAsc(ids);
+    private List<GradeOverride> overridesOf(String type, List<Long> ids) {
+        return switch (type) {
+            case Assignment.WRITING -> overrides.findByWritingSessionIdInOrderByIdAsc(ids);
+            case Assignment.SPEAKING -> overrides.findBySpeakingSubmissionIdInOrderByIdAsc(ids);
+            default -> overrides.findByAttemptIdInOrderByIdAsc(ids);
+        };
     }
 
     private record Latest(BigDecimal score, String comment) {}
 
     /** Điểm cuối và nhận xét cuối của từng lượt: dòng mới nhất có giá trị tương ứng. */
-    private Map<Long, Latest> latest(Assignment a, List<Long> attemptIds) {
+    private Map<Long, Latest> latest(String type, List<Long> attemptIds) {
         Map<Long, Latest> out = new HashMap<>();
         if (attemptIds.isEmpty()) {
             return out;
         }
-        for (GradeOverride o : overridesOf(a, attemptIds)) { // cũ đến mới nên dòng sau ghi đè
+        for (GradeOverride o : overridesOf(type, attemptIds)) { // cũ đến mới nên dòng sau ghi đè
             Latest old = out.get(o.getSubmissionId());
             out.put(o.getSubmissionId(), new Latest(o.getScore() != null ? o.getScore() : old == null ? null : old.score,
                     o.getComment() != null ? o.getComment() : old == null ? null : old.comment));
