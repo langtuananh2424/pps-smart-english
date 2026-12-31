@@ -19,7 +19,6 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
@@ -132,7 +131,6 @@ class AccountLockOrderTesterTest extends ApiTestBase {
         }
     }
 
-    @Disabled("#305")
     @Test
     void sameGoogleLinkTwiceDoesNotFailTheSecondClick() throws Exception {
         var u = register(newEmail(), PASSWORD);
@@ -140,6 +138,19 @@ class AccountLockOrderTesterTest extends ApiTestBase {
         var res = LockRace.run(tx, jdbc, () -> ok(google(sub, u.email())), () -> google(sub, u.email()));
         assertEquals(1, count("select count(*) from user_identities where user_id = ?", u.id()));
         assertTrue(res.getStatus() < 500, res.getStatus() + " " + res.getContentAsString());
+    }
+
+    /** Người mới bấm Google hai lần: cả hai lần vào cùng một tài khoản vừa tạo. */
+    @Test
+    void firstGoogleLoginTwiceOpensTheSameNewAccount() throws Exception {
+        String email = newEmail();
+        String sub = "sub-" + UUID.randomUUID();
+        var res = LockRace.run(tx, jdbc, () -> ok(google(sub, email)), () -> google(sub, email));
+        ok(res);
+        long id = jdbc.queryForObject("select id from users where email = ?", Long.class, email);
+        assertEquals(id, json.readTree(res.getContentAsString()).at("/user/id").asLong());
+        assertEquals(1, count("select count(*) from user_identities where user_id = ?", id));
+        assertEquals(2, live(id));
     }
 
     @Test
@@ -196,7 +207,7 @@ class AccountLockOrderTesterTest extends ApiTestBase {
                 go.countDown();
                 for (var f : fs) {
                     var r = f.get(30, TimeUnit.SECONDS);
-                    if (r.getStatus() >= 500) {
+                    if (r.getStatus() >= 500 || r.getContentAsString().contains("lock_conflict")) { // 409 vì khóa chéo cũng là lỗi thứ tự khóa
                         bad.add("vòng " + i + ": " + r.getStatus());
                     }
                 }
@@ -239,7 +250,6 @@ class AccountLockOrderTesterTest extends ApiTestBase {
     }
 
     /** Đổi email ghi cột có unique nên giữ khóa mạnh; audit của bên kia cần khóa ngoại tới chính người đó. */
-    @Disabled("#305")
     @Test
     void adminsChangingEachOthersEmailNeverDeadlock() throws Exception {
         never5xx("hai admin đổi email của nhau", 12, () -> {
@@ -247,5 +257,38 @@ class AccountLockOrderTesterTest extends ApiTestBase {
             var b = admin();
             return List.of(() -> edit(a, b, newEmail()), () -> edit(b, a, newEmail()));
         });
+    }
+
+    /** Lưới an toàn: khóa chéo còn sót thì trả 409 cho thử lại, không ghi dở, và gọi lại là được. */
+    @Test
+    void lockConflictIsARetryable409AndWritesNothing() throws Exception {
+        var admin = admin();
+        var u = register(newEmail(), PASSWORD); // id lớn hơn admin nên request giữ admin rồi chờ u
+        String url = "/api/admin/users/" + u.id() + "/lock";
+        var pool = Executors.newSingleThreadExecutor();
+        try {
+            var res = tx.execute(t -> {
+                jdbc.queryForList("select id from users where id = ? for update", u.id());
+                var f = pool.submit(() -> call(HttpMethod.POST, url, admin, Map.of("reason", "thử")));
+                try {
+                    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+                    while (jdbc.queryForObject("select count(*) from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'", Integer.class) == 0) {
+                        assertTrue(System.nanoTime() < deadline, "request không chờ khóa");
+                        Thread.sleep(20);
+                    }
+                    jdbc.queryForList("select id from users where id = ? for update", admin.id()); // bên chờ trước (request) bị hủy
+                    return f.get(20, TimeUnit.SECONDS);
+                } catch (Exception e) {
+                    throw new IllegalStateException(e);
+                }
+            });
+            assertEquals(409, res.getStatus(), res.getContentAsString());
+            assertEquals("lock_conflict", code(res));
+            assertTrue(json.readTree(res.getContentAsString()).at("/error/retryable").asBoolean());
+        } finally {
+            pool.shutdownNow();
+        }
+        assertEquals("ACTIVE", user(u.id()).get("status"));
+        ok(call(HttpMethod.POST, url, admin, Map.of("reason", "thử")));
     }
 }

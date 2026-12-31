@@ -106,6 +106,25 @@ class EmailFlowTest extends ApiTestBase {
         verify(sender, org.mockito.Mockito.timeout(2000).times(3)).send(eq(a.email()), anyString(), contains("reset-password"));
     }
 
+    /** D-271: cả trường chung một địa chỉ mạng; một người bấm quá lượt của mình không ăn vào lượt của người khác. */
+    @Test
+    void forgotPasswordAllowsThirtyAccountsPerNetworkEachHour() throws Exception {
+        String ip = newIp();
+        String tag = "wifi" + System.nanoTime() + "x";
+        jdbc.update("insert into users (username, email) select ? || g, ? || g || '@example.com' from generate_series(1, 31) g", tag, tag);
+        for (int i = 0; i < 10; i++) {
+            post("/api/auth/forgot-password", Map.of("identifier", tag + 1), ip).andExpect(status().isAccepted());
+        }
+        for (int i = 2; i <= 31; i++) {
+            post("/api/auth/forgot-password", Map.of("identifier", tag + i), ip).andExpect(status().isAccepted());
+        }
+        String sent = "select count(*) from email_tokens t join users u on u.id = t.user_id where t.purpose = 'RESET' and u.username ";
+        assertThat(count(sent + "= ?", tag + 1)).isEqualTo(3);
+        assertThat(count(sent + "like ?", tag + "%")).isEqualTo(30); // 3 thư của người đầu + 27 người kế tiếp
+        post("/api/auth/forgot-password", Map.of("identifier", tag + 31), newIp()).andExpect(status().isAccepted());
+        assertThat(count(sent + "= ?", tag + 31)).isEqualTo(1); // mạng khác không bị ảnh hưởng
+    }
+
     @Test
     void resetPasswordChangesPasswordRevokesSessionsVerifiesEmailAndIsSingleUse() throws Exception {
         Account a = register(newEmail(), PASSWORD);

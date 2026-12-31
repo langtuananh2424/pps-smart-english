@@ -15,7 +15,6 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
@@ -213,7 +212,7 @@ class ProvisionRaceTesterTest extends ProvisionTestBase {
                 go.countDown();
                 for (var f : List.of(x, y)) {
                     var r = f.get(60, TimeUnit.SECONDS);
-                    if (r.getStatus() >= 500) {
+                    if (r.getStatus() >= 500 || r.getContentAsString().contains("lock_conflict")) { // 409 vì khóa chéo cũng là lỗi thứ tự khóa
                         bad.add("vòng " + i + ": " + r.getStatus());
                     }
                 }
@@ -225,7 +224,6 @@ class ProvisionRaceTesterTest extends ProvisionTestBase {
     }
 
     /** Lô khóa lớp rồi khóa từng học viên; tự xóa khóa học viên rồi khóa lớp. */
-    @Disabled("#305")
     @Test
     @SuppressWarnings("unchecked")
     void batchForAClassNeverDeadlocksWithAMemberDeletingTheirAccount() throws Exception {
@@ -251,7 +249,6 @@ class ProvisionRaceTesterTest extends ProvisionTestBase {
         });
     }
 
-    @Disabled("#305")
     @Test
     @SuppressWarnings("unchecked")
     void twoBatchesListingTheSameStudentsInOppositeOrderNeverDeadlock() throws Exception {
