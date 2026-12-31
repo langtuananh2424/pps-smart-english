@@ -7,6 +7,7 @@ import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.ratelimit.RateLimiter;
 import java.time.Clock;
 import java.time.Duration;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -25,9 +26,12 @@ public class AccountRecoveryService {
     private final RateLimiter limiter;
     private final PasswordEncoder encoder;
     private final Clock clock;
+    private final int forgotPerIpPerHour;
 
     AccountRecoveryService(UserRepository users, EmailTokenService emailTokens, SessionService sessions,
-                           RateLimiter limiter, PasswordEncoder encoder, Clock clock) {
+                           RateLimiter limiter, PasswordEncoder encoder, Clock clock,
+                           @Value("${app.forgot-password.ip-limit}") int forgotPerIpPerHour) {
+        this.forgotPerIpPerHour = forgotPerIpPerHour;
         this.users = users;
         this.emailTokens = emailTokens;
         this.sessions = sessions;
@@ -59,9 +63,9 @@ public class AccountRecoveryService {
      * bị giới hạn. Tài khoản không có email không nhận được thư: lấy lại mật khẩu qua giáo vụ (cấp mật khẩu tạm, D-208).
      */
     public void forgotPassword(String identifier, String ip) {
-        boolean idOk = limiter.hit("rl:forgot:email:" + identifier, MAX_PER_HOUR, HOUR, "forgot:email:" + identifier);
-        boolean ipOk = limiter.hit("rl:forgot:ip:" + ip, MAX_PER_HOUR, HOUR, "forgot:ip:" + ip);
-        if (!idOk || !ipOk) {
+        // Tài khoản trước, mạng sau: người bấm quá lượt của mình không ăn vào lượt chung của cả trường (D-271).
+        if (!limiter.hit("rl:forgot:email:" + identifier, MAX_PER_HOUR, HOUR, "forgot:email:" + identifier)
+                || !limiter.hit("rl:forgot:ip:" + ip, forgotPerIpPerHour, HOUR, "forgot:ip:" + ip)) {
             return;
         }
         (Usernames.looksLikeEmail(identifier) ? users.findByEmail(identifier) : users.findByUsername(identifier))
