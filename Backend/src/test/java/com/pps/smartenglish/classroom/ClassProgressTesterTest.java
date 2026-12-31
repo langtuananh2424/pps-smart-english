@@ -55,6 +55,8 @@ class ClassProgressTesterTest extends AiTestSupport {
         String names = String.join(",", all.keySet());
         String marks = all.keySet().stream().map(k -> k.equals("turns") || k.equals("result") ? "cast(? as jsonb)" : "?").reduce((a, b) -> a + "," + b).orElseThrow();
         jdbc.update("insert into " + table + " (" + names + ") values (" + marks + ")", all.values().toArray());
+        // DB dùng chung giữa các lớp test: đẩy sequence theo để dòng chèn sau vẫn có id lớn nhất (nhiều test lấy max(id))
+        jdbc.queryForObject("select setval(pg_get_serial_sequence(?, 'id'), ?)", Long.class, table, id);
         return id;
     }
 
