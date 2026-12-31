@@ -22,9 +22,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.context.TestPropertySource;
 
 /**
- * Tester (FR-ASG-02, checklist P2 "N+1"): đo số câu SQL của GET /api/me/assignments theo số bài.
- * Hiện views() → myStatus() chạy 1 truy vấn mỗi bài (latestSubmitted / latestOf), tới ~500 câu mỗi lần gọi ở trần MINE_CAP.
- * Test chỉ chặn tệ hơn tuyến tính và đặt ngân sách thời gian; số đo in ra để theo dõi nợ kỹ thuật.
+ * Tester (FR-ASG-02, checklist P2 "N+1"): số câu SQL của GET /api/me/assignments không đổi theo số bài (10 và 500, trần MINE_CAP),
+ * kèm ngân sách thời gian. Bài đủ loại nhánh kiểm ở ClassProgressQueryCountTest.
  */
 @TestPropertySource(properties = ThreadSqlCounter.PROPERTY)
 class AssignmentMineQueryCountTesterTest extends AiTestSupport {
@@ -88,11 +87,11 @@ class AssignmentMineQueryCountTesterTest extends AiTestSupport {
     }
 
     @Test
-    void mineListQueryCountGrowsAtMostLinearlyAndStaysWithinBudgetAtCap() throws Exception {
+    void mineListQueryCountIsConstantAndStaysWithinBudgetAtCap() throws Exception {
         long[] small = measure(10);
         long[] cap = measure(500);
         System.out.printf("[tester] /api/me/assignments: 10 bai -> %d cau SQL, %d ms; 500 bai -> %d cau SQL, %d ms%n", small[0], small[1], cap[0], cap[1]);
-        assertTrue(cap[0] - small[0] <= 490 + 10, "tệ hơn 1 câu/bài: " + small[0] + " -> " + cap[0]);
+        assertEquals(small[0], cap[0], "số câu SQL tăng theo số bài");
         assertTrue(cap[1] < 5000, "500 bài mất " + cap[1] + " ms");
     }
 }

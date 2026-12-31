@@ -46,9 +46,9 @@ public interface WritingSessionRepository extends JpaRepository<WritingSession, 
 
     Optional<WritingSession> findFirstByAttemptIdAndQuestionIdOrderByIdDesc(Long attemptId, Long questionId);
 
-    List<WritingSession> findByAssignmentIdAndStatus(Long assignmentId, String status);
+    List<WritingSession> findByAssignmentIdInAndStatus(java.util.Collection<Long> assignmentIds, String status);
 
-    List<WritingSession> findByAssignmentIdAndUserIdAndStatus(Long assignmentId, Long userId, String status);
+    List<WritingSession> findByAssignmentIdInAndUserIdAndStatus(java.util.Collection<Long> assignmentIds, Long userId, String status);
 
     /** Đã nộp bài giao này mà chấm không lỗi (job lỗi hẳn thì cho nộp lại). */
     @Query("select count(s) > 0 from WritingSession s where s.assignmentId = :assignmentId and s.userId = :userId "

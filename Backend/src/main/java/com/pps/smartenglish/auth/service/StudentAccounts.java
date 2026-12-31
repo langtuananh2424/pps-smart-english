@@ -77,9 +77,9 @@ public class StudentAccounts {
 
     private Map<String, Existing> index(List<User> found, java.util.function.Function<User, String> key) {
         Map<String, Existing> out = new HashMap<>();
+        var staff = permissions.staffAmong(found.stream().map(User::getId).toList());
         for (User u : found) {
-            // shortcut: 2 truy vấn mỗi tài khoản có sẵn; gộp một truy vấn nếu nhập lô lớn bị chậm
-            Kind kind = permissions.isStaff(u.getId()) ? Kind.STAFF : u.getStatus() == User.Status.LOCKED ? Kind.LOCKED : Kind.STUDENT;
+            Kind kind = staff.contains(u.getId()) ? Kind.STAFF : u.getStatus() == User.Status.LOCKED ? Kind.LOCKED : Kind.STUDENT;
             out.put(key.apply(u), new Existing(u.getId(), u.getUsername(), u.getEmail(), kind, u.isSetupPending()));
         }
         return out;

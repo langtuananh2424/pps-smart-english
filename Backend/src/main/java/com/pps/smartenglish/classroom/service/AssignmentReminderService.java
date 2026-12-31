@@ -6,6 +6,7 @@ import com.pps.smartenglish.classroom.repository.ClassSettingsRepository;
 import com.pps.smartenglish.retention.service.NotificationService;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -63,7 +64,7 @@ public class AssignmentReminderService {
         }
         // r[2] null = chưa có lượt đã nộp; bài Viết/Nói thì người đã nộp lấy từ phiên viết, lượt nói
         Set<Long> submitted = a.isAiQuestion() ? aiSubmissions.latestByUser(a).keySet() : Set.of();
-        var recipients = assignments.progress(a.getId(), a.getClassId()).stream()
+        var recipients = assignments.progress(List.of(a.getId())).stream()
                 .filter(r -> r[2] == null && !submitted.contains(((Number) r[0]).longValue()))
                 .map(r -> ((Number) r[0]).longValue())
                 .toList();

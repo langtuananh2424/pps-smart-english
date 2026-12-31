@@ -43,13 +43,13 @@ public interface ClassReportRepository extends Repository<ClassRoom, Long> {
             """)
     List<Object[]> chapterTests(@Param("courseId") long courseId, @Param("ids") Collection<Long> ids);
 
-    /** [user_id, trạng thái điểm danh, số buổi] trong các buổi còn hiệu lực của lớp. */
+    /** [class_id, user_id, trạng thái điểm danh, số buổi] trong các buổi còn hiệu lực của các lớp. */
     @Query(nativeQuery = true, value = """
-            SELECT m.user_id, m.status, COUNT(*) FROM attendance_marks m JOIN class_sessions s ON s.id = m.session_id
-            WHERE s.class_id = :classId AND s.status = 'SCHEDULED' AND m.user_id IN (:ids)
-            GROUP BY m.user_id, m.status
+            SELECT s.class_id, m.user_id, m.status, COUNT(*) FROM attendance_marks m JOIN class_sessions s ON s.id = m.session_id
+            WHERE s.class_id IN (:classIds) AND s.status = 'SCHEDULED' AND m.user_id IN (:ids)
+            GROUP BY s.class_id, m.user_id, m.status
             """)
-    List<Object[]> attendance(@Param("classId") long classId, @Param("ids") Collection<Long> ids);
+    List<Object[]> attendance(@Param("classIds") Collection<Long> classIds, @Param("ids") Collection<Long> ids);
 
     /** Khóa chứa unit; rỗng nếu unit không tồn tại. */
     @Query(nativeQuery = true, value = "SELECT lv.course_id FROM topics t JOIN course_levels lv ON lv.id = t.level_id WHERE t.id = :topicId")
