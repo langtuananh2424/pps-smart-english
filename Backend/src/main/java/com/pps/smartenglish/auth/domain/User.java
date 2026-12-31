@@ -11,9 +11,11 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.LocalDate;
+import org.hibernate.annotations.DynamicUpdate;
 
 @Entity
 @Table(name = "users")
+@DynamicUpdate // chỉ ghi cột đã đổi, để đổi mật khẩu/sửa tài khoản không đè trạng thái khóa vừa được commit
 public class User extends Auditable {
 
     public enum Status { ACTIVE, LOCKED, DELETED }

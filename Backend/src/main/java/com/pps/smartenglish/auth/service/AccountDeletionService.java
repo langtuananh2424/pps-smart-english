@@ -8,6 +8,7 @@ import com.pps.smartenglish.auth.repository.UserRepository;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.event.AccountDeleted;
+import com.pps.smartenglish.shared.event.AccountDeleting;
 import com.pps.smartenglish.shared.ratelimit.RateLimiter;
 import java.time.Clock;
 import java.time.Duration;
@@ -68,7 +69,9 @@ public class AccountDeletionService {
         String fallback = "delete-account:" + userId;
         limiter.requireHit(key, MAX_ATTEMPTS, WINDOW, fallback);
         tx.executeWithoutResult(status -> {
-            User user = users.findById(userId).orElseThrow(ApiException::unauthenticated);
+            events.publishEvent(new AccountDeleting(userId)); // khóa lớp trước user, cùng thứ tự với nhập lô và xếp lớp
+            users.lockRow(userId);
+            User user = users.findById(userId).filter(u -> !u.isDeleted()).orElseThrow(ApiException::unauthenticated);
             requireStudentOnly(userId);
             requireConfirmed(user, password, confirm);
             Instant now = clock.instant();

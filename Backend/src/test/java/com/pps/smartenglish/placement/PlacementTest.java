@@ -368,7 +368,9 @@ class PlacementTest extends ApiTestBase {
         draft(id, "sai", null, Map.of("answers", List.of())).andExpect(status().isForbidden());
         submit(id, "sai", null, Map.of("answers", List.of())).andExpect(status().isForbidden());
         draft("999999", token, null, Map.of("answers", List.of())).andExpect(status().isNotFound());
-        draft(id, token, null, Map.of("answers", List.of(Map.of("questionId", 1, "answer", Map.of())))).andExpect(status().isBadRequest());
+        // câu đang dùng của đề khác; câu không còn trong DB thì được bỏ qua (D-270)
+        long foreign = jdbc.queryForObject("select min(id) from questions where bank_id = ?", Long.class, publishedBank());
+        draft(id, token, null, Map.of("answers", List.of(Map.of("questionId", foreign, "answer", Map.of())))).andExpect(status().isBadRequest());
 
         var all = answers(started, Set.of("LISTENING", "READING")); // GRAMMAR sai
         draft(id, token, null, all).andExpect(status().isOk());

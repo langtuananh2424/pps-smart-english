@@ -96,6 +96,7 @@ public class Enrollment extends Auditable {
         return a == null || b == null ? null : a.isAfter(b) ? a : b;
     }
 
+    public Long getUserId() { return userId; }
     public Instant getExpiresAt() { return expiresAt; }
 
     public Instant getDirectExpiry() { return directExpiresAt != null ? directExpiresAt : expiresAt; }

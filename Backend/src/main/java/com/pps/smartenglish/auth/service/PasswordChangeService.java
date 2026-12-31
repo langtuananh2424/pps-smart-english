@@ -42,8 +42,13 @@ public class PasswordChangeService {
         String key = "rl:pwchange:" + userId;
         String fallback = "pwchange:" + userId;
         limiter.requireHit(key, MAX_ATTEMPTS, WINDOW, fallback);
-        User user = tx.execute(status -> {
-            User u = users.findById(userId).orElseThrow(ApiException::unauthenticated);
+        String hash = encoder.encode(newPassword); // băm trước, không giữ khóa dòng user
+        LoginResult result = tx.execute(status -> {
+            users.lockRow(userId);
+            User u = users.findById(userId).filter(x -> !x.isDeleted()).orElseThrow(ApiException::unauthenticated);
+            if (u.getStatus() == User.Status.LOCKED) {
+                throw ApiException.of(HttpStatus.FORBIDDEN, "account_locked");
+            }
             if (u.getPasswordHash() == null) {
                 throw ApiException.of(HttpStatus.CONFLICT, "no_password");
             }
@@ -54,11 +59,11 @@ public class PasswordChangeService {
             if (encoder.matches(newPassword, u.getPasswordHash())) {
                 throw ApiException.invalid("newPassword", "new_password_same");
             }
-            u.setPasswordHash(encoder.encode(newPassword));
+            u.setPasswordHash(hash);
             sessions.revokeAll(userId); // flush mật khẩu mới trước khi chạy UPDATE thu hồi
-            return u;
+            return sessions.open(u, deviceLabel); // còn giữ khóa: khóa tài khoản đến sau sẽ thu hồi cả phiên này
         });
         limiter.reset(key, fallback);
-        return sessions.open(user, deviceLabel);
+        return result;
     }
 }

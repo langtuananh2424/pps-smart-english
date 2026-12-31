@@ -5,6 +5,10 @@ import com.pps.smartenglish.exercise.repository.AttemptQuestionRepository;
 import com.pps.smartenglish.exercise.repository.QuestionRepository;
 import com.pps.smartenglish.exercise.repository.StudentAttemptRepository;
 import com.pps.smartenglish.shared.error.ApiException;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
@@ -46,6 +50,22 @@ class AttemptLinkChecker implements AttemptLinks {
         return questions.findById(questionId)
                 .flatMap(q -> attempts.findFirstByUserIdAndBankIdAndSubmittedAtIsNullOrderByIdDesc(userId, q.getBankId()))
                 .map(a -> a.getId()).or(() -> extra.openAttemptOf(userId, questionId)).orElse(null); // D-152: cả lượt Luyện thêm đang mở
+    }
+
+    @Override
+    public Set<Long> openAmong(Collection<Long> attemptIds) {
+        return attemptIds.isEmpty() ? Set.of() : attempts.findAllById(attemptIds).stream()
+                .filter(a -> a.getSubmittedAt() == null).map(a -> a.getId()).collect(Collectors.toSet());
+    }
+
+    @Override
+    public Set<Long> questionsInOpenAttempts(long userId, Collection<Long> questionIds) {
+        if (questionIds.isEmpty()) {
+            return Set.of();
+        }
+        Set<Long> open = new HashSet<>(attempts.questionsInOpenBankAttempts(userId, questionIds));
+        open.addAll(extra.questionsInOpenAttempts(userId, questionIds)); // D-152: cả lượt Luyện thêm đang mở
+        return open;
     }
 
     @Override

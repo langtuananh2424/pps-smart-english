@@ -114,22 +114,32 @@ public interface AssignmentRepository extends JpaRepository<Assignment, Long> {
     List<Long> recipientIds(@Param("id") Long id, @Param("classId") Long classId);
 
     /**
-     * [user_id, tên hiển thị, attempt id, nộp lúc, điểm máy, điểm tối đa, result_mode của lượt] của từng người nhận; lượt đã nộp ĐẦU TIÊN có completes_bank (bài thường chỉ có một; bài Luyện ép làm lại được, D-143; lượt theo phần chỉ tính khi đã đủ mọi phần, D-224), null nếu chưa nộp.
-     * Người nhận tính như recipientIds.
+     * [user_id, tên hiển thị, attempt id, nộp lúc, điểm máy, điểm tối đa, result_mode của lượt, assignment id] của từng người nhận của các bài; lượt đã nộp ĐẦU TIÊN có completes_bank (bài thường chỉ có một; bài Luyện ép làm lại được, D-143; lượt theo phần chỉ tính khi đã đủ mọi phần, D-224), null nếu chưa nộp.
+     * Người nhận tính như recipientIds. Theo bài rồi theo user_id.
      */
     @Query(nativeQuery = true, value = """
-            SELECT u.user_id, p.display_name, x.id, x.submitted_at, coalesce(x.machine_score, x.score), x.max_score, x.result_mode FROM (
-              SELECT t.user_id FROM assignment_targets t WHERE t.assignment_id = :id
+            SELECT u.user_id, p.display_name, x.id, x.submitted_at, coalesce(x.machine_score, x.score), x.max_score, x.result_mode, u.aid FROM (
+              SELECT t.assignment_id AS aid, t.user_id FROM assignment_targets t WHERE t.assignment_id IN (:ids)
               UNION
-              SELECT m.user_id FROM class_members m WHERE m.class_id = :classId AND m.status = 'ACTIVE'
-                AND NOT EXISTS (SELECT 1 FROM assignment_targets t2 WHERE t2.assignment_id = :id)
+              SELECT s.id, m.user_id FROM assignments s JOIN class_members m ON m.class_id = s.class_id AND m.status = 'ACTIVE'
+              WHERE s.id IN (:ids) AND NOT EXISTS (SELECT 1 FROM assignment_targets t2 WHERE t2.assignment_id = s.id)
             ) u LEFT JOIN user_profiles p ON p.user_id = u.user_id
-            LEFT JOIN student_exercise_attempts x ON x.id = (SELECT a.id FROM student_exercise_attempts a
-                WHERE a.assignment_id = :id AND a.user_id = u.user_id AND a.submitted_at IS NOT NULL AND a.completes_bank
-                ORDER BY a.submitted_at ASC, a.id ASC LIMIT 1)
-            ORDER BY u.user_id
+            LEFT JOIN LATERAL (SELECT a.id, a.submitted_at, a.machine_score, a.score, a.max_score, a.result_mode FROM student_exercise_attempts a
+                WHERE a.assignment_id = u.aid AND a.user_id = u.user_id AND a.submitted_at IS NOT NULL AND a.completes_bank
+                ORDER BY a.submitted_at ASC, a.id ASC LIMIT 1) x ON true
+            ORDER BY u.aid, u.user_id
             """)
-    List<Object[]> progress(@Param("id") Long id, @Param("classId") Long classId);
+    List<Object[]> progress(@Param("ids") Collection<Long> ids);
+
+    /** max bài giao mới nhất (kể cả đã hủy) của MỖI lớp, mới trước. */
+    @Query(nativeQuery = true, value = """
+            SELECT a.* FROM assignments a WHERE a.id IN (
+              SELECT r.id FROM (SELECT id, row_number() OVER (PARTITION BY class_id ORDER BY id DESC) AS rn
+                                FROM assignments WHERE class_id IN (:classIds)) r
+              WHERE r.rn <= :max)
+            ORDER BY a.id DESC
+            """)
+    List<Assignment> latestPerClass(@Param("classIds") Collection<Long> classIds, @Param("max") int max);
 
     /**
      * [assignment id, số người nhận còn hiệu lực, số đã nộp] cho nhiều bài. Người nhận tính như recipientIds (danh sách riêng nếu có, không thì học viên đang học lớp).

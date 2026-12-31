@@ -119,6 +119,7 @@ public class StudentProvisionService {
         if (blocked(plan, b)) {
             return result(plan, false, Map.of());
         }
+        accounts.lockAll(plan.rows().stream().filter(r -> r.writes() && r.userId() != null).map(RowPlan::userId).toList());
         Instant now = clock.instant();
         Map<String, String> passwords = new HashMap<>();
         List<Long> userIds = new ArrayList<>();

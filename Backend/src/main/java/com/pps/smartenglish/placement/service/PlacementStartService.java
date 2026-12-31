@@ -5,6 +5,7 @@ import com.pps.smartenglish.exercise.dto.QuestionBankSkillCount;
 import com.pps.smartenglish.exercise.repository.QuestionBankRepository;
 import com.pps.smartenglish.exercise.repository.QuestionRepository;
 import com.pps.smartenglish.exercise.service.QuestionLoader;
+import com.pps.smartenglish.exercise.service.SubmissionService;
 import com.pps.smartenglish.placement.domain.PlacementAttempt;
 import com.pps.smartenglish.placement.domain.PlacementConfig;
 import com.pps.smartenglish.placement.domain.PlacementLink;
@@ -256,7 +257,7 @@ public class PlacementStartService {
         long remaining = PlacementSubmitService.remainingSec(a, now);
         var set = PlacementParts.auto(loader.load(a.getBankId()));
         return new Started(a.getId(), guestToken, bank.getTitle(), a.getStartedAt(), a.getDeadlineAt(), a.getTimeLimitSec(),
-                remaining, a.getDraftAnswers(), content.questions(set, PlacementGroups.linkTtl(remaining), a.getId()),
+                remaining, SubmissionService.currentDraft(a.getDraftAnswers(), set.questions()), content.questions(set, PlacementGroups.linkTtl(remaining), a.getId()),
                 PlacementParts.groups(groups.of(a.getBankId(), remaining), set.questions()), false);
     }
 }

@@ -19,6 +19,8 @@ public interface ClassMemberRepository extends JpaRepository<ClassMember, Long> 
 
     List<ClassMember> findByClassIdAndStatus(Long classId, String status);
 
+    List<ClassMember> findByClassIdInAndStatus(Collection<Long> classIds, String status);
+
     List<ClassMember> findByClassIdOrderByIdAsc(Long classId);
 
     List<ClassMember> findByUserIdOrderByIdDesc(Long userId);

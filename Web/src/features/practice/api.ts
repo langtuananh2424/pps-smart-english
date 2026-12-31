@@ -16,7 +16,9 @@ export const checkQuestion = (attemptId: number, questionId: number, answer: Ans
 export const fetchAiSessions = async (attemptId: number) => (await api<{ data: AiSession[] }>(`/attempts/${attemptId}/ai-sessions`)).data
 export const fetchAttempt = (id: number) => api<AttemptResult>(`/attempts/${id}`)
 export const submitAttempt = (id: number, answers: Answers) => postJson<AttemptResult>(`/attempts/${id}/submit`, { answers: toItems(answers) })
-export const saveDraft = (id: number, answers: Answers) => api<Progress>(`/attempts/${id}/draft`, { method: 'PUT', body: JSON.stringify({ answers: toItems(answers) }) })
+// Mỗi lúc chỉ một yêu cầu lưu: yêu cầu treo phải bị ngắt, nếu không sẽ chặn mọi lần lưu sau.
+export const DRAFT_SAVE_TIMEOUT_MS = 15_000
+export const saveDraft = (id: number, answers: Answers) => api<Progress>(`/attempts/${id}/draft`, { method: 'PUT', body: JSON.stringify({ answers: toItems(answers) }), signal: AbortSignal.timeout(DRAFT_SAVE_TIMEOUT_MS) })
 // Gửi khi đóng tab: keepalive để trình duyệt hoàn tất yêu cầu sau khi trang đã bỏ.
 export const saveDraftOnLeave = (id: number, answers: Answers) =>
   void sendKeepalive(`/attempts/${id}/draft`, { method: 'PUT', body: JSON.stringify({ answers: toItems(answers) }) }).catch(() => {})

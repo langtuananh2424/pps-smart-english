@@ -5,6 +5,7 @@ import com.pps.smartenglish.auth.domain.User;
 import com.pps.smartenglish.auth.repository.EmailTokenRepository;
 import com.pps.smartenglish.auth.repository.UserRepository;
 import com.pps.smartenglish.shared.error.ApiException;
+import jakarta.persistence.EntityManager;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
@@ -15,6 +16,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -47,9 +49,12 @@ public class StudentAccounts {
     private final PasswordEncoder encoder;
     private final SessionService sessions;
     private final Clock clock;
+    private final EntityManager entityManager;
 
     StudentAccounts(UserRepository users, PermissionService permissions, AccountFactory factory, EmailTokenRepository tokens,
-                    EmailTokenService emailTokens, PasswordEncoder encoder, SessionService sessions, Clock clock) {
+                    EmailTokenService emailTokens, PasswordEncoder encoder, SessionService sessions, Clock clock,
+                    EntityManager entityManager) {
+        this.entityManager = entityManager;
         this.sessions = sessions;
         this.users = users;
         this.permissions = permissions;
@@ -72,9 +77,9 @@ public class StudentAccounts {
 
     private Map<String, Existing> index(List<User> found, java.util.function.Function<User, String> key) {
         Map<String, Existing> out = new HashMap<>();
+        var staff = permissions.staffAmong(found.stream().map(User::getId).toList());
         for (User u : found) {
-            // shortcut: 2 truy vấn mỗi tài khoản có sẵn; gộp một truy vấn nếu nhập lô lớn bị chậm
-            Kind kind = permissions.isStaff(u.getId()) ? Kind.STAFF : u.getStatus() == User.Status.LOCKED ? Kind.LOCKED : Kind.STUDENT;
+            Kind kind = staff.contains(u.getId()) ? Kind.STAFF : u.getStatus() == User.Status.LOCKED ? Kind.LOCKED : Kind.STUDENT;
             out.put(key.apply(u), new Existing(u.getId(), u.getUsername(), u.getEmail(), kind, u.isSetupPending()));
         }
         return out;
@@ -96,9 +101,30 @@ public class StudentAccounts {
         }).toList();
     }
 
+    /** Khóa mọi tài khoản có sẵn của lô theo id tăng dần trước khi ghi dòng đầu tiên; thứ tự dòng trong file là tùy ý. */
+    public void lockAll(Collection<Long> userIds) {
+        if (!userIds.isEmpty()) {
+            users.lockRows(userIds);
+        }
+    }
+
+    /**
+     * Khóa dòng rồi nạp lại: khi nhập lô, planner đã nạp entity trước đó nên phải refresh. Tài khoản bị khóa, tự xóa hoặc học viên
+     * vừa tự đặt mật khẩu (hết chờ thiết lập) sau lúc lập kế hoạch thì hủy cả lô, không đè. Tài khoản có sẵn đã được lockAll khóa từ trước.
+     */
+    private User locked(long userId) {
+        users.lockRow(userId);
+        User u = users.findById(userId).orElseThrow();
+        entityManager.refresh(u);
+        if (u.isDeleted() || u.getStatus() == User.Status.LOCKED || !u.isSetupPending()) {
+            throw ApiException.of(HttpStatus.CONFLICT, "provision_conflict");
+        }
+        return u;
+    }
+
     /** Giao mật khẩu tạm; link mời cũ mất hiệu lực. */
     public void useTempPassword(long userId, TempPassword password) {
-        User u = users.findById(userId).orElseThrow();
+        User u = locked(userId);
         Instant now = clock.instant();
         u.issueCredential(password.hash(), now.plus(TEMP_PASSWORD_TTL));
         users.save(u);
@@ -107,7 +133,7 @@ public class StudentAccounts {
 
     /** Gửi link mời (sau commit); link cũ và mật khẩu tạm cũ mất hiệu lực. Nguồn gọi bảo đảm tài khoản có email. */
     public void sendInvite(long userId) {
-        User u = users.findById(userId).orElseThrow();
+        User u = locked(userId);
         if (!u.hasEmail()) {
             throw new IllegalStateException("Account " + userId + " has no email for the invitation");
         }
@@ -127,6 +153,7 @@ public class StudentAccounts {
      * chờ thiết lập nên lần đăng nhập sau phải đặt mật khẩu mới; mọi phiên và link email chưa dùng bị thu hồi. Chạy trong transaction.
      */
     public Reset resetToTempPassword(String username, TempPassword password) {
+        users.idByUsername(username).ifPresent(users::lockRow);
         User u = users.findByUsername(username).filter(x -> !x.isDeleted())
                 .orElseThrow(() -> ApiException.invalid("username", "student_username_not_found"));
         if (permissions.isStaff(u.getId())) {

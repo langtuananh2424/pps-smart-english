@@ -9,6 +9,7 @@ import com.pps.smartenglish.ai.speaking.SpeakingSubmission;
 import com.pps.smartenglish.ai.speaking.SpeakingSubmissionRepository;
 import com.pps.smartenglish.classroom.domain.Assignment;
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,17 +37,31 @@ class AiAssignmentSubmissions {
         this.jobs = jobs;
     }
 
-    /** Bài nộp mới nhất của từng người nhận, theo userId. */
+    /** Bài nộp mới nhất của từng người nhận, theo id bài giao rồi userId; assigns phải là bài giao câu Viết/Nói. */
+    Map<Long, Map<Long, AssignmentSubmission>> latestByUser(Collection<Assignment> assigns) {
+        var writingIds = ids(assigns, Assignment.WRITING);
+        var speakingIds = ids(assigns, Assignment.SPEAKING);
+        return latest(writingIds.isEmpty() ? List.of() : writing.findByAssignmentIdInAndStatus(writingIds, WritingSession.SUBMITTED),
+                speakingIds.isEmpty() ? List.of() : speaking.findByAssignmentIdInAndStatusIn(speakingIds, SpeakingSubmission.SUBMITTED_OK));
+    }
+
     Map<Long, AssignmentSubmission> latestByUser(Assignment a) {
-        return latest(a, a.getQuestionType().equals(Assignment.WRITING) ? writingOf(writing.findByAssignmentIdAndStatus(a.getId(), WritingSession.SUBMITTED))
-                : speakingOf(speaking.findByAssignmentIdAndStatusIn(a.getId(), SpeakingSubmission.SUBMITTED_OK)));
+        return latestByUser(List.of(a)).getOrDefault(a.getId(), Map.of());
+    }
+
+    /** Bài nộp mới nhất của một học viên, theo id bài giao. */
+    Map<Long, AssignmentSubmission> latestOf(Collection<Assignment> assigns, long userId) {
+        var writingIds = ids(assigns, Assignment.WRITING);
+        var speakingIds = ids(assigns, Assignment.SPEAKING);
+        var all = latest(writingIds.isEmpty() ? List.of() : writing.findByAssignmentIdInAndUserIdAndStatus(writingIds, userId, WritingSession.SUBMITTED),
+                speakingIds.isEmpty() ? List.of() : speaking.findByAssignmentIdInAndUserIdAndStatusIn(speakingIds, userId, SpeakingSubmission.SUBMITTED_OK));
+        Map<Long, AssignmentSubmission> out = new HashMap<>();
+        all.forEach((assignmentId, byUser) -> out.put(assignmentId, byUser.get(userId)));
+        return out;
     }
 
     Optional<AssignmentSubmission> latestOf(Assignment a, long userId) {
-        var subs = a.getQuestionType().equals(Assignment.WRITING)
-                ? writingOf(writing.findByAssignmentIdAndUserIdAndStatus(a.getId(), userId, WritingSession.SUBMITTED))
-                : speakingOf(speaking.findByAssignmentIdAndUserIdAndStatusIn(a.getId(), userId, SpeakingSubmission.SUBMITTED_OK));
-        return Optional.ofNullable(latest(a, subs).get(userId));
+        return Optional.ofNullable(latestOf(List.of(a), userId).get(a.getId()));
     }
 
     /** Bài nộp có id này của bài giao, nếu đã nộp. */
@@ -54,32 +69,33 @@ class AiAssignmentSubmissions {
         return latestByUser(a).values().stream().filter(s -> s.id() == id).findFirst();
     }
 
-    private static Map<Long, AssignmentSubmission> latest(Assignment a, List<AssignmentSubmission> subs) {
-        Map<Long, AssignmentSubmission> out = new HashMap<>();
-        subs.forEach(s -> out.merge(s.userId(), s, (x, y) -> x.id() > y.id() ? x : y));
-        return out;
+    private static List<Long> ids(Collection<Assignment> assigns, String type) {
+        return assigns.stream().filter(a -> type.equals(a.getQuestionType())).map(Assignment::getId).toList();
     }
 
-    private List<AssignmentSubmission> writingOf(List<WritingSession> sessions) {
+    private Map<Long, Map<Long, AssignmentSubmission>> latest(List<WritingSession> sessions, List<SpeakingSubmission> rows) {
+        Map<Long, Map<Long, AssignmentSubmission>> out = new HashMap<>();
         Map<Long, AiJob> grade = new HashMap<>();
         jobs.findAllById(sessions.stream().map(WritingSession::getGradeJobId).filter(Objects::nonNull).toList())
                 .forEach(j -> grade.put(j.getId(), j));
-        return sessions.stream().filter(s -> {
+        for (WritingSession s : sessions) {
             var j = grade.get(s.getGradeJobId());
-            return j == null || !AiJob.FAILED.equals(j.getStatus());
-        }).map(s -> {
-            var j = grade.get(s.getGradeJobId());
+            if (j != null && AiJob.FAILED.equals(j.getStatus())) {
+                continue;
+            }
             JsonNode n = j != null && AiJob.DONE.equals(j.getStatus()) ? j.getOutput().path("scorePercent") : null;
-            return new AssignmentSubmission(s.getUserId(), s.getId(), s.getSubmittedAt(),
-                    n != null && n.isNumber() ? BigDecimal.valueOf(n.asInt()) : null, WRITING_MAX);
-        }).toList();
+            keepNewest(out, s.getAssignmentId(), new AssignmentSubmission(s.getUserId(), s.getId(), s.getSubmittedAt(),
+                    n != null && n.isNumber() ? BigDecimal.valueOf(n.asInt()) : null, WRITING_MAX));
+        }
+        for (SpeakingSubmission s : rows) {
+            JsonNode n = s.getResult() == null ? null : s.getResult().path("overall");
+            keepNewest(out, s.getAssignmentId(), new AssignmentSubmission(s.getUserId(), s.getId(), s.getSubmittedAt(),
+                    n != null && n.isNumber() ? BigDecimal.valueOf(n.asDouble()) : null, SPEAKING_MAX));
+        }
+        return out;
     }
 
-    private List<AssignmentSubmission> speakingOf(List<SpeakingSubmission> rows) {
-        return rows.stream().map(s -> {
-            JsonNode n = s.getResult() == null ? null : s.getResult().path("overall");
-            return new AssignmentSubmission(s.getUserId(), s.getId(), s.getSubmittedAt(),
-                    n != null && n.isNumber() ? BigDecimal.valueOf(n.asDouble()) : null, SPEAKING_MAX);
-        }).toList();
+    private static void keepNewest(Map<Long, Map<Long, AssignmentSubmission>> out, Long assignmentId, AssignmentSubmission s) {
+        out.computeIfAbsent(assignmentId, k -> new HashMap<>()).merge(s.userId(), s, (x, y) -> x.id() > y.id() ? x : y);
     }
 }

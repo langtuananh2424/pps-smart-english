@@ -40,12 +40,8 @@ public class ClassReadService {
         }
         var rooms = classes.taughtBy(userId, classService.today());
         var views = classService.views(rooms);
-        List<ClassView> out = new java.util.ArrayList<>();
-        for (int i = 0; i < rooms.size(); i++) {
-            var sum = progress.summary(rooms.get(i)); // chỉ lớp của chính giáo viên (taughtBy)
-            out.add(views.get(i).withProgress(sum.avgLessonPercent(), sum.laggingCount()));
-        }
-        return out;
+        var sums = progress.summaries(rooms); // chỉ lớp của chính giáo viên (taughtBy)
+        return views.stream().map(v -> v.withProgress(sums.get(v.id()).avgLessonPercent(), sums.get(v.id()).laggingCount())).toList();
     }
 
     /** Lớp học viên đang học hoặc đã hoàn thành. */
