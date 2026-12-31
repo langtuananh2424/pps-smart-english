@@ -72,10 +72,12 @@ public class AccountRecoveryService {
     @Transactional
     public void resetPassword(String token, String newPassword) {
         PasswordRules.check(newPassword, "newPassword");
-        long userId = emailTokens.consume(token, Purpose.RESET);
-        User user = users.findById(userId)
+        emailTokens.requireUsable(token, Purpose.RESET);
+        String hash = encoder.encode(newPassword); // băm trước, không giữ khóa dòng user
+        long userId = emailTokens.consume(token, Purpose.RESET); // khóa dòng user rồi mới kiểm lại token
+        User user = users.findById(userId).filter(u -> !u.isDeleted())
                 .orElseThrow(() -> ApiException.of(HttpStatus.BAD_REQUEST, "invalid_token"));
-        user.setPasswordHash(encoder.encode(newPassword));
+        user.setPasswordHash(hash);
         if (user.getEmailVerifiedAt() == null) { // người dùng đã nhận được thư nên email là của họ
             user.setEmailVerifiedAt(clock.instant());
         }

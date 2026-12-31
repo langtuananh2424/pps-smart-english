@@ -68,7 +68,8 @@ public class AccountDeletionService {
         String fallback = "delete-account:" + userId;
         limiter.requireHit(key, MAX_ATTEMPTS, WINDOW, fallback);
         tx.executeWithoutResult(status -> {
-            User user = users.findById(userId).orElseThrow(ApiException::unauthenticated);
+            users.lockRow(userId);
+            User user = users.findById(userId).filter(u -> !u.isDeleted()).orElseThrow(ApiException::unauthenticated);
             requireStudentOnly(userId);
             requireConfirmed(user, password, confirm);
             Instant now = clock.instant();

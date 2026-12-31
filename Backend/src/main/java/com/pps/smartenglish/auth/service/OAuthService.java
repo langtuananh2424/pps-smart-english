@@ -61,6 +61,7 @@ public class OAuthService {
         }
         String email = g.email().trim().toLowerCase(Locale.ROOT);
         Instant now = clock.instant();
+        users.idByEmail(email).ifPresent(users::lockRow); // khóa trước khi nạp: có thể sẽ ghi mật khẩu, xác thực email
         User user = users.findByEmail(email).orElse(null);
         if (user == null) {
             // Tên đăng nhập tự sinh từ email Google; học viên vẫn đăng nhập Google hoặc bằng email như trước (D-208).
