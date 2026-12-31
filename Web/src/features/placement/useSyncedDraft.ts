@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '../../lib/api'
-import { DRAFT_DELAY_MS, type DraftStatus } from '../practice/useDraft'
+import { DRAFT_DELAY_MS, draftDelay, type DraftStatus } from '../practice/useDraft'
 import { isNetworkError } from './api'
 
 export const RETRY_MS = 10_000
@@ -44,26 +44,58 @@ export function useSyncedDraft<T>(options: SyncedOptions<T>) {
   const dirty = useRef(!!options.pending)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
-  const flush = useCallback(async () => {
-    clearTimeout(timer.current)
-    if (!dirty.current) return
-    if (!navigator.onLine) return setStatus('offline') // sự kiện 'online' sẽ gọi lại
-    dirty.current = false
-    setStatus('saving')
-    try {
-      const { remainingSec } = await opts.current.send(latest.current.value)
-      const ms = Date.now() + remainingSec * 1000
-      latest.current.deadlineMs = ms
-      setDeadlineMs(ms)
-      opts.current.persist(latest.current.value, ms, dirty.current)
-      setStatus(dirty.current ? 'saving' : 'saved')
-    } catch (e) {
-      dirty.current = true
-      if ((opts.current.isClosed ?? isClosedError)(e)) return opts.current.onClosed(e)
-      setStatus(isNetworkError(e) ? 'offline' : 'failed')
-      timer.current = setTimeout(() => void flush(), RETRY_MS)
+  const sending = useRef<Promise<void>>(undefined)
+  const stops = useRef(0)
+  const over = useRef(false) // máy chủ không nhận nữa
+  const mounted = useRef(true)
+  const since = useRef<number>(undefined)
+  const urgent = useRef(false) // flush() được gọi: gửi tiếp ngay, không đợi độ trễ
+
+  // Máy chủ thay cả nháp, không có số thứ tự: chỉ một yêu cầu đang chạy để bản cũ không tới sau bản mới.
+  const save = useCallback((): Promise<void> => {
+    const run = async () => {
+      clearTimeout(timer.current)
+      while (dirty.current && !over.current && mounted.current) {
+        if (!navigator.onLine) return setStatus('offline') // sự kiện 'online' sẽ gọi lại
+        dirty.current = false
+        urgent.current = false
+        since.current = undefined
+        setStatus('saving')
+        const gen = stops.current
+        try {
+          const { remainingSec } = await opts.current.send(latest.current.value)
+          const ms = Date.now() + remainingSec * 1000
+          latest.current.deadlineMs = ms
+          setDeadlineMs(ms)
+          opts.current.persist(latest.current.value, ms, dirty.current)
+          setStatus(dirty.current ? 'saving' : 'saved')
+          if (dirty.current && !urgent.current) {
+            // Gửi nối đuôi ngay sẽ thành vòng liên tục khi máy chủ chậm mà người làm còn gõ.
+            clearTimeout(timer.current)
+            if (mounted.current) timer.current = setTimeout(() => void save(), DRAFT_DELAY_MS)
+            return
+          }
+        } catch (e) {
+          if (gen === stops.current) dirty.current = true // đã stop thì không gửi lại bản lỗi
+          if ((opts.current.isClosed ?? isClosedError)(e)) {
+            over.current = true
+            return opts.current.onClosed(e)
+          }
+          setStatus(isNetworkError(e) ? 'offline' : 'failed')
+          clearTimeout(timer.current)
+          if (dirty.current && mounted.current) timer.current = setTimeout(() => void save(), RETRY_MS)
+          return
+        }
+      }
     }
+    return (sending.current ??= run().finally(() => (sending.current = undefined)))
   }, [])
+
+  // Chủ động lưu (mở lại có bản chờ, có mạng lại).
+  const flush = useCallback(() => {
+    urgent.current = true
+    return save()
+  }, [save])
 
   const setValue = useCallback(
     (next: T) => {
@@ -72,9 +104,9 @@ export function useSyncedDraft<T>(options: SyncedOptions<T>) {
       dirty.current = true
       opts.current.persist(next, latest.current.deadlineMs, true)
       clearTimeout(timer.current)
-      timer.current = setTimeout(() => void flush(), DRAFT_DELAY_MS)
+      timer.current = setTimeout(() => void save(), draftDelay((since.current ??= Date.now())))
     },
-    [flush],
+    [save],
   )
 
   useEffect(() => {
@@ -83,13 +115,18 @@ export function useSyncedDraft<T>(options: SyncedOptions<T>) {
     return () => window.removeEventListener('online', online)
   }, [flush])
   useEffect(() => {
+    mounted.current = true
     if (dirty.current) void flush()
-    return () => clearTimeout(timer.current)
+    return () => {
+      mounted.current = false
+      clearTimeout(timer.current)
+    }
   }, [flush])
 
   // Sau khi nộp: không gửi thêm nháp vào lượt đã đóng.
   const stop = useCallback(() => {
     dirty.current = false
+    stops.current++
     clearTimeout(timer.current)
   }, [])
 
