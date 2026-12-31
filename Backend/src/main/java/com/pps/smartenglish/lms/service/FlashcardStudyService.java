@@ -1,14 +1,14 @@
 package com.pps.smartenglish.lms.service;
 
 import com.pps.smartenglish.catalog.api.FlashcardReader;
-import com.pps.smartenglish.catalog.api.FlashcardReader.Place;
+import com.pps.smartenglish.catalog.api.VocabPracticeMaker;
 import com.pps.smartenglish.catalog.dto.FlashcardDtos.CardAction;
+import com.pps.smartenglish.catalog.dto.FlashcardDtos.Practice;
 import com.pps.smartenglish.catalog.dto.FlashcardDtos.Progress;
 import com.pps.smartenglish.catalog.dto.FlashcardDtos.StudyView;
-import com.pps.smartenglish.lms.dto.PlayableLesson;
+import com.pps.smartenglish.lms.repository.VocabSessionRepository;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.event.FlashcardSetCompleted;
-import java.util.List;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -19,22 +19,28 @@ import org.springframework.transaction.annotation.Transactional;
 public class FlashcardStudyService {
 
     private final FlashcardReader flashcards;
-    private final List<LessonAccessPolicy> policies;
-    private final UnitUnlockService unitUnlock;
+    private final FlashcardAccess access;
+    private final VocabPracticeMaker maker;
+    private final VocabSessionRepository sessions;
     private final ApplicationEventPublisher events;
 
-    FlashcardStudyService(FlashcardReader flashcards, List<LessonAccessPolicy> policies, UnitUnlockService unitUnlock,
+    FlashcardStudyService(FlashcardReader flashcards, FlashcardAccess access, VocabPracticeMaker maker, VocabSessionRepository sessions,
                           ApplicationEventPublisher events) {
         this.events = events;
         this.flashcards = flashcards;
-        this.policies = policies;
-        this.unitUnlock = unitUnlock;
+        this.access = access;
+        this.maker = maker;
+        this.sessions = sessions;
     }
 
     @Transactional(readOnly = true)
     public StudyView view(long userId, long setId) {
-        var place = require(userId, setId, false);
-        return new StudyView(place.courseId(), place.set(), flashcards.signedCards(setId), flashcards.progress(setId, userId));
+        var place = access.require(userId, setId, false);
+        var cards = flashcards.signedCards(setId);
+        var progress = flashcards.progress(setId, userId);
+        boolean open = place.set().practiceEnabled() && sessions.hasOpen(userId, setId);
+        boolean available = open || place.set().practiceEnabled() && progress.completedAt() != null && maker.enough(cards);
+        return new StudyView(place.courseId(), place.set(), cards, progress, new Practice(available, open));
     }
 
     /** Ghi lặp không đổi kết quả. */
@@ -44,7 +50,7 @@ public class FlashcardStudyService {
         if (!flipped && action.remembered() == null) {
             throw ApiException.invalid("flipped", "required");
         }
-        require(userId, setId, true);
+        access.require(userId, setId, true);
         if (!flashcards.containsCard(setId, cardId)) {
             throw ApiException.of(HttpStatus.NOT_FOUND, "flashcard_not_found");
         }
@@ -54,17 +60,5 @@ public class FlashcardStudyService {
             events.publishEvent(new FlashcardSetCompleted(userId, setId)); // lms nghe sau commit
         }
         return progress;
-    }
-
-    private Place require(long userId, long setId, boolean lock) {
-        var place = flashcards.place(setId, lock)
-                .orElseThrow(() -> ApiException.of(HttpStatus.NOT_FOUND, "flashcard_set_not_found"));
-        var probe = new PlayableLesson(null, null, null, null, null, null, place.freeTrial(), place.levelId(),
-                place.courseId(), null, null, place.set().topicId(), null, null);
-        if (policies.stream().noneMatch(p -> p.allows(userId, probe))) {
-            throw ApiException.of(HttpStatus.FORBIDDEN, "lesson_locked");
-        }
-        unitUnlock.requireUnlocked(userId, place.set().topicId());
-        return place;
     }
 }

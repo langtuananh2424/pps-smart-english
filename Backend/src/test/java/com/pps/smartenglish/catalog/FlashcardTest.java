@@ -205,6 +205,7 @@ class FlashcardTest extends AiTestSupport {
         long set = createSet();
         addCard(set, "a", "1");
         publish(set, 200);
+        jdbc.update("update flashcard_sets set practice_enabled = true where id = ?", set);
         int version = count("select layout_version from topics where id = ?", topic);
         var part = new HashMap<String, Object>(Map.of("id", section, "title", "Từ vựng", "items", List.of()));
         // client cũ không biết thẻ từ: 409, không mất gì
@@ -219,6 +220,7 @@ class FlashcardTest extends AiTestSupport {
         long copied = copy.get("sections").get(1).get("items").get(0).get("id").asLong();
         var view = call("GET", CMS + "/flashcard-sets/" + copied, admin, null, 200);
         assertEquals("DRAFT", view.get("set").get("status").asText());
+        assertTrue(view.get("set").get("practiceEnabled").asBoolean(), "bản sao giữ công tắc luyện từ");
         assertEquals(List.of("a"), words(view.get("cards")));
 
         var tree = call("GET", CMS + "/courses/" + course, admin, null, 200);

@@ -41,4 +41,12 @@ class XpController {
         tasks.awaitUser(userId);
         return Map.of("xp", xp.earnedByLesson(userId, lessonId));
     }
+
+    /** Màn kết quả luyện từ (FR-LMS-08); web chỉ hỏi khi phiên là lần đầu xong bộ. */
+    @GetMapping("/flashcard-sets/{setId}")
+    Map<String, Integer> byFlashcardSet(@PathVariable long setId, Authentication auth) {
+        long userId = CurrentUser.id(auth);
+        tasks.awaitUser(userId);
+        return Map.of("xp", xp.earnedByFlashcardSet(userId, setId));
+    }
 }

@@ -24,6 +24,8 @@ app:
     enabled: false # test gọi RegradeRunner.tick() trực tiếp
   classroom:
     reminder-jobs-enabled: false # test gọi SessionReminderService.sendDue() trực tiếp
+  vocab-practice:
+    cleanup-enabled: false # test gọi VocabSessionCleanupJob.tick() trực tiếp
   retention:
     jobs-enabled: false # test gọi StreakReminderJob.run() trực tiếp
   exercise:

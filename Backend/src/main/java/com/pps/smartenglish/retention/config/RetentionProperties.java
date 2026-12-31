@@ -27,7 +27,8 @@ public record RetentionProperties(
             @DefaultValue("10") int lesson,
             @DefaultValue("10") int exercise,
             @DefaultValue("10") int highScore,
-            @DefaultValue("80") int highScorePercent) {}
+            @DefaultValue("80") int highScorePercent,
+            @DefaultValue("10") int vocabPractice) {}
 
     /** Danh hiệu theo ngưỡng XP; sắp tăng dần theo minXp. */
     public record Title(String name, long minXp) {}

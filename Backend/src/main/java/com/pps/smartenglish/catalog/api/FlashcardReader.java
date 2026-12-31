@@ -20,6 +20,20 @@ public interface FlashcardReader {
 
     List<Card> signedCards(long setId);
 
+    /** Như signedCards nhưng không ký link. */
+    List<Card> cards(long setId);
+
+    /** FR-LMS-08: thẻ của các bộ visible khác cùng Topic, làm đáp án nhiễu. */
+    List<Card> neighbourCards(long topicId, long setId, int limit);
+
+    /** true = lần đầu người này luyện xong bộ. */
+    boolean markPracticed(long setId, long userId);
+
+    /** Link ký ngắn hạn theo mã media; file đã mất thì không có trong kết quả. */
+    MediaUrls mediaUrls(Collection<Long> audioIds, Collection<Long> imageIds);
+
+    record MediaUrls(Map<Long, String> audio, Map<Long, String> images) {}
+
     Progress progress(long setId, long userId);
 
     boolean containsCard(long setId, long cardId);

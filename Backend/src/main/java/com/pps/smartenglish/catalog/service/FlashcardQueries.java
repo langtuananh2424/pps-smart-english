@@ -34,6 +34,26 @@ class FlashcardQueries implements FlashcardReader {
     }
 
     @Override
+    public List<Card> cards(long setId) {
+        return cards.cards(setId);
+    }
+
+    @Override
+    public List<Card> neighbourCards(long topicId, long setId, int limit) {
+        return cards.neighbourCards(topicId, setId, limit);
+    }
+
+    @Override
+    public boolean markPracticed(long setId, long userId) {
+        return cards.markPracticed(setId, userId);
+    }
+
+    @Override
+    public MediaUrls mediaUrls(Collection<Long> audioIds, Collection<Long> imageIds) {
+        return media.urls(audioIds, imageIds);
+    }
+
+    @Override
     public Progress progress(long setId, long userId) {
         return cards.progress(setId, userId);
     }

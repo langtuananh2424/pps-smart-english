@@ -1,6 +1,6 @@
 # Đặc tả: Tự sinh bài luyện từ bộ thẻ từ
 
-> **Trạng thái:** chủ dự án duyệt 2026-12-31 (D-272), đã đưa vào PRD v1.9 / SRS v1.28. **Chưa code.**
+> **Trạng thái:** chủ dự án duyệt 2026-12-31 (D-272), đã đưa vào PRD v1.9 / SRS v1.28. **Đợt 1 (backend) đã code; đợt 2, 3 chưa** (issue #317).
 > **Mã yêu cầu:** FR-LMS-08. Liên quan: FR-LMS-04, FR-LMS-07, FR-RET-01, FR-RET-02, D-172, D-226, D-231, D-257.
 > **Quan hệ với `vocab-practice-proposal.md`:** đây là một phần nhỏ, làm được riêng. Lịch ôn ngắt quãng, sổ từ cá nhân, trang `/tu-vung` không nằm trong đặc tả này.
 
@@ -119,7 +119,7 @@ Kết quả chỉ tính **lần trả lời đầu** của mỗi từ. Câu quay
 | Bấm Luyện từ hai lần, mở hai tab | Chỉ có một phiên mở cho mỗi học viên và bộ thẻ; cả hai nhận cùng phiên |
 | Gửi lại câu đã chấm | Trả kết quả đã lưu, không chấm lại, không cộng lần hai |
 | Mất mạng khi gửi | Giữ câu trả lời trên màn, hiện "Chưa gửi được" và nút Thử lại |
-| Audio hoặc ảnh không tải được | Hiện nút Bỏ qua; từ đó không tính vào kết quả và không đổi số lần đúng |
+| Audio hoặc ảnh không tải được | Hiện nút Bỏ qua (máy chủ chỉ cho bỏ qua câu Nghe chọn từ và Chọn ảnh); từ đó không tính vào kết quả và không đổi số lần đúng |
 | Bộ bị gỡ xuất bản hoặc bị tắt luyện giữa phiên | Báo "Bài luyện đang tạm đóng", cho quay về danh sách; phiên giữ lại, bật lại thì làm tiếp |
 | Hết hạn khóa, unit bị khóa | Từ chối như màn thẻ từ |
 | Bộ đổi thẻ nên không còn đủ 4 thẻ khác nghĩa | Ẩn nút Luyện từ; gọi thẳng API thì báo chưa đủ từ |
@@ -167,6 +167,7 @@ Số đáp án của câu chọn cố định là 4.
 ### 8.1 Dữ liệu (một migration, chỉ thêm)
 
 - `flashcard_sets.practice_enabled boolean NOT NULL DEFAULT false`.
+- `flashcard_set_progress.practiced_at`: lần đầu luyện xong bộ, để biết phiên nào được báo XP kể cả khi phiên cũ đã bị dọn.
 - `vocab_practice_sessions`: `id`, `user_id` (xóa theo tài khoản), `set_id`, `status` (`OPEN`, `DONE`, `EXPIRED`), `questions jsonb` (câu, đáp án, mã media), `answers jsonb`, `correct_words`, `total_words`, `created_at`, `finished_at`. Unique một phần trên `(user_id, set_id)` với phiên `OPEN`; index theo `finished_at` cho việc dọn.
 - `vocab_card_stats`: khóa chính `(user_id, card_id)`, `correct_count`, `last_correct`, `last_practiced_at`. Xóa theo thẻ và theo tài khoản.
 - `xp_events`: nới ràng buộc `source`, thêm `VOCAB_PRACTICE`; `ref_id` là mã bộ thẻ.
@@ -190,6 +191,7 @@ Số lần đúng ở bảng riêng nên dọn phiên cũ không mất tiến đ
 | POST | `/api/me/flashcard-sets/{id}/practice` | Trả phiên đang mở hoặc tạo mới |
 | GET | `/api/me/vocab-practices/{sessionId}` | Tải phiên và các câu đã trả lời |
 | POST | `/api/me/vocab-practices/{sessionId}/answers` | `{questionId, answer}` hoặc `{questionId, skipped: true}`. Trả đúng/sai, đáp án, câu quay lại nếu có, kết quả phiên nếu đã hết câu |
+| GET | `/api/me/xp/flashcard-sets/{setId}` | XP đã nhận của bộ; web chỉ hỏi khi kết quả phiên có `first: true` |
 | PUT | `/api/admin/cms/flashcard-sets/{id}/practice` | `{enabled}` |
 | GET | `/api/admin/cms/flashcard-sets/{id}/practice-preview` | Phiên thử kèm đáp án |
 

@@ -24,7 +24,9 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class FlashcardRepository {
 
-    private static final String SET_COLUMNS = "id, topic_id, section_id, sort_order, title, status";
+    private static final String SET_COLUMNS = "id, topic_id, section_id, sort_order, title, status, practice_enabled";
+    private static final String CARD_COLUMNS =
+            "f.id, f.word, f.part_of_speech, f.pronunciation, f.audio_asset_id, f.meaning, f.example, f.image_asset_id";
     private static final String VISIBLE = " AND status = 'PUBLISHED' AND EXISTS (SELECT 1 FROM flashcards c WHERE c.set_id = flashcard_sets.id)";
 
     private static final String COMPLETE = """
@@ -73,16 +75,34 @@ public class FlashcardRepository {
 
     private static Summary summary(ResultSet rs) throws SQLException {
         return new Summary(rs.getLong("id"), rs.getLong("topic_id"), rs.getObject("section_id", Long.class),
-                rs.getInt("sort_order"), rs.getString("title"), rs.getString("status"));
+                rs.getInt("sort_order"), rs.getString("title"), rs.getString("status"), rs.getBoolean("practice_enabled"));
     }
 
     public List<Card> cards(long setId) {
-        return jdbc.query("""
-                SELECT id, word, part_of_speech, pronunciation, audio_asset_id, meaning, example, image_asset_id
-                FROM flashcards WHERE set_id = ? ORDER BY sort_order, id
-                """, (rs, row) -> new Card(rs.getLong("id"), rs.getString("word"), rs.getString("part_of_speech"),
-                rs.getString("pronunciation"), rs.getObject("audio_asset_id", Long.class), rs.getString("meaning"),
-                rs.getString("example"), rs.getObject("image_asset_id", Long.class), null, null), setId);
+        return jdbc.query("SELECT " + CARD_COLUMNS + " FROM flashcards f WHERE f.set_id = ? ORDER BY f.sort_order, f.id",
+                (rs, row) -> card(rs), setId);
+    }
+
+    /** Thẻ của các bộ đã xuất bản khác cùng Topic, làm đáp án nhiễu cho bài luyện (FR-LMS-08). */
+    public List<Card> neighbourCards(long topicId, long setId, int limit) {
+        return jdbc.query("SELECT " + CARD_COLUMNS + """
+                 FROM flashcards f JOIN flashcard_sets s ON s.id = f.set_id
+                WHERE s.topic_id = ? AND s.id <> ? AND s.status = 'PUBLISHED' ORDER BY s.sort_order, s.id, f.sort_order, f.id LIMIT ?
+                """, (rs, row) -> card(rs), topicId, setId, limit);
+    }
+
+    private static Card card(ResultSet rs) throws SQLException {
+        return new Card(rs.getLong("id"), rs.getString("word"), rs.getString("part_of_speech"), rs.getString("pronunciation"),
+                rs.getObject("audio_asset_id", Long.class), rs.getString("meaning"), rs.getString("example"),
+                rs.getObject("image_asset_id", Long.class), null, null);
+    }
+
+    /** true = lần đầu người này luyện xong bộ. Câu UPDATE có điều kiện nên hai phiên đua nhau chỉ một bên nhận true. */
+    public boolean markPracticed(long setId, long userId) {
+        return jdbc.update("""
+                UPDATE flashcard_set_progress SET practiced_at = current_timestamp
+                WHERE set_id = ? AND user_id = ? AND practiced_at IS NULL
+                """, setId, userId) == 1;
     }
 
     public long create(long topicId, long sectionId, int order, String title) {

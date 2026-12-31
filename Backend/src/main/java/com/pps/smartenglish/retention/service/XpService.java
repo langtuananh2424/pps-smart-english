@@ -13,6 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class XpService {
 
+    static final String VOCAB_PRACTICE = "VOCAB_PRACTICE";
+
     private final XpEventRepository events;
     private final UserProfileRepository profiles;
     private final RetentionProperties props;
@@ -36,6 +38,13 @@ public class XpService {
     @Transactional(readOnly = true)
     public int earnedByLesson(long userId, long lessonId) {
         return events.findByUserIdAndSourceInAndRefIdIn(userId, List.of("LESSON"), List.of(lessonId)).stream()
+                .mapToInt(e -> e.getXp()).sum();
+    }
+
+    /** XP đã nhận khi luyện xong một bộ thẻ từ lần đầu (FR-LMS-08). */
+    @Transactional(readOnly = true)
+    public int earnedByFlashcardSet(long userId, long setId) {
+        return events.findByUserIdAndSourceInAndRefIdIn(userId, List.of(VOCAB_PRACTICE), List.of(setId)).stream()
                 .mapToInt(e -> e.getXp()).sum();
     }
 

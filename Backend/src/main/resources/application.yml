@@ -122,6 +122,20 @@ app:
   exercise-stats:
     # số câu đã nộp tối thiểu của một dạng để được xét "nên luyện" (D-62)
     weak-min-answered: 10
+  # FR-LMS-08: bài luyện tự sinh từ bộ thẻ từ
+  vocab-practice:
+    words-per-session: 10
+    min-cards: 4
+    match-pairs: 4
+    match-min-words: 8
+    level2-after: 1
+    level3-after: 3
+    spell-min-length: 3
+    spell-max-length: 12
+    # phiên dở quá hạn thì bỏ, tạo phiên mới
+    open-session-days: 7
+    retention-days: 30
+    cleanup-enabled: true
   retention:
     # múi giờ tính "ngày có học" cho mọi người dùng (Q-18)
     zone: Asia/Ho_Chi_Minh
@@ -132,6 +146,8 @@ app:
       exercise: 10
       high-score: 10
       high-score-percent: 80
+      # một lần cho mỗi bộ thẻ từ (FR-LMS-08)
+      vocab-practice: 10
     titles:
       - name: Tập sự
         min-xp: 0

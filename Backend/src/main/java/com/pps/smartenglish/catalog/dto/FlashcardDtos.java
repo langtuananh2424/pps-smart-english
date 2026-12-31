@@ -8,7 +8,7 @@ public final class FlashcardDtos {
 
     private FlashcardDtos() {}
 
-    public record Summary(Long id, Long topicId, Long sectionId, int sortOrder, String title, String status)
+    public record Summary(Long id, Long topicId, Long sectionId, int sortOrder, String title, String status, boolean practiceEnabled)
             implements SectionLayout.Item {
         @Override public Long getId() { return id; }
         @Override public Long getSectionId() { return sectionId; }
@@ -33,5 +33,8 @@ public final class FlashcardDtos {
 
     public record Progress(List<Long> flippedCardIds, List<Long> rememberedCardIds, Instant completedAt) {}
 
-    public record StudyView(long courseId, Summary set, List<Card> cards, Progress progress) {}
+    /** FR-LMS-08. available: đủ điều kiện luyện; openSession: đang có phiên dở để làm tiếp. */
+    public record Practice(boolean available, boolean openSession) {}
+
+    public record StudyView(long courseId, Summary set, List<Card> cards, Progress progress, Practice practice) {}
 }

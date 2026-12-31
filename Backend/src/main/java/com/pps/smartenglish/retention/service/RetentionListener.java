@@ -7,6 +7,7 @@ import com.pps.smartenglish.shared.event.AiGradingFinished;
 import com.pps.smartenglish.shared.event.AttemptGradingSettled;
 import com.pps.smartenglish.shared.event.ExerciseScored;
 import com.pps.smartenglish.shared.event.LessonCompleted;
+import com.pps.smartenglish.shared.event.VocabPracticeCompleted;
 import java.math.BigDecimal;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -73,6 +74,18 @@ public class RetentionListener {
             safely("xp-high", () -> xp.grant(e.userId(), "EXERCISE_HIGH", ref, props.xp().highScore(), e.attemptId()));
         }
         safely("badge", () -> badges.evaluate(e.userId())); // gồm lần AI chấm xong làm lượt thành trọn điểm
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void onVocabPracticeCompleted(VocabPracticeCompleted e) {
+        tasks.submit("retention-vocab user=" + e.userId() + " set=" + e.setId(), e.userId(), () -> vocabPracticeCompleted(e));
+    }
+
+    private void vocabPracticeCompleted(VocabPracticeCompleted e) {
+        safely("streak", () -> streak.recordActivity(e.userId()));
+        // khóa theo bộ nên luyện lại không cộng thêm (D-272)
+        safely("xp", () -> xp.grant(e.userId(), XpService.VOCAB_PRACTICE, e.setId(), props.xp().vocabPractice()));
+        safely("badge", () -> badges.evaluate(e.userId()));
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)

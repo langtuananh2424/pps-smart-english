@@ -103,7 +103,7 @@ public class SectionContentCopier {
                 Map.of("rule_id", "mr.new_id", "group_id", "mg.new_id"), "pass_pct"));
         t.add(table("flashcard_sets", "flashcard_sets s" + mapJoin("m", "F", "s.id", false), Set.of(),
                 Map.of("id", "m.new_id", "status", "'DRAFT'", "section_id", String.valueOf(dst), "created_at", NOW, "updated_at", NOW),
-                "topic_id", "sort_order", "title"));
+                "topic_id", "sort_order", "title", "practice_enabled"));
         // id thẻ tự cấp: không bảng nào chép theo nó (tiến độ học viên không chép, D-232)
         t.add(table("flashcards", "flashcards s" + mapJoin("m", "F", "s.set_id", false), Set.of("id"),
                 Map.of("set_id", "m.new_id"),

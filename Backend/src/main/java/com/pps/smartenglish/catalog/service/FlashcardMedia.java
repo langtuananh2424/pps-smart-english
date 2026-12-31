@@ -1,9 +1,13 @@
 package com.pps.smartenglish.catalog.service;
 
+import com.pps.smartenglish.catalog.api.FlashcardReader.MediaUrls;
 import com.pps.smartenglish.catalog.dto.FlashcardDtos.Card;
 import com.pps.smartenglish.media.service.MediaService;
 import com.pps.smartenglish.shared.error.ApiException;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import org.springframework.stereotype.Component;
 
@@ -27,6 +31,12 @@ class FlashcardMedia {
         if (id != null && !media.audioUrls(List.of(id)).containsKey(id)) {
             throw ApiException.invalid("audioAssetId", "flashcard_media_invalid");
         }
+    }
+
+    MediaUrls urls(Collection<Long> audioIds, Collection<Long> imageIds) {
+        Map<Long, String> images = new HashMap<>();
+        media.files(imageIds).forEach((id, file) -> images.put(id, file.url()));
+        return new MediaUrls(media.audioUrls(audioIds), images);
     }
 
     List<Card> sign(List<Card> cards) {
