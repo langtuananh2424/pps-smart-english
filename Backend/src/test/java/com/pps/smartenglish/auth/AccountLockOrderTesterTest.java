@@ -140,6 +140,19 @@ class AccountLockOrderTesterTest extends ApiTestBase {
         assertTrue(res.getStatus() < 500, res.getStatus() + " " + res.getContentAsString());
     }
 
+    /** Người mới bấm Google hai lần: cả hai lần vào cùng một tài khoản vừa tạo. */
+    @Test
+    void firstGoogleLoginTwiceOpensTheSameNewAccount() throws Exception {
+        String email = newEmail();
+        String sub = "sub-" + UUID.randomUUID();
+        var res = LockRace.run(tx, jdbc, () -> ok(google(sub, email)), () -> google(sub, email));
+        ok(res);
+        long id = jdbc.queryForObject("select id from users where email = ?", Long.class, email);
+        assertEquals(id, json.readTree(res.getContentAsString()).at("/user/id").asLong());
+        assertEquals(1, count("select count(*) from user_identities where user_id = ?", id));
+        assertEquals(2, live(id));
+    }
+
     @Test
     void deletingTwiceKeepsTheFirstDeletion() throws Exception {
         var u = register(newEmail(), PASSWORD);
