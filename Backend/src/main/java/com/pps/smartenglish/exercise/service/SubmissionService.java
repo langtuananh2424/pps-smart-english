@@ -3,6 +3,7 @@ package com.pps.smartenglish.exercise.service;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.pps.smartenglish.ai.domain.AiJobKind;
 import com.pps.smartenglish.ai.domain.AiTask;
 import com.pps.smartenglish.ai.service.AddonCatalog;
@@ -113,10 +114,10 @@ public class SubmissionService {
             assigned.requireActive(attempt.getAssignmentId()); // D-153; req null = hệ thống nộp khi hết giờ, vẫn phải chốt lượt
         }
         Instant now = Instant.now(clock);
-        if (req == null || attempt.expired(now.minusSeconds(props.submitGraceSec()))) {
-            req = draftRequest(attempt);
-        }
         var set = loader.load(attempt);
+        if (req == null || attempt.expired(now.minusSeconds(props.submitGraceSec()))) {
+            req = draftRequest(attempt, set.questions());
+        }
         req = checkService.pinLocked(attemptId, req, set.questions()); // D-150: câu đã khóa dùng câu trả lời của lần kiểm tra cuối
         req = videoQuiz.pinAnswers(attemptId, req, set.questions()); // D-159: câu video chỉ lấy đáp án quiz đã chốt
         Map<Long, JsonNode> given = indexAnswers(req.answers(), set.questions());
@@ -269,12 +270,27 @@ public class SubmissionService {
     }
 
     /** Đáp án đã lưu thành yêu cầu nộp; chưa lưu gì thì không có câu nào (mọi câu bỏ trống). */
-    private SubmitRequest draftRequest(StudentAttempt attempt) {
-        var draft = attempt.getDraftAnswers();
+    private SubmitRequest draftRequest(StudentAttempt attempt, List<Question> questions) {
+        var draft = currentDraft(attempt.getDraftAnswers(), questions);
         if (draft == null) {
             return new SubmitRequest(List.of());
         }
         return new SubmitRequest(mapper.convertValue(draft, new TypeReference<List<AnswerInput>>() {}));
+    }
+
+    /** Câu bị xóa, lưu trữ sau khi lưu nháp phải bỏ khi đọc lại, nếu không indexAnswers chặn mãi việc nộp lượt. */
+    static JsonNode currentDraft(JsonNode draft, List<Question> questions) {
+        if (draft == null) {
+            return null;
+        }
+        Set<Long> valid = questions.stream().map(Question::getId).collect(Collectors.toSet());
+        ArrayNode out = ((ArrayNode) draft).deepCopy();
+        for (int i = out.size() - 1; i >= 0; i--) {
+            if (!valid.contains(out.get(i).path("questionId").asLong())) {
+                out.remove(i);
+            }
+        }
+        return out;
     }
 
     /** FR-EX-08: client báo, không tin được; ngoài 0..maxTimeSpentMs thì bỏ (không có trong map = lưu null). */

@@ -1,6 +1,7 @@
 package com.pps.smartenglish.exercise.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.pps.smartenglish.exercise.domain.Question;
 import com.pps.smartenglish.exercise.domain.QuestionBank;
 import com.pps.smartenglish.exercise.domain.StudentAttempt;
 import com.pps.smartenglish.exercise.dto.AttemptProgress;
@@ -9,6 +10,7 @@ import com.pps.smartenglish.exercise.repository.StudentAttemptRepository;
 import com.pps.smartenglish.shared.error.ApiException;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -78,7 +80,7 @@ public class AttemptTimerService {
         SubmissionService.indexAnswers(req.answers(), questions);
         a.saveDraft(mapper.valueToTree(retry.pinLocked(attemptId, req, questions).answers())); // D-150: câu đã khóa giữ lần kiểm tra cuối
         attempts.save(a);
-        return progress(a);
+        return progress(a, questions);
     }
 
     @Transactional(readOnly = true)
@@ -87,8 +89,13 @@ public class AttemptTimerService {
     }
 
     AttemptProgress progress(StudentAttempt a) {
+        var draft = a.getDraftAnswers();
+        return progress(a, draft == null || draft.isEmpty() ? List.of() : loader.load(a).questions()); // nháp rỗng: khỏi nạp bộ câu
+    }
+
+    private AttemptProgress progress(StudentAttempt a, List<Question> questions) {
         return new AttemptProgress(a.getId(), a.getTimeLimitSec(), a.remainingSec(Instant.now(clock)), a.paused(),
-                a.getDraftAnswers(), modes.of(a), retry.stateOf(a));
+                SubmissionService.currentDraft(a.getDraftAnswers(), questions), modes.of(a), retry.stateOf(a));
     }
 
     private StudentAttempt openAttempt(long userId, long attemptId) {
