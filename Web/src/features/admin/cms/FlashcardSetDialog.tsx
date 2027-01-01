@@ -7,6 +7,7 @@ import { cmsWrites, useCmsWrite, useGlossary, type LessonView } from './api'
 import { DeleteConfirm } from './DeleteConfirm'
 import { flashcardWrites, useFlashcardSet, type FlashcardSetView } from './flashcardApi'
 import { FlashcardRow } from './FlashcardRow'
+import { VocabPracticeCard } from './VocabPracticeCard'
 import { StatusPill } from './ui'
 
 function GlossaryPick({ lessonId, busy, onAdd }: { lessonId: number; busy: boolean; onAdd: (ids: number[]) => void }) {
@@ -115,6 +116,16 @@ function Editor({ view, lessons, onClose }: { view: FlashcardSetView; lessons: L
       )}
       {write.isError && <WriteError error={write.error} onRetry={() => write.reset()} />}
       {preview && <Preview cards={cards} />}
+      {view.practice && (
+        <VocabPracticeCard
+          setId={set.id}
+          enabled={!!set.practiceEnabled}
+          cardCount={cards.length}
+          data={view.practice}
+          busy={write.isPending}
+          onToggle={(on) => run(() => flashcardWrites.setPractice(set.id, on))}
+        />
+      )}
 
       {cards.map((c, i) => (
         // key gồm nội dung: máy chủ trả bản đã chuẩn hóa thì dòng dựng lại theo đó
@@ -122,6 +133,7 @@ function Editor({ view, lessons, onClose }: { view: FlashcardSetView; lessons: L
           key={`${c.id}-${JSON.stringify([c.word, c.partOfSpeech, c.pronunciation, c.meaning, c.example, c.audioAssetId, c.imageAssetId])}`}
           card={c}
           label={`Thẻ ${i + 1}`}
+          note={view.practice?.badExampleCardIds.includes(c.id) ? 'Ví dụ không chứa đúng từ này nên không dùng cho Điền từ.' : undefined}
           first={i === 0}
           last={i === cards.length - 1}
           onSave={(b) => write.mutateAsync(() => flashcardWrites.updateCard(set.id, c.id, b))}

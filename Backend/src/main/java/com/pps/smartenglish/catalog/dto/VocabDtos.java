@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /** FR-LMS-08: câu luyện tự sinh từ thẻ. Question được chụp nguyên vào phiên (jsonb) nên đổi tên trường phải giữ đọc được phiên cũ. */
@@ -60,6 +61,9 @@ public final class VocabDtos {
             return Stream.of(option, matches, order, text).filter(Objects::nonNull).count() > 1;
         }
     }
+
+    /** Một câu đã trả lời. correctCards: các từ đúng. answer null khi bỏ qua. Lưu trong phiên (jsonb). */
+    public record Outcome(Answer answer, boolean skipped, Set<Long> correctCards) {}
 
     /** Kết quả luyện trước đây của một thẻ. */
     public record CardStat(int correctCount, boolean lastCorrect, Instant lastPracticedAt) {}

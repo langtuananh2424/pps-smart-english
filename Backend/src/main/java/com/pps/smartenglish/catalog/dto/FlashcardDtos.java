@@ -1,6 +1,7 @@
 package com.pps.smartenglish.catalog.dto;
 
 import com.pps.smartenglish.catalog.api.SectionLayout;
+import com.pps.smartenglish.catalog.dto.VocabViewDtos.Readiness;
 import java.time.Instant;
 import java.util.List;
 
@@ -23,7 +24,10 @@ public final class FlashcardDtos {
     public record Card(long id, String word, String partOfSpeech, String pronunciation, Long audioAssetId,
                        String meaning, String example, Long imageAssetId, String audioUrl, String imageUrl) {}
 
-    public record SetView(Summary set, List<Card> cards) {}
+    /** practice: dữ liệu cho bài luyện tự sinh (FR-LMS-08); null trong bản ghi nhật ký. */
+    public record SetView(Summary set, List<Card> cards, Readiness practice) {}
+
+    public record PracticeInput(Boolean enabled) {}
 
     public record Order(List<Long> cardIds) {}
 

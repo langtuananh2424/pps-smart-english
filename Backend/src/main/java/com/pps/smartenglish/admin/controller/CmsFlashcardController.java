@@ -3,10 +3,13 @@ package com.pps.smartenglish.admin.controller;
 import com.pps.smartenglish.catalog.dto.FlashcardDtos.CardInput;
 import com.pps.smartenglish.catalog.dto.FlashcardDtos.GlossarySelection;
 import com.pps.smartenglish.catalog.dto.FlashcardDtos.Order;
+import com.pps.smartenglish.catalog.dto.FlashcardDtos.PracticeInput;
 import com.pps.smartenglish.catalog.dto.FlashcardDtos.SetInput;
 import com.pps.smartenglish.catalog.dto.FlashcardDtos.SetView;
+import com.pps.smartenglish.catalog.dto.VocabViewDtos.QuestionView;
 import com.pps.smartenglish.catalog.service.CmsFlashcardService;
 import com.pps.smartenglish.shared.web.PathId;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -75,6 +78,16 @@ class CmsFlashcardController {
     @PostMapping("/flashcard-sets/{id}/glossary")
     SetView copyGlossary(@PathVariable String id, @RequestBody GlossarySelection selection) {
         return sets.copyGlossary(set(id), selection);
+    }
+
+    @PutMapping("/flashcard-sets/{id}/practice")
+    SetView setPracticeEnabled(@PathVariable String id, @RequestBody PracticeInput input) {
+        return sets.setPracticeEnabled(set(id), input.enabled());
+    }
+
+    @GetMapping("/flashcard-sets/{id}/practice-preview")
+    List<QuestionView> practicePreview(@PathVariable String id) {
+        return sets.practicePreview(set(id));
     }
 
     private static long set(String id) {

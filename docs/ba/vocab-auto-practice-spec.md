@@ -1,6 +1,6 @@
 # Đặc tả: Tự sinh bài luyện từ bộ thẻ từ
 
-> **Trạng thái:** chủ dự án duyệt 2026-12-31 (D-272), đã đưa vào PRD v1.9 / SRS v1.28. **Đợt 1 (backend), đợt 2 (web) đã code; đợt 3 (CMS) chưa** (issue #317).
+> **Trạng thái:** chủ dự án duyệt 2026-12-31 (D-272), đã đưa vào PRD v1.9 / SRS v1.28. Đã code cả 3 đợt (issue #317).
 > **Mã yêu cầu:** FR-LMS-08. Liên quan: FR-LMS-04, FR-LMS-07, FR-RET-01, FR-RET-02, D-172, D-226, D-231, D-257.
 > **Quan hệ với `vocab-practice-proposal.md`:** đây là một phần nhỏ, làm được riêng. Lịch ôn ngắt quãng, sổ từ cá nhân, trang `/tu-vung` không nằm trong đặc tả này.
 
@@ -138,7 +138,7 @@ Trong hộp thoại bộ thẻ hiện có:
 
 1. Công tắc **Luyện từ**, mặc định tắt. Bật được khi bộ có ít nhất 4 thẻ khác nghĩa.
 2. Dòng tóm tắt dữ liệu, ví dụ "20 thẻ · 12 ảnh · 8 audio · 15 ví dụ dùng được". Thẻ có ví dụ không chứa đúng từ thì ghi rõ trên thẻ đó.
-3. Nút **Xem trước**: sinh thử một phiên bằng chính bộ luật của học viên, hiện sẵn đáp án, có nút đổi phiên khác. Không lưu gì.
+3. Nút **Xem thử**: sinh một phiên bằng chính bộ luật của học viên, hiện sẵn đáp án, có nút đổi phiên khác. Phiên thử coi như các từ đã luyện nhiều ít khác nhau để thấy đủ các dạng. Không lưu gì.
 
 Thấy hai đáp án cùng đúng khi xem trước thì sửa nghĩa trên thẻ cho phân biệt. Bộ đang bật mà sửa thẻ xuống dưới 4 thẻ khác nghĩa thì vẫn lưu được, kèm cảnh báo là học viên tạm thời không thấy nút luyện.
 

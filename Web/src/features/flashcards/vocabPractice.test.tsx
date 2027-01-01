@@ -32,7 +32,7 @@ test('trả lời sai thấy đáp án, từ đó quay lại cuối phiên, xong
       sent.push(body)
       return sent.length === 1
         ? json(200, { result: { correct: false, skipped: false, option: 2, words: [word('apple', 'quả táo', 'An apple.')] }, retries: [{ ...meaning, id: 2, retry: true }] })
-        : json(200, { result: { correct: true, skipped: false, option: 2, words: [word('apple', 'quả táo')] }, retries: [], summary: summary({ correctWords: 0, wrongWords: [word('apple', 'quả táo')], first: true }) })
+        : json(200, { result: { correct: true, skipped: false, option: 2, words: [word('apple', 'quả táo')] }, retries: [], summary: sent.length > 2 ? summary() : summary({ correctWords: 0, wrongWords: [word('apple', 'quả táo')], first: true }) })
     },
     '/api/me/xp/flashcard-sets/5': () => json(200, { xp: 10 }),
   })
@@ -52,6 +52,13 @@ test('trả lời sai thấy đáp án, từ đó quay lại cuối phiên, xong
   expect(screen.getByRole('heading', { name: 'Đúng 0/1 từ' })).toBeInTheDocument()
   expect(await screen.findByText('+10 XP')).toBeInTheDocument()
   expect(sent).toEqual([{ questionId: 1, answer: { option: 1 } }, { questionId: 2, answer: { option: 2 } }])
+
+  // phiên sau không được cộng XP nữa thì không báo lại
+  await click('Luyện tiếp')
+  await userEvent.click(await screen.findByRole('radio', { name: /quả táo/ }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Xem kết quả' }))
+  expect(screen.getByRole('heading', { name: 'Đúng 1/1 từ' })).toBeInTheDocument()
+  expect(screen.queryByText('+10 XP')).toBeNull()
 })
 
 test('Nối cặp, Xếp chữ, Điền từ gửi đúng định dạng máy chủ', async () => {

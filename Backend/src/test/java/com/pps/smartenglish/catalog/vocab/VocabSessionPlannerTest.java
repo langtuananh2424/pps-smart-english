@@ -248,6 +248,16 @@ class VocabSessionPlannerTest {
     }
 
     @Test
+    void sampleShowsEveryKindTheCardsAllow() {
+        var cards = IntStream.range(0, 10).mapToObj(i -> card(i + 1, WORDS[i], "nghĩa " + i, "I see " + WORDS[i] + ".", 50L + i, 100L + i)).toList();
+        Set<Kind> seen = new HashSet<>();
+        for (int seed = 0; seed < SEEDS; seed++) {
+            seen.addAll(kinds(planner.sample(cards, List.of(), new Random(seed))));
+        }
+        assertEquals(Set.of(Kind.values()), seen);
+    }
+
+    @Test
     void malformedAnswersAreRejected() {
         var qs = plan(plainSet(10), Map.of(), 3);
         var matchQ = qs.get(0);

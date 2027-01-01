@@ -121,6 +121,10 @@ public class FlashcardRepository {
                 published ? "PUBLISHED" : "DRAFT", id);
     }
 
+    public void setPracticeEnabled(long id, boolean enabled) {
+        jdbc.update("UPDATE flashcard_sets SET practice_enabled = ?, updated_at = current_timestamp WHERE id = ?", enabled, id);
+    }
+
     public int nextCardOrder(long setId) {
         return jdbc.queryForObject("SELECT coalesce(max(sort_order), -1) + 1 FROM flashcards WHERE set_id = ?", Integer.class, setId);
     }

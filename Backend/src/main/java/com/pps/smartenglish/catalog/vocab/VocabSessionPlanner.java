@@ -6,14 +6,17 @@ import com.pps.smartenglish.catalog.dto.VocabDtos.Answer;
 import com.pps.smartenglish.catalog.dto.VocabDtos.CardStat;
 import com.pps.smartenglish.catalog.dto.VocabDtos.Kind;
 import com.pps.smartenglish.catalog.dto.VocabDtos.Question;
+import com.pps.smartenglish.catalog.dto.VocabViewDtos.Readiness;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.random.RandomGenerator;
 import java.util.stream.Stream;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -36,12 +39,37 @@ class VocabSessionPlanner implements VocabPracticeMaker {
 
     @Override
     public boolean enough(List<Card> cards) {
-        return !match.pick(cards.stream().map(VocabCard::of).toList(), props.minCards()).isEmpty();
+        return !match.pick(withMeaning(cards).stream().map(VocabCard::of).toList(), props.minCards()).isEmpty();
+    }
+
+    @Override
+    public Readiness readiness(List<Card> cards) {
+        var badExamples = cards.stream().filter(c -> c.example() != null && GapBuilder.blank(c.word(), c.example()).isEmpty())
+                .map(Card::id).toList();
+        return new Readiness(enough(cards), props.minCards(), count(cards, c -> c.imageAssetId() != null),
+                count(cards, c -> c.audioAssetId() != null), count(cards, c -> c.example() != null) - badExamples.size(), badExamples);
+    }
+
+    @Override
+    public List<Question> sample(List<Card> cards, List<Card> pool, RandomGenerator random) {
+        int[] levels = {0, props.level2After(), props.level3After()};
+        Map<Long, CardStat> stats = new HashMap<>();
+        cards.forEach(c -> stats.put(c.id(), new CardStat(levels[random.nextInt(levels.length)], random.nextBoolean(), Instant.EPOCH)));
+        return plan(cards, pool, stats, Set.of(), random);
+    }
+
+    private static int count(List<Card> cards, Predicate<Card> test) {
+        return (int) cards.stream().filter(test).count();
+    }
+
+    /** Bộ nháp có thể còn thẻ chưa nhập nghĩa. */
+    private static List<Card> withMeaning(List<Card> cards) {
+        return cards.stream().filter(c -> c.meaning() != null && !c.meaning().isBlank()).toList();
     }
 
     @Override
     public List<Question> plan(List<Card> cards, List<Card> pool, Map<Long, CardStat> stats, Set<Long> remembered, RandomGenerator random) {
-        var own = Shuffles.shuffled(cards, random).stream().map(VocabCard::of).toList(); // xáo trước, sắp ổn định sau: cùng ưu tiên thì ngẫu nhiên
+        var own = Shuffles.shuffled(withMeaning(cards), random).stream().map(VocabCard::of).toList(); // xáo trước, sắp ổn định sau: cùng ưu tiên thì ngẫu nhiên
         var others = Stream.concat(own.stream(), Shuffles.shuffled(pool, random).stream().map(VocabCard::of)).toList();
         var words = new ArrayList<>(own.stream().sorted(priority(stats, remembered)).limit(props.wordsPerSession()).toList());
 

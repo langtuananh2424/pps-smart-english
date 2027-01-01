@@ -3,7 +3,7 @@ package com.pps.smartenglish.lms.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.pps.smartenglish.catalog.dto.VocabDtos.Answer;
+import com.pps.smartenglish.catalog.dto.VocabDtos.Outcome;
 import com.pps.smartenglish.catalog.dto.VocabDtos.Question;
 import com.pps.smartenglish.catalog.dto.VocabDtos.Word;
 import com.pps.smartenglish.lms.repository.VocabSessionRepository.Row;
@@ -12,18 +12,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
 /** Câu và câu trả lời của một phiên, đọc từ JSON đã lưu. */
 final class VocabSessionState {
 
-    /** correctCards: các từ trả lời đúng của câu. answer null khi bỏ qua. */
-    record Answered(Answer answer, boolean skipped, Set<Long> correctCards) {}
-
     final List<Question> questions;
-    final Map<Integer, Answered> answers;
+    final Map<Integer, Outcome> answers;
 
-    private VocabSessionState(List<Question> questions, Map<Integer, Answered> answers) {
+    private VocabSessionState(List<Question> questions, Map<Integer, Outcome> answers) {
         this.questions = questions;
         this.answers = answers;
     }
@@ -31,7 +27,7 @@ final class VocabSessionState {
     static VocabSessionState read(Row row, ObjectMapper json) {
         try {
             return new VocabSessionState(new ArrayList<>(json.readValue(row.questions(), new TypeReference<List<Question>>() {})),
-                    new LinkedHashMap<>(json.readValue(row.answers(), new TypeReference<Map<Integer, Answered>>() {})));
+                    new LinkedHashMap<>(json.readValue(row.answers(), new TypeReference<Map<Integer, Outcome>>() {})));
         } catch (JsonProcessingException e) {
             throw new IllegalStateException(e);
         }

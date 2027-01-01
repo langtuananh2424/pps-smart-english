@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pps.smartenglish.catalog.api.FlashcardReader;
 import com.pps.smartenglish.catalog.api.FlashcardReader.Place;
 import com.pps.smartenglish.catalog.api.VocabPracticeMaker;
+import com.pps.smartenglish.catalog.api.VocabQuestionViews;
+import com.pps.smartenglish.catalog.dto.VocabDtos.Outcome;
 import com.pps.smartenglish.catalog.dto.VocabDtos.Question;
 import com.pps.smartenglish.lms.dto.VocabPracticeDtos.AnswerRequest;
 import com.pps.smartenglish.lms.dto.VocabPracticeDtos.AnswerResponse;
@@ -11,7 +13,6 @@ import com.pps.smartenglish.lms.dto.VocabPracticeDtos.SessionView;
 import com.pps.smartenglish.lms.dto.VocabPracticeDtos.Summary;
 import com.pps.smartenglish.lms.repository.VocabSessionRepository;
 import com.pps.smartenglish.lms.repository.VocabSessionRepository.Row;
-import com.pps.smartenglish.lms.service.VocabSessionState.Answered;
 import com.pps.smartenglish.shared.error.ApiException;
 import com.pps.smartenglish.shared.event.VocabPracticeCompleted;
 import java.time.Clock;
@@ -36,21 +37,18 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class VocabPracticeService {
 
-    /** Đủ để lấy đáp án nhiễu mà không đọc cả Topic lớn. */
-    private static final int POOL_LIMIT = 300;
-
     private final FlashcardAccess access;
     private final FlashcardReader flashcards;
     private final VocabPracticeMaker maker;
     private final VocabSessionRepository sessions;
-    private final VocabPracticeViews views;
+    private final VocabQuestionViews views;
     private final ApplicationEventPublisher events;
     private final ObjectMapper json;
     private final Clock clock;
     private final Duration openFor;
 
     VocabPracticeService(FlashcardAccess access, FlashcardReader flashcards, VocabPracticeMaker maker, VocabSessionRepository sessions,
-                         VocabPracticeViews views, ApplicationEventPublisher events, ObjectMapper json, Clock clock,
+                         VocabQuestionViews views, ApplicationEventPublisher events, ObjectMapper json, Clock clock,
                          @Value("${app.vocab-practice.open-session-days:7}") int openSessionDays) {
         this.access = access;
         this.flashcards = flashcards;
@@ -81,7 +79,7 @@ public class VocabPracticeService {
         if (!maker.enough(cards)) {
             throw ApiException.of(HttpStatus.CONFLICT, "vocab_practice_too_few");
         }
-        var questions = maker.plan(cards, flashcards.neighbourCards(place.set().topicId(), setId, POOL_LIMIT), sessions.stats(userId, setId),
+        var questions = maker.plan(cards, flashcards.neighbourCards(place.set().topicId(), setId, FlashcardReader.NEIGHBOUR_LIMIT), sessions.stats(userId, setId),
                 new HashSet<>(progress.rememberedCardIds()), ThreadLocalRandom.current());
         if (questions.isEmpty()) {
             throw ApiException.of(HttpStatus.CONFLICT, "vocab_practice_too_few");
@@ -118,8 +116,8 @@ public class VocabPracticeService {
         if (skipped && !question.kind().media()) {
             throw ApiException.invalid("skipped", "vocab_skip_invalid");
         }
-        var answered = skipped ? new Answered(null, true, Set.of())
-                : new Answered(req.answer(), false, maker.grade(question, req.answer()));
+        var answered = skipped ? new Outcome(null, true, Set.of())
+                : new Outcome(req.answer(), false, maker.grade(question, req.answer()));
         state.answers.put(question.id(), answered);
         if (!skipped && question.retryOf() == null) {
             Map<Long, Boolean> results = new HashMap<>();
@@ -151,13 +149,13 @@ public class VocabPracticeService {
         return summary(state, first);
     }
 
-    private static Summary summary(VocabSessionState state, boolean first) {
+    private Summary summary(VocabSessionState state, boolean first) {
         int correct = state.words(true).size();
         var wrong = state.words(false);
-        return new Summary(correct, correct + wrong.size(), VocabPracticeViews.words(wrong), first);
+        return new Summary(correct, correct + wrong.size(), views.words(wrong), first);
     }
 
-    private AnswerResponse response(VocabSessionState state, Question question, Answered answered, Summary summary) {
+    private AnswerResponse response(VocabSessionState state, Question question, Outcome answered, Summary summary) {
         List<Question> retries = state.retriesOf(question.id());
         return new AnswerResponse(views.result(question, answered), views.questions(retries, state.answers), summary);
     }

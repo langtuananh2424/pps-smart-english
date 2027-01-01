@@ -1,5 +1,8 @@
 package com.pps.smartenglish.catalog.service;
 
+import com.pps.smartenglish.catalog.api.FlashcardReader;
+import com.pps.smartenglish.catalog.api.VocabPracticeMaker;
+import com.pps.smartenglish.catalog.api.VocabQuestionViews;
 import com.pps.smartenglish.catalog.dto.FlashcardDtos.Card;
 import com.pps.smartenglish.catalog.dto.FlashcardDtos.CardInput;
 import com.pps.smartenglish.catalog.dto.FlashcardDtos.GlossarySelection;
@@ -7,6 +10,10 @@ import com.pps.smartenglish.catalog.dto.FlashcardDtos.Order;
 import com.pps.smartenglish.catalog.dto.FlashcardDtos.SetInput;
 import com.pps.smartenglish.catalog.dto.FlashcardDtos.SetView;
 import com.pps.smartenglish.catalog.dto.FlashcardDtos.Summary;
+import com.pps.smartenglish.catalog.dto.VocabDtos.Outcome;
+import com.pps.smartenglish.catalog.dto.VocabDtos.Question;
+import com.pps.smartenglish.catalog.dto.VocabDtos.Word;
+import com.pps.smartenglish.catalog.dto.VocabViewDtos.QuestionView;
 import com.pps.smartenglish.catalog.repository.FlashcardRepository;
 import com.pps.smartenglish.catalog.repository.TopicRepository;
 import com.pps.smartenglish.shared.audit.AuditRecorder;
@@ -16,6 +23,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -31,12 +39,15 @@ public class CmsFlashcardService {
     private final CmsTopicLayoutService layout;
     private final ContentTreeDeleter deleter;
     private final FlashcardMedia media;
+    private final VocabPracticeMaker practice;
+    private final VocabQuestionViews questionViews;
     private final JdbcTemplate jdbc;
     private final AuditRecorder audit;
     private final int maxCards;
 
     CmsFlashcardService(FlashcardRepository cards, TopicRepository topics, CmsTopicLayoutService layout,
-                        ContentTreeDeleter deleter, FlashcardMedia media, JdbcTemplate jdbc, AuditRecorder audit,
+                        ContentTreeDeleter deleter, FlashcardMedia media, VocabPracticeMaker practice,
+                        VocabQuestionViews questionViews, JdbcTemplate jdbc, AuditRecorder audit,
                         @Value("${app.flashcards.max-cards:100}") int maxCards) {
         if (maxCards < 1) {
             throw new IllegalArgumentException("app.flashcards.max-cards");
@@ -46,6 +57,8 @@ public class CmsFlashcardService {
         this.layout = layout;
         this.deleter = deleter;
         this.media = media;
+        this.practice = practice;
+        this.questionViews = questionViews;
         this.jdbc = jdbc;
         this.audit = audit;
         this.maxCards = maxCards;
@@ -103,6 +116,35 @@ public class CmsFlashcardService {
             cards.completeEligible(id); // người đã lật hết trước khi bộ đổi thẻ
         }
         return change(published ? "PUBLISH" : "UNPUBLISH", before, id);
+    }
+
+    /** FR-LMS-08: bật, tắt bài luyện tự sinh của bộ. */
+    @Transactional
+    public SetView setPracticeEnabled(long id, Boolean enabled) {
+        if (enabled == null) {
+            throw ApiException.invalid("enabled", "required");
+        }
+        var before = raw(edit(id));
+        if (enabled && !practice.enough(before.cards())) {
+            throw ApiException.of(HttpStatus.CONFLICT, "vocab_practice_too_few");
+        }
+        cards.setPracticeEnabled(id, enabled);
+        return change("UPDATE", before, id);
+    }
+
+    /** Phiên mẫu kèm đáp án, sinh bằng đúng bộ luật của học viên. Không lưu gì. */
+    @Transactional(readOnly = true)
+    public List<QuestionView> practicePreview(long id) {
+        var set = require(id);
+        var own = cards.cards(id);
+        if (!practice.enough(own)) {
+            return List.of(); // học viên cũng chưa luyện được
+        }
+        var questions = practice.sample(own, cards.neighbourCards(set.topicId(), id, FlashcardReader.NEIGHBOUR_LIMIT),
+                ThreadLocalRandom.current());
+        var solved = questions.stream().collect(Collectors.toMap(Question::id, q ->
+                new Outcome(null, false, q.words().stream().map(Word::cardId).collect(Collectors.toSet()))));
+        return questionViews.questions(questions, solved);
     }
 
     @Transactional
@@ -232,11 +274,11 @@ public class CmsFlashcardService {
     }
 
     private SetView raw(Summary set) {
-        return new SetView(set, cards.cards(set.id()));
+        return new SetView(set, cards.cards(set.id()), null);
     }
 
     private SetView withUrls(SetView view) {
-        return new SetView(view.set(), media.sign(view.cards()));
+        return new SetView(view.set(), media.sign(view.cards()), practice.readiness(view.cards()));
     }
 
     private SetView change(String action, SetView before, long id) {

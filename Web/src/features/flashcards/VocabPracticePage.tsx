@@ -182,7 +182,8 @@ function Feedback({ question, result }: { question: VocabQuestion; result: Vocab
 function Result({ session, summary, again }: { session: VocabSession; summary: VocabSummary; again: () => void }) {
   const qc = useQueryClient()
   const next = useUnitNext(session.setId, 'FLASHCARD')
-  const xp = useSetXp(session.setId, summary.first).data?.xp
+  const earned = useSetXp(session.setId, summary.first).data?.xp
+  const xp = summary.first ? earned : undefined // phiên sau vẫn đọc được số cũ trong cache nhưng không được cộng nữa
   const title = useRef<HTMLHeadingElement>(null)
   useEffect(() => title.current?.focus(), [])
   useEffect(() => {

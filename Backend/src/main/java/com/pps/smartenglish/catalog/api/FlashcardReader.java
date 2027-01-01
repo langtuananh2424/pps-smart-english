@@ -23,6 +23,9 @@ public interface FlashcardReader {
     /** Như signedCards nhưng không ký link. */
     List<Card> cards(long setId);
 
+    /** Đủ để lấy đáp án nhiễu mà không đọc cả Topic lớn. */
+    int NEIGHBOUR_LIMIT = 300;
+
     /** FR-LMS-08: thẻ của các bộ visible khác cùng Topic, làm đáp án nhiễu. */
     List<Card> neighbourCards(long topicId, long setId, int limit);
 

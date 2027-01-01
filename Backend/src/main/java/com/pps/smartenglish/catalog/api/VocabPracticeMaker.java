@@ -4,6 +4,7 @@ import com.pps.smartenglish.catalog.dto.FlashcardDtos.Card;
 import com.pps.smartenglish.catalog.dto.VocabDtos.Answer;
 import com.pps.smartenglish.catalog.dto.VocabDtos.CardStat;
 import com.pps.smartenglish.catalog.dto.VocabDtos.Question;
+import com.pps.smartenglish.catalog.dto.VocabViewDtos.Readiness;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -15,6 +16,12 @@ public interface VocabPracticeMaker {
 
     /** Đủ số thẻ khác nghĩa để luyện. */
     boolean enough(List<Card> cards);
+
+    /** Dữ liệu bộ thẻ có gì, thiếu gì (màn soạn). */
+    Readiness readiness(List<Card> cards);
+
+    /** Phiên mẫu cho người soạn: coi như từ đã luyện nhiều ít khác nhau để thấy đủ các dạng. */
+    List<Question> sample(List<Card> cards, List<Card> pool, RandomGenerator random);
 
     /** pool: thẻ của các bộ khác cùng Topic, chỉ dùng làm đáp án nhiễu. remembered: thẻ đã bấm "Nhớ rồi". */
     List<Question> plan(List<Card> cards, List<Card> pool, Map<Long, CardStat> stats, Set<Long> remembered, RandomGenerator random);

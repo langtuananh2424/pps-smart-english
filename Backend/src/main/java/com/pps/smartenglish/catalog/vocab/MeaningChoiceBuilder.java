@@ -14,7 +14,7 @@ class MeaningChoiceBuilder extends ChoiceBuilder {
 
     @Override
     protected boolean usable(VocabCard card) {
-        return !card.senses().contains("");
+        return true; // planner đã bỏ thẻ chưa có nghĩa
     }
 
     @Override

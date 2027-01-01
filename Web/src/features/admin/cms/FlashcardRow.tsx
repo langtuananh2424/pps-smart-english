@@ -45,6 +45,7 @@ export const toBody = (d: Draft): CardBody => ({
 type Props = {
   card?: Flashcard // không có = dòng thêm mới
   label: string
+  note?: string
   onSave: (b: CardBody) => Promise<unknown>
   onDelete?: () => void
   onMove?: (dir: -1 | 1) => void
@@ -52,7 +53,7 @@ type Props = {
   last?: boolean
 }
 
-export function FlashcardRow({ card, label, onSave, onDelete, onMove, first, last }: Props) {
+export function FlashcardRow({ card, label, note, onSave, onDelete, onMove, first, last }: Props) {
   const [draft, setDraft] = useState(() => toDraft(card))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -123,6 +124,7 @@ export function FlashcardRow({ card, label, onSave, onDelete, onMove, first, las
           </div>
         ))}
       </div>
+      {note && <p className="text-xs text-ink-secondary">{note}</p>}
       {error && <p role="alert" className="text-xs font-bold text-danger-fg">{error}</p>}
       <div className="flex flex-wrap items-center justify-end gap-2">
         {onMove && (

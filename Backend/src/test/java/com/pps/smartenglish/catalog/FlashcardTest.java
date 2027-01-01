@@ -228,6 +228,39 @@ class FlashcardTest extends AiTestSupport {
     }
 
     @Test
+    void practiceIsSwitchedOnPerSetAfterPreview() throws Exception {
+        long set = createSet();
+        String practice = CMS + "/flashcard-sets/" + set + "/practice";
+        String[] words = {"apple", "river", "chair", "window", "garden", "yellow", "doctor", "winter"};
+        for (int i = 0; i < words.length; i++) {
+            addCard(set, words[i], i < 3 ? "nghĩa " + i : null);
+        }
+        assertEquals("vocab_practice_too_few", call("PUT", practice, admin, Map.of("enabled", true), 409).at("/error/code").asText(),
+                "thẻ chưa có nghĩa không tính");
+        assertEquals(0, call("GET", practice + "-preview", admin, null, 200).size());
+        jdbc.update("update flashcards set meaning = 'nghĩa của ' || word, example = 'I see ' || word || ' here.' where set_id = ?", set);
+        jdbc.update("update flashcards set example = 'Many rivers.' where set_id = ? and word = 'river'", set);
+
+        var view = call("PUT", practice, admin, Map.of("enabled", true), 200);
+        assertTrue(view.at("/set/practiceEnabled").asBoolean());
+        assertEquals(7, view.at("/practice/examples").asInt());
+        assertEquals(List.of(view.get("cards").get(1).get("id").asLong()), json.convertValue(view.at("/practice/badExampleCardIds"),
+                new com.fasterxml.jackson.core.type.TypeReference<List<Long>>() {}));
+        assertEquals(1, count("select count(*) from audit_logs where target_type = 'FLASHCARD_SET' and target_id = ? and action = 'UPDATE'"
+                + " and after_value::text like '%practiceEnabled\": true%'", String.valueOf(set)));
+        var preview = call("GET", practice + "-preview", admin, null, 200);
+        assertTrue(preview.size() > 0);
+        preview.forEach(q -> assertTrue(q.at("/result/correct").asBoolean(), "xem trước hiện sẵn đáp án"));
+        assertEquals(0, count("select count(*) from vocab_practice_sessions where set_id = ?", set));
+
+        call("DELETE", CMS + "/flashcard-sets/" + set + "/cards/" + view.get("cards").get(0).get("id").asLong(), admin, null, 200);
+        call("PUT", practice, admin, Map.of(), 400);
+        assertFalse(call("PUT", practice, admin, Map.of("enabled", false), 200).at("/set/practiceEnabled").asBoolean());
+        call("PUT", practice, learner(), Map.of("enabled", true), 403);
+        call("GET", practice + "-preview", learner(), null, 403);
+    }
+
+    @Test
     void deletingSetsAndTopicsRespectsLearnerProgress() throws Exception {
         long set = createSet();
         long a = addCard(set, "a", "1");

@@ -92,7 +92,7 @@ export type GlossaryBody = Partial<Omit<GlossaryItem, 'id' | 'stressedPhones'>>
 export interface DictionaryHit { word: string; partOfSpeech: string | null; meaningVi: string; example: string | null }
 // Phần học của chủ đề (FR-LMS-06). version dùng để phát hiện người khác vừa sửa bố cục.
 export interface LayoutItem { kind: 'LESSON' | 'BANK' | 'FLASHCARD'; id: number }
-export interface FlashcardSetSummary { id: number; topicId: number; title: string; status: Status }
+export interface FlashcardSetSummary { id: number; topicId: number; title: string; status: Status; practiceEnabled?: boolean }
 export interface LayoutSection { id: number | null; title: string; skill: string | null; items: LayoutItem[] }
 export interface TopicLayout { version: number; sections: LayoutSection[]; unsectioned: LayoutItem[] }
 export type LayoutBody = TopicLayout
